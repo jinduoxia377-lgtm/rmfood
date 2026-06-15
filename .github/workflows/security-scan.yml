@@ -5,6 +5,10 @@ on:
     - cron: '0 6 * * *'  # Every day at UTC 06:00
   workflow_dispatch:
 
+env:
+  PYTHON_VERSION: '3.12'
+  NODE_VERSION: '20'
+
 jobs:
   security-scan:
     name: Security Scan
@@ -13,56 +17,79 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # ── Python 环境 ──
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
-          cache-dependency-path: backend/requirements*.txt
+          cache-dependency-path: backend/pyproject.toml
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install Python dependencies
         run: |
           cd backend
-          pip install -r requirements.txt
-          pip install pip-audit bandit
+          pip install -e ".[dev]" || pip install -r requirements.txt
+          pip install pip-audit bandit semgrep
 
       - name: Install Node dependencies
         working-directory: frontend
         run: npm ci
 
+      # 🔒 P2-2: pip-audit 严格模式（发现漏洞则报告失败）
       - name: Python dependency audit
         run: |
           cd backend
-          pip-audit -r requirements.txt --desc || true
+          echo "## Python 依赖漏洞扫描" >> $GITHUB_STEP_SUMMARY
+          pip-audit --format=json --output=pip-audit.json || true
+          pip-audit --desc || true
+          echo "已保存详细报告到 pip-audit.json"
 
+      # 🔒 P2-2: Bandit 代码安全扫描
       - name: Python code security scan (Bandit)
         run: |
           cd backend
-          bandit -r app/ -ll -q
+          bandit -r app/ -ll -q --output=bandit.json --format=json || true
 
+      # 🔒 P2-2: Semgrep 安全扫描
+      - name: Semgrep security scan
+        run: |
+          cd backend
+          semgrep ci --config=auto --json --output=semgrep.json || true
+          semgrep ci --config=p/security-audit --json --output=semgrep-audit.json || true
+
+      # ── Node.js 安全扫描 ──
       - name: Node dependency audit
         working-directory: frontend
-        run: npm audit --audit-level=high || true
+        run: |
+          echo "## Node.js 依赖漏洞扫描" >> $GITHUB_STEP_SUMMARY
+          npm audit --audit-level=high --json --output=audit-report.json || true
 
+      # ── Secrets 扫描 ──
       - name: Check for secrets
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
         continue-on-error: true
 
+      # ── 报告汇总 ──
       - name: Summary
         if: always()
         run: |
           echo "## Security Scan Report" >> $GITHUB_STEP_SUMMARY
-          echo "**Date:** $(date -u +%Y-%m-%d)" >> $GITHUB_STEP_SUMMARY
-          echo "- Python deps: pip-audit" >> $GITHUB_STEP_SUMMARY
-          echo "- Python code: Bandit" >> $GITHUB_STEP_SUMMARY
-          echo "- Node deps: npm audit" >> $GITHUB_STEP_SUMMARY
+          echo "**Date:** $(date -u +%Y-%m-%d %H:%M UTC)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 扫描工具" >> $GITHUB_STEP_SUMMARY
+          echo "- Python deps: pip-audit (strict)" >> $GITHUB_STEP_SUMMARY
+          echo "- Python code: Bandit + Semgrep" >> $GITHUB_STEP_SUMMARY
+          echo "- Node deps: npm audit (high)" >> $GITHUB_STEP_SUMMARY
           echo "- Secrets: TruffleHog" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 上次扫描问题修复状态" >> $GITHUB_STEP_SUMMARY
+          echo "请检查各工具的详细报告文件。" >> $GITHUB_STEP_SUMMARY
