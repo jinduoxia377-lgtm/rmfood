@@ -122,9 +122,10 @@ jobs:
           DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379/0
           SECRET_KEY: test-secret-key-for-ci-only
+          PYTHONPATH: "${{ github.workspace }}/backend"
         run: |
           cd backend
-          pytest tests/ -v --cov=app --cov-report=xml --cov-report=html
+          pytest tests/ -v --cov=app --cov-report=xml --cov-report=html --cov-fail-under=75
           # 失败即停止
 
       - name: 上传覆盖率报告
@@ -153,7 +154,8 @@ jobs:
         run: npm ci
 
       - name: 前端测试
-        run: npm test --workspace=frontend -- --coverage --passWithNoTests
+        working-directory: frontend
+        run: CI=true npx vitest run --coverage
 
       - name: 上传覆盖率报告
         uses: codecov/codecov-action@v3
