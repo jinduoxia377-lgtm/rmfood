@@ -24,7 +24,7 @@ env:
   IMAGE_NAME_BACKEND: ${{ github.repository }}-backend
   IMAGE_NAME_FRONTEND: ${{ github.repository }}-frontend
   NODE_VERSION: '20'
-  PYTHON_VERSION: '3.11'
+  PYTHON_VERSION: '3.12'
 
 jobs:
   # ═══════════════════════════════════════════════════════════════
@@ -270,11 +270,10 @@ jobs:
         run: |
           # 方式 1: SSH 部署脚本
           chmod 400 <(echo "$SSH_KEY")
-          ssh -o StrictHostKeyChecking=no root@$SERVER_HOST << 'EOF'
+          ssh -o StrictHostKeyChecking=accept-new -i <(echo "$SSH_KEY") deploy@$SERVER_HOST << 'EOF'
             cd /opt/rmfood
             docker compose pull
             docker compose up -d
-            docker system prune -f
           EOF
 
   # ═══════════════════════════════════════════════════════════════
@@ -303,7 +302,7 @@ jobs:
           SERVER_HOST: ${{ secrets.PRODUCTION_HOST }}
         run: |
           chmod 400 <(echo "$SSH_KEY")
-          ssh -o StrictHostKeyChecking=no root@$SERVER_HOST << 'EOF'
+          ssh -o StrictHostKeyChecking=accept-new -i <(echo "$SSH_KEY") deploy@$SERVER_HOST << 'EOF'
             cd /opt/rmfood
             # 备份当前版本
             docker compose cp backend:/app/backups ./backups/$(date +%Y%m%d_%H%M%S)
@@ -352,7 +351,73 @@ jobs:
       name: production
 
     steps:
-      - name: 回滚到上一版本
+      - name: 获取部署前的镜像标签
+        id: prev-tag
         run: |
-          echo "🚨 检测到部署失败，自动回滚..."
-          # 实现回滚逻辑
+          # 从当前提交的上一个 commit 中提取镜像标签
+          PREV_COMMIT=$(git rev-parse HEAD~1 2>/dev/null || echo "")
+          if [ -n "$PREV_COMMIT" ]; then
+            PREV_BACKEND=$(git show "$PREV_COMMIT":backend/Dockerfile.backend 2>/dev/null | grep -oP '(?<=ARG IMAGE_TAG=).*' || echo "")
+            if [ -z "$PREV_BACKEND" ]; then
+              # 从 git tag 或 build output 恢复
+              PREV_BACKEND=$(git log --oneline -1 "$PREV_COMMIT" --format="%H" 2>/dev/null | cut -c1-7)
+            fi
+            echo "prev_backend=$PREV_BACKEND" >> "$GITHUB_OUTPUT"
+          else
+            echo "prev_backend=unknown" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 执行回滚
+        env:
+          SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.PRODUCTION_HOST }}
+          PREV_BACKEND_IMAGE: ${{ steps.prev-tag.outputs.prev_backend }}
+        run: |
+          echo "🚨 检测到部署失败，开始自动回滚..."
+
+          if [ "$PREV_BACKEND_IMAGE" = "unknown" ] || [ -z "$PREV_BACKEND_IMAGE" ]; then
+            echo "⚠️  无法获取上一版本镜像，执行 docker compose pull 回退到已有镜像"
+            PREV_TAG=""
+          else
+            PREV_TAG="--tag backend:$PREV_BACKEND_IMAGE"
+          fi
+
+          chmod 400 <(echo "$SSH_KEY")
+          ssh -o StrictHostKeyChecking=accept-new -i <(echo "$SSH_KEY") deploy@$SERVER_HOST << 'ROLLBACK_EOF'
+            set -e
+            cd /opt/rmfood
+
+            echo "📋 当前运行的镜像标签:"
+            docker compose ps --format "table {{.Name}}\t{{.Image}}" 2>/dev/null || true
+
+            echo "🔄 回滚到上一版本镜像..."
+            # 停止并移除当前容器
+            docker compose down --remove-orphans
+
+            # 如果有明确的旧镜像标签，使用它；否则拉取本地已有镜像
+            if [ -n "${PREV_TAG:-}" ]; then
+              docker pull registry.example.com/rmfood-backend:${PREV_BACKEND_IMAGE} 2>/dev/null || true
+              docker tag registry.example.com/rmfood-backend:${PREV_BACKEND_IMAGE} rmfood-backend:latest
+            fi
+
+            # 重新启动服务
+            docker compose up -d --no-deps backend
+            docker compose up -d --no-deps frontend
+
+            echo "✅ 回滚完成，等待健康检查..."
+            sleep 15
+
+            # 验证回滚后的健康状态
+            if curl -sf http://localhost:8000/health | grep -q '"healthy"'; then
+              echo "✅ 回滚成功 — 服务已恢复"
+            else
+              echo "❌ 回滚后健康检查失败，需要手动干预"
+              exit 1
+            fi
+          ROLLBACK_EOF
+
+      - name: 回滚失败通知
+        if: failure()
+        run: |
+          echo "❌ 自动回滚失败，请立即手动介入!"
+          echo "请 SSH 到 ${{ secrets.PRODUCTION_HOST }} 执行: docker compose pull && docker compose up -d"
