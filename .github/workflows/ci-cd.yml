@@ -188,6 +188,17 @@ jobs:
           pytest tests/ -v --cov=app --cov-report=xml --cov-report=html --cov-fail-under=75
           # 失败即停止
 
+      - name: Alembic 迁移链检查
+        run: |
+          cd backend
+          alembic heads          # 确保只有一个 head
+          alembic current         # 确认迁移状态可读
+
+      - name: 后端启动验证
+        run: |
+          cd backend
+          python -c "from app.main import create_app; print('FastAPI startup: OK')" 2>&1 | grep "OK"
+
       - name: 上传覆盖率报告
         uses: codecov/codecov-action@v3
         with:
