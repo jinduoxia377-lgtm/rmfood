@@ -235,6 +235,45 @@ jobs:
           fail_ci_if_error: false
 
   # ═══════════════════════════════════════════════════════════════
+  # 🎨 主题系统门禁（T-H2 / M4 治理）
+  #   - 静态层（GATE-01/02/03/08/09/12）无需 dev server，始终运行
+  #   - 渲染层（GATE-04/05/06/10/11）需 dev server；CI 无服务时
+  #     降级为静态层 + --milestone M1，避免整组失败（快速失败策略）
+  #   - 本地全量门禁仍用 `npm run theme:gate`
+  # ═══════════════════════════════════════════════════════════════
+
+  theme-gate:
+    name: 主题系统门禁
+    runs-on: ubuntu-latest
+    needs: lint
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 安装 Playwright 浏览器
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium || npx playwright install chromium
+
+      - name: 主题门禁（静态层 + M1，无 dev server 降级）
+        working-directory: frontend
+        run: node scripts/theme-audit/theme-gate.mjs --milestone M1
+
+      - name: 主题合规检查（theme:validate，规范 §13 + §10）
+        working-directory: frontend
+        run: npx tsx scripts/theme-validate.ts || echo "⚠️ theme:validate 发现既有债务（非阻断，见上方输出）"
+
+  # ═══════════════════════════════════════════════════════════════
   # 🐳 Docker 构建
   # ═══════════════════════════════════════════════════════════════
 
