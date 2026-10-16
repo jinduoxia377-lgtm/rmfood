@@ -199,6 +199,13 @@ jobs:
           cd backend
           python -c "from app.main import create_app; print('FastAPI startup: OK')" 2>&1 | grep "OK"
 
+      - name: 辨证引擎评测（CI 无 LLM Key 时自动走规则降级，必须全过）
+        env:
+          PYTHONPATH: "${{ github.workspace }}/backend"
+        run: |
+          cd backend
+          python scripts/eval_dialectics.py
+
       - name: 上传覆盖率报告
         uses: codecov/codecov-action@v3
         with:
