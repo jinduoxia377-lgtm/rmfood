@@ -28,6 +28,51 @@ env:
 
 jobs:
   # ═══════════════════════════════════════════════════════════════
+  # 🔢 版本一致性门禁（ADR-038）
+  # ═══════════════════════════════════════════════════════════════
+  # 校验 8 个版本承载点是否全部指向同一版本号。
+  # 刻意不设 `needs`：与 lint 并行、秒级返回，尽早暴露版本漂移。
+  # 脚本零第三方依赖，故不执行 `npm ci`，节省流水线时间。
+  #
+  # 承载点：package.json / frontend/package.json / miniprogram/package.json
+  #          backend/pyproject.toml / backend/app/version.py
+  #          .env.example / backend/.env.example / CHANGELOG.md
+  # 本地复现：npm run version:check        （人类可读）
+  #           npm run version:check:ci     （JSON，本 job 使用）
+
+  version-gate:
+    name: 版本一致性
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 校验版本号一致性（8 个承载点）
+        id: check
+        run: node scripts/version/check-version.js --no-color
+
+      - name: 输出机器可读结果
+        if: always()
+        run: |
+          echo "### 版本一致性检查" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/version/check-version.js --json >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 打印发布提示（仅版本文件有变更时）
+        if: always()
+        run: |
+          if git diff --name-only HEAD~1..HEAD 2>/dev/null | grep -qE '^(package\.json|CHANGELOG\.md)$'; then
+            echo "::notice title=版本已变更::CHANGELOG.md 需补全本版本区间的实际变更明细，并执行 \`git tag -a v<版本号>\`。详见 docs/adr/ADR-038-语义化版本发布体系.md"
+          fi
+
+  # ═══════════════════════════════════════════════════════════════
   # 🔍 Lint & Type Check
   # ═══════════════════════════════════════════════════════════════
 
