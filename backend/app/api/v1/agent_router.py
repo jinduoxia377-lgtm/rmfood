@@ -25,7 +25,11 @@ from app.services.ai.agent.workflow_engine import (
     get_workflow_engine,
 )
 
-from ...core.multi_tenant.tenant_security import TenantContext, require_tenant
+from ...core.multi_tenant.tenant_security import (
+    TenantContext,
+    require_tenant,
+    resolve_effective_tenant_id,
+)
 from ...core.security.security_middleware import CsrfProtectMiddleware
 from ...models import User
 from ..deps import get_current_active_user, get_db_session
@@ -34,7 +38,10 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/agent", tags=["AI Agent"])
 
-# 执行记录存储（生产环境应使用 Redis/DB）
+# 执行记录存储（P1-4）：进程内存态。单进程假设——多 worker（uvicorn --workers N）下
+# 各 worker 各持一份，查询可能落在无记录 worker；进程重启后全部丢失。DAG 工作流路径已由
+# workflows/workflow_tasks 表持久化（get_workflow_status 读 DB），此处为 /agent/execute 的执行
+# 记录。持久化需新表（建议独立任务）；若需多副本/重启可靠，请落库（Redis/DB）而非内存。
 _executions: dict[str, AgentExecution] = {}
 _MAX_EXECUTIONS = 100
 
@@ -63,10 +70,15 @@ class ToolCallItem(BaseModel):
 def _execution_context(
     user: User, tenant: TenantContext, db: AsyncSession,
 ) -> dict:
-    """构建 Agent 执行上下文，供 bot_admin_tools 等工具读取身份信息（R3）。"""
+    """构建 Agent 执行上下文，供 bot_admin_tools 等工具读取身份信息（R3）。
+
+    P0-1 修复：tenant_id 从已认证 User 解析（resolve_effective_tenant_id），
+    不依赖 JWT/require_tenant 的 org_id——用户无 org 时 JWT 无 org_id，
+    旧 `tenant.org_id` 为 None，工具侧 _resolve_identity 会回退租户 1。
+    """
     return {
         "user_id": user.id if user else 0,
-        "tenant_id": tenant.org_id,
+        "tenant_id": resolve_effective_tenant_id(user) if user else 1,
         "db": db,
     }
 
@@ -77,8 +89,10 @@ def _execution_context(
 
 
 @router.get("/tools", summary="列出可用工具")
-async def list_tools():
-    """返回当前注册的所有 Agent 工具列表"""
+async def list_tools(
+    current_user: User = Depends(get_current_active_user),
+):
+    """返回当前注册的所有 Agent 工具列表（P1-1：补认证）"""
     orch = get_orchestrator()
     tools = orch.list_available_tools()
     return {"success": True, "tools": tools, "count": len(tools)}
@@ -254,23 +268,44 @@ async def delete_execution(
 
 
 @router.get("/workflows/templates", summary="列出所有工作流模板")
-async def list_workflow_templates():
+async def list_workflow_templates(
+    current_user: User = Depends(get_current_active_user),
+):
+    # P2-2：补全前端 WorkflowTemplate（deep_dev.ts）期望的 category/icon/node_count/
+    # estimated_duration/nodes/edges/preset_config，使工作流编辑器能从 Agent 模板预填。
     template_info = {
-        "formula_design": {"label": "配方设计", "desc": "RAG检索 → 配方生成 → 合规检查 → 报告输出"},
-        "compliance_check": {"label": "合规预审", "desc": "多维度合规检查 + 自动修复建议"},
-        "experiment_plan": {"label": "实验方案", "desc": "配方 → 体外/体内实验设计 → 指标体系"},
-        "ingredient_lookup": {"label": "原料查询", "desc": "药材功效/法规/配伍禁忌查询"},
-        "full_pipeline": {"label": "全流程", "desc": "RAG→配方→合规→实验→报告完整链路"},
+        "formula_design": {"label": "配方设计", "desc": "RAG检索 → 配方生成 → 合规检查 → 报告输出", "category": "配方", "icon": "FlaskConical", "duration": "约 3–5 分钟"},
+        "compliance_check": {"label": "合规预审", "desc": "多维度合规检查 + 自动修复建议", "category": "合规", "icon": "ShieldCheck", "duration": "约 2–4 分钟"},
+        "experiment_plan": {"label": "实验方案", "desc": "配方 → 体外/体内实验设计 → 指标体系", "category": "实验", "icon": "TestTube", "duration": "约 4–6 分钟"},
+        "ingredient_lookup": {"label": "原料查询", "desc": "药材功效/法规/配伍禁忌查询", "category": "查询", "icon": "Search", "duration": "约 1–2 分钟"},
+        "full_pipeline": {"label": "全流程", "desc": "RAG→配方→合规→实验→报告完整链路", "category": "全流程", "icon": "Workflow", "duration": "约 6–10 分钟"},
     }
     items = []
     for wf_type, stages in WORKFLOW_TEMPLATES.items():
         info = template_info.get(wf_type, {})
+        stage_names = [s.value if hasattr(s, 'value') else str(s) for s in stages]
+        # 由 stage 结构推导 nodes/edges，供前端工作流编辑器预填
+        nodes = [
+            {"id": f"node_{i}", "type": "stage", "label": name, "stage": name}
+            for i, name in enumerate(stage_names)
+        ]
+        edges = [
+            {"id": f"edge_{i}", "source": f"node_{i}", "target": f"node_{i+1}"}
+            for i in range(len(stage_names) - 1)
+        ]
         items.append({
             "template_id": wf_type,
             "name": info.get("label", wf_type),
             "description": info.get("desc", ""),
             "stage_count": len(stages),
-            "stages": [s.value if hasattr(s, 'value') else str(s) for s in stages],
+            "stages": stage_names,
+            "category": info.get("category"),
+            "icon": info.get("icon"),
+            "node_count": len(stage_names),
+            "estimated_duration": info.get("duration"),
+            "nodes": nodes,
+            "edges": edges,
+            "preset_config": {"workflow_type": wf_type, "stages": stage_names},
         })
     return {"success": True, "items": items, "total": len(items)}
 
@@ -322,7 +357,8 @@ async def get_workflow_execution(
 ):
     """查询工作流执行结果"""
     engine = get_workflow_engine()
-    execution = engine.get_execution(execution_id)
+    # P1-4：执行记录已落库；异步读取（内存命中→读表回退），404 语义不变。
+    execution = await engine.get_execution_async(execution_id)
     if not execution:
         raise HTTPException(status_code=404, detail=f"执行记录不存在: {execution_id}")
     return {"success": True, "data": execution.to_dict()}
@@ -357,7 +393,8 @@ async def execute_workflow_stream(
         ):
             if event.get("type") == "done":
                 # 前端 onComplete 期望完整 WorkflowExecution 对象
-                full = engine.get_execution(event.get("execution_id", ""))
+                # P1-4：异步读取（内存命中→读表回退），语义与同步 get_execution 一致。
+                full = await engine.get_execution_async(event.get("execution_id", ""))
                 data = full.to_dict() if full is not None else event
             else:
                 data = event

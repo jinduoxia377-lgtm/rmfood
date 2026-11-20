@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import contextvars
 import logging
+import os
 from typing import Optional
 
 from fastapi import Request
@@ -102,6 +103,77 @@ class TenantContext:
 
 
 # ── FastAPI 依赖：强制租户上下文 ────────────────────────────────
+
+def resolve_effective_tenant_id(user) -> int:
+    """
+    P0-1 租户隔离修复：从已认证 User 解析有效租户 id（权威来源）。
+
+    背景：平台当前 JWT 仅在 user.organization_id 非空时才写入 org_id 声明
+    （app/services/auth.py create_access_token 的 `if org_id is not None`）。
+    对 organization_id 为 None 的用户，JWT 无 org_id → TenantMiddleware 置
+    request.state.org_id=None → require_tenant 返回 global → 各路由
+    `_tenant_id(tenant.org_id)` / `tenant.org_id or 1` 全部坍缩到租户 1，
+    导致所有无 org 用户共享租户 1（多租户形同虚设）。
+
+    修复策略（经 lead 授权，作用域限定于 /agent 页各路由）：
+    - 优先 user.organization_id：这是 get_current_active_user 从 DB 加载的
+      **权威值**，不依赖 JWT 声明（JWT 可能过期/缺失/陈旧），保证有 org 的
+      用户始终按真实 org 隔离。
+    - user.organization_id 为 None：保持单租户语义，返回默认租户 1（平台当前
+      为单租户部署）。此时**不能**据此误判为其它用户的数据——跨用户访问由
+      各端点已有的属主/可见性校验（P1-9/P0-3）兜底，而非租户桶隔离。
+
+    P0-1 开关（P0_1_ISOLATION，默认 off；Phase 1-3 迁移完成后才可翻转 on）：
+    - off：本函数行为完全保持现状（organization_id 或显式 1），零回归。
+    - on：无 org 关联用户额外尝试解析其专属 org；若 Phase 1-3 迁移已写入
+      users.organization_id 则上方已命中；否则（迁移未跑，本任务不执行迁移）
+      保持现有回退 1。
+
+    Args:
+        user: 已认证的 User ORM 对象（含 organization_id 列）。
+
+    Returns:
+        int: 有效租户 id。有 org 关联时返回真实 org_id；否则返回单租户默认 1。
+    """
+    org_id = getattr(user, "organization_id", None)
+    if org_id:
+        return int(org_id)
+    # P0-1 开关（默认 off）：on 时无 org 用户尝试解析专属 org。
+    # 说明：本函数为同步纯函数、无 DB 会话；Phase 1-3 迁移未执行时
+    # users.organization_id 未回填 → 无专属 org 可查 → 保持现有回退 1。
+    # Phase 1-3 迁移完成后 organization_id 非空 → 上方已命中，此分支不再触发。
+    if p0_1_isolation_enabled():
+        dedicated = _resolve_dedicated_org_id(user)
+        if dedicated:
+            return dedicated
+    # 单租户默认（无 org 关联用户）。注意：这是显式的平台级决策，而非
+    # 对"可能为 None 的 org_id"做静默 `or 1` 兜底；跨用户隔离依赖属主校验。
+    return 1
+
+
+def p0_1_isolation_enabled() -> bool:
+    """P0-1 每用户专属 org 隔离开关。
+
+    Phase 1-3 迁移已完成（94/94，见 reports/agent-page-p0-1-migration-executed.md），
+    故**默认 ON**。显式置 ``P0_1_ISOLATION=off`` 可回退到旧行为（每用户共享租户 1）；
+    切换生效方式：**下次服务启动**（本函数随进程读取 env；代码重载后生效）。
+
+    门控：注册端点自动分配专属 org、resolve_effective_tenant_id 的专属 org 回退分支、
+    MCP 列表查询的系统桶适配。
+    """
+    return os.environ.get("P0_1_ISOLATION", "on").strip().lower() in ("on", "1", "true", "yes")
+
+
+def _resolve_dedicated_org_id(user) -> Optional[int]:
+    """best-effort：解析用户专属 org id（无 DB 会话可用，仅靠 user 对象）。
+
+    当前迁移未执行、users.organization_id 未回填，且无同步会话可查
+    （平台为 asyncpg + 全异步），故此处暂无法命中，返回 None（调用方回退 1）。
+    Phase 1-3 迁移完成后，专属 org 会写入 users.organization_id，resolve 上方
+    分支直接命中，不再依赖本函数。
+    """
+    return None
+
 
 async def require_tenant(request: Request) -> TenantContext:
     """

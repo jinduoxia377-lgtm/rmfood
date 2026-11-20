@@ -9,6 +9,7 @@ import logging
 import time
 
 from app.services.ai.rag.rag_service import rag_service
+from app.services.ai.rag.source_display import get_display_name
 
 from . import BaseAgentTool, ToolResult, register_tool
 
@@ -68,6 +69,7 @@ class LiteratureSearchTool(BaseAgentTool):
                 {
                     "content": c.chunk.content[:300],
                     "source": c.chunk.metadata.get("source", "unknown"),
+                    "display_name": get_display_name(c.chunk.metadata.get("source", "unknown")),
                     "score": round(c.score, 4),
                     "section": c.chunk.metadata.get("section", ""),
                 }

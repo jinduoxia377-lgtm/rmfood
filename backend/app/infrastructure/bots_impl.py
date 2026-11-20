@@ -22,7 +22,6 @@ from ..domain.bot_ports import (
     BotMemoryStore,
     BotRepository,
     GroupChatRepository,
-    UsageRecorder,
 )
 from ..domain.bots import (
     AIBot,
@@ -33,6 +32,7 @@ from ..domain.bots import (
     GroupMessage,
     GroupSession,
     MemoryType,
+    classify_group_message_type,
 )
 from ..models.bot import AIBot as AIBotModel
 from ..models.bot import BotMemory as BotMemoryModel
@@ -52,6 +52,7 @@ def _to_domain_group_message(m) -> GroupMessage:
         reply_to=m.reply_to,
         mentioned_bot_ids=list(m.mentioned_bot_ids or []),
         task_execution_id=m.task_execution_id,
+        msg_type=getattr(m, "msg_type", None),
         created_at=m.created_at,
     )
 
@@ -434,8 +435,12 @@ class SQLAlchemyGroupChatRepository(GroupChatRepository):
         task_execution_id: str | None = None,
         commit: bool = True,
         sender_bot_name: str | None = None,
+        msg_type: str | None = None,
     ) -> GroupMessage:
         from ..models.bot import BotGroupMessage as MessageModel
+        # P2-25：未显式指定时按内容哨兵推断结构化消息类型（与前端历史约定一致）。
+        if msg_type is None:
+            msg_type = classify_group_message_type(sender_type, content)
         m = MessageModel(
             group_id=group_id,
             sender_type=sender_type,
@@ -446,6 +451,7 @@ class SQLAlchemyGroupChatRepository(GroupChatRepository):
             reply_to=reply_to,
             mentioned_bot_ids=list(mentioned_bot_ids) if mentioned_bot_ids else [],
             task_execution_id=task_execution_id,
+            msg_type=msg_type,
         )
         self._db.add(m)
         if commit:
@@ -481,21 +487,3 @@ class SQLAlchemyGroupChatRepository(GroupChatRepository):
             members=[GroupMember(group_id=m.group_id, bot_id=m.bot_id, role=m.role, id=m.id, joined_at=m.joined_at) for m in members],
             archived_at=g.archived_at, created_at=g.created_at, updated_at=g.updated_at,
         )
-
-
-class NotImplementedUsageRecorder(UsageRecorder):
-    """用量记录端口占位（Phase 3 实现）"""
-
-    def __init__(self, db: AsyncSession):
-        self._db = db
-
-    async def record(
-        self,
-        tenant_id: int,
-        bot_id: Optional[int],
-        model: str,
-        prompt_tokens: int,
-        completion_tokens: int,
-        endpoint: str,
-    ) -> Any:
-        raise NotImplementedError("用量统计属于 Phase 3，尚未实现")

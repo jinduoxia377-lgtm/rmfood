@@ -12,12 +12,14 @@ class DocumentChunk(BaseModel):
     content: str
     metadata: dict = Field(default_factory=dict)
     embedding: Optional[list[float]] = None
+    display_name: str = ""
 
 
 class ChunkResult(BaseModel):
     """检索结果"""
     chunk: DocumentChunk
     score: float
+    display_name: str = ""
 
 
 class RAGQueryResult(BaseModel):

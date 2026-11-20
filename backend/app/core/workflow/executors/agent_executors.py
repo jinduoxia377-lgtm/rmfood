@@ -6,6 +6,14 @@ Agent 工作流执行器
 - agent_fast: 预定义工具链模式（适合结构化任务）
 
 执行器通过 shared_state 桥接 Agent 上下文与 DAG 共享状态。
+
+P1-6（租户/用户上下文透传）：
+DAG 执行入口（workflow_exec_router 的 execute_workflow）会把请求的
+``user_id`` / ``tenant_id`` 注入 ``dag.shared_state``，并在后台执行时注入
+可用的 ``db`` 会话（见 workflow_exec_router._execute_with_session）。
+本执行器把 ``context.shared_state`` 原样透传给 orchestrator 的
+``execute_smart`` / ``execute_fast``（即工具上下文），使 Agent 工具能读取
+真实 user_id/tenant_id，而不再回退 tenant=1 / user=0。
 """
 from __future__ import annotations
 

@@ -78,3 +78,6 @@ pdfminer.six==20240706
 
 # 环境变量加载（开发模式）
 python-dotenv>=1.0.0
+
+# 拼音/首字母回填（维护脚本 backend/scripts/enrich_terminology_terms.py 依赖）
+pypinyin==0.55.0

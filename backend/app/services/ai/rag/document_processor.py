@@ -164,6 +164,11 @@ class DocumentProcessor:
         if not text:
             return []
 
+        # P4（2026-11-05）：统一换行符。Windows 清洗文本常为 \r\n（或孤立 \r），
+        # 会导致 \n{2,} 段落分割失效、整篇被当作单个段落（本草古籍导入每本只
+        # 生成 1 个巨型 chunk 的根因）。统一为 \n 后段落/标题分割恢复正常。
+        text = text.replace('\r\n', '\n').replace('\r', '\n')
+
         # 步骤1: 按段落分段
         paragraphs = re.split(r'\n{2,}', text)
         paragraphs = [p.strip() for p in paragraphs if p.strip()]
@@ -179,36 +184,42 @@ class DocumentProcessor:
 
         for section_title, para_list in sections:
             for para in para_list:
-                # 检测段落是否为标题
-                heading_match = self.MD_HEADING.match(para)
-                if heading_match:
-                    # 先保存当前块
-                    if current_chunk_text:
-                        chunk = self._create_chunk(current_chunk_text, filename, chunk_index, current_section)
-                        if chunk:
-                            chunks.append(chunk)
-                        chunk_index += 1
+                # P4（2026-11-05）：按行处理标题。古籍/旧文本常无空行分隔，
+                # 一个段落内可能包含多个 Markdown 标题行；若只 match 段落首行，
+                # 整个巨型段落会被当作标题存入单块（本草古籍导入每本 1 块根因）。
+                # 改为逐行检测：标题行独立成为 heading，正文行正常累积/切分。
+                for line in para.split('\n'):
+                    heading_match = self.MD_HEADING.match(line)
+                    if heading_match:
+                        # 先保存当前块
+                        if current_chunk_text:
+                            chunk = self._create_chunk(current_chunk_text, filename, chunk_index, current_section)
+                            if chunk:
+                                chunks.append(chunk)
+                            chunk_index += 1
 
-                    current_section = heading_match.group(1).lstrip('#').strip()
-                    current_chunk_text = para
-                    continue
+                        current_section = heading_match.group(1).lstrip('#').strip()
+                        current_chunk_text = line
+                        continue
 
-                # 合并段落到当前块（P3：单段超长时按句子/硬上限切分，避免巨型块）
-                for seg in self._split_long_text(para):
-                    if current_chunk_text:
-                        new_text = current_chunk_text + "\n\n" + seg
-                    else:
-                        new_text = seg
+                    # 合并正文行到当前块（P3：超长时按句子/硬上限切分，避免巨型块）
+                    for seg in self._split_long_text(line):
+                        if not seg.strip():
+                            continue
+                        if current_chunk_text:
+                            new_text = current_chunk_text + "\n\n" + seg
+                        else:
+                            new_text = seg
 
-                    if len(new_text) > self.CHUNK_SIZE * 1.5:
-                        # 块太大，先保存
-                        chunk = self._create_chunk(current_chunk_text, filename, chunk_index, current_section)
-                        if chunk:
-                            chunks.append(chunk)
-                        chunk_index += 1
-                        current_chunk_text = seg
-                    else:
-                        current_chunk_text = new_text
+                        if len(new_text) > self.CHUNK_SIZE * 1.5:
+                            # 块太大，先保存
+                            chunk = self._create_chunk(current_chunk_text, filename, chunk_index, current_section)
+                            if chunk:
+                                chunks.append(chunk)
+                            chunk_index += 1
+                            current_chunk_text = seg
+                        else:
+                            current_chunk_text = new_text
 
         # 保存最后一个块
         if current_chunk_text:

@@ -150,7 +150,7 @@ class ExplainabilityService:
         "枸杞": {
             "effects": ["免疫调节", "抗氧化", "护肝"],
             "mechanism": "枸杞多糖通过调节TLR4/MyD88信号通路增强免疫细胞活性；玉米黄质清除自由基",
-            "evidence": "《中国药典》2020年版；J Ethnopharmacol. 2019",
+            "evidence": "《中国药典》2025年版；J Ethnopharmacol. 2019",
             "role_priority": 3,
         },
         "黄芪": {
@@ -162,7 +162,7 @@ class ExplainabilityService:
         "人参": {
             "effects": ["大补元气", "安神", "抗疲劳"],
             "mechanism": "人参皂苷Rg1/Rb1调节HPA轴；多糖增强脾脏免疫器官重量",
-            "evidence": "《中国药典》2020年版；Fitoterapia. 2018",
+            "evidence": "《中国药典》2025年版；Fitoterapia. 2018",
             "role_priority": 4,
         },
         "红枣": {
@@ -174,7 +174,7 @@ class ExplainabilityService:
         "茯苓": {
             "effects": ["利水渗湿", "健脾", "安神"],
             "mechanism": "茯苓多糖调节肠道菌群；三萜类化合物抗炎",
-            "evidence": "《中国药典》2020年版；J Ethnopharmacol. 2017",
+            "evidence": "《中国药典》2025年版；J Ethnopharmacol. 2017",
             "role_priority": 2,
         },
         "山药": {
@@ -186,13 +186,13 @@ class ExplainabilityService:
         "菊花": {
             "effects": ["疏散风热", "清肝明目"],
             "mechanism": "芹菜素抑制NF-κB通路；黄酮类抗氧化",
-            "evidence": "《中国药典》2020年版",
+            "evidence": "《中国药典》2025年版",
             "role_priority": 1,
         },
         "薄荷": {
             "effects": ["疏散风热", "利咽"],
             "mechanism": "薄荷脑激活TRPM8受体；挥发油解痉",
-            "evidence": "《中国药典》2020年版",
+            "evidence": "《中国药典》2025年版",
             "role_priority": 1,
         },
     }
@@ -376,7 +376,7 @@ class ExplainabilityService:
         """格式化合规说明"""
         notes = []
         if compliance_result.status == "compliant":
-            notes.append("✓ 配方符合药食同源目录（2023版）要求")
+            notes.append("✓ 配方符合药食同源目录（2024版）要求")
         elif compliance_result.status == "warning":
             notes.append("⚠ 配方存在警告项，请检查违规详情")
             for w in compliance_result.warnings:

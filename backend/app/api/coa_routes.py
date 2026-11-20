@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..api.deps import PaginationParams, get_current_user, get_db_session
+from ..api.deps import PaginationParams, get_current_active_user, get_db_session
 from ..models.user_model import User
 from ..schemas import ApiResponse
 from ..schemas.coa import (
@@ -46,6 +46,17 @@ def _pagination_params(
     return PaginationParams(page=page, page_size=page_size)
 
 
+def _can_access_coa(current_user: User, coa) -> bool:
+    """P0-9: 访问控制——ADMIN 可访问全部；普通用户仅可访问自己创建的或历史全局（created_by IS NULL）记录。"""
+    if current_user.role in ("admin", "formulator"):
+        return True
+    if coa is None:
+        return False
+    if getattr(coa, "created_by", None) is None:
+        return True
+    return coa.created_by == current_user.id
+
+
 # ─── COA CRUD 接口 ──────────────────────────────────────────
 
 @router.post(
@@ -58,12 +69,12 @@ def _pagination_params(
 async def create_coa(
     data: COACreate,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """创建COA记录"""
+    """创建COA记录（需登录；记录创建人）"""
     try:
         service = COAService(db)
-        coa = await service.create_coa(data)
+        coa = await service.create_coa(data, created_by=current_user.id)
         return ApiResponse(
             success=True,
             data=coa.to_dict(),
@@ -94,11 +105,13 @@ async def list_coas(
     sort_by: str = Query("created_at", description="排序字段"),
     sort_order: str = Query("desc", description="排序方向"),
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
     """分页获取COA列表"""
     try:
         service = COAService(db)
+        # P0-9: 非管理员仅列出自己创建的（含历史全局 NULL，保持向后兼容）；管理员列出全部。
+        created_by = None if current_user.role in ("admin", "formulator") else current_user.id
         items, total = await service.list_coas(
             page=pagination.page,
             page_size=pagination.page_size,
@@ -113,6 +126,7 @@ async def list_coas(
             end_date=end_date,
             sort_by=sort_by,
             sort_order=sort_order,
+            created_by=created_by,
         )
         return ApiResponse(
             success=True,
@@ -137,12 +151,14 @@ async def list_coas(
 async def get_coa(
     coa_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """获取COA详情"""
+    """获取COA详情（仅本人创建的或历史全局，管理员全量）"""
     service = COAService(db)
     coa = await service.get_coa(coa_id)
     if not coa:
+        raise HTTPException(status_code=404, detail=f"COA {coa_id} 不存在")
+    if not _can_access_coa(current_user, coa):
         raise HTTPException(status_code=404, detail=f"COA {coa_id} 不存在")
     return ApiResponse(success=True, data=coa.to_dict())
 
@@ -157,13 +173,16 @@ async def update_coa(
     coa_id: int,
     data: COAUpdate,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """更新COA"""
+    """更新COA（仅创建人/管理员）"""
     service = COAService(db)
-    coa = await service.update_coa(coa_id, data)
+    coa = await service.get_coa(coa_id)
     if not coa:
         raise HTTPException(status_code=404, detail=f"COA {coa_id} 不存在")
+    if not _can_access_coa(current_user, coa):
+        raise HTTPException(status_code=403, detail="无权修改该COA")
+    coa = await service.update_coa(coa_id, data)
     return ApiResponse(success=True, data=coa.to_dict(), message="COA更新成功")
 
 
@@ -177,10 +196,15 @@ async def update_test_items(
     coa_id: int,
     items: list[COATestItemUpdate],
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """批量更新检验单项"""
+    """批量更新检验单项（仅创建人/管理员）"""
     service = COAService(db)
+    coa = await service.get_coa(coa_id)
+    if not coa:
+        raise HTTPException(status_code=404, detail=f"COA {coa_id} 不存在")
+    if not _can_access_coa(current_user, coa):
+        raise HTTPException(status_code=403, detail="无权修改该COA")
     updated_items = await service.update_test_items(coa_id, items)
     coa = await service.get_coa(coa_id)
     return ApiResponse(
@@ -204,10 +228,15 @@ async def create_test_item(
     coa_id: int,
     data: COATestItemCreate,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """创建检验单项"""
+    """创建检验单项（仅创建人/管理员）"""
     service = COAService(db)
+    coa = await service.get_coa(coa_id)
+    if not coa:
+        raise HTTPException(status_code=404, detail=f"COA {coa_id} 不存在")
+    if not _can_access_coa(current_user, coa):
+        raise HTTPException(status_code=403, detail="无权修改该COA")
     item = await service.create_test_item(coa_id, data)
     return ApiResponse(success=True, data=item.to_dict(), message="检验单项添加成功")
 
@@ -221,10 +250,15 @@ async def create_test_item(
 async def delete_coa(
     coa_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """软删除COA"""
+    """软删除COA（仅创建人/管理员）"""
     service = COAService(db)
+    coa = await service.get_coa(coa_id)
+    if not coa:
+        raise HTTPException(status_code=404, detail=f"COA {coa_id} 不存在")
+    if not _can_access_coa(current_user, coa):
+        raise HTTPException(status_code=403, detail="无权删除该COA")
     deleted = await service.delete_coa(coa_id)
     if not deleted:
         raise HTTPException(status_code=404, detail=f"COA {coa_id} 不存在")
@@ -242,11 +276,12 @@ async def delete_coa(
 async def get_coas_by_peptide(
     peptide_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """按多肽ID获取COA列表"""
+    """按多肽ID获取COA列表（仅可见本人创建/历史全局）"""
     service = COAService(db)
     coas = await service.get_coas_by_peptide(peptide_id)
+    coas = [c for c in coas if _can_access_coa(current_user, c)]
     return ApiResponse(
         success=True,
         data=[coa.to_dict() for coa in coas],
@@ -263,12 +298,14 @@ async def get_coas_by_peptide(
 async def get_coa_by_batch_no(
     batch_no: str,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """按批号查询COA"""
+    """按批号查询COA（仅可见本人创建/历史全局）"""
     service = COAService(db)
     coa = await service.get_coa_by_batch_no(batch_no)
     if not coa:
+        raise HTTPException(status_code=404, detail=f"批号 {batch_no} 的COA不存在")
+    if not _can_access_coa(current_user, coa):
         raise HTTPException(status_code=404, detail=f"批号 {batch_no} 的COA不存在")
     return ApiResponse(success=True, data=coa.to_dict())
 
@@ -285,14 +322,14 @@ async def get_coa_by_batch_no(
 async def batch_import_coas(
     data: list[COACreate],
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """批量导入COA"""
+    """批量导入COA（需登录；记录创建人）"""
     if len(data) > 100:
         raise HTTPException(status_code=422, detail="单次最多导入100条COA")
     try:
         service = COAService(db)
-        results = await service.batch_import(data)
+        results = await service.batch_import(data, created_by=current_user.id)
         return ApiResponse(
             success=True,
             data={"imported_count": len(results), "coa_ids": [r.id for r in results]},
@@ -313,12 +350,19 @@ async def batch_import_coas(
 )
 async def get_coa_stats(
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """获取COA统计数据"""
+    """获取COA统计数据（仅本人可见范围）"""
     from sqlalchemy import func as sqla_func
 
     from ..models.peptide_batch_coa import PeptideBatchCOA
+
+    # P0-9: 非管理员仅统计自己创建的（含历史全局 NULL）记录
+    base_filters = [PeptideBatchCOA.deleted_at.is_(None)]
+    if current_user.role not in ("admin", "formulator"):
+        base_filters.append(
+            (PeptideBatchCOA.created_by == current_user.id) | (PeptideBatchCOA.created_by.is_(None))
+        )
 
     result = await db.execute(
         select(
@@ -328,7 +372,7 @@ async def get_coa_stats(
             sqla_func.count(PeptideBatchCOA.id).filter(PeptideBatchCOA.test_conclusion == "待检").label("pending"),
             sqla_func.count(sqla_func.distinct(PeptideBatchCOA.peptide_id)).label("peptide_types"),
             sqla_func.count(sqla_func.distinct(PeptideBatchCOA.batch_no)).label("total_batches"),
-        ).where(PeptideBatchCOA.deleted_at.is_(None))
+        ).where(*base_filters)
     )
     stats = result.fetchone()
 
@@ -352,12 +396,14 @@ async def get_coa_stats(
 async def download_coa_word(
     coa_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """下载 COA Word 文档"""
+    """下载 COA Word 文档（仅创建人/管理员）"""
     service = COAService(db)
     coa = await service.get_coa(coa_id)
     if not coa:
+        raise HTTPException(status_code=404, detail="COA 报告不存在")
+    if not _can_access_coa(current_user, coa):
         raise HTTPException(status_code=404, detail="COA 报告不存在")
     coa_data = {
         "company_name_cn": "莱辛（厦门）分子生物科技有限公司",
@@ -400,12 +446,14 @@ async def download_coa_word(
 async def download_coa_pdf(
     coa_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """下载 COA PDF 文档"""
+    """下载 COA PDF 文档（仅创建人/管理员）"""
     service = COAService(db)
     coa = await service.get_coa(coa_id)
     if not coa:
+        raise HTTPException(status_code=404, detail="COA 报告不存在")
+    if not _can_access_coa(current_user, coa):
         raise HTTPException(status_code=404, detail="COA 报告不存在")
     coa_data = {
         "company_name_cn": "莱辛（厦门）分子生物科技有限公司",

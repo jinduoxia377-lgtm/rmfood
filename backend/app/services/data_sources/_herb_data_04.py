@@ -9,7 +9,7 @@ _HERBS_PART_04 = [
     {
         "name_cn": "五味子", "name_latin": "Schisandra chinensis", "name_pinyin": "wu wei zi",
         "category": "收涩药", "effects": "收敛固涩，益气生津",
-        "ob_percent": 3.15, "dl_value": 0.7, "is_food_homology": True,
+        "ob_percent": 3.15, "dl_value": 0.7, "is_food_homology": False,
         "compounds": [
             {"name": "Schisandrin A", "ob": 4.25, "dl": 0.78, "target_count": 30},
             {"name": "Schisantherin A", "ob": 3.65, "dl": 0.72, "target_count": 26},
@@ -147,7 +147,7 @@ _HERBS_PART_04 = [
     {
         "name_cn": "白芷", "name_latin": "Angelica dahurica", "name_pinyin": "bai zhi",
         "category": "解表药", "effects": "解表散寒，祛风止痛",
-        "ob_percent": 3.45, "dl_value": 0.62, "is_food_homology": False,
+        "ob_percent": 3.45, "dl_value": 0.62, "is_food_homology": True,
         "compounds": [
             {"name": "Imperatorin", "ob": 4.32, "dl": 0.68, "target_count": 26},
             {"name": "Byakangelicol", "ob": 3.65, "dl": 0.6, "target_count": 18},
@@ -188,7 +188,7 @@ _HERBS_PART_04 = [
     {
         "name_cn": "葱白", "name_latin": "Allium fistulosum", "name_pinyin": "cong bai",
         "category": "解表药", "effects": "发汗解表，散寒通阳",
-        "ob_percent": 2.15, "dl_value": 0.42, "is_food_homology": True,
+        "ob_percent": 2.15, "dl_value": 0.42, "is_food_homology": False,
         "compounds": [
             {"name": "Allicin", "ob": 2.85, "dl": 0.48, "target_count": 12},
         ],
@@ -251,7 +251,7 @@ _HERBS_PART_04 = [
     {
         "name_cn": "冬瓜皮", "name_latin": "Benincasa hispida", "name_pinyin": "dong gua pi",
         "category": "利水渗湿药", "effects": "利尿消肿",
-        "ob_percent": 1.45, "dl_value": 0.38, "is_food_homology": True,
+        "ob_percent": 1.45, "dl_value": 0.38, "is_food_homology": False,
         "compounds": [
             {"name": "Cucurbitacin B", "ob": 2.85, "dl": 0.62, "target_count": 16},
         ],
@@ -384,7 +384,7 @@ _HERBS_PART_04 = [
     {
         "name_cn": "芦根", "name_latin": "Phragmites communis", "name_pinyin": "lu gen",
         "category": "清热泻火药", "effects": "清热生津，除烦止呕",
-        "ob_percent": 2.35, "dl_value": 0.48, "is_food_homology": True,
+        "ob_percent": 2.35, "dl_value": 0.48, "is_food_homology": False,
         "compounds": [
             {"name": "Tricin", "ob": 3.25, "dl": 0.62, "target_count": 20},
         ],
@@ -404,7 +404,7 @@ _HERBS_PART_04 = [
     {
         "name_cn": "淡竹叶", "name_latin": "Lophatherum gracile", "name_pinyin": "dan zhu ye",
         "category": "清热泻火药", "effects": "清热泻火，除烦利尿",
-        "ob_percent": 2.15, "dl_value": 0.38, "is_food_homology": False,
+        "ob_percent": 2.15, "dl_value": 0.38, "is_food_homology": True,
         "compounds": [
             {"name": "Flavone glycoside", "ob": 2.85, "dl": 0.52, "target_count": 12},
         ],
@@ -414,7 +414,7 @@ _HERBS_PART_04 = [
     {
         "name_cn": "栀子", "name_latin": "Gardenia jasminoides", "name_pinyin": "zhi zi",
         "category": "清热泻火药", "effects": "泻火除烦，清热利湿，凉血解毒",
-        "ob_percent": 3.25, "dl_value": 0.6, "is_food_homology": False,
+        "ob_percent": 3.25, "dl_value": 0.6, "is_food_homology": True,
         "compounds": [
             {"name": "Geniposide", "ob": 4.25, "dl": 0.68, "target_count": 28},
             {"name": "Gardenin", "ob": 3.65, "dl": 0.55, "target_count": 16},

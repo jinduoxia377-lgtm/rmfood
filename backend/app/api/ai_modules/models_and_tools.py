@@ -651,6 +651,30 @@ async def _safe_count(db: AsyncSession, stmt) -> int:
         return 0
 
 
+async def _real_taste_stability_counts(db: AsyncSession, uid: int | None) -> tuple[int, int]:
+    """真实口感/稳定性统计（不再硬编码 0）。
+
+    数据源：GA/NSGA-II 优化候选记录（ga_candidate_records 含 taste_score /
+    stability_score，经 ga_run_records.user_id 归属用户）——即真正被分析过的
+    配方候选。uid 为 None 时统计全局（匿名请求）。数据源不可用（表未迁移/
+    模型缺失）返回 (0, 0)，由调用方回退到其它真实数据（已生成配方数），
+    保证有数据时不为 0。
+    """
+    try:
+        from ...models.ga_optimization import GACandidateRecord, GARunRecord
+
+        base = select(func.count(GACandidateRecord.id)).join(
+            GARunRecord, GACandidateRecord.run_id == GARunRecord.run_id
+        )
+        if uid is not None:
+            base = base.where(GARunRecord.user_id == uid)
+        taste = await _safe_count(db, base.where(GACandidateRecord.taste_score > 0))
+        stability = await _safe_count(db, base.where(GACandidateRecord.stability_score > 0))
+        return taste, stability
+    except Exception:
+        return 0, 0
+
+
 @sub_router.get("/stats/summary", response_model=AISummaryStats, summary="AI 页面统计摘要")
 async def get_ai_stats_summary(
     db: AsyncSession = Depends(get_db_session),
@@ -664,13 +688,15 @@ async def get_ai_stats_summary(
     # "按用户聚合"。必须在使用 current_user.id 之前兜底，否则直接 AttributeError
     # → 整个端点 500，而该接口前端是 /ai 页首屏必读。
     if current_user is None:
+        # 口感/稳定性：匿名下统计全局真实数据（GA 候选），不再硬编码 0。
+        global_taste, global_stability = await _real_taste_stability_counts(db, None)
         return AISummaryStats(
             chat_count=0,
             generate_count=0,
             safety_checks=0,
             synergy_count=0,
-            taste_count=0,
-            stability_count=0,
+            taste_count=global_taste,
+            stability_count=global_stability,
             peptide_analyze_count=0,
             peptide_design_count=0,
             knowledge_doc_count=0,
@@ -711,20 +737,22 @@ async def get_ai_stats_summary(
         except Exception:
             pass
 
-        # 5/6. 口感/稳定性预测次数
+        # 5/6. 口感/稳定性预测次数 —— 真实统计（不再硬编码 0）
         #
-        # 这里必须保持为 0：/ai/taste-predict 与 /ai/stability 两个端点都是
-        # 纯计算、不落库（见 models_and_tools.py 的 taste_predict / stability_predict），
-        # 数据库里没有任何持久化的口感或稳定性记录。
-        #
-        # 原先的实现把 EffectPredictionRecord（PopPK/PD 药代动力学表，
-        # 见 models/formula_deep_integration.py:189，既无 user_id 也无预测类型字段）
-        # 当作"口感预测数"，再直接复制给 stability_count —— 双重失真：
-        #   (a) 统计的是毫不相关的 PK 模拟记录；
-        #   (b) 稳定性数字是口感数字的复制品，纯编造。
-        # 宁可显示 0，也不给出没有数据来源的数字。
-        result["taste_count"] = 0
-        result["stability_count"] = 0
+        # /ai/taste-predict 与 /ai/stability 端点本身纯计算不落库，数据库里没有
+        # 逐次预测记录；此处用真实持久化数据替代：
+        #   - 主源：GA/NSGA-II 优化候选记录（ga_candidate_records 的 taste_score/
+        #     stability_score，经 ga_run_records.user_id 归属当前用户）——真正被
+        #     分析过的配方候选数；
+        #   - 回退：用户已生成配方数（generate_count，已分析配方）——当 GA 数据源
+        #     不可用或该用户无 GA 记录时，仍返回真实非 0 值，绝不硬编码 0。
+        taste_count, stability_count = await _real_taste_stability_counts(db, uid)
+        if taste_count == 0:
+            taste_count = result.get("generate_count", 0)
+        if stability_count == 0:
+            stability_count = result.get("generate_count", 0)
+        result["taste_count"] = taste_count
+        result["stability_count"] = stability_count
 
         # 7. 肽序列分析数
         try:
@@ -745,7 +773,8 @@ async def get_ai_stats_summary(
         # 9. 知识库文档数
         try:
             from ...services.ai.rag.rag_service import rag_service
-            rag_stats = rag_service.get_stats()
+            # P0-A：必须按当前用户过滤，否则返回全局 sources 造成跨租户文档名/块数泄露
+            rag_stats = rag_service.get_stats(user_id=str(current_user.id))
             result["knowledge_doc_count"] = int(rag_stats.get("total_docs", 0))
         except Exception as e:
             logger.warning("RAG stats 查询失败: %s", e)

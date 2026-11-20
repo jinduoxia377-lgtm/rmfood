@@ -42,7 +42,7 @@ class Term(BaseModel):
     unit: Mapped[str] = mapped_column(String(50), nullable=True)
     examples: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)
     synonyms: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)
-    related_terms: Mapped[Optional[List[int]]] = mapped_column(JSON, nullable=True)
+    related_terms: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)
     source: Mapped[str] = mapped_column(String(200), nullable=True)
     is_standard: Mapped[bool] = mapped_column(Boolean, default=True)
     confidence: Mapped[float] = mapped_column(Float, default=1.0)

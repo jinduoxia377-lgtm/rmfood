@@ -17,7 +17,7 @@ from . import BaseAgentTool, ToolResult, register_tool
 
 logger = logging.getLogger(__name__)
 
-# 药食同源目录（2023/2025版）关键限制
+# 药食同源目录（2024版）关键限制
 # 覆盖全部 106 种官方药食同源物质：由 formula_compliance.FOOD_HERB_MAX_DOSAGE（法规限量表）导入生成。
 # 单位：max_dosage_mg_per_day = 毫克/天（法规表原始单位为克/日，已 ×1000）。
 try:
@@ -71,7 +71,7 @@ def _build_food_herb_limits() -> Dict[str, Dict[str, Any]]:
 FOOD_HERB_LIMITS: Dict[str, Dict[str, Any]] = _build_food_herb_limits()
 
 # 禁止搭配组合（十八反 + 十九畏 = 官方 28 对）
-# 依据：《中国药典》2020 版（藜芦组含党参）+ 十九畏歌诀（川乌/草乌、赤石脂/白石脂分别计数）
+# 依据：《中国药典》2025 版（藜芦组含党参）+ 十九畏歌诀（川乌/草乌、赤石脂/白石脂分别计数）
 PROHIBITED_COMBINATIONS: List[List[str]] = [
     # ── 十八反（17 对）──
     ["甘草", "甘遂"], ["甘草", "大戟"], ["甘草", "海藻"], ["甘草", "芫花"],
@@ -166,7 +166,7 @@ class ComplianceCheckTool(BaseAgentTool):
                         violations.append({
                             "ingredient": name,
                             "type": "not_in_directory",
-                            "message": f"'{name}' 不在药食同源目录（2023版）中",
+                            "message": f"'{name}' 不在药食同源目录（2024版）中",
                         })
                         compliance_score -= 20
                         continue

@@ -3,13 +3,15 @@ DOE API 路由
 对标 FormLab DOE 模块 API
 """
 import logging
+import math
+from collections import defaultdict
 from typing import List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
-from app.api.deps import CurrentUser
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 
+from app.api.deps import CurrentUser
 from app.core.database.session import get_db
 from app.services.doe import (
     DOERun,
@@ -38,12 +40,12 @@ class FactorInput(BaseModel):
 
 
 class CCDDesignRequest(BaseModel):
-    factors: List[FactorInput]
+    factors: List[FactorInput] = Field(..., min_length=2, max_length=8, description="因子列表（CCD 需 2~8 个因子，避免 2^k 爆炸）")
     n_center_points: int = Field(6, ge=3, le=20, description="中心点重复次数")
 
 
 class BBDDesignRequest(BaseModel):
-    factors: List[FactorInput]
+    factors: List[FactorInput] = Field(..., min_length=3, max_length=8, description="因子列表（BBD 需至少 3 个因子）")
     n_center_points: int = Field(6, ge=3, le=20)
 
 
@@ -54,7 +56,7 @@ class MixtureComponentInput(BaseModel):
 
 
 class MixtureDesignRequest(BaseModel):
-    components: List[MixtureComponentInput] = Field(..., description="组分列表 [{name, lower, upper}]")
+    components: List[MixtureComponentInput] = Field(..., min_length=2, max_length=8, description="组分列表（需 2~8 个组分）")
     design_type: str = Field("lattice", description="lattice（网格）或 centroid（重心）")
     degree: int = Field(2, ge=2, le=3, description="lattice 阶数（2=二阶，3=三阶）")
 
@@ -111,7 +113,7 @@ async def generate_ccd(req: CCDDesignRequest, current_user: CurrentUser) -> dict
 
 
 @router.post("/bbd", summary="生成 BBD 设计")
-async def generate_bbd(req: BBDDesignRequest) -> dict:
+async def generate_bbd(req: BBDDesignRequest, current_user: CurrentUser) -> dict:
     """生成 Box-Behnken 设计"""
     engine = get_doe_engine()
     factors = [
@@ -145,7 +147,7 @@ async def generate_bbd(req: BBDDesignRequest) -> dict:
 
 
 @router.post("/mixture", summary="生成混料设计")
-async def generate_mixture(req: MixtureDesignRequest) -> dict:
+async def generate_mixture(req: MixtureDesignRequest, current_user: CurrentUser) -> dict:
     """
     生成 Simplex Lattice / Centroid 混料设计
 
@@ -182,52 +184,81 @@ async def generate_mixture(req: MixtureDesignRequest) -> dict:
 
 
 @router.post("/fit", summary="拟合响应面模型")
-async def fit_response_surface(req: ResponseSurfaceRequest) -> dict:
+async def fit_response_surface(req: ResponseSurfaceRequest, current_user: CurrentUser) -> dict:
     """
     根据实验数据拟合响应面二次模型
 
     模型形式：Y = b0 + Σbi*Xi + Σbij*Xi*Xj + Σbii*Xi²
     """
-    engine = get_doe_engine()
+    try:
+        engine = get_doe_engine()
 
-    # 解析 runs
-    runs = []
-    for r_data in req.runs:
-        run = DOERun(
-            run_id=r_data.get("run_id", 0),
-            coded_levels=r_data.get("coded_levels", {}),
-            factor_levels=r_data.get("factor_levels", {}),
-            response_values=r_data.get("response_values", {}),
+        # 解析 runs
+        runs = []
+        for r_data in req.runs:
+            run = DOERun(
+                run_id=r_data.get("run_id", 0),
+                coded_levels=r_data.get("coded_levels", {}),
+                factor_levels=r_data.get("factor_levels", {}),
+                response_values=r_data.get("response_values", {}),
+            )
+            runs.append(run)
+
+        models = engine.fit_response_surface(
+            runs=runs,
+            response_names=req.response_names,
+            include_interaction=req.include_interaction,
+            include_quadratic=req.include_quadratic,
         )
-        runs.append(run)
 
-    models = engine.fit_response_surface(
-        runs=runs,
-        response_names=req.response_names,
-        include_interaction=req.include_interaction,
-        include_quadratic=req.include_quadratic,
-    )
+        # 退化时补充数据侧明确信息（基于本次运行的真实响应值，绝不编造）：
+        # 指明响应名 + 互异真实值数量，让 /doe/fit 的 warning 与种子侧一致清晰。
+        for m in models:
+            if m.degenerate and m.responses:
+                resp = m.responses[0]
+                vals = [
+                    float(r.response_values[resp])
+                    for r in runs
+                    if r.response_values
+                    and resp in r.response_values
+                    and r.response_values[resp] is not None
+                ]
+                distinct = sorted(set(vals))
+                distinct_str = ", ".join(f"{v:g}" for v in distinct) if distinct else "无"
+                m.warning = (
+                    f"响应参数「{resp}」拟合退化：本次提供的运行中仅有 {len(distinct)} 个互异真实值"
+                    f"（值: {distinct_str}），不足以支撑非退化响应面拟合。"
+                    f"请补充不同条件下的真实多条件实验数据后再拟合。"
+                )
 
-    return {
-        "status": "ok",
-        "models": [
-            {
-                "factors": m.factors,
-                "responses": m.responses,
-                "equation": m.equation,
-                "coefficients": m.coefficients,
-                "r_squared": m.r_squared,
-                "adjusted_r_squared": m.adjusted_r_squared,
-                "rmse": m.rmse,
-                "significant_terms": m.significant_terms,
-            }
-            for m in models
-        ],
-    }
+        return {
+            "status": "ok",
+            "models": [
+                {
+                    "factors": m.factors,
+                    "responses": m.responses,
+                    "equation": m.equation,
+                    "coefficients": m.coefficients,
+                    "r_squared": m.r_squared,
+                    "adjusted_r_squared": m.adjusted_r_squared,
+                    "rmse": m.rmse,
+                    "significant_terms": m.significant_terms,
+                    "p_values": m.p_values,
+                    "t_values": m.t_values,
+                    "anova": m.anova,
+                    "degenerate": m.degenerate,
+                    "warning": m.warning,
+                }
+                for m in models
+            ],
+        }
+    except Exception:
+        logger.exception("fit_response_surface failed")
+        raise HTTPException(status_code=500, detail="响应面拟合时发生内部错误，请检查输入数据")
 
 
 @router.post("/inverse-search", summary="逆向搜索")
-async def inverse_search(req: InverseSearchRequest) -> dict:
+async def inverse_search(req: InverseSearchRequest, current_user: CurrentUser) -> dict:
     """
     给定目标响应值，反推最优因子组合
 
@@ -263,10 +294,45 @@ async def inverse_search(req: InverseSearchRequest) -> dict:
         significant_terms=[],
     )
 
+    # ── 输入校验（HTTP 边界）：脏输入在此拦截为 400，避免穿透引擎层引发 500 ──
+    if not isinstance(model.factors, (list, tuple)) or not model.factors or not all(
+        isinstance(f, str) for f in model.factors
+    ):
+        raise HTTPException(status_code=400, detail="模型 factors 必须是非空字符串列表")
+    if not isinstance(model.responses, (list, tuple)) or not model.responses or not all(
+        isinstance(r, str) for r in model.responses
+    ):
+        raise HTTPException(status_code=400, detail="模型 responses 必须是非空字符串列表")
+    if not isinstance(req.target_values, dict) or not req.target_values:
+        raise HTTPException(status_code=400, detail="target_values 必须是非空字典")
+    for t_name, t_val in req.target_values.items():
+        try:
+            tv = float(t_val)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail=f"目标值 '{t_name}' 必须为数值")
+        if not math.isfinite(tv):
+            raise HTTPException(status_code=400, detail=f"目标值 '{t_name}' 必须为有限数（拒绝 NaN/Inf）")
+
     # 把前端传来的 factor_bounds（{name: [lo, hi]} 列表/元组）规范化为 {name: (lo, hi)}
     norm_bounds: Optional[dict] = None
     if req.factor_bounds:
-        norm_bounds = {k: (float(v[0]), float(v[1])) for k, v in req.factor_bounds.items()}
+        norm_bounds = {}
+        for k, v in req.factor_bounds.items():
+            if k not in model.factors:
+                raise HTTPException(status_code=400, detail=f"未知因子 '{k}'，可用因子：{list(model.factors)}")
+            if not isinstance(v, (list, tuple)) or len(v) != 2:
+                raise HTTPException(status_code=400, detail=f"因子 '{k}' 的边界必须是 [lo, hi] 二元组")
+            try:
+                lo = float(v[0])
+                hi = float(v[1])
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail=f"因子 '{k}' 的边界必须为数值")
+            if not (math.isfinite(lo) and math.isfinite(hi)):
+                raise HTTPException(status_code=400, detail=f"因子 '{k}' 的边界必须为有限数")
+            if lo > hi:
+                # 仅拒绝严格倒置（lo > hi）；允许 lo == hi（常量因子，引擎按固定水平解码）
+                raise HTTPException(status_code=400, detail=f"因子 '{k}' 下界必须小于等于上界（lo <= hi）")
+            norm_bounds[k] = (lo, hi)
 
     result = engine.inverse_search(
         model=model,
@@ -295,8 +361,8 @@ class ActiveLearningRequest(BaseModel):
 
 @router.post("/active-learning", summary="主动学习推荐")
 async def active_learning_recommend(
+    current_user: CurrentUser,
     req: ActiveLearningRequest = Body(...),
-    db=Depends(get_db),
 ) -> dict:
     """
     基于不确定性采样，推荐下一批实验点（真实实现）。
@@ -360,6 +426,7 @@ async def active_learning_recommend(
 @router.get("/experiments/{experiment_id}/runs", summary="从实验数据导入 DOE 运行（打通 实验管理→DOE 拟合）")
 async def import_experiment_runs(
     experiment_id: int,
+    current_user: CurrentUser,
     group_size: int = Query(1, ge=1, le=100, description="每组 run 包含的数据点数；自动按 recorded_at 分桶，可手动覆盖"),
     response_parameter: Optional[str] = Query(None, description="指定哪个参数作为响应变量；缺省时所有参数都作为响应候选"),
     db=Depends(get_db),
@@ -369,12 +436,12 @@ async def import_experiment_runs(
 
     数据源：experiments + experiment_data 表（真实数据，非模拟）
 
-    语义映射（基于 experiment_data 真实表结构 parameter/value/unit/recorded_at）：
+    语义映射（基于 experiment_data 真实表结构 data_type/data_value/unit/measurement_time）：
     - 一行数据点 = 某次"运行（实验条件）"中的一个参数测量
-    - 同一次实验条件（同一 recorded_at 秒桶）的数据点归为同一个 run
+    - 同一次实验条件（同一 measurement_time 秒桶）的数据点归为同一个 run
     - group_size 可手动指定：把连续 N 个数据点切成一个 run
-    - 数值型 value 自动解析为 float；非数值跳过
-    - 每个参数（parameter）在全体数据里的 min/max 推断编码范围 → coded_levels
+    - 数值型 data_value 自动解析为 float；非数值跳过
+    - 每个参数（data_type）在全体数据里的 min/max 推断编码范围 → coded_levels
 
     返回：
     - experiment: 实验元信息（真实读取）
@@ -389,6 +456,10 @@ async def import_experiment_runs(
     experiment = exp_result.scalar_one_or_none()
     if experiment is None:
         raise HTTPException(status_code=404, detail=f"实验 {experiment_id} 不存在")
+
+    # P0-2: 属主/租户校验（防止跨租户读取他人实验数据）
+    from app.api.experiments import ensure_experiment_tenant_access
+    await ensure_experiment_tenant_access(db, experiment, current_user)
 
     exp_name = getattr(experiment, "title", None) or getattr(experiment, "name", None)
 
@@ -480,8 +551,10 @@ async def import_experiment_runs(
         run["coded_levels"] = coded
         run.pop("_all_levels", None)
 
-    # 6. 确定响应变量：显式指定 response_parameter，否则退化为所有参数（前端再挑）
-    if response_parameter and response_parameter in all_param_names:
+    # 6. 确定响应变量：显式指定 response_parameter 必须合法；否则退化为所有参数（前端再挑）
+    if response_parameter:
+        if response_parameter not in all_param_names:
+            raise HTTPException(status_code=400, detail=f"未知响应参数「{response_parameter}」，可用：{', '.join(all_param_names)}")
         chosen_responses = [response_parameter]
     else:
         chosen_responses = all_param_names
@@ -550,6 +623,7 @@ class DoeExportRequest(BaseModel):
 
 @router.post("/experiments/export", summary="把 DOE 推荐点写回实验管理（主动学习闭环）")
 async def export_recommendations_to_experiment(
+    current_user: CurrentUser,
     req: DoeExportRequest = Body(...),
     db=Depends(get_db),
 ) -> dict:
@@ -573,39 +647,47 @@ async def export_recommendations_to_experiment(
     if experiment is None:
         raise HTTPException(status_code=404, detail=f"实验 {req.experiment_id} 不存在")
 
+    # P0-2: 属主/租户校验（防止跨租户写入他人实验数据点）
+    from app.api.experiments import ensure_experiment_tenant_access
+    await ensure_experiment_tenant_access(db, experiment, current_user)
+
     # 2. 每个推荐点 → 每个因子 = 一条数据点
     #    experiment_data 真实列：data_type(参数名, NOT NULL) / data_value(double, 可空) / notes
     #    推荐点 factor_levels 为实际值（float），存入 data_value；notes 标记 DOE 主动学习来源
-    created_ids: List[int] = []
-    for rec in req.recommendations:
-        run_id = rec.get("run_id", 0)
-        factor_levels: dict = rec.get("factor_levels") or {}
-        if not factor_levels:
-            # 无因子值（如初始设计空占位）则跳过
-            continue
-        for param_name, value in factor_levels.items():
-            parsed_val = None
-            if value is not None:
-                try:
-                    parsed_val = float(value)
-                except (ValueError, TypeError):
-                    parsed_val = None
-            dp = ExperimentData(
-                experiment_id=req.experiment_id,
-                data_type=str(param_name),
-                data_value=parsed_val,
-                unit="actual",
-                notes=f"DOE 主动学习推荐 #{run_id}。{req.note}".strip(),
-            )
-            db.add(dp)
-            await db.flush()
-            created_ids.append(dp.id)
+    try:
+        created_ids: List[int] = []
+        for rec in req.recommendations:
+            run_id = rec.get("run_id", 0)
+            factor_levels: dict = rec.get("factor_levels") or {}
+            if not factor_levels:
+                # 无因子值（如初始设计空占位）则跳过
+                continue
+            for param_name, value in factor_levels.items():
+                parsed_val = None
+                if value is not None:
+                    try:
+                        parsed_val = float(value)
+                    except (ValueError, TypeError):
+                        parsed_val = None
+                dp = ExperimentData(
+                    experiment_id=req.experiment_id,
+                    data_type=str(param_name),
+                    data_value=parsed_val,
+                    unit="actual",
+                    notes=f"DOE 主动学习推荐 #{run_id}。{req.note}".strip(),
+                )
+                db.add(dp)
+                await db.flush()
+                created_ids.append(dp.id)
 
-    # 显式提交事务，让推荐点真实落库
-    # get_db 依赖在请求结束时会按 session.dirty/new 自动 commit，
-    # 但 flush 后 dirty 集合不一定反映 ORM 对象的持久化状态，
-    # 因此在此显式 commit，确保返回的 data_point_ids 在数据库中真实存在。
-    await db.commit()
+        # 显式提交事务，让推荐点真实落库
+        # get_db 依赖在请求结束时会按 session.dirty/new 自动 commit，
+        # 但 flush 后 dirty 集合不一定反映 ORM 对象的持久化状态，
+        # 因此在此显式 commit，确保返回的 data_point_ids 在数据库中真实存在。
+        await db.commit()
+    except Exception:
+        logger.exception("export_recommendations_to_experiment failed")
+        raise HTTPException(status_code=500, detail="写回推荐点到实验管理失败，请稍后重试")
 
     if not created_ids:
         return {
@@ -628,6 +710,7 @@ async def export_recommendations_to_experiment(
 
 @router.get("/formulas", summary="列出可作为 DOE 种子的真实配方（含真实成分占比）")
 async def list_seed_formulas(
+    current_user: CurrentUser,
     db=Depends(get_db),
 ) -> dict:
     """
@@ -668,6 +751,7 @@ async def list_seed_formulas(
 @router.get("/seed-from-formula/{formula_id}", summary="从真实配方生成 DOE 种子运行（成分占比 → 因子，真实响应）")
 async def seed_from_formula(
     formula_id: int,
+    current_user: CurrentUser,
     n_center: int = Query(2, ge=0, le=10, description="中心点数量（默认 2）"),
     response_parameter: Optional[str] = Query("感官评分", description="响应变量名（来自实验管理真实数据点）"),
     experiment_id: Optional[int] = Query(None, description="目标实验 ID；提供时响应值按该实验的数据点分组取真实值"),
@@ -719,60 +803,161 @@ async def seed_from_formula(
             detail=f"配方 {formula_id} 有效成分不足 2 个（需 2 个以上有真实占比的成分才能做 DOE）",
         )
 
-    # 2. 读该响应参数的真实数值
-    #    若指定 experiment_id：取该实验里该响应参数分组(连续相同值)取不同真实值
-    #    未指定或该实验无该参数：取全库最早一条有值的数据点（保持原行为）
-    if experiment_id is not None:
-        sens_vals = (await db.execute(
-            text(
-                "SELECT id, data_value FROM experiment_data "
-                "WHERE experiment_id=:eid AND data_type=:t AND data_value IS NOT NULL "
-                "ORDER BY id"
-            ),
-            {"eid": experiment_id, "t": response_parameter},
-        )).fetchall()
-        if sens_vals:
-            # 按"连续相同值"分组，取各组首个真实值 → 不同 run 得到不同真实响应
-            grouped: List[float] = []
-            prev = object()
-            for _dp_id, val in sens_vals:
-                v = float(val)
-                if v != prev:
-                    grouped.append(v)
-                    prev = v
-            # 若分组数不足 run 数，循环复用真实值（不造假，是真实值的重复）
-            sensory_pool = grouped
-        else:
-            # 该实验没有该参数 → 退回全库
-            sensory_all = (await db.execute(
-                text(
-                    "SELECT data_value FROM experiment_data "
-                    "WHERE data_type=:t AND data_value IS NOT NULL "
-                    "ORDER BY id"
-                ),
-                {"t": response_parameter},
-            )).fetchall()
-            if not sensory_all:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"响应参数 '{response_parameter}' 在实验 {experiment_id} 及全库中都没有真实数值，无法作响应",
-                )
-            sensory_pool = [float(r[0]) for r in sensory_all]
-    else:
-        sensory_scalar = (await db.execute(
+    # 2. 读该响应参数的真实数值 —— 跨条件聚合，避免单值导致拟合退化
+    #    聚合来源（全部为 DB 真实记录，不构造任何值）：
+    #      a) 指定 experiment_id 时：该实验的数据点
+    #      b) 该配方关联的所有实验（experiments.formula_id = 本配方）的数据点
+    #      c) 全库该响应参数的数据点（兜底，跨条件/跨实验聚合）
+    #    按偏好顺序去重；若存在 >=2 个不同真实值 → 非退化种子；
+    #    若所有来源都只有同一个值 → degenerate=True（不编造假数据）。
+    candidate_vals: List[float] = []
+
+    async def _collect(where_clause: str, params: dict) -> List[float]:
+        rows = (await db.execute(
             text(
                 "SELECT data_value FROM experiment_data "
-                "WHERE data_type=:t AND data_value IS NOT NULL "
-                "ORDER BY id LIMIT 1"
+                "WHERE data_value IS NOT NULL " + where_clause
             ),
-            {"t": response_parameter},
-        )).scalar()
-        if sensory_scalar is None:
-            raise HTTPException(
-                status_code=400,
-                detail=f"响应参数 '{response_parameter}' 在实验管理里没有真实数值，无法作响应",
-            )
-        sensory_pool = [float(sensory_scalar)]
+            params,
+        )).fetchall()
+        return [float(r[0]) for r in rows]
+
+    if experiment_id is not None:
+        candidate_vals.extend(await _collect(
+            "AND experiment_id=:eid AND data_type=:t ORDER BY id",
+            {"eid": experiment_id, "t": response_parameter},
+        ))
+
+    # 该配方关联的实验（跨条件聚合同一配方下的不同实验）
+    candidate_vals.extend(await _collect(
+        "AND data_type=:t AND experiment_id IN "
+        "(SELECT id FROM experiments WHERE formula_id=:fid) ORDER BY id",
+        {"t": response_parameter, "fid": formula_id},
+    ))
+
+    # 全库兜底：跨实验/跨条件聚合所有真实值
+    candidate_vals.extend(await _collect(
+        "AND data_type=:t ORDER BY id",
+        {"t": response_parameter},
+    ))
+
+    if not candidate_vals:
+        raise HTTPException(
+            status_code=400,
+            detail=f"响应参数 '{response_parameter}' 在实验管理里没有真实数值，无法作响应",
+        )
+
+    # 去重（保留真实的不同值，按来源偏好顺序）
+    seen_vals: set = set()
+    sensory_pool: List[float] = []
+    for v in candidate_vals:
+        if v not in seen_vals:
+            seen_vals.add(v)
+            sensory_pool.append(v)
+
+    # 2.1 枚举全部响应候选（真实 DB 值）及其互异值数量，用于明确暴露退化原因与替代建议
+    #     范围：优先该配方关联实验；无数据则全库兜底（与 _collect 聚合范围一致）
+    formula_exp_rows = (await db.execute(
+        text("SELECT id, code, title, name FROM experiments WHERE formula_id=:fid ORDER BY id"),
+        {"fid": formula_id},
+    )).fetchall()
+    formula_exp_ids = [int(r[0]) for r in formula_exp_rows]
+
+    async def _candidate_enum(ids: Optional[List[int]]) -> List[dict]:
+        """返回 [{name, total_rows, distinct_values, values, non_degenerate}]，互异值多者优先。"""
+        if ids:
+            agg = (await db.execute(
+                text(
+                    "SELECT data_type, COUNT(*) AS total_rows, COUNT(DISTINCT data_value) AS dv "
+                    "FROM experiment_data WHERE data_value IS NOT NULL AND experiment_id = ANY(:ids) "
+                    "GROUP BY data_type"
+                ),
+                {"ids": ids},
+            )).fetchall()
+        else:
+            agg = (await db.execute(
+                text(
+                    "SELECT data_type, COUNT(*) AS total_rows, COUNT(DISTINCT data_value) AS dv "
+                    "FROM experiment_data WHERE data_value IS NOT NULL GROUP BY data_type"
+                ),
+            )).fetchall()
+        # O(1) 优化：一条查询取回所有 (data_type, data_value) 互异对，按类型分组，
+        # 替代原先逐行执行 DISTINCT 的 N+1 查询
+        distinct_rows = (await db.execute(
+            text(
+                "SELECT DISTINCT data_type, data_value FROM experiment_data "
+                "WHERE data_value IS NOT NULL"
+                + (" AND experiment_id = ANY(:ids)" if ids else "")
+                + " ORDER BY data_type, data_value"
+            ),
+            {"ids": ids} if ids else {},
+        )).fetchall()
+        values_by_type: dict = defaultdict(list)
+        for x in distinct_rows:
+            values_by_type[x[0]].append(float(x[1]))
+        out: List[dict] = []
+        for r in agg:
+            out.append({
+                "name": r[0],
+                "total_rows": int(r[1]),
+                "distinct_values": int(r[2]),
+                "values": values_by_type.get(r[0], []),
+                "non_degenerate": int(r[2]) >= 2,
+            })
+        # 可非退化拟合（>=2 个互异值）优先，其次互异值多者优先，最后按名称
+        out.sort(key=lambda c: (not c["non_degenerate"], -c["distinct_values"], c["name"]))
+        return out
+
+    candidates = await _candidate_enum(formula_exp_ids)
+    if not candidates:
+        candidates = await _candidate_enum(None)
+
+    degenerate = len(sensory_pool) < 2
+
+    # 2.2 明确暴露退化原因：响应名、互异真实值数量、可用候选、具体建议（绝不编造数据）
+    better = [c for c in candidates if c["non_degenerate"]]
+    if better:
+        top = better[0]
+        suggestion = (
+            f"建议改用响应参数「{top['name']}」（该参数现有 {top['distinct_values']} 个互异真实值，"
+            f"可进行非退化拟合），或补充「{response_parameter}」在不同条件下的真实多条件实验数据。"
+        )
+    else:
+        suggestion = (
+            f"当前全库 {len(candidates)} 个响应候选均只有 1 个互异真实值（恒定），无一支持非退化拟合；"
+            f"请先补充「{response_parameter}」或其他响应参数在不同实验条件下的真实多条件数据"
+            f"（多水平/多批次）后再拟合。"
+        )
+
+    exp_desc = f"{len(formula_exp_ids)} 个（id={formula_exp_ids}）" if formula_exp_ids else "0 个"
+    total_exp = int((await db.execute(text("SELECT COUNT(*) FROM experiments"))).scalar() or 0)
+
+    if degenerate:
+        distinct_str = ", ".join(f"{v:g}" for v in sensory_pool)
+        warning = (
+            f"响应参数「{response_parameter}」拟合将退化：数据库中该响应仅 {len(sensory_pool)} 个互异真实值"
+            f"（值: {distinct_str}，共 {len(candidate_vals)} 条数据点）。"
+            f"该配方关联实验 {exp_desc}（全库共 {total_exp} 个实验）；"
+            f"响应候选 {len(candidates)} 个，其中互异值 ≥2 的候选："
+            f"{'、'.join(c['name'] + '（' + str(c['distinct_values']) + '）' for c in better) if better else '无'}。"
+            f"{suggestion}"
+        )
+    else:
+        warning = ""
+
+    degenerate_info = {
+        "response_parameter": response_parameter,
+        "n_distinct_real_values": len(sensory_pool),
+        "n_total_data_points": len(candidate_vals),
+        "real_values": sensory_pool,
+        "formula_experiments": formula_exp_ids,
+        "total_experiments": total_exp,
+        "multi_value_candidates": [
+            {"name": c["name"], "distinct_values": c["distinct_values"], "values": c["values"]}
+            for c in better
+        ],
+        "suggestion": suggestion,
+    }
 
     # 3. 构造 2^3 因子点 + 中心点（前 3 个成分做高低水平，其余固定 0.75*pct）
     import itertools
@@ -838,16 +1023,23 @@ async def seed_from_formula(
         "formula": {"id": formula_id, "name": formula_name},
         "response_parameter": response_parameter,
         "response_pool": sensory_pool,
+        "response_candidates": candidates,
+        "degenerate_info": degenerate_info,
         "total_runs": len(runs),
         "factors": factors_out,
         "runs": runs,
         "experiment_id": experiment_id,
-        "note": "由真实配方成分占比 + 真实实验数据点响应值生成，可直接 POST /doe/fit 拟合响应面",
+        "degenerate": degenerate,
+        "warning": warning,
+        "note": (
+            "由真实配方成分占比 + 真实实验数据点响应值生成，可直接 POST /doe/fit 拟合响应面"
+            + (f"；注意：{warning}" if degenerate else "")
+        ),
     }
 
 
 @router.get("/health", summary="DOE 引擎健康检查")
-async def health_check() -> dict:
+async def health_check(current_user: CurrentUser) -> dict:
     """验证 DOE 引擎可用"""
     get_doe_engine()
     return {

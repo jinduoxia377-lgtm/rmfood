@@ -11,6 +11,10 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from app.services.search.food_material_extra_whitelist import (
+    FOOD_MATERIAL_EXTRA_ALLOWLIST,
+)
+
 logger = logging.getLogger(__name__)
 
 K_RRF = 60  # RRF 常数
@@ -97,9 +101,12 @@ class RRFFusion:
                 )
             # 统一在构造后累加一次 rrf，避免构造器赋初值 + 累加导致新项被算两次。
             items_map[item_id].bm25_score += rrf_score
+            # extra 走白名单（allowlist，默认拒绝）：只放行 FOOD_MATERIAL_EXTRA_ALLOWLIST
+            # 里的展示/身份列，内部列（embedding 等）绝不写入。rank 是 BM25 排名，
+            # 已由上方 enumerate(rank) 消费，不在白名单 → 不进 extra。
             items_map[item_id].extra.update({
                 k: v for k, v in item.items()
-                if k not in ("rank",)
+                if k in FOOD_MATERIAL_EXTRA_ALLOWLIST
             })
 
         # 处理向量结果
@@ -129,9 +136,15 @@ class RRFFusion:
             # extra。否则"仅向量命中"的项 extra 为空——食品原料靠 name 取到 name_cn 尚可显示，
             # 零售（标识字段是 product_name/brand 而非 name_cn）展开 extra 后 product_name
             # 为空，出现空名结果。merge 不覆盖 bm25 已写入的字段以外的新键。
+            # extra 走白名单（allowlist，默认拒绝）：取代旧的 `not in ("rank","similarity",
+            # "embedding")` 黑名单。黑名单是"默认放行"，将来新增内部列会再次泄漏；白名单只
+            # 放行展示/身份列，512 维 embedding 向量被硬性挡在 extra 之外。similarity 已由
+            # 上方 item.similarity 单独保存，rank 由 enumerate 消费，二者均不在白名单。
+            # 该白名单是"食品原料 ∪ 零售"展示列并集：同一 fuse() 服务两类搜索，每个 item
+            # 只可能属其中一类，故并集对两类都只放行各自实际存在的列，互不影响。
             items_map[item_id].extra.update({
                 k: v for k, v in item.items()
-                if k not in ("rank", "similarity")
+                if k in FOOD_MATERIAL_EXTRA_ALLOWLIST
             })
 
         # 处理规则结果

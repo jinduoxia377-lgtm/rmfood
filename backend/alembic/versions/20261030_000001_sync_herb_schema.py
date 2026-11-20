@@ -10,6 +10,7 @@ Create Date: 2026-10-30 21:35:00
 - pre_register_requests: 补 review_deadline (TIMESTAMPTZ)
 """
 from alembic import op
+import sqlalchemy as sa
 
 revision = '20261030_000001'
 down_revision = '20261030_000000'
@@ -22,10 +23,15 @@ def upgrade() -> None:
     op.execute("ALTER TABLE rmchm_herbs ADD COLUMN IF NOT EXISTS function_en TEXT")
     op.execute("ALTER TABLE rmchm_herbs ADD COLUMN IF NOT EXISTS source_versions JSON")
     # 迁移旧列 source_info 数据（若有）
-    op.execute(
-        "UPDATE rmchm_herbs SET source_versions = source_info "
-        "WHERE source_versions IS NULL AND source_info IS NOT NULL"
-    )
+    # 注意：生产库可能从未存在 source_info 列，直接 UPDATE 会报 UndefinedColumn
+    # 并阻断整条迁移链；此处按列存在性守卫，保持幂等。
+    bind = op.get_bind()
+    cols = {c["name"] for c in sa.inspect(bind).get_columns("rmchm_herbs")}
+    if "source_info" in cols:
+        op.execute(
+            "UPDATE rmchm_herbs SET source_versions = source_info "
+            "WHERE source_versions IS NULL AND source_info IS NOT NULL"
+        )
 
     # 2. hf_enriched_herbs 建表（与 HFEHerb 模型一致）
     op.execute(

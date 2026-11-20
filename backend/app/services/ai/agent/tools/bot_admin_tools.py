@@ -96,6 +96,24 @@ class CreateBotTool(BaseAgentTool):
                     tool_name=self.name, success=False,
                     error="name 与 persona_prompt 不能为空", latency_ms=0,
                 )
+            # P1-3：无有效用户身份时拒绝写操作（消除 user_id=0 越权旁路）
+            if user_id <= 0:
+                return ToolResult(
+                    tool_name=self.name, success=False,
+                    error="无法确定当前用户身份，拒绝创建 Bot", latency_ms=0,
+                )
+            # P1-2：复用 PromptGuard 校验 persona，命中提示注入则拒绝
+            try:
+                from ...safety import check_prompt
+                result = check_prompt(persona)
+                if getattr(result, "is_blocked", False):
+                    return ToolResult(
+                        tool_name=self.name, success=False,
+                        error="人设包含疑似提示注入内容，已被安全系统拦截",
+                        latency_ms=(time.time() - start) * 1000,
+                    )
+            except Exception as e:
+                logger.warning(f"[create_bot] persona 安全校验异常（放行）: {e}")
 
             from ...domain.bots import BotVisibility
             vis = params.get("visibility", "private")
@@ -172,6 +190,26 @@ class UpdateBotTool(BaseAgentTool):
             bot_id = int(params.get("bot_id") or 0)
             if bot_id <= 0:
                 return ToolResult(tool_name=self.name, success=False, error="bot_id 无效")
+            # P1-3：无有效用户身份时拒绝写操作（消除 user_id=0 越权旁路）
+            if user_id <= 0:
+                return ToolResult(
+                    tool_name=self.name, success=False,
+                    error="无法确定当前用户身份，拒绝更新 Bot", latency_ms=0,
+                )
+            # P1-2：更新 persona 时复用 PromptGuard 校验
+            new_persona = (params.get("persona_prompt") or "").strip()
+            if new_persona:
+                try:
+                    from ...safety import check_prompt
+                    result = check_prompt(new_persona)
+                    if getattr(result, "is_blocked", False):
+                        return ToolResult(
+                            tool_name=self.name, success=False,
+                            error="人设包含疑似提示注入内容，已被安全系统拦截",
+                            latency_ms=(time.time() - start) * 1000,
+                        )
+                except Exception as e:
+                    logger.warning(f"[update_bot] persona 安全校验异常（放行）: {e}")
 
             async with _get_db(context) as db:
                 repo = SQLAlchemyBotRepository(db)
@@ -179,7 +217,7 @@ class UpdateBotTool(BaseAgentTool):
                 if bot is None:
                     return ToolResult(tool_name=self.name, success=False, error="Bot 不存在或已删除")
                 # 仅创建者或组织管理员可修改（简化：仅创建者）
-                if bot.created_by != user_id and user_id != 0:
+                if bot.created_by != user_id:
                     return ToolResult(tool_name=self.name, success=False, error="无权修改该 Bot")
 
                 updated = AIBot(
@@ -251,6 +289,12 @@ class DeleteBotTool(BaseAgentTool):
             bot_id = int(params.get("bot_id") or 0)
             if bot_id <= 0:
                 return ToolResult(tool_name=self.name, success=False, error="bot_id 无效")
+            # P1-3：无有效用户身份时拒绝写操作（消除 user_id=0 越权旁路）
+            if user_id <= 0:
+                return ToolResult(
+                    tool_name=self.name, success=False,
+                    error="无法确定当前用户身份，拒绝删除 Bot", latency_ms=0,
+                )
 
             async with _get_db(context) as db:
                 repo = SQLAlchemyBotRepository(db)
@@ -259,7 +303,7 @@ class DeleteBotTool(BaseAgentTool):
                     return ToolResult(tool_name=self.name, success=False, error="Bot 不存在或已删除")
                 if bot.is_system:
                     return ToolResult(tool_name=self.name, success=False, error="系统 Bot 不允许删除")
-                if bot.created_by != user_id and user_id != 0:
+                if bot.created_by != user_id:
                     return ToolResult(tool_name=self.name, success=False, error="无权删除该 Bot")
                 ok = await repo.soft_delete(bot_id, tenant_id)
 

@@ -214,12 +214,19 @@ class PubMedAdapter:
                 title_elem = article.find(".//ArticleTitle")
                 title = "".join(title_elem.itertext()) if title_elem is not None else ""
 
-                # 摘要
+                # 摘要 — PubMed XML 的摘要标签是 <AbstractText>（可能多段，结构化摘要
+                # 按 BACKGROUND/OBJECTIVE/METHODS/RESULTS/CONCLUSIONS 分节，各为独立
+                # <AbstractText Label="...">）。用 itertext() 取全部文本（含 <i>/<b> 等
+                # 内联标签内的文字），避免 .text 只取到首段/空串。
                 abstract_elem = article.find(".//Abstract")
                 abstract = ""
                 if abstract_elem is not None:
-                    abstract_parts = [t.text for t in abstract_elem.findall(".//Text") if t.text]
-                    abstract = " ".join(abstract_parts)
+                    abstract_parts = [
+                        "".join(t.itertext()).strip()
+                        for t in abstract_elem.findall(".//AbstractText")
+                        if t is not None
+                    ]
+                    abstract = " ".join(p for p in abstract_parts if p)
 
                 # 作者
                 authors = []

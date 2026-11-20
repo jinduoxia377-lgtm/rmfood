@@ -83,7 +83,7 @@ class CompliancePlugin(PluginInterface):
 
     @property
     def description(self) -> str:
-        return "药食同源目录实时合规检查（2023版）"
+        return "药食同源目录实时合规检查（2024版）"
 
     async def initialize(self, config: Dict[str, Any]) -> bool:
         return True

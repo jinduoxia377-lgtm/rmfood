@@ -55,7 +55,7 @@ def get_limits_data() -> Dict[str, Any]:
     for name, mg in FOOD_HERB_MAX_DOSAGE.items():
         limits[name] = float(mg)
     return {
-        "source": "国家卫健委药食同源目录限量表（2025版）",
+        "source": "国家卫健委药食同源目录限量表（2024版）",
         "limits": limits,
         "count": len(limits),
     }

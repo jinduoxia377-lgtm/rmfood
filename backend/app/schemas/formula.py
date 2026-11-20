@@ -19,9 +19,25 @@ class FormulaBase(BaseModel):
     shelf_life: Optional[int] = None
 
 
+class FormulaIngredientItem(BaseModel):
+    """配方成分条目（结构化剂量/百分比/角色）。
+
+    P1-1 修复：前端提交成分的剂量/百分比/角色随 ingredient_ids 一起落库到
+    formula_ingredients 关联表（amount/unit/percentage/sort_order 列）。
+    role 无独立列，映射到关联表 notes 列。
+    """
+    ingredient_id: int
+    amount: Optional[float] = 0.0
+    unit: Optional[str] = "g"
+    percentage: Optional[float] = 0.0
+    role: Optional[str] = None
+    sort_order: Optional[int] = 0
+
+
 class FormulaCreate(FormulaBase):
     """配方创建"""
     ingredient_ids: list[int] = Field(default_factory=list)
+    ingredients: list[FormulaIngredientItem] = Field(default_factory=list)
     peptide_ids: list[int] = Field(default_factory=list)
     safety_check: Optional[dict] = None
     synergy_analysis: Optional[dict] = None
@@ -38,6 +54,7 @@ class FormulaUpdate(BaseModel):
     storage_conditions: Optional[str] = None
     shelf_life: Optional[int] = None
     ingredient_ids: Optional[list[int]] = None
+    ingredients: Optional[list[FormulaIngredientItem]] = None
     peptide_ids: Optional[list[int]] = None
 
 
@@ -68,6 +85,19 @@ class PeptideResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class FormulaIngredientDetail(IngredientResponse):
+    """配方详情成分项：基础字段 + 关联表剂量/百分比/角色（P1-1 落库后展开）。
+
+    task-36：从 formula_ingredients 关联表填充 amount/unit/percentage/role/sort_order；
+    旧字段不变，新字段可选（缺省 null/0），向后兼容旧调用方。
+    """
+    amount: Optional[float] = None
+    unit: Optional[str] = None
+    percentage: Optional[float] = None
+    role: Optional[str] = None
+    sort_order: Optional[int] = 0
+
+
 class FormulaResponse(FormulaBase):
     """配方响应"""
     id: int
@@ -83,8 +113,12 @@ class FormulaResponse(FormulaBase):
     compliance_status: Optional[dict] = None
     ai_recommendations: Optional[dict] = None
     synergy_analysis: Optional[dict] = None
-    ingredients: list[dict] = Field(default_factory=list)
-    peptides: list[dict] = Field(default_factory=list)
+    # P0-1 修复：create_formula/update_formula 直接返回 SQLAlchemy ORM，
+    # ingredients/peptides 为 ORM 对象；list[dict] 拒绝非 Mapping 的 ORM → 500。
+    # 改用已定义且 from_attributes=True 的 IngredientResponse/PeptideResponse。
+    # task-36：ingredients 用 FormulaIngredientDetail（扩展关联表剂量/百分比/角色）。
+    ingredients: list[FormulaIngredientDetail] = Field(default_factory=list)
+    peptides: list[PeptideResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

@@ -105,7 +105,7 @@ class LLMProviderFactory:
                     api_key=provider_cfg.get("api_key", ""),
                     base_url=provider_cfg.get("base_url", ""),
                     model=provider_cfg.get("model", ""),
-                    max_tokens=provider_cfg.get("max_tokens", 16000),
+                    max_tokens=provider_cfg.get("max_tokens", 32000),
                     temperature=provider_cfg.get("temperature", 0.7),
                     timeout=provider_cfg.get("timeout", 60.0),
                     max_retries=provider_cfg.get("max_retries", 3),
@@ -538,7 +538,7 @@ async def reload_factory_from_db() -> None:
                     "api_key": runtime.get('api_key', ''),
                     "base_url": runtime.get('base_url', ''),
                     "model": runtime.get('model', ''),
-                    "max_tokens": runtime.get('max_tokens', 16000),
+                    "max_tokens": runtime.get('max_tokens', 32000),
                     "temperature": runtime.get('temperature', 0.7),
                 },
             }

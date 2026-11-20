@@ -20,7 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..api.deps import get_db_session
 from ..core.config import settings
+from ..core.multi_tenant.tenant_security import p0_1_isolation_enabled
 from ..models.enums import UserRole
+from ..models.organization import Organization, OrganizationMember
 from ..models.user_model import User
 from ..schemas import (
     DeleteAccountRequest,
@@ -130,6 +132,36 @@ async def logout(
     return SuccessResponse(message="登出成功")
 
 
+async def _assign_dedicated_org(db: AsyncSession, user: User) -> None:
+    """P0-1：为新用户自动创建/分配专属 org（幂等；仅 P0_1_ISOLATION=on 时调用）。
+
+    设计：slug='user-<uid>'、owner_id=uid、plan='free'、is_active=True，并写回
+    user.organization_id（resolve_effective_tenant_id 依此命中专属 org）。
+    已有关联（organization_id 非空）则跳过（幂等）。
+    """
+    if getattr(user, "organization_id", None):
+        return
+    org = Organization(
+        name=f"{user.username} 的专属空间",
+        slug=f"user-{user.id}",
+        owner_id=user.id,
+        plan="free",
+        is_active=True,
+    )
+    db.add(org)
+    await db.flush()
+    user.organization_id = org.id
+    db.add(
+        OrganizationMember(
+            organization_id=org.id,
+            user_id=user.id,
+            role="owner",
+            is_active=True,
+        )
+    )
+    await db.flush()
+
+
 @router.post("/register", response_model=UserResponse, status_code=201, summary="用户注册")
 async def register(data: UserCreate, db: AsyncSession = Depends(get_db_session)):
     """注册新用户，默认角色为 researcher"""
@@ -141,6 +173,9 @@ async def register(data: UserCreate, db: AsyncSession = Depends(get_db_session))
             password=data.password,
             full_name=data.full_name,
         )
+        # P0-1：开关 on 时自动分配每用户专属 org（默认 off，不影响现有行为）
+        if p0_1_isolation_enabled():
+            await _assign_dedicated_org(db, user)
         # 🔒 修复：service.register 内仅 flush（使 session.new 清空），
         # 依赖层的"session.dirty or session.new"条件提交会因此判定为假，
         # 导致事务回滚、新用户实际未持久化。这里必须显式提交。

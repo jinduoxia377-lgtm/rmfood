@@ -36,6 +36,34 @@ MAX_TARGET_BOTS_PER_MESSAGE = 3
 DEFAULT_MAX_STEPS = 5
 # Chief 自主派单的 Agent 循环步数上限（v2）
 CHIEF_DISPATCH_MAX_STEPS = 12
+
+
+async def _resolve_tenant_sender_bot_id(
+    db: AsyncSession, tenant_id: int, user_id: int, preferred_bot_id: int | None = None,
+) -> int | None:
+    """租户感知解析群消息 sender_bot_id（替代硬编码跨桶 bot 1）。
+
+    背景：迁移后默认系统 bot（id=1）已迁至每用户专属 org；历史硬编码 `sender_bot_id=1`
+    会在 GitHub 供给「Chief」消息路径引用跨桶 bot。
+
+    优先级（仅限当前租户，绝不跨桶）：
+      1. preferred_bot_id（群 Chief）——须为当前租户合法 bot（get_bot 按 tenant 过滤）；
+      2. 租户内 get_chief(is_chief=True)；
+      3. 任意租户可见 bot；
+      4. 均不可用 → None（优雅降级，禁止引用 bot 1）。
+    """
+    bm = BotManager(db)
+    if preferred_bot_id is not None:
+        bot = await bm.get_bot(preferred_bot_id, tenant_id)
+        if bot is not None:
+            return bot.id
+    chief = await bm.get_chief(tenant_id, user_id)
+    if chief is not None:
+        return chief.id
+    bots = await bm.list_visible_bots(tenant_id, user_id)
+    if bots:
+        return bots[0].id
+    return None
 # 自主派单频率限制（秒）
 DISPATCH_RATE_LIMIT_SECONDS = 60
 
@@ -44,6 +72,9 @@ DISPATCH_RATE_LIMIT_SECONDS = 60
 _GROUP_LOCKS: dict[int, asyncio.Lock] = {}
 # 用户级频率限制：user_id -> 上次派单时间戳
 _LAST_DISPATCH_AT: dict[int, float] = {}
+# 后台派单任务的强引用集合：事件循环对运行中的 Task 仅持弱引用，
+# 挂起等待 I/O 时若无强引用可能被 GC 回收导致派单静默中断。
+_BACKGROUND_DISPATCH_TASKS: set[asyncio.Task] = set()
 
 
 class GroupChatService:
@@ -73,7 +104,7 @@ class GroupChatService:
         groups, total = await self._repo.list_groups(
             tenant_id, user_id, offset, limit, include_archived=include_archived,
         )
-        return {"items": [g.to_dict() for g in groups], "total": total}
+        return {"success": True, "items": [g.to_dict() for g in groups], "total": total}
 
     async def get_group(self, group_id: int, tenant_id: int) -> GroupSession:
         group = await self._repo.get_group(group_id, tenant_id)
@@ -161,11 +192,37 @@ class GroupChatService:
         )
 
         async def _run() -> None:
-            async with lock:
-                _LAST_DISPATCH_AT[user_id] = time.time()
-                await _run_autodispatch_in_new_session(group_id, tenant_id, user_id, content)
+            try:
+                async with lock:
+                    _LAST_DISPATCH_AT[user_id] = time.time()
+                    await _run_autodispatch_in_new_session(group_id, tenant_id, user_id, content)
+            except Exception:
+                logger.exception(
+                    "[GroupChat] 自主派单后台任务失败: group_id=%s, user_id=%s",
+                    group_id, user_id,
+                )
+                # 尽力写入失败提示，让前端轮询能拿到终止信号（此写入自身不得抛错）。
+                # 关键：必须用全新 session（async_session_factory），绝不能复用 self._db /
+                # self._repo（请求作用域 main session）——后台任务与前端轮询 list_messages
+                # 会并发使用同一 main session，触发 "another operation is in progress"。
+                try:
+                    from app.core.database.session import async_session_factory
+                    async with async_session_factory() as db:
+                        await SQLAlchemyGroupChatRepository(db).add_message(
+                            group_id, "bot",
+                            "❌ 自主派单执行失败，请稍后重试。【汇总】",
+                            sender_bot_id=group.chief_bot_id, sender_bot_name="Chief",
+                        )
+                        await db.commit()
+                except Exception:
+                    logger.exception(
+                        "[GroupChat] 写入派单失败提示失败: group_id=%s, user_id=%s",
+                        group_id, user_id,
+                    )
 
-        asyncio.create_task(_run())
+        task = asyncio.create_task(_run())
+        _BACKGROUND_DISPATCH_TASKS.add(task)
+        task.add_done_callback(_BACKGROUND_DISPATCH_TASKS.discard)
         return {
             "user_message": user_msg.to_dict(),
             "pending_message": pending.to_dict(),
@@ -175,7 +232,7 @@ class GroupChatService:
     async def list_messages(self, group_id: int, tenant_id: int, limit: int = 100, before_id: int | None = None) -> dict[str, Any]:
         await self.get_group(group_id, tenant_id)
         msgs = await self._repo.list_messages(group_id, limit=limit, before_id=before_id)
-        return {"items": [m.to_dict() for m in msgs], "total": len(msgs)}
+        return {"success": True, "items": [m.to_dict() for m in msgs], "total": len(msgs)}
 
     # ── 内部：自主派单 ───────────────────────────────────────────
 
@@ -405,11 +462,15 @@ class GroupChatService:
             )
             if bot is not None:
                 context["_github_supply_used"] = 1
+                # 租户感知 sender_bot_id（优先群 Chief，须为当前租户合法 bot；禁止硬编码 bot 1）
+                sender_bot_id = await _resolve_tenant_sender_bot_id(
+                    self._db, tenant_id, user_id, context.get("chief_bot_id"),
+                )
                 await self._repo.add_message(
                     context.get("group_id"), "bot",
                     f"【GitHub供给】团队暂无「{role.name if role else '综合专家'}」专家，"
                     f"已从 GitHub 开源项目获取技能模板创建 AI 员工「{bot.name}」（来源 {source}）。",
-                    sender_bot_id=1, sender_bot_name="Chief",
+                    sender_bot_id=sender_bot_id, sender_bot_name="Chief",
                 )
         # L3：兜底（综合任务专家）
         if bot is None and role is not None:
@@ -558,7 +619,9 @@ async def _run_autodispatch_in_new_session(
 
     async with async_session_factory() as db:
         service = GroupChatService(db)
-        await service._run_chief_dispatch(group_id, tenant_id, user_id, content, task_id=task_id)
+        await service._run_chief_dispatch(
+            group_id, tenant_id, user_id, content, task_id=task_id
+        )
 
 
 def get_group_chat_service(db: AsyncSession) -> GroupChatService:

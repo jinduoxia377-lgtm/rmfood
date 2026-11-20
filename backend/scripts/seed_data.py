@@ -25,18 +25,16 @@ RMFOOD 配方平台 - 数据库种子数据初始化脚本
     - 数据库连接配置在 .env 或 config.py 中
 """
 
-import json
 import argparse
+import json
 import logging
-import sys
 import os
-from datetime import datetime, timedelta
-from typing import Dict, List, Any, Optional, Tuple
-from decimal import Decimal
+import sys
+from typing import Any, Dict, List
 
 try:
     from sqlalchemy import create_engine, text
-    from sqlalchemy.orm import sessionmaker, Session
+    from sqlalchemy.orm import Session, sessionmaker
     HAS_SQLALCHEMY = True
 except ImportError:
     HAS_SQLALCHEMY = False
@@ -66,7 +64,7 @@ class SeedDataInitializer:
         self.dry_run = dry_run
         self.engine = create_engine(database_url, echo=False)
         self.SessionLocal = sessionmaker(bind=self.engine)
-        
+
         self.stats = {
             "synergy_interactions": 0,
             "safety_thresholds": 0,
@@ -80,7 +78,7 @@ class SeedDataInitializer:
         """执行初始化"""
         if modules is None:
             modules = ["all"]
-        
+
         logger.info("=" * 60)
         logger.info("RMFOOD 配方平台 - 种子数据初始化")
         logger.info(f"模式: {'DRY-RUN (仅预览)' if self.dry_run else 'PRODUCTION (将写入数据库)'}")
@@ -90,20 +88,20 @@ class SeedDataInitializer:
             with self.SessionLocal() as session:
                 if "all" in modules or "synergy" in modules:
                     self._seed_synergy_interactions(session)
-                
+
                 if "all" in modules or "safety" in modules:
                     self._seed_safety_thresholds(session)
-                
+
                 if "all" in modules or "compatibility" in modules:
                     self._seed_compatibility_rules(session)
-                
+
                 if "all" in modules or "samples" in modules:
                     self._seed_sample_data(session)
 
                 if not self.dry_run:
                     session.commit()
                     logger.info("✅ 所有数据已成功提交到数据库")
-                
+
         except Exception as e:
             logger.error(f"❌ 初始化失败: {e}")
             if not self.dry_run:
@@ -115,9 +113,9 @@ class SeedDataInitializer:
     def _seed_synergy_interactions(self, session: Session):
         """初始化协同作用系数库"""
         logger.info("\n📊 正在导入协同作用系数...")
-        
+
         interactions = self._get_predefined_synergy_data()
-        
+
         for interaction in interactions:
             try:
                 if not self.dry_run:
@@ -141,9 +139,9 @@ class SeedDataInitializer:
                         'ref': interaction.get('reference', ''),
                         'year': interaction.get('year', 2025)
                     })
-                
+
                 self.stats["synergy_interactions"] += 1
-                
+
             except Exception as e:
                 self.stats["errors"].append(f"协同系数导入失败: {interaction} - {e}")
 
@@ -152,9 +150,9 @@ class SeedDataInitializer:
     def _seed_safety_thresholds(self, session: Session):
         """初始化安全阈值数据库"""
         logger.info("\n🛡️ 正在导入安全阈值...")
-        
+
         thresholds = self._get_predefined_thresholds()
-        
+
         for threshold in thresholds:
             try:
                 if not self.dry_run:
@@ -178,9 +176,9 @@ class SeedDataInitializer:
                         'hard': threshold['hard_limit'],
                         'ref': threshold.get('reference', '')
                     })
-                
+
                 self.stats["safety_thresholds"] += 1
-                
+
             except Exception as e:
                 self.stats["errors"].append(f"安全阈值导入失败: {threshold} - {e}")
 
@@ -189,9 +187,9 @@ class SeedDataInitializer:
     def _seed_compatibility_rules(self, session: Session):
         """初始化兼容性检测规则"""
         logger.info("\n🔍 正在导入兼容性规则...")
-        
+
         rules = self._get_compatibility_rules()
-        
+
         for rule in rules:
             try:
                 if not self.dry_run:
@@ -208,9 +206,9 @@ class SeedDataInitializer:
                         'sev': rule['severity'],
                         'rec': rule['recommendation']
                     })
-                
+
                 self.stats["compatibility_rules"] += 1
-                
+
             except Exception as e:
                 self.stats["errors"].append(f"兼容性规则导入失败: {rule} - {e}")
 
@@ -219,7 +217,7 @@ class SeedDataInitializer:
     def _seed_sample_data(self, session: Session):
         """创建示例数据 (用于测试和演示)"""
         logger.info("\n🎨 正在生成示例数据...")
-        
+
         # 示例优化历史
         sample_history = [
             {
@@ -248,7 +246,7 @@ class SeedDataInitializer:
                 "algorithm_version": "NSGA-III-v1.0"
             }
         ]
-        
+
         for history in sample_history:
             try:
                 if not self.dry_run:
@@ -265,9 +263,9 @@ class SeedDataInitializer:
                         'time': history['computation_time_ms'],
                         'algo': history['algorithm_version']
                     })
-                
+
                 self.stats["optimization_history"] += 1
-                
+
             except Exception as e:
                 self.stats["errors"].append(f"示例数据导入失败: {history} - {e}")
 
@@ -282,12 +280,12 @@ class SeedDataInitializer:
         logger.info(f"  安全阈值:          {self.stats['safety_thresholds']:>4} 条")
         logger.info(f"  兼容性规则:        {self.stats['compatibility_rules']:>4} 条")
         logger.info(f"  示例优化历史:      {self.stats['optimization_history']:>4} 条")
-        
+
         if self.stats["errors"]:
             logger.warning(f"\n  ⚠️  错误数量: {len(self.stats['errors'])}")
             for err in self.stats["errors"][:5]:  # 只显示前 5 个错误
                 logger.warning(f"     - {err}")
-        
+
         logger.info("=" * 60)
         if self.dry_run:
             logger.info("ℹ️  以上为 DRY-RUN 预览，未实际修改数据库")
@@ -304,7 +302,7 @@ class SeedDataInitializer:
         - 0.7-0.9: 观察性研究或机制研究支持
         - 0.5-0.7: 初步实验或理论推测
         """
-        
+
         data = [
             # ===== 多肽类 + 多糖类 协同 =====
             {
@@ -343,7 +341,7 @@ class SeedDataInitializer:
                 "reference": "Multiple RCTs on collagen synthesis enhancement, 2022-2025",
                 "year": 2024
             },
-            
+
             # ===== 皂苷类 + 黄酮类 协同 =====
             {
                 "ingredient_a": "人参皂苷",
@@ -586,10 +584,10 @@ class SeedDataInitializer:
         - 中国营养学会 DRIs (2023)
         - EFSA (欧洲食品安全局) ADI/UL 值
         - FDA GRAS 认证列表
-        - GB 2760-2014 食品添加剂使用标准
+        - GB 2760-2024 食品添加剂使用标准
         - GB 14880-2012 食品营养强化剂使用标准
         """
-        
+
         thresholds = [
             # ===== 维生素类 ADI/UL =====
             {
@@ -767,7 +765,7 @@ class SeedDataInitializer:
                 "unit": "mg/kg (固体食品)",
                 "soft_limit": 150,
                 "hard_limit": 200,
-                "reference": "GB 2760-2014 表 A.1; 含量以咖啡因计"
+                "reference": "GB 2760-2024 表 A.1; 含量以咖啡因计"
             },
             {
                 "threshold_name": "sweetener_saccharin_max",
@@ -776,7 +774,7 @@ class SeedDataInitializer:
                 "unit": "g/kg",
                 "soft_limit": 0.12,
                 "hard_limit": 0.15,
-                "reference": "GB 2760-2014; 冷饮类最大使用量"
+                "reference": "GB 2760-2024; 冷饮类最大使用量"
             },
             {
                 "threshold_name": "preservative_benzoic_acid_max",
@@ -785,7 +783,7 @@ class SeedDataInitializer:
                 "unit": "g/kg",
                 "soft_limit": 0.8,
                 "hard_limit": 1.0,
-                "reference": "GB 2760-2014; 以苯甲酸计"
+                "reference": "GB 2760-2024; 以苯甲酸计"
             },
             {
                 "threshold_name": "colorant_tartrazine_max",
@@ -794,7 +792,7 @@ class SeedDataInitializer:
                 "unit": "g/kg",
                 "soft_limit": 0.05,
                 "hard_limit": 0.1,
-                "reference": "GB 2760-2014; 注意过敏原标识要求"
+                "reference": "GB 2760-2024; 注意过敏原标识要求"
             },
             {
                 "threshold_name": "nutrient_fortification_calcium_max",
@@ -886,7 +884,7 @@ class SeedDataInitializer:
     @staticmethod
     def _get_compatibility_rules() -> List[Dict[str, Any]]:
         """获取兼容性检测规则"""
-        
+
         rules = [
             # 化学层面规则
             {
@@ -1038,14 +1036,14 @@ def main():
   python seed_data.py --modules synergy safety --dry-run
         """
     )
-    
+
     parser.add_argument(
         '--env',
         choices=['development', 'production', 'test'],
         default='development',
         help='目标环境 (默认: development)'
     )
-    
+
     parser.add_argument(
         '--modules',
         nargs='+',
@@ -1053,19 +1051,19 @@ def main():
         default=['all'],
         help='要初始化的数据模块 (默认: all)'
     )
-    
+
     parser.add_argument(
         '--dry-run',
         action='store_true',
         help='仅显示将要执行的操作，不实际写入数据库'
     )
-    
+
     parser.add_argument(
         '--confirm',
         action='store_true',
         help='确认在生产环境执行 (必须显式指定)'
     )
-    
+
     args = parser.parse_args()
 
     # 生产环境安全确认
@@ -1078,7 +1076,7 @@ def main():
     # 构建数据库 URL — 强制使用环境变量，禁止硬编码凭据
     database_url = os.getenv('DATABASE_URL')
     if not database_url:
-        print(f"❌ 错误: 必须设置 DATABASE_URL 环境变量")
+        print("❌ 错误: 必须设置 DATABASE_URL 环境变量")
         print("   示例: DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/dbname")
         sys.exit(1)
 
@@ -1089,7 +1087,7 @@ def main():
             dry_run=args.dry_run
         )
         initializer.run(modules=args.modules)
-        
+
     except KeyboardInterrupt:
         print("\n\n⚠️ 用户中断操作")
         sys.exit(130)

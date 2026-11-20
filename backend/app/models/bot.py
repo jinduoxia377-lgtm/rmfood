@@ -250,12 +250,16 @@ class BotGroupSession(Base):
     )
 
     def to_dict(self) -> dict[str, Any]:
+        # P3-1 对齐：domain GroupSession.to_dict 含 `members`，模型层补齐该键。
+        # 路由输出统一走 domain to_dict（含真实成员列表）；此处为模型层兜底，
+        # 默认空列表（成员需额外查询，模型不持有关系，故不在此加载）。
         return {
             "id": self.id,
             "tenant_id": self.tenant_id,
             "name": self.name,
             "chief_bot_id": self.chief_bot_id,
             "created_by": self.created_by,
+            "members": [],
             "archived_at": self.archived_at.isoformat() if self.archived_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
@@ -328,20 +332,30 @@ class BotGroupMessage(Base):
     )
     mentioned_bot_ids: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
     task_execution_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # P2-25：结构化消息类型（user/bot_reply/summary/pending/error/task_assign）。
+    # 由 group_chat_service 写入；旧记录为 NULL，to_dict 时按 content 哨兵推断。
+    msg_type: Mapped[str | None] = mapped_column(
+        String(20), nullable=True, comment="结构化消息类型: user/bot_reply/summary/pending/error/task_assign",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc_mapped, nullable=False, index=True,
     )
 
     def to_dict(self) -> dict[str, Any]:
+        # P3-1 对齐：domain GroupMessage.to_dict 含 `sender_bot_name`，模型层补齐。
+        # P2-25：msg_type 为空时按 content 哨兵推断（向后兼容旧记录）。
+        from ..domain.bots import classify_group_message_type
         return {
             "id": self.id,
             "group_id": self.group_id,
             "sender_type": self.sender_type,
             "sender_user_id": self.sender_user_id,
             "sender_bot_id": self.sender_bot_id,
+            "sender_bot_name": self.sender_bot_name,
             "content": self.content,
             "reply_to": self.reply_to,
             "mentioned_bot_ids": self.mentioned_bot_ids or [],
             "task_execution_id": self.task_execution_id,
+            "msg_type": self.msg_type or classify_group_message_type(self.sender_type, self.content),
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session
 
 from ..models.sync_log import SyncLog
 from ..models.user_device import UserDevice
+from ..models.user_model import User
 from ..schemas.base import ApiResponse
-from .deps import get_db
+from .deps import get_current_active_user, get_current_user, get_db
 
 router = APIRouter(prefix="/sync", tags=["云端同步"])
 
@@ -21,8 +22,9 @@ router = APIRouter(prefix="/sync", tags=["云端同步"])
 def register_device(
     device_info: Dict[str, Any],
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """注册/更新设备"""
+    """注册/更新设备（P0-6：强制认证——原实现未认证即可写设备）"""
     device = db.execute(select(UserDevice).where(
     UserDevice.device_id == device_info.get("device_id")
 )).scalar_one_or_none()
@@ -58,8 +60,9 @@ def register_device(
 def get_sync_status(
     device_id: str = Query(..., description="设备ID"),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """获取设备同步状态"""
+    """获取设备同步状态（可选鉴权，保留只读公开浏览）"""
     device = db.execute(select(UserDevice).where(
     UserDevice.device_id == device_id
 )).scalar_one_or_none()
@@ -94,17 +97,18 @@ def get_sync_status(
 def sync_push(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """推送变更到云端"""
+    """推送变更到云端（P0-6：强制认证）"""
     device_id = payload.get("device_id")
     changes = payload.get("changes", [])
 
     if not device_id:
         raise HTTPException(status_code=400, detail="缺少 device_id")
 
-    # 记录同步日志
+    # 记录同步日志（P0-6：使用真实认证用户，原实现硬编码 user_id=1）
     sync_log = SyncLog(
-        user_id=1,  # 简化：从认证中获取
+        user_id=current_user.id,
         action="sync_push",
         entity_type="formula",
         entity_id=None,
@@ -132,8 +136,9 @@ def sync_push(
 def sync_pull(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    """从云端拉取变更"""
+    """从云端拉取变更（P0-6：强制认证）"""
     device_id = payload.get("device_id")
     payload.get("since")  # 上次同步时间戳
 

@@ -76,6 +76,12 @@ class ResponseSurfaceModel:
     rmse: Dict[str, float]           # 响应名 -> RMSE
     significant_terms: List[str]     # 显著项（p<0.05）
     optimal_conditions: Optional[Dict[str, float]] = None  # 最优条件
+    # ── 真实显著性检验（v6.8 增强：不再用近似阈值）──
+    p_values: Dict[str, Dict[str, float]] = field(default_factory=dict)      # 响应名 -> {term: p}
+    t_values: Dict[str, Dict[str, float]] = field(default_factory=dict)      # 响应名 -> {term: t}
+    anova: Dict[str, Dict[str, Optional[float]]] = field(default_factory=dict)  # 响应名 -> ANOVA 表
+    degenerate: bool = False           # 拟合退化（零方差/奇异等）
+    warning: str = ""                  # 退化/警告信息
 
 
 @dataclass
@@ -89,6 +95,114 @@ class InverseSearchResult:
     confidence_interval: Dict[str, Tuple[float, float]] = field(default_factory=dict)  # 因子置信区间
     iteration_count: int = 0
     converged: bool = False
+
+
+# ═══════════════════════════════════════════
+# 统计显著性辅助（t 值 / p 值 / ANOVA）
+# ═══════════════════════════════════════════
+
+try:
+    from scipy import stats as _scipy_stats  # type: ignore
+    _HAS_SCIPY = True
+except Exception:  # pragma: no cover - 无 scipy 时回退到自包含不完全 beta 函数
+    _scipy_stats = None  # type: ignore
+    _HAS_SCIPY = False
+
+
+def _log_gamma(x: float) -> float:
+    """log Gamma（math.lgamma 封装，避免直接依赖 scipy）"""
+    return math.lgamma(x)
+
+
+def _betacf(a: float, b: float, x: float) -> float:
+    """不完全 beta 函数连分数（Numerical Recipes betacf, Lentz 算法）"""
+    MAXIT = 200
+    EPS = 3.0e-12
+    FPMIN = 1.0e-300
+
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < FPMIN:
+        d = FPMIN
+    d = 1.0 / d
+    h = d
+    for m in range(1, MAXIT + 1):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < FPMIN:
+            d = FPMIN
+        c = 1.0 + aa / c
+        if abs(c) < FPMIN:
+            c = FPMIN
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < FPMIN:
+            d = FPMIN
+        c = 1.0 + aa / c
+        if abs(c) < FPMIN:
+            c = FPMIN
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < EPS:
+            break
+    return h
+
+
+def _betainc(a: float, b: float, x: float) -> float:
+    """正则化不完全 beta 函数 I_x(a, b)（自包含，无 scipy 依赖）"""
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    ln_beta = _log_gamma(a) + _log_gamma(b) - _log_gamma(a + b)
+    bt = math.exp(a * math.log(x) + b * math.log(1.0 - x) - ln_beta)
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def _t_two_tail_p(t: float, df: float) -> float:
+    """Student-t 双侧 p 值：p = 2*(1 - CDF(|t|))。
+
+    优先用 scipy.stats.t；无 scipy 时用不完全 beta 关系
+    p = I_{nu/(nu+t^2)}(nu/2, 1/2)。
+    """
+    if df <= 0:
+        return float("nan")
+    t = abs(t)
+    if t > 1e8:  # 避免 t*t 溢出 → 极端显著
+        return 0.0
+    if _HAS_SCIPY:
+        return float(2.0 * (1.0 - _scipy_stats.t.cdf(t, df)))
+    nu = df
+    x = nu / (nu + t * t)
+    return float(_betainc(nu / 2.0, 0.5, x))
+
+
+def _f_p_value(f_stat: float, df1: float, df2: float) -> float:
+    """F 分布上尾 p 值（P(F > f)）。"""
+    if f_stat <= 0 or df1 <= 0 or df2 <= 0:
+        return float("nan")
+    if _HAS_SCIPY:
+        return float(1.0 - _scipy_stats.f.cdf(f_stat, df1, df2))
+    x = df2 / (df2 + df1 * f_stat)
+    return float(_betainc(df2 / 2.0, df1 / 2.0, x))
+
+
+def _safe_round(v: float) -> Optional[float]:
+    """把非有限值（inf/nan）安全转为 None，便于 JSON 序列化。"""
+    if v is None:
+        return None
+    if not math.isfinite(v):
+        return None
+    return round(v, 6)
 
 
 # ═══════════════════════════════════════════
@@ -251,29 +365,37 @@ class BBDDGenerator:
         return runs
 
     def _bbd_3factors(self) -> List[Dict[str, float]]:
-        """3 因子 BBD (15 次运行)"""
-        f = ["A", "B", "C"]
+        """3 因子 BBD（12 个因子点，不含中心占位；中心点由 generate() 统一添加）
+
+        标准 Box-Behnken 3 因子设计 = 12 个因子点（每对因子两两 ±1 组合 × 4），
+        中心点数量由调用方 n_center_points 控制，总运行数 = 12 + n_center。
+        修复前误把 1 个中心占位混入因子点，导致 13 + n_center。
+        """
+        names = [fi.name for fi in self.factors]
+        if len(names) < 3:
+            raise ValueError("BBD 3 因子设计需要至少 3 个因子")
+        A, B, C = names[0], names[1], names[2]
         return [
-            {a: 0 for a in f},  # 中心点占位，后续统一添加
-        ] + [
-            # 每对因子在高水平，第三个因子在中心
-            {"A": 1, "B": 1, "C": 0},
-            {"A": -1, "B": 1, "C": 0},
-            {"A": 1, "B": -1, "C": 0},
-            {"A": -1, "B": -1, "C": 0},
-            {"A": 1, "B": 0, "C": 1},
-            {"A": -1, "B": 0, "C": 1},
-            {"A": 1, "B": 0, "C": -1},
-            {"A": -1, "B": 0, "C": -1},
-            {"A": 0, "B": 1, "C": 1},
-            {"A": 0, "B": -1, "C": 1},
-            {"A": 0, "B": 1, "C": -1},
-            {"A": 0, "B": -1, "C": -1},
+            # 每对因子在高水平，第三个因子在中心（2^2 × C(3,2) = 12 个点）
+            {A: 1, B: 1, C: 0},
+            {A: -1, B: 1, C: 0},
+            {A: 1, B: -1, C: 0},
+            {A: -1, B: -1, C: 0},
+            {A: 1, B: 0, C: 1},
+            {A: -1, B: 0, C: 1},
+            {A: 1, B: 0, C: -1},
+            {A: -1, B: 0, C: -1},
+            {A: 0, B: 1, C: 1},
+            {A: 0, B: -1, C: 1},
+            {A: 0, B: 1, C: -1},
+            {A: 0, B: -1, C: -1},
         ]
 
     def _bbd_4factors(self) -> List[Dict[str, float]]:
         """4 因子 BBD (29 次运行)"""
-        f = ["A", "B", "C", "D"]
+        f = [fi.name for fi in self.factors]
+        if len(f) < 4:
+            raise ValueError("BBD 4 因子设计需要至少 4 个因子")
         # 简化版：生成核心模式
         patterns = []
         # 所有两因子组合的 Full Factorial
@@ -521,6 +643,9 @@ class ResponseSurfaceFitter:
                 filtered_runs.append(run)
                 y.append(val)
 
+        # 自由度必须基于“有效响应样本数”而非总运行数（部分运行可能无响应值）
+        n = len(y)
+
         # 如果没有有效响应数据，返回退化模型
         if not y or len(y) < 2:
             return ResponseSurfaceModel(
@@ -532,6 +657,8 @@ class ResponseSurfaceFitter:
                 adjusted_r_squared={response: 0.0},
                 rmse={response: 0.0},
                 significant_terms=[],
+                degenerate=True,
+                warning="有效响应数据不足（少于 2 个非空值），无法拟合响应面",
             )
 
         # 构建 X 矩阵（仅使用有响应值的运行）
@@ -557,7 +684,7 @@ class ResponseSurfaceFitter:
             xty = self._matrix_vector_multiply_transpose(x_mat, y)
             beta = self._matrix_vector_multiply(xtx_inv, xty)
         except Exception:
-            # 退化情况：返回零模型
+            # 奇异矩阵：无法求逆 → 明确标记退化而非静默返回 NaN
             return ResponseSurfaceModel(
                 factors=factors,
                 responses=[response],
@@ -567,6 +694,17 @@ class ResponseSurfaceFitter:
                 adjusted_r_squared={response: 0.0},
                 rmse={response: 0.0},
                 significant_terms=[],
+                p_values={response: {}},
+                t_values={response: {}},
+                anova={response: {
+                    "ss_tot": None, "df_tot": n - 1,
+                    "ss_reg": None, "df_reg": None, "ms_reg": None,
+                    "ss_res": None, "df_res": None, "ms_res": None,
+                    "F": None, "p_value": None,
+                    "r_squared": 0.0, "adjusted_r_squared": 0.0,
+                }},
+                degenerate=True,
+                warning="设计矩阵奇异，无法求逆；请检查因子水平是否线性相关或数据点不足",
             )
 
         # 计算拟合值和统计量
@@ -575,14 +713,39 @@ class ResponseSurfaceFitter:
 
         ss_tot = sum((yi - y_mean) ** 2 for yi in y)
         ss_res = sum((yi - yi_pred) ** 2 for yi, yi_pred in zip(y, y_pred))
-        ss_tot - ss_res
+        ss_reg = ss_tot - ss_res
 
-        r_squared = 1 - ss_res / ss_tot if ss_tot > 1e-10 else 0.0
         n_params = len(beta)
-        # Adj R²: 自由度 = n - p - 1，其中 p = n_params - 1（排除截距）
-        # 即分母 = n - n_params
+        df_reg = n_params - 1
+        df_res = n - n_params
+
+        # ── 零方差 / 退化守卫：所有响应值相等 → 无法拟合，明确标记 ──
+        if ss_tot <= 1e-10:
+            return ResponseSurfaceModel(
+                factors=factors,
+                responses=[response],
+                equation=f"{response} = {y_mean:.4f}" if y else f"{response} = 0",
+                coefficients={response: {"X0": round(y_mean, 6)} if y else {}},
+                r_squared={response: 0.0},
+                adjusted_r_squared={response: 0.0},
+                rmse={response: 0.0},
+                significant_terms=[],
+                anova={response: {
+                    "ss_tot": 0.0, "df_tot": n - 1,
+                    "ss_reg": 0.0, "df_reg": df_reg, "ms_reg": None,
+                    "ss_res": 0.0, "df_res": df_res, "ms_res": None,
+                    "F": None, "p_value": None,
+                    "r_squared": 0.0, "adjusted_r_squared": 0.0,
+                }},
+                degenerate=True,
+                warning="响应值恒定（零方差），拟合退化；请补充不同条件下的真实实验数据后重新拟合",
+            )
+
+        r_squared = ss_reg / ss_tot if ss_tot > 1e-10 else 0.0
+        # Adj R²: 分母自由度 = n - n_params（排除截距的 p-1 个参数）
         adj_r_squared = 1 - (1 - r_squared) * (n - 1) / max(1, n - n_params) if n > n_params else 0.0
-        rmse = math.sqrt(ss_res / max(1, n - n_params))
+        mse = ss_res / df_res if df_res > 0 else 0.0
+        rmse = math.sqrt(mse) if mse > 0 else 0.0
 
         # 构建系数字典
         coefficients = {}
@@ -599,9 +762,69 @@ class ResponseSurfaceFitter:
                 eq_parts.append(f" {sign} {abs(beta[i]):.4f} * {terms[i]}")
         equation = "".join(eq_parts)
 
-        # 显著项识别（简化：系数绝对值 > 阈值）
-        threshold = max(rmse * 2, 0.01)
-        significant = [terms[i] for i in range(1, len(beta)) if abs(beta[i]) > threshold]
+        # ── 真实显著性检验：t 值 = coef/se，se = sqrt(diag((X'X)^-1) * MSE) ──
+        p_values: Dict[str, float] = {}
+        t_values: Dict[str, float] = {}
+        significant: List[str] = []
+        warning = ""
+        if df_res > 0 and mse > 0:
+            diag = [xtx_inv[i][i] for i in range(min(len(beta), len(xtx_inv)))]
+            for i, term in enumerate(terms):
+                if i >= len(beta):
+                    break
+                var_coef = diag[i] if i < len(diag) else 0.0
+                se = math.sqrt(max(0.0, var_coef) * mse) if var_coef > 0 else 0.0
+                if se > 0:
+                    t_val = beta[i] / se
+                elif abs(beta[i]) > 1e-12:
+                    t_val = math.copysign(float("inf"), beta[i])  # 零标准误、非零系数 → 极端显著
+                else:
+                    t_val = 0.0
+                t_values[term] = _safe_round(t_val)
+                p_val = _t_two_tail_p(t_val, df_res)
+                p_values[term] = round(p_val, 6) if math.isfinite(p_val) else 0.0
+                if term != "X0" and p_val < 0.05:
+                    significant.append(term)
+        elif df_res <= 0:
+            # 饱和模型：无剩余自由度，无法做推断
+            warning = "自由度不足（n ≤ p），无法计算显著性检验；请增加独立实验点"
+        else:
+            # mse == 0 完美拟合：所有非零系数显著，零系数不显著
+            for i, term in enumerate(terms):
+                if i >= len(beta):
+                    break
+                t_values[term] = _safe_round(float("inf") if abs(beta[i]) > 1e-12 else 0.0)
+                p_values[term] = 0.0 if abs(beta[i]) > 1e-12 else 1.0
+                if term != "X0" and abs(beta[i]) > 1e-12:
+                    significant.append(term)
+
+        # ── ANOVA：SS_tot = SS_reg + SS_res，F = (SSreg/dfreg)/(SSres/dfres) ──
+        anova: Dict[str, Dict[str, Optional[float]]] = {}
+        if df_res > 0:
+            ms_reg = ss_reg / max(1, df_reg) if df_reg > 0 else None
+            if ss_res > 1e-12:
+                ms_res = ss_res / df_res
+                f_stat = (ms_reg / ms_res) if (ms_reg is not None and ms_res > 0) else float("inf")
+                f_p = _f_p_value(f_stat, df_reg, df_res) if (df_reg > 0 and math.isfinite(f_stat)) else 0.0
+            else:
+                ms_res = 0.0
+                f_stat = float("inf")  # 完美拟合
+                f_p = 0.0
+            anova[response] = {
+                "ss_tot": round(ss_tot, 6), "df_tot": n - 1,
+                "ss_reg": round(ss_reg, 6), "df_reg": df_reg, "ms_reg": _safe_round(ms_reg) if ms_reg is not None else None,
+                "ss_res": round(ss_res, 6), "df_res": df_res, "ms_res": _safe_round(ms_res),
+                "F": _safe_round(f_stat), "p_value": round(f_p, 6) if math.isfinite(f_p) else 0.0,
+                "r_squared": round(r_squared, 6), "adjusted_r_squared": round(adj_r_squared, 6),
+            }
+        else:
+            anova[response] = {
+                "ss_tot": round(ss_tot, 6), "df_tot": n - 1,
+                "ss_reg": round(ss_reg, 6), "df_reg": df_reg, "ms_reg": _safe_round(ss_reg / max(1, df_reg)) if df_reg > 0 else None,
+                "ss_res": round(ss_res, 6), "df_res": df_res, "ms_res": None,
+                "F": None, "p_value": None,
+                "r_squared": round(r_squared, 6), "adjusted_r_squared": round(adj_r_squared, 6),
+            }
 
         return ResponseSurfaceModel(
             factors=factors,
@@ -612,6 +835,11 @@ class ResponseSurfaceFitter:
             adjusted_r_squared={response: round(adj_r_squared, 4)},
             rmse={response: round(rmse, 6)},
             significant_terms=significant,
+            p_values={response: p_values},
+            t_values={response: t_values},
+            anova=anova,
+            degenerate=False,
+            warning=warning,
         )
 
     def _matrix_multiply_transpose(self, a: List[List[float]], b: List[List[float]]) -> List[List[float]]:
@@ -749,6 +977,9 @@ class InverseSearchEngine:
         current = {f: 0.0 for f in factors}
         best = current.copy()
         best_error = float('inf')
+        # 收敛判据：兼顾绝对阈值与目标量级的相对容差（预测误差接近目标尺度即视为收敛）
+        target_ref = list(target_values.values())[0] if target_values else 1.0
+        conv_tol = max(self.convergence_threshold, 1e-4 * max(1.0, abs(target_ref)))
 
         for iteration in range(self.max_iterations):
             # 计算当前预测值
@@ -761,7 +992,7 @@ class InverseSearchEngine:
                 best_error = error
                 best = current.copy()
 
-            if error < self.convergence_threshold:
+            if error < conv_tol:
                 break
 
             # 梯度下降更新（自适应学习率：按梯度范数归一化，步长取 min(lr, 0.1/grad_norm)）
@@ -792,7 +1023,6 @@ class InverseSearchEngine:
 
         # 可行性评分
         self._predict(model, best, factors)
-        target_ref = list(target_values.values())[0] if target_values else 1.0
         feasibility = 1.0 - min(1.0, best_error / max(1.0, abs(target_ref)))
 
         return InverseSearchResult(
@@ -803,7 +1033,7 @@ class InverseSearchEngine:
             feasibility_score=round(feasibility, 4),
             confidence_interval={f: bounds[f] for f in factors},
             iteration_count=iteration + 1,
-            converged=best_error < self.convergence_threshold,
+            converged=best_error < conv_tol,
         )
 
     def _predict(

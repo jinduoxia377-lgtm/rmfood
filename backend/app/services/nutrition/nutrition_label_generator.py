@@ -1,6 +1,6 @@
 """营养成分标签生成引擎
 
-遵循 GB 28050-2011《食品安全国家标准 预包装食品营养标签通则》
+遵循 GB 28050-2025《食品安全国家标准 预包装食品营养标签通则》
 
 核心算法（与 docs/营养成分表公式算法/营养成分表计算.xls 一致）：
   ① 每100g 营养含量（加权平均）：
@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 # ═══════════════════════════════════════════════════════════════
-# NRV参考值（GB 28050-2011 表1）
+# NRV参考值（GB 28050-2025 表1）
 # ═══════════════════════════════════════════════════════════════
 
 NRV_VALUES: Dict[str, float] = {
@@ -422,7 +422,7 @@ class NutritionLabelGenerator:
 
         return {
             "is_compliant": len(violations) == 0,
-            "standard": "GB 28050-2011",
+            "standard": "GB 28050-2025",
             "violations": violations,
             "warnings": warnings,
         }
@@ -495,7 +495,7 @@ class NutritionLabelGenerator:
             "claims": [],
             "compliance": {
                 "is_compliant": False,
-                "standard": "GB 28050-2011",
+                "standard": "GB 28050-2025",
                 "violations": [{"type": "input_error", "message": reason}],
                 "warnings": [],
             },

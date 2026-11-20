@@ -209,10 +209,14 @@ async def login(
     await db.flush()
 
     # 生成Token
+    # P0-1 全局租户契约：与主登录（services/auth.py::create_access_token）一致，
+    # 仅当用户有组织关联时把 org_id 写入 JWT，供 TenantMiddleware/require_tenant
+    # 解析真实租户；无 org 用户不写（保持单租户语义，由各页解析兜底）。
     access_token = create_access_token({
         "sub": str(user.id),
         "role": user.role.value,
         "username": user.username,
+        **({"org_id": user.organization_id} if user.organization_id is not None else {}),
     })
     refresh_token = create_refresh_token(str(user.id))
 
@@ -281,10 +285,13 @@ async def refresh_token(
         add_token_to_blacklist(data.refresh_token)
 
         # 生成新的Token对
+        # P0-1 全局租户契约：刷新路径与登录路径一致，仅当用户有组织关联时
+        # 把 org_id 写入新 JWT（用户可能在两次登录间新增了组织关联）。
         new_access_token = create_access_token({
             "sub": str(user.id),
             "role": user.role.value,
             "username": user.username,
+            **({"org_id": user.organization_id} if user.organization_id is not None else {}),
         })
         new_refresh_token = create_refresh_token(str(user.id))
 

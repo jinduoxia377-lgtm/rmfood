@@ -10,11 +10,13 @@ P1-12：逐日统计改为 GROUP BY date(created_at) 聚合，SQL 往返次数�
 """
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..api.deps import get_current_user, get_db_session
+from ..core.multi_tenant.org_resolver import resolve_effective_org_id
+from ..core.multi_tenant.tenant_security import TenantContext, require_tenant
 from ..models.models import User
 
 router = APIRouter(prefix="/dashboard", tags=["仪表盘"])
@@ -29,6 +31,7 @@ USER_ROLE_DEFAULTS = ["guest", "researcher", "formulator", "reviewer", "admin"]
 async def get_statistics(
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    tenant: TenantContext = Depends(require_tenant),
 ):
     """
     返回仪表盘综合统计数据：
@@ -36,36 +39,56 @@ async def get_statistics(
     - 实验总数及按状态分布
     - 用户总数及按角色分布
     - 最近30天每日新增配方和实验数量
+
+    P0-4：多租户隔离——按当前有效组织 ID 过滤（原实现裸 SQL count 无 org 过滤，
+    导致跨租户聚合泄露）；无有效组织时禁止全平台聚合。
     """
+    # 多租户隔离：解析当前请求的有效组织 ID（Cookie 认证兼容）
+    org_id = await resolve_effective_org_id(tenant.org_id, current_user, db)
+    if org_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail="缺少组织租户上下文，禁止全平台数据聚合",
+        )
+
     # ── 配方统计（text 查询避免 ORM 枚举类型问题）──
-    formula_total_result = await db.execute(text("SELECT count(*) FROM formulas"))
+    formula_total_result = await db.execute(
+        text("SELECT count(*) FROM formulas WHERE organization_id = :org_id"),
+        {"org_id": org_id},
+    )
     formula_total = formula_total_result.scalar() or 0
 
     formula_status_result = await db.execute(text(
-        "SELECT status, count(*) FROM formulas GROUP BY status"
-    ))
+        "SELECT status, count(*) FROM formulas WHERE organization_id = :org_id GROUP BY status"
+    ), {"org_id": org_id})
     formula_status_map = {s: 0 for s in FORMULA_STATUS_DEFAULTS}
     for status_val, count in formula_status_result.all():
         formula_status_map[str(status_val)] = count
 
     # ── 实验统计 ──
-    experiment_total_result = await db.execute(text("SELECT count(*) FROM experiments"))
+    experiment_total_result = await db.execute(
+        text("SELECT count(*) FROM experiments WHERE organization_id = :org_id"),
+        {"org_id": org_id},
+    )
     experiment_total = experiment_total_result.scalar() or 0
 
     experiment_status_result = await db.execute(text(
-        "SELECT status, count(*) FROM experiments GROUP BY status"
-    ))
+        "SELECT status, count(*) FROM experiments WHERE organization_id = :org_id GROUP BY status"
+    ), {"org_id": org_id})
     experiment_status_map = {s: 0 for s in EXPERIMENT_STATUS_DEFAULTS}
     for status_val, count in experiment_status_result.all():
         experiment_status_map[str(status_val)] = count
 
     # ── 用户统计 ──
-    user_total_result = await db.execute(text("SELECT count(*) FROM users"))
+    user_total_result = await db.execute(
+        text("SELECT count(*) FROM users WHERE organization_id = :org_id"),
+        {"org_id": org_id},
+    )
     user_total = user_total_result.scalar() or 0
 
     user_role_result = await db.execute(text(
-        "SELECT role, count(*) FROM users GROUP BY role"
-    ))
+        "SELECT role, count(*) FROM users WHERE organization_id = :org_id GROUP BY role"
+    ), {"org_id": org_id})
     user_role_map = {r: 0 for r in USER_ROLE_DEFAULTS}
     for role_val, count in user_role_result.all():
         user_role_map[str(role_val)] = count
@@ -78,17 +101,17 @@ async def get_statistics(
     formula_daily = await db.execute(text("""
         SELECT date(created_at) AS d, count(*) AS c
         FROM formulas
-        WHERE created_at >= :start
+        WHERE created_at >= :start AND organization_id = :org_id
         GROUP BY date(created_at)
         ORDER BY d
-    """), {"start": start_date})
+    """), {"start": start_date, "org_id": org_id})
     experiment_daily = await db.execute(text("""
         SELECT date(created_at) AS d, count(*) AS c
         FROM experiments
-        WHERE created_at >= :start
+        WHERE created_at >= :start AND organization_id = :org_id
         GROUP BY date(created_at)
         ORDER BY d
-    """), {"start": start_date})
+    """), {"start": start_date, "org_id": org_id})
 
     formula_by_day = {row[0]: row[1] for row in formula_daily.all()}
     experiment_by_day = {row[0]: row[1] for row in experiment_daily.all()}
@@ -128,15 +151,26 @@ async def get_trends(
     ),
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    tenant: TenantContext = Depends(require_tenant),
 ):
     """
     返回趋势数据（用于折线图）：
     - 每日新增配方数
     - 每日新增实验数
     - 每日批准配方数
+
+    P0-4：多租户隔离——按当前有效组织 ID 过滤（原实现裸 SQL 无 org 过滤）。
     """
     days_map = {"7d": 7, "30d": 30, "90d": 90}
     days = days_map.get(period, 30)
+
+    # 多租户隔离：解析当前请求的有效组织 ID（Cookie 认证兼容）
+    org_id = await resolve_effective_org_id(tenant.org_id, current_user, db)
+    if org_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail="缺少组织租户上下文，禁止全平台数据聚合",
+        )
 
     today = datetime.now().date()
     start_date = today - timedelta(days=days - 1)
@@ -145,24 +179,24 @@ async def get_trends(
     formula_daily = await db.execute(text("""
         SELECT date(created_at) AS d, count(*) AS c
         FROM formulas
-        WHERE created_at >= :start
+        WHERE created_at >= :start AND organization_id = :org_id
         GROUP BY date(created_at)
         ORDER BY d
-    """), {"start": start_date})
+    """), {"start": start_date, "org_id": org_id})
     experiment_daily = await db.execute(text("""
         SELECT date(created_at) AS d, count(*) AS c
         FROM experiments
-        WHERE created_at >= :start
+        WHERE created_at >= :start AND organization_id = :org_id
         GROUP BY date(created_at)
         ORDER BY d
-    """), {"start": start_date})
+    """), {"start": start_date, "org_id": org_id})
     formula_approved_daily = await db.execute(text("""
         SELECT date(created_at) AS d, count(*) AS c
         FROM formulas
-        WHERE status = 'approved' AND created_at >= :start
+        WHERE status = 'approved' AND created_at >= :start AND organization_id = :org_id
         GROUP BY date(created_at)
         ORDER BY d
-    """), {"start": start_date})
+    """), {"start": start_date, "org_id": org_id})
 
     f_by_day = {row[0]: row[1] for row in formula_daily.all()}
     e_by_day = {row[0]: row[1] for row in experiment_daily.all()}

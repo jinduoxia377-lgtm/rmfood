@@ -109,7 +109,7 @@ def export_to_excel(label_data: Dict[str, Any]) -> bytes:
     # 脚注
     foot_row = row_num + 1
     ws_main.merge_cells(f"A{foot_row}:E{foot_row}")
-    footnote = ws_main.cell(row=foot_row, column=1, value="* NRV = 营养素参考值（GB 28050-2011）")
+    footnote = ws_main.cell(row=foot_row, column=1, value="* NRV = 营养素参考值（GB 28050-2025）")
     footnote.font = Font(name="Microsoft YaHei", size=9, italic=True, color="888888")
 
     # 列宽
@@ -245,7 +245,7 @@ def export_to_pdf(label_data: Dict[str, Any]) -> bytes:
     # 脚注
     if y_pos > 8 * mm:
         c.setFont(font_name, 6)
-        c.drawString(10 * mm, y_pos - 3 * mm, "* NRV = 营养素参考值（GB 28050-2011）")
+        c.drawString(10 * mm, y_pos - 3 * mm, "* NRV = 营养素参考值（GB 28050-2025）")
 
     c.save()
     buf.seek(0)

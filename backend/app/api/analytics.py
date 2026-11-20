@@ -86,6 +86,7 @@ async def get_dashboard_data(
     users: str = Query(None, description="User filter (comma-separated)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
+    tenant: TenantContext = Depends(require_tenant),
 ):
     """
     Get complete dashboard data (real database queries)
@@ -122,9 +123,18 @@ async def get_dashboard_data(
 
         logger.info("Loading dashboard data...")
 
+        # 多租户隔离：解析当前请求的有效组织 ID（Cookie 认证兼容），
+        # 无有效组织时禁止全局聚合（原实现 org_id=None 引擎默认全局——跨租户泄漏）。
+        org_id = await resolve_effective_org_id(tenant.org_id, current_user, db)
+        if org_id is None:
+            raise HTTPException(
+                status_code=403,
+                detail="缺少组织租户上下文，禁止全平台数据聚合",
+            )
+
         # 1. KPI metrics
         try:
-            kpi = await service._get_kpi_metrics(days=days)
+            kpi = await service._get_kpi_metrics(days=days, org_id=org_id)
             logger.info(f"✓ KPI loaded: {len(kpi)} metrics")
         except Exception as e:
             logger.error(f"✗ KPI failed: {e}", exc_info=True)
@@ -133,13 +143,13 @@ async def get_dashboard_data(
         # 2. Chart data
         try:
             chart_months = 12 if days >= 365 else 3 if days >= 90 else 1
-            charts = await service._get_chart_data(months=chart_months)
+            charts = await service._get_chart_data(months=chart_months, org_id=org_id)
             logger.info(f"✓ Charts loaded: {len(charts)} types")
         except Exception as e:
             logger.error(f"✗ Charts failed: {e}", exc_info=True)
             charts = {}
 
-        # 3. System health
+        # 3. System health (运行时/全局，非用户数据，不做 org 过滤)
         try:
             system_health = await service._get_system_health()
             logger.info("✓ System health loaded")
@@ -149,7 +159,7 @@ async def get_dashboard_data(
 
         # 4. Available filters
         try:
-            available_filters = await service._get_available_filters(db)
+            available_filters = await service._get_available_filters(db, org_id=org_id)
             logger.info(f"✓ Filters loaded: {list(available_filters.keys())}")
         except Exception as e:
             logger.error(f"✗ Filters failed: {e}", exc_info=True)
@@ -157,7 +167,7 @@ async def get_dashboard_data(
 
         # 5. Recent activity
         try:
-            recent_activity = await service._get_recent_activity()
+            recent_activity = await service._get_recent_activity(org_id=org_id)
             logger.info(f"✓ Activity loaded: {len(recent_activity)} items")
         except Exception as e:
             logger.error(f"✗ Activity failed: {e}", exc_info=True)
@@ -165,7 +175,7 @@ async def get_dashboard_data(
 
         # 6. Top entities
         try:
-            top_entities = await service._get_top_entities()
+            top_entities = await service._get_top_entities(org_id=org_id)
             logger.info(f"✓ Top entities loaded: {len(top_entities)} categories")
         except Exception as e:
             logger.error(f"✗ Top entities failed: {e}", exc_info=True)

@@ -174,9 +174,9 @@ async def get_herb_categories(
     """))
     rows = result.all()
 
-    # 获取总体药食同源统计（使用国家卫健委2025版目录106种）
+    # 获取总体药食同源统计（使用国家卫健委2024版目录106种）
     # TCMSP数据库只有96种标记，但国家合规目录有106种
-    total_food_homology = 106  # 国家卫健委药食同源目录（2025版）
+    total_food_homology = 106  # 国家卫健委药食同源目录（2024版）
 
     return {
         "categories": [

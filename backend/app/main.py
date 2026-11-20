@@ -46,7 +46,7 @@ from .api.api_version import (
 )
 from .api.router_registry import registry as router_registry
 from .core.api_framework.api_docs import register_api_docs_middleware
-from .core.config import settings
+from .core.config import Environment, settings
 from .core.database.database_pool import (
     pool_monitor_task,
 )
@@ -422,6 +422,31 @@ def _eff_api_prefix(router, prefix: str = "/api/v1") -> str:
     return "" if own.startswith(prefix) else prefix
 
 
+def _safe_jsonable(value):
+    """递归把非 JSON 可序列化对象转为安全表示（bytes→hex、datetime→isoformat）。
+
+    用于 validation 异常处理器：pydantic 的 `exc.errors()` 的 `input`/`ctx` 可能
+    含 bytes / bytes 子类 / datetime 等值，直接交给 JSONResponse（json.dumps）会抛
+    TypeError → 500。此函数仅做序列化展示层安全化，不改状态码/接口行为（仍 422）。
+    """
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return bytes(value).hex()
+    try:
+        from datetime import datetime as _dt
+        if isinstance(value, _dt):
+            return value.isoformat()
+    except Exception:  # pragma: no cover
+        pass
+    if isinstance(value, dict):
+        return {k: _safe_jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_safe_jsonable(v) for v in value]
+    # 兜底：其余任意对象转字符串
+    return str(value)
+
+
 def create_app() -> FastAPI:
     """创建 FastAPI 应用实例"""
     logger = get_logger(__name__)
@@ -573,8 +598,9 @@ Authorization: Bearer <your_access_token>
     app.add_middleware(UTF8EncodingMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, is_production=not settings.debug)
     app.add_middleware(RateLimitMiddleware, config=RateLimitConfig(
-        requests_per_minute=60 if settings.debug else 30,
-        requests_per_hour=1000,
+        # 测试环境提高限额，避免集成测试因密集请求误触 429；生产/开发保持原有限流语义。
+        requests_per_minute=3000 if settings.app_env == Environment.TEST else (60 if settings.debug else 30),
+        requests_per_hour=100000 if settings.app_env == Environment.TEST else 1000,
     ))
     # ── 多租户行级安全（tenant isolation） ──
     app.add_middleware(TenantMiddleware)
@@ -605,7 +631,14 @@ Authorization: Bearer <your_access_token>
     from pydantic_core import ValidationError as PydanticValidationError
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request, exc):
-        return JSONResponse(status_code=422, content={"success": False, "error": "数据验证失败", "detail": exc.errors()})
+        return JSONResponse(
+            status_code=422,
+            content={
+                "success": False,
+                "error": "数据验证失败",
+                "detail": _safe_jsonable(exc.errors()),
+            },
+        )
     @app.exception_handler(PydanticValidationError)
     async def pydantic_validation_exception_handler(request, exc):
         return JSONResponse(status_code=422, content={"success": False, "error": "数据验证失败", "detail": str(exc)})

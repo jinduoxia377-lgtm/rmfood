@@ -1,0 +1,5 @@
+{
+  "generated_at": "2026-11-07T21:06:28.017186",
+  "note": "Open Prices 回填前原值快照（仅被改动行）。currency 原多为占位 CNY，本回填以真实观测 (price,currency) 一并覆盖占位值，可据此回滚。",
+  "rows": []
+}

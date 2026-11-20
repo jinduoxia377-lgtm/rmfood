@@ -8,7 +8,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.api.deps import CurrentUser
 from app.core.database.session import get_db
+from app.core.multi_tenant.tenant_security import resolve_effective_tenant_id
 from app.services.batch import (
     create_batch_service,
     create_price_change_service,
@@ -44,11 +46,24 @@ class ListBatchesRequest(BaseModel):
     page_size: int = Field(20, ge=1, le=100)
 
 
+# ── P0-5 租户隔离辅助 ─────────────────────────────────────────
+
+def _tenant_id(user) -> int:
+    """P0-5: 从已认证用户解析有效租户 id（权威来源，见 resolve_effective_tenant_id）"""
+    return resolve_effective_tenant_id(user)
+
+
+def _can_access_org(org_id, user_org: int) -> bool:
+    """P0-5: 允许访问——全局共享（organization_id=None）或同租户"""
+    return org_id is None or int(org_id) == user_org
+
+
 # ── API 端点 ───────────────────────────────────────────────────
 
 @router.post("", summary="创建批记录", response_model=dict)
 async def create_batch(
     req: CreateBatchRequest,
+    current_user: CurrentUser,
     db = Depends(get_db),
 ):
     """
@@ -57,6 +72,18 @@ async def create_batch(
     """
     service = create_batch_service(db)
     try:
+        # P0-5: 校验配方归属租户（None=全局共享；否则必须同租户）
+        from sqlalchemy import select
+
+        from app.models import Formula
+        fstmt = select(Formula).where(Formula.id == req.formula_id)
+        fresult = await db.execute(fstmt)
+        formula = fresult.scalar_one_or_none()
+        if not formula:
+            raise HTTPException(status_code=400, detail="配方不存在")
+        if not _can_access_org(formula.organization_id, _tenant_id(current_user)):
+            raise HTTPException(status_code=403, detail="无权访问该配方所属租户")
+
         result = await service.create_batch(
             formula_id=req.formula_id,
             target_weight_kg=req.target_weight_kg,
@@ -71,15 +98,17 @@ async def create_batch(
 
 @router.get("", summary="批记录列表", response_model=dict)
 async def list_batches(
+    current_user: CurrentUser,
     formula_id: Optional[int] = Query(None),
     status: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db = Depends(get_db),
 ):
-    """列出批记录，支持按配方和状态筛选"""
+    """列出批记录，支持按配方和状态筛选（按租户隔离）"""
     service = create_batch_service(db)
     return await service.list_batches(
+        organization_id=_tenant_id(current_user),
         formula_id=formula_id,
         status=status,
         page=page,
@@ -90,12 +119,15 @@ async def list_batches(
 @router.get("/{batch_id}", summary="批记录详情", response_model=dict)
 async def get_batch(
     batch_id: int,
+    current_user: CurrentUser,
     db = Depends(get_db),
 ):
-    """获取批记录详情，包含关联样品和原料批号"""
+    """获取批记录详情，包含关联样品和原料批号（按租户隔离）"""
     service = create_batch_service(db)
     batch = await service.get_batch(batch_id)
     if not batch:
+        raise HTTPException(status_code=404, detail="批记录不存在")
+    if not _can_access_org(batch.organization_id, _tenant_id(current_user)):
         raise HTTPException(status_code=404, detail="批记录不存在")
     return batch.to_dict()
 
@@ -104,10 +136,16 @@ async def get_batch(
 async def update_batch_status(
     batch_id: int,
     req: UpdateBatchStatusRequest,
+    current_user: CurrentUser,
     db = Depends(get_db),
 ):
-    """更新批记录状态（计划→进行中→已完成→关闭）"""
+    """更新批记录状态（计划→进行中→已完成→关闭），按租户隔离"""
     service = create_batch_service(db)
+    batch = await service.get_batch(batch_id)
+    if not batch:
+        raise HTTPException(status_code=404, detail="批记录不存在")
+    if not _can_access_org(batch.organization_id, _tenant_id(current_user)):
+        raise HTTPException(status_code=404, detail="批记录不存在")
     try:
         return await service.update_batch_status(
             batch_id=batch_id,
@@ -121,13 +159,20 @@ async def update_batch_status(
 @router.get("/{batch_id}/trace/backward", summary="反向追溯（批次→原料）", response_model=dict)
 async def backward_trace(
     batch_id: int,
+    current_user: CurrentUser,
     db = Depends(get_db),
 ):
     """
-    反向追溯：给定批次，找出所有使用的原料批号
+    反向追溯：给定批次，找出所有使用的原料批号（按租户隔离）
 
     对标 FormLab: "Trace a result back to its source: lot, batch & formula version"
     """
+    service = create_batch_service(db)
+    batch = await service.get_batch(batch_id)
+    if not batch:
+        raise HTTPException(status_code=404, detail="批记录不存在")
+    if not _can_access_org(batch.organization_id, _tenant_id(current_user)):
+        raise HTTPException(status_code=404, detail="批记录不存在")
     engine = create_traceability_engine(db)
     try:
         return await engine.backward_trace(batch_id)
@@ -138,13 +183,23 @@ async def backward_trace(
 @router.get("/lots/{lot_id}/trace/forward", summary="正向追溯（原料批号→批次）", response_model=dict)
 async def forward_trace(
     lot_id: int,
+    current_user: CurrentUser,
     db = Depends(get_db),
 ):
     """
-    正向追溯：给定原料批号，找出所有使用该批号的批次和成品
+    正向追溯：给定原料批号，找出所有使用该批号的批次和成品（按租户隔离）
 
     对标 FormLab: "Lot & raw-material traceability for small teams"
     """
+    from sqlalchemy import select
+
+    from app.models import IngredientLot
+    lot_stmt = select(IngredientLot).where(IngredientLot.id == lot_id)
+    lot = (await db.execute(lot_stmt)).scalar_one_or_none()
+    if not lot:
+        raise HTTPException(status_code=404, detail="原料批号不存在")
+    if not _can_access_org(lot.organization_id, _tenant_id(current_user)):
+        raise HTTPException(status_code=404, detail="原料批号不存在")
     engine = create_traceability_engine(db)
     try:
         return await engine.forward_trace(lot_id)
@@ -155,11 +210,12 @@ async def forward_trace(
 @router.get("/prices/impact/{ingredient_id}", summary="原料调价影响分析", response_model=dict)
 async def analyze_price_impact(
     ingredient_id: int,
+    current_user: CurrentUser,
     new_price_per_kg: float = Query(..., description="新单价（元/kg）"),
     db = Depends(get_db),
 ):
     """
-    分析某原料调价对所有配方和批次的成本影响
+    分析某原料调价对所有配方和批次的成本影响（按租户隔离）
 
     对标 FormLab: "How to manage raw-material costs across 100+ formulas"
     """
@@ -174,6 +230,8 @@ async def analyze_price_impact(
         ingredient = result.scalar_one_or_none()
         if not ingredient:
             raise HTTPException(status_code=404, detail="原料不存在")
+        if not _can_access_org(ingredient.organization_id, _tenant_id(current_user)):
+            raise HTTPException(status_code=404, detail="原料不存在")
 
         old_price = (ingredient.properties or {}).get("price_per_kg", 0)
         return await service.analyze_impact(ingredient_id, old_price, new_price_per_kg)
@@ -184,13 +242,14 @@ async def analyze_price_impact(
 @router.post("/prices/{ingredient_id}/update", summary="更新原料价格并分析影响", response_model=dict)
 async def update_price(
     ingredient_id: int,
+    current_user: CurrentUser,
     new_price_per_kg: float = Query(..., description="新单价（元/kg）"),
     currency: str = Query("CNY"),
     note: Optional[str] = None,
     db = Depends(get_db),
 ):
     """
-    更新原料价格（自动记录历史），并返回影响分析
+    更新原料价格（自动记录历史），并返回影响分析（按租户隔离）
 
     对标 FormLab: "Bulk-update ingredient prices"
     """
@@ -203,6 +262,8 @@ async def update_price(
         result = await db.execute(stmt)
         ingredient = result.scalar_one_or_none()
         if not ingredient:
+            raise HTTPException(status_code=404, detail="原料不存在")
+        if not _can_access_org(ingredient.organization_id, _tenant_id(current_user)):
             raise HTTPException(status_code=404, detail="原料不存在")
 
         (ingredient.properties or {}).get("price_per_kg", 0)

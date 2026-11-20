@@ -33,6 +33,7 @@ from datetime import datetime
 from .document_processor import DocumentProcessor
 from .embedding_service import EmbeddingService
 from .models import DocumentInfo, RAGQueryResult
+from .source_display import get_display_name
 from .vector_store import VectorStore
 
 logger = logging.getLogger(__name__)
@@ -62,6 +63,8 @@ TCM_SYNONYMS = {
     "菊花": ["ju hua", "chrysanthemum", "杭白菊", "贡菊"],
     "金银花": ["jin yin hua", "honeysuckle", "双花", "银花"],
     "决明子": ["jue ming zi", "cassia", "草决明", "决明"],
+    "陈皮": ["橘皮", "chen pi", "tangerine peel", "桔皮", "柑皮"],
+    "橘皮": ["陈皮", "chen pi", "tangerine peel", "桔皮"],
     "酸枣仁": ["suan zao ren", "sour jujube", "枣仁", "炒酸枣仁"],
     "莲子": ["lian zi", "lotus seed", "莲米", "莲心"],
     "百合": ["bai he", "lily", "百合干", "百合片"],
@@ -94,6 +97,7 @@ ENGLISH_TO_CHINESE = {
     "chrysanthemum": "菊花",
     "honeysuckle": "金银花",
     "cassia": "决明子",
+    "tangerine peel": "陈皮",
     "sour jujube": "酸枣仁",
     "lotus seed": "莲子",
     "lily": "百合",
@@ -444,7 +448,10 @@ class RAGService:
         ranked_chunks = self._rrf_rerank(vector_chunks, bm25_scores, top_k)
 
         # 4.5. Cross-Encoder 精排（可选，提升 Top-K 精度）
-        if ranked_chunks and len(ranked_chunks) > 1:
+        # P1-2：RAG_USE_RERANKER 环境变量开关真正生效（默认 true，与 .env.rag.example 一致）；
+        # 置为 false 时跳过 reranker 推理，降低检索路径 CPU 负载。
+        use_reranker = os.getenv("RAG_USE_RERANKER", "true").lower() in ("1", "true", "yes")
+        if use_reranker and ranked_chunks and len(ranked_chunks) > 1:
             try:
                 from .reranker import get_reranker
                 reranker = get_reranker()
@@ -457,6 +464,30 @@ class RAGService:
                     logger.info("Cross-Encoder 精排完成: %d → %d 结果", len(ranked_chunks), len(ranked_chunks))
             except Exception as e:
                 logger.warning("Cross-Encoder 精排失败（降级为 RRF 排序）: %s", e)
+
+        # 4.6 书名感知检索（2026-11-05）：问题提到某部古籍书名时，定向检索该书块并前置。
+        # 背景：本草古籍共 42 部、抽检「本草纲目 黄芪」时《本草纲目》块被现代百科
+        # 与法规文档挤占（仅排第 4/32）；而用户明确点名某书时应优先给该书内容。
+        try:
+            from .source_display import detect_ancient_book_sources
+            _book_sources = detect_ancient_book_sources(question)
+        except Exception:
+            _book_sources = []
+        if _book_sources:
+            try:
+                book_chunks = self.vector_store.search(
+                    embeddings[0], top_k=top_k, user_id=user_id, source_filter=_book_sources,
+                )
+                if book_chunks:
+                    _seen = {c.chunk.id for c in book_chunks}
+                    merged = book_chunks + [c for c in ranked_chunks if c.chunk.id not in _seen]
+                    # 前置该书块，同时保留原有排序的其他结果
+                    ranked_chunks = merged[: max(top_k, 1)]
+                    logger.info(
+                        "书名感知检索命中 %s：前置 %d 个该书块", _book_sources, len(book_chunks)
+                    )
+            except Exception as e:
+                logger.warning("书名感知检索失败（忽略，不影响主检索）: %s", e)
 
         # 5. 相似度阈值过滤
         # 注意：RRF 融合分数范围约 0.01-0.32，与余弦相似度(0-1)量级不同
@@ -524,7 +555,7 @@ class RAGService:
         # 构建分类参考材料
         context_parts = []
         for source, source_chunks in sources.items():
-            source_title = source.replace('.md', '').replace('_', ' ').title()
+            source_title = get_display_name(source) or source.replace('.md', '').replace('_', ' ').title()
             context_parts.append(f"### {source_title}")
             for i, chunk in enumerate(source_chunks, 1):
                 context_parts.append(

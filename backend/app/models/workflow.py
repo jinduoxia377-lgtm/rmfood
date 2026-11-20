@@ -90,3 +90,27 @@ class WorkflowTemplate(Base):
         }
 
 
+class AgentWorkflowExecution(Base):
+    """WorkflowEngine（Agent 工作流）执行记录持久化表（P1-4）。
+
+    与 workflows/workflow_tasks（DAG 调度器）不同，本表专用于
+    WorkflowEngine 的 agent 工作流执行（execute 写入、get_execution 读取），
+    使执行记录在进程重启/多实例下仍可追溯。output_json 存执行结果的 to_dict。
+    """
+
+    __tablename__ = "ai_agent_workflow_executions"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    execution_id: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True, index=True,
+    )
+    workflow_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, nullable=False, default=1)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="running")
+    output_json: Mapped[dict | None] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc_mapped, nullable=False, index=True,
+    )
+
+

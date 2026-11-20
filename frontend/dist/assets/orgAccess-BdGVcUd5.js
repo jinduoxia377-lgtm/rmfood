@@ -1,0 +1,1 @@
+function e(e){return e===`owner`||e===`admin`}export{e as t};

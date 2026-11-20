@@ -8,7 +8,7 @@
 
 补全源（按 name_cn 合并，优先级从高到低）：
   1. curated  : scripts/import_food_materials.py 内置 TCM 功效/毒性（YAO_SHI_TONG_YUAN_DATA + COMMON_FOODS_DATA）
-  2. dosage   : app/services/data_sources/herb_dosage_database.py HERB_DOSAGE_DATABASE（《中国药典》2020，106种）
+  2. dosage   : app/services/data_sources/herb_dosage_database.py HERB_DOSAGE_DATABASE（《中国药典》2025，106种）
   3. backbone : hf_enriched_herbs 表（官方106+，结构/归经/安全/max_dosage）
 
 字段映射说明（源 → food_materials）：
@@ -33,8 +33,8 @@
   python scripts/complete_food_materials.py            # dry-run：只打印计划，不写库
   python scripts/complete_food_materials.py --apply    # 实际写库（需用户确认后执行）
 """
-import asyncio
 import argparse
+import asyncio
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 def _load_curated():
     """从 import_food_materials 内置数据提取 TCM 功效/毒性（按 name_cn）。"""
-    from scripts.import_food_materials import YAO_SHI_TONG_YUAN_DATA, COMMON_FOODS_DATA
+    from scripts.import_food_materials import COMMON_FOODS_DATA, YAO_SHI_TONG_YUAN_DATA
     curated = {}
     for it in YAO_SHI_TONG_YUAN_DATA:
         # (name_cn, name_latin, name_en, category, sub_category, effects, toxicity, safe_dose_max, description[, aliases])
@@ -230,8 +230,9 @@ async def load_backbone():
 
 async def apply(plan):
     """写库（--apply 才执行）。按 name_cn 存在性：存在则更新，否则新增。"""
-    import asyncpg
     from pathlib import Path as P
+
+    import asyncpg
     url = ""
     for line in (P(__file__).resolve().parents[1] / ".env").read_text(encoding="utf-8").splitlines():
         line = line.strip()
@@ -285,7 +286,7 @@ def summarize(plan, existing_names):
     print(f"补全计划：共 {total} 条唯一原料")
     print(f"  新增（food_materials 无此名）: {len(new)} 条")
     print(f"  补全/更新（已有名，回填字段）: {len(enrich)} 条")
-    print(f"  补全后字段覆盖（计划内）:")
+    print("  补全后字段覆盖（计划内）:")
     print(f"    effects 非空: {eff}/{total}")
     print(f"    contraindications 非空: {contra}/{total}")
     print(f"    safe_dose_max 非空: {dose}/{total}")
@@ -304,8 +305,9 @@ async def main():
 
     plan = build_plan(backbone, curated, dosage)
 
-    import asyncpg
     from pathlib import Path as P
+
+    import asyncpg
     url = ""
     for line in (P(__file__).resolve().parents[1] / ".env").read_text(encoding="utf-8").splitlines():
         line = line.strip()

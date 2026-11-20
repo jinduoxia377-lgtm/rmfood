@@ -17,7 +17,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...core.multi_tenant.tenant_security import TenantContext, require_tenant
+from ...core.multi_tenant.tenant_security import (
+    TenantContext,
+    require_tenant,
+    resolve_effective_tenant_id,
+)
 from ...infrastructure.bots_impl import SQLAlchemyGroupChatRepository
 from ...models import User
 from ...models.task_group import TaskGroup
@@ -43,7 +47,7 @@ async def auto_team(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db_session),
 ):
-    tenant_id = tenant.org_id or 1
+    tenant_id = resolve_effective_tenant_id(user)
     try:
         service = get_task_team_service(db)
         result = await service.create_task_team(
@@ -62,7 +66,7 @@ async def list_tasks(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db_session),
 ):
-    tenant_id = tenant.org_id or 1
+    tenant_id = resolve_effective_tenant_id(user)
     conds = [TaskGroup.tenant_id == tenant_id, TaskGroup.created_by == user.id]
     if status:
         conds.append(TaskGroup.status == status)
@@ -79,7 +83,7 @@ async def get_task(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db_session),
 ):
-    tenant_id = tenant.org_id or 1
+    tenant_id = resolve_effective_tenant_id(user)
     task = (await db.execute(
         select(TaskGroup).where(
             TaskGroup.id == task_id, TaskGroup.tenant_id == tenant_id,
@@ -87,6 +91,9 @@ async def get_task(
     )).scalar_one_or_none()
     if task is None:
         raise HTTPException(status_code=404, detail="任务不存在")
+    # P1-9：属主校验，防止越权读取他人任务
+    if task.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权查看该任务")
     return {"success": True, "data": task.to_dict()}
 
 
@@ -98,12 +105,15 @@ async def retry_task(
     db: AsyncSession = Depends(get_db_session),
 ):
     """将 failed 任务重置为 recruiting 并重新触发自主派单（深度开发：LLM 瞬时限流后的重试）。"""
-    tenant_id = tenant.org_id or 1
+    tenant_id = resolve_effective_tenant_id(user)
     task = (await db.execute(
         select(TaskGroup).where(TaskGroup.id == task_id, TaskGroup.tenant_id == tenant_id)
     )).scalar_one_or_none()
     if task is None:
         raise HTTPException(status_code=404, detail="任务不存在")
+    # P1-9：属主校验，防止重试他人任务
+    if task.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权操作该任务")
     if task.status == "failed":
         await db.execute(
             update(TaskGroup).where(TaskGroup.id == task_id).values(
@@ -129,12 +139,15 @@ async def archive_task(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db_session),
 ):
-    tenant_id = tenant.org_id or 1
+    tenant_id = resolve_effective_tenant_id(user)
     task = (await db.execute(
         select(TaskGroup).where(TaskGroup.id == task_id, TaskGroup.tenant_id == tenant_id)
     )).scalar_one_or_none()
     if task is None:
         raise HTTPException(status_code=404, detail="任务不存在")
+    # P1-9：属主校验，防止归档他人任务
+    if task.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权操作该任务")
     await db.execute(update(TaskGroup).where(TaskGroup.id == task_id).values(status="archived"))
     # 同步归档关联群聊
     repo = SQLAlchemyGroupChatRepository(db)
@@ -150,12 +163,15 @@ async def restore_task(
     user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db_session),
 ):
-    tenant_id = tenant.org_id or 1
+    tenant_id = resolve_effective_tenant_id(user)
     task = (await db.execute(
         select(TaskGroup).where(TaskGroup.id == task_id, TaskGroup.tenant_id == tenant_id)
     )).scalar_one_or_none()
     if task is None:
         raise HTTPException(status_code=404, detail="任务不存在")
+    # P1-9：属主校验，防止恢复他人任务
+    if task.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权操作该任务")
     repo = SQLAlchemyGroupChatRepository(db)
     await repo.set_group_archived(task.group_id, tenant_id, False)
     # 恢复到完成/失败状态（非归档）

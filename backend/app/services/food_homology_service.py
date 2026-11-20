@@ -83,7 +83,7 @@ class FoodHomologyService:
             })
 
         return {
-            "source": "国家卫健委药食同源目录公告（2025版）",
+            "source": "国家卫健委药食同源目录公告（2024版）",
             "count": len(materials),
             "materials": materials,
         }

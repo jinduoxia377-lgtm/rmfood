@@ -24,7 +24,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...core.multi_tenant.tenant_security import TenantContext, require_tenant
+from ...core.multi_tenant.tenant_security import (
+    TenantContext,
+    require_tenant,
+    resolve_effective_tenant_id,
+)
 from ...domain.bots import AIBot, BotStatus, BotVisibility
 from ...models import User
 from ...models.ai_model_config import AIModelConfig
@@ -35,10 +39,9 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/bots", tags=["多智能体协作"])
 
-# 平台当前 JWT 不携带 org_id（require_tenant 返回 global 模式），
-# 而 ai_bots.tenant_id 为 NOT NULL。global 模式下使用默认租户 1（与种子数据一致）。
-def _tenant_id(org_id: int | None) -> int:
-    return org_id if org_id is not None else 1
+# P0-1 修复：租户 id 一律从已认证 User 解析（resolve_effective_tenant_id），
+# 不再从 JWT/require_tenant 的 org_id 兜底——JWT 在用户无 org 关联时不携带
+# org_id，旧 `resolve_effective_tenant_id(user)` 会全部坍缩到租户 1（多租户失效）。
 
 
 # ── Schemas ──────────────────────────────────────────────────────
@@ -127,7 +130,7 @@ async def list_bots(
     manager: BotManager = Depends(_get_manager),
 ):
     return await manager.list_bots(
-        tenant_id=_tenant_id(tenant.org_id), user_id=user.id, status=status,
+        tenant_id=resolve_effective_tenant_id(user), user_id=user.id, status=status,
         offset=offset, limit=limit,
     )
 
@@ -141,7 +144,7 @@ async def create_bot(
 ):
     _check_persona_safety(req.persona_prompt)
     bot = AIBot(
-        tenant_id=_tenant_id(tenant.org_id),
+        tenant_id=resolve_effective_tenant_id(user),
         created_by=user.id,
         name=req.name,
         persona_prompt=req.persona_prompt,
@@ -165,11 +168,12 @@ async def create_bot(
 @router.get("/available-models", summary="可用 LLM 模型列表")
 async def list_available_models(
     tenant: TenantContext = Depends(require_tenant),
+    user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db_session),
 ):
     """聚合 ai_model_configs 中配置的模型 + 全局/用户级 LLM 当前模型。"""
     rows = (await db.execute(
-        select(AIModelConfig).where(AIModelConfig.tenant_id == _tenant_id(tenant.org_id))
+        select(AIModelConfig).where(AIModelConfig.tenant_id == resolve_effective_tenant_id(user))
     )).scalars().all()
 
     models: list[dict[str, Any]] = []
@@ -220,7 +224,7 @@ async def get_bot(
     user: User = Depends(get_current_active_user),
     manager: BotManager = Depends(_get_manager),
 ):
-    bot = await manager.get_bot(bot_id, _tenant_id(tenant.org_id))
+    bot = await manager.get_bot(bot_id, resolve_effective_tenant_id(user))
     if bot is None:
         raise HTTPException(status_code=404, detail="Bot 不存在或已删除")
     # 可见性校验：仅创建者或 org 共享可见
@@ -241,7 +245,7 @@ async def update_bot(
     user: User = Depends(get_current_active_user),
     manager: BotManager = Depends(_get_manager),
 ):
-    bot = await manager.get_bot(bot_id, _tenant_id(tenant.org_id))
+    bot = await manager.get_bot(bot_id, resolve_effective_tenant_id(user))
     if bot is None:
         raise HTTPException(status_code=404, detail="Bot 不存在或已删除")
     if bot.is_system:
@@ -252,18 +256,23 @@ async def update_bot(
     if req.persona_prompt is not None:
         _check_persona_safety(req.persona_prompt)
 
+    # P0-2：Pydantic v2 的 req.model_fields 恒包含所有已声明字段，
+    # "x" in req.model_fields 恒为 True，会把未显式提供的 avatar/model_config_id/
+    # provider/model_id 置 None。改用 model_fields_set（仅含显式提供的字段名），
+    # 未提供则保留 bot.X，避免部分更新清空字段。
+    provided = req.model_fields_set
     updated = AIBot(
         id=bot.id,
         tenant_id=bot.tenant_id,
         created_by=bot.created_by,
         name=req.name or bot.name,
         persona_prompt=req.persona_prompt if req.persona_prompt is not None else bot.persona_prompt,
-        avatar=req.avatar if "avatar" in req.model_fields else bot.avatar,
+        avatar=req.avatar if "avatar" in provided else bot.avatar,
         description=req.description if req.description is not None else bot.description,
-        model_config_id=req.model_config_id if "model_config_id" in req.model_fields else bot.model_config_id,
+        model_config_id=req.model_config_id if "model_config_id" in provided else bot.model_config_id,
         model_type=req.model_type or bot.model_type,
-        provider=req.provider if "provider" in req.model_fields else bot.provider,
-        model_id=req.model_id if "model_id" in req.model_fields else bot.model_id,
+        provider=req.provider if "provider" in provided else bot.provider,
+        model_id=req.model_id if "model_id" in provided else bot.model_id,
         temperature=req.temperature if req.temperature is not None else bot.temperature,
         max_tokens=req.max_tokens if req.max_tokens is not None else bot.max_tokens,
         capabilities=req.capabilities if req.capabilities is not None else list(bot.capabilities),
@@ -283,14 +292,14 @@ async def delete_bot(
     user: User = Depends(get_current_active_user),
     manager: BotManager = Depends(_get_manager),
 ):
-    bot = await manager.get_bot(bot_id, _tenant_id(tenant.org_id))
+    bot = await manager.get_bot(bot_id, resolve_effective_tenant_id(user))
     if bot is None:
         raise HTTPException(status_code=404, detail="Bot 不存在或已删除")
     if bot.is_system:
         raise HTTPException(status_code=400, detail="系统种子 Bot 不允许删除")
     if bot.created_by != user.id:
         raise HTTPException(status_code=403, detail="无权删除该 Bot")
-    ok = await manager.soft_delete(bot_id, _tenant_id(tenant.org_id))
+    ok = await manager.soft_delete(bot_id, resolve_effective_tenant_id(user))
     return {"success": ok}
 
 
@@ -301,9 +310,12 @@ async def list_memories(
     user: User = Depends(get_current_active_user),
     manager: BotManager = Depends(_get_manager),
 ):
-    bot = await manager.get_bot(bot_id, _tenant_id(tenant.org_id))
+    bot = await manager.get_bot(bot_id, resolve_effective_tenant_id(user))
     if bot is None:
         raise HTTPException(status_code=404, detail="Bot 不存在或已删除")
+    # P1-9：可见性/属主校验（对齐 get_bot 主端点），防止越权读他人 Bot 记忆
+    if bot.visibility != BotVisibility.ORG and bot.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权访问该 Bot")
     return await manager.list_memories(bot_id, user.id, limit=200)
 
 
@@ -315,9 +327,12 @@ async def add_memory(
     user: User = Depends(get_current_active_user),
     manager: BotManager = Depends(_get_manager),
 ):
-    bot = await manager.get_bot(bot_id, _tenant_id(tenant.org_id))
+    bot = await manager.get_bot(bot_id, resolve_effective_tenant_id(user))
     if bot is None:
         raise HTTPException(status_code=404, detail="Bot 不存在或已删除")
+    # P1-9：可见性/属主校验，防止向他人 Bot 写记忆
+    if bot.visibility != BotVisibility.ORG and bot.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权访问该 Bot")
     item = await manager.add_memory(
         bot_id=bot_id, user_id=user.id, content=req.content,
         memory_type=req.memory_type, importance=req.importance, source=req.source,
@@ -333,9 +348,12 @@ async def delete_memory(
     user: User = Depends(get_current_active_user),
     manager: BotManager = Depends(_get_manager),
 ):
-    bot = await manager.get_bot(bot_id, _tenant_id(tenant.org_id))
+    bot = await manager.get_bot(bot_id, resolve_effective_tenant_id(user))
     if bot is None:
         raise HTTPException(status_code=404, detail="Bot 不存在或已删除")
+    # P1-9：可见性/属主校验，防止删除他人 Bot 的记忆
+    if bot.visibility != BotVisibility.ORG and bot.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权访问该 Bot")
     ok = await manager.delete_memory(memory_id, bot_id, user.id)
     if not ok:
         raise HTTPException(status_code=404, detail="记忆不存在")
@@ -356,11 +374,19 @@ async def get_bot_history(
     from ...models.bot import AIBot as AIBotModel
     from ...models.chat import ChatMessage, ChatSession
 
+    # P1-7：加租户过滤 + 可见性/属主校验（对齐 get_bot 主端点），
+    # 防止跨租户读取任意 Bot 的对话历史。
     bot = (await db.execute(
-        select(AIBotModel).where(AIBotModel.id == bot_id, AIBotModel.deleted_at.is_(None))
+        select(AIBotModel).where(
+            AIBotModel.id == bot_id,
+            AIBotModel.tenant_id == resolve_effective_tenant_id(user),
+            AIBotModel.deleted_at.is_(None),
+        )
     )).scalar_one_or_none()
     if bot is None:
         raise HTTPException(status_code=404, detail="Bot 不存在或已删除")
+    if bot.visibility != BotVisibility.ORG and bot.created_by != user.id:
+        raise HTTPException(status_code=403, detail="无权查看该 Bot")
 
     session = (await db.execute(
         select(ChatSession).where(

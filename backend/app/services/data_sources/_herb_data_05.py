@@ -136,7 +136,7 @@ _HERBS_PART_05 = [
     {
         "name_cn": "胡荽", "name_latin": "Coriandrum sativum", "name_pinyin": "hu sui",
         "category": "解表药", "effects": "发表透疹，健胃消食",
-        "ob_percent": 2.65, "dl_value": 0.48, "is_food_homology": True,
+        "ob_percent": 2.65, "dl_value": 0.48, "is_food_homology": False,
         "compounds": [
             {"name": "Linalool", "ob": 3.25, "dl": 0.52, "target_count": 12},
         ],
@@ -198,7 +198,7 @@ _HERBS_PART_05 = [
     {
         "name_cn": "佛手", "name_latin": "Citrus medica var. sarcodactylis", "name_pinyin": "fo shou",
         "category": "理气药", "effects": "疏肝理气，和胃止痛",
-        "ob_percent": 2.45, "dl_value": 0.55, "is_food_homology": False,
+        "ob_percent": 2.45, "dl_value": 0.55, "is_food_homology": True,
         "compounds": [
             {"name": "Limonene", "ob": 3.15, "dl": 0.48, "target_count": 10},
         ],
@@ -208,7 +208,7 @@ _HERBS_PART_05 = [
     {
         "name_cn": "香橼", "name_latin": "Citrus medica", "name_pinyin": "xiang yuan",
         "category": "理气药", "effects": "疏肝理气，宽中化痰",
-        "ob_percent": 2.35, "dl_value": 0.52, "is_food_homology": False,
+        "ob_percent": 2.35, "dl_value": 0.52, "is_food_homology": True,
         "compounds": [
             {"name": "Limonene", "ob": 3.15, "dl": 0.48, "target_count": 10},
         ],
@@ -258,7 +258,7 @@ _HERBS_PART_05 = [
     {
         "name_cn": "神曲", "name_latin": "Massa fermentata", "name_pinyin": "shen qu",
         "category": "消食药", "effects": "消食和胃",
-        "ob_percent": 2.35, "dl_value": 0.5, "is_food_homology": True,
+        "ob_percent": 2.35, "dl_value": 0.5, "is_food_homology": False,
         "compounds": [
             {"name": "Amylase enzyme", "ob": 2.15, "dl": 0.4, "target_count": 8},
         ],
@@ -278,7 +278,7 @@ _HERBS_PART_05 = [
     {
         "name_cn": "谷芽", "name_latin": "Setaria italica", "name_pinyin": "gu ya",
         "category": "消食药", "effects": "消食和中，健脾开胃",
-        "ob_percent": 2.15, "dl_value": 0.45, "is_food_homology": True,
+        "ob_percent": 2.15, "dl_value": 0.45, "is_food_homology": False,
         "compounds": [
             {"name": "Starch-digesting enzyme", "ob": 1.85, "dl": 0.38, "target_count": 6},
         ],
@@ -288,7 +288,7 @@ _HERBS_PART_05 = [
     {
         "name_cn": "稻芽", "name_latin": "Oryza sativa", "name_pinyin": "dao ya",
         "category": "消食药", "effects": "消食和中，健脾开胃",
-        "ob_percent": 2.05, "dl_value": 0.42, "is_food_homology": True,
+        "ob_percent": 2.05, "dl_value": 0.42, "is_food_homology": False,
         "compounds": [
             {"name": "Starch-digesting enzyme", "ob": 1.85, "dl": 0.38, "target_count": 6},
         ],
@@ -298,7 +298,7 @@ _HERBS_PART_05 = [
     {
         "name_cn": "玉米须", "name_latin": "Zea mays", "name_pinyin": "yu mi xu",
         "category": "利水渗湿药", "effects": "利水消肿",
-        "ob_percent": 1.25, "dl_value": 0.32, "is_food_homology": True,
+        "ob_percent": 1.25, "dl_value": 0.32, "is_food_homology": False,
         "compounds": [
             {"name": "Polysaccharide", "ob": 0.42, "dl": 0.28, "target_count": 8},
         ],

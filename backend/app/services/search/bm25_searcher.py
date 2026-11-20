@@ -115,7 +115,7 @@ class BM25Searcher:
         try:
             results = await self._search_with_fts(query, filters, limit, offset)
             if results:
-                return results
+                return await self._augment_pinyin(query, results, filters, limit)
         except Exception as e:
             logger.warning("[BM25] tsvector 搜索失败，回退到 ILIKE: %s", e)
             # FTS 失败(如 search_vector 列缺失)会中止 PostgreSQL 事务，毒化共享会话；
@@ -124,7 +124,59 @@ class BM25Searcher:
             await self._safe_rollback()
 
         # 回退: ILIKE 模糊匹配
-        return await self._search_with_ilike(query, filters, limit, offset)
+        ilike_results = await self._search_with_ilike(query, filters, limit, offset)
+        return await self._augment_pinyin(query, ilike_results, filters, limit)
+
+    async def _augment_pinyin(
+        self,
+        query: str,
+        results: List[Dict[str, Any]],
+        filters: Optional[Dict[str, Any]],
+        limit: int,
+    ) -> List[Dict[str, Any]]:
+        """拼音检索补齐召回（纯应用层，无 schema 迁移）。
+
+        背景：food_materials 无拼音列，用户按拼音（huoxiang→藿香、fuling→茯苓、
+        huo→藿香）输入是纯 ASCII，FTS/ILIKE 对中文 name_cn 匹配不到。这里检测到
+        纯拼音 query 时，加载 approved 的 FoodMaterial 用 pypinyin 实时比对，
+        把拼音命中但未被中文召回的项补到结果尾部（按 id 去重），让拼音检索可用。
+
+        数据量小（≈142 行），实时转换 + lru_cache 完全够用，不加拼音列/迁移。
+        """
+        try:
+            from app.services.food_search.pinyin import is_pinyin_query, pinyin_match_materials
+
+            if not is_pinyin_query(query):
+                return results
+
+            from sqlalchemy import select
+
+            from app.models.food_material import FoodMaterial
+
+            stmt = select(FoodMaterial).where(FoodMaterial.review_status == "approved")
+            # 透传常用过滤（与 FTS/ILIKE 的 category/food_homology 语义一致）
+            if filters:
+                if filters.get("category"):
+                    stmt = stmt.where(FoodMaterial.category == filters["category"])
+                if filters.get("food_homology") is not None:
+                    stmt = stmt.where(FoodMaterial.food_homology == filters["food_homology"])
+            rows = (await self.db.execute(stmt)).scalars().all()
+
+            pinyin_hits = pinyin_match_materials(list(rows), query, limit=limit)
+            if not pinyin_hits:
+                return results
+
+            existing_ids = {r.get("id") for r in results if r.get("id") is not None}
+            appended = [h for h in pinyin_hits if h["id"] not in existing_ids]
+            if appended:
+                logger.info(
+                    "[BM25] 拼音补齐召回 query=%r 追加 %d 条（已在中文结果中的 %d 条不重复追加）",
+                    query, len(appended), len(pinyin_hits) - len(appended),
+                )
+            return list(results) + appended
+        except Exception as e:  # noqa: BLE001 - 拼音路异常不阻断主搜索
+            logger.warning("[BM25] 拼音补齐召回失败（忽略）: %s", e)
+            return results
 
     async def _safe_rollback(self) -> None:
         """安全回滚当前会话，吞掉回滚本身的异常(会话已不可用时避免二次抛错)。"""

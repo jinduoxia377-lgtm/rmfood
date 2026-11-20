@@ -10,6 +10,7 @@ import logging
 import time
 
 from app.services.ai.rag.rag_service import rag_service
+from app.services.ai.rag.source_display import get_display_name
 from app.services.ai.safety import check_output, check_prompt
 
 from . import BaseAgentTool, ToolResult, register_tool
@@ -87,8 +88,9 @@ class QAAnswerTool(BaseAgentTool):
                 answer_parts.append(f"**检索到 {len(result.chunks)} 条相关资料**:\n")
                 for i, chunk in enumerate(result.chunks, 1):
                     source = chunk.chunk.metadata.get("source", "未知来源")
+                    display_name = get_display_name(source)
                     answer_parts.append(
-                        f"\n---\n**[{i}] {source}** (相关度: {chunk.score:.2f})\n"
+                        f"\n---\n**[{i}] {display_name}** (相关度: {chunk.score:.2f})\n"
                         f"{chunk.chunk.content}"
                     )
 
@@ -96,8 +98,9 @@ class QAAnswerTool(BaseAgentTool):
                     answer_parts.append("\n---\n**参考来源**:\n")
                     for i, chunk in enumerate(result.chunks, 1):
                         source = chunk.chunk.metadata.get("source", "未知来源")
+                        display_name = get_display_name(source)
                         answer_parts.append(
-                            f"{i}. [{source}] (相关度: {chunk.score:.2f})\n"
+                            f"{i}. [{display_name}] (相关度: {chunk.score:.2f})\n"
                         )
             else:
                 answer_parts.append(
@@ -126,6 +129,10 @@ class QAAnswerTool(BaseAgentTool):
                     "chunks_count": len(result.chunks),
                     "sources": [
                         c.chunk.metadata.get("source", "unknown")
+                        for c in result.chunks
+                    ],
+                    "display_names": [
+                        get_display_name(c.chunk.metadata.get("source", "unknown"))
                         for c in result.chunks
                     ],
                     "safety_check": {

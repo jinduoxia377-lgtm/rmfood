@@ -14,10 +14,15 @@ from sqlalchemy.orm import selectinload
 
 from ..api.deps import ExperimentFilterParams, PaginationParams, get_db_session
 from ..core.multi_tenant.org_resolver import resolve_effective_org_id
-from ..core.multi_tenant.tenant_security import TenantContext, require_tenant
+from ..core.multi_tenant.tenant_security import (
+    TenantContext,
+    require_tenant,
+    resolve_effective_tenant_id,
+)
 from ..core.plans import require_plan
 from ..models.experiment import Experiment, ExperimentData
 from ..models.models import ExperimentStatus, User, UserRole
+from ..models.organization import Organization
 from ..schemas.experiment import (
     CompleteExperimentRequest,
     ExperimentCreate,
@@ -46,6 +51,60 @@ async def _require_experiment_access(current_user: Optional[User], db: AsyncSess
         return
     if not await svc.check_org_permission(org_id, current_user.id, "experiment_access"):
         raise HTTPException(status_code=403, detail="该组织已关闭「实验访问」权限，仅所有者可操作")
+
+
+async def ensure_experiment_tenant_access(
+    db: AsyncSession, experiment: Experiment, current_user: User
+) -> None:
+    """P0-2/P1 修复：实验属主/租户校验。
+
+    规则（与现有鉴权 require_plan/require_role 叠加，不新增组织级门控）：
+    - 必须 `experiment.organization_id == resolve_effective_tenant_id(user)`（租户匹配）；
+    - 且 `researcher_id == user.id`（实验研究者），或 user 为 ADMIN、或 user 为该组织
+      owner。否则 403（跨租户 404 隐藏存在性）。
+    - P1：researcher_id 为 NULL（研究者已删除/未分配）不得因 NULL 跳过校验——仅
+      ADMIN/org owner（创建者/管理者）可访问，普通成员 403。
+
+    用于所有按 ID 访问实验的端点（get/update/delete/start/complete/data/writeback/
+    share/doe-import/doe-export），防止跨租户读改（P0-2/3）。
+    """
+    org = resolve_effective_tenant_id(current_user)
+    if getattr(experiment, "organization_id", None) != org:
+        # 跨租户：按不存在处理（隐藏存在性，防枚举）
+        raise HTTPException(status_code=404, detail="实验不存在")
+    if current_user.role == UserRole.ADMIN:
+        return
+    if experiment.researcher_id == current_user.id:
+        return
+    # P1：researcher_id 为 NULL（研究者已删除/未分配）或非当前用户时，
+    # 不得因 NULL 跳过校验——仅组织 owner（创建者/管理者）可访问。
+    org_obj = await db.get(Organization, org)
+    if org_obj is not None and org_obj.owner_id == current_user.id:
+        return
+    raise HTTPException(status_code=403, detail="无权访问该实验")
+
+
+async def _load_owned_experiment(
+    db: AsyncSession, experiment_id: int, current_user: User
+) -> Experiment:
+    """按 ID 加载实验并做属主/租户校验；不存在返回 404，越权返回 403。"""
+    experiment = await db.get(Experiment, experiment_id)
+    if not experiment:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    await ensure_experiment_tenant_access(db, experiment, current_user)
+    return experiment
+
+
+async def _load_owned_data_point(
+    db: AsyncSession, data_point_id: int, current_user: User
+) -> ExperimentData:
+    """按 ID 加载数据点并校验其所属实验的属主/租户。"""
+    point = await db.get(ExperimentData, data_point_id)
+    if not point:
+        raise HTTPException(status_code=404, detail="数据点不存在")
+    await _load_owned_experiment(db, point.experiment_id, current_user)
+    return point
+
 
 router = APIRouter(prefix="/experiments", tags=["实验管理"])
 
@@ -89,6 +148,8 @@ async def list_experiments(
 
     await _require_experiment_access(current_user, db)
     service = ExperimentService(db)
+    # P1：租户过滤前置到 SQL WHERE（service.list_experiments 接收 organization_id），
+    # 分页/total 基于当前租户计数，不再内存后置过滤（避免分页错乱/total 错误）。
     experiments, total = await service.list_experiments(
         page=pagination.page,
         page_size=pagination.page_size,
@@ -98,19 +159,30 @@ async def list_experiments(
         search=filters.search,
         sort_field=filters.sort_field,
         sort_order=filters.sort_order,
+        organization_id=org_id,
     )
-    # P0：API 层追加 org 过滤（experiment_service 不可改）。
-    # 严格要求 organization_id == org_id（不再放行全局 None，统一 P0 信任边界）。
-    experiments = [
-        e for e in experiments
-        if e.organization_id == org_id
-    ]
-    total = len(experiments)
+    # 响应包装为前端 PaginatedResponse 形状（success/data/items/pagination/timestamp），
+    # data 与 items 均为实验列表（前端同时兼容 .items/.data 访问）。
+    from datetime import datetime, timezone
+    from math import ceil
+    page = pagination.page
+    page_size = pagination.page_size
+    total_pages = ceil(total / page_size) if page_size else 0
     return ExperimentListResponse(
+        data=experiments,
         items=experiments,
         total=total,
-        page=pagination.page,
-        page_size=pagination.page_size,
+        page=page,
+        page_size=page_size,
+        pagination={
+            "page": page,
+            "pageSize": page_size,
+            "total": total,
+            "totalPages": total_pages,
+            "hasNext": page < total_pages,
+            "hasPrev": page > 1,
+        },
+        timestamp=datetime.now(timezone.utc).isoformat(),
     )
 
 
@@ -119,9 +191,10 @@ async def get_statistics(
     current_user: User = Depends(require_plan("advanced_analytics")),
     db: AsyncSession = Depends(get_db_session),
 ):
-    """获取实验统计概览"""
+    """获取实验统计概览（P0-2：按当前用户有效租户过滤，避免跨租户聚合泄漏）"""
     service = ExperimentService(db)
-    return await service.get_experiment_statistics()
+    org = resolve_effective_tenant_id(current_user)
+    return await service.get_experiment_statistics(organization_id=org)
 
 
 @router.get("/{experiment_id}", response_model=ExperimentResponse, summary="获取实验详情")
@@ -131,6 +204,7 @@ async def get_experiment(
     db: AsyncSession = Depends(get_db_session),
 ):
     """获取实验详情（含数据点）"""
+    await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
     return await service.get_experiment(experiment_id)
 
@@ -145,7 +219,9 @@ async def create_experiment(
     """创建新实验"""
     await _require_experiment_access(current_user, db)
     service = ExperimentService(db)
-    return await service.create_experiment(data, researcher_id=current_user.id)
+    # P0-2：写入当前用户有效租户，否则列表按 organization_id 过滤后新建不可见。
+    org = resolve_effective_tenant_id(current_user)
+    return await service.create_experiment(data, researcher_id=current_user.id, organization_id=org)
 
 
 @router.put("/{experiment_id}", response_model=ExperimentResponse, summary="更新实验")
@@ -156,6 +232,7 @@ async def update_experiment(
     db: AsyncSession = Depends(get_db_session),
 ):
     """更新实验信息"""
+    await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
     return await service.update_experiment(experiment_id, data, current_user.id)
 
@@ -168,6 +245,7 @@ async def delete_experiment(
     db: AsyncSession = Depends(get_db_session),
 ):
     """取消实验（软删除：状态置为 cancelled）"""
+    await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
     await service.delete_experiment(experiment_id, current_user.id)
     return {"message": "实验已取消"}
@@ -191,6 +269,7 @@ async def batch_delete_experiments(
     failed_ids: list[str] = []
     for eid in ids:
         try:
+            await _load_owned_experiment(db, int(eid), current_user)
             await service.delete_experiment(int(eid), current_user.id)
             deleted += 1
         except HTTPException as e:
@@ -213,6 +292,7 @@ async def start_experiment(
     db: AsyncSession = Depends(get_db_session),
 ):
     """将计划中的实验切换为进行中"""
+    await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
     return await service.start_experiment(experiment_id, current_user.id)
 
@@ -230,6 +310,7 @@ async def complete_experiment(
     避免客户端发 JSON 时文案错位进 results.conclusions、conclusions 列落库为 NULL。
     向后兼容: body 可省略（全部字段 Optional），无 body 等价于空请求。
     """
+    await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
     return await service.complete_experiment(
         experiment_id,
@@ -249,6 +330,7 @@ async def get_data_points(
     db: AsyncSession = Depends(get_db_session),
 ):
     """获取实验全部数据点"""
+    await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
     return await service.get_data_points(experiment_id)
 
@@ -264,6 +346,7 @@ async def add_data_point(
     db: AsyncSession = Depends(get_db_session),
 ):
     """向实验添加单个数据点"""
+    await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
     return await service.add_data_point(
         experiment_id, parameter, value, unit, notes
@@ -277,6 +360,7 @@ async def delete_data_point(
     db: AsyncSession = Depends(get_db_session),
 ):
     """删除指定数据点"""
+    await _load_owned_data_point(db, data_point_id, current_user)
     service = ExperimentService(db)
     await service.delete_data_point(data_point_id)
 
@@ -296,19 +380,7 @@ async def update_data_point(
 
     权限：仅该实验的研究者或管理员可编辑。
     """
-    result = await db.execute(
-        select(ExperimentData).where(ExperimentData.id == data_point_id).limit(1)
-    )
-    point = result.scalars().first()
-    if not point:
-        raise HTTPException(status_code=404, detail="数据点不存在")
-
-    # ── 归属校验：仅实验研究者或管理员可编辑 ──
-    exp = await db.get(Experiment, point.experiment_id)
-    if not exp:
-        raise HTTPException(status_code=404, detail="关联实验不存在")
-    if current_user.role != UserRole.ADMIN and exp.researcher_id != current_user.id:
-        raise HTTPException(status_code=403, detail="无权编辑该实验的数据点")
+    point = await _load_owned_data_point(db, data_point_id, current_user)
 
     if payload.parameter is not None:
         point.data_type = payload.parameter
@@ -360,14 +432,8 @@ async def writeback_experiment_result(
     """
     from ..models.formula import Formula
 
+    experiment = await _load_owned_experiment(db, experiment_id, current_user)
     service = ExperimentService(db)
-    experiment = await service.get_experiment(experiment_id)
-    if not experiment:
-        raise HTTPException(status_code=404, detail="实验不存在")
-
-    # ── 归属校验：仅实验研究者或管理员可回写 ──
-    if current_user.role != UserRole.ADMIN and experiment.researcher_id != current_user.id:
-        raise HTTPException(status_code=403, detail="无权回写该实验的结果到配方")
 
     if not experiment.formula_id:
         raise HTTPException(status_code=400, detail="实验未关联配方")
@@ -416,13 +482,7 @@ async def create_experiment_share(
 
     已存在 share_code 时幂等返回，避免每次点击都生成新码。
     """
-    experiment = await db.get(Experiment, experiment_id)
-    if not experiment:
-        raise HTTPException(status_code=404, detail="实验不存在")
-
-    # 归属校验：仅创建者可分享
-    if experiment.researcher_id is not None and experiment.researcher_id != current_user.id:
-        raise HTTPException(status_code=403, detail="仅实验创建者可分享")
+    experiment = await _load_owned_experiment(db, experiment_id, current_user)
 
     if not experiment.share_code:
         experiment.share_code = secrets.token_urlsafe(16)

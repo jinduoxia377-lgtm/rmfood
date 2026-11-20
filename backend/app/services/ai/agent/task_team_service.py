@@ -31,6 +31,43 @@ AUTO_TEAM_RATE_LIMIT_SECONDS = 300
 _LAST_AUTO_TEAM_AT: dict[int, float] = {}
 
 
+async def _resolve_tenant_chief_bot(
+    db: AsyncSession, tenant_id: int, user_id: int, create_if_missing: bool = True,
+) -> Any | None:
+    """租户感知解析团队主控（Chief）Bot，避免硬编码引用跨租户 bot。
+
+    背景：迁移后默认系统 bot（id=1）已迁至每用户专属 org，历史硬编码 `bot 1`
+    会在无 Chief 场景下引用跨桶 bot，导致自主派单取到 None（Chief 不可用）。
+
+    优先级（仅限当前租户，绝不跨桶）：
+      1. 租户内 is_chief=True 的 bot；
+      2. 用户自有可见 bot 中名称含 “chief”；
+      3. 用户自有可见 bot（作为降级 Chief）；
+      4. 任意租户可见 bot（名称含 chief 优先）；
+      5. create_if_missing 且租户内无任何 bot 时，动态创建临时主控 bot；
+      6. 以上均不可用时返回 None（调用方优雅降级，禁止引用 bot 1）。
+    """
+    bm = BotManager(db)
+    chief = await bm.get_chief(tenant_id, user_id)
+    if chief is not None:
+        return chief
+    bots = await bm.list_visible_bots(tenant_id, user_id)
+    # 优先用户自有 bot（created_by==user_id），其次任何可见租户 bot；均限定当前租户。
+    own = [b for b in bots if getattr(b, "created_by", None) == user_id]
+    pool = own or bots
+    for b in pool:
+        if "chief" in (b.name or "").lower():
+            return b
+    if pool:
+        return pool[0]
+    if create_if_missing:
+        try:
+            return await bm.create_temporary_expert("主控专家", tenant_id, user_id)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"[TaskTeam] 租户 {tenant_id} 主控 Bot 动态创建失败: {e}")
+    return None
+
+
 class TaskTeamService:
     def __init__(self, db: AsyncSession):
         self._db = db
@@ -122,8 +159,12 @@ class TaskTeamService:
             raise ValueError("未能为任务配备任何专家，请稍后重试")
 
         # ③ 同事务：建群 + 建任务 + 写初始消息
-        chief = await self._bot_manager.get_chief(tenant_id, user_id)
-        chief_id = chief.id if chief is not None else 1
+        # 租户感知主控解析：禁止硬编码 bot 1（迁移后已跨桶），无 Chief 时在当前租户
+        # 内降级（任意可见 bot / 动态创建），仍不可用则明确报错（不 500、不引用 bot 1）。
+        chief = await _resolve_tenant_chief_bot(self._db, tenant_id, user_id)
+        if chief is None:
+            raise ValueError("无法解析团队主控 Bot，请先创建至少一个 AI 员工")
+        chief_id = chief.id
         group_name = f"任务·{content[:12]}{'…' if len(content) > 12 else ''}"
 
         try:
@@ -265,10 +306,16 @@ async def recover_stale_tasks(timeout_minutes: int = 30) -> int:
             return 0
         repo = SQLAlchemyGroupChatRepository(db)
         for t in stale:
+            # 租户感知 sender_bot_id：解析任务所在租户的合法 bot（迁移后禁止硬编码 bot 1）。
+            # 无可用 bot 时优雅降级为 None（add_message 允许 sender_bot_id=None），不 500、不跨桶。
+            chief = await _resolve_tenant_chief_bot(
+                db, t.tenant_id, t.created_by, create_if_missing=False,
+            )
             await repo.add_message(
                 t.group_id, "bot",
                 "❌ 任务因超时未完成，已自动标记为失败（可能由进程重启或执行超时导致）。您可以重新创建任务。",
-                sender_bot_id=1, sender_bot_name="Chief", commit=False,
+                sender_bot_id=(chief.id if chief is not None else None),
+                sender_bot_name="Chief", commit=False,
             )
             await db.execute(
                 update(TaskGroup).where(TaskGroup.id == t.id).values(

@@ -6,7 +6,8 @@
 
 import logging
 import os
-from typing import Dict, List, Literal, Optional
+from collections import OrderedDict
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -539,76 +540,161 @@ async def smiles_to_image(smiles: str, _user: User = Depends(require_plan("pepti
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# 分子3D坐标生成API
+# ─── 分子3D坐标生成API ──────────────────────────────────────
+# 2026-11 修复记录（真实复现 + 实测数据）：
+#   原实现直接调用 rdDistGeom.EmbedMolecule(mol, randomSeed=42) 的默认参数。
+#   RDKit 默认不启用随机初始坐标，对柔性直链肽（≥12 aa）几乎必然嵌入失败 ——
+#   实测 LLPGTFVDNQKF(12 aa) 与 ACDEFGHIKLMNPQRSTVWY(20 aa) 均返回 -1，
+#   前端因此显示「3D结构生成失败：无法生成 3D 构象」。而 2~6 aa 短肽恰好能成功，
+#   所以该缺陷长期未被发现。
+#   实测对照（同一台机器）：
+#     default                       12 aa 失败 2.4s / 20 aa 失败 7.5s
+#     ETKDGv3 + useRandomCoords     12 aa 成功 3.4s / 20 aa 成功 14.3s
+#     heavy-atom 先嵌再加氢           >90s 超时（不可用）
+#   同时：构象搜索是 CPU 密集任务，原实现在 async 路由里同步执行会阻塞事件循环
+#   （一次 20 aa 请求可让整个 API 卡住十几秒），故改为 asyncio.to_thread + 超时；
+#   并按 SMILES 做进程内 LRU 缓存，避免同一序列反复分析时重复计算。
+_EMBED_TIMEOUT_S = 30.0
+_EMBED_CACHE_MAX = 64
+_EMBED_CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+
+
+def _get_cached_3d(smiles: str) -> Optional[Dict[str, Any]]:
+    cached = _EMBED_CACHE.get(smiles)
+    if cached is not None:
+        _EMBED_CACHE.move_to_end(smiles)
+    return cached
+
+
+def _put_cached_3d(smiles: str, data: Dict[str, Any]) -> None:
+    _EMBED_CACHE[smiles] = data
+    _EMBED_CACHE.move_to_end(smiles)
+    while len(_EMBED_CACHE) > _EMBED_CACHE_MAX:
+        _EMBED_CACHE.popitem(last=False)
+
+
+def _embed_3d_coordinates(smiles: str) -> Dict[str, Any]:
+    """SMILES → 3D 坐标（CPU 密集，必须在工作线程中调用）。
+
+    失败时抛出 HTTPException 由路由原样返回；调用方负责超时控制。
+    """
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors, rdDistGeom
+
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        raise HTTPException(status_code=400, detail=f"无法解析 SMILES: {smiles}")
+
+    mol_with_h = Chem.AddHs(mol)
+    atom_count = mol_with_h.GetNumAtoms()
+    if atom_count > 600:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"分子过大（加氢后 {atom_count} 个原子），3D 构象生成耗时会过长；"
+                "请缩短序列（建议 ≤30 个氨基酸）或分片段查看"
+            ),
+        )
+
+    # ETKDGv3 + 随机初始坐标：柔性直链肽的关键，默认参数会直接嵌入失败
+    params = rdDistGeom.ETKDGv3()
+    params.randomSeed = 42
+    params.useRandomCoords = True
+    params.enforceChirality = True
+    params.pruneRmsThresh = -1.0
+    params.clearConfs = True
+
+    embedded = rdDistGeom.EmbedMolecule(mol_with_h, params)
+    if embedded < 0:
+        # 兜底：更多尝试次数 + 另一随机种子（长表单签名支持 maxAttempts / useRandomCoords）
+        embedded = rdDistGeom.EmbedMolecule(
+            mol_with_h, maxAttempts=50, randomSeed=7, useRandomCoords=True
+        )
+    if embedded < 0 or mol_with_h.GetNumConformers() == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="无法生成 3D 构象：该序列柔性过大或环系过于刚性，暂时无法生成三维结构",
+        )
+
+    conf = mol_with_h.GetConformer()
+
+    # 提取原子坐标
+    atoms = []
+    for i in range(atom_count):
+        pos = conf.GetAtomPosition(i)
+        atom = mol_with_h.GetAtomWithIdx(i)
+        atoms.append({
+            "element": atom.GetSymbol(),
+            "x": round(pos.x, 4),
+            "y": round(pos.y, 4),
+            "z": round(pos.z, 4),
+            "atomic_num": atom.GetAtomicNum(),
+        })
+
+    # 提取键信息（0-based 索引，与前端 MoleculeViewer3D 约定一致）
+    bonds = []
+    for bond in mol_with_h.GetBonds():
+        bonds.append({
+            "start": bond.GetBeginAtomIdx(),
+            "end": bond.GetEndAtomIdx(),
+            "type": {1: "single", 2: "double", 3: "triple"}.get(bond.GetBondType().real, "single"),
+        })
+
+    # 分子量与是否显式加氢无关
+    mw = Descriptors.MolWt(mol)
+
+    return {
+        "success": True,
+        "smiles": smiles,
+        "atom_count": atom_count,
+        "bond_count": mol_with_h.GetNumBonds(),
+        "molecular_weight": round(mw, 2),
+        "atoms": atoms,
+        "bonds": bonds,
+    }
+
+
 @router.get("/smiles-to-3d", summary="SMILES转3D分子坐标")
 async def smiles_to_3d(smiles: str, _user: User = Depends(require_plan("peptide_analysis"))):
     """
-    根据 SMILES 字符串生成 3D 分子坐标（原子 + 键信息）
-    使用 RDKit 进行 3D 构象优化（MMFF94/UFF），返回供 Three.js 渲染的原子和键数据
+    根据 SMILES 字符串生成 3D 分子坐标（原子 + 键信息），供 Three.js 渲染。
+
+    构象生成使用 RDKit ETKDGv3 + 随机初始坐标（对柔性肽链必要），
+    在工作线程中执行并受 30s 超时保护，结果按 SMILES 缓存。
     """
+    import asyncio
+
+    cached = _get_cached_3d(smiles)
+    if cached is not None:
+        return cached
+
     try:
-        from rdkit import Chem
-        from rdkit.Chem import rdDistGeom
-
-        mol = Chem.MolFromSmiles(smiles)
-        if mol is None:
-            raise HTTPException(status_code=400, detail=f"无法解析 SMILES: {smiles}")
-
-        # 生成 3D 构象
-        mol_with_h = Chem.AddHs(mol)
-        success = rdDistGeom.EmbedMolecule(mol_with_h, randomSeed=42)
-        if success < 0:
-            # 回退到无氢版本
-            success = rdDistGeom.EmbedMolecule(mol, randomSeed=42)
-            if success < 0:
-                raise HTTPException(status_code=400, detail="无法生成 3D 构象，分子可能过大或环系过于刚性")
-
-        conf = mol_with_h.GetConformer()
-        atom_count = mol_with_h.GetNumAtoms()
-        bond_count = mol_with_h.GetNumBonds()
-
-        # 提取原子坐标
-        atoms = []
-        for i in range(atom_count):
-            pos = conf.GetAtomPosition(i)
-            atom = mol_with_h.GetAtomWithIdx(i)
-            atoms.append({
-                "element": atom.GetSymbol(),
-                "x": round(pos.x, 4),
-                "y": round(pos.y, 4),
-                "z": round(pos.z, 4),
-                "atomic_num": atom.GetAtomicNum(),
-            })
-
-        # 提取键信息
-        bonds = []
-        for bond in mol_with_h.GetBonds():
-            bonds.append({
-                "start": bond.GetBeginAtomIdx(),
-                "end": bond.GetEndAtomIdx(),
-                "type": {1: "single", 2: "double", 3: "triple"}.get(bond.GetBondType().real, "single"),
-            })
-
-        # 计算分子量
-        from rdkit.Chem import Descriptors
-        mw = Descriptors.MolWt(mol_with_h)
-
-        return {
-            "success": True,
-            "smiles": smiles,
-            "atom_count": atom_count,
-            "bond_count": bond_count,
-            "molecular_weight": round(mw, 2),
-            "atoms": atoms,
-            "bonds": bonds,
-        }
+        import rdkit  # noqa: F401  仅做可用性检查，实际导入在 _embed_3d_coordinates
     except ImportError:
         raise HTTPException(status_code=503, detail="RDKit 未安装，无法生成 3D 分子结构")
+
+    try:
+        data = await asyncio.wait_for(
+            asyncio.to_thread(_embed_3d_coordinates, smiles),
+            timeout=_EMBED_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        raise HTTPException(
+            status_code=504,
+            detail=(
+                f"3D 构象生成超时（>{int(_EMBED_TIMEOUT_S)}s）：分子过大或柔性过高，"
+                "请尝试更短的肽序列（建议 ≤30 个氨基酸）"
+            ),
+        )
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"SMILES 转 3D 失败: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+
+    _put_cached_3d(smiles, data)
+    return data
+
 
 # ─── 历史记录 API ────────────────────────────────────────────
 # 前端 peptideStructureService 调用 /peptide-structure/history* 三个端点，

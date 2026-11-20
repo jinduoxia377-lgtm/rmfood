@@ -1,8 +1,34 @@
 """专业术语相关的Pydantic Schema"""
 from datetime import datetime
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
+
+
+def _coerce_term_refs(value):
+    """把 related_terms 归一为「术语名数组」。
+
+    历史上该字段曾按 List[int]（术语 id）建模，但前端 `api/terminology.ts` 早已按
+    `string[]` 渲染、术语库数据包也以术语名表达关联关系。此处统一收敛为字符串数组，
+    并把误传的数字 id 转成字符串，避免同一字段出现 int/str 混型导致序列化层 422。
+
+    Args:
+        value: 任意输入（None / list / tuple / 单值）
+
+    Returns:
+        Optional[List[str]]: 去空后的字符串数组
+    """
+    if value is None:
+        return None
+    if isinstance(value, (list, tuple, set)):
+        return [str(item).strip() for item in value if item is not None and str(item).strip()]
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    return [str(value)]
+
+
+# related_terms：术语名引用（兼容历史 int 输入，统一输出字符串）
+TermRefs = Annotated[Optional[List[str]], BeforeValidator(_coerce_term_refs)]
 
 
 class TermCategoryCreate(BaseModel):
@@ -55,7 +81,7 @@ class TermCreate(BaseModel):
     unit: Optional[str] = Field(None, max_length=50)
     examples: Optional[List[str]] = None
     synonyms: Optional[List[str]] = None
-    related_terms: Optional[List[int]] = None
+    related_terms: TermRefs = None
     source: Optional[str] = Field(None, max_length=200)
     is_standard: bool = True
     confidence: float = Field(1.0, ge=0.0, le=1.0)
@@ -76,7 +102,7 @@ class TermUpdate(BaseModel):
     unit: Optional[str] = Field(None, max_length=50)
     examples: Optional[List[str]] = None
     synonyms: Optional[List[str]] = None
-    related_terms: Optional[List[int]] = None
+    related_terms: TermRefs = None
     source: Optional[str] = Field(None, max_length=200)
     is_standard: Optional[bool] = None
     confidence: Optional[float] = Field(None, ge=0.0, le=1.0)
@@ -99,7 +125,7 @@ class TermOut(BaseModel):
     unit: Optional[str]
     examples: Optional[List[str]]
     synonyms: Optional[List[str]]
-    related_terms: Optional[List[int]]
+    related_terms: TermRefs
     source: Optional[str]
     is_standard: bool
     confidence: float
@@ -190,6 +216,29 @@ class TermSearchRequest(BaseModel):
     category_id: Optional[int] = None
     fuzzy_search: bool = True
     max_results: int = 10
+
+
+# 批量操作（删除/更新）单次允许的最大术语数量，防止误操作清空整表
+TERM_BATCH_MAX = 500
+
+
+class TermBatchDeleteRequest(BaseModel):
+    """批量删除术语请求"""
+    term_ids: List[int] = Field(..., min_length=1, max_length=TERM_BATCH_MAX)
+
+
+class TermBatchUpdateRequest(BaseModel):
+    """批量更新术语请求（至少提供 is_standard 或 category_id 之一）"""
+    term_ids: List[int] = Field(..., min_length=1, max_length=TERM_BATCH_MAX)
+    is_standard: Optional[bool] = None
+    category_id: Optional[int] = None
+
+    @model_validator(mode="after")
+    def _at_least_one_field(self) -> "TermBatchUpdateRequest":
+        """确保至少指定一个待更新字段，避免空更新请求静默成功"""
+        if self.is_standard is None and self.category_id is None:
+            raise ValueError("至少需要提供 is_standard 或 category_id 之一")
+        return self
 
 
 class TermStatisticsOut(BaseModel):

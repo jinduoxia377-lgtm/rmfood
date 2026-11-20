@@ -61,6 +61,7 @@ class ExperimentService:
         self,
         data: ExperimentCreate,
         researcher_id: int,
+        organization_id: Optional[int] = None,
     ) -> Experiment:
         """创建实验"""
         code = await self._generate_experiment_code()
@@ -83,6 +84,8 @@ class ExperimentService:
             status=ExperimentStatus.PLANNED,
             formula_id=data.formula_id,
             researcher_id=researcher_id,
+            # P0-2 修复：写入创建者有效租户，否则列表按 organization_id 过滤后新建不可见。
+            organization_id=organization_id,
             objectives=data.objectives or [],
             methodology=data.methodology,
             parameters=data.parameters or {},
@@ -134,6 +137,7 @@ class ExperimentService:
         include_deleted: bool = False,
         sort_field: str = "updated_at",
         sort_order: str = "desc",
+        organization_id: Optional[int] = None,
     ) -> tuple[list[Experiment], int]:
         """实验列表"""
         query = select(Experiment).options(
@@ -144,6 +148,10 @@ class ExperimentService:
         # 软删除过滤
         if not include_deleted and hasattr(Experiment, 'deleted_at'):
             query = query.where(Experiment.deleted_at.is_(None))
+
+        # P1：租户过滤前置到 SQL WHERE（在分页之前），保证分页/total 基于当前租户。
+        if organization_id is not None:
+            query = query.where(Experiment.organization_id == organization_id)
 
         if status:
             query = query.where(Experiment.status == status)
@@ -380,11 +388,17 @@ class ExperimentService:
 
     # ── 实验统计 ──
 
-    async def get_experiment_statistics(self, researcher_id: Optional[int] = None) -> dict:
-        """实验统计概览"""
+    async def get_experiment_statistics(
+        self,
+        researcher_id: Optional[int] = None,
+        organization_id: Optional[int] = None,
+    ) -> dict:
+        """实验统计概览（P0-2：支持按组织过滤，避免跨租户聚合泄漏）"""
         filters = []
         if researcher_id:
             filters.append(Experiment.researcher_id == researcher_id)
+        if organization_id:
+            filters.append(Experiment.organization_id == organization_id)
 
         base = select(Experiment)
         for f in filters:

@@ -1,4 +1,4 @@
-"""营养成分标签 Pydantic 模型（GB 28050-2011）"""
+"""营养成分标签 Pydantic 模型（GB 28050-2025）"""
 
 from typing import Any, Dict, List, Optional
 
@@ -30,7 +30,7 @@ class ComplianceCheck(BaseModel):
     """合规性检查结果"""
 
     is_compliant: bool = Field(..., description="是否合规")
-    standard: str = Field("GB 28050-2011", description="适用标准")
+    standard: str = Field("GB 28050-2025", description="适用标准")
     violations: List[Dict[str, Any]] = Field(default_factory=list, description="违规项")
     warnings: List[Dict[str, Any]] = Field(default_factory=list, description="警告项")
 

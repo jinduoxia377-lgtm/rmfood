@@ -2,7 +2,7 @@
 
 包含：
 - 统一营养数据库（合并原 nutrition_service + nutrition_database 双数据源）
-- 营养成分标签生成引擎（GB 28050-2011）
+- 营养成分标签生成引擎（GB 28050-2025）
 - 营养导出服务（Excel / PDF）
 - 营养查询接口
 """

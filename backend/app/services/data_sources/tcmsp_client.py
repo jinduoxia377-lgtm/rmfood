@@ -2,6 +2,27 @@
 TCMSP 数据库客户端
 药食同源中药材数据同步与查询
 内置完整知识库（120+ 常用药材），支持增量同步到本地数据库
+
+╔══════════════════════════════════════════════════════════════════════════╗
+║ ⛔⛔⛔ 严重伪造陷阱警告（P0）— 必读 ⛔⛔⛔                              ║
+║                                                                        ║
+║ 本文件 TCMSP_HERB_DATABASE 里每个药材的 "targets": ["TNF","IL6",...]     ║
+║ 是**人工硬编码的 SEED 常量**（占位示意，少数几个热门靶点基因符号），       ║
+║ **不是 TCMSP 真实的"逐化合物→靶点"关联数据**，也不含 ob/dl/target_count  ║
+║ 之外的真实活性打分。                                                     ║
+║                                                                        ║
+║ 🚫 绝对禁止用途：**绝不可用于回填 tcm_compound_targets /                  ║
+║    tcm_target_diseases 关联边表**。用 SEED 常量去填边表 = 编造            ║
+║    化合物↔靶点↔疾病关联，触犯项目"绝不编造数据"铁律。                     ║
+║                                                                        ║
+║ ✅ 合法用途（现状，保持）：sync_herbs 仅将其写入 TCMHerb.targets          ║
+║    （药材维度的 JSON 字段，粗粒度示意），供 L1 白名单/展示用；           ║
+║    **未写入、也绝不可写入任何 compound→target / target→disease 边表**。  ║
+║                                                                        ║
+║ 真实关联边数据来源：第三方爬虫 shujuecn/TCMSP-Spider（MIT），             ║
+║ 经忠实导入（带 evidence_source + confidence + 预测标注），见             ║
+║ domain/compound_disease.py 与 Mahuang 小样导入脚本。                    ║
+╚══════════════════════════════════════════════════════════════════════════╝
 """
 import hashlib
 import logging
@@ -23,13 +44,19 @@ except (ImportError, Exception):
 # ═══════════════════════════════════════════
 # 内置 TCMSP 知识库（49 基础常用药材，与扩展数据合并后共 319 种）
 # ═══════════════════════════════════════════
+#
+# ⛔ P0 伪造陷阱警告（详见模块 docstring 顶部红框）：
+#   下面每个药材条目的 "targets": ["TNF","IL6","TP53",...] 是**人工 SEED 常量**
+#   （占位示意，非真实逐化合物关联），"compounds" 里的 target_count 同为示意值。
+#   🚫 绝不可用于回填 tcm_compound_targets / tcm_target_diseases 边表（用了=编造，触铁律）。
+#   ✅ 仅合法用于 TCMHerb.targets（药材维度 JSON 字段，粗粒度示意/L1 白名单/展示）。
 
 TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     # ── 补气药 ──
     {
         "name_cn": "人参", "name_latin": "Panax ginseng", "name_pinyin": "ren shen",
         "category": "补气药", "effects": "大补元气，复脉固脱，补脾益肺，生津养血，安神益智",
-        "ob_percent": 3.65, "dl_value": 0.82, "is_food_homology": True,
+        "ob_percent": 3.65, "dl_value": 0.82, "is_food_homology": False,
         "compounds": [
             {"name": "Ginsenoside Rb1", "ob": 1.82, "dl": 0.78, "target_count": 32},
             {"name": "Ginsenoside Rg1", "ob": 2.63, "dl": 0.80, "target_count": 28},
@@ -199,7 +226,7 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     {
         "name_cn": "北沙参", "name_latin": "Glehnia littoralis", "name_pinyin": "bei sha shen",
         "category": "补阴药", "effects": "养阴清肺，益胃生津",
-        "ob_percent": 1.62, "dl_value": 0.60, "is_food_homology": True,
+        "ob_percent": 1.62, "dl_value": 0.60, "is_food_homology": False,
         "compounds": [
             {"name": "Glehnin", "ob": 2.05, "dl": 0.55, "target_count": 10},
         ],
@@ -235,7 +262,7 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     {
         "name_cn": "三七", "name_latin": "Panax notoginseng", "name_pinyin": "san qi",
         "category": "活血化瘀药", "effects": "散瘀止血，消肿定痛",
-        "ob_percent": 3.18, "dl_value": 0.79, "is_food_homology": True,
+        "ob_percent": 3.18, "dl_value": 0.79, "is_food_homology": False,
         "compounds": [
             {"name": "Notoginsenoside R1", "ob": 2.65, "dl": 0.72, "target_count": 22},
             {"name": "Ginsenoside Rg1", "ob": 2.63, "dl": 0.80, "target_count": 28},
@@ -249,6 +276,7 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
         "name_cn": "陈皮", "name_latin": "Citrus reticulata", "name_pinyin": "chen pi",
         "category": "理气药", "effects": "理气健脾，燥湿化痰",
         "ob_percent": 3.15, "dl_value": 0.72, "is_food_homology": True,
+        "toxicity": "无毒",
         "compounds": [
             {"name": "Hesperidin", "ob": 3.52, "dl": 0.58, "target_count": 22},
             {"name": "Nobiletin", "ob": 2.85, "dl": 0.72, "target_count": 18},
@@ -370,7 +398,7 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     {
         "name_cn": "柏子仁", "name_latin": "Platycladus orientalis", "name_pinyin": "bai zi ren",
         "category": "安神药", "effects": "养心安神，润肠通便，止汗",
-        "ob_percent": 1.25, "dl_value": 0.55, "is_food_homology": True,
+        "ob_percent": 1.25, "dl_value": 0.55, "is_food_homology": False,
         "compounds": [
             {"name": "Pinusin", "ob": 1.05, "dl": 0.48, "target_count": 8},
         ],
@@ -519,7 +547,7 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     {
         "name_cn": "南沙参", "name_latin": "Adenophora stricta", "name_pinyin": "nan sha shen",
         "category": "补阴药", "effects": "养阴清肺，益胃生津，化痰，益气",
-        "ob_percent": 1.45, "dl_value": 0.55, "is_food_homology": True,
+        "ob_percent": 1.45, "dl_value": 0.55, "is_food_homology": False,
         "compounds": [
             {"name": "Adenophoric acid", "ob": 1.82, "dl": 0.48, "target_count": 8},
         ],
@@ -529,7 +557,7 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     {
         "name_cn": "白豆蔻", "name_latin": "Amomum kravanh", "name_pinyin": "bai dou kou",
         "category": "化湿药", "effects": "化湿行气，温中止呕",
-        "ob_percent": 2.65, "dl_value": 0.58, "is_food_homology": True,
+        "ob_percent": 2.65, "dl_value": 0.58, "is_food_homology": False,
         "compounds": [
             {"name": "1,8-Cineole", "ob": 4.52, "dl": 0.45, "target_count": 8},
         ],
@@ -539,7 +567,7 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     {
         "name_cn": "草豆蔻", "name_latin": "Alpinia katsumadai", "name_pinyin": "cao dou kou",
         "category": "化湿药", "effects": "燥湿行气，温中止呕",
-        "ob_percent": 2.45, "dl_value": 0.55, "is_food_homology": True,
+        "ob_percent": 2.45, "dl_value": 0.55, "is_food_homology": False,
         "compounds": [
             {"name": "Alpinetin", "ob": 2.85, "dl": 0.52, "target_count": 10},
             {"name": "Cardamonin", "ob": 3.15, "dl": 0.55, "target_count": 12},
@@ -582,43 +610,31 @@ TCMSP_HERB_DATABASE: list[dict[str, Any]] = [
     },
 ]
 
-# 药食同源完整目录（按批次）
+# 药食同源完整目录（2024版，国家卫健委公告，106种）
+# 以 herb_food_herbs 表导出的权威清单（herb_food_herbs_2024.json）为准。
 FOOD_HOMOLOGY_CATALOG = {
-    # 1987 年首批
-    "八角茴香", "刀豆", "姜（生姜、干姜）", "枣（大枣、酸枣、黑枣）", "山药",
-    "山楂", "小茴香", "木瓜", "龙眼肉（桂圆）", "决明子", "百合", "肉豆蔻",
-    "肉桂", "莲子", "芡实", "花椒", "麦芽", "赤小豆", "佛手", "杏仁（甜、苦）",
-    "昆布", "桃仁", "莲子", "桑葚", "淡豆豉", "黑芝麻", "黑胡椒", "蜂蜜",
-    "榧子", "薏苡仁", "枸杞子",
-    # 1991 年增补
-    "胖大海", "金银花", "余甘子", "葛根", "鱼腥草",
-    # 2002 年增补
-    "蒲公英", "益智仁", "藿香", "酸枣仁", "鲜芦根", "荷叶", "乌梢蛇",
-    "蝉蜕", "五加皮", "杜仲叶", "沙棘", "牡蛎", "乌梅", "橘皮（陈皮）",
-    "薄荷", "紫苏", "薤白", "覆盆子", "玫瑰花", "人参叶", "制何首乌",
-    "芦荟", "三七", "牛蒡根", "北沙参", "南沙参", "天冬", "麦冬",
-    "丹参", "西洋参", "黄芪", "山药", "白术", "补骨脂", "当归",
-    "党参", "肉苁蓉", "锁阳", "黄精", "玉竹", "白芍", "菊花",
-    "桑叶", "黄荆子", "鸡内金", "青果", "栀子", "甘草", "罗汉果",
-    "肉桂", "砂仁", "草豆蔻", "陈皮", "香橼", "香薷", "茯苓",
-    # 2014 年增补
-    "人参", "山银花", "芫荽", "玫瑰花", "松花粉", "粉葛", "布渣叶",
-    "夏枯草", "当归", "山奈", "西红花", "草果", "姜黄", "荜茇",
-    # 2018 年试点
-    "党参", "肉苁蓉", "铁皮石斛", "西洋参", "黄芪", "灵芝", "天麻",
-    "山茱萸", "杜仲叶", "杜仲", "当归", "熟地黄", "麦冬", "化橘红",
-    # 2019 年增补
-    "人参", "人参叶", "人参须", "三七", "山银花", "小蓟", "山药",
-    "山楂", "川牛膝", "麦芽", "天冬", "木香", "五味子", "太子参",
-    "白芷", "白芍", "白术", "白茅根", "龙眼肉", "决明子", "肉桂",
-    "余甘子", "杜仲叶", "沙棘", "陈皮", "青果", "玫瑰花", "苦荞麦",
-    "金银花", "泽泻", "柏子仁", "枸杞子", "栀子", "砂仁", "胖大海",
-    "茯苓", "香橼", "香薷", "桃仁", "桑叶", "桑葚", "桔梗",
-    "益智仁", "荷叶", "莱菔子", "莲子", "高良姜", "淡竹叶", "菊花",
-    "菊苣", "黄芥子", "黄精", "紫苏", "紫苏子", "葛根", "黑芝麻",
-    "黑胡椒", "槐米", "蒲公英", "榧子", "酸枣仁", "鲜白茅根", "鲜芦根",
-    "蝮蛇", "橘红", "橘络", "薄荷", "薏苡仁", "薤白", "覆盆子",
-    "广藿香",
+    "阿胶", "八角茴香", "白扁豆", "白扁豆花", "白果",
+    "白芷", "百合", "薄荷", "荜茇", "草果",
+    "赤小豆", "代代花", "淡豆豉", "淡竹叶", "当归",
+    "党参", "刀豆", "地黄", "丁香", "杜仲叶",
+    "榧子", "蜂蜜", "佛手", "茯苓", "蝮蛇",
+    "覆盆子", "甘草", "高良姜", "葛根", "枸杞子",
+    "荷叶", "黑胡椒", "黑芝麻", "花椒", "化橘红",
+    "槐花", "槐米", "黄芥子", "黄精", "黄芪",
+    "火麻仁", "藿香", "鸡内金", "姜", "姜黄",
+    "金银花", "桔梗", "桔红", "菊花", "菊苣",
+    "橘皮", "决明子", "昆布", "莱菔子", "莲子",
+    "灵芝", "龙眼肉", "罗汉果", "马齿苋", "麦冬",
+    "麦芽", "牡蛎", "木瓜", "胖大海", "蒲公英",
+    "芡实", "青果", "肉苁蓉", "肉豆蔻", "肉桂",
+    "桑椹", "桑叶", "沙棘", "砂仁", "山柰",
+    "山药", "山楂", "山茱萸", "酸枣仁", "桃仁",
+    "天冬", "天麻", "铁皮石斛", "乌梅", "乌梢蛇",
+    "西红花", "西洋参", "鲜白茅根", "鲜芦根", "香薷",
+    "香橼", "小茴香", "小蓟", "薤白", "杏仁",
+    "益智仁", "薏苡仁", "余甘子", "鱼腥草", "玉竹",
+    "郁李仁", "枣", "栀子", "枳椇子", "紫苏",
+    "紫苏籽",
 }
 
 

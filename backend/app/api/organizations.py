@@ -147,6 +147,10 @@ class BatchPlanRequest(BaseModel):
     plan: str
 
 
+class UpdateOrgPlanRequest(BaseModel):
+    plan: str
+
+
 class UpgradeSubscriptionRequest(BaseModel):
     plan: str
     billing_cycle: str = "monthly"
@@ -230,7 +234,10 @@ async def list_my_organizations(
                COALESCE(p.is_favorite, FALSE) AS is_favorite,
                COALESCE(p.is_pinned, FALSE) AS is_pinned,
                (SELECT COUNT(*) FROM organization_members mm WHERE mm.organization_id = o.id AND mm.is_active = TRUE) AS member_count,
-               (SELECT COUNT(*) FROM teams t WHERE t.org_id = o.id) AS team_count
+               (SELECT COUNT(*) FROM teams t WHERE t.org_id = o.id) AS team_count,
+               (SELECT COUNT(*) FROM audit_logs al
+                WHERE al.user_id IN (SELECT mm2.user_id FROM organization_members mm2 WHERE mm2.organization_id = o.id)
+                  AND al.created_at >= CURRENT_DATE - INTERVAL '30 days') AS api_usage
                FROM organizations o
                JOIN organization_members m ON o.id = m.organization_id
                LEFT JOIN organization_user_prefs p ON p.organization_id = o.id AND p.user_id = :user_id
@@ -253,6 +260,7 @@ async def list_my_organizations(
             "owner_id": row.owner_id,
             "member_count": int(row.member_count or 0),
             "team_count": int(row.team_count or 0),
+            "apiUsage": int(row.api_usage or 0),
             "created_at": row.created_at.isoformat() if row.created_at else None,
         })
     # 确保「莱茵分子白名单组织」对 admin 可见（系统组织，无成员关系也显示；
@@ -288,6 +296,7 @@ async def list_my_organizations(
                     "owner_id": wl_row.owner_id,
                     "member_count": int(wl_row.member_count or 0),
                     "team_count": 0,
+                    "apiUsage": 0,
                     "created_at": wl_row.created_at.isoformat() if wl_row.created_at else None,
                 },
             )
@@ -307,7 +316,10 @@ async def list_trashed_organizations(
                COALESCE(p.is_favorite, FALSE) AS is_favorite,
                COALESCE(p.is_pinned, FALSE) AS is_pinned,
                (SELECT COUNT(*) FROM organization_members mm WHERE mm.organization_id = o.id AND mm.is_active = TRUE) AS member_count,
-               (SELECT COUNT(*) FROM teams t WHERE t.org_id = o.id) AS team_count
+               (SELECT COUNT(*) FROM teams t WHERE t.org_id = o.id) AS team_count,
+               (SELECT COUNT(*) FROM audit_logs al
+                WHERE al.user_id IN (SELECT mm2.user_id FROM organization_members mm2 WHERE mm2.organization_id = o.id)
+                  AND al.created_at >= CURRENT_DATE - INTERVAL '30 days') AS api_usage
                FROM organizations o
                JOIN organization_members m ON o.id = m.organization_id
                LEFT JOIN organization_user_prefs p ON p.organization_id = o.id AND p.user_id = :user_id
@@ -330,6 +342,7 @@ async def list_trashed_organizations(
             "owner_id": row.owner_id,
             "member_count": int(row.member_count or 0),
             "team_count": int(row.team_count or 0),
+            "apiUsage": int(row.api_usage or 0),
             "created_at": row.created_at.isoformat() if row.created_at else None,
         })
     return {"organizations": organizations}
@@ -545,6 +558,61 @@ async def get_organization(
     except Exception as e:
         logger.error(f"获取组织详情失败: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="获取组织详情失败")
+
+
+@router.put("/{org_id_or_slug}/plan", summary="更新组织计划")
+async def update_org_plan(
+    org_id_or_slug: str,
+    request: UpdateOrgPlanRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user = Depends(get_current_active_user),
+):
+    """更新组织计划（仅系统 ADMIN 或组织 OWNER）"""
+    service = get_org_service(db)
+    try:
+        org_id = int(org_id_or_slug)
+        org = await service.get_organization(org_id)
+    except ValueError:
+        org = await service.get_organization_by_slug(org_id_or_slug)
+    if not org:
+        raise HTTPException(status_code=404, detail="组织不存在")
+
+    # 角色校验：系统 ADMIN 或组织 OWNER
+    from ..models.enums import UserRole
+
+    is_sys_admin = getattr(current_user, "role", None) == UserRole.ADMIN
+    membership = await service._get_membership(org.id, current_user.id)
+    my_role = getattr(membership, "role", None) if membership else None
+    if not is_sys_admin and my_role != OrganizationRole.OWNER:
+        raise HTTPException(status_code=403, detail="仅系统管理员或组织所有者可变更计划")
+
+    # 校验 plan 合法
+    try:
+        plan_enum = request.plan if isinstance(request.plan, OrganizationPlan) else OrganizationPlan(request.plan)
+    except ValueError:
+        raise HTTPException(status_code=422, detail=f"非法计划: {request.plan}")
+
+    # get_organization 返回 Row（不可变），须用 ORM 实体更新
+    from sqlalchemy import select
+
+    from ..models.organization import Organization
+
+    org_entity = (
+        await db.execute(select(Organization).where(Organization.id == org.id))
+    ).scalar_one_or_none()
+    if org_entity is None:
+        raise HTTPException(status_code=404, detail="组织不存在")
+    org_entity.plan = plan_enum.value if hasattr(plan_enum, "value") else str(plan_enum)
+    await db.commit()
+    await db.refresh(org_entity)
+    return {
+        "organization": {
+            "id": org_entity.id,
+            "name": org_entity.name,
+            "slug": org_entity.slug,
+            "plan": org_entity.plan,
+        }
+    }
 
 
 @router.put("/{org_id}", summary="更新组织信息")

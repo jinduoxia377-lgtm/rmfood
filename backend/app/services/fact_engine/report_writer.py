@@ -100,7 +100,7 @@ TONE_TEMPLATES: Dict[str, Dict[str, str]] = {
     "technical": {
         "header": "【技术报告】",
         "cost_intro": "成本分析基于实际原料价格与目标批次产量计算。",
-        "compliance_intro": "合规性依据 GB 16740-2014《食品安全国家标准 保健食品》及药食同源目录（2025版）判定。",
+        "compliance_intro": "合规性依据 GB 16740-2014《食品安全国家标准 保健食品》及药食同源目录（2024版）判定。",
         "allergen_intro": "过敏原检测基于中国食品安全国家标准规定的致敏物质清单。",
         "summary_template": (
             "### 执行摘要\n\n"

@@ -1,0 +1,1 @@
+import{n as e}from"./vendor-class-variance-authority-BLUaYARZ.js";import{t}from"./vendor-tailwind-merge-DxdGK6Xj.js";function n(...n){return t(e(n))}export{n as t};

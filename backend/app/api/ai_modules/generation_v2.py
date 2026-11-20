@@ -34,6 +34,122 @@ router = APIRouter()
 
 
 # ════════════════════════════════════════════
+# 机理/方解富集（L4）—— 增强层，绝不阻断配方主产物
+# ════════════════════════════════════════════
+# 候选 herb_combination 中的短角色标签 → FormulaInterpreter 识别的完整角色名
+_ROLE_FULL = {"君": "君药", "臣": "臣药", "佐": "佐药", "使": "使药"}
+
+
+def _parse_dosage_g(raw: Any) -> float:
+    """把候选里的剂量字符串（如 "16.0g"）解析为 float 克数；失败返回 0.0。"""
+    try:
+        return float(str(raw).rstrip("gG").strip())
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _build_mechanism_summary(interp: dict) -> str:
+    """
+    把 FormulaInterpreter.interpret 的结构化结果压缩为一段可直接展示的
+    "方解与机理"文本（含具体药材名 + 活性成分 + 靶点/通路）。
+    """
+    parts: list[str] = []
+    constitution = interp.get("constitution")
+    if constitution:
+        parts.append(str(constitution))
+
+    for m in interp.get("mechanism") or []:
+        herb = m.get("herb", "")
+        effects = m.get("effects") or []
+        compounds = m.get("compounds") or []
+        targets = m.get("targets") or []
+        frag = f"{herb}："
+        if compounds:
+            frag += "活性成分「" + "、".join(
+                c.get("name", "") for c in compounds if isinstance(c, dict) and c.get("name")
+            ) + "」"
+        if targets:
+            frag += "作用于靶点「" + "、".join(str(t) for t in targets[:3]) + "」"
+        if effects:
+            frag += "（关联功效：" + "、".join(str(e) for e in effects[:3]) + "）"
+        note = m.get("note")
+        if note:
+            frag += f"。{note}"
+        parts.append(frag)
+
+    synergy = interp.get("synergy")
+    if synergy:
+        parts.append(str(synergy))
+
+    return "\n".join(p for p in parts if p).strip()
+
+
+async def _enrich_with_mechanism(
+    result: dict[str, Any],
+    db: AsyncSession,
+    target_effects: list[str],
+) -> dict[str, Any]:
+    """
+    为每个候选配方附加"方解与机理"（网络药理学机制解释）。
+
+    防御式设计：
+    - 机理生成是增强层，任何异常都降级为通用说明，绝不阻断配方主产物。
+    - 优先用 FormulaInterpreter（真实 TCMHerb 数据库，含 compounds/targets/diseases）。
+    - 逐候选 try/except，单个候选失败不影响其余候选。
+    """
+    try:
+        from ...services.ai.formula_interpreter import FormulaInterpreter
+    except Exception as e:  # 导入失败也降级
+        logger.warning(f"[Generate/Mechanism] FormulaInterpreter 导入失败，跳过机理富集: {e}")
+        return result
+
+    candidates = result.get("candidates") or []
+    if not candidates:
+        return result
+
+    interpreter = FormulaInterpreter(db)
+    for idx, cand in enumerate(candidates):
+        combo = cand.get("herb_combination") or []
+        herbs_for_interp = [
+            {
+                "name": h.get("name", ""),
+                "dosage_g": _parse_dosage_g(h.get("dosage")),
+                "role": _ROLE_FULL.get(h.get("role", ""), h.get("role", "")),
+            }
+            for h in combo
+            if h.get("name")
+        ]
+        try:
+            interp = await interpreter.interpret(
+                formula_name=str(cand.get("formula_name") or cand.get("name") or f"候选配方{idx + 1}"),
+                herbs=herbs_for_interp,
+                target_effects=target_effects,
+            )
+            cand["mechanism"] = {
+                "explanation": _build_mechanism_summary(interp),
+                "constitution": interp.get("constitution", ""),
+                "mechanisms": interp.get("mechanism") or [],
+                "synergy": interp.get("synergy", ""),
+                "safety": interp.get("safety") or {},
+                "usage": interp.get("usage") or {},
+                "monitoring": interp.get("monitoring") or [],
+                "disclaimer": interp.get("disclaimer", ""),
+            }
+        except Exception as e:
+            # 单候选机理失败 → 通用降级说明，不影响候选本体
+            logger.warning(f"[Generate/Mechanism] 候选{idx + 1} 机理生成失败，降级: {e}")
+            cand["mechanism"] = {
+                "explanation": (
+                    "本方基于君臣佐使原则配伍，各味药材协同发挥综合调理作用。"
+                    "（详细网络药理学机理暂不可用）"
+                ),
+                "degraded": True,
+            }
+
+    return result
+
+
+# ════════════════════════════════════════════
 # 请求/响应 Schema
 # ════════════════════════════════════════════
 class FormulaGenerateRequest(BaseModel):
@@ -158,6 +274,11 @@ async def generate_formula(
             if formulas:
                 result = _format_llm_candidates(formulas, req.target_effects, max_candidates)
                 result["execution_time_ms"] = round((time.perf_counter() - start_ts) * 1000, 2)
+                # L4 机理富集（防御式，失败降级不阻断）
+                try:
+                    result = await _enrich_with_mechanism(result, db, req.target_effects)
+                except Exception as e:
+                    logger.warning(f"[Generate/LLM] 机理富集异常（已跳过）: {e}")
                 logger.info(
                     f"[Generate/LLM] 完成: {result.get('total', 0)} 套候选, "
                     f"generator={result.get('generator')}"
@@ -168,6 +289,11 @@ async def generate_formula(
         result = await run_ga_generation(req.target_effects, req.constraints, user_id=str(current_user.id))
         elapsed_ms = (time.perf_counter() - start_ts) * 1000
         result["execution_time_ms"] = round(elapsed_ms, 2)
+        # L4 机理富集（防御式，失败降级不阻断）
+        try:
+            result = await _enrich_with_mechanism(result, db, req.target_effects)
+        except Exception as e:
+            logger.warning(f"[Generate] 机理富集异常（已跳过）: {e}")
         logger.info(
             f"[Generate] 完成: {result.get('total', 0)} 套候选, {elapsed_ms:.0f}ms, "
             f"generator={result.get('generator')}"

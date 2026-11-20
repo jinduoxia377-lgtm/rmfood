@@ -2,6 +2,15 @@
 工作流执行 API
 
 提供工作流执行、状态查询、WebSocket 进度推送等接口。
+
+持久化说明（P1-4/P3-2）：
+- 本路由的工作流执行状态/结果**持久化在 `workflows` / `workflow_tasks` 表**
+  （status/result/error_message/task.status/output_data），`get_workflow_status`
+  直接读 DB，是唯一事实来源。
+- 此前模块级 `_active_executions` 字典仅写入从不读取（死状态），已移除；
+  不要重新引入进程内存状态，避免与 DB 双写不一致。
+- Agent 工作流（agent_router `/agent/workflow/*`）的执行记录由 WorkflowEngine
+  内存态保存（单进程假设），与本路由的 DB 持久化是两套独立机制，勿混用。
 """
 import asyncio
 import json
@@ -27,9 +36,6 @@ from app.models.models import TaskStatus, User, Workflow, WorkflowStatus, Workfl
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/workflows", tags=["工作流执行"])
-
-# 运行中的工作流执行器
-_active_executions: dict = {}
 
 
 @router.post("/{workflow_id}/execute", summary="执行工作流")
@@ -71,6 +77,14 @@ async def execute_workflow(
 
     # 构建 DAG
     dag = WorkflowDAG(workflow_id=workflow_id, name=workflow.name)
+
+    # P1-6 修复：把请求的用户/租户上下文注入 DAG 共享状态，供 Agent 执行器
+    # （agent_smart / agent_fast）透传给工具，避免工具侧 `_resolve_identity` 回退
+    # tenant=1 / user=0（绕过属主校验、跨租户向量检索）。
+    # 注：db 会话不能在请求层注入（请求结束会关闭），需在后台任务内注入
+    # `_execute_with_session` 的独立会话（见下方）。
+    dag.shared_state["user_id"] = current_user.id
+    dag.shared_state["tenant_id"] = current_user.organization_id or 1
 
     node_id_map: dict = {}  # task_id -> dag node_id
     for task in tasks:
@@ -133,6 +147,10 @@ async def execute_workflow(
     async def _execute_with_session(bg_db: AsyncSession):
         """在独立会话中执行 DAG 并持久化结果。"""
         try:
+            # P1-6 修复：后台执行必须使用独立 DB 会话（请求级 db 已关闭）。
+            # 注入 shared_state 供 Agent 工具 / orchestrator._record_usage 落库。
+            dag.shared_state["db"] = bg_db
+
             # 更新工作流状态
             wf = await bg_db.get(Workflow, workflow_id)
             if not wf:
@@ -211,7 +229,6 @@ async def execute_workflow(
 
     # 启动异步执行
     asyncio.create_task(_run())
-    _active_executions[execution_id] = {"workflow_id": workflow_id, "status": "running"}
 
     return {
         "success": True,

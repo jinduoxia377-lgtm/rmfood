@@ -10,16 +10,26 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import Depends, HTTPException, Query
-from sqlalchemy import func, select, text  # A-27: ilike 不是顶层函数，改用列方法 .ilike()
+from sqlalchemy import func, select  # A-27: ilike 不是顶层函数，改用列方法 .ilike()
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db_session
+from app.models.external_data import BioactivePeptide
 from app.models.food_material import FoodMaterial
 from app.models.user_model import User
 from app.schemas.search_new import FoodMaterialCreate, FoodMaterialUpdate
+from app.services.search.ttl_cache import search_result_cache
 
 # 使用共享 router 实例
 from . import router
+
+# 已确证活性肽列表的进程内短 TTL 缓存（复用搜索侧 search_result_cache，TTL 45s）。
+# key 前缀隔离，避免与搜索结果键冲突；缓存命中直接返回同一 list 对象——
+# 调用方不得就地修改（ttl_cache 约定），本文件只读返回，符合约定。
+_PEPTIDE_CACHE_KEY_PREFIX = "food_material_peptides:"
+
+# 单食材确证肽列表的安全上界（当前最大 ~54 条，200 是宽松防御性上界）。
+_PEPTIDE_LIST_LIMIT = 200
 
 logger = logging.getLogger(__name__)
 
@@ -124,29 +134,32 @@ async def _fetch_confirmed_peptides(db: AsyncSession, material_id: int) -> List[
     本函数**硬过滤 provenance='literature_confirmed'，绝不返回 synthetic_unverified**
     （合成肽不可溯源，不端给用户）。食材无关联确证肽时返回空数组 []。
 
-    参数化查询（:material_id）防注入；只读。
+    ORM 查询（SQLAlchemy 参数化，防注入）；只读。
+
+    安全上限：.limit(_PEPTIDE_LIST_LIMIT) 兜底，杜绝任一食材返回无界肽列表
+    （当前最大 ~54 条，200 是宽松安全界，对现有数据是 no-op，仅作防御性上界）。
     """
-    sql = text(
-        "SELECT sequence, length, name, source_protein, source_organism, "
-        "activity_type, activity_value, activity_unit, mechanism_of_action, "
-        "literature_doi, provenance "
-        "FROM bioactive_peptides "
-        "WHERE food_material_id = :material_id "
-        "AND provenance = 'literature_confirmed' "
-        "ORDER BY id"
+    stmt = (
+        select(BioactivePeptide)
+        .where(
+            BioactivePeptide.food_material_id == material_id,
+            BioactivePeptide.provenance == "literature_confirmed",
+        )
+        .order_by(BioactivePeptide.id)
+        .limit(_PEPTIDE_LIST_LIMIT)
     )
-    result = await db.execute(sql, {"material_id": material_id})
+    result = await db.execute(stmt)
     peptides: List[dict] = []
-    for row in result.mappings():
-        seq = row.get("sequence") or ""
+    for p in result.scalars().all():
+        seq = p.sequence or ""
         # name 多为 NULL，回退用 sequence 展示。
         # 注意：库里 sequence 存「三字母码」（如 Ile-Pro-Pro），length 列多为 NULL；
         # 不臆造 length（三字母串 len≠残基数），如实返回 DB 的 length（可能为 None）。
-        display_name = row.get("name") or seq
-        length = row.get("length")
+        display_name = p.name or seq
+        length = p.length
         # 活性详情：表无 activity_detail 列，由 activity_value + activity_unit 组合
-        value = row.get("activity_value")
-        unit = row.get("activity_unit")
+        value = p.activity_value
+        unit = p.activity_unit
         if value is not None and unit:
             activity_detail = f"{value}{unit}"
         elif value is not None:
@@ -158,13 +171,13 @@ async def _fetch_confirmed_peptides(db: AsyncSession, material_id: int) -> List[
                 "name": display_name,
                 "sequence": seq,
                 "length": length,
-                "source_protein": row.get("source_protein"),
-                "source_organism": row.get("source_organism"),
-                "activity_type": row.get("activity_type"),
+                "source_protein": p.source_protein,
+                "source_organism": p.source_organism,
+                "activity_type": p.activity_type,
                 "activity_detail": activity_detail,
-                "mechanism_of_action": row.get("mechanism_of_action"),
-                "literature_doi": row.get("literature_doi"),
-                "provenance": row.get("provenance"),
+                "mechanism_of_action": p.mechanism_of_action,
+                "literature_doi": p.literature_doi,
+                "provenance": p.provenance,
             }
         )
     return peptides
@@ -174,11 +187,16 @@ async def _fetch_confirmed_peptides(db: AsyncSession, material_id: int) -> List[
 async def get_food_material(
     material_id: int,
     db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_current_user),
 ):
     """
     获取单个食品原料详情
 
     对标 Potion AI VFT: GET /organizations/raw-materials/:id
+
+    可选认证（不破坏公开免费只读站）：get_current_user 对匿名请求返回 None，
+    对已登录用户返回 User。review_status 门控见下——与 LIST/SEARCH 端点
+    （WHERE review_status='approved'）保持一致，杜绝未确证行通过详情接口泄漏。
     """
     result = await db.execute(
         select(FoodMaterial).where(FoodMaterial.id == material_id)
@@ -186,9 +204,34 @@ async def get_food_material(
     material = result.scalar_one_or_none()
     if not material:
         raise HTTPException(status_code=404, detail="食品原料不存在")
+
+    # C1 review_status 门控：非特权调用方（匿名 / 非管理员非配方师）只能看到
+    # approved 行；pending/rejected 行一律按「不存在」返回 404（不泄漏存在性）。
+    # 特权调用方（已认证 admin/formulator）放行任意 review_status，供专家复核流程。
+    # getattr 防御：直接函数调用（非 FastAPI 注入）时 current_user 可能是 Depends
+    # 哨兵对象，取 role 不会 AttributeError。
+    is_privileged = (
+        current_user is not None
+        and getattr(current_user, "role", None) in ("admin", "formulator")
+    )
+    if not is_privileged and material.review_status != "approved":
+        raise HTTPException(status_code=404, detail="食品原料不存在")
+
     data = material.to_dict()
-    # 附带「已确证活性肽」列表（只 literature_confirmed；无关联肽返回 []）
-    data["bioactive_peptides"] = await _fetch_confirmed_peptides(db, material_id)
+
+    # C2 短 TTL 缓存：确证肽列表按 material_id 缓存（复用 search_result_cache，45s）。
+    # 仅缓存 approved 行的结果——非 approved 行只有特权方可见，缓存其结果会因
+    # review_status 变更在 45s 窗口内对匿名/特权两侧产生短暂脏读，故不缓存。
+    cache_key = f"{_PEPTIDE_CACHE_KEY_PREFIX}{material_id}"
+    if material.review_status == "approved":
+        cached = search_result_cache.get(cache_key)
+        if cached is not None:
+            data["bioactive_peptides"] = cached
+            return data
+        data["bioactive_peptides"] = await _fetch_confirmed_peptides(db, material_id)
+        search_result_cache.put(cache_key, data["bioactive_peptides"])
+    else:
+        data["bioactive_peptides"] = await _fetch_confirmed_peptides(db, material_id)
     return data
 
 

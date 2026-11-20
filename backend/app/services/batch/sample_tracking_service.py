@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Batch, Sample, TestReport, TestResult
@@ -51,14 +51,22 @@ class SampleTrackingService:
 
     async def list_samples(
         self,
+        organization_id: int | None = None,
         batch_id: int | None = None,
         sample_type: str | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> Dict[str, Any]:
-        """列出样品"""
+        """列出样品（按租户隔离；organization_id=None 时不做租户过滤）"""
         stmt = select(Sample)
 
+        if organization_id:
+            stmt = stmt.where(
+                or_(
+                    Sample.organization_id == organization_id,
+                    Sample.organization_id.is_(None),  # 全局共享样品对所有租户可见
+                )
+            )
         if batch_id:
             stmt = stmt.where(Sample.batch_id == batch_id)
         if sample_type:

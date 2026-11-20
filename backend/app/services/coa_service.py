@@ -24,7 +24,7 @@ class COAService:
 
     # ─── 创建 ────────────────────────────────────────────────
 
-    async def create_coa(self, data: COACreate) -> PeptideBatchCOA:
+    async def create_coa(self, data: COACreate, created_by: Optional[int] = None) -> PeptideBatchCOA:
         """创建COA记录（含检验单项）"""
         coa = PeptideBatchCOA(
             peptide_id=data.peptide_id,
@@ -50,6 +50,7 @@ class COAService:
             approved_by=data.approved_by,
             supplier_name=data.supplier_name,
             supplier_batch_ref=data.supplier_batch_ref,
+            created_by=created_by,  # P0-9: 强制写入创建人，匿名不再允许
         )
         self.db.add(coa)
         await self.db.flush()
@@ -104,9 +105,14 @@ class COAService:
         end_date: Optional[datetime] = None,
         sort_by: str = "created_at",
         sort_order: str = "desc",
+        created_by: Optional[int] = None,
     ) -> Tuple[List[PeptideBatchCOA], int]:
         """分页查询COA列表"""
         query = select(PeptideBatchCOA).where(PeptideBatchCOA.deleted_at.is_(None))
+
+        # P0-9: 非管理员/配方师仅能查看自己创建的COA
+        if created_by is not None:
+            query = query.where(PeptideBatchCOA.created_by == created_by)
 
         # 筛选条件
         if peptide_id is not None:
@@ -280,10 +286,10 @@ class COAService:
 
     # ─── 批量操作 ────────────────────────────────────────────
 
-    async def batch_import(self, coa_data_list: List[COACreate]) -> List[PeptideBatchCOA]:
+    async def batch_import(self, coa_data_list: List[COACreate], created_by: Optional[int] = None) -> List[PeptideBatchCOA]:
         """批量导入COA"""
         results = []
         for data in coa_data_list:
-            coa = await self.create_coa(data)
+            coa = await self.create_coa(data, created_by=created_by)
             results.append(coa)
         return results

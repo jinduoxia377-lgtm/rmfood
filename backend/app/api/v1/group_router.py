@@ -17,10 +17,16 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...core.multi_tenant.tenant_security import TenantContext, require_tenant
+from ...core.multi_tenant.tenant_security import (
+    TenantContext,
+    require_tenant,
+    resolve_effective_tenant_id,
+)
 from ...models import User
+from ...models.bot import AIBot as AIBotModel
 from ...services.ai.agent.group_chat_service import GroupChatService
 from ..deps import get_current_active_user, get_db_session
 
@@ -28,10 +34,27 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/groups", tags=["群聊协作"])
 
+# P0-1 修复：租户 id 从已认证 User 解析（resolve_effective_tenant_id），
+# 不再依赖 JWT/require_tenant 的 org_id（用户无 org 时 JWT 无 org_id，旧
+# `resolve_effective_tenant_id(user)` 坍缩到租户 1）。
 
-def _tenant_id(org_id: int | None) -> int:
-    """平台 JWT 可能无 org_id（global 模式），默认租户 1（与 ai_bots 种子一致）。"""
-    return org_id if org_id is not None else 1
+
+async def _assert_group_access(group, user: User, db: AsyncSession) -> None:
+    """P1-9：群聊访问校验——属主，或用户创建的 Bot 属于该群成员（与 list_groups 可见性语义一致）。"""
+    if group.created_by == user.id:
+        return
+    member_bot_ids = [m.bot_id for m in (group.members or [])]
+    if member_bot_ids:
+        owned = (await db.execute(
+            select(AIBotModel.id).where(
+                AIBotModel.id.in_(member_bot_ids),
+                AIBotModel.created_by == user.id,
+                AIBotModel.deleted_at.is_(None),
+            ).limit(1)
+        )).scalar_one_or_none()
+        if owned is not None:
+            return
+    raise HTTPException(status_code=403, detail="无权访问该群聊")
 
 
 # ── Schemas ──────────────────────────────────────────────────────
@@ -72,7 +95,7 @@ async def create_group(
 ):
     try:
         group = await service.create_group(
-            tenant_id=_tenant_id(tenant.org_id),
+            tenant_id=resolve_effective_tenant_id(user),
             name=req.name,
             chief_bot_id=req.chief_bot_id,
             created_by=user.id,
@@ -93,7 +116,7 @@ async def list_groups(
     service: GroupChatService = Depends(_get_service),
 ):
     return await service.list_groups(
-        _tenant_id(tenant.org_id), user.id, offset, limit, include_archived=include_archived,
+        resolve_effective_tenant_id(user), user.id, offset, limit, include_archived=include_archived,
     )
 
 
@@ -105,9 +128,11 @@ async def get_group(
     service: GroupChatService = Depends(_get_service),
 ):
     try:
-        group = await service.get_group(group_id, _tenant_id(tenant.org_id))
+        group = await service.get_group(group_id, resolve_effective_tenant_id(user))
     except ValueError:
         raise HTTPException(status_code=404, detail="群聊不存在")
+    # P1-9：属主或成员校验，防止越权查看他人群聊
+    await _assert_group_access(group, user, service._db)
     return {"success": True, "data": group.to_dict()}
 
 
@@ -120,9 +145,12 @@ async def add_members(
     service: GroupChatService = Depends(_get_service),
 ):
     try:
-        members = await service.add_members(group_id, _tenant_id(tenant.org_id), req.bot_ids)
+        group = await service.get_group(group_id, resolve_effective_tenant_id(user))
     except ValueError:
         raise HTTPException(status_code=404, detail="群聊不存在")
+    # P1-9：属主或成员校验，防止向他人群聊添加成员
+    await _assert_group_access(group, user, service._db)
+    members = await service.add_members(group_id, resolve_effective_tenant_id(user), req.bot_ids)
     return {"success": True, "items": members}
 
 
@@ -135,7 +163,13 @@ async def remove_member(
     service: GroupChatService = Depends(_get_service),
 ):
     try:
-        ok = await service.remove_member(group_id, _tenant_id(tenant.org_id), bot_id)
+        group = await service.get_group(group_id, resolve_effective_tenant_id(user))
+    except ValueError:
+        raise HTTPException(status_code=404, detail="群聊不存在")
+    # P1-9：属主或成员校验，防止从他人群聊移除成员
+    await _assert_group_access(group, user, service._db)
+    try:
+        ok = await service.remove_member(group_id, resolve_effective_tenant_id(user), bot_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return {"success": ok}
@@ -150,9 +184,15 @@ async def post_message(
     service: GroupChatService = Depends(_get_service),
 ):
     try:
+        group = await service.get_group(group_id, resolve_effective_tenant_id(user))
+    except ValueError:
+        raise HTTPException(status_code=404, detail="群聊不存在")
+    # P1-9：属主或成员校验，防止在他人群聊发言/触发派单
+    await _assert_group_access(group, user, service._db)
+    try:
         result = await service.post_message(
             group_id=group_id,
-            tenant_id=_tenant_id(tenant.org_id),
+            tenant_id=resolve_effective_tenant_id(user),
             user_id=user.id,
             content=req.content,
             mentioned_bot_ids=req.mentioned_bot_ids,
@@ -173,11 +213,14 @@ async def list_messages(
     service: GroupChatService = Depends(_get_service),
 ):
     try:
-        return await service.list_messages(
-            group_id, _tenant_id(tenant.org_id), limit=limit, before_id=before_id,
-        )
+        group = await service.get_group(group_id, resolve_effective_tenant_id(user))
     except ValueError:
         raise HTTPException(status_code=404, detail="群聊不存在")
+    # P1-9：属主或成员校验，防止越权读取他人群聊消息流
+    await _assert_group_access(group, user, service._db)
+    return await service.list_messages(
+        group_id, resolve_effective_tenant_id(user), limit=limit, before_id=before_id,
+    )
 
 
 @router.post("/{group_id}/archive", summary="归档群聊")
@@ -189,11 +232,13 @@ async def archive_group(
 ):
     from ....infrastructure.bots_impl import SQLAlchemyGroupChatRepository
     try:
-        await service.get_group(group_id, _tenant_id(tenant.org_id))
+        group = await service.get_group(group_id, resolve_effective_tenant_id(user))
     except ValueError:
         raise HTTPException(status_code=404, detail="群聊不存在")
+    # P1-9：属主或成员校验，防止归档他人群聊
+    await _assert_group_access(group, user, service._db)
     repo = SQLAlchemyGroupChatRepository(service._db)
-    await repo.set_group_archived(group_id, _tenant_id(tenant.org_id), True)
+    await repo.set_group_archived(group_id, resolve_effective_tenant_id(user), True)
     return {"success": True}
 
 
@@ -206,9 +251,11 @@ async def restore_group(
 ):
     from ....infrastructure.bots_impl import SQLAlchemyGroupChatRepository
     try:
-        await service.get_group(group_id, _tenant_id(tenant.org_id))
+        group = await service.get_group(group_id, resolve_effective_tenant_id(user))
     except ValueError:
         raise HTTPException(status_code=404, detail="群聊不存在")
+    # P1-9：属主或成员校验，防止恢复他人群聊
+    await _assert_group_access(group, user, service._db)
     repo = SQLAlchemyGroupChatRepository(service._db)
-    await repo.set_group_archived(group_id, _tenant_id(tenant.org_id), False)
+    await repo.set_group_archived(group_id, resolve_effective_tenant_id(user), False)
     return {"success": True}

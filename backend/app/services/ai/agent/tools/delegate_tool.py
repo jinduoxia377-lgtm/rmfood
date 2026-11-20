@@ -106,11 +106,16 @@ class DelegateTool(BaseAgentTool):
                 if group_id is not None:
                     try:
                         repo = SQLAlchemyGroupChatRepository(db)
+                        # 租户感知 sender_bot_id（优先群 Chief，须为当前租户合法 bot；禁止硬编码 bot 1）
+                        from ..group_chat_service import _resolve_tenant_sender_bot_id
+                        sender_bot_id = await _resolve_tenant_sender_bot_id(
+                            db, tenant_id, user_id, context.get("chief_bot_id"),
+                        )
                         await repo.add_message(
                             int(group_id), "bot",
                             f"【GitHub供给】团队暂无「{capability}」专家，已从 GitHub 开源项目获取技能模板，"
                             f"创建 AI 员工「{bot.name}」（来源 {source}）。",
-                            sender_bot_id=1, sender_bot_name="Chief",
+                            sender_bot_id=sender_bot_id, sender_bot_name="Chief",
                         )
                     except Exception as e:
                         logger.warning(f"[delegate] GitHub 供给消息写入失败（非致命）: {e}")

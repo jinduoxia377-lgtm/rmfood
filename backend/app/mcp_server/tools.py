@@ -64,6 +64,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 
 # P1 扩展只读工具（配方 + 知识图谱），定义在 tools_p1.py，此处追加进同一列表，
 # 使 tools/list 一并暴露，call_tool 末尾把未命中 name 转发给 call_tool_p1。
+from app.mcp_server.tools_domain import TOOL_DEFINITIONS_DOMAIN  # noqa: E402
 from app.mcp_server.tools_p1 import TOOL_DEFINITIONS_P1  # noqa: E402
 from app.mcp_server.tools_pharmaco import TOOL_DEFINITIONS_PHARMACO  # noqa: E402
 from app.mcp_server.tools_safety import TOOL_DEFINITIONS_SAFETY  # noqa: E402
@@ -73,6 +74,7 @@ TOOL_DEFINITIONS += TOOL_DEFINITIONS_P1
 TOOL_DEFINITIONS += TOOL_DEFINITIONS_PHARMACO
 TOOL_DEFINITIONS += TOOL_DEFINITIONS_SAFETY
 TOOL_DEFINITIONS += TOOL_DEFINITIONS_STABILITY
+TOOL_DEFINITIONS += TOOL_DEFINITIONS_DOMAIN
 
 _TOOL_NAMES = {t["name"] for t in TOOL_DEFINITIONS}
 
@@ -148,23 +150,20 @@ async def _try_real_search_herbs(query: str, limit: int) -> list[dict] | None:
       标 ``pinyin_matched=True``（仍是真实库数据，故 ``_source`` 保持 "db"）。
       非拼音 query 行为完全不变。拼音路 try/except 包裹，pypinyin 异常不阻断。
     - 返回字段全部来自真实存在的列，缺列一律 None，绝不臆造。
+    - 查询逻辑已迁到领域内核 domain/food_material.py（消除双实现）；此处保留
+      字段映射 + 拼音补充 + _source（stdio 特有返回结构，等价重构不得改变）。
     """
     try:
-        from sqlalchemy import or_, select
+        from sqlalchemy import select
 
         from app.mcp_server.db import db_session
         from app.models.food_material import FoodMaterial
+        from app.services.mcp_server.domain import food_material
 
         async with db_session() as db:
-            stmt = (
-                select(FoodMaterial)
-                .where(or_(
-                    FoodMaterial.name_cn.ilike(f"%{query}%"),
-                    FoodMaterial.name_en.ilike(f"%{query}%"),
-                ))
-                .limit(limit)
+            rows = await food_material.find_herbs_by_keyword(
+                db, query=query, limit=limit
             )
-            rows = (await db.execute(stmt)).scalars().all()
             results = [
                 {
                     "id": r.id,
@@ -228,23 +227,19 @@ async def _try_real_get_ingredient(ingredient_id: int | None, name: str | None) 
     字段映射（真实模型）：name_cn / category / toxicity_class / effects(数组) /
     food_homology / safe_dose_min-max / contraindications / indications / description。
     模型**无** pinyin / property(四气) / flavor(五味) / meridian(归经)，一律返回 None。
+    查询逻辑已迁到领域内核 domain/food_material.py（消除双实现）；此处保留 stdio 字段映射 + _source。
     """
     try:
-        from sqlalchemy import select
-
         from app.mcp_server.db import db_session
-        from app.models.food_material import FoodMaterial
+        from app.services.mcp_server.domain import food_material
 
         if ingredient_id is None and not name:
             return {"error": "必须提供 ingredient_id 或 name", "_source": "validation"}
 
         async with db_session() as db:
-            stmt = select(FoodMaterial)
-            if ingredient_id is not None:
-                stmt = stmt.where(FoodMaterial.id == ingredient_id)
-            else:
-                stmt = stmt.where(FoodMaterial.name_cn == name)
-            row = (await db.execute(stmt)).scalars().first()
+            row = await food_material.find_ingredient(
+                db, ingredient_id=ingredient_id, name=name
+            )
             if not row:
                 return {"error": f"未找到食材: {ingredient_id or name}", "_source": "db"}
             return {
@@ -408,8 +403,11 @@ async def call_tool(name: str, args: dict, tenant_id: int | None = None) -> dict
 
         return {"content": [{"type": "text", "text": _fmt_ingredient_block(record)}]}
 
-    # P1 / 药理 / 安全 / 稳定性 扩展工具转发：MVP 两工具未命中时交给对应模块
+    # P1 / 药理 / 安全 / 稳定性 / 领域 扩展工具转发：MVP 两工具未命中时交给对应模块
     if name not in ("search_herbs", "get_ingredient"):
+        from app.mcp_server.tools_domain import (
+            TOOL_DEFINITIONS_DOMAIN as _DM_DEFS,
+        )
         from app.mcp_server.tools_pharmaco import (
             TOOL_DEFINITIONS_PHARMACO as _PK_DEFS,
         )
@@ -423,6 +421,7 @@ async def call_tool(name: str, args: dict, tenant_id: int | None = None) -> dict
         _pk_names = {t["name"] for t in _PK_DEFS}
         _sf_names = {t["name"] for t in _SF_DEFS}
         _st_names = {t["name"] for t in _ST_DEFS}
+        _dm_names = {t["name"] for t in _DM_DEFS}
 
         if name in _pk_names:
             from app.mcp_server.tools_pharmaco import call_tool_pharmaco
@@ -436,6 +435,10 @@ async def call_tool(name: str, args: dict, tenant_id: int | None = None) -> dict
             from app.mcp_server.tools_stability import call_tool_stability
 
             return await call_tool_stability(name, args, tenant_id)
+        if name in _dm_names:
+            from app.mcp_server.tools_domain import call_tool_domain
+
+            return await call_tool_domain(name, args, tenant_id)
 
         # 其余（配方 + 知识图谱）交给 tools_p1
         from app.mcp_server.tools_p1 import call_tool_p1

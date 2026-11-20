@@ -42,7 +42,7 @@ _HERBS_PART_01 = [
     {
         "name_cn": "郁李仁", "name_latin": "Prunus japonica", "name_pinyin": "yu li ren",
         "category": "泻下药", "effects": "润肠通便，下气利水消肿",
-        "ob_percent": 2.08, "dl_value": 0.48, "is_food_homology": False,
+        "ob_percent": 2.08, "dl_value": 0.48, "is_food_homology": True,
         "compounds": [
             {"name": "Amygdalin", "ob": 3.25, "dl": 0.62, "target_count": 18},
         ],
@@ -112,7 +112,7 @@ _HERBS_PART_01 = [
     {
         "name_cn": "芦荟", "name_latin": "Aloe vera", "name_pinyin": "lu hui",
         "category": "泻下药", "effects": "泻下通便，清肝泻火",
-        "ob_percent": 3.15, "dl_value": 0.62, "is_food_homology": True,
+        "ob_percent": 3.15, "dl_value": 0.62, "is_food_homology": False,
         "compounds": [
             {"name": "Aloin A", "ob": 3.85, "dl": 0.58, "target_count": 16},
             {"name": "Emodin", "ob": 4.15, "dl": 0.75, "target_count": 25},
@@ -342,7 +342,7 @@ _HERBS_PART_01 = [
     {
         "name_cn": "香薷", "name_latin": "Mosla chinensis", "name_pinyin": "xiang ru",
         "category": "化湿药", "effects": "发汗解表，化湿和中",
-        "ob_percent": 3.15, "dl_value": 0.55, "is_food_homology": False,
+        "ob_percent": 3.15, "dl_value": 0.55, "is_food_homology": True,
         "compounds": [
             {"name": "Eugenol", "ob": 3.65, "dl": 0.55, "target_count": 14},
             {"name": "Thymol", "ob": 3.25, "dl": 0.52, "target_count": 12},
@@ -406,7 +406,7 @@ _HERBS_PART_01 = [
     {
         "name_cn": "荜茇", "name_latin": "Piper longum", "name_pinyin": "bi bo",
         "category": "温里药", "effects": "温中散寒，下气止痛",
-        "ob_percent": 2.65, "dl_value": 0.55, "is_food_homology": False,
+        "ob_percent": 2.65, "dl_value": 0.55, "is_food_homology": True,
         "compounds": [
             {"name": "Piperlonguminine", "ob": 3.25, "dl": 0.62, "target_count": 18},
             {"name": "Piperine", "ob": 3.85, "dl": 0.68, "target_count": 24},
@@ -427,7 +427,7 @@ _HERBS_PART_01 = [
     {
         "name_cn": "胡椒", "name_latin": "Piper nigrum", "name_pinyin": "hu jiao",
         "category": "温里药", "effects": "温中散寒，下气消痰",
-        "ob_percent": 2.85, "dl_value": 0.55, "is_food_homology": True,
+        "ob_percent": 2.85, "dl_value": 0.55, "is_food_homology": False,
         "compounds": [
             {"name": "Piperine", "ob": 3.85, "dl": 0.68, "target_count": 24},
         ],

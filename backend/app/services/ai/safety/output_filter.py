@@ -77,7 +77,10 @@ _SENSITIVE_KEYWORDS: list[tuple[str, str]] = [
 ]
 
 # 超长输出限制（超过此长度触发警告）
-MAX_OUTPUT_LENGTH: int = 16000
+# P0-4（本任务）：16000 → 32000。专业配方卡 JSON 正文可达 16000+ 字符，旧上限会
+# 把完整配方卡从中间截断并追加 "[输出已截断]"，导致 ```json 未闭合。
+# 提升到 32000 避免误伤；持久化前仍有 ensure_valid_json_or_markdown 兜底。
+MAX_OUTPUT_LENGTH: int = 32000
 # 代码块限制
 MAX_CODE_BLOCK_LINES: int = 100
 MAX_CODE_BLOCK_CHARS: int = 8000

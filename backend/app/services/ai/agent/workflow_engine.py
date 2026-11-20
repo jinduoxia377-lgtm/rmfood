@@ -19,15 +19,32 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, AsyncIterator, Dict, List, Optional
+from uuid import uuid4
 
 from app.services.ai.agent.orchestrator import get_orchestrator
 from app.services.ai.agent.tools import get_tool_registry
 from app.services.ai.rag.rag_service import rag_service
+from app.services.ai.rag.source_display import get_display_name
 from app.services.ai.safety import check_output, check_prompt
 from app.services.ai.shared.event_bus import Event, EventType, get_event_bus
 from app.services.compliance.preset_constraints import get_constraint_engine
 
 logger = logging.getLogger(__name__)
+
+# ── P1-4 执行记录持久化（DB 为主 + 内存缓存）─────────────────────────
+# 执行记录（WorkflowExecution）：
+#   - **主存储**：`ai_agent_workflow_executions` 表（execute 结束后写入，
+#     进程重启/多实例下可追溯；写入失败不抛，仅记日志）。
+#   - **读缓存**：进程内 `self._executions` 字典（当前进程执行中/已完成的记录）。
+# 读取策略：
+#   - `get_execution(execution_id)`（同步）：仅供当前进程内存态读取，进程内
+#     记录在 execute 时必然写入 `self._executions`，故同进程查询命中。
+#   - `get_execution_async(execution_id)`（异步）：内存未命中时回退读表
+#     （跨进程/重启后读取），并缓存回内存。因 agent_router 对
+#     `get_execution` 为同步调用（不可改），跨进程读取请使用本异步方法。
+# 注意：不要引入「双写不一致」——写入以表为主（DB 权威），内存仅作读缓存，
+# 写入顺序为 表先、内存后；读取顺序为 内存先、表后。
+# 已保证：execution_id 全局唯一（P1-5），避免同秒/同 query 覆盖。
 
 # P2-B4：工作流执行记录内存上限（镜像 agent_router._MAX_EXECUTIONS），
 # 防止无上限 in-memory dict 导致进程内存无界增长。
@@ -180,7 +197,7 @@ class WorkflowEngine:
         if workflow_type not in WORKFLOW_TEMPLATES:
             raise ValueError(f"未知工作流类型: {workflow_type}")
 
-        execution_id = f"wf-{int(time.time())}-{hash(user_query) & 0xFFFF:04x}"
+        execution_id = f"wf-{int(time.time() * 1000)}-{uuid4().hex[:6]}"
         execution = WorkflowExecution(
             execution_id=execution_id,
             workflow_type=workflow_type,
@@ -259,12 +276,104 @@ class WorkflowEngine:
             },
         ))
 
+        # P1-4：持久化执行记录（DB 为主；失败不抛，仅记日志）
+        await self._persist_execution(execution, context)
+
         logger.info(
             "工作流执行完成: %s id=%s stages=%d latency=%.0fms",
             workflow_type, execution_id, len(execution.stages),
             execution.total_latency_ms,
         )
         return execution
+
+    async def _persist_execution(self, execution: WorkflowExecution, context: Optional[dict]) -> None:
+        """将执行记录写入 `ai_agent_workflow_executions`（P1-4，非致命）。
+
+        DB 为权威存储；内存 `self._executions` 仅作读缓存。写入失败只记日志，
+        不向上抛（执行结果仍由返回值返回，内存态已更新，降级为纯内存运行）。
+        """
+        try:
+            db = (context or {}).get("db")
+            if db is None:
+                return
+            from sqlalchemy import select
+
+            from ....models.workflow import AgentWorkflowExecution
+            exists = (await db.execute(
+                select(AgentWorkflowExecution.id).where(
+                    AgentWorkflowExecution.execution_id == execution.execution_id
+                ).limit(1)
+            )).scalar_one_or_none()
+            if exists:
+                return  # 幂等：已写入
+            db.add(AgentWorkflowExecution(
+                execution_id=execution.execution_id,
+                workflow_type=execution.workflow_type,
+                user_id=int((context or {}).get("user_id") or 0),
+                tenant_id=int((context or {}).get("tenant_id") or 1),
+                status=execution.status.value,
+                output_json=execution.to_dict(),
+            ))
+            await db.commit()
+        except Exception as e:
+            logger.warning(f"[WorkflowEngine] 执行记录持久化失败（非致命）: {e}")
+
+    async def get_execution_async(self, execution_id: str) -> Optional[WorkflowExecution]:
+        """读取执行记录：内存缓存优先，未命中回退读表（跨进程/重启后）。
+
+        非致命：读表失败返回 None（与内存未命中一致）。仅异步调用者可用；
+        agent_router 的同步 `get_execution` 无法 await，跨进程读取请使用本方法。
+        """
+        execution = self._executions.get(execution_id)
+        if execution is not None:
+            return execution
+        try:
+            from sqlalchemy import select
+
+            # 懒加载会话工厂：避免在无上下文时依赖请求级 db
+            from app.core.database.session import async_session_factory
+
+            from ....models.workflow import AgentWorkflowExecution
+            async with async_session_factory() as db:
+                row = (await db.execute(
+                    select(AgentWorkflowExecution).where(
+                        AgentWorkflowExecution.execution_id == execution_id
+                    )
+                )).scalar_one_or_none()
+            if row is None or not row.output_json:
+                return None
+            restored = self._execution_from_dict(row.output_json)
+            if restored is not None:
+                self._executions[execution_id] = restored
+            return restored
+        except Exception as e:
+            logger.warning(f"[WorkflowEngine] 执行记录读取失败（非致命）: {e}")
+            return None
+
+    @staticmethod
+    def _execution_from_dict(d: dict) -> Optional[WorkflowExecution]:
+        """从 output_json 反序列化 WorkflowExecution（最佳努力）。"""
+        try:
+            execution = WorkflowExecution(
+                execution_id=d["execution_id"],
+                workflow_type=d.get("workflow_type", ""),
+                user_query=d.get("user_query", ""),
+                status=WorkflowStatus(d.get("status", "running")),
+                final_response=d.get("final_response", ""),
+                total_latency_ms=float(d.get("total_latency_ms", 0.0) or 0.0),
+            )
+            for s in d.get("stages", []) or []:
+                execution.stages.append(WorkflowStageResult(
+                    stage=WorkflowStage(s.get("stage", "rag_retrieve")),
+                    success=bool(s.get("success", False)),
+                    output=s.get("output", {}),
+                    error=s.get("error"),
+                    latency_ms=float(s.get("latency_ms", 0.0) or 0.0),
+                ))
+            return execution
+        except Exception as e:
+            logger.warning(f"[WorkflowEngine] 执行记录反序列化失败（非致命）: {e}")
+            return None
 
     async def _record_usage(self, execution: WorkflowExecution, context: Optional[dict]) -> None:
         """将工作流执行产生的 LLM token 用量写入 ai_bot_usage（Phase 3，非致命）。
@@ -421,6 +530,7 @@ class WorkflowEngine:
                 {
                     "content": c.chunk.content,
                     "source": c.chunk.metadata.get("source", "unknown"),
+                    "display_name": get_display_name(c.chunk.metadata.get("source", "unknown")),
                     "score": round(c.score, 4),
                 }
                 for c in result.chunks
@@ -429,9 +539,19 @@ class WorkflowEngine:
             logger.info("RAG 检索完成: %d 条结果", len(result.chunks))
             return {"success": True, "output": {"chunks_count": len(result.chunks)}}
         except Exception as e:
+            # P1-8 修复：不再静默返回 success=True（此前失败被掩盖为成功）。
+            # 保留 success=True 以不中断主链路（降级为直接回答仍可交付），
+            # 但将 degraded/error 显式写入 output 供前端透明提示（与报告阶段一致）。
             logger.warning(f"RAG 检索失败，降级到直接回答: {e}")
             context["rag_results"] = []
-            return {"success": True, "output": {"chunks_count": 0}}
+            return {
+                "success": True,
+                "output": {
+                    "chunks_count": 0,
+                    "degraded": True,
+                    "error": str(e),
+                },
+            }
 
     async def _stage_formula_design(
         self, context: Dict[str, Any], max_steps: int
@@ -587,10 +707,17 @@ class WorkflowEngine:
                 },
             }
         except Exception as e:
+            # P1-8 修复：保留 success=True（合规失败不中断主链路），但显式写入
+            # degraded/error，避免失败被掩盖为"成功"。
             logger.warning(f"合规检查失败: {e}")
             return {
                 "success": True,
-                "output": {"status": "error", "message": str(e)},
+                "output": {
+                    "status": "error",
+                    "message": str(e),
+                    "degraded": True,
+                    "error": str(e),
+                },
             }
 
     async def _stage_experiment_plan(
@@ -611,8 +738,17 @@ class WorkflowEngine:
                 "output": {"steps_count": len(result.data.get("steps", []))},
             }
         except Exception as e:
+            # P1-8 修复：保留 success=True（实验方案失败不中断主链路），但显式写入
+            # degraded/error，避免失败被掩盖为"成功"。
             logger.warning(f"实验方案生成失败: {e}")
-            return {"success": True, "output": {"steps_count": 0}}
+            return {
+                "success": True,
+                "output": {
+                    "steps_count": 0,
+                    "degraded": True,
+                    "error": str(e),
+                },
+            }
 
     async def _stage_report_generation(
         self, context: Dict[str, Any]
@@ -759,7 +895,12 @@ class WorkflowEngine:
         return "\n".join(parts)
 
     def get_execution(self, execution_id: str) -> Optional[WorkflowExecution]:
-        """查询执行记录"""
+        """查询执行记录（当前进程内存态）。
+
+        P1-4：execute 完成后记录已持久化到 `ai_agent_workflow_executions`，
+        且本进程 `self._executions` 必然已含该记录，故同进程查询命中内存。
+        跨进程/重启后的读取请使用 `get_execution_async`（回退读表）。
+        """
         return self._executions.get(execution_id)
 
     def list_executions(self, limit: int = 10) -> List[WorkflowExecution]:
@@ -770,6 +911,14 @@ class WorkflowEngine:
             key=lambda e: e.started_at or datetime.min.replace(tzinfo=timezone.utc),
             reverse=True,
         )
+
+    def clear_executions(self) -> None:
+        """清空内存态执行记录（读缓存）。
+
+        P1-4：执行记录已持久化到表（DB 权威），内存仅作读缓存。
+        清空后 `get_execution` 同进程未命中，`get_execution_async` 会回退读表。
+        """
+        self._executions.clear()
 
 
 # ── 全局单例 ───────────────────────────────────────────────────────────

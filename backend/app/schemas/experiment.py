@@ -74,11 +74,15 @@ class ExperimentResponse(ExperimentBase):
 
 
 class ExperimentListResponse(BaseModel):
-    """实验列表响应"""
+    """实验列表响应（对齐前端 PaginatedResponse 形状：success/data/items/pagination/timestamp）"""
+    success: bool = True
+    data: list[ExperimentResponse]
     items: list[ExperimentResponse]
     total: int
     page: int
     page_size: int
+    pagination: dict
+    timestamp: str
 
 
 class ExperimentDataBase(BaseModel):

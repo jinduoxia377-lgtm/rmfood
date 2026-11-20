@@ -38,6 +38,7 @@ def _is_workflow_control_node(node: dict) -> bool:
 async def list_workflow_templates(
     category: str | None = Query(None, description="模板分类"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_active_user),
 ):
     """
     获取数据库中的工作流模板列表。
@@ -64,6 +65,7 @@ async def list_workflow_templates(
 async def get_workflow_template(
     template_id: str,
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_active_user),
 ):
     """获取指定模板的完整节点和边配置"""
     result = await db.execute(
@@ -154,7 +156,9 @@ async def delete_workflow(
 
 
 @router.get("/executors", summary="列出可用执行器")
-async def list_executors():
+async def list_executors(
+    current_user: User = Depends(get_current_active_user),
+):
     """
     返回当前注册的所有工作流执行器。
 

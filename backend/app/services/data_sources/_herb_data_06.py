@@ -184,7 +184,7 @@ _HERBS_PART_06 = [
     {
         "name_cn": "天麻", "name_latin": "Gastrodia elata", "name_pinyin": "tian ma",
         "category": "平肝息风药", "effects": "息风止痉，平抑肝阳，祛风通络",
-        "ob_percent": 3.85, "dl_value": 0.72, "is_food_homology": False,
+        "ob_percent": 3.85, "dl_value": 0.72, "is_food_homology": True,
         "compounds": [
             {"name": "Gastrodin", "ob": 5.65, "dl": 0.84, "target_count": 44},
             {"name": "p-Hydroxybenzyl alcohol", "ob": 4.85, "dl": 0.76, "target_count": 36},

@@ -148,27 +148,18 @@ async def _try_real_search_formulas(query: str, limit: int, tenant_id: int | Non
 
     租户隔离：tenant_id 非空时，返回 (organization_id == tenant_id) 或全局共享
     (organization_id IS NULL) 的配方。
+    查询逻辑已迁到领域内核 domain/formula.py（消除双实现）；此处保留字段映射/_source/降级。
     """
     try:
-        from sqlalchemy import or_, select
-
         from app.core.database.session import get_db
-        from app.models.formula import Formula
+        from app.services.mcp_server.domain import formula as formula_domain
 
         gen = get_db()
         db = await gen.__anext__()
         try:
-            stmt = select(Formula).where(or_(
-                Formula.name.ilike(f"%{query}%"),
-                Formula.description.ilike(f"%{query}%"),
-            ))
-            if tenant_id is not None:
-                stmt = stmt.where(or_(
-                    Formula.organization_id == tenant_id,
-                    Formula.organization_id.is_(None),
-                ))
-            stmt = stmt.order_by(Formula.updated_at.desc()).limit(limit)
-            rows = (await db.execute(stmt)).scalars().all()
+            rows = await formula_domain.find_formulas_by_keyword(
+                db, query=query, limit=limit, tenant_id=tenant_id
+            )
             return [
                 {
                     "id": r.id, "name": r.name,
@@ -188,42 +179,22 @@ async def _try_real_search_formulas(query: str, limit: int, tenant_id: int | Non
 
 
 async def _try_real_get_formula(formula_id: int, tenant_id: int | None) -> dict | None:
-    """按 id 获取单个配方详情（含组成药材 + 剂量）。异常返回 None 触发降级。"""
+    """按 id 获取单个配方详情（含组成药材 + 剂量）。异常返回 None 触发降级。
+    查询逻辑已迁到领域内核 domain/formula.py（消除双实现）；此处保留字段映射/_source/降级。
+    """
     try:
-        from sqlalchemy import or_, select
-
         from app.core.database.session import get_db
-        from app.models.formula import Formula
+        from app.services.mcp_server.domain import formula as formula_domain
 
         gen = get_db()
         db = await gen.__anext__()
         try:
-            stmt = select(Formula).where(Formula.id == formula_id)
-            if tenant_id is not None:
-                stmt = stmt.where(or_(
-                    Formula.organization_id == tenant_id,
-                    Formula.organization_id.is_(None),
-                ))
-            row = (await db.execute(stmt)).scalars().first()
+            row, ing_rows = await formula_domain.find_formula(
+                db, formula_id=formula_id, tenant_id=tenant_id
+            )
             if not row:
                 return {"error": f"未找到配方: {formula_id}", "_source": "db"}
 
-            # 组成药材：显式查 formula_ingredients 关联表（amount/unit 是关联表列，
-            # 不在 Ingredient 实体上），JOIN ingredients 取名称，按 sort_order 排序。
-            from app.models.formula import Ingredient, formula_ingredients
-
-            ing_rows = (await db.execute(
-                select(
-                    Ingredient.id,
-                    Ingredient.name,
-                    formula_ingredients.c.amount,
-                    formula_ingredients.c.unit,
-                    formula_ingredients.c.percentage,
-                )
-                .join(formula_ingredients, formula_ingredients.c.ingredient_id == Ingredient.id)
-                .where(formula_ingredients.c.formula_id == row.id)
-                .order_by(formula_ingredients.c.sort_order)
-            )).all()
             ingredients_out = [
                 {
                     "ingredient_id": r.id,
@@ -260,68 +231,20 @@ async def _try_real_search_knowledge_graph(
     """知识图谱检索：按节点标签（+可选类型）查实体，并带出其关系边。
 
     KGNode/KGEdge 为全局表（无租户字段），不做租户过滤。
+    查询逻辑已迁到领域内核 domain/knowledge_graph.py（消除双实现）；此处保留 _source/降级。
     """
     try:
-        from sqlalchemy import or_, select
-
         from app.core.database.session import get_db
-        from app.models.knowledge_graph import KGEdge, KGNode
+        from app.services.mcp_server.domain import knowledge_graph as kg_domain
 
         gen = get_db()
         db = await gen.__anext__()
         try:
-            node_stmt = select(KGNode).where(
-                KGNode.node_label.ilike(f"%{query}%")
+            nodes = await kg_domain.search_nodes_with_edges(
+                db, query=query, node_type=node_type, limit=limit
             )
-            if node_type:
-                node_stmt = node_stmt.where(KGNode.node_type == node_type)
-            node_stmt = node_stmt.limit(limit)
-            nodes = (await db.execute(node_stmt)).scalars().all()
-            if not nodes:
-                return []
-
-            node_ids = [n.id for n in nodes]
-            edge_stmt = select(KGEdge).where(or_(
-                KGEdge.source_id.in_(node_ids),
-                KGEdge.target_id.in_(node_ids),
-            )).limit(limit * 5)
-            edges = (await db.execute(edge_stmt)).scalars().all()
-
-            # 建立节点 id -> label 映射，用于边端点显示
-            involved_ids = set(node_ids)
-            for e in edges:
-                involved_ids.add(e.source_id)
-                involved_ids.add(e.target_id)
-            id2label: dict[int, str] = {n.id: n.node_label for n in nodes}
-            if len(involved_ids) > len(node_ids):
-                extra = (await db.execute(
-                    select(KGNode).where(KGNode.id.in_(list(involved_ids - set(node_ids))))
-                )).scalars().all()
-                for n in extra:
-                    id2label[n.id] = n.node_label
-
-            edges_out = [
-                {
-                    "source": id2label.get(e.source_id, str(e.source_id)),
-                    "target": id2label.get(e.target_id, str(e.target_id)),
-                    "type": e.edge_type,
-                    "strength": e.strength,
-                }
-                for e in edges
-            ]
             return [
-                {
-                    "id": n.id,
-                    "node_type": n.node_type,
-                    "node_label": n.node_label,
-                    "properties": n.properties or {},
-                    "source_system": n.source,
-                    "edges": [
-                        e for e in edges_out
-                        if e["source"] == n.node_label or e["target"] == n.node_label
-                    ][:5],
-                    "_source": "db",
-                }
+                {**n, "_source": "db"}
                 for n in nodes
             ]
         finally:

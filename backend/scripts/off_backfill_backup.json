@@ -1,0 +1,20 @@
+{
+  "generated_at": "2026-11-07T20:34:07.301087",
+  "note": "OFF 回填前原值快照（仅含被改动的行/字段），可直接据此回滚。",
+  "rows": [
+    {
+      "id": 310,
+      "external_id": "5060769300655",
+      "original": {
+        "image_urls": []
+      }
+    },
+    {
+      "id": 326,
+      "external_id": "0748927059113",
+      "original": {
+        "package_size": ""
+      }
+    }
+  ]
+}

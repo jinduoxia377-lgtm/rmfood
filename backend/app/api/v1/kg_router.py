@@ -7,9 +7,9 @@ import logging
 from typing import List, Optional
 
 from fastapi import APIRouter
-from app.api.deps import CurrentUser
 from pydantic import BaseModel, Field
 
+from app.api.deps import CurrentUser
 from app.services.kg.reasoning_engine import (
     KnowledgeGraphReasoningEngine,
     get_reasoning_engine,
@@ -202,7 +202,7 @@ async def infer_all(req: InferAllRequest, current_user: CurrentUser):
 
 
 @router.get("/constraints", summary="前置约束规则列表")
-async def list_constraints():
+async def list_constraints(current_user: CurrentUser):
     """
     返回当前生效的合规前置约束规则列表。
 
@@ -223,7 +223,7 @@ async def list_constraints():
 
 
 @router.get("/stats", summary="推理统计")
-async def get_inference_stats():
+async def get_inference_stats(current_user: CurrentUser):
     """
     返回推理引擎的统计信息（缓存命中率等）。
     """

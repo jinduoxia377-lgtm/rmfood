@@ -14,6 +14,7 @@
 import importlib.util
 import json
 import logging
+import re
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -40,7 +41,22 @@ _NATURE_MAP = {
 # 五味翻译映射
 _FLAVOR_MAP = {
     "pungent": "辛", "acrid": "辛", "bitter": "苦", "sweet": "甘",
-    "sour": "酸", "salty": "咸", "bland": "淡", "平和": "平和",
+    "sour": "酸", "salty": "咸", "bland": "淡", "astringent": "涩",
+    "平和": "平和", "微苦": "微苦", "微辛": "微辛", "微甘": "微甘",
+}
+
+# 毒性翻译映射（MMID 部分毒性为英文，统一为中文展示）
+_TOXICITY_MAP = {
+    "toxic": "有毒",
+    "non-toxic": "无毒",
+    "nontoxic": "无毒",
+    "none": "无毒",
+    "very_toxic": "大毒",
+    "slightly_toxic": "小毒",
+    "无毒": "无毒",
+    "小毒": "小毒",
+    "有毒": "有毒",
+    "大毒": "大毒",
 }
 
 
@@ -152,14 +168,36 @@ def _merge_mmid_attributes(herbs):
     return herbs
 
 
-def _format_herb_record(herb):
+def _load_food_homology_catalog():
+    """加载药食同源目录（set）。
+
+    供 _format_herb_record 校准「药食同源」展示：部分药材在 TCMSP 基础库中
+    is_food_homology 缺失或为 False，但实际属于国家卫健委药食同源目录
+    （如天麻/桃仁/白芷/淡竹叶等），以权威目录为准展示为「是」。
+    """
+    mod = _import_module_direct("tcmsp_client.py")
+    if mod is None:
+        return set()
+    catalog = getattr(mod, "FOOD_HOMOLOGY_CATALOG", None)
+    if isinstance(catalog, (set, list, tuple, frozenset)):
+        return set(catalog)
+    return set()
+
+
+def _format_herb_record(herb, food_homology_catalog=None):
     """将单味药材数据格式化为 Markdown 章节（含 MMID 传统属性）"""
+    food_homology_catalog = food_homology_catalog or set()
     lines = []
     lines.append(f"## {herb['name_cn']}（{herb.get('name_latin', '')}）")
     lines.append("")
     lines.append(f"**类别**：{herb.get('category', '未分类')}")
     lines.append(f"**拼音**：{herb.get('name_pinyin', '')}")
-    lines.append(f"**药食同源**：{'是' if herb.get('is_food_homology') else '否'}")
+    # 精度修复：以药食同源权威目录为准，避免数据源 is_food_homology 缺失/不一致
+    # 导致「药食同源：否」误展示（如天麻/桃仁/白芷/淡竹叶/栀子等 11 味）。
+    is_food_homology = bool(herb.get('is_food_homology'))
+    if herb.get('name_cn') in food_homology_catalog:
+        is_food_homology = True
+    lines.append(f"**药食同源**：{'是' if is_food_homology else '否'}")
 
     # 四气/五味/归经（来自 MMID）
     extra = herb.get('extra_knowledge', {})
@@ -169,8 +207,10 @@ def _format_herb_record(herb):
         lines.append(f"**五味**：{'、'.join(extra['flavor'])}")
     if extra.get('meridians'):
         lines.append(f"**归经**：{'、'.join(extra['meridians'])}")
-    if extra.get('toxicity'):
-        lines.append(f"**毒性**：{extra['toxicity']}")
+    # 毒性：优先 MMID 传统属性；数据源 herb 顶层字段作为兜底（如陈皮 toxicity=无毒）
+    toxicity = extra.get('toxicity') or herb.get('toxicity')
+    if toxicity:
+        lines.append(f"**毒性**：{_TOXICITY_MAP.get(toxicity, toxicity)}")
 
     if herb.get("ob_percent") is not None:
         lines.append(f"**口服生物利用度**：{herb['ob_percent']}%")
@@ -218,7 +258,7 @@ def _format_homology_catalog():
         catalog = getattr(mod, 'FOOD_HOMOLOGY_CATALOG', None)
         if catalog:
             items = sorted(catalog) if isinstance(catalog, (set, list)) else []
-            lines.append(f'共计约 {len(items)} 种。')
+            lines.append(f'共计 {len(items)} 种。')
             lines.append('')
             for i in range(0, len(items), 25):
                 batch = items[i:i + 25]
@@ -230,6 +270,29 @@ def _format_homology_catalog():
         lines.append('')
 
     return '\n'.join(lines)
+
+
+# 剂量单位换算：mg → g（保留原始值在括号内，便于溯源）
+_MG_RE = re.compile(r'(\d+(?:\.\d+)?)\s*mg', re.IGNORECASE)
+
+
+def _format_max_dosage(value):
+    """将法规/新食品原料中的 mg 剂量统一换算为 g（整数或一位小数）。
+
+    例：10000mg → 10g（原 10000mg）；≤200mg/天 → ≤0.2g/天（原 ≤200mg/天）；
+    已是 g 或非剂量文本（如「无限制」「按生产需要」）则原样返回。
+    """
+    text = str(value).strip()
+    if not text or not _MG_RE.search(text):
+        return text
+
+    def _to_g(m):
+        num = float(m.group(1))
+        g = num / 1000.0
+        return f"{int(g)}g" if g == int(g) else f"{g:.1f}g"
+
+    converted = _MG_RE.sub(_to_g, text)
+    return f"{converted}（原 {text}）"
 
 
 def _format_regulations():
@@ -272,7 +335,7 @@ def _format_regulations():
         lines.append(f"- **批准日期**：{item.get('approval_date', '')}")
         lines.append(f"- **状态**：{item.get('status', '')}")
         if item.get('max_dosage'):
-            lines.append(f"- **最大用量**：{item['max_dosage']}")
+            lines.append(f"- **最大用量**：{_format_max_dosage(item['max_dosage'])}")
         if item.get('restrictions'):
             lines.append('- **限制**：' + '；'.join(item['restrictions']))
         lines.append('')
@@ -288,7 +351,7 @@ def _format_regulations():
         lines.append(f"- **批准日期**：{item.get('approval_date', '')}")
         lines.append(f"- **状态**：{item.get('status', '')}")
         if item.get('daily_intake'):
-            lines.append(f"- **每日摄入量**：{item['daily_intake']}")
+            lines.append(f"- **每日摄入量**：{_format_max_dosage(item['daily_intake'])}")
         if item.get('restrictions'):
             lines.append('- **限制**：' + '；'.join(item['restrictions']))
         lines.append('')
@@ -316,11 +379,12 @@ def build_seed_documents():
     # 1. 药材百科
     herbs = _load_herb_database()
     if herbs:
+        food_homology_catalog = _load_food_homology_catalog()
         lines = ['# 药食同源药材百科', '']
         lines.append('以下为药食同源药材的详细信息，包含性味功效、活性成分、靶点和适应症。')
         lines.append('')
         for herb in herbs:
-            lines.append(_format_herb_record(herb))
+            lines.append(_format_herb_record(herb, food_homology_catalog))
         documents.append(('tcm_herb_encyclopedia.md', '\n'.join(lines)))
 
     # 2. 药食同源目录

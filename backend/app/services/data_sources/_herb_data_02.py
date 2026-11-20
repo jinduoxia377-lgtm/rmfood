@@ -90,7 +90,7 @@ _HERBS_PART_02 = [
     {
         "name_cn": "罗布麻叶", "name_latin": "Apocynum venetum", "name_pinyin": "luo bu ma ye",
         "category": "平肝息风药", "effects": "平肝安神，清热利水",
-        "ob_percent": 2.85, "dl_value": 0.6, "is_food_homology": True,
+        "ob_percent": 2.85, "dl_value": 0.6, "is_food_homology": False,
         "compounds": [
             {"name": "Apocynoside I", "ob": 2.65, "dl": 0.55, "target_count": 14},
         ],
@@ -162,7 +162,7 @@ _HERBS_PART_02 = [
     {
         "name_cn": "桃仁", "name_latin": "Prunus persica", "name_pinyin": "tao ren",
         "category": "活血化瘀药", "effects": "活血祛瘀，润肠通便，止咳平喘",
-        "ob_percent": 2.95, "dl_value": 0.65, "is_food_homology": False,
+        "ob_percent": 2.95, "dl_value": 0.65, "is_food_homology": True,
         "compounds": [
             {"name": "Amygdalin", "ob": 3.25, "dl": 0.62, "target_count": 18},
             {"name": "Eriodictyol-7-O-glucoside", "ob": 3.75, "dl": 0.68, "target_count": 22},
@@ -237,7 +237,7 @@ _HERBS_PART_02 = [
     {
         "name_cn": "益母草", "name_latin": "Leonurus japonicus", "name_pinyin": "yi mu cao",
         "category": "活血化瘀药", "effects": "活血调经，利尿消肿",
-        "ob_percent": 3.15, "dl_value": 0.65, "is_food_homology": True,
+        "ob_percent": 3.15, "dl_value": 0.65, "is_food_homology": False,
         "compounds": [
             {"name": "Leonurine", "ob": 4.25, "dl": 0.72, "target_count": 28},
             {"name": "Stachydrine", "ob": 3.85, "dl": 0.65, "target_count": 22},
@@ -427,7 +427,7 @@ _HERBS_PART_02 = [
     {
         "name_cn": "艾叶", "name_latin": "Artemisia argyi", "name_pinyin": "ai ye",
         "category": "止血药", "effects": "温经止血，散寒调经",
-        "ob_percent": 3.05, "dl_value": 0.58, "is_food_homology": True,
+        "ob_percent": 3.05, "dl_value": 0.58, "is_food_homology": False,
         "compounds": [
             {"name": "Eupatilin", "ob": 4.15, "dl": 0.7, "target_count": 26},
             {"name": "Artemisinin", "ob": 5.42, "dl": 0.62, "target_count": 22},
@@ -482,7 +482,7 @@ _HERBS_PART_02 = [
     {
         "name_cn": "苎麻根", "name_latin": "Boehmeria nivea", "name_pinyin": "zhu ma gen",
         "category": "止血药", "effects": "凉血止血，安胎",
-        "ob_percent": 2.35, "dl_value": 0.52, "is_food_homology": True,
+        "ob_percent": 2.35, "dl_value": 0.52, "is_food_homology": False,
         "compounds": [
             {"name": "Chlorogenic acid", "ob": 5.32, "dl": 0.45, "target_count": 38},
             {"name": "Rutin", "ob": 3.52, "dl": 0.68, "target_count": 28},

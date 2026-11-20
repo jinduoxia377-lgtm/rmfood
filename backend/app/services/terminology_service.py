@@ -5,9 +5,10 @@ import difflib
 import logging
 import re
 from collections import defaultdict
-from typing import Dict, List, Optional, Tuple
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.terminology import (
@@ -24,6 +25,9 @@ logger = logging.getLogger(__name__)
 
 class TerminologyService:
     """术语服务主类"""
+
+    # 导出时分批读取的行数，避免一次性把所有 ORM 对象载入会话
+    EXPORT_BATCH_SIZE = 500
 
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -108,7 +112,7 @@ class TerminologyService:
                     input_term=input_term,
                     is_valid=True,
                     confidence=1.0,
-                    matched_term=self._term_to_out(term)
+                    matched_term=await self._term_to_out(term)
                 )
 
         # 2. 搜索变体（同义词、拼写错误等）
@@ -120,7 +124,7 @@ class TerminologyService:
                 input_term=input_term,
                 is_valid=True,
                 confidence=confidence,
-                matched_term=self._term_to_out(term),
+                matched_term=await self._term_to_out(term),
                 correction_needed=confidence < 1.0
             )
 
@@ -137,7 +141,7 @@ class TerminologyService:
                         input_term=input_term,
                         is_valid=True,
                         confidence=best_suggestion['confidence'],
-                        matched_term=self._term_to_out(term),
+                        matched_term=await self._term_to_out(term),
                         suggested_term=term.term,
                         correction_needed=True,
                         alternatives=suggestions[1:]
@@ -326,6 +330,152 @@ class TerminologyService:
             return TermCategoryOut.from_orm(category)
         return None
 
+    async def get_statistics(self) -> Dict[str, Any]:
+        """获取术语统计信息（聚合查询版，消除逐分类 count 的 N+1）
+
+        共 2 条 SQL：
+        1. 四项总量用标量子查询合并为一次往返；
+        2. 分类统计用 LEFT JOIN + GROUP BY 一次聚合，保留没有术语的分类（term_count=0）。
+
+        排序规则与原实现保持一致：term_count 降序，再按 category_name 升序
+        （category_name 显式使用 C collation，保证跨数据库环境的顺序确定）。
+        """
+        # 1. 总量统计：单条 SQL 内四个标量子查询
+        totals_stmt = select(
+            select(func.count()).select_from(Term).scalar_subquery().label("total_terms"),
+            select(func.count()).select_from(TermCategory).scalar_subquery().label("total_categories"),
+            select(func.count()).select_from(TermVariant).scalar_subquery().label("total_variants"),
+            select(func.count()).select_from(TermValidation).scalar_subquery().label("total_validations"),
+        )
+        totals = (await self.db.execute(totals_stmt)).one()
+
+        # 2. 分类统计：LEFT JOIN 保证无术语分类也出现，GROUP BY 一次完成聚合
+        category_stmt = (
+            select(
+                TermCategory.id.label("category_id"),
+                TermCategory.name.label("category_name"),
+                func.count(Term.id).label("term_count"),
+            )
+            .select_from(TermCategory)
+            .outerjoin(Term, Term.category_id == TermCategory.id)
+            .group_by(TermCategory.id, TermCategory.name)
+            # category_name 使用 C 排序（UTF8 下等价码点序），避免不同数据库
+            # 默认 collation（如中文拼音序）导致跨环境顺序漂移
+            .order_by(func.count(Term.id).desc(), TermCategory.name.collate("C").asc())
+        )
+        rows = (await self.db.execute(category_stmt)).all()
+
+        return {
+            "total_terms": int(totals.total_terms or 0),
+            "total_categories": int(totals.total_categories or 0),
+            "total_variants": int(totals.total_variants or 0),
+            "total_validations": int(totals.total_validations or 0),
+            "category_stats": [
+                {
+                    "category_id": row.category_id,
+                    "category_name": row.category_name,
+                    "term_count": int(row.term_count or 0),
+                }
+                for row in rows
+            ],
+        }
+
+    @staticmethod
+    def _parse_iso8601(value: str) -> datetime:
+        """解析 ISO8601 时间字符串，统一为带时区的 UTC datetime
+
+        Raises:
+            ValueError: 字符串为空或不是合法的 ISO8601 时间
+        """
+        raw = (value or "").strip()
+        if not raw:
+            raise ValueError("updated_since 不能为空")
+        # 兼容以 Z 结尾的 UTC 写法（Python < 3.11 的 fromisoformat 不识别）
+        if raw.endswith(("Z", "z")):
+            raw = raw[:-1] + "+00:00"
+        try:
+            parsed = datetime.fromisoformat(raw)
+        except ValueError as exc:
+            raise ValueError(f"updated_since 不是合法的 ISO8601 时间: {value}") from exc
+        # 未带时区时按 UTC 处理，与数据库 DateTime(timezone=True) 对齐
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+
+    async def export_terms(self, category_id: Optional[int] = None,
+                           updated_since: Optional[str] = None) -> Dict[str, Any]:
+        """导出术语快照（供前端与 AI 的 TerminologyLookup 使用）
+
+        Args:
+            category_id: 可选，按分类过滤
+            updated_since: 可选，ISO8601 时间，仅导出该时间之后更新的术语
+
+        Returns:
+            dict: 含 version / generated_at / total / terms 的导出数据
+
+        Notes:
+            - version 取本次导出条目 max(updated_at) 的日期；无数据时取当天（本地日期）
+            - updated_at 按数据库存储值输出（本项目为 timestamp without time zone，
+              即 Asia/Shanghai 墙钟时间，与既有 TermOut 口径一致）
+            - synonyms / related_terms 为 NULL 时统一返回 []，调用方无需判空
+            - 使用 stream + yield_per 分批读取，避免一次性载入全部 ORM 对象
+        """
+        since = self._parse_iso8601(updated_since) if updated_since else None
+
+        stmt = (
+            select(Term, TermCategory.name.label("category_name"))
+            .outerjoin(TermCategory, Term.category_id == TermCategory.id)
+            .order_by(Term.id.asc())
+        )
+        if category_id is not None:
+            stmt = stmt.where(Term.category_id == category_id)
+        if since is not None:
+            stmt = stmt.where(Term.updated_at >= since)
+
+        # 分批流式读取（asyncpg 服务端游标），控制单次载入的对象数量。
+        # 必须显式 close：服务端游标未释放会把连接以「正在执行」状态还回连接池，
+        # 后续复用该连接的所有请求都会报 asyncpg InterfaceError:
+        # cannot perform operation: another operation is in progress（进而 503）。
+        stmt = stmt.execution_options(yield_per=self.EXPORT_BATCH_SIZE)
+        result = await self.db.stream(stmt)
+
+        terms: List[Dict[str, Any]] = []
+        max_updated_at: Optional[datetime] = None
+
+        try:
+            async for term, category_name in result:
+                if term.updated_at is not None:
+                    if max_updated_at is None or term.updated_at > max_updated_at:
+                        max_updated_at = term.updated_at
+                terms.append({
+                    "id": term.id,
+                    "term": term.term,
+                    "term_en": term.term_en,
+                    "pinyin": term.pinyin,
+                    "category": category_name,
+                    "definition": term.definition,
+                    "synonyms": term.synonyms if isinstance(term.synonyms, list) else [],
+                    "related_terms": term.related_terms if isinstance(term.related_terms, list) else [],
+                    "source": term.source,
+                    "is_standard": term.is_standard,
+                    "confidence": term.confidence,
+                    "updated_at": term.updated_at.isoformat() if term.updated_at else None,
+                })
+        finally:
+            await result.close()
+
+        now_utc = datetime.now(timezone.utc)
+        # updated_at 为数据库墙钟时间（本项目库为 timestamp without time zone），
+        # 无数据时的“当天”取与之一致的本地日期；generated_at 固定用 UTC
+        version = (max_updated_at.date() if max_updated_at else now_utc.astimezone().date()).isoformat()
+
+        return {
+            "version": version,
+            "generated_at": now_utc.isoformat(),
+            "total": len(terms),
+            "terms": terms,
+        }
+
     async def suggest_terms(self, input_term: str, limit: int = 5,
                             include_synonyms: bool = True) -> List[Dict]:
         """获取术语建议"""
@@ -362,6 +512,68 @@ class TerminologyService:
 
         unique_suggestions.sort(key=lambda x: -x['confidence'])
         return unique_suggestions[:limit]
+
+    async def batch_delete_terms(self, term_ids: List[int]) -> int:
+        """批量删除术语及其关联数据
+
+        数据库外键未配置 ON DELETE 级联，因此按既有单条 delete_term 的做法在 service
+        内先行处理关联表，全部用批量 SQL（in_）避免逐条 N+1：
+          1. term_variants.term_id -> 删除（硬删，变体离开术语无意义）
+          2. term_validations.matched_term_id -> 置 NULL（保留验证审计记录）
+          3. terms.id -> 删除目标术语
+        Returns:
+            实际删除的术语数量
+        """
+        if not term_ids:
+            return 0
+        # 去重，防止同一 id 重复出现影响计数
+        ids = list(dict.fromkeys(term_ids))
+
+        await self.db.execute(delete(TermVariant).where(TermVariant.term_id.in_(ids)))
+        await self.db.execute(
+            update(TermValidation)
+            .where(TermValidation.matched_term_id.in_(ids))
+            .values(matched_term_id=None)
+        )
+        result = await self.db.execute(delete(Term).where(Term.id.in_(ids)))
+        await self.db.commit()
+
+        deleted = int(result.rowcount or 0)
+        # 索引已失效，后续验证/搜索需重建
+        self._indexed = False
+        return deleted
+
+    async def batch_update_terms(self, term_ids: List[int],
+                                 is_standard: Optional[bool] = None,
+                                 category_id: Optional[int] = None) -> int:
+        """批量更新术语（is_standard 和/或 category_id）
+
+        单条 UPDATE ... WHERE id IN (...) 批量 SQL，无 N+1。
+        Returns:
+            实际更新的术语数量
+        """
+        if not term_ids:
+            return 0
+        ids = list(dict.fromkeys(term_ids))
+
+        values: Dict[str, Any] = {}
+        if is_standard is not None:
+            values["is_standard"] = is_standard
+        if category_id is not None:
+            values["category_id"] = category_id
+        if not values:
+            return 0
+
+        result = await self.db.execute(
+            update(Term).where(Term.id.in_(ids)).values(**values)
+        )
+        await self.db.commit()
+
+        updated = int(result.rowcount or 0)
+        if "category_id" in values:
+            # 分类归属变更影响分类索引
+            self._indexed = False
+        return updated
 
     async def add_term_variant(self, term_id: int, variant: str,
                                similarity: float = 0.8, variant_type: str = "synonym"):

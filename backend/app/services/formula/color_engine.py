@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class Colorant:
-    """着色剂定义（基于 GB 2760-2014）"""
+    """着色剂定义（基于 GB 2760-2024）"""
     name: str
     e_number: str          # E编码
     cs_number: str         # 中国序号

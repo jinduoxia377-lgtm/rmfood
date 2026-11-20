@@ -18,6 +18,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Set
 
+from .source_display import get_display_name
+
 logger = logging.getLogger(__name__)
 
 # 命中即视为"负证据"的关键词（强禁忌/毒性/绝对禁用）。
@@ -157,7 +159,7 @@ def _build_rag_summary(chunks: List[Dict[str, Any]]) -> str:
     """将 RAG 检索块压缩为可读摘要（供 FormulaDesigner / 日志使用）"""
     parts: List[str] = []
     for c in chunks[:3]:
-        src = (c.get("source") or "rag").replace(".md", "").replace("_", " ")
+        src = c.get("display_name") or c.get("source") or "rag"
         parts.append(f"[{src}] {c.get('content', '')[:120]}")
     return "\n".join(parts)
 
@@ -238,6 +240,7 @@ async def rag_enhance_formula_generation(
             score = float(getattr(cr, "score", 0) or 0)
             signals["chunks"].append({
                 "source": source,
+                "display_name": get_display_name(source),
                 "score": round(score, 4),
                 "content": content[:500],
             })

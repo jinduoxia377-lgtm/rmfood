@@ -180,6 +180,7 @@ class StabilityPrediction:
     monthly_curve: List[Dict[str, Any]] = field(default_factory=list)
     storage_advice: List[str] = field(default_factory=list)
     shelf_life_details: Optional[ShelfLifeResult] = None
+    ingredient_contribution: List[Dict[str, Any]] = field(default_factory=list)
 
 
 # ═══════════════════════════════════════════
@@ -342,6 +343,8 @@ class ArrheniusStabilityEngine:
         total_dosage = sum(i.get("dosage_mg", i.get("percentage", 1.0)) for i in ingredients)
         known_count = 0
         min_base_shelf = float('inf')
+        # 每成分贡献明细（原始数据，weight 保存全精度用于贡献占比计算）
+        ingredient_data: List[Dict[str, Any]] = []
 
         for ing in ingredients:
             raw_name = ing.get("name", "")
@@ -356,8 +359,10 @@ class ArrheniusStabilityEngine:
                     "severity": 0.3,
                     "description": f"未知成分 '{raw_name}'，使用保守默认参数",
                 })
+                k_25 = 0.005  # 保守默认降解速率
                 k_eff = arrhenius_factor(0.005, 70000, storage_temp)  # 保守默认
                 min_base_shelf = min(min_base_shelf, 12)
+                known = False
             else:
                 props = self._db[resolved]
                 k_25 = props["k_25"]
@@ -394,12 +399,39 @@ class ArrheniusStabilityEngine:
 
                 min_base_shelf = min(min_base_shelf, base_sl)
                 known_count += 1
+                known = True
 
             weighted_k_sum += k_eff * weight
+            ingredient_data.append({
+                "name": raw_name,
+                "resolved_name": resolved,
+                "k_25_per_month": k_25,
+                "effective_k_per_month": k_eff,
+                "weight": weight,
+                "known": known,
+                "risk_type": "normal" if known else "unknown",
+            })
 
         # 成分相互作用效应
         interaction_accel = self._check_interactions(ingredients, risk_factors)
         weighted_k_sum *= (1.0 + interaction_accel)
+
+        # 成分贡献占比（基于相互作用修正后的加权降解速率和）
+        ingredient_contribution: List[Dict[str, Any]] = []
+        for entry in ingredient_data:
+            contribution_pct = round(
+                entry["effective_k_per_month"] * entry["weight"] / weighted_k_sum * 100, 2
+            ) if weighted_k_sum > 0 else 0
+            ingredient_contribution.append({
+                "name": entry["name"],
+                "resolved_name": entry["resolved_name"],
+                "k_25_per_month": entry["k_25_per_month"],
+                "effective_k_per_month": entry["effective_k_per_month"],
+                "weight": round(entry["weight"], 4),
+                "contribution_pct": contribution_pct,
+                "known": entry["known"],
+                "risk_type": entry["risk_type"],
+            })
 
         # 生成降解曲线
         curve = integrate_degradation(weighted_k_sum, 1.0, months_to_predict)
@@ -444,6 +476,7 @@ class ArrheniusStabilityEngine:
                 predicted_months=round(predicted_months, 1),
                 confidence=round(confidence, 2),
             ),
+            ingredient_contribution=ingredient_contribution,
         )
 
     def _check_interactions(
@@ -562,18 +595,43 @@ class ArrheniusStabilityEngine:
         使用 Arrhenius 方程直接计算速率比，而非通过货架期倒数。
         典型范围：2-3 对于化学降解。
 
+        注：Q10 现按配方中各成分的剂量加权平均 Arrhenius 参数（k_25、Ea）计算，
+        使 Q10 随配方成分变化（不同活化能 → 不同 Q10；活化能越高，Q10 越大）。
+        未知成分使用保守默认值（k_25=0.005, Ea=70000 J/mol）。
+
         Returns:
             Q10 值
         """
         if t2 == t1:
             return 1.0
 
-        # 取第一个已知成分作为代表
-        representative_k25 = 0.005  # 默认参考降解速率
-        representative_ea = 70000    # 默认参考活化能 J/mol
+        # 剂量加权聚合各成分的 Arrhenius 参数
+        total_dosage = sum(
+            ing.get("dosage_mg", ing.get("percentage", 1.0)) for ing in ingredients
+        )
+        rep_k25_sum = 0.0
+        rep_ea_sum = 0.0
 
-        k1 = arrhenius_factor(representative_k25, representative_ea, t1)
-        k2 = arrhenius_factor(representative_k25, representative_ea, t2)
+        for ing in ingredients:
+            name = ing.get("name", "")
+            resolved = self._resolve_ingredient(name)
+            dosage = ing.get("dosage_mg", ing.get("percentage", 1.0))
+            weight = dosage / total_dosage if total_dosage > 0 else 1.0 / max(1, len(ingredients))
+
+            if resolved not in self._db:
+                # 未知成分：使用与 predict() 一致的保守默认参数
+                k25 = 0.005
+                ea = 70000
+            else:
+                props = self._db[resolved]
+                k25 = props["k_25"]
+                ea = props["Ea"]
+
+            rep_k25_sum += k25 * weight
+            rep_ea_sum += ea * weight
+
+        k1 = arrhenius_factor(rep_k25_sum, rep_ea_sum, t1)
+        k2 = arrhenius_factor(rep_k25_sum, rep_ea_sum, t2)
 
         q10 = (k2 / k1) ** (10.0 / (t2 - t1))
         return round(q10, 2)
@@ -633,6 +691,7 @@ class ArrheniusStabilityModelService:
             "risk_factors": pred.risk_factors,
             "monthly_curve": pred.monthly_curve,
             "storage_advice": pred.storage_advice,
+            "ingredient_contribution": pred.ingredient_contribution,
             "shelf_life_details": {
                 "months_to_90": pred.shelf_life_details.months_to_90
                     if pred.shelf_life_details else None,

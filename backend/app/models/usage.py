@@ -34,6 +34,10 @@ class AiBotUsage(Base):
 
     __table_args__ = (
         Index("ix_ai_bot_usage_tenant_created", "tenant_id", "created_at"),
+        # P2-6 修复：用量按用户过滤 + 时间排序（usage/stats 与 usage/recent），
+        # 增加 (user_id, created_at) 复合索引覆盖 by_bot 聚合与分页查询，
+        # 避免随调用量增长的深分页/聚合慢查询。
+        Index("ix_ai_bot_usage_user_created", "user_id", "created_at"),
     )
 
     def to_dict(self) -> dict[str, Any]:

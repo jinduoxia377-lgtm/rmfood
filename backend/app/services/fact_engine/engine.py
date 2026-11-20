@@ -62,7 +62,7 @@ class ComplianceFact:
     violations: List[Dict[str, Any]] = field(default_factory=list)
     warnings: List[Dict[str, Any]] = field(default_factory=list)
     checks_performed: List[str] = field(default_factory=list)
-    reference: str = "GB 16740-2014 / 药食同源目录(2025版)"
+    reference: str = "GB 16740-2014 / 药食同源目录(2024版)"
     checked_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def to_dict(self) -> dict:

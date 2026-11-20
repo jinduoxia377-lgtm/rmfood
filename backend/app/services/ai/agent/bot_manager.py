@@ -105,6 +105,7 @@ class BotManager:
             offset=offset, limit=limit,
         )
         return {
+            "success": True,
             "items": [b.to_dict() for b in bots],
             "total": total,
             "offset": offset,
@@ -120,7 +121,7 @@ class BotManager:
 
     async def list_memories(self, bot_id: int, user_id: int, limit: int = 100) -> dict[str, Any]:
         memories = await self._memories.list_memories(bot_id, user_id, limit=limit)
-        return {"items": [m.to_dict() for m in memories], "total": len(memories)}
+        return {"success": True, "items": [m.to_dict() for m in memories], "total": len(memories)}
 
     async def add_memory(
         self, bot_id: int, user_id: int, content: str,

@@ -68,7 +68,8 @@ async def ensure_default_org(db: AsyncSession) -> int:
        is_active=true）。
     3. 为**全部存量用户**插入成员关系：owner（首个 ADMIN）→ 'owner'，其余 → 'member'
        （仅写 organization_id/user_id/role/is_active 4 核心列，幂等 WHERE NOT EXISTS）。
-    4. 回填 ``users.organization_id`` = 本组织 id（仅 NULL 或不同值，幂等）。
+    4. 回填 ``users.organization_id`` = 本组织 id（**仅 NULL 值**，幂等；不覆盖非 NULL
+       归属——保护每用户专属 org 如 P0-1 迁移分配的 org 1601-1607）。
     5. 成功 ``commit``；任何异常 → ``rollback`` 并重新抛出（调用方仅记录日志）。
 
     Returns:
@@ -99,16 +100,19 @@ async def ensure_default_org(db: AsyncSession) -> int:
 
         # 3. 创建组织（幂等：WHERE NOT EXISTS 按 slug 守卫；settings 为 jsonb，对齐
         #    org_bootstrap.sql 已执行且通过 '{}'::jsonb 验证生产 schema）
+        # 显式 CAST 规避 asyncpg AmbiguousParameterError（:name/:slug 等在 SELECT
+        # 目标列与 WHERE 比较双上下文下类型推断不一致）。
         ins = await db.execute(
             text(
                 """
                 INSERT INTO organizations
                     (name, slug, description, owner_id, plan, settings, is_active,
                      created_at, updated_at)
-                SELECT :name, :slug, :desc, :owner_id, :plan, '{}'::jsonb, TRUE,
-                       now(), now()
+                SELECT CAST(:name AS VARCHAR), CAST(:slug AS VARCHAR),
+                       CAST(:desc AS VARCHAR), CAST(:owner_id AS BIGINT),
+                       CAST(:plan AS VARCHAR), '{}'::jsonb, TRUE, now(), now()
                 WHERE NOT EXISTS (
-                    SELECT 1 FROM organizations WHERE slug = :slug
+                    SELECT 1 FROM organizations WHERE slug = CAST(:slug AS VARCHAR)
                 )
                 RETURNING id
                 """
@@ -139,6 +143,8 @@ async def ensure_default_org(db: AsyncSession) -> int:
             org_id = int(row.id)
 
         # 4. 全部存量用户 → 成员关系（owner→owner、其余→member；4 核心列，幂等）
+        # 显式 CAST 规避 asyncpg AmbiguousParameterError（:org_id/:uid 在 SELECT
+        # 目标列与 WHERE 比较双上下文下类型推断不一致）。
         users = (await db.execute(text("SELECT id FROM users ORDER BY id"))).fetchall()
         member_ids: list[int] = []
         for u in users:
@@ -150,27 +156,30 @@ async def ensure_default_org(db: AsyncSession) -> int:
                     """
                     INSERT INTO organization_members
                         (organization_id, user_id, role, is_active, created_at, updated_at)
-                    SELECT :org_id, :uid, :role, TRUE, now(), now()
+                    SELECT CAST(:org_id AS BIGINT), CAST(:uid AS BIGINT),
+                           CAST(:role AS VARCHAR), TRUE, now(), now()
                     WHERE NOT EXISTS (
                         SELECT 1 FROM organization_members
-                        WHERE organization_id = :org_id AND user_id = :uid
+                        WHERE organization_id = CAST(:org_id AS BIGINT)
+                          AND user_id = CAST(:uid AS BIGINT)
                     )
                     """
                 ),
                 {"org_id": org_id, "uid": uid, "role": role},
             )
 
-        # 5. 回填 users.organization_id（仅本组织成员；仅 NULL/不同值，幂等）
+        # 5. 回填 users.organization_id（仅 NULL；不覆盖非 NULL 归属，保护每用户专属 org）
         if member_ids:
             await db.execute(
                 text(
                     """
                     UPDATE users u
-                    SET organization_id = :org_id, updated_at = now()
-                    WHERE (u.organization_id IS NULL OR u.organization_id <> :org_id)
+                    SET organization_id = CAST(:org_id AS BIGINT), updated_at = now()
+                    WHERE u.organization_id IS NULL
                       AND EXISTS (
                           SELECT 1 FROM organization_members m
-                          WHERE m.organization_id = :org_id AND m.user_id = u.id
+                          WHERE m.organization_id = CAST(:org_id AS BIGINT)
+                            AND m.user_id = u.id
                       )
                     """
                 ),

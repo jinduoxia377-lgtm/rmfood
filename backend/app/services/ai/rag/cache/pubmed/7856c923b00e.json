@@ -1,0 +1,51 @@
+{
+  "query": "ginsenoside Rb1 anti-inflammatory",
+  "timestamp": 1794390253.2219641,
+  "results": [
+    {
+      "pmid": "32377712",
+      "title": "Ginsenoside Rb1 reduces H2O2‑induced HUVEC dysfunction by stimulating the sirtuin‑1/AMP‑activated protein kinase pathway.",
+      "abstract": "Endothelial dysfunction and senescence are closely associated with cardiovascular diseases including atherosclerosis and hypertension. Ginsenoside Rb1 (Rb1), the major active constituent of ginseng, has been investigated intensively because of its anti‑obesity and anti‑inflammatory effects. In a previous study, hydrogen peroxide (H2O2) was applied to induce human umbilical vein endothelial cell (HUVEC) aging. It was demonstrated that Sirtuin‑1 (SIRT1) was activated by Rb1 to protect HUVECs from ",
+      "authors": [
+        "Zheng Zhenda",
+        "Wang Min",
+        "Cheng Cailian",
+        "Liu Dinghui",
+        "Wu Lin"
+      ],
+      "year": "2020",
+      "doi": "10.3892/mmr.2020.11096",
+      "journal": "Molecular medicine reports"
+    },
+    {
+      "pmid": "39756554",
+      "title": "Ginsenosides Rg1, Rb1 and rare ginsenosides: Promising candidate agents for Parkinson's disease and Alzheimer's disease and network pharmacology analysis.",
+      "abstract": "Ginseng has been commonly used as a traditional Chinese medicine in Asian countries for thousands of years. Ginsenosides are the main pharmacologically active ingredients isolated from ginseng and have neuroprotective effects in the treatment of neurodegenerative disorders, such as Parkinson's disease (PD) and Alzheimer's disease (AD). To summarise and investigate the protective roles of ginsenosides and their underlying mechanisms in PD and AD, we used ''Ginsenoside\", ''Parkinson's disease\", ''",
+      "authors": [
+        "Jiang Mingchun",
+        "Chi Jiaxin",
+        "Qiao Yifan",
+        "Wang Jinpeng",
+        "Zhang Zhixin"
+      ],
+      "year": "2025",
+      "doi": "10.1016/j.phrs.2025.107578",
+      "journal": "Pharmacological research"
+    },
+    {
+      "pmid": "36046677",
+      "title": "Mannose-decorated ginsenoside Rb1 albumin nanoparticles for targeted anti-inflammatory therapy.",
+      "abstract": "Ginsenoside Rb1 is a potential anti-inflammatory natural molecule, but its therapeutic efficacy was tremendously hampered by the low solubility and non-targeted delivery. In this study, we innovatively developed a mannose (Man)-modified albumin bovine serum albumin carrier (Man-BSA) to overcome the previously mentioned dilemmas of Rb1. The constructed Man-BSA@Rb1 NPs could improve the solubility and increase the cellular uptake of Rb1, finally leading to the enhanced anti-inflammatory effects. T",
+      "authors": [
+        "Fu Zhihui",
+        "Wang Xiaohui",
+        "Lu Xuan",
+        "Yang Ying",
+        "Zhao Lingling"
+      ],
+      "year": "2022",
+      "doi": "10.3389/fbioe.2022.962380",
+      "journal": "Frontiers in bioengineering and biotechnology"
+    }
+  ]
+}

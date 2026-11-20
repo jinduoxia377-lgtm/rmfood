@@ -41,6 +41,7 @@ from .genetic import sub_router as genetic_router
 from .models_and_tools import sub_router as models_router
 from .optimization import sub_router as optimization_router
 from .recommendations import sub_router as recommendations_router
+from .report_analysis import sub_router as report_analysis_router
 from .utility_endpoints import sub_router as utility_router
 from .versions import sub_router as versions_router
 
@@ -55,3 +56,4 @@ router.include_router(genetic_router)
 router.include_router(demo_router)
 router.include_router(utility_router)
 router.include_router(formula_intelligence_router)
+router.include_router(report_analysis_router)

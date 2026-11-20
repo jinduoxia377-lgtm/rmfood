@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 from app.services.ai.dialectics_service import analyze_dialectics
 from app.services.ai.providers.provider_factory import (
@@ -58,6 +59,17 @@ class AgentStep:
 
 # 模块级常量与辅助函数
 _TOOL_MARKER = "__TOOL_CALLS__:"
+
+
+def _new_execution_id(prefix: str = "exec") -> str:
+    """生成全局唯一的 Agent 执行 ID。
+
+    P1-5 修复：原实现 ``f"exec-{int(time.time())}"`` 仅取整秒，同一秒内两次执行
+    生成相同 ID，会覆盖 ``_executions[id]`` 并让 ``get_execution`` 命中后一次结果。
+    现改为「毫秒时间戳 + uuid4 随机后缀」，保证同一进程内唯一（多 worker 场景仍需
+    外部共享存储，见 P1-4 单进程假设说明）。
+    """
+    return f"{prefix}-{int(time.time() * 1000)}-{uuid4().hex[:6]}"
 
 
 def _estimate_tokens(texts: list[str]) -> int:
@@ -145,7 +157,7 @@ class AgentOrchestrator:
         快速模式：按预定义工具链顺序执行
         """
         execution = AgentExecution(
-            execution_id=f"exec-{int(time.time())}",
+            execution_id=_new_execution_id("exec"),
             user_query=query,
             started_at=datetime.now(timezone.utc),
         )
@@ -232,7 +244,7 @@ class AgentOrchestrator:
             temperature_override: 按调用覆盖温度（可选）
         """
         execution = AgentExecution(
-            execution_id=f"exec-smart-{int(time.time())}",
+            execution_id=_new_execution_id("exec-smart"),
             user_query=query,
             started_at=datetime.now(timezone.utc),
         )

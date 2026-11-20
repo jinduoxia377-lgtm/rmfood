@@ -142,7 +142,12 @@ class BatchRecordService:
         stmt = select(Batch)
 
         if organization_id:
-            stmt = stmt.where(Batch.organization_id == organization_id)
+            stmt = stmt.where(
+                sqlalchemy.or_(
+                    Batch.organization_id == organization_id,
+                    Batch.organization_id.is_(None),  # 全局共享批记录对所有租户可见
+                )
+            )
         if formula_id:
             stmt = stmt.where(Batch.formula_id == formula_id)
         if status:

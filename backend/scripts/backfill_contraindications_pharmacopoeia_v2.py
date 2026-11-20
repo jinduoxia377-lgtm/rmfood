@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""《中国药典》2020 一部【注意】回填（v2 条目边界确证）。only-fill 非破坏，dry-run 默认。
+"""《中国药典》2025 一部【注意】回填（v2 条目边界确证）。only-fill 非破坏，dry-run 默认。
 
 v2 确证（条目边界解析，非窗口扫描）：81 缺禁忌药食同源药材中仅 3 味药典【注意】属实：
   苦杏仁(→杏仁/杏仁（甜、苦）) : 内服不宜过量,以免中毒（《药典》一部 苦杏仁【注意】）
@@ -9,8 +9,8 @@ v2 确证（条目边界解析，非窗口扫描）：81 缺禁忌药食同源�
 
 用法：python scripts/backfill_contraindications_pharmacopoeia_v2.py [--apply]
 """
-import asyncio
 import argparse
+import asyncio
 import sys
 from pathlib import Path
 
@@ -45,7 +45,7 @@ async def main():
             {"ns": list(PLAN.keys())})).fetchall()
         empty_names = [r[0] for r in empty]
 
-        print("=== 《药典》2020 一部【注意】回填（v2 条目边界确证）计划 ===")
+        print("=== 《药典》2025 一部【注意】回填（v2 条目边界确证）计划 ===")
         print(f"[before] food_materials={total}；contraindications={before}/{total}")
         print(f"回填候选: {len(PLAN)}；其中当前为空（可回填）: {len(empty_names)}")
         for n, t in PLAN.items():

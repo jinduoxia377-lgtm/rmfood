@@ -1,0 +1,55 @@
+import{t as e}from"./safeLogger-jdvSkKLo.js";function t(e){return e.replace(/[\\/:*?"<>|\s]+/g,`_`).slice(0,80)||`配方报告`}function n(e){let n=e?.title||`配方报告`,r=new Date,i=`${r.getFullYear()}${String(r.getMonth()+1).padStart(2,`0`)}${String(r.getDate()).padStart(2,`0`)}`;return`${t(n)}_报告_${i}`}function r(e,t){let n=URL.createObjectURL(e),r=document.createElement(`a`);r.href=n,r.download=t,document.body.appendChild(r),r.click(),document.body.removeChild(r),URL.revokeObjectURL(n)}function i(e){let t=e.content;if(t==null)return[{kind:`para`,text:``}];if(typeof t==`string`){let e=t.split(`
+`).map(e=>e.trim()).filter(Boolean);return e.length?[{kind:`list`,items:e}]:[{kind:`para`,text:``}]}if(typeof t!=`object`)return[{kind:`para`,text:String(t)}];let n=[];if(e.type===`cover`){let e=[];return t.subtitle&&e.push([`副标题`,String(t.subtitle)]),t.generatedAt&&e.push([`生成时间`,String(t.generatedAt)]),t.version&&e.push([`报告版本`,String(t.version)]),typeof t.confidence==`number`&&e.push([`识别置信度`,`${(t.confidence*100).toFixed(1)}%`]),typeof t.ingredientCount==`number`&&e.push([`成分数量`,`${t.ingredientCount} 种`]),e.length&&n.push({kind:`kv`,entries:e}),n}if(e.type===`executive-summary`){t.formulaName&&n.push({kind:`para`,text:`配方名称：${t.formulaName}`}),typeof t.summary==`string`&&t.summary&&n.push({kind:`para`,text:t.summary}),Array.isArray(t.keyFindings)&&t.keyFindings.length&&n.push({kind:`list`,items:t.keyFindings.map(String)});let e=[];return typeof t.recommendationScore==`number`&&e.push([`推荐指数`,`${t.recommendationScore}%（基于识别置信度的启发式估计，非实测）`]),typeof t.ingredientCount==`number`&&e.push([`成分数量`,`${t.ingredientCount} 种`]),Array.isArray(t.sources)&&t.sources.length&&e.push([`来源类型`,t.sources.join(`、`)]),typeof t.totalDosage==`number`&&t.totalDosage>0&&e.push([`总用量`,`${t.totalDosage.toFixed(1)} g`]),e.length&&n.push({kind:`kv`,entries:e}),n}if(e.type===`formula-details`){let e=t.formulaData;if(e?.description&&n.push({kind:`para`,text:String(e.description)}),Array.isArray(e?.ingredients)&&e.ingredients.length){let t=[`成分`,`用量`,`单位`,`来源/类别`,`功效`],r=e.ingredients.map(e=>[String(e.name??``),e.amount==null?``:String(e.amount),String(e.unit??``),String(e.source??``),String(e.role??e.efficacy??``)]);n.push({kind:`table`,headers:t,rows:r,caption:`配方成分表`})}if(t.statistics&&typeof t.statistics==`object`){let e=Object.entries(t.statistics).map(([e,t])=>[e,String(t)]);e.length&&n.push({kind:`kv`,entries:e})}return!e&&!t.statistics&&n.push({kind:`para`,text:`（暂无配方数据）`}),n}if(e.type===`ingredient-analysis`){let e=Array.isArray(t.ingredients)?t.ingredients:[];if(!e.length)return[{kind:`para`,text:`（暂无成分分析数据）`}];let r=[`成分`,`用量`,`药理作用`,`作用机制`],i=e.map(e=>[String(e.name??``),e.amount==null?``:`${e.amount}${e.unit??``}`,String(e.description??``),String(e.mechanism??``)]);n.push({kind:`table`,headers:r,rows:i,caption:`成分分析`});let a=[];return e.forEach(e=>{Array.isArray(e.references)&&e.references.length&&a.push(`${e.name}：${e.references.map(String).join(`；`)}`)}),a.length&&n.push({kind:`list`,items:a}),n}if(e.type===`synergy-assessment`){if(typeof t.mechanismDescription==`string`&&t.mechanismDescription&&n.push({kind:`para`,text:t.mechanismDescription}),Array.isArray(t.radarData)&&t.radarData.length){let e=[`评估维度`,`评分`],r=[];t.radarData.forEach(e=>{(e.scores??[]).forEach(e=>{r.push([e.dimension,e.value===0?`待评估（0，非实测）`:String(e.value)])})}),r.length&&n.push({kind:`table`,headers:e,rows:r,caption:`协同六维（待实测/待评估）`})}return Array.isArray(t.warnings)&&t.warnings.length&&n.push({kind:`list`,items:t.warnings.map(String)}),n}if(e.type===`recommendations`)return Array.isArray(t.targetAudience)&&t.targetAudience.length&&n.push({kind:`para`,text:`目标人群：${t.targetAudience.join(`、`)}`}),Array.isArray(t.usageInstructions)&&t.usageInstructions.length&&n.push({kind:`list`,items:t.usageInstructions.map(String),ordered:!0}),t.storageConditions&&n.push({kind:`para`,text:String(t.storageConditions)}),Array.isArray(t.precautions)&&t.precautions.length&&n.push({kind:`list`,items:t.precautions.map(String)}),n;if(e.type===`appendix`)return Array.isArray(t.references)&&t.references.length&&n.push({kind:`list`,items:t.references.map(String),ordered:!0}),Array.isArray(t.glossary)&&t.glossary.length&&n.push({kind:`table`,headers:[`术语`,`释义`],rows:t.glossary.map(e=>[String(e.term),String(e.definition)]),caption:`术语表`}),t.dataSource&&n.push({kind:`para`,text:`数据来源：${t.dataSource}`}),n;let r=[];for(let[e,i]of Object.entries(t))i!=null&&(typeof i==`string`||typeof i==`number`||typeof i==`boolean`?r.push([e,String(i)]):Array.isArray(i)&&i.every(e=>typeof e==`string`||typeof e==`number`)&&n.push({kind:`list`,items:i.map(String)}));return r.length&&n.push({kind:`kv`,entries:r}),n.length?n:[{kind:`para`,text:``}]}function a(e){return[...e.sections??[]].sort((e,t)=>e.order-t.order).map(e=>({section:e,blocks:i(e)}))}function o(e){let t=[];t.push(`# ${e.title}`,``),t.push(`> 生成时间：${new Date(e.generatedAt).toLocaleString(`zh-CN`)}　报告版本：${e.version??`1.0.0`}`,``),t.push(`> 说明：本报告由 RMFOOD 配方平台 AI 分析引擎自动生成，仅供参考，不能替代医师诊断与治疗。`,``);for(let{section:n,blocks:r}of a(e)){t.push(`## ${n.title}`,``);for(let e of r)switch(e.kind){case`para`:t.push(e.text,``);break;case`kv`:for(let[n,r]of e.entries)t.push(`- **${n}**：${r}`);t.push(``);break;case`list`:e.items.forEach((n,r)=>t.push(e.ordered?`${r+1}. ${n}`:`- ${n}`)),t.push(``);break;case`table`:e.caption&&t.push(`**${e.caption}**`,``),t.push(`| ${e.headers.join(` | `)} |`),t.push(`| ${e.headers.map(()=>`---`).join(` | `)} |`);for(let n of e.rows)t.push(`| ${n.map(e=>e.replace(/\|/g,`\\|`)).join(` | `)} |`);t.push(``);break}}return t.join(`
+`)}function s(e){return e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`)}function c(e){switch(e.kind){case`para`:return`<p>${s(e.text)}</p>`;case`kv`:return`<dl class="kv">${e.entries.map(([e,t])=>`<div><dt>${s(e)}</dt><dd>${s(t)}</dd></div>`).join(``)}</dl>`;case`list`:{let t=e.ordered?`ol`:`ul`;return`<${t}>${e.items.map(e=>`<li>${s(e)}</li>`).join(``)}</${t}>`}case`table`:return`<table>${e.caption?`<caption>${s(e.caption)}</caption>`:``}${`<thead><tr>${e.headers.map(e=>`<th>${s(e)}</th>`).join(``)}</tr></thead>`}${`<tbody>${e.rows.map(e=>`<tr>${e.map(e=>`<td>${s(e)}</td>`).join(``)}</tr>`).join(``)}</tbody>`}</table>`}}function l(e,t){let n=t?.forPrint??!0,r=a(e).map(({section:e,blocks:t})=>{let n=t.map(c).join(`
+`);return`<section class="rpt-section"><h2>${s(e.title)}</h2>${n}</section>`}).join(`
+`),i=n?`<div class="no-print toolbar"><button onclick="window.print()">🖨️ 打印 / 另存为 PDF</button></div>`:``;return`<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${s(e.title)}</title>
+<style>
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 14px; color: #222; margin: 40px auto; max-width: 860px; line-height: 1.7; }
+  h1 { border-bottom: 2px solid #2c6e49; padding-bottom: 10px; color: #2c6e49; }
+  h2 { color: #2c6e49; margin-top: 32px; }
+  .rpt-section { margin-bottom: 28px; page-break-inside: avoid; }
+  .meta { color: #666; font-size: 13px; }
+  .disclaimer { background: #f6f8f6; border-left: 4px solid #2c6e49; padding: 10px 14px; color: #555; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+  th, td { border: 1px solid #ddd; padding: 7px 9px; text-align: left; }
+  th { background: #2c6e49; color: #fff; }
+  caption { caption-side: top; text-align: left; font-weight: bold; padding: 4px 0; }
+  dl.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  dl.kv > div { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 8px 10px; }
+  dl.kv dt { font-weight: bold; color: #2c6e49; font-size: 12px; }
+  dl.kv dd { margin: 2px 0 0; }
+  ul, ol { padding-left: 22px; }
+  .toolbar { text-align: right; margin-bottom: 16px; }
+  .toolbar button { padding: 8px 16px; background: #2c6e49; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  @media print {
+    body { margin: 0; max-width: none; }
+    .no-print { display: none !important; }
+    .rpt-section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+${i}
+<h1>${s(e.title)}</h1>
+<p class="meta">生成时间：${s(new Date(e.generatedAt).toLocaleString(`zh-CN`))}　|　报告版本：${s(e.version??`1.0.0`)}</p>
+<p class="disclaimer">说明：本报告由 RMFOOD 配方平台 AI 分析引擎自动生成，仅供参考，不能替代医师诊断与治疗；标注「待实测/待评估」的维度尚无实测数据，未予编造。</p>
+${r}
+</body>
+</html>`}function u(e){let t=a(e).map(({section:e,blocks:t})=>{let n=t.map(e=>e.kind===`para`?`<p>${s(e.text)}</p>`:c(e)).join(`
+`);return`<h2>${s(e.title)}</h2>${n}`}).join(`
+`);return`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8"><title>${s(e.title)}</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
+<style>body{font-family:"Microsoft YaHei",sans-serif;font-size:14px;}h1{color:#2c6e49;}h2{color:#2c6e49;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #999;padding:6px;}th{background:#2c6e49;color:#fff;}</style>
+</head><body>
+<h1>${s(e.title)}</h1>
+<p>生成时间：${s(new Date(e.generatedAt).toLocaleString(`zh-CN`))}</p>
+<p>说明：本报告由 RMFOOD 配方平台 AI 分析引擎自动生成，仅供参考，不能替代医师诊断与治疗；「待实测/待评估」维度未编造数值。</p>
+${t}
+</body></html>`}function d(e){let t=/[",\n]/.test(e),n=e.replace(/"/g,`""`);return t?`"${n}"`:n}function f(e){let t=[];t.push([d(`报告标题`),d(e.title)].join(`,`)),t.push([d(`生成时间`),d(new Date(e.generatedAt).toLocaleString(`zh-CN`))].join(`,`)),t.push([d(`报告版本`),d(e.version??`1.0.0`)].join(`,`)),t.push(``),t.push([d(`章节`),d(`字段`),d(`内容`)].join(`,`));for(let{section:n,blocks:r}of a(e))for(let e of r)if(e.kind===`para`)t.push([d(n.title),d(``),d(e.text)].join(`,`));else if(e.kind===`kv`)for(let[r,i]of e.entries)t.push([d(n.title),d(r),d(i)].join(`,`));else if(e.kind===`list`)e.items.forEach(e=>t.push([d(n.title),d(``),d(e)].join(`,`)));else if(e.kind===`table`){let r=[d(n.title),...e.headers.map(d)].join(`,`);t.push(r);for(let n of e.rows)t.push([d(``),...n.map(d)].join(`,`))}return`﻿`+t.join(`\r
+`)}function p(e){return JSON.stringify(e,null,2)}function m(e,t){switch(t){case`markdown`:return new Blob([o(e)],{type:`text/markdown;charset=utf-8`});case`html`:return new Blob([l(e,{forPrint:!1})],{type:`text/html;charset=utf-8`});case`word`:return new Blob([u(e)],{type:`application/msword;charset=utf-8`});case`csv`:return new Blob([f(e)],{type:`text/csv;charset=utf-8`});case`json`:return new Blob([p(e)],{type:`application/json;charset=utf-8`})}}function h(t,i){let a=n(t)+{markdown:`.md`,html:`.html`,word:`.doc`,csv:`.csv`,json:`.json`}[i],o=m(t,i);return r(o,a),e.info(`[reportExporter] 导出完成: `+a+` (`+o.size+` bytes, `+i+`)`),a}function g(t){let n=l(t,{forPrint:!0}),r=window.open(``,`_blank`);return r?(r.document.write(n),r.document.close(),r.focus(),setTimeout(()=>r.print(),300),!0):(e.warn(`[reportExporter] 打印窗口被拦截，请允许弹窗后重试`),!1)}export{g as n,h as t};

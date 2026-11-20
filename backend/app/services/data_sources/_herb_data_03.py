@@ -19,7 +19,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "藕节", "name_latin": "Nelumbo nucifera", "name_pinyin": "ou jie",
         "category": "止血药", "effects": "收敛止血，化瘀",
-        "ob_percent": 1.85, "dl_value": 0.42, "is_food_homology": True,
+        "ob_percent": 1.85, "dl_value": 0.42, "is_food_homology": False,
         "compounds": [
             {"name": "Tyrosine", "ob": 2.65, "dl": 0.48, "target_count": 12},
             {"name": "Proanthocyanidin", "ob": 2.85, "dl": 0.55, "target_count": 16},
@@ -92,7 +92,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "槟榔", "name_latin": "Areca catechu", "name_pinyin": "bing lang",
         "category": "驱虫药", "effects": "杀虫消积，行气利水",
-        "ob_percent": 2.95, "dl_value": 0.6, "is_food_homology": True,
+        "ob_percent": 2.95, "dl_value": 0.6, "is_food_homology": False,
         "compounds": [
             {"name": "Arecoline", "ob": 3.65, "dl": 0.62, "target_count": 20},
             {"name": "Arecaidine", "ob": 3.25, "dl": 0.58, "target_count": 18},
@@ -103,7 +103,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "南瓜子", "name_latin": "Cucurbita moschata", "name_pinyin": "nan gua zi",
         "category": "驱虫药", "effects": "杀虫",
-        "ob_percent": 2.75, "dl_value": 0.52, "is_food_homology": True,
+        "ob_percent": 2.75, "dl_value": 0.52, "is_food_homology": False,
         "compounds": [
             {"name": "Cucurbitin", "ob": 3.15, "dl": 0.52, "target_count": 12},
         ],
@@ -238,7 +238,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "红参", "name_latin": "Panax ginseng rubra", "name_pinyin": "hong shen",
         "category": "补气药", "effects": "大补元气，复脉固脱",
-        "ob_percent": 3.85, "dl_value": 0.82, "is_food_homology": True,
+        "ob_percent": 3.85, "dl_value": 0.82, "is_food_homology": False,
         "compounds": [
             {"name": "Ginsenoside Rg3", "ob": 2.95, "dl": 0.78, "target_count": 26},
             {"name": "Ginsenoside Rg1", "ob": 2.63, "dl": 0.8, "target_count": 28},
@@ -249,7 +249,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "刺五加", "name_latin": "Acanthopanax senticosus", "name_pinyin": "ci wu jia",
         "category": "补气药", "effects": "健脾补肾，安神",
-        "ob_percent": 2.75, "dl_value": 0.68, "is_food_homology": True,
+        "ob_percent": 2.75, "dl_value": 0.68, "is_food_homology": False,
         "compounds": [
             {"name": "Eleutheroside E", "ob": 2.95, "dl": 0.58, "target_count": 18},
             {"name": "Isofraxidin", "ob": 4.15, "dl": 0.62, "target_count": 22},
@@ -260,7 +260,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "绞股蓝", "name_latin": "Gynostemma pentaphyllum", "name_pinyin": "jiao gu lan",
         "category": "补气药", "effects": "益气健脾，化痰止咳",
-        "ob_percent": 3.05, "dl_value": 0.62, "is_food_homology": True,
+        "ob_percent": 3.05, "dl_value": 0.62, "is_food_homology": False,
         "compounds": [
             {"name": "Gypenoside XLIX", "ob": 2.45, "dl": 0.58, "target_count": 14},
         ],
@@ -270,7 +270,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "太子参", "name_latin": "Pseudostellaria heterophylla", "name_pinyin": "tai zi shen",
         "category": "补气药", "effects": "益气健脾，生津润肺",
-        "ob_percent": 1.85, "dl_value": 0.55, "is_food_homology": True,
+        "ob_percent": 1.85, "dl_value": 0.55, "is_food_homology": False,
         "compounds": [
             {"name": "Heterophyllin B", "ob": 2.15, "dl": 0.52, "target_count": 12},
         ],
@@ -280,7 +280,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "红景天", "name_latin": "Rhodiola rosea", "name_pinyin": "hong jing tian",
         "category": "补气药", "effects": "益气活血，通脉平喘",
-        "ob_percent": 2.95, "dl_value": 0.68, "is_food_homology": True,
+        "ob_percent": 2.95, "dl_value": 0.68, "is_food_homology": False,
         "compounds": [
             {"name": "Salidroside", "ob": 3.85, "dl": 0.7, "target_count": 26},
         ],
@@ -290,7 +290,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "饴糖", "name_latin": "Maltose", "name_pinyin": "yi tang",
         "category": "补气药", "effects": "补中益气，缓急止痛",
-        "ob_percent": 1.25, "dl_value": 0.32, "is_food_homology": True,
+        "ob_percent": 1.25, "dl_value": 0.32, "is_food_homology": False,
         "compounds": [
             {"name": "Maltose", "ob": 1.05, "dl": 0.22, "target_count": 5},
         ],
@@ -343,7 +343,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "石斛", "name_latin": "Dendrobium nobile", "name_pinyin": "shi hu",
         "category": "补阴药", "effects": "益胃生津，滋阴清热",
-        "ob_percent": 2.35, "dl_value": 0.62, "is_food_homology": True,
+        "ob_percent": 2.35, "dl_value": 0.62, "is_food_homology": False,
         "compounds": [
             {"name": "Dendrobine", "ob": 3.15, "dl": 0.62, "target_count": 18},
             {"name": "Polysaccharide", "ob": 0.38, "dl": 0.28, "target_count": 15},
@@ -478,7 +478,7 @@ _HERBS_PART_03 = [
     {
         "name_cn": "山茱萸", "name_latin": "Cornus officinalis", "name_pinyin": "shan zhu yu",
         "category": "收涩药", "effects": "补益肝肾，收敛固涩",
-        "ob_percent": 2.75, "dl_value": 0.68, "is_food_homology": False,
+        "ob_percent": 2.75, "dl_value": 0.68, "is_food_homology": True,
         "compounds": [
             {"name": "Morroniside", "ob": 2.95, "dl": 0.6, "target_count": 18},
             {"name": "Loganin", "ob": 2.85, "dl": 0.55, "target_count": 16},

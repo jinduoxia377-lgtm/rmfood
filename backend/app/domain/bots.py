@@ -146,6 +146,35 @@ class GroupMember:
         }
 
 
+def classify_group_message_type(sender_type: str, content: str) -> str:
+    """根据发送者类型与内容哨兵推断结构化消息类型（P2-25）。
+
+    与前端 GroupChatView.getMessageType 的历史哨兵约定保持一致：
+    - ``user``：人类发言
+    - ``bot_reply``：Bot 常规回复
+    - ``summary``：Chief 【汇总】
+    - ``pending``：⏳ 派单中/频率限制/上一位进行中
+    - ``error``：❌ 失败 / 执行失败 / 不可用
+    - ``task_assign``：【任务分配（第 N 次）】
+    """
+    if sender_type == "user":
+        return "user"
+    c = (content or "").strip()
+    if not c:
+        return "bot_reply"
+    if c.startswith("⏳"):
+        return "pending"
+    if c.startswith("【汇总】"):
+        return "summary"
+    if c.startswith("❌"):
+        return "error"
+    if c.startswith("【任务分配"):
+        return "task_assign"
+    if "执行失败" in c or "不可用" in c or "所有Provider调用失败" in c:
+        return "error"
+    return "bot_reply"
+
+
 @dataclass
 class GroupMessage:
     """群聊消息"""
@@ -158,6 +187,9 @@ class GroupMessage:
     reply_to: Optional[int] = None
     mentioned_bot_ids: list[int] = field(default_factory=list)
     task_execution_id: Optional[str] = None
+    # P2-25：结构化消息类型（user/bot_reply/summary/pending/error/task_assign）。
+    # None 时在 to_dict 中按 content 哨兵自动推断（向后兼容旧记录）。
+    msg_type: Optional[str] = None
     id: Optional[int] = None
     created_at: Optional[datetime] = None
 
@@ -173,6 +205,7 @@ class GroupMessage:
             "reply_to": self.reply_to,
             "mentioned_bot_ids": list(self.mentioned_bot_ids),
             "task_execution_id": self.task_execution_id,
+            "msg_type": self.msg_type or classify_group_message_type(self.sender_type, self.content),
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

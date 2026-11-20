@@ -882,7 +882,15 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
         # POST/PUT/DELETE/PATCH — 验证 CSRF token
         # 跳过认证相关端点（登录/注册/刷新/忘记密码/重置密码）
         skip_paths = {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh",
-                      "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"}
+                      "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password",
+                      # OAuth2 认证端点（登录/刷新/令牌交换/注册）与主登录一致豁免 CSRF：
+                      # 外部 OAuth2 客户端 / 跨端口场景下无会话 cookie，双提交 CSRF 不可用。
+                      # 仅豁免"无 CSRF 风险"的认证类端点（令牌签发 + 公开注册）；
+                      # OAuth2 logout 仍保留 CSRF 保护（logout 属 CSRF 目标）。
+                      "/api/v1/auth/oauth2/login",
+                      "/api/v1/auth/oauth2/refresh",
+                      "/api/v1/auth/oauth2/token",
+                      "/api/v1/auth/oauth2/register"}
         # 跳过落地页公开 demo 端点（无需认证，访客可直接调用）
         if request.url.path.startswith("/api/v1/ai/demo"):
             return await call_next(request)
@@ -891,23 +899,28 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
                          request.url.path.startswith("/databases/openfoodfacts/"))
         if is_off_public and request.method == "POST" and "/sync" not in request.url.path:
             return await call_next(request)
-        # Agent API 端点豁免 CSRF（已使用 JWT 认证，SPA 跨域场景下 CSRF cookie 不可靠）
-        if request.url.path.startswith("/api/v1/agent"):
-            return await call_next(request)
-        # 多智能体协作 Bot API 豁免 CSRF（JWT 认证 + SPA 场景，与 /agent 一致）
-        if request.url.path.startswith("/api/v1/bots"):
-            return await call_next(request)
-        # 群聊协作 API 豁免 CSRF（JWT 认证 + SPA 场景，与 /bots 一致）
-        if request.url.path.startswith("/api/v1/groups"):
-            return await call_next(request)
-        # 研发任务中心 API 豁免 CSRF（v3.3，JWT 认证 + SPA 场景）
-        if request.url.path.startswith("/api/v1/tasks"):
-            return await call_next(request)
-        # MCP 服务器管理 API 豁免 CSRF（v3.3，JWT 认证 + SPA 场景）
-        if request.url.path.startswith("/api/v1/admin/mcp-servers"):
-            return await call_next(request)
+        # Agent API 端点（P1-10：不再整体豁免 CSRF）
+        # 多智能体协作（/agent、/bots、/groups、/tasks、/admin/mcp-servers）写端点：
+        # 携带 Bearer 头的请求豁免 CSRF（浏览器不会自动携带 Authorization 头，无 CSRF 风险）；
+        # 仅 cookie 认证的写请求不豁免，落到下方强制 CSRF 双提交校验——前端 client.ts
+        # 拦截器对 POST/PUT/PATCH/DELETE 自动注入 X-CSRF-Token（读取 csrf_token cookie），
+        # 与后端双提交语义一致。
+        if (
+            request.url.path.startswith("/api/v1/agent")
+            or request.url.path.startswith("/api/v1/bots")
+            or request.url.path.startswith("/api/v1/groups")
+            or request.url.path.startswith("/api/v1/tasks")
+            or request.url.path.startswith("/api/v1/admin/mcp-servers")
+        ):
+            if request.headers.get("authorization", "").lower().startswith("bearer "):
+                return await call_next(request)
+            # 无 Bearer 头（仅 cookie 认证）：不豁免，执行下方 CSRF 双提交校验
         # 内置 GitHub MCP 代理端点豁免 CSRF（方案 A，由 McpBridge 以服务端身份调用）
         if request.url.path.startswith("/api/v1/mcp/github"):
+            return await call_next(request)
+        # 通用 MCP 工具调用端点豁免 CSRF（X-Internal-Token / Bearer JWT 鉴权，服务端/已登录调用，
+        # 与 /mcp/github 同类；无 cookie 凭证，无 CSRF 风险；端点内仍有 _check_auth 鉴权）
+        if request.url.path.startswith("/api/v1/mcp/call"):
             return await call_next(request)
         # FactEngine API 端点豁免 CSRF（确定性计算，JWT 认证保护）
         if request.url.path.startswith("/api/v1/facts"):
@@ -970,6 +983,10 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         # PepINVENT 高级分析端点豁免 CSRF（JWT 认证 + SPA 场景，与 /ai/chat 一致）
         if request.url.path.startswith("/api/v1/ai/peptide"):
+            return await call_next(request)
+        # 配方报告分析端点豁免 CSRF（纯计算/分析，不涉及用户数据状态变更，
+        # JWT 认证 + SPA 场景，与 /ai/taste-predict、/ai/stability 等一致）
+        if request.url.path.startswith("/api/v1/ai/formula/report"):
             return await call_next(request)
         # 配料分析端点豁免 CSRF（小程序场景，JWT认证 + 跨域）
         if request.url.path.startswith("/api/v1/ingredients"):

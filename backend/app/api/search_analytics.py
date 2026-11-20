@@ -9,7 +9,12 @@ import logging
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db_session
+from app.api.deps import (
+    get_current_active_user,
+    get_current_user,
+    get_db_session,
+)
+from app.models.user_model import User
 from app.services.search.search_analytics import SearchAnalyticsService
 from app.services.search.search_optimizer import SearchCacheService, SearchPrecomputeService
 
@@ -23,6 +28,7 @@ async def get_hot_searches(
     limit: int = Query(20, ge=1, le=50, description="返回数量"),
     days: int = Query(7, ge=1, le=90, description="时间窗口(天)"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     获取热门搜索词
@@ -37,6 +43,7 @@ async def get_search_trends(
     keyword: str,
     days: int = Query(30, ge=1, le=365, description="时间窗口(天)"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     获取搜索词趋势
@@ -50,6 +57,7 @@ async def get_search_trends(
 async def get_search_behavior_stats(
     days: int = Query(30, ge=1, le=365, description="时间窗口(天)"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     获取搜索行为统计
@@ -63,6 +71,7 @@ async def get_search_behavior_stats(
 async def get_search_conversion_rate(
     days: int = Query(30, ge=1, le=365, description="时间窗口(天)"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     获取搜索转化率
@@ -77,6 +86,7 @@ async def get_popular_categories(
     days: int = Query(30, ge=1, le=365, description="时间窗口(天)"),
     limit: int = Query(10, ge=1, le=50, description="返回数量"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     获取热门分类
@@ -90,6 +100,7 @@ async def get_popular_categories(
 async def precompute_hot_searches(
     days: int = Query(7, ge=1, le=90, description="时间窗口(天)"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_active_user),
 ):
     """
     预计算热门搜索词 (管理后台用)
@@ -105,6 +116,7 @@ async def precompute_hot_searches(
 @router.post("/optimize/indexes")
 async def optimize_search_indexes(
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_active_user),
 ):
     """
     优化搜索索引 (管理后台用)
