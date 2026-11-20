@@ -12,7 +12,7 @@ import {
   Beaker, ArrowRightLeft, Dna, ShieldCheck, Activity, FlaskConical,
   AlertCircle, CheckCircle, Database, GitCompare as Compare, History, BarChart3,
   Search, TrendingUp, Download, Trash2, Plus, X, Copy,
-  Layers, Zap, Target, Bot, ZoomIn, Expand, Leaf, Utensils,
+  Layers, Zap, Target, Bot, ZoomIn, Expand, Leaf, Utensils, ChevronDown, MinusCircle,
 } from 'lucide-react';
 
 // 使用全局echarts对象（按需注入，见下方 loadEcharts）
@@ -201,6 +201,17 @@ interface ActivityScore {
   is_active?: boolean | null;
   /** 活性基序（后端可选返回） */
   motifs?: string[] | null;
+  /**
+   * 基序靶点语义（后端可选返回，并行开发中）：key=基序模式串（如 'PP'），value=中文靶点说明（如 'Pro-Pro二肽'）。
+   * 前端只做忠实搬运 + 展示，绝不自行编造释义；字段缺失/非法时按 {} 处理，退化为只显示模式串。
+   */
+  motif_notes?: Record<string, string> | null;
+  /**
+   * 评分构成（后端可选返回，并行开发中）：key=构成项名（如 'motif_contribution'/'feature_contribution'），
+   * value=该分量对总分的**加权贡献值**（如 score=0.6×基序+0.4×理化 时，motif_contribution≈0.6×基序分）。
+   * 前端只做忠实搬运 + 归一化为百分比展示，绝不自行编造分量；字段缺失/非法/空时按 {} 处理，退化为不显示拆解。
+   */
+  score_breakdown?: Record<string, number> | null;
 }
 
 interface SafetyInfo {
@@ -213,8 +224,8 @@ interface SafetyInfo {
   toxic_source?: string | null;
   toxic_evidence?: string | null;
   digestibility_reason?: string | null;
-  peptic_resistance?: number;
-  proteolytic_resistance?: number;
+  peptic_resistance?: boolean;
+  proteolytic_resistance?: boolean;
   overall_risk?: string;
   warnings?: string[];
 }
@@ -288,17 +299,6 @@ type TabType = 'analyze' | 'convert' | 'database' | 'compare' | 'history' | 'bat
 // ⚠ 这里刻意不再提供「score >= 0.8 → 绿 / >= 0.5 → 黄 / else 红」这类前端自造阈值：
 // 项目红线是「不编造数值/级别」，等级只能来自后端 level 字段（见 levelColor）。
 
-function getActivityBadge(level: string): 'success' | 'warning' | 'danger' | 'neutral' {
-  switch ((level || '').toLowerCase()) {
-    case 'high':
-    case 'very_high': return 'success';
-    case 'medium':
-    case 'moderate': return 'warning';
-    case 'low': return 'danger';
-    default: return 'neutral';
-  }
-}
-
 // ─── 活性维度（雷达图 / 柱状图 / 数值条 / 热力图 / 进度条共用同一份定义）──────────
 // 只放「活性」维度：食品安全 51/100 是安全性评分，不是活性——把它混进活性雷达/柱状图
 // 会让语义失真；而 DPP-IV 抑制是真实活性维度，之前却被漏掉（与下方「活性预测」列表不一致）。
@@ -334,6 +334,9 @@ interface ActivityDim {
   level: string;          // low / medium / high…（未知字符串原样保留）
   confidence: number | null; // 0..1，缺省/非法时为 null（不显示，而不是显示 0%）
   motifs: string[];       // 活性基序（可能为空）
+  motifNotes: Record<string, string>; // 基序模式串→中文靶点说明（后端 motif_notes，缺失/非法为 {}）
+  isActive: boolean | null; // 后端二元判定「是否为活性」：true/false 忠实反映，缺省/非布尔为 null（省略，不伪装）
+  scoreBreakdown: Record<string, number>; // 评分构成：构成项→加权贡献值（后端 score_breakdown，缺失/非法/空为 {}）
 }
 
 function levelZh(level?: string): string {
@@ -350,6 +353,33 @@ function levelColor(level?: string): string {
   if (l === 'none' || l === 'pass') return '#9ca3af';
   // 没有 level / 未知 level → 中性灰：不猜档，也不把「没测」染成红/绿
   return '#9ca3af';
+}
+
+/**
+ * 综合风险等级配色：与 levelColor 语义**相反**——这是「风险」不是「活性强度」，
+ * 高风险=红、中=黄、低=绿、未知/缺省=中性灰。仅映射后端已返回的档位，不自行造档。
+ */
+function riskColor(risk?: string | null): string {
+  const r = (risk || '').toLowerCase();
+  if (r === 'high' || r === 'very_high') return '#ef4444';
+  if (r === 'medium' || r === 'moderate') return '#eab308';
+  if (r === 'low') return '#10b981';
+  return '#9ca3af';
+}
+
+/**
+ * 忠实格式化安全性数值（胃蛋白酶/蛋白水解抗性等）：后端可能是 0~1 分值或百分比标度，
+ * 前端不臆断量纲、不乘 100、不补 0，仅去掉多余的尾随零（0.8500→0.85，2→2）。
+ * 非有限数 / null / undefined → null，调用方据此省略整格，绝不显示编造值。
+ */
+/**
+ * 抗性布尔字段（胃蛋白酶/蛋白水解抗性）→ 可读中文。
+ * 后端返回 true/false 表示「是否具该抗性」；缺省/非布尔返回 null（调用方省略整格）。
+ * 忠实搬运后端布尔，绝不前端反推。
+ */
+function safetyResistText(v?: boolean | null): string | null {
+  if (typeof v !== 'boolean') return null;
+  return v ? '有' : '无';
 }
 
 /** 归一化并夹紧：后端若返回 NaN / >1 / <0，ECharts 会画出 NaN 或越界图形 */
@@ -371,6 +401,31 @@ function motifText(motifs?: string[] | null): string {
   return `${list.slice(0, 3).join('、')} 等 ${list.length} 个`;
 }
 
+/**
+ * motifs 为空时的诚实文案：后端确实对该维度跑过基序匹配、只是未命中任何已知活性模式。
+ * 显式说明「查过但无命中」，与同页「缺此维度」「无活性预测」的诚实口径对齐，
+ * 避免用户把「整行省略」误读成「没这数据」。（G1，不依赖 motif_notes，独立生效）
+ */
+const MOTIF_EMPTY_TEXT = '无命中基序（未匹配已知活性模式）';
+
+/**
+ * 基序摘要（带靶点语义）：每个模式串旁附 motifNotes 的中文说明，如 PP（Pro-Pro二肽）。
+ * motifNotes 里没有该模式串时只显示模式串本身——绝不前端编造释义。
+ * 最多列 3 个，超出显示「等 n 个」；空 motifs 返回 ''（由调用方决定是否显示诚实文案）。
+ */
+function motifTextWithNotes(motifs?: string[] | null, notes?: Record<string, string>): string {
+  const list = (motifs || []).filter((m): m is string => typeof m === 'string' && m.trim().length > 0);
+  if (list.length === 0) return '';
+  const safeNotes = notes && typeof notes === 'object' ? notes : {};
+  const render = (m: string): string => {
+    const note = safeNotes[m];
+    // 只在说明是非空字符串时附加，避免出现「PP（undefined）」这类脏文本
+    return typeof note === 'string' && note.trim().length > 0 ? `${m}（${note}）` : m;
+  };
+  if (list.length <= 3) return list.map(render).join('、');
+  return `${list.slice(0, 3).map(render).join('、')} 等 ${list.length} 个`;
+}
+
 /** 图表无障碍兜底：把活性谱拼成一句话，供 ECharts 容器 role="img" 的 aria-label 使用 */
 function activityAriaText(data: PeptideAnalysisResult): string {
   const dims = buildActivityDims(data);
@@ -385,6 +440,69 @@ function withAlpha(hex: string, alpha: number): string {
   const n = Number.parseInt(full, 16);
   if (!Number.isFinite(n) || full.length !== 6) return hex;
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.min(1, Math.max(0, alpha))})`;
+}
+
+/**
+ * 评分构成项中文名：motif_contribution→「基序匹配」、feature_contribution→「理化特征」，
+ * 其它未知 key 用通用兜底（原样 key）。仅在后端返回构成项时用于展示，绝不前端编造分量。
+ */
+const BREAKDOWN_LABEL_ZH: Record<string, string> = {
+  motif_contribution: '基序匹配',
+  feature_contribution: '理化特征',
+  charge_contribution: '电荷特征',
+};
+
+/** 构成项配色：基序=蓝、理化=绿、电荷=琥珀、其它未知项=中性紫（只区分「来自哪」，不含好坏语义） */
+const BREAKDOWN_COLORS: Record<string, string> = {
+  motif_contribution: '#3b82f6',
+  feature_contribution: '#10b981',
+  charge_contribution: '#f59e0b',
+};
+
+function breakdownLabelZh(key: string): string {
+  return BREAKDOWN_LABEL_ZH[key] || key;
+}
+
+function breakdownColor(key: string): string {
+  return BREAKDOWN_COLORS[key] || '#8b5cf6';
+}
+
+/**
+ * 清洗后端 score_breakdown：仅保留值为有限数字的构成项，缺失/非法/空一律为 {}（诚实退化，不显示拆解）。
+ * 这里不做任何数值加工（不补 0、不归一化），归一化到百分比由展示层基于真实贡献值计算。
+ */
+function sanitizeBreakdown(bd?: Record<string, number> | null): Record<string, number> {
+  if (!bd || typeof bd !== 'object') return {};
+  const out: Record<string, number> = {};
+  for (const k of Object.keys(bd)) {
+    const v = bd[k];
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+  }
+  return out;
+}
+
+/** 评分构成拆解段：把各构成项加权贡献值除以总分得整数百分比（总分≈各贡献之和） */
+interface BreakdownSeg { key: string; label: string; color: string; pct: number }
+
+function computeBreakdownSegments(breakdown: Record<string, number>): BreakdownSeg[] {
+  const keys = Object.keys(breakdown);
+  if (keys.length === 0) return [];
+  const total = keys.reduce((s, k) => s + breakdown[k], 0);
+  // 总贡献非正时无法归一化（如全 0 / 负分），诚实退化不显示，避免除零或负百分比误导
+  if (!(total > 0)) return [];
+  return keys.map((k) => ({
+    key: k,
+    label: breakdownLabelZh(k),
+    color: breakdownColor(k),
+    pct: Math.round((breakdown[k] / total) * 100),
+  }));
+}
+
+/** 面板/tooltip 共用的评分构成一行文本：如「评分构成：基序匹配 60% / 理化特征 40%」；无有效拆解返回 '' */
+function breakdownText(breakdown: Record<string, number>): string {
+  const segs = computeBreakdownSegments(breakdown);
+  if (segs.length === 0) return '';
+  return segs.map((s) => `${s.label} ${s.pct}%`).join(' / ');
 }
 
 function getActivityScore(data: PeptideAnalysisResult, key: ActivityDimKey): ActivityScore | undefined {
@@ -414,6 +532,12 @@ function buildActivityDims(data: PeptideAnalysisResult): ActivityDim[] {
       level: typeof scoreObj.level === 'string' ? scoreObj.level : '',
       confidence: typeof scoreObj.confidence === 'number' && Number.isFinite(scoreObj.confidence) ? scoreObj.confidence : null,
       motifs: Array.isArray(scoreObj.motifs) ? scoreObj.motifs.filter((m): m is string => typeof m === 'string') : [],
+      // 基序靶点语义：仅当后端返回合法对象时搬运，否则为 {}（退化到只显示模式串，绝不前端编造释义）
+      motifNotes: scoreObj.motif_notes && typeof scoreObj.motif_notes === 'object' ? scoreObj.motif_notes : {},
+      // 后端二元判定，忠实搬运：仅布尔值原样保留，缺省/非布尔一律为 null（绝不前端阈值反推、绝不把 null 伪装成 false）
+      isActive: typeof scoreObj.is_active === 'boolean' ? scoreObj.is_active : null,
+      // 评分构成：仅当后端返回合法对象时搬运，否则为 {}（退化到不显示拆解，绝不前端编造分量）
+      scoreBreakdown: sanitizeBreakdown(scoreObj.score_breakdown),
     });
   }
   return dims;
@@ -472,11 +596,13 @@ function ActivityLevelLegend({ className = '' }: { className?: string }) {
 }
 
 // ─── 活性预测进度条（颜色只来自后端 level，宽度来自 score）───
-function ScoreProgress({ label, score, level, confidence }: {
+// isActive 为后端二元判定（true/false 忠实展示，null=后端缺省 → 不渲染标记，绝不前端阈值反推）。
+function ScoreProgress({ label, score, level, confidence, isActive }: {
   label: string;
   score: number;
   level?: string;
   confidence?: number | null;
+  isActive?: boolean | null;
 }) {
   const pct = normScore(score);
   // 没有 level → 中性灰；绝不再用前端自造的 0.8/0.5 阈值染色
@@ -484,12 +610,28 @@ function ScoreProgress({ label, score, level, confidence }: {
   const conf = confPct(confidence);
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
-        <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">{label}</span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="font-medium" style={{ color }}>{level ? levelZh(level) : '无等级'}</span>
-          {conf && <span className="text-[var(--text-muted,#9A9A9F)]">置信度 {conf}</span>}
-          <span className="font-mono font-medium text-[var(--text-secondary,#374151)] dark:text-[var(--text-secondary-dark,#E5E7EB)]">
+      {/* 层级强化（P1-6）：score% 升为主视觉（大号半粗等宽数字），label 降为次级小字，
+          等级保留彩色小字，置信度进一步弱化到 11px muted——让「分值+等级」一眼突出，细节退后。 */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <span className="inline-flex items-baseline gap-1.5 text-xs">
+          <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">{label}</span>
+          {/* is_active 内联降级标记：不再独占一行，只在后端确实给出判定时显示 */}
+          {isActive !== null && isActive !== undefined && (
+            <span
+              className={`text-[11px] ${isActive ? 'text-[var(--color-primary-text,#1D6F42)]' : 'text-[var(--text-muted,#9A9A9F)]'}`}
+              title={isActive ? '后端判定该维度具有活性' : '后端判定该维度无活性'}
+            >
+              · {isActive ? '判定为活性' : '判定为无活性'}
+            </span>
+          )}
+        </span>
+        <span className="inline-flex items-baseline gap-1.5">
+          <span className="text-xs font-medium" style={{ color }}>{level ? levelZh(level) : '无等级'}</span>
+          {conf && <span className="text-[11px] text-[var(--text-muted,#9A9A9F)]">置信度 {conf}</span>}
+          <span
+            className="font-mono text-base font-semibold tabular-nums text-[var(--text-primary,#111827)] dark:text-[var(--text-primary-dark,#F3F4F6)]"
+            style={{ color }}
+          >
             {(pct * 100).toFixed(1)}%
           </span>
         </span>
@@ -504,35 +646,128 @@ function ScoreProgress({ label, score, level, confidence }: {
   );
 }
 
-/** 「活性预测」卡片内容：进度条 + 等级图例 + 等级徽章，全部由 buildActivityDims 驱动 */
-function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult; dpp4Inhibition?: ActivityScore }) {
+/**
+ * 评分构成迷你堆叠条：把各构成项贡献按比例画成一段彩色条 + 整数百分比标注，
+ * 直观表达「这个分主要来自基序匹配还是理化特征」。仅在有有效 breakdown 时由调用方渲染，
+ * 组件内部对空数据也做诚实退化（不显示假值）。百分比基于真实加权贡献值归一化，标注「构成近似」避免误导精确到小数。
+ */
+function ScoreBreakdown({ breakdown }: { breakdown: Record<string, number> }) {
+  const segs = computeBreakdownSegments(breakdown);
+  if (segs.length === 0) return null; // 缺失/非法/全 0 → 省略拆解，绝不编造分量
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-x-2 text-[11px] text-[var(--text-muted,#9A9A9F)]">
+        <span>评分构成</span>
+        <span>构成近似</span>
+      </div>
+      <div className="flex w-full h-1.5 rounded-[var(--radius-pill)] overflow-hidden bg-[var(--border-color)] dark:bg-[var(--bg-secondary)]">
+        {segs.map((s) => (
+          <div
+            key={s.key}
+            className="h-full transition-all duration-500"
+            style={{ width: `${s.pct}%`, backgroundColor: s.color }}
+            title={`${s.label} ${s.pct}%`}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
+        {segs.map((s) => (
+          <span key={s.key} className="inline-flex items-center gap-1 text-[var(--text-muted,#9A9A9F)]">
+            <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ backgroundColor: s.color }} />
+            <span>{s.label}</span>
+            <span className="font-mono font-medium text-[var(--text-secondary,#374151)] dark:text-[var(--text-secondary-dark,#E5E7EB)]">
+              {s.pct}%
+            </span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 「活性预测」卡片内容：进度条 + 等级图例，全部由 buildActivityDims 驱动。
+ *  信息层级（P0 重构 + P1-5/P1-6 精修）：
+ *  - 维度间用 border-t 建立分组边界、维度内紧凑 space-y-1；
+ *  - is_active 降级为进度条头部内联标记（不再独占一行）；
+ *  - 评分构成默认折叠，面板级开关统一控制全部维度（避免 4 个独立开关）；
+ *  - 等级只在进度条头部彩色呈现一次（原底部冗余等级徽章行已删除）；
+ *  - score% 升为主视觉、label/置信度弱化（P1-6 分值主导）；
+ *  - 活性基序行从每维抽出，聚合到面板底部「活性基序详情」折叠区（P1-5），
+ *    复用同一面板级受控开关范式（useState + aria-expanded + ChevronDown）。
+ *  诚实空态红线：折叠区内每维仍逐维列出基序——有命中显「模式（靶点说明）」，
+ *  无命中显式写 MOTIF_EMPTY_TEXT，绝不因折叠而静默省略。
+ */
+function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult }) {
   const dims = useMemo(() => buildActivityDims(data), [data]);
   const allZero = dims.every((d) => d.score === 0);
+  // 面板级受控折叠：评分构成 / 活性基序详情各一个开关，分别控制 4 维对应区块
+  const [showBreakdown, setShowBreakdown] = useState(false);
+  const [showMotifs, setShowMotifs] = useState(false);
   return (
     <div className="space-y-[var(--space-apple-sm)]">
-      <ActivityLevelLegend />
-      {dims.map((d) => (
-        <div key={d.key} className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <ActivityLevelLegend />
+        {/* 评分构成折叠开关，风格与 P0-4 一致；活性基序详情开关在其折叠区标题行（见下） */}
+        <button
+          type="button"
+          onClick={() => setShowBreakdown((v) => !v)}
+          aria-expanded={showBreakdown}
+          className="inline-flex items-center gap-1 text-[11px] text-primary select-none cursor-pointer"
+        >
+          {showBreakdown ? '收起评分构成' : '展开评分构成'}
+          <ChevronDown
+            className={`w-3 h-3 transition-transform ${showBreakdown ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      {dims.map((d, i) => (
+        <div
+          key={d.key}
+          className={`space-y-1 ${i > 0 ? 'border-t border-[var(--border-color)] pt-[var(--space-apple-sm)]' : ''}`}
+        >
           <ScoreProgress
             label={d.progressLabel}
             score={d.score}
             level={d.level || undefined}
             confidence={d.confidence}
+            isActive={d.isActive}
           />
-          {d.motifs && d.motifs.length > 0 && (
-            <p className="text-[11px] text-[var(--text-muted,#9A9A9F)]">活性基序：{motifText(d.motifs)}</p>
-          )}
+          {/* 评分构成：默认折叠，展开时才渲染（后端 score_breakdown 缺失/空时 ScoreBreakdown 自身退化不显示） */}
+          {showBreakdown && <ScoreBreakdown breakdown={d.scoreBreakdown} />}
         </div>
       ))}
       {allZero && (
         <p className="text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)]">当前结果无活性预测（结构转换结果）</p>
       )}
-      <div className="flex gap-2 flex-wrap pt-1">
-        {dims.map((d) => (
-          <Badge key={d.key} variant={getActivityBadge(d.level)}>
-            {d.key === 'dpp4' ? 'DPP-IV' : d.short}: {levelZh(d.level)}
-          </Badge>
-        ))}
+      {/* 活性基序详情折叠区（P1-5）：聚合 4 维基序，默认折叠；展开后逐维列出，
+          有命中显基序+靶点语义，无命中显式 MOTIF_EMPTY_TEXT（诚实空态，不静默省略）。 */}
+      <div className="border-t border-[var(--border-color)] pt-[var(--space-apple-sm)] space-y-1">
+        <button
+          type="button"
+          onClick={() => setShowMotifs((v) => !v)}
+          aria-expanded={showMotifs}
+          className="flex w-full items-center justify-between gap-2 text-[11px] text-primary select-none cursor-pointer"
+        >
+          <span>活性基序详情（4 维）</span>
+          <ChevronDown
+            className={`w-3 h-3 transition-transform ${showMotifs ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+        {showMotifs && (
+          <div className="space-y-1">
+            {dims.map((d) => (
+              <p key={d.key} className="text-[11px] text-[var(--text-muted,#9A9A9F)]">
+                <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
+                  {d.progressLabel}：
+                </span>
+                {d.motifs.length > 0 ? motifTextWithNotes(d.motifs, d.motifNotes) : MOTIF_EMPTY_TEXT}
+              </p>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -548,6 +783,7 @@ const COMPARE_AREAS = [
 // ─── 雷达图配置 ───
 function RadarChart({ data }: { data: PeptideAnalysisResult }) {
   const axisColor = cssColor('--text-secondary', '#6B7280');
+  const mutedColor = cssColor('--text-muted', '#9A9A9F');
   const dims = useMemo(() => buildActivityDims(data), [data]);
   const allZero = dims.every((d) => d.score === 0);
   // 用 useMemo 稳定 option 引用：否则父组件每次输入框按键都会生成新对象，
@@ -556,14 +792,17 @@ function RadarChart({ data }: { data: PeptideAnalysisResult }) {
     // 标题由卡片 h3 承载，图内不再重复一遍（原来两张图各有一个重复标题）
     radar: {
       center: ['50%', '54%'],
-      radius: '62%',
+      // 4 轴雷达在窄卡片（canvas ~540px）下留出四周轴名空间，避免轴名压边被裁
+      radius: '58%',
       // 轴名用短名（DPP-IV 而不是 DPP-IV抑制）：窄栏不压线；完整名由图下数值条给出。
       // overflow: 'break' 让极窄容器下超长轴名折行而不是溢出裁切。
       indicator: dims.map((d) => ({ name: d.short, max: 1 })),
       shape: 'polygon',
       splitNumber: 4,
       axisName: { color: axisColor, fontSize: 11, overflow: 'break', width: 62 },
-      axisLabel: { show: true, formatter: (v: any) => `${Math.round(v * 100)}%`, color: axisColor, fontSize: 9 },
+      // 隐藏各轴 0%/25%/50%/75% 刻度数值：splitNumber:4 时它们全部挤在雷达中心严重重叠成乱码，
+      // 且图下 ActivityValueRow 已给出每个维度的精确百分比，刻度数值冗余。保留 splitLine 同心网格提供比例参照。
+      axisLabel: { show: false },
       splitLine: { lineStyle: { color: 'rgba(128,128,128,0.22)' } },
       splitArea: { areaStyle: { color: ['rgba(148,163,184,0.03)', 'rgba(148,163,184,0.07)'] } },
       axisLine: { lineStyle: { color: 'rgba(128,128,128,0.28)' } },
@@ -581,14 +820,37 @@ function RadarChart({ data }: { data: PeptideAnalysisResult }) {
     }],
     tooltip: {
       trigger: 'item',
-      // 分值 + 后端等级 + confidence（无 confidence 时不显示该行，不显示 0%）
-      formatter: () => dims.map((d) => {
+      // 边界约束：tooltip 内容已增至 4-5 行（label/分值/等级/置信度/基序/评分构成），在 572×236 容器内易溢出卡片。
+      // confine:true 让 ECharts 把 tooltip 限制在图表容器内（含边缘翻转），是权威约束；
+      // 不用自定义 position——自定义函数在 contentH 超过容器高时会算出负 y 被夹到 0、tooltip 顶到容器顶再向下冲出视口，反而失控。
+      // extraCssText 限宽 + 允许换行，避免基序靶点语义过长时横向撑宽。仅做边界约束，formatter 信息一条不删。
+      confine: true,
+      extraCssText: 'max-width:280px;white-space:normal;word-break:break-word;',
+      // 分值 + 后端等级 + confidence（无 confidence 时不显示该行，不显示 0%）+ 基序（带靶点说明；无命中时显式说明而非省略），与柱状图 tooltip 口径对称。
+      // trigger:'item' 下 params.dataIndex 即当前 hover 的维度轴，只渲染该维度——
+      // 不可遍历全部 dims（会把 4 维×5 行=19 行全堆进 tooltip 撑到 586px 冲出视口）。
+      formatter: (params: any) => {
+        const d = dims[params?.dataIndex ?? 0];
+        if (!d) return '';
         const conf = confPct(d.confidence);
-        return `${d.label}：<b>${(d.score * 100).toFixed(1)}%</b>（${levelZh(d.level)}）${conf ? `<br/>置信度：${conf}` : ''}`;
-      }).join('<br/>'),
+        // 有基序显示「模式（靶点说明）」；无命中显式诚实说明，区分「查过无命中」与「没这数据」
+        const motifs = d.motifs.length > 0 ? motifTextWithNotes(d.motifs, d.motifNotes) : MOTIF_EMPTY_TEXT;
+        // 评分构成：仅有有效 breakdown 时加一行，说明分值主要来自基序匹配还是理化特征（缺失时省略，不编造）
+        const bd = breakdownText(d.scoreBreakdown);
+        // P2-8 行内层级：分值加粗放大、等级着色为主，置信度/基序/评分构成用 muted 小字弱化——
+        // 信息一条不删（保 tooltip 契约），只做视觉主次。
+        const detail = `<span style="color:${mutedColor};font-size:11px">`;
+        return [
+          `${d.label}`,
+          `<span style="font-size:13px"><b>${(d.score * 100).toFixed(1)}%</b> <span style="color:${levelColor(d.level)}">（${levelZh(d.level)}）</span></span>`,
+          conf ? `${detail}置信度：${conf}</span>` : null,
+          `${detail}基序：${motifs}</span>`,
+          bd ? `${detail}评分构成：${bd}</span>` : null,
+        ].filter((s): s is string => !!s).join('<br/>');
+      },
     },
     legend: { show: false },
-  }), [dims, axisColor]);
+  }), [dims, axisColor, mutedColor]);
   if (dims.length < 3) {
     // 防御：雷达至少需要 3 个轴（正常数据契约不会走到这里）
     return <p className="text-xs text-[var(--text-muted,#9A9A9F)] py-8 text-center">活性维度不足，无法绘制雷达图</p>;
@@ -604,10 +866,27 @@ function RadarChart({ data }: { data: PeptideAnalysisResult }) {
 // ─── 柱状图配置 ───
 function BarChart({ data }: { data: PeptideAnalysisResult }) {
   const axisColor = cssColor('--text-secondary', '#6B7280');
+  const mutedColor = cssColor('--text-muted', '#9A9A9F');
   const dims = useMemo(() => buildActivityDims(data), [data]);
   const allZero = dims.every((d) => d.score === 0);
   const option = useMemo(() => ({
-    grid: { left: 6, right: 10, bottom: 2, top: 26, containLabel: true },
+    // top:30 给 80% 高柱的柱顶数值标签（fontSize:10）留够呼吸位，不被上边缘裁切；
+    // bottom:8 配合 containLabel 让折行 x 轴名（width:54 + break 可能两行）完整可见不贴底
+    grid: { left: 6, right: 10, bottom: 8, top: 30, containLabel: true },
+    graphic: allZero
+      ? [{
+          // 空态：结构转换结果全 0 时，柱体高度为 0，图内明确提示避免用户看到一排空柱困惑。
+          // 诚实说明「无活性预测」，不伪造数据；真实有值时不渲染（见 series 仍用真实 dims）。
+          type: 'text',
+          left: 'center',
+          top: 'middle',
+          style: {
+            text: '无活性预测（结构转换结果）',
+            fontSize: 12,
+            fill: mutedColor,
+          },
+        }]
+      : [],
     xAxis: {
       type: 'category',
       data: dims.map((d) => d.short),
@@ -648,21 +927,29 @@ function BarChart({ data }: { data: PeptideAnalysisResult }) {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
+      // 边界约束：与雷达图 tooltip 同口径——confine:true 让 ECharts 把 tooltip 限制在图表容器内（含边缘翻转），是权威约束。
+      // 不用自定义 position：contentH 超容器高时会算出负 y 被夹到 0、tooltip 冲出视口，反而失控。
+      // extraCssText 限宽换行，避免基序靶点/评分构成过长时横向撑宽。仅做边界约束，formatter 信息一条不删。
+      confine: true,
+      extraCssText: 'max-width:280px;white-space:normal;word-break:break-word;',
       formatter: (params: any) => {
         const d = dims[params?.[0]?.dataIndex ?? 0];
         if (!d) return '';
         const conf = confPct(d.confidence);
-        const motifs = motifText(d.motifs);
+        // 评分构成：仅有有效 breakdown 时加一行，缺失时省略（不编造）
+        const bd = breakdownText(d.scoreBreakdown);
+        // P2-8 行内层级：分值加粗放大、等级着色为主；置信度/基序/评分构成 muted 小字弱化——信息一条不删。
+        const detail = `<span style="color:${mutedColor};font-size:11px">`;
         return [
           d.label,
-          `活性评分：<b>${(d.score * 100).toFixed(1)}%</b>`,
-          `等级：${levelZh(d.level)}`,
-          conf ? `置信度：${conf}` : null,
-          motifs ? `基序：${motifs}` : null,
+          `<span style="font-size:13px">活性评分：<b>${(d.score * 100).toFixed(1)}%</b> <span style="color:${levelColor(d.level)}">· ${levelZh(d.level)}</span></span>`,
+          conf ? `${detail}置信度：${conf}</span>` : null,
+          `${detail}基序：${d.motifs.length > 0 ? motifTextWithNotes(d.motifs, d.motifNotes) : MOTIF_EMPTY_TEXT}</span>`,
+          bd ? `${detail}评分构成：${bd}</span>` : null,
         ].filter((s): s is string => !!s).join('<br/>');
       },
     },
-  }), [dims, axisColor]);
+  }), [dims, axisColor, mutedColor, allZero]);
   return (
     <div>
       <ReactECharts option={option} style={{ height: 236 }} />
@@ -738,6 +1025,8 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
     },
     tooltip: {
       position: 'top',
+      // 预防：热力图 tooltip 含 sequence/维度/分值/等级/置信度/基序多行，基序较长时可能溢出，加 confine 限制在容器内
+      confine: true,
       formatter: (p: any) => {
         const data = p.data || {};
         if (data.missing) return `${data.sequence}<br/>${data.dimLabel}：—（无此维度数据）`;
@@ -814,6 +1103,8 @@ function ParetoScatter({ points }: {
       textStyle: { fontSize: 12, fontWeight: 'normal', color: 'var(--text-secondary,#6B7280)' },
     },
     tooltip: {
+      // 预防：Pareto 散点 tooltip 含序列+双目标+rank 四行，靠边缘时可能溢出，加 confine 限制在容器内
+      confine: true,
       formatter: (p: any) => `${p.data[2]}<br/>${k0[0]}: ${(p.data[0] * 100).toFixed(1)}%<br/>${k0[1] ?? '目标2'}: ${(p.data[1] * 100).toFixed(1)}%<br/>rank: ${p.data[3]}`,
     },
     grid: { left: '6%', right: '6%', bottom: '18%', top: '20%', containLabel: true },
@@ -974,6 +1265,8 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
                 },
                 tooltip: {
                   trigger: 'item',
+                  // 预防：多肽对比雷达 tooltip 每维度一行（分值/等级/置信度），维度多时内容高，加 confine 限制在容器内
+                  confine: true,
                   formatter: (params: any) => {
                     const name = params?.name ?? params?.data?.name;
                     const r = results.find((x) => x.sequence === name) ?? results[params?.dataIndex ?? 0];
@@ -1355,7 +1648,8 @@ function HistoryView() {
                 barWidth: '60%',
                 itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] },
               }],
-              tooltip: { trigger: 'axis' },
+              // 预防：评分分布直方图默认 axis tooltip，加 confine 限制在容器内不溢出
+              tooltip: { trigger: 'axis', confine: true },
             }}
             style={{ height: 180 }}
           />
@@ -3500,7 +3794,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                   <Activity className="w-4 h-4 text-primary" />
                   活性预测
                 </h3>
-                <ActivityPredictionPanel data={result} dpp4Inhibition={result.dpp4_inhibition?.score != null ? result.dpp4_inhibition : undefined} />
+                <ActivityPredictionPanel data={result} />
               </Card>
 
               {/* 真实 ML 模型（与 QSAR 规则分并列） */}
@@ -3563,6 +3857,23 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         </span>
                         <span className="text-xs text-[var(--text-muted,#9A9A9F)]">QSAR 规则 ACE 分（对照）</span>
                       </div>
+                      {/* 模型对当前序列的判定：忠实展示后端原值，缺省/null 省略，绝不前端阈值反推 */}
+                      {result.ml_model.is_predicted_active != null && (
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-pill)] text-xs font-medium ${
+                          result.ml_model.is_predicted_active
+                            ? 'bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/30 text-[var(--color-success-text)] dark:text-[var(--color-success-text)]'
+                            : 'bg-[var(--bg-tertiary)]/60 text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]'
+                        }`}>
+                          {result.ml_model.is_predicted_active ? <CheckCircle className="w-3.5 h-3.5" /> : <MinusCircle className="w-3.5 h-3.5" />}
+                          {result.ml_model.is_predicted_active ? '预测为活性' : '未预测为活性'}
+                        </span>
+                      )}
+                      {result.ml_model.decision_threshold != null && (
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{result.ml_model.decision_threshold}</span>
+                          <span className="text-xs text-[var(--text-muted,#9A9A9F)]">判定阈值</span>
+                        </div>
+                      )}
                     </div>
                     {/* 模型级恒定指标 + 方法透明度：整体折叠，避免与逐条序列分争抢视觉权重 */}
                     <details className="rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-tertiary)]/40">
@@ -3570,7 +3881,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         模型级指标与方法透明度（恒定值，点开展开）
                       </summary>
                       <div className="space-y-2 p-2 pt-0">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[var(--space-apple-sm)]">
                           <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded">
                             <div className="text-lg font-bold text-[var(--text-primary)]">
                               {result.ml_model.validation_f1 != null ? (result.ml_model.validation_f1 * 100).toFixed(1) + '%' : '-'}
@@ -3591,6 +3902,12 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                               模型准确率 <span className="text-[var(--text-muted,#9A9A9F)] opacity-70">(基线 {result.ml_model.validation_majority_baseline != null ? (result.ml_model.validation_majority_baseline * 100).toFixed(0) + '%' : '-'})</span>
                             </div>
                           </div>
+                          <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded">
+                            <div className="text-lg font-bold">
+                              {result.ml_model.validation_precision != null ? (result.ml_model.validation_precision * 100).toFixed(1) + '%' : '-'}
+                            </div>
+                            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">模型精确率（Precision）</div>
+                          </div>
                         </div>
                         <div className="text-xs text-[var(--text-muted,#9A9A9F)] bg-[var(--bg-tertiary)]/50 rounded p-1.5 leading-relaxed">
                           <strong>模型级指标</strong>（验证 F1 / 平衡准确率 / 准确率）：描述<strong>整个模型</strong>在训练时留出验证集上的整体表现，<strong>对所有序列恒定不变</strong>；逐条序列的判定结果请以<strong>上方「本条序列 ML 分」</strong>为准。
@@ -3598,6 +3915,8 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         <div className="text-xs text-[var(--text-muted,#9A9A9F)]">
                           模型 {result.ml_model.name} · 库 {result.ml_model.library_size} 条 = 真实文献 {Math.max(result.ml_model.library_real_count - (result.ml_model.library_pubmed_count || 0), 0)} + PubMed 审计正类 {result.ml_model.library_pubmed_count || 0} + 程序合成 {result.ml_model.library_synth_count}
                           {` · 训练 ${result.ml_model.training_samples} 条（真实 ${result.ml_model.train_real_count} + 合成 ${result.ml_model.train_synth_count}）`}
+                          {result.ml_model.validation_samples != null ? ` · 验证 ${result.ml_model.validation_samples} 条` : ''}
+                          {result.ml_model.trained_on_real_only != null ? ` · ${result.ml_model.trained_on_real_only ? '仅真实数据训练' : '混合合成数据训练'}` : ''}
                         </div>
                         {/* 数据来源构成条（诚实标注三路：真实文献 / PubMed 审计 / 程序合成） */}
                         {result.ml_model.library_size > 0 && (() => {
@@ -3677,17 +3996,58 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                       {result.safety.is_allergen ? '是' : '否'}
                     </div>
                     <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">过敏原</div>
+                    {/* 过敏来源 / 证据：后端返回才显示，缺省不编造 */}
+                    {result.safety.allergen_source ? (
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5">来源：{result.safety.allergen_source}</div>
+                    ) : null}
+                    {result.safety.allergen_evidence ? (
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">证据：{result.safety.allergen_evidence}</div>
+                    ) : null}
                   </div>
                   <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
                     <div className={`inline-flex items-center px-2 py-0.5 rounded-[var(--radius-pill)] text-sm font-semibold ${result.safety.is_toxic ? 'text-[var(--color-error-text)]' : 'text-[var(--color-success-text)]'}`}>
                       {result.safety.is_toxic ? '是' : '否'}
                     </div>
                     <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">毒性</div>
+                    {/* 毒性来源 / 证据：后端返回才显示，缺省不编造 */}
+                    {result.safety.toxic_source ? (
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5">来源：{result.safety.toxic_source}</div>
+                    ) : null}
+                    {result.safety.toxic_evidence ? (
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">证据：{result.safety.toxic_evidence}</div>
+                    ) : null}
                   </div>
                   <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
                     <div className="text-2xl font-bold text-[var(--text-primary)] capitalize">{result.safety.digestibility}</div>
                     <div className="text-xs text-[var(--text-muted,#9A9A9F)]">消化性</div>
+                    {/* 消化性理由：后端返回才显示，缺省不编造 */}
+                    {result.safety.digestibility_reason ? (
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">{result.safety.digestibility_reason}</div>
+                    ) : null}
                   </div>
+                  {/* 综合风险等级（新增）：风险语义配色——高=红/中=黄/低=绿，未知=灰；忠实展示后端档位，不自造 */}
+                  {result.safety.overall_risk ? (
+                    <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
+                      <div className="text-2xl font-bold capitalize" style={{ color: riskColor(result.safety.overall_risk) }}>
+                        {result.safety.overall_risk}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">综合风险等级</div>
+                    </div>
+                  ) : null}
+                  {/* 胃蛋白酶抗性（新增）：后端布尔，有=有抗性/无=无抗性，缺省省略整格 */}
+                  {safetyResistText(result.safety.peptic_resistance) != null ? (
+                    <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
+                      <div className="text-2xl font-bold text-[var(--text-primary)]">{safetyResistText(result.safety.peptic_resistance)}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">胃蛋白酶抗性</div>
+                    </div>
+                  ) : null}
+                  {/* 蛋白水解抗性（新增）：后端布尔，有=有抗性/无=无抗性，缺省省略整格 */}
+                  {safetyResistText(result.safety.proteolytic_resistance) != null ? (
+                    <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
+                      <div className="text-2xl font-bold text-[var(--text-primary)]">{safetyResistText(result.safety.proteolytic_resistance)}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">蛋白水解抗性</div>
+                    </div>
+                  ) : null}
                 </div>
               </Card>
 

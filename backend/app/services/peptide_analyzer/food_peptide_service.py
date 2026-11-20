@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 # 导入核心组件
-from .activity_predictor import get_activity_predictor
+from .activity_predictor import MOTIF_NOTES, get_activity_predictor
 from .converter import PeptideConverter
 from .safety_predictor import get_safety_predictor
 
@@ -31,21 +31,25 @@ class FoodPeptideAnalysis:
     ace_confidence: float = 0.0
     ace_is_active: bool = False
     ace_motifs: List[str] = field(default_factory=list)
+    ace_score_breakdown: Dict[str, float] = field(default_factory=dict)
 
     antioxidant_score: float = 0.0
     antioxidant_confidence: float = 0.0
     antioxidant_is_active: bool = False
     antioxidant_motifs: List[str] = field(default_factory=list)
+    antioxidant_score_breakdown: Dict[str, float] = field(default_factory=dict)
 
     antimicrobial_score: float = 0.0
     antimicrobial_confidence: float = 0.0
     antimicrobial_is_active: bool = False
     antimicrobial_motifs: List[str] = field(default_factory=list)
+    antimicrobial_score_breakdown: Dict[str, float] = field(default_factory=dict)
 
     dpp4_inhibition_score: float = 0.0
     dpp4_confidence: float = 0.0
     dpp4_is_active: bool = False
     dpp4_motifs: List[str] = field(default_factory=list)
+    dpp4_score_breakdown: Dict[str, float] = field(default_factory=dict)
 
     # 真实 ML 模型（DFBP 库训练，含真实文献 + 程序合成两层来源）并列分数
     ml_ace_score: Optional[float] = None      # 真实 ML 模型 ACE 抑制分（0-1）
@@ -123,28 +127,39 @@ class FoodPeptideAnalysis:
                 "level": self._get_score_level(self.ace_inhibition_score),
                 "confidence": round(self.ace_confidence, 4),
                 "is_active": self.ace_is_active,
-                "motifs": self.ace_motifs
+                "motifs": self.ace_motifs,
+                "motif_notes": {m: MOTIF_NOTES.get(m, '') for m in self.ace_motifs},
+                # 评分构成：motif_contribution/feature_contribution（贡献值）
+                # + motif_weight/feature_weight（权重），贡献之和≈score（clamp 后可能有微小差）
+                "score_breakdown": self.ace_score_breakdown,
             },
             "antioxidant": {
                 "score": round(self.antioxidant_score, 4),
                 "level": self._get_score_level(self.antioxidant_score),
                 "confidence": round(self.antioxidant_confidence, 4),
                 "is_active": self.antioxidant_is_active,
-                "motifs": self.antioxidant_motifs
+                "motifs": self.antioxidant_motifs,
+                "motif_notes": {m: MOTIF_NOTES.get(m, '') for m in self.antioxidant_motifs},
+                "score_breakdown": self.antioxidant_score_breakdown,
             },
             "antimicrobial": {
                 "score": round(self.antimicrobial_score, 4),
                 "level": self._get_score_level(self.antimicrobial_score),
                 "confidence": round(self.antimicrobial_confidence, 4),
                 "is_active": self.antimicrobial_is_active,
-                "motifs": self.antimicrobial_motifs
+                "motifs": self.antimicrobial_motifs,
+                "motif_notes": {m: MOTIF_NOTES.get(m, '') for m in self.antimicrobial_motifs},
+                # 抗菌维度额外含 charge_contribution/charge_weight（电荷分量，权重 0.2）
+                "score_breakdown": self.antimicrobial_score_breakdown,
             },
             "dpp4_inhibition": {
                 "score": round(self.dpp4_inhibition_score, 4),
                 "level": self._get_score_level(self.dpp4_inhibition_score),
                 "confidence": round(self.dpp4_confidence, 4),
                 "is_active": self.dpp4_is_active,
-                "motifs": self.dpp4_motifs
+                "motifs": self.dpp4_motifs,
+                "motif_notes": {m: MOTIF_NOTES.get(m, '') for m in self.dpp4_motifs},
+                "score_breakdown": self.dpp4_score_breakdown,
             },
             "ml_model": {
                 "name": self.ml_model_name,
@@ -331,21 +346,25 @@ class FoodPeptideAnalyzer:
             result.ace_confidence = activity_results['ace_inhibition']['confidence']
             result.ace_is_active = activity_results['ace_inhibition']['is_active']
             result.ace_motifs = activity_results['ace_inhibition']['motifs']
+            result.ace_score_breakdown = activity_results['ace_inhibition'].get('score_breakdown', {})
 
             result.antioxidant_score = activity_results['antioxidant']['score']
             result.antioxidant_confidence = activity_results['antioxidant']['confidence']
             result.antioxidant_is_active = activity_results['antioxidant']['is_active']
             result.antioxidant_motifs = activity_results['antioxidant']['motifs']
+            result.antioxidant_score_breakdown = activity_results['antioxidant'].get('score_breakdown', {})
 
             result.antimicrobial_score = activity_results['antimicrobial']['score']
             result.antimicrobial_confidence = activity_results['antimicrobial']['confidence']
             result.antimicrobial_is_active = activity_results['antimicrobial']['is_active']
             result.antimicrobial_motifs = activity_results['antimicrobial']['motifs']
+            result.antimicrobial_score_breakdown = activity_results['antimicrobial'].get('score_breakdown', {})
 
             result.dpp4_inhibition_score = activity_results['dpp4_inhibition']['score']
             result.dpp4_confidence = activity_results['dpp4_inhibition']['confidence']
             result.dpp4_is_active = activity_results['dpp4_inhibition']['is_active']
             result.dpp4_motifs = activity_results['dpp4_inhibition']['motifs']
+            result.dpp4_score_breakdown = activity_results['dpp4_inhibition'].get('score_breakdown', {})
 
             # Step 3b: 真实 ML 模型并列预测（DFBP 7540 条真数据训练的 PeptideRanker-Mini）
             # 与 QSAR 规则分并列输出；未加载权重时诚实标记 fallback_rule，不冒充 ML

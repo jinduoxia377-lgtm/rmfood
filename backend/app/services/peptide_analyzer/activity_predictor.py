@@ -47,6 +47,33 @@ DPP4_INHIBITOR_MOTIFS = [
 ]
 
 
+# 基序模式串 -> 中文靶点说明映射
+# 文案忠实沿用上方各 MOTIFS 常量的代码注释（来自 DBFBP 数据库分析的领域语义）。
+# 用途：透出为 API 响应的 motif_notes 字段，供前端展示"基序→功能靶点"解释。
+MOTIF_NOTES = {
+    # ACE 抑制肽
+    r'[PK][YP][FK]': 'C端Pro/Phe/Tyr模式',
+    r'[PR][YF][X]': 'X端Pos+Y/F模式',
+    r'YP[FE]': 'YP起始模式',
+    r'[RK][PY][FK]': '碱性+芳香族模式',
+    r'PP': 'Pro-Pro二肽',
+    r'LP': 'Leu-Pro C端',
+    r'YP': 'Tyr-Pro',
+    # 抗氧化肽
+    r'[HYWK]': '抗氧化氨基酸',
+    r'H.*[YWH]': 'His-Tyr/Trp间隔模式',
+    r'C': 'Cys巯基',
+    r'[YW]': 'Trp/Tyr富集',
+    # 抗菌肽
+    r'[RK]{2,}': '多碱基序列',
+    r'[FRWI][RK][FRWI]': '疏水-碱性-疏水',
+    r'[RK].{3,}[FRWI]': 'N端碱性C端疏水',
+    # DPP-IV 抑制肽
+    r'XP': 'X-Pro C端',
+    r'[AFLI]P': '疏水-Pro',
+}
+
+
 @dataclass
 class ActivityPrediction:
     """活性预测结果"""
@@ -58,6 +85,10 @@ class ActivityPrediction:
     features: Dict[str, float] = field(default_factory=dict)
     motifs_found: List[str] = field(default_factory=list)
     error_message: Optional[str] = None
+    # 评分构成：各分量的实际贡献（权重×分量）与权重，供前端展示"这个分怎么来的"。
+    # key: 'motif_contribution'/'feature_contribution'/[维度专属项] + 各自 '*_weight'。
+    # 贡献之和 ≈ score（clamp 后可能有微小差）。某维无某分量则不输出该分量（诚实反映）。
+    score_breakdown: Optional[Dict[str, float]] = None
 
 
 class ActivityFeatureExtractor:
@@ -197,8 +228,16 @@ class ACEInhibitorPredictor:
                 for k, v in self._FEATURE_WEIGHTS.items()
             )
 
-            # 综合得分 (motif权重更高)
-            score = 0.6 * motif_score + 0.4 * feature_score
+            # 综合得分 (motif权重更高)：clamp 到 0-1，防止加权特征总和溢出（20+ 肽实测会 >1）
+            score = min(1.0, max(0.0, 0.6 * motif_score + 0.4 * feature_score))
+
+            # 评分构成：权重×实际分量，贡献之和 ≈ score（clamp 后可能有微小差）
+            score_breakdown = {
+                'motif_contribution': round(0.6 * motif_score, 4),
+                'feature_contribution': round(0.4 * feature_score, 4),
+                'motif_weight': 0.6,
+                'feature_weight': 0.4,
+            }
 
             # 置信度基于Pro含量和长度
             pro_content = features.get('proline_ratio', 0)
@@ -214,7 +253,8 @@ class ACEInhibitorPredictor:
                 confidence=round(min(confidence, 1.0), 4),
                 is_active=is_active,
                 features=features,
-                motifs_found=self._find_motifs(sequence)
+                motifs_found=self._find_motifs(sequence),
+                score_breakdown=score_breakdown,
             )
         except Exception as e:
             logger.error(f"ACE抑制预测失败: {e}", exc_info=True)
@@ -265,7 +305,15 @@ class AntioxidantPredictor:
                 for k, v in self._FEATURE_WEIGHTS.items()
             )
 
-            score = 0.5 * motif_score + 0.5 * feature_score
+            score = min(1.0, max(0.0, 0.5 * motif_score + 0.5 * feature_score))
+
+            # 评分构成：权重×实际分量，贡献之和 ≈ score
+            score_breakdown = {
+                'motif_contribution': round(0.5 * motif_score, 4),
+                'feature_contribution': round(0.5 * feature_score, 4),
+                'motif_weight': 0.5,
+                'feature_weight': 0.5,
+            }
             confidence = 0.4 + 0.3 * features.get('antioxidant_aa_ratio', 0)
 
             is_active = score >= self._ACTIVE_THRESHOLD
@@ -277,7 +325,8 @@ class AntioxidantPredictor:
                 confidence=round(min(confidence, 1.0), 4),
                 is_active=is_active,
                 features=features,
-                motifs_found=self._find_motifs(sequence)
+                motifs_found=self._find_motifs(sequence),
+                score_breakdown=score_breakdown,
             )
         except Exception as e:
             logger.error(f"抗氧化预测失败: {e}", exc_info=True)
@@ -324,6 +373,16 @@ class AntimicrobialPredictor:
             charge_factor = max(0, features.get('charge', 0)) / 10
             score = 0.4 * motif_score + 0.4 * feature_score + 0.2 * charge_factor
 
+            # 评分构成：抗菌维度有 3 个真实分量（基序/理化/电荷），权重和=1.0
+            score_breakdown = {
+                'motif_contribution': round(0.4 * motif_score, 4),
+                'feature_contribution': round(0.4 * feature_score, 4),
+                'charge_contribution': round(0.2 * charge_factor, 4),
+                'motif_weight': 0.4,
+                'feature_weight': 0.4,
+                'charge_weight': 0.2,
+            }
+
             confidence = 0.3 + 0.3 * features.get('basic_ratio', 0) + 0.2 * charge_factor
 
             is_active = score >= self._ACTIVE_THRESHOLD and features.get('charge', 0) >= self._MIN_CHARGE
@@ -335,7 +394,8 @@ class AntimicrobialPredictor:
                 confidence=round(min(confidence, 1.0), 4),
                 is_active=is_active,
                 features=features,
-                motifs_found=self._find_motifs(sequence)
+                motifs_found=self._find_motifs(sequence),
+                score_breakdown=score_breakdown,
             )
         except Exception as e:
             logger.error(f"抗菌肽预测失败: {e}", exc_info=True)
@@ -377,7 +437,15 @@ class DPP4InhibitorPredictor:
                 for k, v in self._FEATURE_WEIGHTS.items()
             )
 
-            score = 0.5 * motif_score + 0.5 * feature_score
+            score = min(1.0, max(0.0, 0.5 * motif_score + 0.5 * feature_score))
+
+            # 评分构成：权重×实际分量，贡献之和 ≈ score
+            score_breakdown = {
+                'motif_contribution': round(0.5 * motif_score, 4),
+                'feature_contribution': round(0.5 * feature_score, 4),
+                'motif_weight': 0.5,
+                'feature_weight': 0.5,
+            }
             confidence = 0.4 + 0.3 * features.get('proline_ratio', 0)
 
             is_active = score >= self._ACTIVE_THRESHOLD
@@ -389,7 +457,8 @@ class DPP4InhibitorPredictor:
                 confidence=round(min(confidence, 1.0), 4),
                 is_active=is_active,
                 features=features,
-                motifs_found=self._find_motifs(sequence)
+                motifs_found=self._find_motifs(sequence),
+                score_breakdown=score_breakdown,
             )
         except Exception as e:
             logger.error(f"DPP-IV抑制预测失败: {e}", exc_info=True)
@@ -425,7 +494,8 @@ class ActivityPredictor:
             'score': ace_result.score,
             'confidence': ace_result.confidence,
             'is_active': ace_result.is_active,
-            'motifs': ace_result.motifs_found
+            'motifs': ace_result.motifs_found,
+            'score_breakdown': ace_result.score_breakdown or {},
         }
 
         antiox_result = self.antioxidant_predictor.predict(sequence)
@@ -433,7 +503,8 @@ class ActivityPredictor:
             'score': antiox_result.score,
             'confidence': antiox_result.confidence,
             'is_active': antiox_result.is_active,
-            'motifs': antiox_result.motifs_found
+            'motifs': antiox_result.motifs_found,
+            'score_breakdown': antiox_result.score_breakdown or {},
         }
 
         amp_result = self.antimicrobial_predictor.predict(sequence)
@@ -441,7 +512,8 @@ class ActivityPredictor:
             'score': amp_result.score,
             'confidence': amp_result.confidence,
             'is_active': amp_result.is_active,
-            'motifs': amp_result.motifs_found
+            'motifs': amp_result.motifs_found,
+            'score_breakdown': amp_result.score_breakdown or {},
         }
 
         dpp4_result = self.dpp4_predictor.predict(sequence)
@@ -449,7 +521,8 @@ class ActivityPredictor:
             'score': dpp4_result.score,
             'confidence': dpp4_result.confidence,
             'is_active': dpp4_result.is_active,
-            'motifs': dpp4_result.motifs_found
+            'motifs': dpp4_result.motifs_found,
+            'score_breakdown': dpp4_result.score_breakdown or {},
         }
 
         return results
