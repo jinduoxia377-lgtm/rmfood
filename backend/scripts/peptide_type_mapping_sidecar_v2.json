@@ -1,0 +1,892 @@
+{
+  "generated_at": "2026-11-23T22:54:19+08:00",
+  "basis": "peptide_type_categories.name_cn/definition",
+  "mapping_version": "ambiguous_remap_v2",
+  "mode": "apply",
+  "mappings": {
+    "Mussel protein": {
+      "code": "MOLLUSK",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "贻贝（双壳纲软体动物）组织蛋白；MOLLUSK 定义逐字覆盖双壳纲肌肉/组织蛋白。原 AMBIGUOUS 理由『MEAT 限畜/禽/鱼肉肌源性、软体动物无对应码』已被扩码消解",
+      "basis": "MOLLUSK『软体动物蛋白』definition",
+      "rows": 48,
+      "rows_null": 48,
+      "rows_applied": 48,
+      "applied": true
+    },
+    "Blue mussel": {
+      "code": "MOLLUSK",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "紫贻贝 Mytilus edulis（双壳纲软体动物）物种名，用于软体动物蛋白语境；MOLLUSK 定义含双壳纲",
+      "basis": "MOLLUSK『软体动物蛋白』definition",
+      "rows": 4,
+      "rows_null": 4,
+      "rows_applied": 4,
+      "applied": true
+    },
+    "Oyster protein": {
+      "code": "MOLLUSK",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "牡蛎（双壳纲软体动物）蛋白；MOLLUSK 定义逐字列举牡蛎",
+      "basis": "MOLLUSK『软体动物蛋白』definition",
+      "rows": 44,
+      "rows_null": 44,
+      "rows_applied": 44,
+      "applied": true
+    },
+    "Oyster": {
+      "code": "MOLLUSK",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "牡蛎（双壳纲软体动物）物种名，组织即定义材料；MOLLUSK 定义逐字列举牡蛎",
+      "basis": "MOLLUSK『软体动物蛋白』definition",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 1,
+      "applied": true
+    },
+    "Roe protein": {
+      "code": "FISH-ROE",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "鱼卵蛋白（卵黄脂磷蛋白/卵黄高磷蛋白为主）；FISH-ROE 定义逐字覆盖鱼类卵巢/鱼卵，且明确『禽蛋黄归 EGG-Y，不归本码』，故不与 EGG-Y 冲突",
+      "basis": "FISH-ROE『鱼卵蛋白』definition",
+      "rows": 51,
+      "rows_null": 51,
+      "rows_applied": 51,
+      "applied": true
+    },
+    "Yeast extract": {
+      "code": "YEAST",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "酵母抽提物（真菌源）；YEAST 定义逐字覆盖酵母菌体/抽提物蛋白。原 AMBIGUOUS 理由『ALG 限藻类，真菌无对应码』已被扩码消解",
+      "basis": "YEAST『酵母蛋白』definition",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 1,
+      "applied": true
+    },
+    "Amaranth protein": {
+      "code": "SEED-OTHER",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "苋菜籽（Amaranthus，非禾本科作物）种子储藏蛋白；SEED-OTHER 定义逐字列举苋菜籽",
+      "basis": "SEED-OTHER『其它种子/坚果蛋白』definition",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 1,
+      "applied": true
+    },
+    "Chia seed protein": {
+      "code": "SEED-OTHER",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "奇亚籽（Salvia hispanica）种子储藏蛋白；SEED-OTHER 定义逐字列举奇亚籽",
+      "basis": "SEED-OTHER『其它种子/坚果蛋白』definition",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 1,
+      "applied": true
+    },
+    "Hemp seed": {
+      "code": "SEED-OTHER",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "火麻仁（Cannabis sativa 籽）储藏蛋白；SEED-OTHER 定义逐字列举火麻仁",
+      "basis": "SEED-OTHER『其它种子/坚果蛋白』definition",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 1,
+      "applied": true
+    },
+    "Walnut protein": {
+      "code": "SEED-OTHER",
+      "decision": "REMAP",
+      "confidence": "CERTAIN",
+      "reason": "核桃（坚果）储藏蛋白；SEED-OTHER 定义逐字列举核桃",
+      "basis": "SEED-OTHER『其它种子/坚果蛋白』definition",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 1,
+      "applied": true
+    },
+    "(source_protein IS NULL)": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "NO_SOURCE_FIELD",
+      "category_label": "无来源字段（永不推断）",
+      "reason": "source_protein 为空，无任何来源声明；永不推断（625 行）。",
+      "basis": null,
+      "rows": 625,
+      "rows_null": 625,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Prolamin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "CROSS_CODE_CONFLICT",
+      "category_label": "跨码冲突",
+      "reason": "醇溶蛋白泛称：玉米 ZEIN 定义括注 prolamin，小麦 WHT 的 gliadin 亦属醇溶蛋白；仅此值无法判定作物，跨码冲突故留 NULL。",
+      "basis": null,
+      "rows": 91,
+      "rows_null": 91,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Chicken egg": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "CROSS_CODE_CONFLICT",
+      "category_label": "跨码冲突",
+      "reason": "整蛋泛称，未区分蛋清（EGG-W）与蛋黄（EGG-Y），跨码冲突；不因新增 FISH-ROE 而变（本值非鱼卵）。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Fibrinogen": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "PLASMA_NON_ALBUMIN",
+      "category_label": "血浆非白蛋白（不外推 ALB）",
+      "reason": "纤维蛋白原为凝血因子、纤维状聚合蛋白；ALB 定义限『血液源球状蛋白家族（BSA/血红蛋白等）』并显式写『凝血因子不外推』，故不归 ALB。",
+      "basis": null,
+      "rows": 18,
+      "rows_null": 18,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Histone H2A": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "NUCLEAR_PROTEIN",
+      "category_label": "核蛋白（词表缺口）",
+      "reason": "组蛋白（核蛋白），非任何食源蛋白家族码；留 NULL 记词表缺口。",
+      "basis": null,
+      "rows": 9,
+      "rows_null": 9,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Histone H4": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "NUCLEAR_PROTEIN",
+      "category_label": "核蛋白（词表缺口）",
+      "reason": "组蛋白 H4（核蛋白），同上；词表无对应。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Laminin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "ECM_STRUCTURAL",
+      "category_label": "ECM 结构蛋白（词表缺口）",
+      "reason": "层粘连蛋白（基底膜 ECM 糖蛋白），词表无对应；不属 COL（非 Gly-Pro-Hyp 三螺旋）。",
+      "basis": null,
+      "rows": 8,
+      "rows_null": 8,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Elastin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "ECM_STRUCTURAL",
+      "category_label": "ECM 结构蛋白（词表缺口）",
+      "reason": "弹性蛋白（ECM 结构蛋白），无 Gly-Pro-Hyp 三螺旋，不归 COL；词表无对应。",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Fibronectin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "ECM_STRUCTURAL",
+      "category_label": "ECM 结构蛋白（词表缺口）",
+      "reason": "纤连蛋白（ECM/血浆糖蛋白），词表无对应。",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Keratin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "NON_FOOD_STRUCTURAL",
+      "category_label": "非食源结构蛋白",
+      "reason": "角蛋白（毛发/羽/表皮结构蛋白），非食源蛋白家族；词表无对应。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Keratin-derived peptide": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "NON_FOOD_STRUCTURAL",
+      "category_label": "非食源结构蛋白",
+      "reason": "角蛋白源肽，同上；非食源性来源蛋白。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Salmon": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "SPECIES_GENERIC",
+      "category_label": "物种泛称（组织不可判定）",
+      "reason": "仅物种名：鱼肉→MEAT 与鱼皮/鱼骨胶原→COL 皆常见，蛋白家族不可判定。",
+      "basis": null,
+      "rows": 20,
+      "rows_null": 20,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Chum salmon": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "SPECIES_GENERIC",
+      "category_label": "物种泛称（组织不可判定）",
+      "reason": "大麻哈鱼物种名，未指明组织/蛋白家族。",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Alaska pollock": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "SPECIES_GENERIC",
+      "category_label": "物种泛称（组织不可判定）",
+      "reason": "狭鳕物种名；鱼糜/鱼肉→MEAT 与鱼皮鱼骨胶原→COL 均常见。",
+      "basis": null,
+      "rows": 20,
+      "rows_null": 20,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Tuna": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "SPECIES_GENERIC",
+      "category_label": "物种泛称（组织不可判定）",
+      "reason": "金枪鱼物种名，未指明组织。",
+      "basis": null,
+      "rows": 11,
+      "rows_null": 11,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Sardinelle": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "SPECIES_GENERIC",
+      "category_label": "物种泛称（组织不可判定）",
+      "reason": "沙丁鱼属物种名，未指明组织。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Turkey": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "SPECIES_GENERIC",
+      "category_label": "物种泛称（组织不可判定）",
+      "reason": "仅物种名（火鸡），未指明肌肉组织；Turkey breast/muscle 已单列→MEAT。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Scale protein": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "TISSUE_GENERIC",
+      "category_label": "组织泛称（未点名胶原）",
+      "reason": "仅『鳞片蛋白』组织泛称；鱼鳞虽以 I 型胶原为主但未点名 collagen，胶原语境才归 COL，故不归。",
+      "basis": null,
+      "rows": 49,
+      "rows_null": 49,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Fish scale": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "TISSUE_GENERIC",
+      "category_label": "组织泛称（未点名胶原）",
+      "reason": "组织名（鱼鳞），非 collagen 明确语境；Fish scale collagen 已单列→COL。",
+      "basis": null,
+      "rows": 4,
+      "rows_null": 4,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Fish skin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "TISSUE_GENERIC",
+      "category_label": "组织泛称（未点名胶原）",
+      "reason": "组织名（鱼皮），同上；Fish skin collagen 已单列→COL。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Sea cucumber": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "TAXONOMY_NO_MATCH",
+      "category_label": "分类学不对口（非软体动物）",
+      "reason": "海参为棘皮动物（Echinodermata），**非软体动物**，不归 MOLLUSK；体壁胶原→COL，库中 Sea cucumber collagen 已单列→COL。",
+      "basis": null,
+      "rows": 12,
+      "rows_null": 12,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Jellyfish": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "TAXONOMY_NO_MATCH",
+      "category_label": "分类学不对口（非软体动物）",
+      "reason": "水母为刺胞动物（Cnidaria），**非软体动物**，不归 MOLLUSK；词表无对应。",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Bovine brain": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "TISSUE_GENERIC",
+      "category_label": "组织泛称（未点名胶原）",
+      "reason": "牛脑组织，非肌肉/血液/乳/蛋任一大类；词表无对应组织码。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Defensin-like peptide": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "AMBIGUOUS",
+      "category": "GENERIC_FAMILY",
+      "category_label": "泛称肽家族（非食品蛋白）",
+      "reason": "防御素类抗菌肽泛称（植物/昆虫来源皆可），未指向食品蛋白家族。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false
+    },
+    "Synthetic": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "合成肽，非食源性来源蛋白。",
+      "basis": null,
+      "rows": 29,
+      "rows_null": 29,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Synthetic analog": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "合成类似物，非食源性。",
+      "basis": null,
+      "rows": 29,
+      "rows_null": 29,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Artificial construct": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "人工构建序列，非食源性。",
+      "basis": null,
+      "rows": 24,
+      "rows_null": 24,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Modified peptide": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "描述化学修饰而非来源蛋白，无食源性来源信息。",
+      "basis": null,
+      "rows": 15,
+      "rows_null": 15,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Diatos": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "Diatos 载体肽（递送载体），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Transportan": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "Transportan 设计型细胞穿透肽（galanin-mastoparan 杂合），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Penetratin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "设计型 CPP（源自 Antennapedia 同源域），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Antennapedia": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "果蝇 Antennapedia 同源域肽（CPP 原型），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "HIV Tat": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "HIV Tat 蛋白转导域，病毒来源，非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Tat": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "同上（Tat 缩写）。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Maurocalcine": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "蝎毒肽（Scorpio maurus），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Hirudin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "水蛭素（医蛭唾液抗凝肽），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Cecropin precursor": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "天蚕素前体（昆虫抗菌肽），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    },
+    "Silk fibroin": {
+      "code": null,
+      "decision": "KEEP_NULL",
+      "confidence": "OUT_OF_SCOPE",
+      "category": "NON_FOOD_OUT_OF_SCOPE",
+      "category_label": "非食源性（OUT_OF_SCOPE）",
+      "reason": "丝素蛋白（蚕丝，纺织材料），非食源性。",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "out_of_scope": true
+    }
+  },
+  "summary": {
+    "mode": "apply",
+    "mapping_version": "ambiguous_remap_v2",
+    "table": "bioactive_peptides",
+    "column": "peptide_type_code",
+    "basis": "peptide_type_categories.name_cn/definition",
+    "rows_total": 8451,
+    "rows_filled_before": 7307,
+    "coverage_before_pct": 86.46,
+    "rows_remapped": 153,
+    "rows_filled_after": 7460,
+    "coverage_after_pct": 88.27,
+    "rows_still_null": 991,
+    "still_null_breakdown": {
+      "ambiguous_rows": 884,
+      "out_of_scope_rows": 107,
+      "source_protein_null_rows": 625
+    },
+    "rows_by_new_code": {
+      "FISH-ROE": 51,
+      "MOLLUSK": 97,
+      "SEED-OTHER": 4,
+      "YEAST": 1
+    },
+    "remap_values": [
+      "Amaranth protein",
+      "Blue mussel",
+      "Chia seed protein",
+      "Hemp seed",
+      "Mussel protein",
+      "Oyster",
+      "Oyster protein",
+      "Roe protein",
+      "Walnut protein",
+      "Yeast extract"
+    ],
+    "keep_null_values": [
+      "Alaska pollock",
+      "Antennapedia",
+      "Artificial construct",
+      "Bovine brain",
+      "Cecropin precursor",
+      "Chicken egg",
+      "Chum salmon",
+      "Defensin-like peptide",
+      "Diatos",
+      "Elastin",
+      "Fibrinogen",
+      "Fibronectin",
+      "Fish scale",
+      "Fish skin",
+      "HIV Tat",
+      "Hirudin",
+      "Histone H2A",
+      "Histone H4",
+      "Jellyfish",
+      "Keratin",
+      "Keratin-derived peptide",
+      "Laminin",
+      "Maurocalcine",
+      "Modified peptide",
+      "Penetratin",
+      "Prolamin",
+      "Salmon",
+      "Sardinelle",
+      "Scale protein",
+      "Sea cucumber",
+      "Silk fibroin",
+      "Synthetic",
+      "Synthetic analog",
+      "Tat",
+      "Transportan",
+      "Tuna",
+      "Turkey"
+    ],
+    "keep_null_by_category": {
+      "NO_SOURCE_FIELD": {
+        "rows": 625,
+        "values": []
+      },
+      "CROSS_CODE_CONFLICT": {
+        "rows": 92,
+        "values": [
+          "Chicken egg",
+          "Prolamin"
+        ]
+      },
+      "PLASMA_NON_ALBUMIN": {
+        "rows": 18,
+        "values": [
+          "Fibrinogen"
+        ]
+      },
+      "NUCLEAR_PROTEIN": {
+        "rows": 10,
+        "values": [
+          "Histone H2A",
+          "Histone H4"
+        ]
+      },
+      "ECM_STRUCTURAL": {
+        "rows": 12,
+        "values": [
+          "Elastin",
+          "Fibronectin",
+          "Laminin"
+        ]
+      },
+      "NON_FOOD_STRUCTURAL": {
+        "rows": 2,
+        "values": [
+          "Keratin",
+          "Keratin-derived peptide"
+        ]
+      },
+      "SPECIES_GENERIC": {
+        "rows": 55,
+        "values": [
+          "Alaska pollock",
+          "Chum salmon",
+          "Salmon",
+          "Sardinelle",
+          "Tuna",
+          "Turkey"
+        ]
+      },
+      "TISSUE_GENERIC": {
+        "rows": 55,
+        "values": [
+          "Bovine brain",
+          "Fish scale",
+          "Fish skin",
+          "Scale protein"
+        ]
+      },
+      "TAXONOMY_NO_MATCH": {
+        "rows": 14,
+        "values": [
+          "Jellyfish",
+          "Sea cucumber"
+        ]
+      },
+      "GENERIC_FAMILY": {
+        "rows": 1,
+        "values": [
+          "Defensin-like peptide"
+        ]
+      },
+      "NON_FOOD_OUT_OF_SCOPE": {
+        "rows": 107,
+        "values": [
+          "Antennapedia",
+          "Artificial construct",
+          "Cecropin precursor",
+          "Diatos",
+          "HIV Tat",
+          "Hirudin",
+          "Maurocalcine",
+          "Modified peptide",
+          "Penetratin",
+          "Silk fibroin",
+          "Synthetic",
+          "Synthetic analog",
+          "Tat",
+          "Transportan"
+        ]
+      }
+    },
+    "vocab_codes_total": 22,
+    "pending_vocab_codes": [],
+    "real_vocab_err": [],
+    "mapping_gaps": [],
+    "stale_mapping_keys": [],
+    "protected_existing_rows": 7307,
+    "vocab_changes": {
+      "version": "peptide_type_vocab_v2",
+      "new_codes": [
+        {
+          "code": "MOLLUSK",
+          "name_cn": "软体动物蛋白",
+          "name_en": "Mollusk protein",
+          "parent_code": "ANIMAL",
+          "definition": "来自软体动物门（Mollusca）双壳纲（贻贝/牡蛎/扇贝/蛤）及腹足纲（鲍/螺）的肌肉或组织蛋白，以肌球蛋白 myosin / 肌动蛋白 actin 及双壳类特征性的副肌球蛋白 paramyosin 为代表，典型不含羟脯氨酸。判别边界：来源须是软体动物组织蛋白；胶原/明胶语境仍归 COL（如 Fish skin collagen / Sea cucumber collagen 均属 COL，不归本码）；棘皮动物（海参 Sea cucumber）与刺胞动物（水母 Jellyfish）非软体动物，不归本码。",
+          "examples": "软体动物组织蛋白源肽（贻贝/牡蛎/扇贝/蛤），含副肌球蛋白 paramyosin 特征"
+        },
+        {
+          "code": "FISH-ROE",
+          "name_cn": "鱼卵蛋白",
+          "name_en": "Fish roe protein",
+          "parent_code": "ANIMAL",
+          "definition": "来自鱼类卵巢/鱼卵（roe）的蛋白，以卵黄蛋白原衍生蛋白（卵黄脂磷蛋白 lipovitellin、卵黄高磷蛋白 phosvitin）及卵膜蛋白（chorion 类）为代表，富含磷酸化丝氨酸。判别边界：禽蛋黄（egg yolk）不归本码，归 EGG-Y；鱼卵语境下明确点名胶原（collagen）者仍归 COL。",
+          "examples": "鱼卵蛋白源肽（鲑/鳕/鲱鱼籽），富卵黄高磷蛋白 phosvitin 的磷酸化 Ser"
+        },
+        {
+          "code": "YEAST",
+          "name_cn": "酵母蛋白",
+          "name_en": "Yeast protein",
+          "parent_code": "PLANT",
+          "definition": "来自酵母（Saccharomyces cerevisiae 等真菌 Fungi）菌体或抽提物的蛋白，以酵母抽提物（yeast extract）中的酶解蛋白/核苷酸伴生蛋白及酵母甘露糖蛋白 mannoprotein 为代表。判别边界：来源为酵母/真菌发酵物；藻类归 ALG，不归本码。分类学说明：真菌独立于植物界与动物界，本表软层级无 FUNGAL 节点，parent_code 暂挂 PLANT 仅按食品原料『植物性原料』归组，不代表植物学归属。",
+          "examples": "酵母抽提物/酵母菌体蛋白源肽（Saccharomyces）"
+        },
+        {
+          "code": "SEED-OTHER",
+          "name_cn": "其它种子/坚果蛋白",
+          "name_en": "Other seed/nut protein",
+          "parent_code": "PLANT",
+          "definition": "未被现有植物码（SOY/WHT/ZEIN/CORN/RICE/OAT/PEA/MUNG/LENTIL/SES）覆盖的种子与坚果储藏蛋白，以 11S/7S 球蛋白、2S 白蛋白及油料坚果蛋白（苋菜籽 amaranth、奇亚籽 chia、火麻仁 hemp、核桃 walnut）为代表。判别边界：须为植物种子/坚果来源且不落入任何已命名作物专属码；凡已知作物（大豆/小麦/玉米/大米/燕麦/豌豆/绿豆/扁豆/芝麻）必须用其专属码，本码不作兜底。",
+          "examples": "其它种子/坚果蛋白源肽（苋菜籽/奇亚籽/火麻仁/核桃），以 11S/7S 球蛋白为主"
+        }
+      ],
+      "definition_fixes": [
+        {
+          "code": "ALB",
+          "definition": "血液源球状蛋白家族（血清白蛋白 BSA / 血红蛋白 hemoglobin 等血液源蛋白）；特征为不含羟脯氨酸（无 Hyp）。须与胶原（COL）严格区分。判别边界：肌红蛋白 myoglobin 为肌肉源，归 MEAT 不归本码；纤维蛋白原 fibrinogen 等凝血因子属非球状聚合蛋白，不外推至本码。",
+          "why": "curated 白名单已把 Hemoglobin / Bovine blood / Porcine hemoglobin 归 ALB，但 live definition 只写『血浆/血清白蛋白（BSA）』，外延窄于实际用法；同时补入 myoglobin→MEAT、fibrinogen 不外推两条边界，防止 ALB 被当血液蛋白兜底。"
+        },
+        {
+          "code": "MEAT",
+          "definition": "来自畜/禽/鱼肉肌原纤维蛋白（肌球蛋白 myosin / 肌动蛋白 actin）及肌肉源球蛋白（肌红蛋白 myoglobin）的蛋白家族，经酶解产生。判别边界：软体动物组织蛋白归 MOLLUSK、鱼卵/鱼籽蛋白归 FISH-ROE；血液源血红蛋白归 ALB 不归本码。",
+          "why": "curated 白名单已把 Myoglobin / Tropomyosin 归 MEAT，但 live definition 只写『肌原纤维蛋白（肌球蛋白/肌动蛋白）』，未含肌浆蛋白 myoglobin；同时补入与新增 MOLLUSK / FISH-ROE / ALB 的三条边界，避免肌源码与软体/鱼卵/血液互串。"
+        }
+      ],
+      "applied_by": "expand_peptide_type_vocab.py"
+    },
+    "notes": [
+      "只写 peptide_type_code 一列，且仅 IS NULL 行；不写 updated_at。",
+      "已填的 7307 行物理不可达（WHERE 恒带 IS NULL），绝不覆盖。",
+      "重映射为定义性映射：每值可逐字引用 peptide_type_categories.definition。",
+      "KEEP_NULL 逐值记因：ECM/核蛋白/跨码/物种泛称/组织泛称/非食源一律留 NULL。",
+      "YEAST.parent_code=PLANT 为归组妥协（真菌独立于植物界），definition 内已说明。"
+    ],
+    "_lead_review": [
+      "YEAST 父级：既有软标签无 FUNGAL，暂挂 PLANT；若前端新增 FUNGAL 分组，只需改 expand 脚本中该行 parent_code。",
+      "ALB definition 已扩至含 hemoglobin，但 name_cn 仍为『血清白蛋白』（本次按约束不改 name_cn）——是否改名由 lead 决定。",
+      "Sea cucumber / Jellyfish 虽新增 MOLLUSK 仍留 NULL（棘皮/刺胞动物，非软体动物）。",
+      "Fibrinogen 18 行仍 NULL：ALB 定义已显式排除凝血因子。"
+    ]
+  },
+  "_lead_review": {
+    "reviewed_at": "2026-11-23T23:05:00+08:00",
+    "applied": {
+      "expand": "4 码 INSERT 成功（MOLLUSK id=35 / FISH-ROE id=36 / YEAST id=37 / SEED-OTHER id=38），ALB/MEAT definition 已更新",
+      "remap": "153 行重映射成功（MOLLUSK 97 / FISH-ROE 51 / SEED-OTHER 4 / YEAST 1），覆盖 7307->7460 (86.46%->88.27%)，NULL 1144->991",
+      "alb_label": "ALB.name_cn 由『血清白蛋白』改为『血液源蛋白』（定义已含血红蛋白，标签同步），脚本 scripts/rename_alb_label.py"
+    },
+    "adjudications": [
+      "YEAST.parent_code=PLANT 采纳：真菌独立于植物界，但既有软标签无 FUNGAL；按食品原料『植物性原料』归组，definition 内逐字说明不代表植物学归属。不自造父级。",
+      "执行顺序 expand -> remap（FK 依赖）已遵守。",
+      "EMC/核蛋白/跨码/物种泛称/组织泛称 继续留 NULL，共 991 行（AMBIGUOUS 259 + OUT_OF_SCOPE 107 + 无 source_protein 625）。"
+    ],
+    "open_defect_critical": {
+      "severity": "P0 崩溃（500）",
+      "symptom": "GET /api/v1/databases/peptides?peptide_type=YEAST 稳定 500",
+      "traceback": "app/api/db_modules/peptides.py:454 -> _classify_chain_length(p.length) -> :552 `if residues <= 0:` TypeError: '<=' not supported between 'NoneType' and 'int'",
+      "root_cause": "既有潜伏缺陷：_classify_chain_length 未做 None 守卫，任何 length IS NULL 的行进入列表结果即崩。全库 10 行受影响（id 8030/8168/8213/8214/8217/8218/8219/8220/8221/8222，全为非标准序列：修饰肽/铜肽/棕榈酰肽/商品名）。本批把 id=8218 重映射为 YEAST 后该行可被 filter 精确命中，从而暴露此既有 bug；未改动前该行仅可能出现在深分页中。",
+      "fix": "peptides.py:552 改为 `if residues is None or residues <= 0:`（单行防御）",
+      "not_fixed_reason": "peptides.py 本批期间被另一条流持续活跃编辑（未暂存 WIP 52->82 行且仍在增长），修改会混入他人工作或造成冲突。留待该文件释放后一行修复。",
+      "data_side_note": "数据侧不补 length：10 行序列为修饰肽/商品名，断言残基数属领域主张需文献支撑，按诚实铁律不做。"
+    },
+    "read_path_defect_documented": {
+      "severity": "P1 用户可见（非本批修复）",
+      "symptom": "/databases/peptides/types 的 count 仅统计 provenance='literature_confirmed'，而列表过滤作用于全表；下拉合计 291 vs 全表 8451。MEAT/ALB/EGG-Y 三码 count=0 被前端置灰，但其全表行数合计 2587。新增 4 码中 MOLLUSK/FISH-ROE/YEAST 的 lit count 亦为 0（147/148 行为 synthetic_unverified），故 apply 后仍会被置灰。",
+      "frontend_note": "类型下拉为接口驱动（database.ts:111 -> PeptidesTab.tsx 渲染），无硬编码码表，新码自动出现；准入闸门是 PeptidesTab.tsx 的 `const empty = (t.count ?? 0) === 0` 与 `disabled={empty}`。",
+      "fix": "peptides.py count 查询去掉 provenance 守卫或返回 count_all（推荐双字段向后兼容）；PeptidesTab.tsx 用 count_all 判空。两文件本批均被他人占用。"
+    }
+  }
+}
