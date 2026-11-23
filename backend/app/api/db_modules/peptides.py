@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Query
-from sqlalchemy import Float, and_, case, func, select
+from sqlalchemy import Float, and_, asc, case, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...models import (
@@ -248,6 +248,13 @@ async def search_peptides(
         "(activity_value=按新度量 potency_direction/value_numeric 方向归一化，强→弱) | "
         "net_charge | isoelectric_point | hydrophobicity (理化排序，NULL 排最后；默认 sequence)",
     ),
+    order: str = Query(
+        "asc",
+        pattern="^(asc|desc)$",
+        description="排序方向: asc | desc（默认 asc，NULL 恒排最后；非法值 400）。"
+        "仅对简单列排序(sequence/activity_type/molecular_weight/理化四列)生效；"
+        "activity_value 走效力归一化排序，方向由 potency_direction 决定，本参数不作用",
+    ),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db_session),
@@ -286,7 +293,7 @@ async def search_peptides(
         f"pt={peptide_type}|pv={provenance}|cl={chain_length_class}|"
         f"ft={function_type}|mt={measure_type}|pd={potency_direction}|"
         f"ok={origin_kingdom}|"
-        f"fm={food_material_id}|sort={sort}|p{page}n{page_size}|"
+        f"fm={food_material_id}|sort={sort}|order={order}|p{page}n{page_size}|"
         f"mw={min_molecular_weight}-{max_molecular_weight}|"
         f"nc={min_net_charge}-{max_net_charge}|"
         f"pi={min_isoelectric_point}-{max_isoelectric_point}|"
@@ -509,7 +516,9 @@ async def search_peptides(
             "isoelectric_point": BioactivePeptide.isoelectric_point,
             "hydrophobicity": BioactivePeptide.hydrophobicity,
         }.get(sort, BioactivePeptide.sequence)
-        query = query.order_by(sort_column.is_(None), sort_column)
+        # 按方向排序；NULL 恒排最后（is_(None) 始终升序前置，非 NULL 部分按 asc/desc）
+        _dir = desc if order == "desc" else asc
+        query = query.order_by(sort_column.is_(None), _dir(sort_column))
 
     total = (await db.execute(count_query)).scalar() or 0
     items = (await db.execute(

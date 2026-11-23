@@ -14,7 +14,7 @@ import { databaseApi } from '@/api/database';
 import type { BioactivePeptide } from '@/types';
 import { Input, Button, Badge, Modal, Pagination, Card } from '@/components/ui';
 import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope, AlertCircle, Tag, Ruler, Info, FlaskConical } from 'lucide-react';
-import { strengthRank, resolveActivity } from '@/services/activityMetrics';
+import { resolveActivity } from '@/services/activityMetrics';
 import { PeptideDetailContent } from '../PeptideDetailContent';
 import PeptideStructureAnalyzer from './PeptideStructureAnalyzer';
 
@@ -218,7 +218,8 @@ export default function PeptidesTab({
   }, [peptideTypesQuery.data]);
 
   const peptideQuery = useQuery({
-    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom, mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax],
+    // 排序改为服务端全库排序：sortField/sortDir 进 queryKey，表头点击即触发服务端重查（排全库而非当前页）
+    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom, mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax, sortField, sortDir],
     queryFn: () =>
       databaseApi.searchPeptides({
         keyword,
@@ -246,6 +247,11 @@ export default function PeptidesTab({
         max_isoelectric_point: toRangeNum(piMax),
         min_hydrophobicity: toRangeNum(hydroMin),
         max_hydrophobicity: toRangeNum(hydroMax),
+        // 服务端全库排序：sortField → sort、sortDir → order（默认 sequence，与默认 UI 排序列一致）。
+        // activity_value 走效力归一化特殊排序，方向由 potency_direction 决定，故不传 order（后端 order 不作用）。
+        ...(sortField === 'activity_value'
+          ? { sort: 'activity_value' as string }
+          : { sort: sortField as string, order: sortDir as string }),
       }),
   });
 
@@ -266,47 +272,19 @@ export default function PeptidesTab({
     }
   }, [initialSelectedSequence, peptideQuery.data?.items, selectedPeptide, onSequenceConsumed]);
 
-  // 排序后的数据
+  // 数据顺序：表头排序已改为服务端全库排序（sortField/sortDir 透传 → 后端排全库），
+  // 前端不再对当前页 items 二次排序，避免「服务端全库排序 + 客户端当前页重排」双重排序冲突。
+  // 直接采用服务端返回的 items 顺序。仅保留客户端 lenMin/lenMax 长度过滤（非表头排序范畴）。
   const items = useMemo(() => {
     const raw = peptideQuery.data?.items ?? [];
     let arr: unknown[] = [...raw];
 
-    // 长度筛选
+    // 长度筛选（客户端当前页过滤，保持原行为）
     if (lenMin) arr = arr.filter((p: any) => (p.sequence?.length ?? 0) >= Number(lenMin));
     if (lenMax) arr = arr.filter((p: any) => (p.sequence?.length ?? 0) <= Number(lenMax));
 
-    // 排序
-    arr.sort((a: any, b: any) => {
-      if (sortField === 'activity_value') {
-        // 方向归一化排序：用 strengthRank（来自 activityMetrics，镜像后端 activity_resolver）。
-        // LOWER(浓度)升序=强→弱；HIGHER(%)降序=强→弱；UNSPECIFIED/无数值 恒沉底（不参与方向排序）。
-        const [ga, ka] = strengthRank(a);
-        const [gb, kb] = strengthRank(b);
-        if (ga !== gb) return ga - gb; // 有方向数据恒在无方向/无数值之前（沉底语义双向成立）
-        if (ga !== 0) return 0; // 两侧均无方向/无数值：保持原序
-        // 两侧均有方向：ka/kb 已归一为「升序=强→弱」
-        return sortDir === 'asc' ? ka - kb : kb - ka;
-      }
-      let va: any, vb: any;
-      if (sortField === 'molecular_weight') {
-        va = a.molecular_weight ?? 0;
-        vb = b.molecular_weight ?? 0;
-      } else if (sortField === 'net_charge' || sortField === 'isoelectric_point' || sortField === 'hydrophobicity') {
-        // 理化排序：NULL 恒沉底（双向成立），不把 NULL 当 0 参与比较。
-        const na = physicoNum(a[sortField]);
-        const nb = physicoNum(b[sortField]);
-        if (na == null && nb == null) return 0; // 两侧均未知：保持原序
-        if (na == null) return 1; // 未知沉底（无论升/降序）
-        if (nb == null) return -1;
-        return sortDir === 'asc' ? na - nb : nb - na;
-      } else {
-        va = a.sequence?.length ?? 0;
-        vb = b.sequence?.length ?? 0;
-      }
-      return sortDir === 'asc' ? va - vb : vb - va;
-    });
     return arr;
-  }, [peptideQuery.data?.items, sortField, sortDir, lenMin, lenMax]);
+  }, [peptideQuery.data?.items, lenMin, lenMax]);
 
   // 类型下拉选项：见上方 peptideTypesQuery（受控词表动态拉取）
 

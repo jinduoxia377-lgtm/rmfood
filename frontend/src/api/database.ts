@@ -130,8 +130,19 @@ export const databaseApi = {
     min_hydrophobicity?: number
     /** 疏水性上限（Kyte-Doolittle 标度，可负） */
     max_hydrophobicity?: number
-    /** 排序字段：sequence | activity_type | molecular_weight */
+    /**
+     * 排序字段（服务端全库排序，非当前页）：sequence | activity_type | molecular_weight |
+     * net_charge | isoelectric_point | hydrophobicity | activity_value。
+     * 前 6 个走服务端方向排序（理化列 NULL 恒排最后）；activity_value 走效力归一化特殊排序
+     * （方向由 potency_direction 决定，order 参数不作用）。
+     */
     sort?: string
+    /**
+     * 排序方向：'asc' | 'desc'（默认 asc；非法值后端返回 400）。
+     * 仅对 sequence/activity_type/molecular_weight/net_charge/isoelectric_point/hydrophobicity 生效；
+     * activity_value 排序方向由 potency_direction 决定，order 不作用。
+     */
+    order?: string
   }) => api.get<PaginatedResponse<BioactivePeptide>>('/databases/peptides', { params }).then((r) => r.data),
 
   /** 活性肽详情 */
