@@ -49,6 +49,7 @@
 import argparse
 import asyncio
 import json
+import re
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -89,6 +90,68 @@ _SCAVENGING_KW = ("dpph", "abts", "scaveng", "radical", "hydroxyl", "oh·",
 _INHIBITION_KW = ("inhibit", "抑制")
 _PROLIFERATION_KW = ("prolifer", "增殖")
 
+# ---- 扩展提取源（S3a 深化）：reported_activity / evidence_note 逐字度量关键词 ----
+#   背景：S3a 原版只看 activity_unit，漏掉了「unit 无关键词、但文献原文
+#   (reported_activity/evidence_note) 逐字点名 MIC/IC50/...」的文献层 UNSPECIFIED 行
+#   （实测 794 个 UNSPECIFIED 中有 38 行 reported_activity 含 "MIC"）。
+#   这是**确定性提取**（原文逐字点名，非猜测），应补为 T1。
+#
+#   词边界策略：每个关键词编译成「大小写不敏感 + \b 词边界」正则，避免子串瞎碰：
+#     - \bMIC\b 不会误命中含 "mic" 的蛋白名/词（如 "Mico" "microsome" 不会被 \bmic\b 命中，
+#       因为后者要求 mic 前后均为非词字符；"MIC" 独立成词才命中）。
+#     - \bKI\b / \bki\b（→KI）：词边界保证 "King"/"skill" 不误命中 ki。
+#       注：Ki 在文献里是抑制剂常数，库内实测 IC50/IC90/EC50/EC90/Ki/MBC 命中均 0，
+#       仅 MIC 38 行，故此处正则的健壮性主要防误报（宁少勿滥）。
+#     - IC50/IC90/EC50/EC90 形态固定，\b 包裹即可（\bic\s*-?\s*50\b 兼容 "IC 50"/"IC-50"）。
+#   % 不在此表：'%' 太泛（可能是 scavenging/inhibition/proliferation 任一），
+#   且方向已由 potency_direction=HIGHER_IS_STRONGER 覆盖——按铁律不猜子类，维持 UNSPECIFIED。
+_EXT_MEASURE_KEYWORDS = (
+    ("IC50", re.compile(r"\bic\s*-?\s*50\b", re.I)),
+    ("IC90", re.compile(r"\bic\s*-?\s*90\b", re.I)),
+    ("EC50", re.compile(r"\bec\s*-?\s*50\b|\bed\s*-?\s*50\b", re.I)),
+    ("EC90", re.compile(r"\bec\s*-?\s*90\b", re.I)),
+    ("KI", re.compile(r"\bki\b", re.I)),
+    ("MIC", re.compile(r"\bmic\b", re.I)),
+    ("MBC", re.compile(r"\bmbc\b", re.I)),
+)
+
+
+def detect_ext_measure_type(*texts):
+    """从扩展源文本（reported_activity / evidence_note）逐字/词边界匹配度量关键词。
+
+    按特异度顺序匹配（IC50>IC90>EC50>EC90>KI>MIC>MBC），命中返回 code，无则 None。
+    不含 PERCENT/'%'（太泛，不猜子类，保持 UNSPECIFIED）。
+    """
+    blob = " ".join(t for t in (_as_str(x) for x in texts) if t)
+    if not blob:
+        return None
+    for code, pat in _EXT_MEASURE_KEYWORDS:
+        if pat.search(blob):
+            return code
+    return None
+
+
+def _as_str(v):
+    """本地安全取字符串（None→''，去首尾空白），避免依赖 resolver 私有函数。"""
+    return v.strip() if isinstance(v, str) else ("" if v is None else str(v).strip())
+
+
+def _snippet(text, keyword_code, width=90):
+    """截取命中关键词附近的原文片段，供 measure_evidence 留痕 + dry-run 抽样审阅。"""
+    s = _as_str(text)
+    if not s:
+        return ""
+    pat = dict((c, p) for c, p in _EXT_MEASURE_KEYWORDS).get(keyword_code)
+    m = pat.search(s) if pat else None
+    if not m:
+        return s[:width]
+    lo = max(0, m.start() - 30)
+    hi = min(len(s), m.end() + 40)
+    frag = s[lo:hi].replace("\n", " ")
+    prefix = "…" if lo > 0 else ""
+    suffix = "…" if hi < len(s) else ""
+    return f"{prefix}{frag}{suffix}"
+
 
 def refine_percent(unit):
     """把 detect_measure_type 命中的泛化 PERCENT 按底物词细分为三个子类。
@@ -109,8 +172,12 @@ def refine_percent(unit):
     return "PERCENT"
 
 
-def classify_row(provenance, unit, value):
+def classify_row(provenance, unit, value, reported_activity=None, evidence_note=None):
     """对一行做 T1/T2/T3 分流 + 计算九列目标值。
+
+    T1 提取源优先级（unit 最权威，逐级降级，均要求「逐字/词边界含关键词」）：
+        activity_unit > reported_activity > evidence_note。
+      三者都无度量关键词 → T2 兜底 UNSPECIFIED+needs_review（绝不猜）。
 
     返回 (tier, target_dict)：
       tier ∈ {'T1','T2','T3'}；T3 返回 (tier, None)（跳过不写）。
@@ -122,14 +189,16 @@ def classify_row(provenance, unit, value):
 
     unit_s = unit if isinstance(unit, str) else ("" if unit is None else str(unit))
     value_s = value if isinstance(value, str) else ("" if value is None else str(value))
+    ra_s = _as_str(reported_activity)
+    en_s = _as_str(evidence_note)
 
-    # 文献层：先看 unit 是否逐字含度量关键词（T1）
+    # 文献层：先看 unit 是否逐字含度量关键词（T1，最权威源）
     mt = detect_measure_type(unit_s)  # 只喂 unit，保证"逐字含于 activity_unit"
     if mt == "PERCENT":
         mt = refine_percent(unit_s)
 
     if mt:
-        # T1 确定性回填
+        # T1 确定性回填（源=activity_unit）
         ctx = parse_assay_context(unit_s)
         num = _parse_number_from_value(value_s)
         vunit = normalize_unit(unit_s)
@@ -147,10 +216,42 @@ def classify_row(provenance, unit, value):
             "needs_review": False,
         }
 
-    # 文献层但 unit 裸浓度/NULL/吃不准 → T2 兜底（绝不猜具体 measure_type）
+    # 扩展源（S3a 深化）：unit 无关键词，但 reported_activity / evidence_note
+    # 原文逐字/词边界点名了度量（如 "MIC"）→ 仍属确定性 T1，补 measure_type。
+    # 只接受固定形态度量词（IC50/IC90/EC50/EC90/KI/MIC/MBC），不含 '%'（太泛不猜子类）。
+    ext_mt = detect_ext_measure_type(ra_s)  # 优先 reported_activity
+    ext_field = "reported_activity"
+    ext_raw = ra_s
+    if not ext_mt:
+        ext_mt = detect_ext_measure_type(en_s)  # 其次 evidence_note
+        ext_field = "evidence_note"
+        ext_raw = en_s
+
+    if ext_mt:
+        num = _parse_number_from_value(value_s)
+        # unit 无度量关键词（多为 NULL/裸浓度），value_unit 诚实归一（NULL→None）；
+        # assay_dose/substrate 不臆测（unit 无 '@剂量'/'%底物' 上下文 → None）。
+        vunit = normalize_unit(unit_s) if unit_s.strip() else None
+        snippet = _snippet(ext_raw, ext_mt)
+        evidence = (f"parsed from {ext_field}={snippet!r} "
+                    f"(word-boundary keyword {ext_mt}; provenance={provenance})")
+        return "T1", {
+            "measure_type": ext_mt,
+            "value_numeric": num,
+            "value_unit": vunit,
+            "assay_dose": None,
+            "assay_dose_unit": None,
+            "assay_substrate": None,
+            "measure_source": MEASURE_SOURCE_PARSED,
+            "measure_evidence": evidence,
+            "needs_review": False,
+        }
+
+    # 文献层但 unit/reported_activity/evidence_note 全无度量关键词 → T2 兜底（绝不猜）
     num = _parse_number_from_value(value_s)
     vunit = normalize_unit(unit_s) if unit_s.strip() else None
     evidence = (f"no determinable measure keyword in activity_unit={unit_s!r} "
+                f"/ reported_activity / evidence_note "
                 f"(provenance={provenance}); set UNSPECIFIED+needs_review")
     return "T2", {
         "measure_type": "UNSPECIFIED",
@@ -176,23 +277,42 @@ async def columns_exist(conn):
 
 
 async def scan(conn):
-    """只读扫描全表，产出每行 (id, provenance, unit, value, potency_direction, tier, target)。"""
+    """只读扫描全表，产出每行 (id, provenance, unit, value, reported_activity,
+    evidence_note, potency_direction, tier, target)。"""
     rows = await conn.fetch(
-        f"SELECT id, provenance, activity_value, activity_unit, potency_direction "
+        f"SELECT id, provenance, activity_value, activity_unit, "
+        f"reported_activity, evidence_note, potency_direction "
         f"FROM {TABLE} ORDER BY id")
     plans = []
     for r in rows:
         prov = r["provenance"]
         unit = r["activity_unit"]
         value = r["activity_value"]
-        tier, target = classify_row(prov, unit, value)
+        ra = r["reported_activity"]
+        en = r["evidence_note"]
+        tier, target = classify_row(
+            prov, unit, value,
+            reported_activity=ra, evidence_note=en)
+        # 记录 T1 命中源，供 dry-run 报告拆分 unit vs 扩展源
+        if tier == "T1":
+            if "parsed from activity_unit=" in target["measure_evidence"]:
+                src = "activity_unit"
+            elif "parsed from reported_activity=" in target["measure_evidence"]:
+                src = "reported_activity"
+            else:
+                src = "evidence_note"
+        else:
+            src = None
         plans.append({
             "id": r["id"],
             "provenance": prov,
             "unit": unit,
             "value": value,
+            "reported_activity": ra,
+            "evidence_note": en,
             "potency_direction": r["potency_direction"],
             "tier": tier,
+            "t1_source": src,
             "target": target,
         })
     return len(rows), plans
@@ -219,10 +339,18 @@ def print_report(total, plans, current_map, dry_run):
     t1 = [p for p in plans if p["tier"] == "T1"]
     t2 = [p for p in plans if p["tier"] == "T2"]
     t3 = [p for p in plans if p["tier"] == "T3"]
+    # T1 按命中源拆分：unit（原 S3a）vs 扩展源（reported_activity/evidence_note，本轮新增）
+    t1_unit = [p for p in t1 if p.get("t1_source") == "activity_unit"]
+    t1_ext = [p for p in t1 if p.get("t1_source") in ("reported_activity", "evidence_note")]
+    t1_ext_ra = [p for p in t1 if p.get("t1_source") == "reported_activity"]
+    t1_ext_en = [p for p in t1 if p.get("t1_source") == "evidence_note"]
 
     print("\n[T1/T2/T3 计数]")
-    print(f"  T1 确定性回填(unit 逐字含度量关键词) : {len(t1)} 行  (measure_source=parsed_regex)")
-    print(f"  T2 兜底 UNSPECIFIED+needs_review     : {len(t2)} 行  (文献层裸浓度/NULL)")
+    print(f"  T1 确定性回填(逐字/词边界含度量关键词) : {len(t1)} 行  (measure_source=parsed_regex)")
+    print(f"    ├ 源=activity_unit（原 S3a，保留）      : {len(t1_unit)} 行")
+    print(f"    └ 源=扩展(reported_activity/evidence_note，本轮新增): {len(t1_ext)} 行"
+          f"  [reported_activity={len(t1_ext_ra)}, evidence_note={len(t1_ext_en)}]")
+    print(f"  T2 兜底 UNSPECIFIED+needs_review     : {len(t2)} 行  (文献层三源均无度量关键词)")
     print(f"  T3 合成行跳过(留 NULL,不填,不动 nr)  : {len(t3)} 行  (synthetic_unverified)")
     print(f"  合计 = {len(t1)+len(t2)+len(t3)}")
 
@@ -247,11 +375,19 @@ def print_report(total, plans, current_map, dry_run):
 
     # T1 全量明细（行数很少，逐行列出供审）
     if t1:
-        print("\n[T1 全量明细] 每行 unit→目标九列：")
+        print("\n[T1 全量明细] 每行 命中源→目标九列：")
         for p in t1:
             t = p["target"]
-            print(f"  id={p['id']} prov={p['provenance']}")
+            src = p.get("t1_source")
+            src_label = ("activity_unit(原S3a)" if src == "activity_unit"
+                         else f"{src}(扩展新增)")
+            print(f"  id={p['id']} prov={p['provenance']}  命中源={src_label}")
             print(f"    activity_unit={p['unit']!r}  activity_value={p['value']!r}")
+            if src != "activity_unit":
+                # 扩展源：额外打印命中的原文片段（matched 字段 + 原文）
+                raw = (p.get("reported_activity") if src == "reported_activity"
+                       else p.get("evidence_note"))
+                print(f"    {src}原文={_fmt(raw)!r}")
             print(f"    -> measure_type={t['measure_type']}  "
                   f"value_numeric={_fmt(t['value_numeric'])}  "
                   f"value_unit={_fmt(t['value_unit'])}")
