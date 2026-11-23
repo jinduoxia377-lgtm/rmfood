@@ -28,8 +28,10 @@ from .database_extras import CFAMHerb, RMCHMHerb
 from .dfbp_schema import (
     PeptideActivity,
     PeptideEnzyme,
+    PeptideMeasureType,
     PeptideSourceProtein,
     PeptideTypeCategory,
+    PeptideValueUnit,
     peptide_enzyme_links,
 )
 from .document_extraction import DocumentExtraction
@@ -298,6 +300,8 @@ __all__ = [
     "PeptideEnzyme",
     "PeptideTypeCategory",
     "peptide_enzyme_links",
+    "PeptideMeasureType",
+    "PeptideValueUnit",
     # GA/NSGA-II 优化结果持久化模块
     "GARunRecord",
     "GACandidateRecord",

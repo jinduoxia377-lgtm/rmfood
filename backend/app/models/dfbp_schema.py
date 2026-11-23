@@ -24,6 +24,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Table,
     Text,
@@ -306,6 +307,120 @@ class PeptideTypeCategory(Base):
             "dimension": self.dimension,
             "definition": self.definition,
             "examples": self.examples,
+            "sort_order": self.sort_order,
+            "is_active": self.is_active,
+        }
+
+
+class PeptideMeasureType(Base):
+    """
+    度量类型受控词表
+
+    承载活性度量轴的类型维度（IC50/Ki/EC50/MIC/MBC/PERCENT_INHIBITION/…）。
+    主表 bioactive_peptides.measure_type 以 String 业务码作 FK 指向本表 code，
+    ON DELETE SET NULL —— 删词不级联删肽，配合 is_active 软停用保护 FK 引用。
+    附 default_potency_direction 作为功效方向派生源（§4.3）。
+
+    词表内容由 seed 脚本（data-curation）填充，本模型只定义结构，不编造任何度量数据。
+    """
+    __tablename__ = "peptide_measure_types"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
+    # 稳定业务码（'IC50'/'Ki'/'PERCENT_INHIBITION'），作 FK 目标
+    code: Mapped[str] = mapped_column(
+        String(40), nullable=False, unique=True, index=True, comment="稳定业务码：IC50/Ki/EC50/MIC/MBC/PERCENT_INHIBITION/…，作 FK 目标"
+    )
+    name_cn: Mapped[str] = mapped_column(String(120), nullable=False, comment="中文名：半数抑制浓度")
+    name_en: Mapped[Optional[str]] = mapped_column(String(120), comment="英文名：Half-maximal inhibitory concentration")
+    definition: Mapped[Optional[str]] = mapped_column(Text, comment="度量学定义（不含活性断言）")
+    examples: Mapped[Optional[str]] = mapped_column(Text, comment="描述性示例（非实验数据）")
+    default_potency_direction: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="UNSPECIFIED",
+        comment="功效方向派生源：LOWER_IS_STRONGER/HIGHER_IS_STRONGER/UNSPECIFIED",
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="排序权重")
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, comment="软停用，保护 FK 引用"
+    )
+    source: Mapped[str] = mapped_column(String(50), nullable=False, default="curated", comment="数据来源")
+
+    # 元数据
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc_mapped, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc_mapped, onupdate=now_utc_mapped, nullable=False)
+
+    __table_args__ = (
+        # (performance indexes omitted — add via Alembic)
+    )
+
+    def __repr__(self) -> str:
+        return f"<PeptideMeasureType(id={self.id}, code={self.code}, name_cn={self.name_cn})>"
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "code": self.code,
+            "name_cn": self.name_cn,
+            "name_en": self.name_en,
+            "definition": self.definition,
+            "examples": self.examples,
+            "default_potency_direction": self.default_potency_direction,
+            "sort_order": self.sort_order,
+            "is_active": self.is_active,
+        }
+
+
+class PeptideValueUnit(Base):
+    """
+    归一单位受控词表
+
+    承载活性度量轴的单位维度（uM/mM/nM/ug.mL-1/mg.mL-1/PERCENT/IU.mg-1/FOLD）。
+    主表 bioactive_peptides.value_unit / assay_dose_unit 以 String 业务码作 FK 指向本表 code，
+    ON DELETE SET NULL —— 删词不级联删肽，配合 is_active 软停用保护 FK 引用。
+    附 unit_family（CONCENTRATION/PERCENT/ENZYME/FOLD/OTHER）与 to_si_factor（同族换算）。
+
+    词表内容由 seed 脚本（data-curation）填充，本模型只定义结构，不编造任何单位数据。
+    """
+    __tablename__ = "peptide_value_units"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
+    # 稳定业务码（'uM'/'PERCENT'/'IU.mg-1'），作 FK 目标
+    code: Mapped[str] = mapped_column(
+        String(24), nullable=False, unique=True, index=True, comment="稳定业务码：uM/mM/nM/ug.mL-1/mg.mL-1/PERCENT/IU.mg-1/FOLD，作 FK 目标"
+    )
+    name_cn: Mapped[str] = mapped_column(String(120), nullable=False, comment="中文名：微摩尔每升")
+    unit_family: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="OTHER",
+        comment="单位族：CONCENTRATION/PERCENT/ENZYME/FOLD/OTHER",
+    )
+    to_si_factor: Mapped[Optional[float]] = mapped_column(
+        Numeric(20, 10), comment="到 SI 的换算因子（同族可比，可空）"
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="排序权重")
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, comment="软停用，保护 FK 引用"
+    )
+    source: Mapped[str] = mapped_column(String(50), nullable=False, default="curated", comment="数据来源")
+
+    # 元数据
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc_mapped, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc_mapped, onupdate=now_utc_mapped, nullable=False)
+
+    __table_args__ = (
+        # (performance indexes omitted — add via Alembic)
+    )
+
+    def __repr__(self) -> str:
+        return f"<PeptideValueUnit(id={self.id}, code={self.code}, name_cn={self.name_cn})>"
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "code": self.code,
+            "name_cn": self.name_cn,
+            "unit_family": self.unit_family,
+            "to_si_factor": self.to_si_factor,
             "sort_order": self.sort_order,
             "is_active": self.is_active,
         }

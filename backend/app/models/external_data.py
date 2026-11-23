@@ -1,7 +1,7 @@
 """RMFOOD Phase 2 外部数据模型"""
 from datetime import datetime
 
-from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Float, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Float, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.utils import now_utc_mapped
@@ -197,6 +197,62 @@ class BioactivePeptide(Base):
     peptide_type_code: Mapped[str | None] = mapped_column(
         String(64), index=True,
         comment="多肽类型业务码(可空,NULL=未分类)；FK→peptide_type_categories.code ON DELETE SET NULL",
+    )
+
+    # ── 活性度量轴（活性肽活性度量数据模型重构 P0 · S0 加列不删列；迁移 20261124_000003）──
+    # 全部可空(NULL=未拆解/不适用)，零风险；唯一二带 DEFAULT 见 potency_direction/needs_review。
+    # 命名统一 measure_* 前缀：列即未来子表 peptide_activities 行的投影，可无损搬迁。
+    measure_type: Mapped[str | None] = mapped_column(
+        String(40),
+        comment="度量类型业务码(可空,NULL=未判定)：IC50/Ki/EC50/MIC/MBC/…；FK→peptide_measure_types.code ON DELETE SET NULL",
+    )
+    value_numeric: Mapped[float | None] = mapped_column(
+        Numeric(14, 6),
+        comment="归一数值(可空)；取代 activity_value(String) 的数值语义；DB CHECK >=0",
+    )
+    value_unit: Mapped[str | None] = mapped_column(
+        String(24),
+        comment="归一单位业务码(可空,NULL=未判定)：uM/mM/nM/…/PERCENT；FK→peptide_value_units.code ON DELETE SET NULL",
+    )
+    assay_dose: Mapped[float | None] = mapped_column(
+        Numeric(14, 6),
+        comment="实验剂量数值(可空，从 '@0.5mg/mL' 解析出 0.5)",
+    )
+    assay_dose_unit: Mapped[str | None] = mapped_column(
+        String(24),
+        comment="剂量单位业务码(可空，多为质量浓度)；FK→peptide_value_units.code ON DELETE SET NULL",
+    )
+    assay_substrate: Mapped[str | None] = mapped_column(
+        String(80),
+        comment="底物/体系名(可空)：DPPH/ABTS/…（从 '%DPPH@…' 抽出）",
+    )
+    uncertainty: Mapped[float | None] = mapped_column(
+        Numeric(14, 6),
+        comment="不确定度数值(可空)：SD/SE/CI95 半宽",
+    )
+    uncertainty_type: Mapped[str | None] = mapped_column(
+        String(8),
+        comment="不确定度类型(可空)：SD/SE/CI95；DB CHECK IN",
+    )
+    function_type: Mapped[str | None] = mapped_column(
+        String(40),
+        comment="功能轴(可空，本期 NULL 仅预留列位；功能归并另线)",
+    )
+    measure_source: Mapped[str | None] = mapped_column(
+        String(24),
+        comment="度量来源(可空)：literature/parsed_regex/derived/none；DB CHECK IN",
+    )
+    needs_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False,
+        comment="待审标记(true=需专家/文献核对)；NOT NULL DEFAULT false",
+    )
+    measure_evidence: Mapped[str | None] = mapped_column(
+        Text,
+        comment="拆解依据留痕(可空)：原文片段/PMID/正则规则 id",
+    )
+    potency_direction: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="UNSPECIFIED",
+        comment="功效方向(排序开关,必填)：LOWER_IS_STRONGER/HIGHER_IS_STRONGER/UNSPECIFIED；DEFAULT UNSPECIFIED",
     )
 
 
