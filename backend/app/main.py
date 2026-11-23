@@ -629,14 +629,38 @@ Authorization: Bearer <your_access_token>
     # 原生 FastAPI 异常处理器（比 middleware 更早捕获异常）
     from fastapi.exceptions import RequestValidationError
     from pydantic_core import ValidationError as PydanticValidationError
+    def _summarize_validation_errors(errors: list) -> str:
+        """把 pydantic 校验错误数组压成一句人类可读的字符串摘要。
+
+        用于统一错误信封：让 422 的 `detail` 与 404/429 一致地是 **字符串**
+        （前端普遍 `error.detail || '...'` 当字符串用，数组会渲染成 [object Object]）。
+        完整的结构化错误仍通过 `errors` 数组字段暴露，供表单级逐字段校验消费。
+        """
+        parts: list = []
+        for err in errors[:3]:
+            loc = err.get("loc") or ()
+            field = ".".join(str(x) for x in loc if x != "__root__") or "请求"
+            msg = err.get("msg", "输入无效")
+            parts.append(f"{field}: {msg}")
+        summary = "; ".join(parts) if parts else "数据验证失败"
+        remaining = len(errors) - len(parts)
+        if remaining > 0:
+            summary += f"（另有 {remaining} 项）"
+        return summary
+
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request, exc):
+        raw_errors = _safe_jsonable(exc.errors())
         return JSONResponse(
             status_code=422,
             content={
+                # `detail` 统一为字符串，与 404/429 的 {"detail": "<string>"} 对齐
+                "detail": _summarize_validation_errors(raw_errors),
+                # 向后兼容：保留旧的信封键
                 "success": False,
                 "error": "数据验证失败",
-                "detail": _safe_jsonable(exc.errors()),
+                # 完整结构化错误（数组），供表单逐字段校验消费
+                "errors": raw_errors,
             },
         )
     @app.exception_handler(PydanticValidationError)
