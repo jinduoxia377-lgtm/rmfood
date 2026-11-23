@@ -822,6 +822,20 @@ export interface BioactivePeptide {
    * 'MEDIUM_PEPTIDE' | 'LONG_PEPTIDE'。
    */
   chain_length_class?: string | null;
+  // ── P0 活性度量重构：后端 activity_resolver 新落库字段（S0 切片）────────
+  /** 度量类型规范 code：'IC50'|'IC90'|'EC50'|'EC90'|'KI'|'MIC'|'MBC'|'PERCENT'|...|'UNSPECIFIED'|null。
+   *  UNSPECIFIED/null = 度量不明，前端绝不显示度量前缀（不猜成 IC50，诚实铁律）。 */
+  measure_type?: string | null;
+  /** 结构化权威数值（新列优先；未回填时前端回退解析 activity_value 前导数） */
+  value_numeric?: number | null;
+  /** 归一展示单位（uM/nM/mM/%/ug/mL/mg/mL/...）或 null */
+  value_unit?: string | null;
+  /** 效价方向：'LOWER_IS_STRONGER'（浓度越低越强）|'HIGHER_IS_STRONGER'（%越高越强）|'UNSPECIFIED'（方向不明） */
+  potency_direction?: string | null;
+  /** 后端加工好的诚实展示串（新字段未回填时=原始 activity_value 回显） */
+  activity_display?: string | null;
+  /** 数据质量标记：true = 需人工复核（前端可标「待复核」） */
+  needs_review?: boolean | null;
 }
 
 export interface KnowledgeNode {

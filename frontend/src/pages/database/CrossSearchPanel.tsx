@@ -13,6 +13,7 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import { databaseApi } from "@/api/database";
+import { activityLevel, ACTIVITY_LEVEL_TEXT_CLASS } from "@/services/activityMetrics";
 
 const ACTIVITY_COLORS: Record<string, string> = {
   "ACE抑制": "bg-[var(--color-secondary-container)] text-[var(--color-secondary-text)]",
@@ -290,8 +291,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
                         </span>
                       </td>
                       <td className="px-[var(--space-apple-md)] py-2 text-right font-mono text-sm">
-                        <span className={Number(item.activity_value) < 10 ? "text-[var(--color-success-text)] font-semibold" :
-                          Number(item.activity_value) < 100 ? "text-[var(--color-warning-text)]" : "text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]"}>
+                        <span className={ACTIVITY_LEVEL_TEXT_CLASS[activityLevel(item)]}>
                           {item.activity_value}
                         </span>
                       </td>

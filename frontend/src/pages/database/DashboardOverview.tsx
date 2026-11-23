@@ -19,7 +19,7 @@
  * 支持 60 秒自动刷新，React.memo 性能优化
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Cell,
   BarChart,
@@ -57,7 +57,9 @@ import {
 } from 'lucide-react';
 import { databaseApi } from '@/api/database';
 import type { FoodHomologyRankItem, ActivePeptideRankItem } from '@/api/database';
+import { resolveActivity } from '@/services/activityMetrics';
 import { useToast, Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
+import { useBreakpoint } from '@/hooks/useMobile';
 
 
 import { logger } from '@/utils/safeLogger';
@@ -97,6 +99,13 @@ interface DashboardOverviewData {
     source_protein: string;
     molecular_weight: number;
     hydrolysis_enzyme: string;
+    // P0 活性度量重构：后端新落库字段（存在时用于诚实前缀/单位，缺失时回退旧字段）
+    measure_type?: string | null;
+    value_numeric?: number | null;
+    value_unit?: string | null;
+    potency_direction?: string | null;
+    activity_display?: string | null;
+    needs_review?: boolean | null;
   }[];
   graph_stats: Record<string, number | string | boolean | unknown[]>;
 }
@@ -300,7 +309,7 @@ interface EnhancedStatCard {
 
 const StatCardGrid = React.memo(({ cards }: { cards: EnhancedStatCard[] }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-2.5">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-2.5">
       {cards.map((card, i) => (
         <div
           key={card.title}
@@ -438,7 +447,7 @@ const DataQualityPanel = React.memo(({ qualityData }: { qualityData: DataQuality
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-6">
         {metrics.map((metric) => (
           <div key={metric.name} className="flex flex-col items-center gap-[var(--space-apple-sm)]">
             <div className="relative">
@@ -539,13 +548,39 @@ interface QuickActionsProps {
 const QuickActions = React.memo<QuickActionsProps>(
   ({ onSyncAll, onExportStats, onQualityReport, onClearCache, syncing }) => {
     const toast = useToast();
+    // 导出子菜单：原为 `hidden group-hover:block`（触屏无 hover 不可达），且父按钮
+    // onClick 是空函数 `() => {}`。改为点击展开/收起，父按钮真正负责开关。
+    const [exportMenuOpen, setExportMenuOpen] = useState(false);
+    const exportMenuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      if (!exportMenuOpen) return;
+      const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+        if (exportMenuRef.current && !exportMenuRef.current.contains(event.target as Node)) {
+          setExportMenuOpen(false);
+        }
+      };
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') setExportMenuOpen(false);
+      };
+      document.addEventListener('mousedown', handlePointerDown);
+      document.addEventListener('touchstart', handlePointerDown);
+      document.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.removeEventListener('mousedown', handlePointerDown);
+        document.removeEventListener('touchstart', handlePointerDown);
+        document.removeEventListener('keydown', handleKeyDown);
+      };
+    }, [exportMenuOpen]);
 
     const handleExportJSON = () => {
+      setExportMenuOpen(false);
       onExportStats('json');
       toast.success('统计数据已导出为 JSON 格式');
     };
 
     const handleExportCSV = () => {
+      setExportMenuOpen(false);
       onExportStats('csv');
       toast.success('统计数据已导出为 CSV 格式');
     };
@@ -559,7 +594,7 @@ const QuickActions = React.memo<QuickActionsProps>(
           </CardTitle>
         </CardHeader>
         <CardContent className="px-6 pb-6 pt-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
           <button
             onClick={onSyncAll}
             disabled={syncing}
@@ -570,23 +605,27 @@ const QuickActions = React.memo<QuickActionsProps>(
             </div>
             <span className="text-sm font-medium">同步全部数据</span>
           </button>
-          <div className="relative group">
+          <div className="relative group" ref={exportMenuRef}>
             <button
-              onClick={() => {}}
+              onClick={() => setExportMenuOpen((prev) => !prev)}
+              aria-haspopup="menu"
+              aria-expanded={exportMenuOpen}
               className="w-full group/button relative flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-3.5 bg-[var(--color-primary-container)]/80 dark:bg-[var(--color-primary-container)]0/5 text-[var(--color-primary-text)] rounded-[var(--radius-Apple-md)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]0/10 transition-all duration-200 text-sm font-medium active:scale-[0.98]"
             >
               <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-[var(--color-primary-container)]/80 dark:bg-[var(--color-primary-container)]0/10 flex items-center justify-center shrink-0">
                 <Download className="w-4.5 h-4.5" />
               </div>
               <span className="text-sm font-medium">导出统计</span>
-              <svg className="w-3.5 h-3.5 opacity-50 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className={`w-3.5 h-3.5 opacity-50 ml-auto transition-transform duration-150 ${exportMenuOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
-            <div className="absolute right-0 top-full mt-1.5 hidden group-hover:block bg-[var(--bg-secondary)] shadow-lg rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] py-1 z-20 min-w-[120px] animate-in fade-in slide-in-from-top-1 duration-150">
-              <button onClick={handleExportJSON} className="w-full text-left px-[var(--space-apple-md)] py-2.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">导出 JSON</button>
-              <button onClick={handleExportCSV} className="w-full text-left px-[var(--space-apple-md)] py-2.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">导出 CSV</button>
-            </div>
+            {exportMenuOpen && (
+              <div role="menu" className="absolute right-0 top-full mt-1.5 bg-[var(--bg-secondary)] shadow-lg rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] py-1 z-20 min-w-[120px] max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-top-1 duration-150">
+                <button role="menuitem" onClick={handleExportJSON} className="w-full text-left px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">导出 JSON</button>
+                <button role="menuitem" onClick={handleExportCSV} className="w-full text-left px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">导出 CSV</button>
+              </div>
+            )}
           </div>
           <button
             onClick={onQualityReport}
@@ -654,7 +693,7 @@ const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics 
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
             value: displayMetrics.avgQueryTimeMs,
@@ -770,6 +809,8 @@ ChartSkeleton.displayName = 'ChartSkeleton';
 // ============================================================
 
 const OBDistributionChart = React.memo(({ data, loading }: { data: Record<string, number>; loading: boolean }) => {
+  const { isMobile } = useBreakpoint();
+  const chartHeight = isMobile ? 160 : 200;
   const chartData = useMemo(
     () =>
       Object.entries(data || {})
@@ -800,7 +841,7 @@ const OBDistributionChart = React.memo(({ data, loading }: { data: Record<string
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
-      <ResponsiveContainer width="100%" height={200}>
+      <ResponsiveContainer width="100%" height={chartHeight}>
         <BarChart data={chartData} layout="vertical" margin={{ top: 10, right: 40, left: 80, bottom: 10 }}>
           <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} axisLine={false} tickLine={false} />
           <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: 'var(--text-secondary, #6E6E73)' }} axisLine={false} tickLine={false} width={80} />
@@ -826,6 +867,8 @@ OBDistributionChart.displayName = 'OBDistributionChart';
 // ============================================================
 
 const DLDistributionChart = React.memo(({ data, loading }: { data: Record<string, number>; loading: boolean }) => {
+  const { isMobile } = useBreakpoint();
+  const chartHeight = isMobile ? 160 : 200;
   const chartData = useMemo(
     () =>
       Object.entries(data || {})
@@ -852,7 +895,7 @@ const DLDistributionChart = React.memo(({ data, loading }: { data: Record<string
         </CardTitle>
       </CardHeader>
       <CardContent>
-      <ResponsiveContainer width="100%" height={200}>
+      <ResponsiveContainer width="100%" height={chartHeight}>
         <BarChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 50 }}>
           <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} angle={-35} textAnchor="end" height={50} />
           <YAxis tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} axisLine={false} tickLine={false} />
@@ -883,6 +926,8 @@ DLDistributionChart.displayName = 'DLDistributionChart';
 
 const SeqLengthDistributionChart = React.memo(
   ({ data, loading }: { data: Record<string, number>; loading: boolean }) => {
+    const { isMobile } = useBreakpoint();
+    const chartHeight = isMobile ? 160 : 200;
     const processed = useMemo(() => {
       const entries = Object.entries(data || {})
         .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
@@ -916,9 +961,22 @@ const SeqLengthDistributionChart = React.memo(
         </CardTitle>
         </CardHeader>
         <CardContent>
-        <ResponsiveContainer width="100%" height={200}>
-          <ComposedChart data={processed} margin={{ top: 10, right: 50, left: 10, bottom: 10 }}>
-            <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} axisLine={false} tickLine={false} />
+        <ResponsiveContainer width="100%" height={chartHeight}>
+          <ComposedChart data={processed} margin={{ top: 10, right: 50, left: 10, bottom: isMobile ? 44 : 50 }}>
+            {/* 可读性 P0：15 个类别落在 ~240px 绘图区里，每个类别仅 ~16px，而 12px
+                文字横向排布需 ≥24px → 约 14 处标签重叠。与上方 DL 分布图（:862）对齐：
+                倾斜 -35°、textAnchor=end、XAxis 高度 50 让标签纵向排开；移动端再
+                用 interval=2 稀疏化，避免 240px 内挤 15 条斜标签。 */}
+            <XAxis
+              dataKey="name"
+              tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }}
+              axisLine={false}
+              tickLine={false}
+              angle={-35}
+              textAnchor="end"
+              height={50}
+              interval={isMobile ? 2 : 0}
+            />
             <YAxis yAxisId="left" tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} axisLine={false} tickLine={false} />
             <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: 'var(--color-tertiary, var(--color-accent-500))' }} axisLine={false} tickLine={false} width={40} />
             <Tooltip
@@ -1593,13 +1651,25 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                       {/* 核心指标 */}
                       <div className="hidden lg:flex items-center gap-5 shrink-0">
                         <div className="text-right">
-                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">IC50</p>
-                          <p className="text-[14px] font-bold text-[var(--color-accent-text)] tabular-nums font-mono">
-                            {peptide.activity_value}
-                            <span className="text-xs font-normal ml-0.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                              {peptide.activity_unit}
-                            </span>
-                          </p>
+                          {(() => {
+                            // 诚实前缀：measure_type 非空且≠UNSPECIFIED 才显示其 label，否则不显示前缀（不猜成 IC50）
+                            const ra = resolveActivity(peptide);
+                            const label = ra.measureType !== 'UNSPECIFIED' ? ra.measureLabel : '';
+                            const unit = ra.valueUnit ?? peptide.activity_unit ?? '';
+                            return (
+                              <>
+                                <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">
+                                  {label || '\u00A0'}
+                                </p>
+                                <p className="text-[14px] font-bold text-[var(--color-accent-text)] tabular-nums font-mono">
+                                  {peptide.activity_value}
+                                  <span className="text-xs font-normal ml-0.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+                                    {unit}
+                                  </span>
+                                </p>
+                              </>
+                            );
+                          })()}
                         </div>
                         <div className="w-px h-7 bg-[var(--bg-tertiary)]" />
                         <div className="text-right">
@@ -1618,8 +1688,19 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                       {/* 移动端/平板简化 */}
                       <div className="flex lg:hidden items-center gap-2 shrink-0">
                         <span className="px-2 py-1 text-xs font-bold bg-[var(--color-accent-container)] text-[var(--color-accent-text)] rounded-[var(--radius-Apple-sm)] tabular-nums font-mono">
-                          IC50 {peptide.activity_value}
-                          {peptide.activity_unit}
+                          {(() => {
+                            // 诚实前缀：measure_type 非空且≠UNSPECIFIED 才显示其 label（不猜成 IC50）
+                            const ra = resolveActivity(peptide);
+                            const label = ra.measureType !== 'UNSPECIFIED' ? ra.measureLabel : '';
+                            const unit = ra.valueUnit ?? peptide.activity_unit ?? '';
+                            return (
+                              <>
+                                {label ? `${label} ` : ''}
+                                {peptide.activity_value}
+                                {unit}
+                              </>
+                            );
+                          })()}
                         </span>
                       </div>
 

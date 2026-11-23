@@ -428,7 +428,9 @@ export interface DashboardOverview {
   enzymes: { enzyme: string; count: number }[]
   source_organisms: { organism: string; count: number }[]
   top_herbs_by_ob: { name_cn: string; ob_percent: number; dl_value: number; compound_count: number; category: string; is_food_homology: boolean }[]
-  top_active_peptides: { sequence: string; activity_value: string | number; activity_unit: string; source_protein: string; molecular_weight: number; hydrolysis_enzyme: string }[]
+  top_active_peptides: { sequence: string; activity_value: string | number; activity_unit: string; source_protein: string; molecular_weight: number; hydrolysis_enzyme: string;
+    /** P0 活性度量重构：后端新落库字段（诚实前缀/单位用） */
+    measure_type?: string | null; value_numeric?: number | null; value_unit?: string | null; potency_direction?: string | null; activity_display?: string | null; needs_review?: boolean | null; }[]
   graph_stats: Record<string, any>
 }
 
@@ -443,6 +445,9 @@ export interface DashboardTrends {
 export interface CrossSearchResult {
   herb: { name_cn: string; name_latin: string; effects: string; category: string; ob_percent: number; compound_count: number }
   compounds: any[]
+  /** 关联肽行：relevance_score + 旧字段(activity_value/unit/type) + P0 新度量字段(可选)。
+   *  染色/排序经 services/activityMetrics.resolveActivity 读取新字段并回退旧字段。
+   *  保持 any 交集以兼容组件本地 CrossSearchResponse 严格类型。 */
   related_peptides: (any & { relevance_score: number })[]
   match_summary: { total_compounds: number; matched_peptides: number; high_relevance_peptides: number }
 }

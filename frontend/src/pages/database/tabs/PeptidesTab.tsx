@@ -14,6 +14,7 @@ import { databaseApi } from '@/api/database';
 import type { BioactivePeptide } from '@/types';
 import { Input, Button, Badge, Modal, Pagination, Card } from '@/components/ui';
 import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope, AlertCircle, Tag, Ruler, Info } from 'lucide-react';
+import { strengthRank, resolveActivity } from '@/services/activityMetrics';
 import { PeptideDetailContent } from '../PeptideDetailContent';
 import PeptideStructureAnalyzer from './PeptideStructureAnalyzer';
 
@@ -169,11 +170,18 @@ export default function PeptidesTab({
 
     // 排序
     arr.sort((a: any, b: any) => {
-      let va: any, vb: any;
       if (sortField === 'activity_value') {
-        va = a.activity_value ?? -1;
-        vb = b.activity_value ?? -1;
-      } else if (sortField === 'molecular_weight') {
+        // 方向归一化排序：用 strengthRank（来自 activityMetrics，镜像后端 activity_resolver）。
+        // LOWER(浓度)升序=强→弱；HIGHER(%)降序=强→弱；UNSPECIFIED/无数值 恒沉底（不参与方向排序）。
+        const [ga, ka] = strengthRank(a);
+        const [gb, kb] = strengthRank(b);
+        if (ga !== gb) return ga - gb; // 有方向数据恒在无方向/无数值之前（沉底语义双向成立）
+        if (ga !== 0) return 0; // 两侧均无方向/无数值：保持原序
+        // 两侧均有方向：ka/kb 已归一为「升序=强→弱」
+        return sortDir === 'asc' ? ka - kb : kb - ka;
+      }
+      let va: any, vb: any;
+      if (sortField === 'molecular_weight') {
         va = a.molecular_weight ?? 0;
         vb = b.molecular_weight ?? 0;
       } else {
@@ -471,9 +479,20 @@ export default function PeptidesTab({
                       </Badge>
                     </td>
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
-                      <span className="font-mono text-xs">
-                        {item.activity_value != null ? `${item.activity_value} ${item.activity_unit || ''}` : '-'}
-                      </span>
+                      {(() => {
+                        // 诚实展示：优先 activity_display；measure_type 非 UNSPECIFIED/null 才显示 label 前缀；
+                        // needs_review 标「待复核」。绝不把 UNSPECIFIED 显示成 IC50。
+                        const ra = resolveActivity(item);
+                        const valueText = item.activity_value != null ? ra.display : '-';
+                        return (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="font-mono text-xs">{valueText}</span>
+                            {ra.needsReview && (
+                              <Badge variant="warning" size="sm" className="ml-0.5">待复核</Badge>
+                            )}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
