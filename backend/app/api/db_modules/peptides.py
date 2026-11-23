@@ -245,7 +245,8 @@ async def search_peptides(
     sort: str = Query(
         "sequence",
         description="排序字段: sequence | activity_type | molecular_weight | activity_value "
-        "(activity_value=按新度量 potency_direction/value_numeric 方向归一化，强→弱；默认 sequence)",
+        "(activity_value=按新度量 potency_direction/value_numeric 方向归一化，强→弱) | "
+        "net_charge | isoelectric_point | hydrophobicity (理化排序，NULL 排最后；默认 sequence)",
     ),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -503,6 +504,10 @@ async def search_peptides(
             "sequence": BioactivePeptide.sequence,
             "activity_type": BioactivePeptide.activity_type,
             "molecular_weight": BioactivePeptide.molecular_weight,
+            # 理化排序（与理化范围过滤配套；NULL 值排最后，沿用 is_(None) 前置）
+            "net_charge": BioactivePeptide.net_charge,
+            "isoelectric_point": BioactivePeptide.isoelectric_point,
+            "hydrophobicity": BioactivePeptide.hydrophobicity,
         }.get(sort, BioactivePeptide.sequence)
         query = query.order_by(sort_column.is_(None), sort_column)
 

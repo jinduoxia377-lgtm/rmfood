@@ -84,8 +84,27 @@ function TableSkeleton() {
     </div>
   );
 }
-type SortField = 'activity_value' | 'molecular_weight' | 'sequence';
+type SortField =
+  | 'activity_value'
+  | 'molecular_weight'
+  | 'sequence'
+  // 理化排序（后端同名 sort 参数已支持；本页沿用客户端表头点击排序，NULL 恒沉底）
+  | 'net_charge'
+  | 'isoelectric_point'
+  | 'hydrophobicity';
 type SortDir = 'asc' | 'desc';
+
+// 理化数值安全读取：null/undefined/非有限数 → null（诚实表示「未知」，绝不当 0）
+function physicoNum(v: unknown): number | null {
+  if (v == null) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+// 理化数值格式化：null → '—'（未知），否则按指定小数位输出
+function fmtPhysico(v: unknown, digits: number): string {
+  const n = physicoNum(v);
+  return n == null ? '—' : n.toFixed(digits);
+}
 
 interface PeptidesTabProps {
   initKeyword?: string;
@@ -272,6 +291,14 @@ export default function PeptidesTab({
       if (sortField === 'molecular_weight') {
         va = a.molecular_weight ?? 0;
         vb = b.molecular_weight ?? 0;
+      } else if (sortField === 'net_charge' || sortField === 'isoelectric_point' || sortField === 'hydrophobicity') {
+        // 理化排序：NULL 恒沉底（双向成立），不把 NULL 当 0 参与比较。
+        const na = physicoNum(a[sortField]);
+        const nb = physicoNum(b[sortField]);
+        if (na == null && nb == null) return 0; // 两侧均未知：保持原序
+        if (na == null) return 1; // 未知沉底（无论升/降序）
+        if (nb == null) return -1;
+        return sortDir === 'asc' ? na - nb : nb - na;
       } else {
         va = a.sequence?.length ?? 0;
         vb = b.sequence?.length ?? 0;
@@ -309,7 +336,7 @@ export default function PeptidesTab({
     const headers = [
       '序列', '长度', '链长分级', '来源蛋白', '来源生物', '来源界',
       '来源类型', '活性类型', '功能码', '活性值(诚实展示)', '单位',
-      '效价方向', '分子量(Da)', '水解酶', '溯源分层', '待复核',
+      '效价方向', '分子量(Da)', '净电荷', '等电点(pI)', '疏水性(KD)', '水解酶', '溯源分层', '待复核',
     ];
     const rows = items.map((p: any) => [
       p.sequence,
@@ -327,6 +354,10 @@ export default function PeptidesTab({
       p.activity_unit || '',
       POTENCY_LABEL[p.potency_direction as string] || p.potency_direction || '',
       p.molecular_weight ?? '',
+      // 理化三列导出：NULL→''（空，不导 0），与表格「—」一致诚实
+      physicoNum(p.net_charge) == null ? '' : physicoNum(p.net_charge)!.toFixed(2),
+      physicoNum(p.isoelectric_point) == null ? '' : physicoNum(p.isoelectric_point)!.toFixed(2),
+      physicoNum(p.hydrophobicity) == null ? '' : physicoNum(p.hydrophobicity)!.toFixed(3),
       p.hydrolysis_enzyme || '',
       p.provenance || '',
       p.needs_review ? '是' : '',
@@ -662,6 +693,9 @@ export default function PeptidesTab({
                     { label: '活性类型', field: null },
                     { label: '活性值', field: 'activity_value' as SortField },
                     { label: '分子量(Da)', field: 'molecular_weight' as SortField },
+                    { label: '净电荷', field: 'net_charge' as SortField },
+                    { label: '等电点(pI)', field: 'isoelectric_point' as SortField },
+                    { label: '疏水性(KD)', field: 'hydrophobicity' as SortField },
                     { label: '长度(aa)', field: 'sequence' as SortField },
                   ].map(({ label, field }) => (
                     <th
@@ -737,6 +771,22 @@ export default function PeptidesTab({
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {item.molecular_weight?.toFixed(1) || '-'}
+                      </span>
+                    </td>
+                    {/* 理化三列：净电荷(2位)/等电点(2位)/疏水性(3位)；NULL→「—」诚实表示未知，绝不渲染成 0 */}
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                      <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
+                        {fmtPhysico(item.net_charge, 2)}
+                      </span>
+                    </td>
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                      <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
+                        {fmtPhysico(item.isoelectric_point, 2)}
+                      </span>
+                    </td>
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                      <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
+                        {fmtPhysico(item.hydrophobicity, 3)}
                       </span>
                     </td>
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
