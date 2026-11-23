@@ -111,6 +111,25 @@ export const databaseApi = {
      * 'UNSPECIFIED'。用于只看方向已知、活性值可横向比较的肽；非法值后端返回 400。
      */
     potency_direction?: string
+    // ── 理化属性范围过滤（8 个可选范围参数，全部可选；不传=不过滤，向后兼容）──
+    // 后端校验 min>max 返回 400；NULL 值行在范围过滤下自然排除。
+    // 数值含义与实测范围见 PeptidesTab「理化属性」筛选区 placeholder。
+    /** 分子量下限（Da，>=0；MW 实测范围 132~5025） */
+    min_molecular_weight?: number
+    /** 分子量上限（Da，>=0） */
+    max_molecular_weight?: number
+    /** 净电荷下限（可负；实测范围 -6.2~8.0） */
+    min_net_charge?: number
+    /** 净电荷上限（可负） */
+    max_net_charge?: number
+    /** 等电点 pI 下限（0~14；实测范围 2.66~13.18） */
+    min_isoelectric_point?: number
+    /** 等电点 pI 上限（0~14） */
+    max_isoelectric_point?: number
+    /** 疏水性下限（Kyte-Doolittle 标度，可负；实测范围 -4.5~4.5） */
+    min_hydrophobicity?: number
+    /** 疏水性上限（Kyte-Doolittle 标度，可负） */
+    max_hydrophobicity?: number
     /** 排序字段：sequence | activity_type | molecular_weight */
     sort?: string
   }) => api.get<PaginatedResponse<BioactivePeptide>>('/databases/peptides', { params }).then((r) => r.data),

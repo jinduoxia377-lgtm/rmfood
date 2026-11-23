@@ -13,7 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { databaseApi } from '@/api/database';
 import type { BioactivePeptide } from '@/types';
 import { Input, Button, Badge, Modal, Pagination, Card } from '@/components/ui';
-import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope, AlertCircle, Tag, Ruler, Info } from 'lucide-react';
+import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope, AlertCircle, Tag, Ruler, Info, FlaskConical } from 'lucide-react';
 import { strengthRank, resolveActivity } from '@/services/activityMetrics';
 import { PeptideDetailContent } from '../PeptideDetailContent';
 import PeptideStructureAnalyzer from './PeptideStructureAnalyzer';
@@ -116,6 +116,27 @@ export default function PeptidesTab({
   const [potencyDirection, setPotencyDirection] = useState('');
   // D2 来源界筛选（origin_kingdom 受控词表；'' = 全部）
   const [originKingdom, setOriginKingdom] = useState('');
+  // 理化属性范围筛选（8 个可选范围参数，服务端过滤；'' = 不过滤，空串不传参、不当 0）
+  const [mwMin, setMwMin] = useState('');
+  const [mwMax, setMwMax] = useState('');
+  const [chargeMin, setChargeMin] = useState('');
+  const [chargeMax, setChargeMax] = useState('');
+  const [piMin, setPiMin] = useState('');
+  const [piMax, setPiMax] = useState('');
+  const [hydroMin, setHydroMin] = useState('');
+  const [hydroMax, setHydroMax] = useState('');
+
+  // 理化范围输入（字符串）→ 传给后端的 number | undefined。
+  // 空串/纯空白/非法数值 = 不过滤（返回 undefined，axios 不序列化该 param），绝不把空串当 0 传后端。
+  const toRangeNum = (v: string): number | undefined => {
+    const t = v.trim();
+    if (t === '') return undefined;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : undefined;
+  };
+  // 是否有任一理化范围输入（用于空结果文案判定）
+  const hasPhysicoFilter =
+    [mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax].some((v) => v.trim() !== '');
 
   // 排序：默认按「长度(aa)」(field='sequence'，按 sequence.length 排)——确证肽 activity_value 大多为空，
   // 用它做默认排序前 20 行全 null、点表头无反馈；长度列确证肽恒有值，默认视图排序即有反馈。
@@ -178,7 +199,7 @@ export default function PeptidesTab({
   }, [peptideTypesQuery.data]);
 
   const peptideQuery = useQuery({
-    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom],
+    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom, mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax],
     queryFn: () =>
       databaseApi.searchPeptides({
         keyword,
@@ -197,6 +218,15 @@ export default function PeptidesTab({
         potency_direction: potencyDirection || undefined,
         // D2 来源界（动物界/植物界/真菌界/细菌域/病毒）
         origin_kingdom: originKingdom || undefined,
+        // 理化属性范围过滤（8 个可选范围参数；空串→undefined=不传参不过滤）
+        min_molecular_weight: toRangeNum(mwMin),
+        max_molecular_weight: toRangeNum(mwMax),
+        min_net_charge: toRangeNum(chargeMin),
+        max_net_charge: toRangeNum(chargeMax),
+        min_isoelectric_point: toRangeNum(piMin),
+        max_isoelectric_point: toRangeNum(piMax),
+        min_hydrophobicity: toRangeNum(hydroMin),
+        max_hydrophobicity: toRangeNum(hydroMax),
       }),
   });
 
@@ -529,6 +559,50 @@ export default function PeptidesTab({
         </Button>
       </div>
 
+      {/* 理化属性范围筛选（8 个可选范围参数，服务端过滤；界面驱动、无硬编码业务逻辑，仅透传用户输入）
+          每组两个 number input（min/max）；空串=不过滤（不传该参数），绝不把空串当 0 传后端。
+          placeholder 提示后端实测合理范围，仅作提示不强制校验。 */}
+      <div className="flex flex-wrap items-center gap-[var(--space-apple-sm)] border border-[var(--border-subtle,rgba(0,0,0,0.06))] rounded-[var(--radius-md,8px)] px-3 py-2.5 bg-[var(--bg-secondary)]">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">
+          <FlaskConical className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
+          理化属性范围
+        </span>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 items-center">
+          {(
+            [
+              { label: '分子量', unit: 'Da', min: mwMin, max: mwMax, setMin: setMwMin, setMax: setMwMax, ph: '132–5025' },
+              { label: '净电荷', unit: '', min: chargeMin, max: chargeMax, setMin: setChargeMin, setMax: setChargeMax, ph: '-6.2–8.0' },
+              { label: '等电点', unit: 'pI', min: piMin, max: piMax, setMin: setPiMin, setMax: setPiMax, ph: '2.7–13.2' },
+              { label: '疏水性', unit: 'KD', min: hydroMin, max: hydroMax, setMin: setHydroMin, setMax: setHydroMax, ph: '-4.5–4.5' },
+            ] as const
+          ).map((g) => (
+            <div key={g.label} className="flex items-center gap-1">
+              <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] whitespace-nowrap">
+                {g.label}
+                {g.unit && <span className="opacity-60">({g.unit})</span>}
+              </span>
+              <input
+                type="number"
+                value={g.min}
+                onChange={(e) => { g.setMin(e.target.value); setPage(1); }}
+                placeholder={g.ph}
+                aria-label={`${g.label}最小值`}
+                className="input w-[74px] text-center text-xs py-1.5"
+              />
+              <span className="text-[var(--text-muted,#9A9A9F)] text-xs">-</span>
+              <input
+                type="number"
+                value={g.max}
+                onChange={(e) => { g.setMax(e.target.value); setPage(1); }}
+                placeholder={g.ph}
+                aria-label={`${g.label}最大值`}
+                className="input w-[74px] text-center text-xs py-1.5"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* A2 诚实提示：类型维度仅覆盖文献确证肽，合成肽不分类。
           provenance=all（看全部）时选类型会因合成肽 type 全 NULL 被隐式限成确证肽，需明示。 */}
       {!confirmedOnly && (
@@ -687,7 +761,7 @@ export default function PeptidesTab({
           <div className="p-16 text-center">
             <Dna className="w-10 h-10 mx-auto mb-[var(--space-apple-sm)] opacity-30" />
             <div className="text-[var(--text-muted,#9A9A9F)] text-sm">
-              {keyword || activityType || lenMin || lenMax || selectedPeptideType || chainLengthClass ? '未找到匹配结果' : '请输入关键词搜索活性肽数据'}
+              {keyword || activityType || lenMin || lenMax || selectedPeptideType || chainLengthClass || hasPhysicoFilter ? '未找到匹配结果' : '请输入关键词搜索活性肽数据'}
             </div>
           </div>
         )}

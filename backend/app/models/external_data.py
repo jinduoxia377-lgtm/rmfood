@@ -174,6 +174,18 @@ class BioactivePeptide(Base):
     activity_unit: Mapped[str | None] = mapped_column(String(50))
     mechanism_of_action: Mapped[str | None] = mapped_column(Text, comment="作用机理")
     molecular_weight: Mapped[float | None] = mapped_column(Float)
+    # net_charge / isoelectric_point / hydrophobicity: 理化属性列（迁移外 DB 已存在，此前 ORM
+    # 未声明 -> ORM/DB 漂移）。这里补齐声明以便 ORM 理化范围过滤读路径可取到
+    # （无需新建迁移，列已在库；同 activity_types 先例）。NULL=未计算（各约 10 行）。
+    net_charge: Mapped[float | None] = mapped_column(
+        Float, comment="净电荷(可空,迁移外列,ORM 补声明)；阳离子肽抗菌特征"
+    )
+    isoelectric_point: Mapped[float | None] = mapped_column(
+        Float, comment="等电点 pI(可空,迁移外列,ORM 补声明)"
+    )
+    hydrophobicity: Mapped[float | None] = mapped_column(
+        Float, comment="疏水性 Kyte-Doolittle 标度(可空,迁移外列,ORM 补声明)"
+    )
     hydrolysis_enzyme: Mapped[str | None] = mapped_column(String(200))
     dfbp_id: Mapped[str | None] = mapped_column(String(50))
     dfbp_version: Mapped[str | None] = mapped_column(String(20))

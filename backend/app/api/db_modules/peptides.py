@@ -215,6 +215,33 @@ async def search_peptides(
     food_material_id: int | None = Query(
         None, description="按关联食品原料 ID 过滤（查某食材下的肽）"
     ),
+    # ── 理化属性范围过滤（数据 ~100% 完整：MW/net_charge/isoelectric_point/hydrophobicity）──
+    # 范围边界不预设上下限（值域因列而异：MW 132-5025、charge -6.2-8.0、pI 2.66-13.18、
+    # hydrophobicity -4.5-4.5），只校验 min<=max；NULL 值行（各 10 行）在范围过滤下自然排除。
+    min_molecular_weight: float | None = Query(
+        None, ge=0, description="分子量下限 (Da)，如 132；与 max 组成范围"
+    ),
+    max_molecular_weight: float | None = Query(
+        None, ge=0, description="分子量上限 (Da)，如 1000（<1kDa 利于吸收）"
+    ),
+    min_net_charge: float | None = Query(
+        None, description="净电荷下限，如 0（阳离子肽抗菌特征）；可为负"
+    ),
+    max_net_charge: float | None = Query(
+        None, description="净电荷上限；可为负"
+    ),
+    min_isoelectric_point: float | None = Query(
+        None, ge=0, le=14, description="等电点下限 (pI)，如 7"
+    ),
+    max_isoelectric_point: float | None = Query(
+        None, ge=0, le=14, description="等电点上限 (pI)"
+    ),
+    min_hydrophobicity: float | None = Query(
+        None, description="疏水性下限（Kyte-Doolittle 标度，负=亲水/正=疏水）"
+    ),
+    max_hydrophobicity: float | None = Query(
+        None, description="疏水性上限"
+    ),
     sort: str = Query(
         "sequence",
         description="排序字段: sequence | activity_type | molecular_weight | activity_value "
@@ -258,11 +285,29 @@ async def search_peptides(
         f"pt={peptide_type}|pv={provenance}|cl={chain_length_class}|"
         f"ft={function_type}|mt={measure_type}|pd={potency_direction}|"
         f"ok={origin_kingdom}|"
-        f"fm={food_material_id}|sort={sort}|p{page}n{page_size}"
+        f"fm={food_material_id}|sort={sort}|p{page}n{page_size}|"
+        f"mw={min_molecular_weight}-{max_molecular_weight}|"
+        f"nc={min_net_charge}-{max_net_charge}|"
+        f"pi={min_isoelectric_point}-{max_isoelectric_point}|"
+        f"hy={min_hydrophobicity}-{max_hydrophobicity}"
     )
     cached = search_result_cache.get(cache_key)
     if cached is not None:
         return cached
+
+    # ── 理化范围参数合法性校验（min<=max；非法 400 而非静默空集）──
+    for lo, hi, label in (
+        (min_molecular_weight, max_molecular_weight, "molecular_weight"),
+        (min_net_charge, max_net_charge, "net_charge"),
+        (min_isoelectric_point, max_isoelectric_point, "isoelectric_point"),
+        (min_hydrophobicity, max_hydrophobicity, "hydrophobicity"),
+    ):
+        if lo is not None and hi is not None and lo > hi:
+            raise HTTPException(
+                400,
+                detail=f"理化范围非法：{label} 的 min({lo}) > max({hi})；"
+                "请传 min<=max 的范围",
+            )
 
     # ── peptide_type 合法性校验（受控词表 + 未分类哨兵）──
     if peptide_type and peptide_type != UNCLASSIFIED_SENTINEL:
@@ -419,6 +464,25 @@ async def search_peptides(
     if food_material_id is not None:
         conditions.append(BioactivePeptide.food_material_id == food_material_id)
 
+    # ── 理化属性范围过滤（MW/净电荷/pI/疏水性；数据 ~100% 完整；NULL 行自然排除）──
+    # 用 >= / <= 闭区间；列已有索引时范围查询可走索引。仅在有值时追加条件，向后兼容。
+    if min_molecular_weight is not None:
+        conditions.append(BioactivePeptide.molecular_weight >= min_molecular_weight)
+    if max_molecular_weight is not None:
+        conditions.append(BioactivePeptide.molecular_weight <= max_molecular_weight)
+    if min_net_charge is not None:
+        conditions.append(BioactivePeptide.net_charge >= min_net_charge)
+    if max_net_charge is not None:
+        conditions.append(BioactivePeptide.net_charge <= max_net_charge)
+    if min_isoelectric_point is not None:
+        conditions.append(BioactivePeptide.isoelectric_point >= min_isoelectric_point)
+    if max_isoelectric_point is not None:
+        conditions.append(BioactivePeptide.isoelectric_point <= max_isoelectric_point)
+    if min_hydrophobicity is not None:
+        conditions.append(BioactivePeptide.hydrophobicity >= min_hydrophobicity)
+    if max_hydrophobicity is not None:
+        conditions.append(BioactivePeptide.hydrophobicity <= max_hydrophobicity)
+
     for cond in conditions:
         query = query.where(cond)
         count_query = count_query.where(cond)
@@ -475,6 +539,10 @@ async def search_peptides(
                 "activity_display": act["activity_display"],
                 "needs_review": getattr(p, "needs_review", None),
                 "molecular_weight": p.molecular_weight,
+                # 理化属性回显（与范围过滤配套，便于前端展示/核对；NULL=未计算）
+                "net_charge": getattr(p, "net_charge", None),
+                "isoelectric_point": getattr(p, "isoelectric_point", None),
+                "hydrophobicity": getattr(p, "hydrophobicity", None),
                 "hydrolysis_enzyme": p.hydrolysis_enzyme,
                 # D4 肽链长度分级（派生回显，便于前端展示/核对；NULL=未知残基数）
                 "chain_length_class": _classify_chain_length(p.length),
