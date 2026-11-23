@@ -140,9 +140,85 @@ function splitEffectLabel(effect: string): { core: string; detail: string } {
 
 /** 功效空态：诚实中性提示，不伪装为有功效 */
 const EffectsEmptyHint: React.FC = () => (
-  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1.5">
+  <div className="flex items-center gap-[var(--space-1)] text-xs text-muted-foreground mt-[var(--space-1_5)]">
     <Sparkles className="h-3 w-3 shrink-0" />
     <span>暂无功效记录（未录入或待审校）·点卡片看详情</span>
+  </div>
+);
+
+/**
+ * P1-5 卡片骨架屏：列表加载态用已知形状的占位卡替代居中 spinner。
+ * 匹配真实卡片布局（勾选块 + 名称行 + 徽章行 + 功效/描述行）。每块用 .fm-skel 叠一层
+ * start→mid→end 三档令牌渐变，动画只动 background-position（合成器友好，不触发 layout/paint
+ * 布局），是真实的 shimmer 而非整块 pulse。base.css 现已定义 --skeleton-end，故三档齐全；
+ * 暗色由 --skeleton-*-dark 覆盖自动生效，这里只引用浅色令牌名。全局 reduced-motion 下被清零。
+ */
+const CARD_SKELETON_COUNT = 4;
+
+/**
+ * P1-4：骨架屏 shimmer 样式只注入一次（由 CardSkeletonList 渲染，而非每个骨架卡各注入一遍）。
+ * 时序/缓动与 FoodMaterialDetailDrawer 的 .fm-skeleton 完全对齐：1.4s var(--ease-out)，
+ * start→mid→end→mid→start 三档令牌高光扫过，仅动画 background-position（合成器友好）。
+ * 类名沿用 .fm-skel（不与抽屉的 .fm-skeleton 冲突），暗色由 --skeleton-*-dark 同名令牌自动覆盖。
+ */
+const CardSkeletonStyles: React.FC = () => (
+  <style>{`
+    @keyframes fm-skel-shimmer {
+      from { background-position: 100% 0; }
+      to { background-position: -100% 0; }
+    }
+    .fm-skel {
+      background-image: linear-gradient(90deg,
+        var(--skeleton-start) 0%,
+        var(--skeleton-mid) 40%,
+        var(--skeleton-end) 50%,
+        var(--skeleton-mid) 60%,
+        var(--skeleton-start) 100%);
+      background-size: 200% 100%;
+      background-repeat: no-repeat;
+      animation: fm-skel-shimmer 1.4s var(--ease-out) infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fm-skel { animation: none; background-position: 50% 0; }
+    }
+  `}</style>
+);
+
+const CardSkeleton: React.FC = () => (
+  <div className="card mb-[var(--space-apple-sm)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] border border-border" aria-hidden="true">
+    <div className="flex justify-between items-start gap-3">
+      <div className="flex-1 min-w-0 flex gap-3">
+        {/* 勾选块占位 */}
+        <div className="fm-skel h-4 w-4 rounded-[var(--radius-sm)] shrink-0 mt-1 bg-[var(--skeleton-mid)]" />
+        <div className="min-w-0 flex-1 space-y-2">
+          {/* 名称行 */}
+          <div className="fm-skel h-4 w-1/3 rounded-[var(--radius-sm)] bg-[var(--skeleton-start)]" />
+          {/* 徽章行 */}
+          <div className="flex gap-1.5">
+            <div className="fm-skel h-4 w-16 rounded-[var(--radius-pill)] bg-[var(--skeleton-mid)]" />
+            <div className="fm-skel h-4 w-20 rounded-[var(--radius-pill)] bg-[var(--skeleton-mid)]" />
+          </div>
+          {/* 功效行 */}
+          <div className="fm-skel h-3 w-full rounded-[var(--radius-sm)] bg-[var(--skeleton-start)]" />
+          {/* 描述行 */}
+          <div className="fm-skel h-3 w-2/3 rounded-[var(--radius-sm)] bg-[var(--skeleton-start)]" />
+        </div>
+      </div>
+      {/* 右侧相关度 + 收藏占位 */}
+      <div className="w-16 space-y-2 shrink-0">
+        <div className="fm-skel h-3 w-full rounded-[var(--radius-sm)] bg-[var(--skeleton-start)]" />
+        <div className="fm-skel h-8 w-full rounded-[var(--radius-Apple-sm)] bg-[var(--skeleton-mid)]" />
+      </div>
+    </div>
+  </div>
+);
+const CardSkeletonList: React.FC<{ count?: number }> = ({ count = CARD_SKELETON_COUNT }) => (
+  <div role="status" aria-label="加载中">
+    {/* P1-4：shimmer 样式整表只注入一次，避免 .map 内每张骨架卡重复注入 <style> */}
+    <CardSkeletonStyles />
+    {Array.from({ length: count }).map((_, i) => (
+      <CardSkeleton key={i} />
+    ))}
   </div>
 );
 
@@ -157,9 +233,20 @@ const MaterialCard: React.FC<{
   isFavorited: boolean;
   onToggleFavorite: (id: number) => void;
   favoriteLoading: boolean;
-}> = ({ material, selected, onToggleSelect, onOpenDetail, isFavorited, onToggleFavorite, favoriteLoading }) => {
+  /** 列表中的序号：用于入场动画的短 stagger（超过 10 项后不再递增，避免长列表迟滞） */
+  enterIndex?: number;
+}> = ({ material, selected, onToggleSelect, onOpenDetail, isFavorited, onToggleFavorite, favoriteLoading, enterIndex = 0 }) => {
   const [complianceChecked, setComplianceChecked] = useState(false);
   const [compliancePassed, setCompliancePassed] = useState<boolean | null>(null);
+
+  // 入场动画（P1-4b）：挂载后按 stagger 短延迟置为 entered → CSS transition 淡入+上移。
+  // 用 transition 而非 keyframe（可中断、reduced-motion 下被全局清零）。非阻塞：opacity 不拦截交互。
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const delay = Math.min(enterIndex, 10) * 35;
+    const t = setTimeout(() => setEntered(true), delay);
+    return () => clearTimeout(t);
+  }, [enterIndex]);
 
   const handleCheckCompliance = useCallback(async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -179,6 +266,9 @@ const MaterialCard: React.FC<{
   // 不再伪装成绿色「安全通过」；「小毒」「有毒」是真实评估，保留 warning 警示色。
   const isDefaultNonToxic = material.toxicity === '无毒';
   const toxicityColor: BadgeVariant = isDefaultNonToxic ? 'neutral' : 'warning';
+  // P1-1b：真实毒性（小毒/有毒）是食品卡片最高风险信号 → 卡片左侧加警示色描边，
+  // 让安全信号先于分类/药食同源被读到；默认值「无毒(未评估)」不加描边（中性、不夸大）。
+  const hasRealToxicity = Boolean(material.toxicity) && !isDefaultNonToxic;
   const hasRelevance = material.score !== undefined;
 
   // 功效预览：取前 N 条核心名做紧凑标签，证据限定语留在 title（抽屉看全量），
@@ -194,8 +284,20 @@ const MaterialCard: React.FC<{
 
   return (
     <div
-      className="card card-hover cursor-pointer mb-[var(--space-apple-sm)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] border border-border hover:shadow-md transition-shadow"
-      style={{ marginBottom: 12 }}
+      className={[
+        'card card-hover cursor-pointer mb-[var(--space-apple-sm)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] border border-border',
+        // P1-4b 入场：opacity/translate 过渡（stagger 见 entered）；P1-4c 按压反馈 active:scale。
+        // 统一 transition 覆盖 box-shadow/transform/opacity。入场收尾用 --ease-out（Emil：入场收尾干脆）；
+        // hover 阴影半段 gate 在 @media(hover:hover) 后面，避免触屏点按误触发 hover 阴影。
+        'transition-[box-shadow,transform,opacity] duration-[var(--duration-normal)] ease-[var(--ease-out)]',
+        entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
+        'active:scale-[0.97]',
+        // hover 阴影 gate 在 @media(hover:hover) 后：触屏点按不误触发 hover 阴影；
+        // hover 状态保留 --ease-standard（in-out），与入场 --ease-out 区分。
+        '[@media(hover:hover)]:hover:shadow-[var(--shadow-md)] [@media(hover:hover)]:hover:ease-[var(--ease-standard)]',
+        // P1-1b 真实毒性：左侧警示描边
+        hasRealToxicity ? 'border-l-[3px] border-l-[var(--color-warning)]' : '',
+      ].filter(Boolean).join(' ')}
       onClick={() => onOpenDetail(material.id)}
       role="button"
       tabIndex={0}
@@ -205,7 +307,7 @@ const MaterialCard: React.FC<{
         {/* 多选框 + 主体 */}
         <div className="flex-1 min-w-0 flex gap-3">
           <label
-            className="flex items-center pt-0.5 cursor-pointer shrink-0"
+            className="flex items-center justify-center cursor-pointer shrink-0 min-h-[44px] min-w-[44px]"
             onClick={(e) => e.stopPropagation()}
             aria-label={`选择 ${material.nameCn}`}
           >
@@ -221,28 +323,32 @@ const MaterialCard: React.FC<{
             />
           </label>
           <div className="min-w-0 flex-1">
-            <div className="text-base font-semibold mb-1 truncate">
+            <div className="text-lg font-bold mb-1 truncate">
               {material.nameCn}
               {material.nameLatin && (
-                <span className="text-xs text-muted-foreground ml-2">
+                <span className="text-xs font-mono italic text-muted-foreground ml-2">
                   ({material.nameLatin})
                 </span>
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {material.category && <Badge variant="info">{material.category}</Badge>}
-              {material.foodHomology === true && <Badge variant="success">药食同源</Badge>}
+              {/* P1-1b：毒性/安全徽章提升为第一信号（在分类、药食同源之前渲染）；
+                  真实毒性附警示图标，默认值「无毒(未评估)」保持中性无图标。 */}
               {material.toxicity && (
                 <Badge
                   variant={toxicityColor}
                   title={isDefaultNonToxic ? '默认值·未经毒性评估（历史导入默认，非毒性评估结论）' : undefined}
+                  className={hasRealToxicity ? 'font-medium' : undefined}
                 >
                   {/* 诚实化（M2）：卡片浏览面不再只显示裸「无毒」——历史导入默认值易被
                       误读为「已评估无毒」，对不悬停/触屏用户尤其如此。内联「未评估」限定，
                       与抽屉的「无毒（默认值·未评估）」口径一致，但保持卡片紧凑。 */}
+                  {hasRealToxicity && <AlertTriangle className="h-3 w-3 mr-1 inline-block shrink-0" />}
                   {isDefaultNonToxic ? '无毒（未评估）' : material.toxicity}
                 </Badge>
               )}
+              {material.category && <Badge variant="info">{material.category}</Badge>}
+              {material.foodHomology === true && <Badge variant="success">药食同源</Badge>}
             </div>
             {/* 功效预览：紧凑标签 + 截断 + 「+N」，证据限定语入 title；详情交抽屉 */}
             {effectCount > 0 ? (
@@ -256,7 +362,7 @@ const MaterialCard: React.FC<{
                   <span
                     key={e.key}
                     title={e.full}
-                    className="inline-block max-w-full break-words rounded-[var(--radius-pill)] border border-border bg-muted/40 px-1.5 py-px text-foreground/80 truncate align-middle"
+                    className="inline-block max-w-full rounded-[var(--radius-sm)] bg-muted px-1.5 py-0.5 text-xs text-muted-foreground truncate align-middle"
                   >
                     {e.label}
                   </span>
@@ -269,33 +375,41 @@ const MaterialCard: React.FC<{
               <EffectsEmptyHint />
             )}
             {material.description && (
+              // P1-6：只靠 line-clamp-2 做省略（CSS ellipsis），移除 JS substring 截断，
+              // 避免「......」与切断词组；null 已由上面的 && 守卫。
               <div className="text-xs text-muted-foreground mt-2 line-clamp-2">
-                {material.description.substring(0, 120)}...
+                {material.description}
               </div>
             )}
           </div>
         </div>
-        <div className="text-right ml-4 shrink-0" style={{ minWidth: 80 }}>
+        {/* P2：minWidth 由内联样式改为 Tailwind，且仅在确有相关度时预留列宽（浏览模式不预留） */}
+        <div className={`text-right ml-4 shrink-0 ${hasRelevance ? 'min-w-[80px]' : ''}`}>
           {hasRelevance && (
             <>
               <div className="text-xs text-muted-foreground">相关度</div>
-              <div className="text-xl font-bold text-[var(--text-primary)]">
+              {/* B1：相关度是元数据，14px/500 + tabular-nums（% 数字不抖），不再压过原料名 */}
+              <div className="text-sm font-mono font-medium text-muted-foreground tabular-nums">
                 {((material.score ?? 0) * 100).toFixed(1)}%
               </div>
               {material.similarity !== undefined && (
                 <div className="text-xs text-muted-foreground mt-1">
-                  语义: {(material.similarity * 100).toFixed(1)}%
+                  语义: <span className="font-mono">{(material.similarity * 100).toFixed(1)}%</span>
                 </div>
               )}
             </>
           )}
           {/* 收藏按钮 */}
           <Button
-            variant={isFavorited ? 'warning' : 'ghost'}
+            variant={isFavorited ? 'warning' : 'outline'}
             size="sm"
             icon={<Star className={`h-3.5 w-3.5 ${isFavorited ? 'fill-current' : ''}`} />}
             loading={favoriteLoading}
-            className={`h-7 text-xs ${hasRelevance ? 'mt-2' : ''}`}
+            aria-pressed={isFavorited}
+            // P1-3：视觉保持 h-7 紧凑，用 ::before 透明命中区（-inset-2）扩到 ≥44px。
+            // B3：嵌套按压统一到卡片同档 active:scale-[0.97]（cn/twMerge 覆盖 Button 基类的 active:scale-95），
+            // 让嵌套可按压元素共享一个可预期的缩放幅度；星标本体不重复加 scale。
+            className={`relative h-7 text-xs before:content-[''] before:absolute before:-inset-2 active:scale-[0.97] ${hasRelevance ? 'mt-2' : ''}`}
             onClick={(e) => { e.stopPropagation(); onToggleFavorite(material.id); }}
             // 拦截 keydown 不冒泡到卡片 role="button"：Enter/Space 在此按钮上触发收藏本身，
             // 而不是冒泡开抽屉（卡片级 preventDefault 会吞掉按钮激活）。原生 button 的
@@ -315,7 +429,8 @@ const MaterialCard: React.FC<{
           onClick={handleCheckCompliance}
           // 同上：拦截 keydown 冒泡，Enter/Space 触发合规检查而非冒泡开抽屉。
           onKeyDown={(e) => e.stopPropagation()}
-          className="mt-2 h-7 text-xs"
+          // P1-3：::before 透明命中区把 h-7 扩到 ≥44px，视觉保持紧凑。
+          className="relative mt-2 h-7 text-xs before:content-[''] before:absolute before:-inset-2"
         >
           合规检查
         </Button>
@@ -350,7 +465,7 @@ const ComplianceGroup: React.FC<{
         {items.map((item, idx) => (
           <div
             key={`${item.code ?? 'c'}-${idx}`}
-            className="rounded-[var(--radius-Apple-sm)] border border-border p-[var(--space-apple-sm)] bg-background/50"
+            className="rounded-[var(--radius-Apple-sm)] border border-border p-[var(--space-apple-sm)] bg-background"
           >
             <div className="flex items-start gap-2">
               <Badge variant={severityVariant(item.severity)} className="shrink-0">
@@ -373,6 +488,9 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<FoodMaterialSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  // P0-1：搜索失败必须区别于「无结果」。此 state 承载可读错误信息，非 null 时渲染错误态
+  // 而非「未找到匹配的原料」（后者是「请求成功但 0 命中」的真实声明）。
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [searchTime, setSearchTime] = useState(0);
   const [filters, setFilters] = useState<Partial<FoodMaterialFilter>>({});
   const [currentPage, setCurrentPage] = useState(1);
@@ -393,6 +511,21 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchResult, setBatchResult] = useState<FormulaComplianceResult | null>(null);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
+
+  // P1-4a：批量浮条入场/退场动画（translate-y + opacity）。用 mounted/shown 两态 +
+  // CSS transition（可中断、reduced-motion 下被清零），退场更快（~150ms）后再卸载。
+  const [batchMounted, setBatchMounted] = useState(false);
+  const [batchShown, setBatchShown] = useState(false);
+  useEffect(() => {
+    if (selectedIds.size > 0) {
+      setBatchMounted(true);
+      const raf = requestAnimationFrame(() => setBatchShown(true));
+      return () => cancelAnimationFrame(raf);
+    }
+    setBatchShown(false);
+    const t = setTimeout(() => setBatchMounted(false), 150);
+    return () => clearTimeout(t);
+  }, [selectedIds.size]);
 
   // 初次加载已收藏列表
   useEffect(() => {
@@ -432,6 +565,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
     data: browseRaw,
     isLoading: browseLoading,
     error: browseError,
+    refetch: browseRefetch,
   } = useQuery<unknown[], Error>({
     queryKey: ['foodMaterialsBrowse'],
     queryFn: () => listFoodMaterials({ limit: BROWSE_FETCH_LIMIT, offset: 0 }),
@@ -478,6 +612,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
     if (!query.trim()) return;
     setMode('search');
     setLoading(true);
+    setSearchError(null); // P0-1：每次新搜索先清掉上一次的错误
     try {
       // 名称标准化
       const normResult = await normalizeName(query.trim());
@@ -497,7 +632,12 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
       // 换页/换词时清空多选，避免误操作不可见项
       setSelectedIds(new Set());
     } catch (err) {
+      // P0-1：失败时置可读错误并清空结果，让 UI 渲染错误态（含重试），
+      // 而不是误渲染成「未找到匹配的原料」（那是成功 0 命中才有的诚实声明）。
       logger.error('搜索失败:', err);
+      setSearchError(extractApiErrorMessage(err, '搜索失败，请稍后重试'));
+      setResults([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -645,7 +785,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
                     onValueChange={(v: string) => setFilters((f) => ({ ...f, category: v }))}
                     placeholder="分类"
                   >
-                    <SelectTrigger className="w-[150px]">
+                    <SelectTrigger className="min-w-[150px] flex-1">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -660,7 +800,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
                     onValueChange={(v: string) => setFilters((f) => ({ ...f, toxicity_class: v }))}
                     placeholder="毒性等级"
                   >
-                    <SelectTrigger className="w-[120px]">
+                    <SelectTrigger className="min-w-[120px] flex-1">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -674,7 +814,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
                     onValueChange={(v: string) => setFilters((f) => ({ ...f, food_homology: v === 'true' }))}
                     placeholder="药食同源"
                   >
-                    <SelectTrigger className="w-[120px]">
+                    <SelectTrigger className="min-w-[120px] flex-1">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -711,7 +851,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
               value={browseCategory}
               onValueChange={(v: string) => { setBrowseCategory(v); setBrowsePage(1); }}
             >
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger className="min-w-[160px] flex-1">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -725,7 +865,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
               value={browseHomology}
               onValueChange={(v: string) => { setBrowseHomology(v); setBrowsePage(1); }}
             >
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger className="min-w-[150px] flex-1">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -741,26 +881,37 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
           </div>
 
           {browseLoading ? (
-            <div className="flex flex-col items-center justify-center py-10 gap-[var(--space-apple-sm)]">
-              <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-[var(--radius-pill)]" />
-              <span className="text-sm text-muted-foreground">加载目录...</span>
-            </div>
+            // P1-5：列表加载态用卡片骨架屏替代居中 spinner
+            <CardSkeletonList count={CARD_SKELETON_COUNT} />
           ) : browseError ? (
+            // P1-2a：浏览错误态补「重试」主按钮（react-query refetch）
             <EmptyState
+              variant="error"
               title="目录加载失败"
               description={extractApiErrorMessage(browseError, '请稍后重试')}
+              action={
+                <Button variant="primary" size="md" icon={<ShieldCheck className="h-4 w-4" />} onClick={() => browseRefetch()}>
+                  重试
+                </Button>
+              }
             />
           ) : browsePageItems.length === 0 ? (
+            // P1-2b：筛选无结果的死胡同补「重置筛选」主按钮
             <EmptyState
               title="该筛选下暂无原料"
               description="请调整分类或药食同源筛选条件"
+              action={
+                <Button variant="primary" size="md" onClick={() => { setBrowseCategory('all'); setBrowseHomology('all'); setBrowsePage(1); }}>
+                  重置筛选
+                </Button>
+              }
             />
           ) : (
             <>
               <div className="mb-[var(--space-apple-sm)] text-xs text-muted-foreground">
                 共 {browseTotal} 条 · 第 {browsePage}/{browsePageCount} 页 · 每页 {BROWSE_PER_PAGE} 条 · 点击卡片查看详情 · 勾选可批量合规检查
               </div>
-              {browsePageItems.map((material) => (
+              {browsePageItems.map((material, idx) => (
                 <MaterialCard
                   key={material.id}
                   material={material}
@@ -770,6 +921,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
                   isFavorited={favoriteIds.has(material.id)}
                   onToggleFavorite={toggleFavorite}
                   favoriteLoading={favoriteLoadingId === material.id}
+                  enterIndex={idx}
                 />
               ))}
               {browsePageCount > 1 && (
@@ -787,16 +939,26 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
       ) : (
         /* ── 搜索结果模式 ── */
         loading ? (
-          <div className="flex flex-col items-center justify-center py-10 gap-[var(--space-apple-sm)]">
-            <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-[var(--radius-pill)]" />
-            <span className="text-sm text-muted-foreground">搜索中...</span>
-          </div>
+          // P1-5：搜索加载态用卡片骨架屏；小 spinner 仅保留在提交按钮的 loading 态
+          <CardSkeletonList count={CARD_SKELETON_COUNT} />
+        ) : searchError ? (
+          // P0-1：搜索失败 ≠ 无结果。渲染错误态 + 重试，不再误报「未找到匹配的原料」
+          <EmptyState
+            variant="error"
+            title="搜索失败"
+            description={searchError}
+            action={
+              <Button variant="primary" size="md" icon={<Search className="h-4 w-4" />} onClick={() => handleSearch(currentPage)}>
+                重试
+              </Button>
+            }
+          />
         ) : results.length > 0 ? (
           <>
             <div className="mb-[var(--space-apple-sm)] text-xs text-muted-foreground">
               找到 {total} 条结果，耗时 {searchTime.toFixed(1)}ms · 点击卡片查看详情 · 勾选可批量合规检查
             </div>
-            {results.map((result) => (
+            {results.map((result, idx) => (
               <MaterialCard
                 key={result.id}
                 material={searchResultToDisplay(result)}
@@ -806,6 +968,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
                 isFavorited={favoriteIds.has(result.id)}
                 onToggleFavorite={toggleFavorite}
                 favoriteLoading={favoriteLoadingId === result.id}
+                enterIndex={idx}
               />
             ))}
             {total > 20 && (
@@ -822,9 +985,15 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
             )}
           </>
         ) : query ? (
+          // 成功但 0 命中 → 才是真正的「未找到」。补「清空筛选并重搜」动作，避免死胡同（P1-2b）
           <EmptyState
             title="未找到匹配的原料"
             description="请尝试更换关键词或调整筛选条件"
+            action={
+              <Button variant="primary" size="md" icon={<Filter className="h-4 w-4" />} onClick={() => { setFilters({}); handleSearch(1); }}>
+                清空筛选并重搜
+              </Button>
+            }
           />
         ) : (
           <EmptyState
@@ -834,18 +1003,24 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
         )
       )}
 
-      {/* 批量操作浮条 */}
-      {selectedArray.length > 0 && (
+      {/* 批量操作浮条 —— P1-4a：mounted/shown 两态驱动入场(200ms --ease-out)/退场(150ms)过渡 */}
+      {batchMounted && (
         <div
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-[var(--radius-Apple-md)] border border-border bg-background/95 backdrop-blur px-[var(--space-apple-md)] py-3 shadow-xl"
+          className={[
+            'fixed bottom-6 left-1/2 -translate-x-1/2 z-[var(--z-dropdown)] flex items-center gap-3 rounded-[var(--radius-Apple-md)] border border-border bg-background px-[var(--space-apple-md)] py-3 shadow-[var(--shadow-xl)]',
+            'transition-[opacity,transform]',
+            // 入场（shown）用 --ease-out 收尾干脆；退场用 duration-150（无对应令牌，保留字面量）。
+            batchShown ? 'translate-y-0 opacity-100 duration-[var(--duration-normal)] ease-[var(--ease-out)]' : 'translate-y-2 opacity-0 duration-150 ease-[var(--ease-standard)]',
+          ].join(' ')}
           role="toolbar"
           aria-label="批量操作"
         >
           <CheckSquare className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium">已选 {selectedArray.length} 项</span>
+          {/* P2：选中数变化对屏幕阅读器播报 */}
+          <span className="text-sm font-medium" role="status" aria-live="polite">已选 {selectedArray.length} 项</span>
           <Button
             variant="primary"
-            size="sm"
+            size="md"
             icon={<ShieldCheck className="h-3.5 w-3.5" />}
             loading={batchLoading}
             onClick={runBatchCompliance}
@@ -857,7 +1032,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
             size="icon"
             aria-label="取消选择"
             onClick={clearSelection}
-            className="h-8 w-8 min-w-[32px] min-h-[32px]"
+            className="h-11 w-11 min-w-[44px] min-h-[44px]"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -892,7 +1067,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
                   items={g.items}
                 />
               ))}
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-2">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
                 <AlertTriangle className="h-3 w-3" />
                 结果基于后端配伍规则引擎，仅供配方设计参考，不替代专业医师判断。
               </div>

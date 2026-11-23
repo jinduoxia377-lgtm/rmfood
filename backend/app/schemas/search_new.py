@@ -3,7 +3,7 @@
 
 用于 Potion AI VFT x RMFOOD 深度融合方案的搜索 API。
 """
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -149,6 +149,53 @@ class MaterialFieldReviewResponse(BaseModel):
     review_note: Optional[str] = None
     reviewed_by: int
     reviewed_at: Optional[str] = None
+
+
+# ── 行级审校判定 (review_status) ────────────────────────────────
+#
+# 受控词表：food_materials.review_status 的**唯一**合法取值集合。
+# 前端专家审校面板（FoodMaterialReviewPanel）的判定控件 通过/需修改/驳回
+# 分别映射到 approved / needs_revision / rejected；pending 为初始待审态。
+# 绝不接受自由文本 status——未知值在 schema 层即 422。
+REVIEW_STATUS_VALUES = Literal[
+    "pending",
+    "approved",
+    "needs_revision",
+    "rejected",
+]
+
+
+class FoodMaterialReviewStatusUpdate(BaseModel):
+    """行级审校判定请求体（PATCH /food-materials/{id}/review-status）。
+
+    安全边界：这是**独立的、显式角色门控**的写路径，与通用 PUT 的字段白名单
+    ``_WRITEABLE_MATERIAL_FIELDS`` 完全隔离——后者**有意排除** review_status /
+    reviewed_by / reviewed_at 以防任何认证用户给自己刷审校状态（越权）。
+    本 schema 只接受受控词表内的 review_status（+ 可选备注），reviewed_by /
+    reviewed_at 一律由服务端从 current_user 与 now(UTC) 填充，请求体即便夹带
+    这两个审计字段也会被 extra="forbid" 拒绝（422）。
+    """
+    review_status: REVIEW_STATUS_VALUES = Field(
+        ...,
+        description="审校判定（受控词表）：pending | approved | needs_revision | rejected",
+    )
+    # 说明：food_materials 表**当前没有** review_note 列（仅 material_field_review
+    # 有 per-field 备注）。此字段为可选前瞻：端点会回显它，但**不会落库**，
+    # 直到迁移新增 food_materials.review_note（见路由处 hasattr 守卫）。绝不伪造持久化。
+    review_note: Optional[str] = Field(
+        None, max_length=2000, description="审校备注（当前不落库，见端点注释）"
+    )
+
+    model_config = {"extra": "forbid"}  # reviewed_by / reviewed_at / 任意字段传入即 422
+
+
+class FoodMaterialReviewStatusResponse(BaseModel):
+    """行级审校判定响应：回传更新后的审校字段，供前端刷新判定控件。"""
+    material_id: int
+    review_status: REVIEW_STATUS_VALUES
+    reviewed_by: Optional[int] = None
+    reviewed_at: Optional[str] = None
+    review_note: Optional[str] = None
 
 
 class FoodMaterialFilter(BaseModel):

@@ -69,6 +69,25 @@ function clearAuthCache(): void {
 }
 
 // ═══════════════════════════════════════════
+// 启动同步水合 (A3/P1 修复)
+// 在 store 创建前同步读取缓存，使首帧即可拿到 user（消除权限入口 pop-in 闪烁）。
+// readAuthCache 自带 try/catch + TTL 校验，缺失/损坏/过期一律回退 null。
+// normalizeUser 再包一层 try/catch：缓存结构异常时不抛出，仅降级为未登录。
+// ═══════════════════════════════════════════
+function bootstrapUserFromCache(): User | null {
+  const cached = readAuthCache()
+  if (!cached) return null
+  try {
+    return normalizeUser(cached)
+  } catch {
+    return null
+  }
+}
+
+// 模块加载时执行一次：首帧同步可用
+const initialUser = bootstrapUserFromCache()
+
+// ═══════════════════════════════════════════
 // 并发去重：共享同一 in-flight promise
 // 多个组件同时调用 fetchUser 时只发一个网络请求
 // ═══════════════════════════════════════════
@@ -106,26 +125,32 @@ export const useAuthStore = create<AuthState>()((set, _get) => {
       // 2. 静默网络请求（_silent → 401 时由拦截器完全静默降级）
       const response = await api.get('/auth/me', { params: { _silent: true } })
       const user = response.data
+      const status = (response as { status?: number })?.status
       if (user) {
         const normalized = normalizeUser(user as Record<string, unknown>)
         writeAuthCache(normalized as unknown as Record<string, unknown>)
         set({ user: normalized, isAuthenticated: true })
-      } else {
+      } else if (status === 401) {
+        // 401：确属未登录/令牌失效 → 明确清除登录态
         clearAuthCache()
         set({ user: null, isAuthenticated: false })
+      } else {
+        // P2-3：5xx / 网络错误 / 中止（status 0 或 >=500）→ 瞬态故障，
+        // 保留现有登录态，避免后端宕机或网络抖动把用户误登出。
+        logger.warn('启动认证检查失败（瞬态），保留现有登录态:', status)
       }
     } catch {
-      // 静默失败 — 不覆盖 isLoading，让登录流程自行处理
-      clearAuthCache()
-      set({ user: null, isAuthenticated: false })
+      // P2-3：网络错误/请求中止 → 瞬态故障，保留现有登录态（不误清），仅结束加载。
+      // 原实现在此无条件 clearAuthCache + 置 isAuthenticated:false → 后端短暂不可达即登出。
+      logger.warn('启动认证检查异常，保留现有登录态')
     } finally {
       set({ isLoading: false })
     }
   }, 0)
 
   return {
-    user: null,
-    isAuthenticated: false,
+    user: initialUser,
+    isAuthenticated: initialUser !== null,
     isLoading: true,
     requiresTwoFactor: false,
     twoFactorUsername: null,

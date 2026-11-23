@@ -93,6 +93,7 @@ class FoodMaterial(Base):
     review_status: Mapped[str] = mapped_column(String(20), default="pending", index=True, comment="审核状态")
     reviewed_by: Mapped[int | None] = mapped_column(BigInteger, comment="审核人ID")
     reviewed_at: Mapped[datetime | None] = mapped_column("reviewed_at", nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True, comment="行级审校备注（驳回理由等）")
 
     # ── 审计字段 ──
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc_mapped)

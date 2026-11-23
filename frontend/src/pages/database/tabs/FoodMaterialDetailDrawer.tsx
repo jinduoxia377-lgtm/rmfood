@@ -8,7 +8,7 @@
  * 遵循 Apple 设计规范间距/圆角令牌（--space-apple-* / --radius-Apple-*）。
  * 合规徽章：regulatory.status 有值按值显示；空 → 「状态未知·待评估」中性徽章。
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -16,8 +16,9 @@ import {
 } from '@/components/ui';
 import {
   X, Star, AlertTriangle, ShieldCheck, FlaskConical, Leaf, Pill,
-  Scale, Info, ClipboardCheck, Dna, ExternalLink, ChevronDown, ChevronRight,
+  Scale, Info, ClipboardCheck, Dna, ExternalLink, ChevronDown, ChevronRight, Copy, Check,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { getFoodMaterial, type FoodMaterialDetail, type BioactivePeptide } from '../../../api/searchNew';
 import { useAuthStore } from '@/stores/auth';
 import FoodMaterialReviewPanel from './FoodMaterialReviewPanel';
@@ -162,7 +163,7 @@ const PeptideItem: React.FC<{ peptide: BioactivePeptide }> = ({ peptide }) => {
 
       {/* 序列（三字母码原样） */}
       {hasValue(peptide.sequence) && (
-        <InfoRow label="序列" value={<code className="text-xs">{String(peptide.sequence)}</code>} />
+        <InfoRow label="序列" value={<code className="font-mono text-xs">{String(peptide.sequence)}</code>} />
       )}
       {/* 食源 */}
       {hasValue(sourceParts) && <InfoRow label="食源" value={sourceParts} />}
@@ -181,15 +182,18 @@ const PeptideItem: React.FC<{ peptide: BioactivePeptide }> = ({ peptide }) => {
       {doi && (
         <div className="flex justify-between gap-4 py-1.5 text-sm">
           <span className="text-muted-foreground shrink-0">DOI</span>
-          <a
-            href={`https://doi.org/${encodeURIComponent(doi)}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary hover:underline break-all text-right inline-flex items-center gap-1"
-          >
-            {doi}
-            <ExternalLink className="h-3 w-3 shrink-0" />
-          </a>
+          <span className="inline-flex items-center gap-1 text-right">
+            <a
+              href={`https://doi.org/${encodeURIComponent(doi)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline break-all inline-flex items-center gap-1"
+            >
+              {doi}
+              <ExternalLink className="h-3 w-3 shrink-0" />
+            </a>
+            <CopyButton value={doi} label={`DOI ${doi}`} />
+          </span>
         </div>
       )}
     </div>
@@ -217,17 +221,20 @@ const MaterialImage: React.FC<{ src?: string | null; alt: string }> = ({ src, al
   );
 };
 
-/** PMID 链接：复用 DOI 链接视觉（小号 text-primary 链接 + ExternalLink 图标） */
+/** PMID 链接：复用 DOI 链接视觉（小号 text-primary 链接 + ExternalLink 图标）+ 复制按钮 */
 const PMIDLink: React.FC<{ id: string }> = ({ id }) => (
-  <a
-    href={`https://pubmed.ncbi.nlm.nih.gov/${id}/`}
-    target="_blank"
-    rel="noreferrer"
-    className="inline-flex items-center gap-0.5 text-primary hover:underline text-xs whitespace-nowrap"
-  >
-    PMID {id}
-    <ExternalLink className="h-3 w-3 shrink-0" />
-  </a>
+  <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
+    <a
+      href={`https://pubmed.ncbi.nlm.nih.gov/${id}/`}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-0.5 text-primary hover:underline text-xs"
+    >
+      PMID {id}
+      <ExternalLink className="h-3 w-3 shrink-0" />
+    </a>
+    <CopyButton value={id} label={`PMID ${id}`} />
+  </span>
 );
 
 /**
@@ -282,6 +289,28 @@ function regulatoryBadge(status: string | undefined): { label: string; variant: 
 }
 
 /**
+ * 审校状态 → 徽章 variant（镜像 regulatoryBadge 的「状态→variant」映射）。
+ * 提升为头部徽章（而非埋在页脚的灰字），让审校状态一眼可见：
+ * pending/待 → warning；approved/通过 → success；rejected/驳回 → destructive；其余 → neutral。
+ */
+function reviewStatusBadge(reviewStatus: string | undefined | null): { label: string; variant: 'success' | 'warning' | 'destructive' | 'neutral' } {
+  if (!reviewStatus || reviewStatus.trim() === '') {
+    return { label: '未审校', variant: 'neutral' };
+  }
+  const s = reviewStatus.toLowerCase();
+  if (s.includes('驳回') || s.includes('rejected') || s.includes('reject')) {
+    return { label: reviewStatus, variant: 'destructive' };
+  }
+  if (s.includes('通过') || s.includes('approved') || s.includes('approve')) {
+    return { label: reviewStatus, variant: 'success' };
+  }
+  if (s.includes('待') || s.includes('pending')) {
+    return { label: reviewStatus, variant: 'warning' };
+  }
+  return { label: reviewStatus, variant: 'neutral' };
+}
+
+/**
  * 毒性等级 → 徽章。诚实化处理：「无毒」多为历史导入的默认值（非真实毒性评估），
  * 渲染为中性灰 + 显式标注「默认值·未评估」，不伪装成绿色「安全通过」；
  * 「小毒」「有毒」是真实评估，保留 warning 警示色以保持视觉区分。
@@ -299,6 +328,192 @@ function toxicityBadge(toxicityClass: unknown): React.ReactNode {
   // 小毒 / 有毒 / 其他真实评估值 → warning 警示色
   return <Badge variant="warning">{value}</Badge>;
 }
+
+/* ── 骨架屏（加载态）──
+   用 --skeleton-* 令牌绘制与真实布局同构的占位块（头图+标题 / 若干分区），
+   保持阅读框架、避免加载完成后布局跳动。纯装饰，对读屏隐藏。 */
+const SkeletonBlock: React.FC<{ className?: string }> = ({ className }) => (
+  <div aria-hidden="true" className={cn('fm-skeleton rounded-[var(--radius-Apple-sm)]', className)} />
+);
+
+const DetailSkeleton: React.FC = () => (
+  <div className="space-y-[var(--space-apple-md)]">
+    {/* 头部骨架：缩略图 + 标题 + 副标题 */}
+    <div className="flex items-start gap-3">
+      <SkeletonBlock className="w-14 h-14 shrink-0" />
+      <div className="flex-1 space-y-2 pt-1">
+        <SkeletonBlock className="h-4 w-2/5" />
+        <SkeletonBlock className="h-3 w-1/3" />
+      </div>
+    </div>
+    {/* 若干分区骨架：每区一个小标题 + 两行信息行 */}
+    {[0, 1, 2, 3].map((i) => (
+      <div key={i} className="rounded-[var(--radius-Apple-sm)] border border-border p-[var(--space-apple-md)] bg-background/50">
+        <SkeletonBlock className="h-3 w-24 mb-3" />
+        <div className="space-y-2.5">
+          <div className="flex justify-between gap-4">
+            <SkeletonBlock className="h-3 w-16" />
+            <SkeletonBlock className="h-3 flex-1 max-w-[60%]" />
+          </div>
+          <div className="flex justify-between gap-4">
+            <SkeletonBlock className="h-3 w-20" />
+            <SkeletonBlock className="h-3 flex-1 max-w-[50%]" />
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+/* ── 剪贴板复制（溯源标识复用：DOI / PMID）── */
+/** 复制文本：优先 Clipboard API，非安全上下文回退到隐藏 textarea（document.execCommand）。 */
+async function copyToClipboard(value: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    /* fall through to legacy path */
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 图标式复制按钮 + 瞬态「已复制」确认（约 1.2s 后淡出）。
+ * 溯源标识（DOI/PMID）是高复用意图，复制比跳转外链更高频，故并列提供。
+ * 24px 视觉高度 + 透明 `before:-inset-2` 命中区扩到 ~44px（对齐搜索面板同一控件的触控目标做法），
+ * 贴在紧凑文本旁不撑破行高，但点击/触控范围达到 WCAG 2.5.5 的 44×44。
+ */
+const CopyButton: React.FC<{ value: string; label: string }> = ({ value, label }) => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = React.useRef<number | null>(null);
+  useEffect(() => () => {
+    if (timerRef.current != null) window.clearTimeout(timerRef.current);
+  }, []);
+  const onCopy = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const ok = await copyToClipboard(value);
+    if (!ok) return;
+    setCopied(true);
+    if (timerRef.current != null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopied(false), 1200);
+  };
+  return (
+    <button
+      type="button"
+      onClick={onCopy}
+      aria-label={copied ? `已复制${label}` : `复制${label}`}
+      title={copied ? '已复制' : `复制${label}`}
+      className={cn(
+        'relative inline-flex items-center gap-0.5 h-6 px-1 rounded align-middle',
+        'before:content-[\'\'] before:absolute before:-inset-2',
+        'text-muted-foreground hover:text-foreground hover:bg-muted/60',
+        'transition-colors active:scale-[0.97]',
+        'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+      )}
+    >
+      {copied
+        ? <Check className="h-3 w-3 text-success" aria-hidden="true" />
+        : <Copy className="h-3 w-3" aria-hidden="true" />}
+      <span
+        aria-live="polite"
+        className={cn(
+          'text-xs leading-none transition-opacity duration-[var(--duration-apple-normal)]',
+          copied ? 'text-success opacity-100' : 'opacity-0 w-0 overflow-hidden',
+        )}
+      >
+        {copied ? '已复制' : ''}
+      </span>
+    </button>
+  );
+};
+
+/**
+ * 平滑展开/折叠（CSS grid-rows 0fr→1fr 技巧）。
+ * 替代 `{open && …}` 的瞬时挂载/卸载，消除高度突变的 reflow 跳动。
+ * 关闭时内容用 visibility:hidden 移出 Tab 焦点序与读屏树（避免隐藏可聚焦 DOI 链接）。
+ * reduced-motion：由全局 environment.css 归零时长 + 此处 motion-reduce:transition-none 双保险 → 立即展开/折叠。
+ *
+ * Micro-timing note: duration-[180ms] is a deliberate literal, NOT a missed token. It sits
+ * between --duration-apple-fast (100ms) and --duration-apple-normal (200ms), and matches the
+ * sibling FoodMaterialReviewPanel's AnimatedCollapse for cross-drawer consistency. No token
+ * exists for 180ms and 200ms reads slightly sluggish on a height-collapse, so the literal is
+ * kept intentionally aligned across both drawers.
+ */
+const AnimatedCollapse: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) => (
+  <div
+    className="grid transition-[grid-template-rows] duration-[180ms] [transition-timing-function:var(--ease-out)] motion-reduce:transition-none"
+    style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
+    aria-hidden={!open}
+  >
+    <div
+      className="min-h-0 overflow-hidden"
+      style={{ visibility: open ? 'visible' : 'hidden' }}
+    >
+      {children}
+    </div>
+  </div>
+);
+
+/** 是否为「真实评估」的毒性等级（排除「无毒」这一历史导入默认值·未评估） */
+function hasRealToxicity(toxicityClass: unknown): boolean {
+  if (!hasValue(toxicityClass)) return false;
+  return String(toxicityClass).trim() !== '无毒';
+}
+
+/**
+ * P1-1 安全优先 IA：置顶安全性摘要横幅（消费类产品安全信息先行）。
+ * 仅在有禁忌/相互作用/真实评估毒性时出现；warning 色以锚定「安全性」分区，
+ * 点击平滑滚动到该分区。计数口径与下方「安全性」分区逐字一致（不臆造）。
+ */
+const SafetyBanner: React.FC<{
+  contraindications: number;
+  interactions: number;
+  toxicityClass: unknown;
+  onJump: () => void;
+}> = ({ contraindications, interactions, toxicityClass, onJump }) => {
+  const showToxicity = hasRealToxicity(toxicityClass);
+  if (contraindications === 0 && interactions === 0 && !showToxicity) return null;
+  return (
+    <button
+      type="button"
+      onClick={onJump}
+      className={cn(
+        'w-full flex items-start gap-2 text-left mb-[var(--space-apple-md)]',
+        'rounded-[var(--radius-Apple-sm)] border border-warning/30 bg-warning/5 px-[var(--space-apple-sm)] py-2.5',
+        'transition-colors hover:bg-warning/10',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      )}
+    >
+      <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+      <span className="flex-1 min-w-0 text-sm text-warning">
+        <span className="font-semibold">安全性提示</span>
+        <span className="ml-1.5">
+          {contraindications > 0 && <>禁忌 {contraindications} 项</>}
+          {contraindications > 0 && interactions > 0 && <> · </>}
+          {interactions > 0 && <>相互作用 {interactions} 项</>}
+          {showToxicity && <> · 毒性：{String(toxicityClass)}</>}
+        </span>
+      </span>
+      <span className="text-xs text-warning shrink-0 mt-0.5">查看 ↓</span>
+    </button>
+  );
+};
 
 /* ── S2 焦点陷阱辅助（依赖无关）── */
 /** 收集抽屉面板内可聚焦元素，用于 Tab 循环。不含 visibility 过滤：抽屉打开时内容均可见，
@@ -387,9 +602,59 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
   const showAllIngredients = expandedState.id === materialId ? expandedState.expanded : false;
   const toggleAllIngredients = () => setExpandedState({ id: materialId, expanded: !showAllIngredients });
   const [reviewOpen, setReviewOpen] = useState(false);
+  // P0-1 退出动画：`closing=true` 后面板播放滑出/遮罩淡出，onAnimationEnd（或超时兜底）
+  // 才回调真正的 onClose → 父组件把 open 置 false → 本组件卸载。Esc / 点击遮罩 / 关闭按钮
+  // 一律走 requestClose（进入 closing 流程），不再瞬时卸载。
+  const [closing, setClosing] = useState(false);
   // S2 焦点管理 refs：面板根（Tab 陷阱范围）+ 打开抽屉前的触发元素（关闭时还给焦点）
   const panelRef = React.useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = React.useRef<HTMLElement | null>(null);
+  // onClose 可能是父组件每次渲染新建的箭头函数，用 ref 持有最新引用，
+  // 让退出动画的超时兜底 / onAnimationEnd 处理器保持稳定，不因依赖变化重置定时器。
+  const onCloseRef = React.useRef<() => void>(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+
+  /** 关闭入口（关闭按钮 / Esc / 点击遮罩）：进入 closing 退出动画流程 */
+  const requestClose = useCallback(() => {
+    setClosing(true);
+  }, []);
+
+  // 重新打开时复位 closing（关闭后 open=false 卸载；再次 open=true 时确保从进入动画开始）
+  useEffect(() => {
+    if (open) setClosing(false);
+  }, [open]);
+
+  // 退出动画超时兜底：若 onAnimationEnd 未触发（极端情况），到点强制回调 onClose 卸载。
+  // 260ms 略大于面板退出时长（200ms），正常路径 onAnimationEnd 会先触发。
+  useEffect(() => {
+    if (!closing) return undefined;
+    const t = window.setTimeout(() => onCloseRef.current(), 260);
+    return () => window.clearTimeout(t);
+  }, [closing]);
+
+  // 面板退出动画结束 → 回调 onClose 真正卸载。scrim 淡出更快（150ms < 200ms），
+  // 故只以「面板」为卸载触发器；scrim 结束事件不挂卸载，避免提前切断面板滑出。
+  // animationend 会从子元素冒泡（如骨架屏 shimmer），故仅当事件目标是面板本身
+  // （滑出动画所在元素）时才卸载，且仅在 closing 态（进入动画结束时 closing=false 不触发）。
+  // ⚠️ 必须在下方 `if (!open…) return null` 之前声明（hooks 规则）：否则关闭态提前返回
+  // 会跳过本 hook，导致"关闭→打开"两次渲染 hook 数量不一致（Rendered more hooks 报错）。
+  const handlePanelAnimationEnd = useCallback((e: React.AnimationEvent<HTMLDivElement>) => {
+    if (!closing) return;
+    if (e.target !== e.currentTarget) return;
+    onCloseRef.current();
+  }, [closing]);
+
+  // P1-1：安全横幅 → 锚点滚动到「安全性」分区（reduced-motion 下立即跳转）。
+  // ⚠️ 同样必须在 `if (!open…) return null` 之前声明（hooks 规则，见上）。
+  const safetySectionId = 'fm-drawer-safety';
+  const scrollToSafety = useCallback(() => {
+    const el = document.getElementById(safetySectionId);
+    if (!el) return;
+    const reduce = typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }, []);
   // 已确证活性肽：按活性类型分组的展开状态（默认全部折叠，仅显示计数）。
   // 用 activity_type 文本作为 key；切换原料时不重置——分组本就随 detail 变化重建。
   const [expandedPeptideGroups, setExpandedPeptideGroups] = useState<Set<string>>(new Set());
@@ -441,17 +706,21 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
   }, [open]);
 
   // Esc 关闭 + Tab 焦点陷阱：Tab/Shift+Tab 在抽屉可聚焦元素间循环，不逃逸到背景页。
-  // 审校子面板打开时（reviewOpen）交由其自身管理，主抽屉不抢焦点、不误关。
+  // 审校子面板打开时（reviewOpen，它在 body 上置 data-review-panel-open）本抽屉彻底让位：
+  // Esc 不误关主抽屉、Tab 不在已被审校遮罩遮挡的本面板内循环焦点——
+  // 两个分支都先读 reviewOpen 信号，交由审校子面板自身的焦点管理接管。
+  // Esc 走 requestClose → 播放退出动画后再卸载（P0-1），不再瞬时关闭。
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e: KeyboardEvent) => {
       if (reviewOpen) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        requestClose();
         return;
       }
       if (e.key === 'Tab') {
+        if (reviewOpen || document.body.hasAttribute('data-review-panel-open')) return;
         const panel = panelRef.current;
         if (!panel) return;
         const focusables = getDrawerFocusables(panel);
@@ -476,7 +745,7 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, reviewOpen, onClose]);
+  }, [open, reviewOpen, requestClose]);
 
   // 打开时锁定 body 滚动：还原「进入前的」overflow 值而非盲目置 ''，
   // StrictMode 双挂载下每次 mount 记录、cleanup 还原同一值，成对抵消。
@@ -492,9 +761,20 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
   if (!open || materialId == null) return null;
 
   const reg = regulatoryBadge(detail?.regulatory?.status);
+  // 审校状态：detail 来自 useQuery（early-return 之前），此处仅为派生 plain const，不含 hook。
+  const reviewStatus = detail?.review_status;
+  const reviewBadge = reviewStatusBadge(reviewStatus);
+  // 已审校 = 审校结论为 approved/通过。verdict-exact：只有 approved 才算「已审校」，
+  // needs_revision / rejected 均不算（否则驳回的原料会同时显示绿色「已审校」与头部「驳回」，
+  // 自相矛盾且涉及安全信息）。受控词表为 pending/approved/needs_revision/rejected。
+  const isReviewed =
+    String(reviewStatus).toLowerCase() === 'approved' ||
+    /approved|通过/i.test(String(reviewStatus));
   const ingredients = asArray(detail?.active_ingredients);
   const INGREDIENT_PREVIEW = 6;
-  const shownIngredients = showAllIngredients ? ingredients : ingredients.slice(0, INGREDIENT_PREVIEW);
+  // P2-2：始终渲染前 N 条预览，「展开全部」的其余项放入 AnimatedCollapse 平滑展开（消除高度突跳）
+  const shownIngredients = ingredients.slice(0, INGREDIENT_PREVIEW);
+  const restIngredients = ingredients.slice(INGREDIENT_PREVIEW);
 
   // 功效 / 适应症：归一为数组，逐条渲染（功效拆核心+证据限定语，适应症整段全宽）。
   const effects = asArray(detail?.effects);
@@ -536,8 +816,19 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
   const nameEn = detail?.name_en;
 
   const drawer = (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`食品原料详情: ${name}`}>
+    <div
+      className="fixed inset-0"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`食品原料详情: ${name}`}
+      /* P2-4：用模态 z-index 令牌（base.css --z-modal-backdrop=1000），不再硬编码 z-[60]。
+         审校子面板用共享 Radix Dialog（overlay 1000 / content = --z-modal-content 1001，
+         且在本 portal 之后），仍稳定覆盖在本抽屉之上。 */
+      style={{ zIndex: 'var(--z-modal-backdrop)' }}
+    >
       <style>{`
+        /* 局部 --ease-drawer 定义已删除：该曲线已提升为全局令牌（base.css --ease-drawer），
+           .fm-drawer 直接消费 var(--ease-drawer)，与进入/退出关键帧共用同一全局曲线。 */
         @keyframes fmDrawerSlideIn {
           from { transform: translateX(100%); }
           to { transform: translateX(0); }
@@ -546,19 +837,67 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
           from { opacity: 0; }
           to { opacity: 1; }
         }
+        /* P0-1 退出动画：面板滑出 + 遮罩淡出，均快于 240ms 进入 */
+        @keyframes fmDrawerSlideOut {
+          from { transform: translateX(0); }
+          to { transform: translateX(100%); }
+        }
+        @keyframes fmDrawerFadeOut {
+          from { opacity: 1; }
+          to { opacity: 0; }
+        }
+        /* 骨架屏 shimmer：start→mid→end 三档令牌绘制高光扫过（light 值写死于渐变，
+           dark 模式由 dark.css 的 --skeleton-dark-* 同名令牌自动覆盖，无需 JS 判主题）。
+           仅动画 background-position，不触发 layout/paint 重排，subtle + 高性能。 */
+        .fm-skeleton {
+          background-image: linear-gradient(
+            90deg,
+            var(--skeleton-start) 0%,
+            var(--skeleton-mid) 40%,
+            var(--skeleton-end) 50%,
+            var(--skeleton-mid) 60%,
+            var(--skeleton-start) 100%
+          );
+          background-size: 200% 100%;
+          background-repeat: no-repeat;
+          animation: fmSkeletonShimmer 1.4s var(--ease-out) infinite;
+        }
+        @keyframes fmSkeletonShimmer {
+          from { background-position: 100% 0; }
+          to { background-position: -100% 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .fm-skeleton { animation: none; background-position: 50% 0; }
+        }
+        /* 进入（保持与原版逐帧一致）；easing 走全局 --ease-out 令牌，时长保持字面量 */
+        .fm-scrim-in { animation: fmDrawerFadeIn 180ms var(--ease-out); }
+        .fm-panel-in { animation: fmDrawerSlideIn 240ms var(--ease-drawer); }
+        /* 退出（更快：面板 200ms 滑出 / 遮罩 150ms 淡出）；forwards 停在结束帧直至卸载 */
+        .fm-scrim-out { animation: fmDrawerFadeOut 150ms var(--ease-out) forwards; }
+        .fm-panel-out { animation: fmDrawerSlideOut var(--duration-apple-normal) var(--ease-drawer) forwards; }
+        /* 显式 reduced-motion：不用滑动，仅更短的透明度淡入淡出（与全局归零兜底叠加） */
+        @media (prefers-reduced-motion: reduce) {
+          .fm-scrim-in { animation: fmDrawerFadeIn 120ms var(--ease-out); }
+          .fm-panel-in { animation: fmDrawerFadeIn 120ms var(--ease-out); }
+          .fm-scrim-out { animation: fmDrawerFadeOut 80ms var(--ease-out) forwards; }
+          .fm-panel-out { animation: fmDrawerFadeOut 80ms var(--ease-out) forwards; }
+        }
       `}</style>
-      {/* 遮罩 */}
+      {/* 遮罩：用主题自适应的 --overlay-bg 令牌（亮 0.4 / 暗 0.6）+ backdrop-blur-sm，
+          随亮/暗模式自动切换；点击走 closing 流程。 */}
       <div
-        className="absolute inset-0 bg-black/40"
-        style={{ animation: 'fmDrawerFadeIn 180ms ease-out' }}
-        onClick={onClose}
+        className={cn('absolute inset-0 bg-[var(--overlay-bg)] backdrop-blur-sm', closing ? 'fm-scrim-out' : 'fm-scrim-in')}
+        onClick={requestClose}
       />
-      {/* 右侧面板 */}
+      {/* 右侧面板：进入 slide-in / 退出 slide-out（P0-1），onAnimationEnd 触发卸载 */}
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="absolute right-0 top-0 h-full w-full max-w-[560px] bg-background shadow-2xl flex flex-col border-l border-border"
-        style={{ animation: 'fmDrawerSlideIn 240ms cubic-bezier(0.32, 0.72, 0, 1)' }}
+        className={cn(
+          'fm-drawer absolute right-0 top-0 h-full w-full max-w-[560px] bg-background shadow-[var(--shadow-modal)] flex flex-col border-l border-border',
+          closing ? 'fm-panel-out' : 'fm-panel-in',
+        )}
+        onAnimationEnd={handlePanelAnimationEnd}
       >
         {/* 头部 */}
         <div className="shrink-0 border-b border-border p-[var(--space-apple-md)] flex items-start justify-between gap-3">
@@ -566,14 +905,18 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
             <MaterialImage src={detail?.image_url} alt={name} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg font-semibold truncate">{name}</h2>
+                <h2 className="text-lg font-bold truncate">{name}</h2>
                 {detail?.food_homology === true && (
                   <Badge variant="success">药食同源</Badge>
                 )}
                 <Badge variant={reg.variant}>{reg.label}</Badge>
+                {/* A2：审校状态提升为头部徽章（原先埋在页脚灰字），与药食同源/法规并列一眼可见 */}
+                <Badge variant={reviewBadge.variant} title={`审核状态：${reviewBadge.label}`}>
+                  {reviewBadge.label}
+                </Badge>
               </div>
               {(latin || nameEn) && (
-                <div className="text-xs text-muted-foreground mt-1 truncate">
+                <div className="text-xs font-mono italic text-muted-foreground mt-1 truncate">
                   {latin ? String(latin) : ''}{latin && nameEn ? ' · ' : ''}{nameEn ? String(nameEn) : ''}
                 </div>
               )}
@@ -590,21 +933,28 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
               {isFavorited ? '已收藏' : '收藏'}
             </Button>
             {canReview && (
-              <Button
-                variant="outline"
-                size="sm"
-                icon={<ClipboardCheck className="h-3.5 w-3.5" />}
-                onClick={() => setReviewOpen(true)}
-              >
-                专家审校
-              </Button>
+              /* A1：审校入口 + 已审校徽章组成一组，审校人一眼看出该原料是否已完成审校 */
+              <span className="inline-flex items-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={<ClipboardCheck className="h-3.5 w-3.5" />}
+                  onClick={() => setReviewOpen(true)}
+                >
+                  专家审校
+                </Button>
+                {isReviewed && (
+                  <Badge variant="success" title={`审核状态：${String(reviewStatus)}`}>已审校</Badge>
+                )}
+              </span>
             )}
             <Button
               variant="ghost"
               size="icon"
               aria-label="关闭"
-              onClick={onClose}
-              className="h-9 w-9 min-w-[36px] min-h-[36px]"
+              onClick={requestClose}
+              /* P2-1：抬到 44×44 触控目标；active 按压缩放反馈 */
+              className="h-11 w-11 min-w-[44px] min-h-[44px] active:scale-[0.97] transition-transform"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -614,10 +964,8 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
         {/* 内容 */}
         <div className="flex-1 overflow-y-auto p-[var(--space-apple-md)]">
           {isLoading && (
-            <div className="flex flex-col items-center justify-center py-16 gap-[var(--space-apple-sm)] text-muted-foreground">
-              <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" />
-              <span className="text-sm">加载详情...</span>
-            </div>
+            /* P1-2：骨架屏替代 spinner——头图+标题 / 若干分区占位，保持阅读框架不跳动 */
+            <DetailSkeleton />
           )}
 
           {isError && (
@@ -627,12 +975,21 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
               <div className="text-xs text-muted-foreground max-w-[320px] break-words">
                 {error?.message || '请稍后重试'}
               </div>
-              <Button variant="outline" size="sm" onClick={() => onClose()}>关闭</Button>
+              <Button variant="outline" size="sm" onClick={requestClose}>关闭</Button>
             </div>
           )}
 
           {!isLoading && !isError && detail && (
             <>
+              {/* P1-1 安全优先 IA：安全性摘要横幅，置于内容最顶部（紧贴头部）。
+                  有禁忌/相互作用/真实毒性时以 warning 色提示，点击锚点滚动到「安全性」分区。 */}
+              <SafetyBanner
+                contraindications={asArray(detail.safety?.contraindications).length}
+                interactions={asArray(detail.safety?.interactions).length}
+                toxicityClass={detail.toxicity_class}
+                onJump={scrollToSafety}
+              />
+
               {/* 身份 */}
               <Section title="身份" icon={<Leaf className="h-4 w-4 text-success" />}>
                 <InfoRow label="中文名" value={text(detail.name_cn)} />
@@ -703,20 +1060,27 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
                 </div>
               </Section>
 
-              {/* 安全 */}
-              <Section title="安全性" icon={<ShieldCheck className="h-4 w-4 text-warning" />}>
-                <InfoRow label="临床试验用剂量（非监管安全上限）" value={safeDose} />
-                {safeDose !== '—' && (
-                  <div className="text-[11px] text-muted-foreground mt-1 flex items-start gap-1">
-                    <Info className="h-3 w-3 mt-0.5 shrink-0" />
-                    <span>
-                      该区间来自人体试验实际用量，非监管安全上限；超过不等同不安全。
-                    </span>
+              {/* 安全：P1-1 加 id 锚点（供置顶安全横幅平滑滚动定位）。
+                  scroll-mt-[88px] 让滚动落点清过 sticky 头部（~81px），标题不被遮住。 */}
+              <div id={safetySectionId} className="scroll-mt-[88px]">
+                <Section title="安全性" icon={<ShieldCheck className="h-4 w-4 text-warning" />}>
+                  <InfoRow label="临床试验用剂量（非监管安全上限）" value={safeDose} />
+                  {safeDose !== '—' && (
+                    <div className="text-xs text-muted-foreground mt-1 flex items-start gap-1">
+                      <Info className="h-3 w-3 mt-0.5 shrink-0" />
+                      <span>
+                        该区间来自人体试验实际用量，非监管安全上限；超过不等同不安全。
+                      </span>
+                    </div>
+                  )}
+                  {/* P1-1：安全关键行（禁忌/相互作用）加 warning 左轨 + 值用 text-warning，
+                      视觉权重高于 别名/批准地区 等中性信息行，先被读到。 */}
+                  <div className="border-l-2 border-warning bg-warning/5 rounded-r-[var(--radius-Apple-sm)] px-2 -mx-0.5 mt-1">
+                    <InfoRow label="禁忌" value={<span className="text-warning">{safetyArrayNode(detail.safety?.contraindications)}</span>} />
+                    <InfoRow label="相互作用" value={<span className="text-warning">{safetyArrayNode(detail.safety?.interactions)}</span>} />
                   </div>
-                )}
-                <InfoRow label="禁忌" value={safetyArrayNode(detail.safety?.contraindications)} />
-                <InfoRow label="相互作用" value={safetyArrayNode(detail.safety?.interactions)} />
-              </Section>
+                </Section>
+              </div>
 
               {/* 法规 */}
               <Section title="法规" icon={<Scale className="h-4 w-4 text-info" />}>
@@ -741,7 +1105,7 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
                     <InfoRow label="OB% (口服生物利用度)" value={detail.ob_percent != null ? `${Number(detail.ob_percent).toFixed(2)}%` : '—'} />
                     <InfoRow label="DL (类药性)" value={detail.dl_value != null ? Number(detail.dl_value).toFixed(3) : '—'} />
                     <InfoRow label="生物利用度评分" value={detail.bioavailability_score != null ? Number(detail.bioavailability_score).toFixed(2) : '—'} />
-                    <div className="text-[11px] text-muted-foreground mt-2 flex items-start gap-1">
+                    <div className="text-xs text-muted-foreground mt-2 flex items-start gap-1">
                       <Info className="h-3 w-3 mt-0.5 shrink-0" />
                       {detail.source_db === 'tcm_sp' ? (
                         <span>
@@ -771,6 +1135,16 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
                         <IngredientItem key={`${ing}-${idx}`} ing={ing} />
                       ))}
                     </ul>
+                    {/* P2-2：「展开全部」的其余项平滑展开/折叠（grid-rows 0fr→1fr），不再瞬时 reflow */}
+                    {restIngredients.length > 0 && (
+                      <AnimatedCollapse open={showAllIngredients}>
+                        <ul className="space-y-1.5 pt-1.5">
+                          {restIngredients.map((ing, idx) => (
+                            <IngredientItem key={`${ing}-${idx}`} ing={ing} />
+                          ))}
+                        </ul>
+                      </AnimatedCollapse>
+                    )}
                     {ingredients.length > INGREDIENT_PREVIEW && (
                       <Button
                         variant="ghost"
@@ -790,7 +1164,7 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
                   活性组织证据（审计 P2）。展开后序列仍逐条 monospace 原样展示，不总结掉。 */}
               {confirmedPeptides.length > 0 && (
                 <Section title={`已确证活性肽（${confirmedPeptides.length}）`} icon={<Dna className="h-4 w-4 text-success" />}>
-                  <div className="text-[11px] text-muted-foreground mb-2">
+                  <div className="text-xs text-muted-foreground mb-2">
                     仅列出来自公开文献、带 DOI 溯源的确证肽（合成未验证肽已排除）。按活性类型分组，点击展开查看序列。
                   </div>
                   <div className="space-y-1.5">
@@ -815,7 +1189,7 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
                               )}
                               <span className="text-sm font-medium truncate">{group.activity}</span>
                             </span>
-                            <span className="text-xs text-muted-foreground shrink-0">
+                            <span className="text-xs font-mono text-muted-foreground shrink-0">
                               {group.peptides.length} 条
                               {/* M1：折叠时即可见代表性效力（最强=最低 IC50 浓度），无需展开。
                                   仅当组内效力统一为摩尔浓度时显示；混合/非摩尔单位由
@@ -825,13 +1199,14 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
                               )}
                             </span>
                           </button>
-                          {open && (
+                          {/* P2-2：平滑展开/折叠（grid-rows 0fr→1fr），替代瞬时 {open && …} 的 reflow 跳动 */}
+                          <AnimatedCollapse open={open}>
                             <div className="space-y-2 px-[var(--space-apple-sm)] pb-[var(--space-apple-sm)] pt-[var(--space-apple-sm)] border-t border-border/50">
                               {group.peptides.map((pep, idx) => (
                                 <PeptideItem key={`${pep.sequence ?? 'pep'}-${idx}`} peptide={pep} />
                               ))}
                             </div>
-                          )}
+                          </AnimatedCollapse>
                         </div>
                       );
                     })}
@@ -848,11 +1223,10 @@ const FoodMaterialDetailDrawer: React.FC<FoodMaterialDetailDrawerProps> = ({
                 </Section>
               )}
 
-              {/* 元数据 */}
-              <div className="text-[11px] text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 pt-[var(--space-apple-sm)] border-t border-border">
+              {/* 元数据：仅来源/数据质量。审校状态已提升为头部徽章（A2），不再在此重复。 */}
+              <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 pt-[var(--space-apple-sm)] border-t border-border">
                 {detail.source_db && <span>来源: {String(detail.source_db)}</span>}
                 {detail.data_quality != null && <span>数据质量: {(Number(detail.data_quality) * 100).toFixed(0)}%</span>}
-                {detail.review_status && <span>审核状态: {String(detail.review_status)}</span>}
               </div>
             </>
           )}

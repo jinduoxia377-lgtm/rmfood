@@ -18,6 +18,8 @@ from app.models.material_field_review import MaterialFieldReview
 from app.models.user_model import User
 from app.schemas.search_new import (
     REVIEWABLE_MATERIAL_FIELDS,
+    FoodMaterialReviewStatusResponse,
+    FoodMaterialReviewStatusUpdate,
     FoodMaterialSearchRequest,
     FoodMaterialSearchResponse,
     MaterialFieldReviewCreate,
@@ -584,3 +586,73 @@ async def get_food_material_field_reviews(
     ).scalars().all()
 
     return {"material_id": material_id, "items": [r.to_dict() for r in reviews]}
+
+
+# ── 行级审校判定 (review_status) ────────────────────────────────────────────
+#
+# 专家审校面板（FoodMaterialReviewPanel）的「通过/需修改/驳回」判定此前仅是前端
+# 本地状态：通用 PUT 的字段白名单 _WRITEABLE_MATERIAL_FIELDS **有意排除**
+# review_status / reviewed_by / reviewed_at 以防越权（任何认证用户给自己刷状态）。
+# 这里打开一条**独立、显式角色门控**的写路径，仅写这三个审校字段，
+# 不经 _WRITEABLE_MATERIAL_FIELDS，从而既让判定可落库、又保住防越权边界。
+
+
+@router.patch(
+    "/food-materials/{material_id}/review-status",
+    response_model=FoodMaterialReviewStatusResponse,
+    summary="更新行级审校判定（专家审校工作流，管理员/配方师）",
+)
+async def update_food_material_review_status(
+    material_id: int,
+    data: FoodMaterialReviewStatusUpdate,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_current_user),
+):
+    """设置食品原料的行级审校判定 review_status 并记录审计（谁/何时）。
+
+    - 权限：管理员或配方师（401 未认证 / 403 角色不足），与字段级审校端点一致。
+    - review_status 必须在受控词表内（pending|approved|needs_revision|rejected），
+      未知值由 FoodMaterialReviewStatusUpdate 的 Literal 在 schema 层直接 422。
+    - 仅写 review_status + reviewed_by + reviewed_at 三个审校字段；
+      reviewed_by = current_user.id，reviewed_at = now(UTC)，均由服务端填充，
+      请求体无法伪造（schema extra="forbid"）。
+    - review_note：food_materials 表当前**无此列**，故仅在模型具备该属性时落库
+      （hasattr 守卫），否则回显为 None、不伪造持久化——需迁移新增列才能真正保存。
+    """
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="未认证，请先登录")
+    if current_user.role not in ("admin", "formulator"):
+        raise HTTPException(status_code=403, detail="权限不足，需要管理员或配方师权限")
+
+    from app.models.food_material import FoodMaterial
+
+    material = (
+        await db.execute(select(FoodMaterial).where(FoodMaterial.id == material_id))
+    ).scalar_one_or_none()
+    if not material:
+        raise HTTPException(status_code=404, detail="食品原料不存在")
+
+    now = datetime.now(timezone.utc)
+    material.review_status = data.review_status
+    material.reviewed_by = current_user.id
+    # reviewed_at 列为 TIMESTAMP WITHOUT TIME ZONE（naive），写入 tz-aware 会被 asyncpg 拒绝
+    # （can't subtract offset-naive and offset-aware）→ 503。存 naive-UTC（同一时刻，去 tzinfo）。
+    material.reviewed_at = now.replace(tzinfo=None)
+    material.updated_at = now
+
+    # review_note 仅在模型具备该列时落库（当前无列 → 跳过，回显 None）。
+    has_note_column = hasattr(FoodMaterial, "review_note")
+    if has_note_column:
+        material.review_note = data.review_note
+
+    await db.commit()
+    await db.refresh(material)
+
+    reviewed_at = material.reviewed_at
+    return FoodMaterialReviewStatusResponse(
+        material_id=material.id,
+        review_status=material.review_status,
+        reviewed_by=material.reviewed_by,
+        reviewed_at=reviewed_at.isoformat() if reviewed_at else None,
+        review_note=(material.review_note if has_note_column else None),
+    )
