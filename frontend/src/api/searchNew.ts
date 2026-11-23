@@ -29,6 +29,60 @@ function unwrapResponse<T>(response: unknown): T {
   return response as T;
 }
 
+/**
+ * 从后端/axios 错误中提取人类可读的中文错误信息。
+ *
+ * 后端全局错误信封当前不统一（见 Stream A 正在统一）：
+ * - 404/429 → `{ detail: "<string>" }`（detail 为字符串）
+ * - 422 校验 → `{ success:false, error:"数据验证失败", detail:[{msg,loc,...}, ...] }`（detail 为数组）
+ *
+ * 本辅助函数对两种形态都稳健，避免把数组直接 `String()` 成 "[object Object]"：
+ * - detail 为 string → 原样使用
+ * - detail 为 array  → 取每项 `msg`（或 message），用 "；" 连接；单条则只取该条
+ * - detail 缺失      → 依次回退 data.message / data.error / Error.message / fallback
+ *
+ * 纯函数、无副作用，可安全用于任何 catch 块或 react-query error 渲染。
+ */
+export function extractApiErrorMessage(err: unknown, fallback: string): string {
+  const pick = (v: unknown): string => (typeof v === 'string' && v.trim() !== '' ? v.trim() : '');
+
+  // 收集后端响应体里所有可读信息（data 可能挂在 axios error.response.data 上）
+  const data: unknown =
+    err !== null && typeof err === 'object'
+      ? ((err as { response?: { data?: unknown } }).response?.data ??
+         (err as { data?: unknown }).data)
+      : undefined;
+
+  let best = '';
+  if (data !== null && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    const detail = obj.detail;
+    if (typeof detail === 'string') {
+      best = pick(detail);
+    } else if (Array.isArray(detail)) {
+      // FastAPI 校验错误：detail 为 [{ msg, loc, type }, ...]
+      const msgs = detail
+        .map((it) => {
+          if (typeof it === 'string') return it;
+          if (it !== null && typeof it === 'object') {
+            const rec = it as Record<string, unknown>;
+            return pick(rec.msg) || pick(rec.message);
+          }
+          return '';
+        })
+        .filter((m) => m !== '');
+      best = msgs.length > 1 ? msgs.join('；') : (msgs[0] ?? '');
+    }
+    if (!best) best = pick(obj.message) || pick(obj.error);
+  }
+
+  if (!best && err instanceof Error) best = pick(err.message);
+  // 兜底：非 Error 抛出物（如字符串）
+  if (!best && typeof err === 'string') best = pick(err);
+
+  return best || fallback;
+}
+
 // ── 类型定义 ──
 
 export interface FoodMaterialFilter {

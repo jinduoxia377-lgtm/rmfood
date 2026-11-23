@@ -26,6 +26,7 @@ import {
 import {
   Search, Filter, List,
   ShieldCheck, Star, CheckSquare, X, AlertTriangle,
+  Sparkles,
 } from 'lucide-react';
 import {
   searchFoodMaterials,
@@ -38,6 +39,7 @@ import {
   normalizeName,
   checkMaterialCompliance,
   checkFormulaCompliance,
+  extractApiErrorMessage,
   type NormalizeResult,
 } from '../../../api/searchNew';
 import { databaseApi } from '@/api/database';
@@ -49,6 +51,14 @@ interface FoodMaterialSearchPanelProps {
 }
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'destructive' | 'info' | 'neutral';
+
+/**
+ * 数组字段空值防御（L-D1）：搜索 extra 里除 3 个安全概念（interactions/contraindications/
+ * approved_regions，后端已强制 []）外的其它 list 字段（effects/aliases/active_ingredients/
+ * image_urls/sales_channels…）DB 为 null 时仍会以 null 透传到卡片。凡 .map/.length/.join/.slice
+ * 前一律经此归一，null/非数组退化成空数组，避免 TypeError 崩卡片；非空数据展示不变。
+ */
+const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 /**
  * 卡片统一展示模型 —— 把「搜索结果」与「浏览全部列表」两种来源归一到此，
@@ -77,7 +87,7 @@ function searchResultToDisplay(r: FoodMaterialSearchResult): DisplayMaterial {
     category: r.extra.category as string | undefined,
     foodHomology: r.extra.food_homology as boolean | undefined,
     toxicity: r.extra.toxicity_class as string | undefined,
-    effects: (r.extra.effects as string[] | undefined) ?? [],
+    effects: asArray<string>(r.extra.effects),
     description: r.extra.description as string | undefined,
     score: r.score,
     similarity: r.extra.similarity as number | undefined,
@@ -94,7 +104,7 @@ function listItemToDisplay(m: unknown): DisplayMaterial {
     category: rec.category as string | undefined,
     foodHomology: rec.food_homology as boolean | undefined,
     toxicity: rec.toxicity_class as string | undefined,
-    effects: Array.isArray(rec.effects) ? (rec.effects as string[]) : [],
+    effects: asArray<string>(rec.effects),
     description: rec.description as string | undefined,
   };
 }
@@ -110,6 +120,31 @@ function severityVariant(severity: string | undefined): BadgeVariant {
   }
   return 'info';
 }
+
+/** 卡片功效预览：最多展示几条 + 单条截断长度 */
+const EFFECT_PREVIEW_COUNT = 3;
+const EFFECT_LABEL_MAX = 18;
+
+/**
+ * 拆分单条功效的「核心名 + 证据限定语」。
+ * 后端 effects 现为文献级长句，常带括号证据限定（如「抗氧化（体外）」）
+ * 或末尾 [PMID x] 引用。卡片为浏览面，仅截取括号前的核心名做紧凑标签，
+ * 证据限定语不塞进 chip（抽屉展示全量细节）；无括号时退回原串。
+ * 纯展示层裁剪，不改动/编造功效内容。
+ */
+function splitEffectLabel(effect: string): { core: string; detail: string } {
+  const parenIdx = effect.search(/[（(]/);
+  const core = (parenIdx >= 0 ? effect.slice(0, parenIdx) : effect).trim();
+  return { core, detail: effect.trim() };
+}
+
+/** 功效空态：诚实中性提示，不伪装为有功效 */
+const EffectsEmptyHint: React.FC = () => (
+  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1.5">
+    <Sparkles className="h-3 w-3 shrink-0" />
+    <span>暂无功效记录（未录入或待审校）·点卡片看详情</span>
+  </div>
+);
 
 /**
  * 食品原料搜索结果卡片
@@ -140,8 +175,22 @@ const MaterialCard: React.FC<{
     }
   }, [material.id]);
 
-  const toxicityColor: BadgeVariant = material.toxicity === '无毒' ? 'success' : 'warning';
+  // 毒性徽章诚实化：「无毒」多为历史导入的默认值（非真实毒性评估），渲染为中性灰，
+  // 不再伪装成绿色「安全通过」；「小毒」「有毒」是真实评估，保留 warning 警示色。
+  const isDefaultNonToxic = material.toxicity === '无毒';
+  const toxicityColor: BadgeVariant = isDefaultNonToxic ? 'neutral' : 'warning';
   const hasRelevance = material.score !== undefined;
+
+  // 功效预览：取前 N 条核心名做紧凑标签，证据限定语留在 title（抽屉看全量），
+  // 超出 N 条以「+N」指示，详情交给抽屉。纯展示层裁剪，不改动数据。
+  const effects = asArray<string>(material.effects);
+  const effectCount = effects.length;
+  const effectPreview = effects.slice(0, EFFECT_PREVIEW_COUNT).map((e) => {
+    const { core, detail } = splitEffectLabel(e);
+    const truncated = core.length > EFFECT_LABEL_MAX ? `${core.slice(0, EFFECT_LABEL_MAX)}…` : core;
+    return { key: e, label: truncated || e, full: detail };
+  });
+  const extraEffectCount = Math.max(0, effectCount - EFFECT_PREVIEW_COUNT);
 
   return (
     <div
@@ -165,6 +214,10 @@ const MaterialCard: React.FC<{
               className="h-4 w-4 accent-primary cursor-pointer"
               checked={selected}
               onChange={() => onToggleSelect(material.id)}
+              // 键盘可达性（WCAG 2.1.1）：卡片整体是 role="button"，Enter/Space 会冒泡到卡片
+              // 的 onKeyDown 开抽屉并 preventDefault，吞掉勾选框自身的激活。这里拦截 keydown
+              // 不再冒泡，让 Space 正常切换勾选、不误开抽屉（click 的 stopPropagation 在 label 上）。
+              onKeyDown={(e) => e.stopPropagation()}
             />
           </label>
           <div className="min-w-0 flex-1">
@@ -179,11 +232,42 @@ const MaterialCard: React.FC<{
             <div className="flex flex-wrap gap-1.5">
               {material.category && <Badge variant="info">{material.category}</Badge>}
               {material.foodHomology === true && <Badge variant="success">药食同源</Badge>}
-              {material.toxicity && <Badge variant={toxicityColor}>{material.toxicity}</Badge>}
-              {material.effects.map((e: string) => (
-                <Badge key={e} variant="secondary">{e}</Badge>
-              ))}
+              {material.toxicity && (
+                <Badge
+                  variant={toxicityColor}
+                  title={isDefaultNonToxic ? '默认值·未经毒性评估（历史导入默认，非毒性评估结论）' : undefined}
+                >
+                  {/* 诚实化（M2）：卡片浏览面不再只显示裸「无毒」——历史导入默认值易被
+                      误读为「已评估无毒」，对不悬停/触屏用户尤其如此。内联「未评估」限定，
+                      与抽屉的「无毒（默认值·未评估）」口径一致，但保持卡片紧凑。 */}
+                  {isDefaultNonToxic ? '无毒（未评估）' : material.toxicity}
+                </Badge>
+              )}
             </div>
+            {/* 功效预览：紧凑标签 + 截断 + 「+N」，证据限定语入 title；详情交抽屉 */}
+            {effectCount > 0 ? (
+              <div
+                className="flex items-center gap-1.5 flex-wrap mt-1.5 text-xs text-muted-foreground line-clamp-2"
+                title={asArray<string>(material.effects).join('；')}
+              >
+                <Sparkles className="h-3 w-3 shrink-0" />
+                <span className="shrink-0">功效:</span>
+                {effectPreview.map((e) => (
+                  <span
+                    key={e.key}
+                    title={e.full}
+                    className="inline-block max-w-full break-words rounded-[var(--radius-pill)] border border-border bg-muted/40 px-1.5 py-px text-foreground/80 truncate align-middle"
+                  >
+                    {e.label}
+                  </span>
+                ))}
+                {extraEffectCount > 0 && (
+                  <span className="text-muted-foreground">+{extraEffectCount}</span>
+                )}
+              </div>
+            ) : (
+              <EffectsEmptyHint />
+            )}
             {material.description && (
               <div className="text-xs text-muted-foreground mt-2 line-clamp-2">
                 {material.description.substring(0, 120)}...
@@ -213,6 +297,10 @@ const MaterialCard: React.FC<{
             loading={favoriteLoading}
             className={`h-7 text-xs ${hasRelevance ? 'mt-2' : ''}`}
             onClick={(e) => { e.stopPropagation(); onToggleFavorite(material.id); }}
+            // 拦截 keydown 不冒泡到卡片 role="button"：Enter/Space 在此按钮上触发收藏本身，
+            // 而不是冒泡开抽屉（卡片级 preventDefault 会吞掉按钮激活）。原生 button 的
+            // Enter/Space click 仍正常触发 onClick。
+            onKeyDown={(e) => e.stopPropagation()}
           >
             {isFavorited ? '已收藏' : '收藏'}
           </Button>
@@ -225,6 +313,8 @@ const MaterialCard: React.FC<{
           size="sm"
           icon={<ShieldCheck className="h-3.5 w-3.5" />}
           onClick={handleCheckCompliance}
+          // 同上：拦截 keydown 冒泡，Enter/Space 触发合规检查而非冒泡开抽屉。
+          onKeyDown={(e) => e.stopPropagation()}
           className="mt-2 h-7 text-xs"
         >
           合规检查
@@ -456,7 +546,9 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
         if (wasFavorited) next.add(id); else next.delete(id);
         return next;
       });
-      toast.error(wasFavorited ? '取消收藏失败' : '收藏失败');
+      toast.error(
+        extractApiErrorMessage(err, wasFavorited ? '取消收藏失败' : '收藏失败')
+      );
       logger.error('[FoodMaterial] 收藏操作失败:', err);
     } finally {
       setFavoriteLoadingId(null);
@@ -474,7 +566,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
       setBatchResult(result ?? {});
       setBatchModalOpen(true);
     } catch (err) {
-      toast.error('批量合规检查失败');
+      toast.error(extractApiErrorMessage(err, '批量合规检查失败'));
       logger.error('[FoodMaterial] 批量合规检查失败:', err);
     } finally {
       setBatchLoading(false);
@@ -656,7 +748,7 @@ const FoodMaterialSearchPanel: React.FC<FoodMaterialSearchPanelProps> = ({ class
           ) : browseError ? (
             <EmptyState
               title="目录加载失败"
-              description={browseError.message || '请稍后重试'}
+              description={extractApiErrorMessage(browseError, '请稍后重试')}
             />
           ) : browsePageItems.length === 0 ? (
             <EmptyState
