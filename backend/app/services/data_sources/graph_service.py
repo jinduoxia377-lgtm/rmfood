@@ -1119,7 +1119,10 @@ class KnowledgeGraphService:
         #      保证不产生孤立肽节点；
         #   3. 移除 activity_value < 500 的跨单位阈值过滤（该字段单位混用
         #      μM/mM/%DPPH/μg/mL MIC/IU/mg，跨单位数值比较无意义，且会把
-        #      全部真实文献肽误杀）。
+        #      全部真实文献肽误杀）。维持移除。
+        #      后续（P0 活性度量重构方案）：待 potency_direction + value_numeric
+        #      新列回填稳定后，可在同一 (measure_type, value_unit) 桶内恢复有意义
+        #      的阈值过滤（如仅对 μM 桶的 IC50 设阈值），跨桶仍不可比、保持不滤。
         peptide_edges_added = 0
         peptide_nodes_added = 0
         try:

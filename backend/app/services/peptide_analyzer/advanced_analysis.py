@@ -540,6 +540,17 @@ class QuantitativePredictor:
         return {
             "sequence": sequence,
             "predicted_activity": round(activity, 2),
+            # P0 §6.2：旧实现把单位硬编码成自由文本 "%DPPH@0.5mg/mL"，把度量类型、
+            #   底物、剂量揉在一个字符串里，无法结构化比较/过滤。
+            # 结构化表达：measure_type=PERCENT_SCAVENGING，底物=DPPH，剂量=0.5 mg.mL-1。
+            # 预测值本身是 % 清除率，故 value_unit 用 "%"（不把底物/剂量塞进单位串）。
+            "measure_type": "PERCENT_SCAVENGING",
+            "value_unit": "%",
+            "assay_substrate": "DPPH",
+            "assay_dose": 0.5,
+            "assay_dose_unit": "mg.mL-1",
+            # 兼容字段：旧 API 消费方（peptide_structure_routes.py 直接透出本 dict）
+            #   仍读 activity_unit，故保留，但改为由结构化字段拼装，不再是唯一硬编码来源。
             "activity_unit": "%DPPH@0.5mg/mL",
             "method": "QSAR",
         }

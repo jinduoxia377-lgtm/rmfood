@@ -6,13 +6,18 @@ import logging
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Query
-from sqlalchemy import and_, func, select
+from sqlalchemy import Float, and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...models import (
     BioactivePeptide,
     PeptideTypeCategory,
     User,
+)
+from ...services.peptide_analyzer.activity_resolver import (
+    HIGHER_IS_STRONGER,
+    LOWER_IS_STRONGER,
+    resolve_activity,
 )
 from ...services.search.ttl_cache import search_result_cache
 from ..deps import get_current_user, get_db_session
@@ -108,6 +113,57 @@ def _load_activity_code_map() -> dict[str, set[str]]:
                 )
     return code_to_texts
 
+def _has_metric_columns() -> bool:
+    """S0 是否已在 ORM 上加好新度量列（value_numeric/potency_direction）。
+
+    用于排序路径的优雅降级：列未就绪时 sort=activity_value 回退旧 activity_value 排序，
+    而不是在执行期抛列不存在错误（也不污染 DB 会话）。
+    """
+    return hasattr(BioactivePeptide, "value_numeric") and hasattr(
+        BioactivePeptide, "potency_direction"
+    )
+
+
+def _legacy_activity_value_order() -> tuple:
+    """旧 activity_value 排序（纯数值行升序在前，非数值/NULL 沉底）。
+
+    activity_value 是自由文本（可能含 "10.54±1.38"），先 regexp 只保留纯数字行再 CAST，
+    避免 InvalidTextRepresentationError。value_numeric 全 NULL 时回退到此。
+    """
+    av = BioactivePeptide.activity_value
+    numeric = case(
+        (av.regexp_match(r"^-?[0-9]+(\.[0-9]+)?$"), func.cast(av, Float)),
+        else_=None,
+    )
+    return (numeric.asc().nulls_last(),)
+
+
+def _activity_value_order_clause() -> tuple:
+    """新字段方向归一化排序（强→弱），供 sort=activity_value 使用。
+
+    - potency_direction LOWER_IS_STRONGER：value_numeric 升序（值小=强，排前）。
+    - HIGHER_IS_STRONGER：value_numeric 取负升序（值大=强，排前）。
+    - UNSPECIFIED：归入 group 1，沉到有方向数据之后。
+    - value_numeric 为 NULL 时回退解析 activity_value 纯数字（COALESCE），
+      保证 value_numeric 未回填前排序仍可用；两者皆不可用则该行 nulls_last 沉底。
+    """
+    pd = BioactivePeptide.potency_direction
+    vn = BioactivePeptide.value_numeric
+    av = BioactivePeptide.activity_value
+    numeric_fb = case(
+        (av.regexp_match(r"^-?[0-9]+(\.[0-9]+)?$"), func.cast(av, Float)),
+        else_=None,
+    )
+    effective = func.coalesce(vn, numeric_fb)
+    normalized = case(
+        (pd == LOWER_IS_STRONGER, effective),
+        (pd == HIGHER_IS_STRONGER, -effective),
+        else_=None,
+    )
+    group = case((pd.in_([LOWER_IS_STRONGER, HIGHER_IS_STRONGER]), 0), else_=1)
+    return (group.asc(), normalized.asc().nulls_last())
+
+
 @router.get("/peptides", summary="DFBP 活性肽检索")
 async def search_peptides(
     keyword: str = Query("", description="搜索关键词（序列/来源蛋白/活性类型）"),
@@ -138,7 +194,8 @@ async def search_peptides(
     ),
     sort: str = Query(
         "sequence",
-        description="排序字段: sequence | activity_type | molecular_weight (默认 sequence)",
+        description="排序字段: sequence | activity_type | molecular_weight | activity_value "
+        "(activity_value=按新度量 potency_direction/value_numeric 方向归一化，强→弱；默认 sequence)",
     ),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -275,12 +332,23 @@ async def search_peptides(
         count_query = count_query.where(cond)
 
     # 排序（白名单映射，默认 sequence 保持兼容；NULL 值排最后）
-    sort_column = {
-        "sequence": BioactivePeptide.sequence,
-        "activity_type": BioactivePeptide.activity_type,
-        "molecular_weight": BioactivePeptide.molecular_weight,
-    }.get(sort, BioactivePeptide.sequence)
-    query = query.order_by(sort_column.is_(None), sort_column)
+    # sort=activity_value 走新度量方向归一化排序（强→弱）；S0 未就绪时优雅回退旧排序。
+    if sort == "activity_value":
+        if _has_metric_columns():
+            query = query.order_by(*_activity_value_order_clause())
+        else:
+            logger.warning(
+                "value_numeric/potency_direction 列尚未就绪(S0 未完成)，"
+                "sort=activity_value 回退旧 activity_value 排序"
+            )
+            query = query.order_by(*_legacy_activity_value_order())
+    else:
+        sort_column = {
+            "sequence": BioactivePeptide.sequence,
+            "activity_type": BioactivePeptide.activity_type,
+            "molecular_weight": BioactivePeptide.molecular_weight,
+        }.get(sort, BioactivePeptide.sequence)
+        query = query.order_by(sort_column.is_(None), sort_column)
 
     total = (await db.execute(count_query)).scalar() or 0
     items = (await db.execute(
@@ -289,30 +357,39 @@ async def search_peptides(
 
     # 数据库有结果直接返回
     if total > 0:
+        out_items = []
+        for p in items:
+            # 单点读适配：返回新度量字段（value_numeric 未回填前由 resolver 回退 activity_value）
+            act = resolve_activity(p)
+            out_items.append({
+                "id": p.id,
+                "sequence": p.sequence,
+                "source_protein": p.source_protein,
+                "source_organism": p.source_organism,
+                # 多肽类型码（受控词表 code，如 COL/SOY/PEA；NULL=未分类）
+                "peptide_type_code": p.peptide_type_code,
+                "activity_type": p.activity_type,
+                "activity_value": p.activity_value,
+                "activity_unit": p.activity_unit,
+                # P0 新度量字段（读适配回显；未回填时 value_numeric 可能为 None）
+                "measure_type": act["measure_type"],
+                "value_numeric": act["value_numeric"],
+                "value_unit": act["value_unit"],
+                "potency_direction": act["potency_direction"],
+                "activity_display": act["activity_display"],
+                "needs_review": getattr(p, "needs_review", None),
+                "molecular_weight": p.molecular_weight,
+                "hydrolysis_enzyme": p.hydrolysis_enzyme,
+                # D4 肽链长度分级（派生回显，便于前端展示/核对；NULL=未知残基数）
+                "chain_length_class": _classify_chain_length(p.length),
+                "length": p.length,
+                # 溯源分层 + 食材关联 + 溯源说明（前端区分真食源肽 vs 合成肽）
+                "provenance": p.provenance,
+                "food_material_id": p.food_material_id,
+                "evidence_note": p.evidence_note,
+            })
         result = {
-            "items": [
-                {
-                    "id": p.id,
-                    "sequence": p.sequence,
-                    "source_protein": p.source_protein,
-                    "source_organism": p.source_organism,
-                    # 多肽类型码（受控词表 code，如 COL/SOY/PEA；NULL=未分类）
-                    "peptide_type_code": p.peptide_type_code,
-                    "activity_type": p.activity_type,
-                    "activity_value": p.activity_value,
-                    "activity_unit": p.activity_unit,
-                    "molecular_weight": p.molecular_weight,
-                    "hydrolysis_enzyme": p.hydrolysis_enzyme,
-                    # D4 肽链长度分级（派生回显，便于前端展示/核对；NULL=未知残基数）
-                    "chain_length_class": _classify_chain_length(p.length),
-                    "length": p.length,
-                    # 溯源分层 + 食材关联 + 溯源说明（前端区分真食源肽 vs 合成肽）
-                    "provenance": p.provenance,
-                    "food_material_id": p.food_material_id,
-                    "evidence_note": p.evidence_note,
-                }
-                for p in items
-            ],
+            "items": out_items,
             "total": total,
             "page": page,
             "page_size": page_size,
@@ -350,6 +427,8 @@ async def search_peptides(
                 match = False
         if match:
             seq = pep.get("sequence", "")
+            # 内存库无新度量列，resolve_activity 回退解析 activity_value/activity_unit
+            act = resolve_activity(pep)
             results.append({
                 "id": -(idx + 1),
                 "sequence": seq,
@@ -359,6 +438,13 @@ async def search_peptides(
                 "activity_type": pep.get("activity_type", ""),
                 "activity_value": pep.get("activity_value"),
                 "activity_unit": pep.get("activity_unit", ""),
+                # P0 新度量字段（内存库从 unit/value 文本派生；无结构化列）
+                "measure_type": act["measure_type"],
+                "value_numeric": act["value_numeric"],
+                "value_unit": act["value_unit"],
+                "potency_direction": act["potency_direction"],
+                "activity_display": act["activity_display"],
+                "needs_review": pep.get("needs_review"),
                 "molecular_weight": pep.get("molecular_weight"),
                 "hydrolysis_enzyme": pep.get("hydrolysis_enzyme"),
                 "chain_length_class": _classify_chain_length(pep.get("length")),

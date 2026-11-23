@@ -13,6 +13,7 @@ from ...models import (
     TCMHerb,
 )
 from ...services.data_sources.graph_service import graph_service
+from ...services.peptide_analyzer.activity_resolver import resolve_activity
 from ..deps import get_db_session
 
 # Shared router for dashboard module.
@@ -142,16 +143,26 @@ async def ranking_active_peptides(
     if len(peptides_db) > 0:
         ranked = []
         for p in peptides_db:
-            try:
-                av = float(p.activity_value)
-            except (ValueError, TypeError):
-                continue
+            # 单点读适配：value_numeric 优先，未回填时回退解析 activity_value；不编造度量
+            act = resolve_activity(p)
+            av = act["value_numeric"]
+            if av is None:
+                try:
+                    av = float(p.activity_value)
+                except (ValueError, TypeError):
+                    continue
             seq_len = len(p.sequence or "")
             activity_score = round((1000 / (av + 0.01)) * log(seq_len + 1), 4)
             ranked.append({
                 "sequence": p.sequence or "",
                 "activity_value": round(av, 6),
-                "activity_unit": p.activity_unit or "μM",
+                # 去硬编码 μM：用 resolver 归一单位，缺失时回退原始 activity_unit
+                "activity_unit": act["value_unit"] or p.activity_unit or "μM",
+                # 新度量字段：前端按 measure_type/potency_direction 展示，非 IC50 不硬标
+                "measure_type": act["measure_type"],
+                "value_unit": act["value_unit"],
+                "potency_direction": act["potency_direction"],
+                "activity_display": act["activity_display"],
                 "source_protein": p.source_protein or "",
                 "molecular_weight": round(p.molecular_weight or 0, 1),
                 "hydrolysis_enzyme": p.hydrolysis_enzyme or "",
@@ -191,13 +202,21 @@ async def ranking_active_peptides(
 
     ranked = []
     for p in candidates:
-        av = float(p["activity_value"])
+        act = resolve_activity(p)
+        av = act["value_numeric"]
+        if av is None:
+            av = float(p["activity_value"])
         seq_len = len(p.get("sequence") or "")
         activity_score = round((1000 / (av + 0.01)) * log(seq_len + 1), 4)
         ranked.append({
             "sequence": p.get("sequence", ""),
             "activity_value": round(av, 6),
-            "activity_unit": p.get("activity_unit", "μM"),
+            # 去硬编码 μM：用 resolver 归一单位，缺失时回退原始 activity_unit
+            "activity_unit": act["value_unit"] or p.get("activity_unit", "μM"),
+            "measure_type": act["measure_type"],
+            "value_unit": act["value_unit"],
+            "potency_direction": act["potency_direction"],
+            "activity_display": act["activity_display"],
             "source_protein": p.get("source_protein", ""),
             "molecular_weight": round(p.get("molecular_weight") or 0, 1),
             "hydrolysis_enzyme": p.get("hydrolysis_enzyme", ""),

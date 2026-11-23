@@ -444,7 +444,18 @@ class FoodPeptideAnalyzer:
                 if top.literature_doi:
                     refs.append(f"DOI: {top.literature_doi}")
                 if top.activity_type:
-                    val = f"IC50={top.activity_value} {top.activity_unit}" if top.activity_value else "活性已报道"
+                    # P0 §6.2：前缀读 measure_type label，仅在非空且≠UNSPECIFIED 时显示；
+                    # 绝不无条件硬标 IC50（未知活性不可猜成 IC50）。
+                    # unit 优先 value_unit（新列），回退 activity_unit（旧列）。
+                    measure_type = getattr(top, "measure_type", None)
+                    if measure_type and str(measure_type).upper() != "UNSPECIFIED":
+                        unit = getattr(top, "value_unit", None) or top.activity_unit
+                        if top.activity_value is not None:
+                            val = f"{measure_type}={top.activity_value} {unit}".strip()
+                        else:
+                            val = f"{measure_type} 活性已报道"
+                    else:
+                        val = "活性已报道"
                     refs.append(f"{top.activity_type} ({val})")
                 if top.source_protein:
                     refs.append(f"来源蛋白: {top.source_protein} ({top.source_organism or '未知物种'})")
