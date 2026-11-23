@@ -131,6 +131,20 @@ export const databaseApi = {
   getPeptideTypes: () =>
     api.get<{ peptide_types: { code: string; name_cn: string; name_en?: string; sort_order: number; count: number }[]; unclassified_count: number }>('/databases/peptides/types').then((r) => r.data),
 
+  /**
+   * 多肽类型统计（全表 count_all 双口径 + 食源三态分区，类型下拉数据源）。
+   *
+   * 与旧 getPeptideTypes()（count = literature_confirmed 窄口径）的关键差异：
+   * - count_all 统计该类型**全表**行数（含 synthetic_unverified / 未溯源），下拉判空与显示以此为准，
+   *   消除「lit=0 但全表有数据 → 旧 UI 置灰『暂无数据』却仍可 ?peptide_type 过滤」的不一致；
+   * - is_food_derived 三态：true=食源蛋白 / false=非食源·合成 / null=来源不可判定（诚实，不强行归边），
+   *   下拉据此分区（界面驱动，绝不写死 code）。
+   * unclassified 为独立字段（peptide_type_code IS NULL），不在 peptide_types 列表内，需要时单独拼。
+   * 保留 getPeptideTypes() 不删（其它调用点可能仍在用）。
+   */
+  getPeptideTypeStats: () =>
+    api.get<PeptideTypeStatsResponse>('/databases/peptides/type-stats').then((r) => r.data),
+
   /** 知识图谱搜索 */
   searchKnowledge: (params: { keyword: string; node_type?: string; limit?: number }) =>
     api.get<{ items: KnowledgeNode[]; total: number }>('/databases/knowledge-graph/search', { params }).then((r) => r.data),
@@ -347,6 +361,58 @@ export const databaseApi = {
   /** 获取药材图片 URL（RMCHM/CFAM 统一） */
   getHerbImageUrl: (name: string, source?: 'rmchm' | 'cfam') =>
     api.get<{ name: string; source: string; image_url: string | null; found: boolean }>('/databases/herb-image', { params: { name, source: source ?? 'rmchm' } }).then((r) => r.data),
+}
+
+// ═══════════════════════════════════════════
+// 多肽类型统计（type-stats 全表 count_all 双口径 + 食源三态）类型定义
+// ═══════════════════════════════════════════
+
+/** 单个多肽类型统计行（GET /databases/peptides/type-stats） */
+export interface PeptideTypeStat {
+  /** 受控词表 code，如 'COL' | 'SOY' | 'MILK-CAS' | 'SYNTHETIC' | 'UNRESOLVED' */
+  code: string
+  name_cn: string
+  name_en?: string
+  /** 上级分类 code（如 MEAT → ANIMAL），无则 null */
+  parent_code?: string | null
+  definition?: string | null
+  sort_order: number
+  is_active: boolean
+  /**
+   * 食源三态（诚实，不强行归边）：
+   * true=食源蛋白 / false=非食源·合成 / null=来源不可判定。
+   * 下拉分区唯一依据此字段，禁止写死具体 code 做分支。
+   */
+  is_food_derived: boolean | null
+  /** 全表口径：该类型全部行数（下拉判空与显示以此为准） */
+  count_all: number
+  count_lit_confirmed: number
+  count_pubmed_audited: number
+  count_synthetic_unverified: number
+}
+
+/** GET /databases/peptides/type-stats 响应 */
+export interface PeptideTypeStatsResponse {
+  peptide_types: PeptideTypeStat[]
+  /** 未分类（peptide_type_code IS NULL）独立字段，不在 peptide_types 列表内 */
+  unclassified: {
+    count_all: number
+    count_lit_confirmed: number
+    count_pubmed_audited: number
+    count_synthetic_unverified: number
+  }
+  /** 全表按食源分区的行数汇总 */
+  food_partition: {
+    food_derived: number
+    non_food: number
+    unresolved: number
+  }
+  totals: {
+    all: number
+    lit_confirmed: number
+    pubmed_audited: number
+    synthetic_unverified: number
+  }
 }
 
 // ═══════════════════════════════════════════

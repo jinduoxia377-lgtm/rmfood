@@ -131,10 +131,12 @@ export default function PeptidesTab({
     queryFn: () => databaseApi.getActivityTypes(),
   });
 
-  // 多肽类型受控词表下拉（仿 activityTypesQuery 动态拉取，见 §5.6）
+  // 多肽类型下拉（数据源=type-stats 全表 count_all 双口径，见 §5.6 / 第七批交付）。
+  // 旧 getPeptideTypes() 的 count=lit_confirmed 窄口径会让 lit=0 但全表有数据的码被置灰「暂无数据」，
+  // 而 ?peptide_type 过滤实际能命中全表行 → 「置灰却可过滤」不一致。改用 count_all 消除该缺陷。
   const peptideTypesQuery = useQuery({
-    queryKey: ['db-peptide-type-categories'],
-    queryFn: () => databaseApi.getPeptideTypes(),
+    queryKey: ['db-peptide-type-stats'],
+    queryFn: () => databaseApi.getPeptideTypeStats(),
   });
 
   // 构建 type_en → type_cn 映射表，用于表格和导出
@@ -146,13 +148,33 @@ export default function PeptidesTab({
     return map;
   }, [activityTypesQuery.data]);
 
-  // 构建 peptide_type_code → name_cn 映射表，用于表格「来源类型」列和导出
+  // 构建 peptide_type_code → name_cn 映射表，用于表格「来源类型」列和导出。
+  // 数据源换 type-stats 后仍按 code→name_cn 构建，映射关系不变（表格回显逻辑零改动）。
   const peptideTypeMap = useMemo(() => {
     const map: Record<string, string> = {};
     peptideTypesQuery.data?.peptide_types?.forEach((t) => {
-      map[t.code] = t.code === '__unclassified__' ? '未分类' : (t.name_cn || t.code);
+      map[t.code] = t.name_cn || t.code;
     });
     return map;
+  }, [peptideTypesQuery.data]);
+
+  // 类型下拉按 is_food_derived 三态分区（界面驱动，**无硬编码 code**）：
+  //   true  → 食源蛋白（22 码 + FOOD-UNRESOLVED）
+  //   false → 非食源/合成（SYNTHETIC / NON-FOOD-*，由字段判定，不写死 code）
+  //   null  → 来源不可判定（UNRESOLVED，诚实三态，不强行归食源或非食源）
+  // 组内按后端 sort_order 稳定排序。三组均可选（仅 count_all===0 才置灰）。
+  const peptideTypeGroups = useMemo(() => {
+    const types = peptideTypesQuery.data?.peptide_types ?? [];
+    const bySort = (a: { sort_order: number; name_cn: string }, b: { sort_order: number; name_cn: string }) =>
+      a.sort_order - b.sort_order || a.name_cn.localeCompare(b.name_cn, 'zh');
+    const foodDerived = types.filter((t) => t.is_food_derived === true).sort(bySort);
+    const nonFood = types.filter((t) => t.is_food_derived === false).sort(bySort);
+    const undetermined = types.filter((t) => t.is_food_derived == null).sort(bySort);
+    return [
+      { key: 'food', label: '食源蛋白', types: foodDerived },
+      { key: 'non-food', label: '非食源/合成', types: nonFood },
+      { key: 'undetermined', label: '来源不可判定', types: undetermined },
+    ];
   }, [peptideTypesQuery.data]);
 
   const peptideQuery = useQuery({
@@ -334,32 +356,54 @@ export default function PeptidesTab({
           仅看已确证食源肽
         </button>
         {/* 类型筛选（多肽类型受控词表 code peptide_type，服务端精确过滤一次拉全）
-            A1: 每项显示 name_cn (count)，count=0 置灰标「暂无数据」
-            A3: 渲染后端追加的 __unclassified__ 哨兵项（标「未分类」） */}
+            数据源=type-stats 全表 count_all 口径：判空与显示均用 count_all，仅 count_all===0 才置灰，
+            文案称「N 条（全部口径）」避免误称「文献确证」。
+            按 is_food_derived 三态 <optgroup> 分区（界面驱动，**无硬编码 code**）。
+            unclassified（peptide_type_code IS NULL）是独立字段不在 peptide_types 内，count_all>0 时单独拼一组。 */}
         <div className="flex items-center gap-1">
           <Tag className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
           <select
             value={selectedPeptideType}
             onChange={(e) => { setSelectedPeptideType(e.target.value); setPage(1); }}
-            className="input w-auto min-w-[150px]"
+            className="input w-auto min-w-[160px]"
             aria-label="按类型筛选"
           >
             <option value="">全部类型</option>
-            {peptideTypesQuery.data?.peptide_types.map((t) => {
-              const isUnclassified = t.code === '__unclassified__';
-              const label = isUnclassified ? '未分类' : t.name_cn;
-              const empty = (t.count ?? 0) === 0;
+            {peptideTypeGroups.map((group) =>
+              group.types.length > 0 ? (
+                <optgroup key={group.key} label={group.label}>
+                  {group.types.map((t) => {
+                    const label = t.name_cn;
+                    const empty = (t.count_all ?? 0) === 0;
+                    return (
+                      <option
+                        key={t.code}
+                        value={t.code}
+                        disabled={empty}
+                        title={empty ? `${label}：暂无数据` : `${label}：${t.count_all} 条（全部口径）`}
+                      >
+                        {label}（{empty ? '暂无数据' : t.count_all}）
+                      </option>
+                    );
+                  })}
+                </optgroup>
+              ) : null
+            )}
+            {(() => {
+              // 未分类哨兵：type-stats 不把 __unclassified__ 放进 peptide_types，按独立字段 count_all>0 才渲染
+              const uncl = peptideTypesQuery.data?.unclassified;
+              if (!uncl || (uncl.count_all ?? 0) === 0) return null;
               return (
-                <option
-                  key={t.code}
-                  value={t.code}
-                  disabled={empty}
-                  title={empty ? `${label}：暂无数据` : `${label}：${t.count} 条文献确证肽`}
-                >
-                  {label}（{empty ? '暂无数据' : t.count}）
-                </option>
+                <optgroup label="未分类">
+                  <option
+                    value="__unclassified__"
+                    title={`未分类：${uncl.count_all} 条（全部口径）`}
+                  >
+                    未分类（{uncl.count_all}）
+                  </option>
+                </optgroup>
               );
-            })}
+            })()}
           </select>
         </div>
         {/* D4 肽链长度分级筛选（后端派生字段 chain_length_class，四选一） */}
