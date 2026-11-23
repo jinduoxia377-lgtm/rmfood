@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-11-23T19:00:17.465391Z",
+  "method": "DOI->PMID(esearch)->摘要(efetch)->确定性关键词匹配，零LLM生成=零幻觉",
+  "doi_only_rows_scanned": 287,
+  "distinct_dois": 43,
+  "dois_resolved_to_pmid": 41,
+  "dois_unresolved_skipped": 2,
+  "rows_filled": 285,
+  "rows_no_abstract_skipped": 2,
+  "db_experimental_evidence": 790,
+  "db_mechanism_of_action": 765,
+  "db_target_diseases": 441,
+  "sample_verify_literal_mismatch": 0,
+  "honest_rule": "DOI解析失败留空；零LLM；仅填NULL列；不碰synthetic_unverified",
+  "backup": "scripts/doi_only_backup.json",
+  "rollback": "--rollback --yes-i-know"
+}
