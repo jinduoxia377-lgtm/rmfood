@@ -1,0 +1,79 @@
+{
+  "_comment": "食源性多肽类型规范 v1.0 —— D7 功能维度(activity_type) 自由文本→规范 code 归并映射（权威，供并行 API 流回填/过滤）。现状 bioactive_peptides.activity_type 为自由文本 28 个 distinct 值，存在同义漂移与泛化噪声。本文件把全部 28 个真实 distinct 值精确(==)映射到 whitelist.json 的 activity_type_categories 中 16 个规范 code（dimension='activity_type'），绝不丢值、绝不猜。counts 为审计团队实测的当前每自由文本值行数（仅注释，回填/统计以 API 流实测为准，本文件不写任何『某 code 有 N 条肽』断言）。斜杠复合值(如 Anticancer/Cholesterol-lowering)按主义归一。raw_values_total 与 actual_distinct 为自检字段。",
+  "dimension": "activity_type",
+  "canonical_code_source": "peptide_type_code_whitelist.json#activity_type_categories",
+  "actual_distinct": 28,
+  "raw_values_total": 28,
+  "canonical_count": 16,
+  "mapping": {
+    "ACE inhibitory": "ACE-INH",
+    "ACE inhibitory (PubMed-audited)": "ACE-INH",
+    "ACE inhibition": "ACE-INH",
+    "DPP-IV inhibitory": "DPP4-INH",
+    "DPP-IV inhibition": "DPP4-INH",
+    "Antioxidant": "ANTIOX",
+    "Anti-inflammatory": "ANTI-INFLAM",
+    "Antimicrobial": "ANTIMICROB",
+    "Antitumor": "ANTITUMOR",
+    "Anticancer": "ANTITUMOR",
+    "Anticancer/Cholesterol-lowering": "ANTITUMOR",
+    "Immunomodulatory": "IMMUNOMOD",
+    "Cholesterol-lowering": "CHOL-LOWER",
+    "Antidiabetic": "ANTIDIABETIC",
+    "Anti-aging": "ANTI-AGING",
+    "Anticoagulant": "ANTICOAG",
+    "Neuroprotective": "NEUROPROT",
+    "Sleep-promoting": "NEUROPROT",
+    "Bone-stimulating": "BONE-STIM",
+    "Mineral-binding": "BONE-STIM",
+    "Anti-wrinkle": "SKIN",
+    "Skin-moisturizing": "SKIN",
+    "Melanogenesis-inhibiting": "SKIN",
+    "Pro-collagen synthesis": "SKIN",
+    "Cell-penetrating": "CPP",
+    "Bioactive": "OTHER-BIOACTIVE",
+    "Muscle-recovery": "OTHER-BIOACTIVE",
+    "Mu-opioid receptor agonist": "OTHER-BIOACTIVE"
+  },
+  "merge_groups": {
+    "ACE-INH": {
+      "merged_raw": ["ACE inhibitory", "ACE inhibitory (PubMed-audited)", "ACE inhibition"],
+      "note": "同功能三名归一（1967/505/14）"
+    },
+    "DPP4-INH": {
+      "merged_raw": ["DPP-IV inhibitory", "DPP-IV inhibition"],
+      "note": "同功能二名归一（852/3）"
+    },
+    "ANTITUMOR": {
+      "merged_raw": ["Antitumor", "Anticancer", "Anticancer/Cholesterol-lowering"],
+      "note": "Antitumor/Anticancer 合并；斜杠复合值按主义归此（536/1/1）"
+    },
+    "NEUROPROT": {
+      "merged_raw": ["Neuroprotective", "Sleep-promoting"],
+      "note": "均属中枢神经范畴（175/1）"
+    },
+    "BONE-STIM": {
+      "merged_raw": ["Bone-stimulating", "Mineral-binding"],
+      "note": "骨/矿物质同类（117/2）"
+    },
+    "SKIN": {
+      "merged_raw": ["Anti-wrinkle", "Skin-moisturizing", "Melanogenesis-inhibiting", "Pro-collagen synthesis"],
+      "note": "皮肤/美容同类（82/1/1/23）"
+    },
+    "OTHER-BIOACTIVE": {
+      "merged_raw": ["Bioactive", "Muscle-recovery", "Mu-opioid receptor agonist"],
+      "note": "泛化噪声 Bioactive(48) 单列 OTHER；样本极少的 Muscle-recovery(3)/Mu-opioid receptor agonist(1) 一并归此，避免为单条记录强造品类"
+    }
+  },
+  "singleton_codes": {
+    "ANTIOX": "Antioxidant",
+    "ANTI-INFLAM": "Anti-inflammatory",
+    "ANTIMICROB": "Antimicrobial",
+    "IMMUNOMOD": "Immunomodulatory",
+    "CHOL-LOWER": "Cholesterol-lowering",
+    "ANTIDIABETIC": "Antidiabetic",
+    "ANTI-AGING": "Anti-aging",
+    "ANTICOAG": "Anticoagulant",
+    "CPP": "Cell-penetrating"
+  }
+}
