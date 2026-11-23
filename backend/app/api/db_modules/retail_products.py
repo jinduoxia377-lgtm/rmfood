@@ -9,7 +9,7 @@ import logging
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import Depends, HTTPException, Query
+from fastapi import Depends, HTTPException, Path, Query
 from sqlalchemy import func, select  # A-27: ilike 不是顶层函数，改用列方法 .ilike()
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +18,7 @@ from app.models.external_data import BioactivePeptide
 from app.models.food_material import FoodMaterial
 from app.models.user_model import User
 from app.schemas.search_new import FoodMaterialCreate, FoodMaterialUpdate
+from app.services.public_read_rate_limit import rate_limit_dependency
 from app.services.search.ttl_cache import search_result_cache
 
 # 使用共享 router 实例
@@ -185,9 +186,12 @@ async def _fetch_confirmed_peptides(db: AsyncSession, material_id: int) -> List[
 
 @router.get("/food-materials/{material_id}", response_model=dict)
 async def get_food_material(
-    material_id: int,
+    material_id: int = Path(..., ge=0, le=2**63 - 1),
     db: AsyncSession = Depends(get_db_session),
     current_user: Optional[User] = Depends(get_current_user),
+    _rate_limit: None = Depends(
+        rate_limit_dependency("food_material_public", max_requests=60, window_seconds=60)
+    ),
 ):
     """
     获取单个食品原料详情
@@ -402,7 +406,7 @@ async def list_retail_products(
 
 @router.get("/retail-products/{product_id}", summary="零售产品详情")
 async def get_retail_product(
-    product_id: int,
+    product_id: int = Path(..., ge=0, le=2**63 - 1),
     db: AsyncSession = Depends(get_db_session),
 ):
     """获取单个零售产品详情"""

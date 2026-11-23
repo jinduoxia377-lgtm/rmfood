@@ -10,6 +10,7 @@ from sqlalchemy import ARRAY, JSON, BigInteger, Boolean, DateTime, Float, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.food_material_serializer import detail_dict
 from app.models.utils import now_utc_mapped
 
 
@@ -99,45 +100,12 @@ class FoodMaterial(Base):
     created_by: Mapped[int | None] = mapped_column(BigInteger, comment="创建人ID")
 
     def to_dict(self) -> dict:
-        """转换为字典格式（用于 API 响应）"""
-        return {
-            "id": self.id,
-            "external_id": self.external_id,
-            "gb_code": self.gb_code,
-            "name_cn": self.name_cn,
-            "name_latin": self.name_latin,
-            "name_en": self.name_en,
-            "aliases": self.aliases or [],
-            "category": self.category,
-            "sub_category": self.sub_category,
-            "food_homology": self.food_homology,
-            "toxicity_class": self.toxicity_class,
-            "active_ingredients": self.active_ingredients or [],
-            "effects": self.effects or [],
-            "indications": self.indications,
-            "ob_percent": self.ob_percent,
-            "dl_value": self.dl_value,
-            "bioavailability_score": self.bioavailability_score,
-            "safety": {
-                "safe_dose_min": self.safe_dose_min,
-                "safe_dose_max": self.safe_dose_max,
-                "contraindications": self.contraindications or [],
-                "interactions": self.interactions or [],
-            },
-            "regulatory": {
-                "status": self.regulatory_status,
-                "approved_regions": self.approved_regions or [],
-                "max_daily_intake": self.max_daily_intake,
-            },
-            "suppliers": self.suppliers or {},
-            "origin_countries": self.origin_countries or [],
-            "description": self.description,
-            "image_url": self.image_url,
-            "msds_url": self.msds_url,
-            "coa_url": self.coa_url,
-            "source_db": self.source_db,
-            "data_quality": self.data_quality,
-            "review_status": self.review_status,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-        }
+        """
+        转换为字典格式（用于 API 响应 / GET /databases/food-materials/{id} 详情）。
+
+        委托到 food_material_serializer.detail_dict —— 全平台**唯一**的 detail 序列化出口，
+        与搜索侧 flat_extra_keys 共同消费规范映射 food_material_fields，使详情（嵌套
+        {safety, regulatory}）与搜索（扁平 extra）的对应关系可被
+        test_food_material_contract_sync.py 守护。对外 JSON 形态与委托前逐字节一致。
+        """
+        return detail_dict(self)

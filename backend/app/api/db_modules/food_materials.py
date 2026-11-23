@@ -28,6 +28,7 @@ from app.schemas.search_new import (
     SearchSuggestionRequest,
     SearchSuggestionResponse,
 )
+from app.services.public_read_rate_limit import rate_limit_dependency
 from app.services.search.bm25_searcher import BM25Searcher
 from app.services.search.chinese_nlp import get_nlp_pipeline
 from app.services.search.compliance_engine import ComplianceEngine
@@ -48,6 +49,9 @@ logger = logging.getLogger(__name__)
 async def search_food_materials(
     request: FoodMaterialSearchRequest,
     db: AsyncSession = Depends(get_db_session),
+    _rate_limit: None = Depends(
+        rate_limit_dependency("food_material_public", max_requests=60, window_seconds=60)
+    ),
 ):
     """
     食品原料混合搜索 (BM25 + 向量 RRF 融合)
@@ -156,6 +160,9 @@ async def search_food_materials(
 async def stream_search_food_materials(
     request: FoodMaterialSearchRequest,
     db: AsyncSession = Depends(get_db_session),
+    _rate_limit: None = Depends(
+        rate_limit_dependency("food_material_public", max_requests=60, window_seconds=60)
+    ),
 ):
     """
     食品原料流式搜索 (SSE)
@@ -232,6 +239,9 @@ async def search_retail_products(
 async def stream_search_retail_products(
     request: RetailProductSearchRequest,
     db: AsyncSession = Depends(get_db_session),
+    _rate_limit: None = Depends(
+        rate_limit_dependency("food_material_public", max_requests=60, window_seconds=60)
+    ),
 ):
     """零售产品流式搜索 (SSE)"""
     nlp = get_nlp_pipeline()
@@ -369,9 +379,18 @@ async def normalize_name(
 async def check_compliance(
     material_id: int,
     db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_current_user),
+    _rate_limit: None = Depends(
+        rate_limit_dependency("food_material_public", max_requests=60, window_seconds=60)
+    ),
 ):
     """
     检查单个食品原料的合规性
+
+    与 detail 端点（retail_products.py get_food_material）一致的可选认证 +
+    review_status 门控：非特权调用方（匿名 / 非管理员非配方师）请求 pending/
+    rejected 行时按「不存在」返回 404（不泄漏存在性），杜绝未确证行经合规
+    接口泄漏其完整嵌套（safety/regulatory）详情。
     """
     from sqlalchemy import select
 
@@ -384,6 +403,14 @@ async def check_compliance(
     if not material:
         raise HTTPException(status_code=404, detail="食品原料不存在")
 
+    # review_status 门控：镜像 detail 端点（retail_products.py:217-222）。
+    is_privileged = (
+        current_user is not None
+        and getattr(current_user, "role", None) in ("admin", "formulator")
+    )
+    if not is_privileged and material.review_status != "approved":
+        raise HTTPException(status_code=404, detail="食品原料不存在")
+
     engine = ComplianceEngine()
     check_result = await engine.check_food_material(material.to_dict())
     return check_result.to_dict()
@@ -393,9 +420,19 @@ async def check_compliance(
 async def check_formula_compliance(
     material_ids: List[int],
     db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_current_user),
+    _rate_limit: None = Depends(
+        rate_limit_dependency("food_material_public", max_requests=60, window_seconds=60)
+    ),
 ):
     """
     检查配方的整体合规性
+
+    批量端点的 review_status 门控选择「过滤」而非「整体 404」：对非特权调用方
+    （匿名 / 非管理员非配方师）先剔除 pending/rejected 行，再构建 formula_items，
+    使其合规校验只作用于 approved 原料——与 list/search 路径（WHERE
+    review_status='approved'）语义一致。特权调用方放行任意 review_status。
+    不对非 approved 行回显其任何详情，避免存在性泄漏。
     """
     from sqlalchemy import select
 
@@ -405,6 +442,14 @@ async def check_formula_compliance(
         select(FoodMaterial).where(FoodMaterial.id.in_(material_ids))
     )
     materials = result.scalars().all()
+
+    # review_status 门控：镜像 detail 端点特权判定；非特权仅保留 approved 行。
+    is_privileged = (
+        current_user is not None
+        and getattr(current_user, "role", None) in ("admin", "formulator")
+    )
+    if not is_privileged:
+        materials = [m for m in materials if m.review_status == "approved"]
 
     engine = ComplianceEngine()
     formula_items = [m.to_dict() for m in materials]
