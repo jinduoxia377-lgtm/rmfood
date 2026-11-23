@@ -45,6 +45,29 @@ def _zero_counts() -> dict[str, int]:
     return dict.fromkeys(_COUNT_KEYS, 0)
 
 
+# 词表 parent_code 软分层 → is_food_derived（第九批扩词表后区分食源/非食源/不可判定）。
+# parent_code 是自由文本软标签（无 FK），据此派生布尔，**不新增表列、不迁移**。
+FOOD_PARENTS = frozenset({"ANIMAL", "PLANT", "MILK", "ALGAE", "FOOD-UNRESOLVED"})
+NONFOOD_PARENTS = frozenset({"SYNTHETIC", "NON-FOOD"})
+UNRESOLVED_PARENTS = frozenset({"UNRESOLVED"})
+
+
+def _classify_food(parent_code: str | None) -> bool | None:
+    """由词表 parent_code 派生 is_food_derived。
+
+    True  = 食源（含「食源物种但蛋白型未定」的 FOOD-UNRESOLVED）；
+    False = 非食源（合成/人工 SYNTHETIC、非食源蛋白/物种 NON-FOOD）；
+    None  = 来源不可判定（UNRESOLVED，如实标注 unknown，不强行归食源或非食源）。
+    """
+    if parent_code in FOOD_PARENTS:
+        return True
+    if parent_code in NONFOOD_PARENTS:
+        return False
+    if parent_code in UNRESOLVED_PARENTS:
+        return None
+    return True  # 既有 22 个食源码的 parent 均属 FOOD_PARENTS；兜底保守视为食源
+
+
 def _add_row(counts: dict[str, int], provenance: str | None, n: int) -> None:
     """把一条 ``(peptide_type_code, provenance)`` 分组行累加进四口径。
 
@@ -112,8 +135,17 @@ async def get_peptide_type_stats(
     ).scalars().all()
 
     peptide_types: list[dict[str, Any]] = []
+    food_partition = {"food_derived": 0, "non_food": 0, "unresolved": 0}
     for category in vocab_rows:
         counts = by_code.get(category.code, _zero_counts())
+        is_food = _classify_food(category.parent_code)
+        # 按食源分区累加 count_all，供「只统计真食源」的分析避免混入合成/非食源/不可判定
+        if is_food is True:
+            food_partition["food_derived"] += counts["count_all"]
+        elif is_food is False:
+            food_partition["non_food"] += counts["count_all"]
+        else:
+            food_partition["unresolved"] += counts["count_all"]
         peptide_types.append(
             {
                 "code": category.code,
@@ -123,6 +155,7 @@ async def get_peptide_type_stats(
                 "definition": category.definition,
                 "sort_order": category.sort_order,
                 "is_active": category.is_active,
+                "is_food_derived": is_food,
                 **counts,
             }
         )
@@ -130,6 +163,7 @@ async def get_peptide_type_stats(
     return {
         "peptide_types": peptide_types,
         "unclassified": by_code.get(None, _zero_counts()),
+        "food_partition": food_partition,
         "totals": {
             "all": totals["count_all"],
             "lit_confirmed": totals["count_lit_confirmed"],
