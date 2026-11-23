@@ -549,11 +549,15 @@ async def dashboard_overview(
     source_organism_breakdown = {row[0] or "未知": row[1] for row in organism_rows.fetchall()}
 
     # high activity peptides (ACE inhibitory, IC50 < 1.0) — use LIMIT for pagination
+    # 注意: activity_value 是自由文本列，可能含 "10.54±1.38"/"1.0-5.0" 等非纯数字，
+    # 直接 CAST(... AS FLOAT) 会抛 InvalidTextRepresentationError 使整个概览 503。
+    # 故用正则只对纯数字(可选小数)字符串做 CAST，非数字行安全跳过（与下方 Python 侧 try/except 一致）。
     high_act_rows = await db.execute(text("""
         SELECT sequence, activity_value, activity_unit, source_protein, molecular_weight, hydrolysis_enzyme
         FROM bioactive_peptides
         WHERE activity_type = 'ACE inhibitory'
           AND activity_value IS NOT NULL
+          AND activity_value ~ '^[0-9]+(\\.[0-9]+)?$'
           AND CAST(activity_value AS FLOAT) < 1.0
         ORDER BY CAST(activity_value AS FLOAT) ASC
         LIMIT 20

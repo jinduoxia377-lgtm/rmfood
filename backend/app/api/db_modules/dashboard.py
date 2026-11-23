@@ -128,10 +128,13 @@ async def ranking_active_peptides(
     from math import log
 
     # ── 数据库优先查询 ──
+    # activity_value 是自由文本列，可能含 "10.54±1.38" 等非纯数字；ORDER BY CAST(... AS FLOAT)
+    # 会抛 InvalidTextRepresentationError。先用 regexp_match 只保留纯数字(可选小数)行再排序。
     peptides_db = (await db.execute(
         select(BioactivePeptide)
         .where(BioactivePeptide.activity_type == "ACE inhibitory")
         .where(BioactivePeptide.activity_value.isnot(None))
+        .where(BioactivePeptide.activity_value.regexp_match(r'^[0-9]+(\.[0-9]+)?$'))
         .order_by(text("CAST(activity_value AS FLOAT) ASC"))
         .limit(20)
     )).scalars().all()
