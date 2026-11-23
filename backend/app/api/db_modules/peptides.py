@@ -836,6 +836,10 @@ async def get_peptide_detail(
         "needs_review": getattr(peptide, "needs_review", None),
         "mechanism_of_action": getattr(peptide, "mechanism_of_action", None),
         "molecular_weight": peptide.molecular_weight,
+        # 理化属性（与列表 GET /peptides 回显一致：列表能看理化，详情也应能看；NULL=未计算）
+        "net_charge": getattr(peptide, "net_charge", None),
+        "isoelectric_point": getattr(peptide, "isoelectric_point", None),
+        "hydrophobicity": getattr(peptide, "hydrophobicity", None),
         "hydrolysis_enzyme": peptide.hydrolysis_enzyme,
         # D4 派生分级 + 残基数
         "chain_length_class": _classify_chain_length(peptide.length),
