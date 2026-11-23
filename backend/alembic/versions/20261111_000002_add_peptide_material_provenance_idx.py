@@ -43,8 +43,9 @@ CONCURRENTLY 权衡（重要，需 lead 知悉）:
     普通 CREATE INDEX 持 SHARE 锁（阻塞写、不阻塞读），表小锁窗极短；
     不影响运行中后端的现有读查询。
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "20261111_000002"
 down_revision = "20261111_000001"
