@@ -198,6 +198,8 @@ class BioactivePeptide(Base):
         String(64), index=True,
         comment="多肽类型业务码(可空,NULL=未分类)；FK→peptide_type_categories.code ON DELETE SET NULL",
     )
+    # 来源蛋白分类维度即本列（规范 v2.0 §4.0：G3 已由 peptide_type_code 承载，勿另建列）
+    # 曾误建 source_protein_code 列，已由迁移 20261124_000006 回滚（与 peptide_type_code 重复）。
 
     # ── 活性度量轴（活性肽活性度量数据模型重构 P0 · S0 加列不删列；迁移 20261124_000003）──
     # 全部可空(NULL=未拆解/不适用)，零风险；唯一二带 DEFAULT 见 potency_direction/needs_review。

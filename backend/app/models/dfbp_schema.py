@@ -280,6 +280,9 @@ class PeptideTypeCategory(Base):
     )
     definition: Mapped[Optional[str]] = mapped_column(Text, comment="分类学描述（不含化学断言）")
     examples: Mapped[Optional[str]] = mapped_column(Text, comment="描述性示例（非序列数据）")
+    uniprot_accession: Mapped[Optional[str]] = mapped_column(
+        String(32), comment="代表性 UniProt accession（如 β-Casein 牛=P02666）；不确定为 NULL 待核"
+    )
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="排序权重")
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, comment="软停用，保护 FK 引用"
