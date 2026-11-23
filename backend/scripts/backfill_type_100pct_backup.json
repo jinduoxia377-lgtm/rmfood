@@ -1,0 +1,7206 @@
+{
+  "generated_at": "2026-11-23T17:17:02.517097Z",
+  "note": "peptide_type_code 89.35%->100% 诚实语义桶回填备份，原值全为 NULL",
+  "rows": [
+    {
+      "id": 8499,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8501,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8506,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8613,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8680,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8685,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9125,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9290,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9448,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9491,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9494,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9502,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 26,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 9618,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 36,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 51,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 34,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 55,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 64,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 71,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 9682,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 75,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 97,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 84,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 119,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 120,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 9889,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10029,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 943,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 724,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 725,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 726,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 727,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 728,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 729,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 730,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 731,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 732,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 733,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 734,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 735,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 736,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 737,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 738,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 739,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 740,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 741,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 742,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 743,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 744,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 745,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 746,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 747,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 748,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 749,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 750,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 751,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 752,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 753,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 754,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 755,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 756,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 757,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 758,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 759,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 760,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 761,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 762,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 763,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 764,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 765,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 766,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 767,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 768,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 769,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 770,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 771,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 772,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 773,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 774,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 775,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 776,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 777,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 778,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 779,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 780,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 781,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 782,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 783,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 784,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 785,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 786,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 787,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 788,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 789,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 790,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 791,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 792,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 793,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 794,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 795,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 796,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 797,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 798,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 799,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 800,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 801,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 802,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 803,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 804,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 805,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 806,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 107,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 807,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 808,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 809,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 810,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 811,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 812,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 813,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 814,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 815,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 816,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 817,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 818,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 819,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 820,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 821,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 822,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 823,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 824,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 825,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 826,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 827,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 828,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 829,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 830,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 831,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 832,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 833,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 834,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 835,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 836,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 837,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 838,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 839,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 840,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 841,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 842,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 843,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 844,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 845,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 846,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 847,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 848,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 849,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 850,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 851,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 852,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 854,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 855,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 856,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 857,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 858,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 859,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 860,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 861,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 109,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 862,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 863,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 864,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 865,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 866,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 867,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 868,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 869,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 870,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 871,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 872,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 873,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 874,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 875,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 876,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 877,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 878,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 879,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 880,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 881,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 882,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 883,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 884,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 885,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 886,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 887,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 888,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 889,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 890,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 891,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 892,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 893,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 894,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 895,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 896,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 897,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 898,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 899,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 900,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 901,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 902,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 903,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 904,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 905,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 906,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 907,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 908,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 909,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 910,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 911,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 912,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 913,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 914,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 915,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 916,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 917,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 918,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 919,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 920,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 921,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 922,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 923,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 924,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 925,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 926,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 927,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 928,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 929,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 930,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 931,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 932,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 933,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 934,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 935,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 936,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 937,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 938,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 939,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 940,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 941,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 942,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 944,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 945,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 946,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 947,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 948,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 949,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 950,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 951,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 952,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 953,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 954,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 955,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 956,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 957,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 958,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 959,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 960,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 961,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 962,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 963,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 964,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 965,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 966,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 967,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 968,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 969,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 970,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 971,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 972,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 973,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 974,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 975,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 976,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 977,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 978,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 979,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 980,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 981,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 982,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 983,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 984,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 985,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 986,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 987,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 988,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 989,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 990,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 991,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 992,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 993,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 994,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 995,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 996,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 997,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 998,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 999,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1000,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1001,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1002,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1003,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1004,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1005,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1006,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1007,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1008,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1009,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1010,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1011,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1012,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1013,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1014,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1015,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1016,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1017,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1018,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1019,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1020,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1021,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1022,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 4,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1023,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1024,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1025,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1026,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1027,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1028,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1029,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1030,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1031,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1032,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1033,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1034,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1035,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1036,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1037,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1038,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1039,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1040,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1041,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1042,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1043,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1044,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1045,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1046,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1047,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1048,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1049,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1050,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1051,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1052,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1053,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1054,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1055,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1056,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1057,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1058,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1059,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1060,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1061,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1062,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1063,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1064,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1065,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1066,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1067,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 17,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1068,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1069,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1070,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1071,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1072,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1073,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1074,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1075,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1076,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1077,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1078,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1079,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1080,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1081,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1082,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1083,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1084,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1085,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1086,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1087,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1088,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1089,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1090,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1091,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1092,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1093,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1094,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1095,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1096,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1097,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1098,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1099,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1100,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1101,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1102,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1103,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1104,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1105,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1106,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1107,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1108,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1109,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1110,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1111,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1112,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1113,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1114,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1115,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1116,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1117,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1118,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1119,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1120,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1121,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1122,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1123,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1124,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1125,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1126,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1127,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1128,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1129,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1130,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1131,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1132,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1133,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1134,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1135,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1136,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1137,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1138,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1139,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1140,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1141,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1142,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1143,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1144,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1145,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1146,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1147,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1148,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1149,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1150,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1151,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1152,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1153,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1154,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1155,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1156,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1157,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1158,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1159,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1160,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1161,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1162,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1163,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1164,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1165,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1166,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1167,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1168,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1169,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1170,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1171,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1172,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1173,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1174,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1175,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1176,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1177,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1178,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1179,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 15136,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 1180,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1181,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1182,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1183,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1184,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1185,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1186,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1187,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1188,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1189,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1190,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1191,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1192,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1193,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1194,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1195,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1196,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1197,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1198,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1199,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1200,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1201,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1202,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1203,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1204,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1205,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1206,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1207,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1208,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1209,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1210,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1211,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1212,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1213,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1214,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1215,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1216,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1217,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1218,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1219,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1220,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1221,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1222,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1223,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1224,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1225,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 3,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 19,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 22,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 77,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 82,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 95,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 10268,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10321,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10328,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10695,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10743,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10829,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11019,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 5,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 47,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 1,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 6,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 2,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 37,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 45,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 62,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 93,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 98,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 100,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 101,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 111,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 117,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 11,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 21,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 40,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 50,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 52,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 72,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 83,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 88,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 103,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 105,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 12308,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12371,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12587,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12462,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12467,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12536,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12665,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 13,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 14,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 53,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 54,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 66,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 68,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 74,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 79,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 81,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 104,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 106,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 115,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 118,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 721,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 87,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 13030,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 722,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 13101,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13149,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13171,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13179,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13263,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 723,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 7982,
+      "sp": "Fibrinogen",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8185,
+      "sp": "Fibrinogen",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8322,
+      "sp": "Fibrinogen",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8169,
+      "sp": "Elastin",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8170,
+      "sp": "Elastin",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 853,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 8020,
+      "sp": "Defensin-like peptide",
+      "org": "Sus scrofa",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8034,
+      "sp": "Keratin-derived peptide",
+      "org": "Ovis aries",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 12142,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8049,
+      "sp": "Keratin",
+      "org": "Gallus gallus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8128,
+      "sp": "Chicken egg",
+      "org": "Gallus gallus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 7963,
+      "sp": "Histone H2A",
+      "org": "Gallus gallus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8129,
+      "sp": "Turkey",
+      "org": "Meleagris gallopavo",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8356,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8440,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8806,
+      "sp": "Laminin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8947,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 9368,
+      "sp": "Laminin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 10002,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 10650,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 10892,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 12411,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 12534,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8018,
+      "sp": "Histone H4",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 12865,
+      "sp": "Laminin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8286,
+      "sp": "Fibronectin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 9077,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 11116,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 14415,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 15407,
+      "sp": "Laminin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 14053,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 11916,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8184,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8321,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 15438,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8081,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8237,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8099,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8263,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8126,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8140,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8152,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8249,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8273,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8294,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8338,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8284,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8302,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8164,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8191,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8329,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8312,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8051,
+      "sp": "Chum salmon",
+      "org": "Oncorhynchus keta",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8054,
+      "sp": "Chum salmon",
+      "org": "Oncorhynchus keta",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9083,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8082,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8052,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8053,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8248,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8098,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8262,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8272,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8236,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8293,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8182,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8337,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8139,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8283,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8163,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8301,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8190,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8328,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8311,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8083,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8238,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8250,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8100,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8264,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8127,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8274,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8153,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8211,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8320,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8339,
+      "sp": "Tuna",
+      "org": "Thunnus thynnus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8057,
+      "sp": "Sardinelle",
+      "org": "Sardinella aurita",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8866,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8945,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9094,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9138,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9219,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9384,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9603,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9771,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9932,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 10109,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 10390,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 10932,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 10990,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8105,
+      "sp": "Fish scale",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 12350,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 12623,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 12648,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 12747,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 12844,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 12857,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 12909,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13097,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13133,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13237,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13429,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13455,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13485,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13607,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13654,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9862,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9864,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 9982,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13733,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13749,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11183,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 15297,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11264,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 14400,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11362,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 14495,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11476,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 14544,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11555,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11670,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11917,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 14962,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 15068,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8172,
+      "sp": "Fish scale",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8305,
+      "sp": "Fish scale",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 14653,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 14754,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 14857,
+      "sp": "Scale protein",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8219,
+      "sp": "Fish scale",
+      "org": "Cyprinus carpio",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8365,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 61,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 13387,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13406,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 56,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 70,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 89,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 96,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 102,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 112,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 8150,
+      "sp": "Synthetic",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8143,
+      "sp": "Fibronectin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8151,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8829,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9225,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9267,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8173,
+      "sp": "Fish skin",
+      "org": "Lates calcarifer",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 13648,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9751,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9826,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13721,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13725,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13730,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13788,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10252,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13803,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10488,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13840,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10524,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13874,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13883,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 73,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 116,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 10962,
+      "sp": "Laminin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 8210,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 15248,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11171,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 15296,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 9,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 31,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 48,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 57,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 92,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 114,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 8183,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8319,
+      "sp": "Salmon",
+      "org": "Salmo salar",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8318,
+      "sp": "Alaska pollock",
+      "org": "Theragra chalcogramma",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 11308,
+      "sp": "Laminin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 14417,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 14429,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11385,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11452,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11507,
+      "sp": "Histone H2A",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 11514,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 14593,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11571,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 14640,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 7995,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 7,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 94,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 59,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 7996,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8196,
+      "sp": "Transportan",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8198,
+      "sp": "Penetratin",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8200,
+      "sp": "Diatos",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8199,
+      "sp": "Tat",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 15356,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11614,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 16,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 28,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 35,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 46,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 49,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 65,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 90,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 18,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 11690,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 13962,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11722,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11724,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 14044,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11790,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 11796,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 15154,
+      "sp": "Fibrinogen",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 11942,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 11959,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 30,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 11990,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12008,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 12020,
+      "sp": "Laminin",
+      "org": "Homo sapiens",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 14296,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 58,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 69,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 38,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 44,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 42,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 43,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 41,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 8166,
+      "sp": "Bovine brain",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 80,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 86,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 85,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 15097,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8085,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8239,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8056,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8252,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8115,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8265,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8275,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8154,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8212,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8340,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8192,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8330,
+      "sp": "Sea cucumber",
+      "org": "Stichopus japonicus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8174,
+      "sp": "Jellyfish",
+      "org": "Rhopilema esculentum",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8306,
+      "sp": "Jellyfish",
+      "org": "Rhopilema esculentum",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "FOOD-UNRESOLVED"
+    },
+    {
+      "id": 8195,
+      "sp": "Antennapedia",
+      "org": "Drosophila melanogaster",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-SPECIES"
+    },
+    {
+      "id": 8016,
+      "sp": "Silk fibroin",
+      "org": "Bombyx mori",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-SPECIES"
+    },
+    {
+      "id": 8019,
+      "sp": "Cecropin precursor",
+      "org": "Hyalophora cecropia",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-SPECIES"
+    },
+    {
+      "id": 7981,
+      "sp": "Hirudin",
+      "org": "Hirudo medicinalis",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-SPECIES"
+    },
+    {
+      "id": 8197,
+      "sp": "Maurocalcine",
+      "org": "Scorpio maurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-SPECIES"
+    },
+    {
+      "id": 8194,
+      "sp": "HIV Tat",
+      "org": "Human immunodeficiency virus",
+      "fmid": null,
+      "ok": "VIRUS",
+      "new_code": "NON-FOOD-SPECIES"
+    },
+    {
+      "id": 15173,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 15182,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 15193,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 24,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 29,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 91,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 99,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 108,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 110,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 113,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 27,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 39,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 14971,
+      "sp": "Synthetic",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 15062,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 15,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 20,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 23,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 60,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 14661,
+      "sp": "Modified peptide",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8004,
+      "sp": "Laminin",
+      "org": "Bos taurus",
+      "fmid": null,
+      "ok": "ANIMALIA",
+      "new_code": "NON-FOOD-PROTEIN"
+    },
+    {
+      "id": 14668,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 14741,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 14769,
+      "sp": "Artificial construct",
+      "org": "Synthetic",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 14809,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 14830,
+      "sp": "Synthetic analog",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 10,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 25,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 32,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 33,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 63,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 67,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 76,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    },
+    {
+      "id": 8221,
+      "sp": "Synthetic",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8220,
+      "sp": "Synthetic",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 8222,
+      "sp": "Synthetic",
+      "org": "Artificial",
+      "fmid": null,
+      "ok": null,
+      "new_code": "SYNTHETIC"
+    },
+    {
+      "id": 78,
+      "sp": null,
+      "org": null,
+      "fmid": null,
+      "ok": null,
+      "new_code": "UNRESOLVED"
+    }
+  ]
+}
