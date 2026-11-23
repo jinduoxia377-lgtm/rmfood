@@ -1,0 +1,2475 @@
+{
+  "generated_at": "2026-11-23T22:01:31+08:00",
+  "basis": "peptide_type_categories.name_cn/definition",
+  "mapping_version": "source_protein_mapping_v1",
+  "mode": "apply",
+  "mappings": {
+    "Collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "胶原本体，与 COL 定义同指（I/II/III 型胶原家族）",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 932,
+      "rows_null": 870,
+      "rows_filled": 62,
+      "rows_applied": 870,
+      "applied": true,
+      "existing_codes": [
+        "COL"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Gelatin": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "明胶为胶原部分水解产物，COL 定义明列『胶原…或明胶』",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 257,
+      "rows_null": 256,
+      "rows_filled": 1,
+      "rows_applied": 256,
+      "applied": true,
+      "existing_codes": [
+        "COL"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Collagen type I": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "I 型胶原，COL 定义逐字列举 I/II/III 型",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Fish collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "鱼源胶原，COL 定义的物种变体（定义未限定物种）",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 3,
+      "rows_null": 3,
+      "rows_filled": 0,
+      "rows_applied": 3,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Fish bone collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "鱼骨胶原，同上（组织变体不改蛋白家族）",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Fish scale collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "鱼鳞胶原，同上",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Fish skin collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "鱼皮胶原，同上",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Marine collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "海洋胶原，同上",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Porcine collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "猪皮/猪骨胶原，同上",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Sea cucumber collagen": {
+      "code": "COL",
+      "confidence": "CERTAIN",
+      "reason": "海参体壁胶原，同上（明确 collagen 语境）",
+      "basis": "COL『胶原/明胶类』：来自胶原（I/II/III 型）或明胶的蛋白家族，富 Gly-Pro-Hyp 并含羟脯氨酸（Hyp）",
+      "rows": 172,
+      "rows_null": 172,
+      "rows_filled": 0,
+      "rows_applied": 172,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Soy protein": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "大豆蛋白本体，SOY 定义同指",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 217,
+      "rows_null": 192,
+      "rows_filled": 25,
+      "rows_applied": 192,
+      "applied": true,
+      "existing_codes": [
+        "SOY"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Glycinin": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "大豆 11S 球蛋白即 glycinin，属 SOY 定义的 7S/11S 球蛋白",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 143,
+      "rows_null": 143,
+      "rows_filled": 0,
+      "rows_applied": 143,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Soy glycinin": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "同上（显式 Soy 前缀）",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "β-Conglycinin": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "大豆 7S 球蛋白即 β-conglycinin，属 SOY 定义 7S 球蛋白",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 173,
+      "rows_null": 173,
+      "rows_filled": 0,
+      "rows_applied": 173,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Soy β-conglycinin": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "同上",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Lunasin": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "Lunasin 为大豆 2S 白蛋白源肽，SOY 定义含『2S 白蛋白』",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 162,
+      "rows_null": 162,
+      "rows_filled": 0,
+      "rows_applied": 162,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Soy lunasin-like peptide": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "同上（大豆 lunasin 类似肽）",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Soybean 2S albumin (Gm2S1)": {
+      "code": "SOY",
+      "confidence": "CERTAIN",
+      "reason": "大豆 2S 白蛋白 Gm2S1，SOY 定义逐字含『2S 白蛋白』",
+      "basis": "SOY『大豆蛋白』：来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）",
+      "rows": 1,
+      "rows_null": 0,
+      "rows_filled": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "SOY"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "酪蛋白本体，MILK-CAS 定义同指",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 51,
+      "rows_null": 29,
+      "rows_filled": 22,
+      "rows_applied": 29,
+      "applied": true,
+      "existing_codes": [
+        "MILK-CAS"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Milk casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "同上（显式 Milk 前缀）",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "αs1-Casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "MILK-CAS 定义逐字列举 αs1/αs2/β/κ 酪蛋白",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 93,
+      "rows_null": 93,
+      "rows_filled": 0,
+      "rows_applied": 93,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "αs2-Casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "同上",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 101,
+      "rows_null": 101,
+      "rows_filled": 0,
+      "rows_applied": 101,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "β-Casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "定义逐字注明『β-Casein 属其亚组分，不单列』",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 107,
+      "rows_null": 103,
+      "rows_filled": 4,
+      "rows_applied": 103,
+      "applied": true,
+      "existing_codes": [
+        "MILK-CAS"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Beta-casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "同上（ASCII 拼写变体）",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 4,
+      "rows_null": 4,
+      "rows_filled": 0,
+      "rows_applied": 4,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "κ-Casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "定义逐字列举 κ 酪蛋白",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 99,
+      "rows_null": 99,
+      "rows_filled": 0,
+      "rows_applied": 99,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Alpha-casein": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "α-酪蛋白（αs1/αs2 统称），属定义列举的酪蛋白家族",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "αs1-Casein f(66-70)": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "αs1-酪蛋白片段 f(66-70)，母体蛋白属 MILK-CAS",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Casein phosphopeptide": {
+      "code": "MILK-CAS",
+      "confidence": "CERTAIN",
+      "reason": "酪蛋白磷酸肽源自乳磷蛋白（含磷酸化 Ser），定义同指",
+      "basis": "MILK-CAS『酪蛋白』：来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白），β-Casein 属其亚组分不单列",
+      "rows": 2,
+      "rows_null": 2,
+      "rows_filled": 0,
+      "rows_applied": 2,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Whey protein": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "乳清蛋白本体，MILK-WHEY 定义同指",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 154,
+      "rows_null": 132,
+      "rows_filled": 22,
+      "rows_applied": 132,
+      "applied": true,
+      "existing_codes": [
+        "MILK-WHEY"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Whey protein isolate": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "乳清蛋白分离物，同一蛋白家族",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Milk whey": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "同上",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "β-Lactoglobulin": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "MILK-WHEY 定义逐字列举 β-乳球蛋白",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 106,
+      "rows_null": 106,
+      "rows_filled": 0,
+      "rows_applied": 106,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Beta-lactoglobulin": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "同上（ASCII 拼写变体）",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 4,
+      "rows_null": 4,
+      "rows_filled": 0,
+      "rows_applied": 4,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Beta-lactoglobulin (f142-148)": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "β-乳球蛋白片段 f142-148，母体蛋白属 MILK-WHEY",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 1,
+      "rows_null": 0,
+      "rows_filled": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "MILK-WHEY"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "α-Lactalbumin": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "MILK-WHEY 定义逐字列举 α-乳白蛋白",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 93,
+      "rows_null": 93,
+      "rows_filled": 0,
+      "rows_applied": 93,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Alpha-lactalbumin": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "同上（ASCII 拼写变体）",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 2,
+      "rows_null": 2,
+      "rows_filled": 0,
+      "rows_applied": 2,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Lactoferrin": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "MILK-WHEY 定义逐字列举乳铁蛋白",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 24,
+      "rows_null": 22,
+      "rows_filled": 2,
+      "rows_applied": 22,
+      "applied": true,
+      "existing_codes": [
+        "MILK-WHEY"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Lactoferricin B": {
+      "code": "MILK-WHEY",
+      "confidence": "CERTAIN",
+      "reason": "乳铁蛋白来源抗菌肽（lactoferrin f17-41），母体蛋白属 MILK-WHEY",
+      "basis": "MILK-WHEY『乳清蛋白』：来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Egg white protein": {
+      "code": "EGG-W",
+      "confidence": "CERTAIN",
+      "reason": "蛋清蛋白本体，EGG-W 定义同指",
+      "basis": "EGG-W『蛋清蛋白』：来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白），且注 ovalbumin 与 ALB 互斥",
+      "rows": 23,
+      "rows_null": 0,
+      "rows_filled": 23,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "EGG-W"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Egg white": {
+      "code": "EGG-W",
+      "confidence": "CERTAIN",
+      "reason": "蛋清（组织即定义材料）",
+      "basis": "EGG-W『蛋清蛋白』：来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白），且注 ovalbumin 与 ALB 互斥",
+      "rows": 71,
+      "rows_null": 71,
+      "rows_filled": 0,
+      "rows_applied": 71,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Egg white (Ovalbumin)": {
+      "code": "EGG-W",
+      "confidence": "CERTAIN",
+      "reason": "蛋清卵白蛋白，EGG-W 定义逐字列举卵白蛋白",
+      "basis": "EGG-W『蛋清蛋白』：来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白），且注 ovalbumin 与 ALB 互斥",
+      "rows": 171,
+      "rows_null": 171,
+      "rows_filled": 0,
+      "rows_applied": 171,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Ovalbumin": {
+      "code": "EGG-W",
+      "confidence": "CERTAIN",
+      "reason": "卵白蛋白，定义注明『ovalbumin 属此类，与 ALB 互斥』",
+      "basis": "EGG-W『蛋清蛋白』：来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白），且注 ovalbumin 与 ALB 互斥",
+      "rows": 10,
+      "rows_null": 10,
+      "rows_filled": 0,
+      "rows_applied": 10,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Egg white lysozyme": {
+      "code": "EGG-W",
+      "confidence": "CERTAIN",
+      "reason": "蛋清溶菌酶，定义逐字列举溶菌酶",
+      "basis": "EGG-W『蛋清蛋白』：来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白），且注 ovalbumin 与 ALB 互斥",
+      "rows": 163,
+      "rows_null": 163,
+      "rows_filled": 0,
+      "rows_applied": 163,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Lysozyme": {
+      "code": "EGG-W",
+      "confidence": "CERTAIN",
+      "reason": "食品级溶菌酶即蛋清溶菌酶（E1105），定义列举溶菌酶",
+      "basis": "EGG-W『蛋清蛋白』：来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白），且注 ovalbumin 与 ALB 互斥",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Ovotransferrin": {
+      "code": "EGG-W",
+      "confidence": "CERTAIN",
+      "reason": "卵转铁蛋白，定义逐字列举卵转铁蛋白",
+      "basis": "EGG-W『蛋清蛋白』：来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白），且注 ovalbumin 与 ALB 互斥",
+      "rows": 165,
+      "rows_null": 165,
+      "rows_filled": 0,
+      "rows_applied": 165,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Egg yolk": {
+      "code": "EGG-Y",
+      "confidence": "CERTAIN",
+      "reason": "蛋黄（组织即定义材料）",
+      "basis": "EGG-Y『蛋黄蛋白』：来自蛋黄蛋白（卵黄蛋白/卵黄高磷蛋白 phosvitin）",
+      "rows": 170,
+      "rows_null": 170,
+      "rows_filled": 0,
+      "rows_applied": 170,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Egg yolk protein": {
+      "code": "EGG-Y",
+      "confidence": "CERTAIN",
+      "reason": "蛋黄蛋白本体，EGG-Y 定义同指",
+      "basis": "EGG-Y『蛋黄蛋白』：来自蛋黄蛋白（卵黄蛋白/卵黄高磷蛋白 phosvitin）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Serum Albumin": {
+      "code": "ALB",
+      "confidence": "CERTAIN",
+      "reason": "血清白蛋白本体，ALB 定义同指（BSA 球状、无 Hyp、含二硫键）",
+      "basis": "ALB『血清白蛋白』：来自血浆/血清白蛋白的球状蛋白家族，无 Hyp、含二硫键；注覆盖食品级血浆/血液蛋白水解物（含血红蛋白 hemoglobin 等血液源蛋白）",
+      "rows": 266,
+      "rows_null": 266,
+      "rows_filled": 0,
+      "rows_applied": 266,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Bovine serum albumin": {
+      "code": "ALB",
+      "confidence": "CERTAIN",
+      "reason": "定义逐字点名 BSA",
+      "basis": "ALB『血清白蛋白』：来自血浆/血清白蛋白的球状蛋白家族，无 Hyp、含二硫键；注覆盖食品级血浆/血液蛋白水解物（含血红蛋白 hemoglobin 等血液源蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Hemoglobin": {
+      "code": "ALB",
+      "confidence": "CERTAIN",
+      "reason": "血红蛋白为血液源蛋白；ALB 定义注『覆盖食品级血浆/血液蛋白水解物（含血红蛋白 hemoglobin 等血液源蛋白）』。注意 protein 化学上血红蛋白属血液、myoglobin 才属肌肉（MEAT 定义点名的是 myoglobin）",
+      "basis": "ALB『血清白蛋白』：来自血浆/血清白蛋白的球状蛋白家族，无 Hyp、含二硫键；注覆盖食品级血浆/血液蛋白水解物（含血红蛋白 hemoglobin 等血液源蛋白）",
+      "rows": 155,
+      "rows_null": 155,
+      "rows_filled": 0,
+      "rows_applied": 155,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "review_flag": "简报列 MEAT；词表 ALB 定义逐字点名 hemoglobin（血液源），MEAT 定义点名的是 myoglobin（肌肉源）→ 按定义取 ALB。若 lead 要求随简报，改此一行即可。"
+    },
+    "Porcine hemoglobin": {
+      "code": "ALB",
+      "confidence": "CERTAIN",
+      "reason": "猪血红蛋白，同上血液源蛋白",
+      "basis": "ALB『血清白蛋白』：来自血浆/血清白蛋白的球状蛋白家族，无 Hyp、含二硫键；注覆盖食品级血浆/血液蛋白水解物（含血红蛋白 hemoglobin 等血液源蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Bovine blood": {
+      "code": "ALB",
+      "confidence": "CERTAIN",
+      "reason": "牛血（血液蛋白水解物），ALB 定义注覆盖血液源蛋白",
+      "basis": "ALB『血清白蛋白』：来自血浆/血清白蛋白的球状蛋白家族，无 Hyp、含二硫键；注覆盖食品级血浆/血液蛋白水解物（含血红蛋白 hemoglobin 等血液源蛋白）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Muscle protein": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "肌肉蛋白本体，MEAT 定义同指",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 692,
+      "rows_null": 692,
+      "rows_filled": 0,
+      "rows_applied": 692,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Muscle": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "肌肉（组织即定义材料）",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Myoglobin": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "肌红蛋白为肌肉特有肌浆蛋白，MEAT 定义注『含肌浆蛋白（肌红蛋白 myoglobin 等）』",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 581,
+      "rows_null": 581,
+      "rows_filled": 0,
+      "rows_applied": 581,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Actin": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "肌动蛋白，MEAT 定义逐字列举肌动蛋白 actin",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 471,
+      "rows_null": 471,
+      "rows_filled": 0,
+      "rows_applied": 471,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Tropomyosin": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "原肌球蛋白为肌原纤维细肌丝组分，定义注含原肌球蛋白 tropomyosin",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 88,
+      "rows_null": 88,
+      "rows_filled": 0,
+      "rows_applied": 88,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Beef myofibrillar protein": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "牛肌原纤维蛋白，定义注示例含 Beef myofibrillar protein",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Turkey muscle": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "火鸡肌肉（组织即定义材料）",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 58,
+      "rows_null": 58,
+      "rows_filled": 0,
+      "rows_applied": 58,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Turkey breast": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "火鸡胸肉（肌肉组织）",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Sardine muscle": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "沙丁鱼肌肉（组织即定义材料）",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 95,
+      "rows_null": 95,
+      "rows_filled": 0,
+      "rows_applied": 95,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Tuna muscle": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "金枪鱼肌肉（组织即定义材料）",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Fish muscle": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "鱼肉（组织即定义材料，定义注示例含 Fish muscle）",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Chicken breast": {
+      "code": "MEAT",
+      "confidence": "CERTAIN",
+      "reason": "鸡胸肉（肌肉组织，定义注示例含 Chicken breast）",
+      "basis": "MEAT『肌原纤维蛋白/肌源性蛋白』：来自畜/禽/鱼肉肌源性蛋白，含肌原纤维（肌球蛋白/肌动蛋白/原肌球蛋白）与肌浆蛋白（肌红蛋白）及肌肉组织来源",
+      "rows": 2,
+      "rows_null": 2,
+      "rows_filled": 0,
+      "rows_applied": 2,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Pea protein": {
+      "code": "PEA",
+      "confidence": "CERTAIN",
+      "reason": "豌豆蛋白本体，PEA 定义同指",
+      "basis": "PEA『豌豆蛋白』：来自豌豆储藏蛋白（legumin/vicilin 球蛋白 + 白蛋白）",
+      "rows": 108,
+      "rows_null": 87,
+      "rows_filled": 21,
+      "rows_applied": 87,
+      "applied": true,
+      "existing_codes": [
+        "PEA"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Legumin": {
+      "code": "PEA",
+      "confidence": "CERTAIN",
+      "reason": "legumin 即豆科 11S 球蛋白的经典名，PEA 定义逐字列举『legumin/vicilin 球蛋白』；大豆的 11S 球蛋白在库中以专名 Glycinin 单列（已映射 SOY），二者不混",
+      "basis": "PEA『豌豆蛋白』：来自豌豆储藏蛋白（legumin/vicilin 球蛋白 + 白蛋白）",
+      "rows": 69,
+      "rows_null": 69,
+      "rows_filled": 0,
+      "rows_applied": 69,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "review_flag": "简报列 SOY；PEA 定义逐字列举『legumin/vicilin 球蛋白』，大豆对应物为专名 Glycinin/β-Conglycinin（已→SOY）→ 按定义取 PEA。"
+    },
+    "Vicilin": {
+      "code": "PEA",
+      "confidence": "CERTAIN",
+      "reason": "vicilin 即豆科 7S 球蛋白的经典名，PEA 定义逐字列举『legumin/vicilin 球蛋白』；大豆 7S 球蛋白以专名 β-Conglycinin 单列（已映射 SOY）",
+      "basis": "PEA『豌豆蛋白』：来自豌豆储藏蛋白（legumin/vicilin 球蛋白 + 白蛋白）",
+      "rows": 48,
+      "rows_null": 48,
+      "rows_filled": 0,
+      "rows_applied": 48,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "review_flag": "同上（vicilin 为豆科 7S 球蛋白经典名，PEA 定义逐字列举）→ 按定义取 PEA。"
+    },
+    "Wheat protein": {
+      "code": "WHT",
+      "confidence": "CERTAIN",
+      "reason": "小麦蛋白本体，WHT 定义同指",
+      "basis": "WHT『小麦蛋白』：来自小麦储藏蛋白（麦谷蛋白 glutenin + 麦醇溶蛋白 gliadin）",
+      "rows": 22,
+      "rows_null": 0,
+      "rows_filled": 22,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "WHT"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Wheat gluten": {
+      "code": "WHT",
+      "confidence": "CERTAIN",
+      "reason": "小麦面筋即麦谷蛋白+麦醇溶蛋白复合体，定义同指",
+      "basis": "WHT『小麦蛋白』：来自小麦储藏蛋白（麦谷蛋白 glutenin + 麦醇溶蛋白 gliadin）",
+      "rows": 80,
+      "rows_null": 80,
+      "rows_filled": 0,
+      "rows_applied": 80,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Wheat gluten hydrolysate": {
+      "code": "WHT",
+      "confidence": "CERTAIN",
+      "reason": "小麦面筋水解物，同一蛋白家族",
+      "basis": "WHT『小麦蛋白』：来自小麦储藏蛋白（麦谷蛋白 glutenin + 麦醇溶蛋白 gliadin）",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Gluten": {
+      "code": "WHT",
+      "confidence": "CERTAIN",
+      "reason": "面筋（gluten）在小麦语境即麦谷蛋白+麦醇溶蛋白，定义同指",
+      "basis": "WHT『小麦蛋白』：来自小麦储藏蛋白（麦谷蛋白 glutenin + 麦醇溶蛋白 gliadin）",
+      "rows": 72,
+      "rows_null": 72,
+      "rows_filled": 0,
+      "rows_applied": 72,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Glutenin": {
+      "code": "WHT",
+      "confidence": "CERTAIN",
+      "reason": "麦谷蛋白（glutenin），定义逐字列举『麦谷蛋白』",
+      "basis": "WHT『小麦蛋白』：来自小麦储藏蛋白（麦谷蛋白 glutenin + 麦醇溶蛋白 gliadin）",
+      "rows": 64,
+      "rows_null": 64,
+      "rows_filled": 0,
+      "rows_applied": 64,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Gliadin": {
+      "code": "WHT",
+      "confidence": "CERTAIN",
+      "reason": "麦醇溶蛋白（gliadin），定义逐字列举『麦醇溶蛋白』",
+      "basis": "WHT『小麦蛋白』：来自小麦储藏蛋白（麦谷蛋白 glutenin + 麦醇溶蛋白 gliadin）",
+      "rows": 80,
+      "rows_null": 80,
+      "rows_filled": 0,
+      "rows_applied": 80,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Wheat germ": {
+      "code": "WHT",
+      "confidence": "CERTAIN",
+      "reason": "小麦胚芽为小麦籽粒组织，按 code 名『小麦蛋白』归小麦源；注：定义限『储藏蛋白』，胚芽以球蛋白/白蛋白为主（组织级归类，非跨物种）",
+      "basis": "WHT『小麦蛋白』：来自小麦储藏蛋白（麦谷蛋白 glutenin + 麦醇溶蛋白 gliadin）",
+      "rows": 8,
+      "rows_null": 8,
+      "rows_filled": 0,
+      "rows_applied": 8,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Zein": {
+      "code": "ZEIN",
+      "confidence": "CERTAIN",
+      "reason": "玉米醇溶蛋白本体，ZEIN 定义同指（溶于含水乙醇）",
+      "basis": "ZEIN『玉米醇溶蛋白』：来自玉米醇溶蛋白（prolamin），溶于含水乙醇",
+      "rows": 86,
+      "rows_null": 81,
+      "rows_filled": 5,
+      "rows_applied": 81,
+      "applied": true,
+      "existing_codes": [
+        "ZEIN"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Corn zein": {
+      "code": "ZEIN",
+      "confidence": "CERTAIN",
+      "reason": "同上（显式 Corn 前缀）",
+      "basis": "ZEIN『玉米醇溶蛋白』：来自玉米醇溶蛋白（prolamin），溶于含水乙醇",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Corn protein": {
+      "code": "CORN",
+      "confidence": "CERTAIN",
+      "reason": "CORN 定义明定『用于记为 Corn protein 而非 Zein 的情形』",
+      "basis": "CORN『玉米蛋白(非醇溶)』：来自玉米非醇溶蛋白（玉米谷蛋白/球蛋白），用于记为 Corn protein 而非 Zein 的情形",
+      "rows": 20,
+      "rows_null": 0,
+      "rows_filled": 20,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "CORN"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Corn gluten": {
+      "code": "CORN",
+      "confidence": "CERTAIN",
+      "reason": "玉米黄粉/玉米面筋（非醇溶蛋白为主），属 CORN『玉米蛋白(非醇溶)』",
+      "basis": "CORN『玉米蛋白(非醇溶)』：来自玉米非醇溶蛋白（玉米谷蛋白/球蛋白），用于记为 Corn protein 而非 Zein 的情形",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Rice protein": {
+      "code": "RICE",
+      "confidence": "CERTAIN",
+      "reason": "大米蛋白本体，RICE 定义同指",
+      "basis": "RICE『大米蛋白』：来自大米储藏蛋白，以谷蛋白（glutelin）为主",
+      "rows": 102,
+      "rows_null": 85,
+      "rows_filled": 17,
+      "rows_applied": 85,
+      "applied": true,
+      "existing_codes": [
+        "RICE"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Rice peptide": {
+      "code": "RICE",
+      "confidence": "CERTAIN",
+      "reason": "大米肽，同一蛋白家族",
+      "basis": "RICE『大米蛋白』：来自大米储藏蛋白，以谷蛋白（glutelin）为主",
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Rice bran protein": {
+      "code": "RICE",
+      "confidence": "CERTAIN",
+      "reason": "米糠蛋白，RICE 定义的物种/组织变体",
+      "basis": "RICE『大米蛋白』：来自大米储藏蛋白，以谷蛋白（glutelin）为主",
+      "rows": 77,
+      "rows_null": 77,
+      "rows_filled": 0,
+      "rows_applied": 77,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Rice bran": {
+      "code": "RICE",
+      "confidence": "CERTAIN",
+      "reason": "米糠（大米籽粒组织，定义材料级）",
+      "basis": "RICE『大米蛋白』：来自大米储藏蛋白，以谷蛋白（glutelin）为主",
+      "rows": 7,
+      "rows_null": 7,
+      "rows_filled": 0,
+      "rows_applied": 7,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Glutelin": {
+      "code": "RICE",
+      "confidence": "CERTAIN",
+      "reason": "谷蛋白（glutelin）是 RICE 定义逐字点名的『以谷蛋白为主』；小麦对应的麦谷蛋白为 glutenin（库中 Glutenin 单列→WHT），二者非同物，故不归 WHT",
+      "basis": "RICE『大米蛋白』：来自大米储藏蛋白，以谷蛋白（glutelin）为主",
+      "rows": 75,
+      "rows_null": 75,
+      "rows_filled": 0,
+      "rows_applied": 75,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "review_flag": "简报列 WHT；RICE 定义逐字『以谷蛋白为主』（glutelin=谷蛋白），WHT 定义的是『麦谷蛋白 glutenin』且库中 Glutenin 已单列→WHT → 按定义取 RICE。"
+    },
+    "Spirulina protein": {
+      "code": "ALG",
+      "confidence": "CERTAIN",
+      "reason": "螺旋藻蛋白，ALG 定义逐字列举螺旋藻",
+      "basis": "ALG『藻类蛋白』：来自藻类（螺旋藻/小球藻等）蛋白，含藻胆蛋白",
+      "rows": 54,
+      "rows_null": 52,
+      "rows_filled": 2,
+      "rows_applied": 52,
+      "applied": true,
+      "existing_codes": [
+        "ALG"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Spirulina": {
+      "code": "ALG",
+      "confidence": "CERTAIN",
+      "reason": "螺旋藻（定义列举的藻属）",
+      "basis": "ALG『藻类蛋白』：来自藻类（螺旋藻/小球藻等）蛋白，含藻胆蛋白",
+      "rows": 6,
+      "rows_null": 6,
+      "rows_filled": 0,
+      "rows_applied": 6,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Arthrospira platensis protein": {
+      "code": "ALG",
+      "confidence": "CERTAIN",
+      "reason": "钝顶节旋藻（螺旋藻的现用学名）蛋白",
+      "basis": "ALG『藻类蛋白』：来自藻类（螺旋藻/小球藻等）蛋白，含藻胆蛋白",
+      "rows": 2,
+      "rows_null": 0,
+      "rows_filled": 2,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "ALG"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Limnospira (Arthrospira) platensis protein": {
+      "code": "ALG",
+      "confidence": "CERTAIN",
+      "reason": "同上（Limnospira 为新属名）",
+      "basis": "ALG『藻类蛋白』：来自藻类（螺旋藻/小球藻等）蛋白，含藻胆蛋白",
+      "rows": 3,
+      "rows_null": 0,
+      "rows_filled": 3,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "ALG"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Chlorella protein": {
+      "code": "ALG",
+      "confidence": "CERTAIN",
+      "reason": "小球藻蛋白，ALG 定义逐字列举小球藻",
+      "basis": "ALG『藻类蛋白』：来自藻类（螺旋藻/小球藻等）蛋白，含藻胆蛋白",
+      "rows": 48,
+      "rows_null": 48,
+      "rows_filled": 0,
+      "rows_applied": 48,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Chlorella": {
+      "code": "ALG",
+      "confidence": "CERTAIN",
+      "reason": "小球藻（定义列举的藻属）",
+      "basis": "ALG『藻类蛋白』：来自藻类（螺旋藻/小球藻等）蛋白，含藻胆蛋白",
+      "rows": 4,
+      "rows_null": 4,
+      "rows_filled": 0,
+      "rows_applied": 4,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Oat": {
+      "code": "OAT",
+      "confidence": "CERTAIN",
+      "reason": "燕麦（定义材料级，OAT『燕麦种子储藏蛋白』）",
+      "basis": "OAT『燕麦蛋白』：来自燕麦种子储藏蛋白",
+      "rows": 9,
+      "rows_null": 0,
+      "rows_filled": 9,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "OAT"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Oat kernel protein": {
+      "code": "OAT",
+      "confidence": "CERTAIN",
+      "reason": "燕麦籽粒蛋白，OAT 定义同指",
+      "basis": "OAT『燕麦蛋白』：来自燕麦种子储藏蛋白",
+      "rows": 1,
+      "rows_null": 0,
+      "rows_filled": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "OAT"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Sesame protein": {
+      "code": "SES",
+      "confidence": "CERTAIN",
+      "reason": "芝麻蛋白本体，SES 定义同指",
+      "basis": "SES『芝麻蛋白』：来自芝麻种子储藏蛋白",
+      "rows": 67,
+      "rows_null": 65,
+      "rows_filled": 2,
+      "rows_applied": 65,
+      "applied": true,
+      "existing_codes": [
+        "SES"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Black sesame protein": {
+      "code": "SES",
+      "confidence": "CERTAIN",
+      "reason": "黑芝麻蛋白，SES 的品种变体（同物种 Sesamum indicum）",
+      "basis": "SES『芝麻蛋白』：来自芝麻种子储藏蛋白",
+      "rows": 7,
+      "rows_null": 0,
+      "rows_filled": 7,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "SES"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Sesame globulin": {
+      "code": "SES",
+      "confidence": "CERTAIN",
+      "reason": "芝麻球蛋白为芝麻种子储藏蛋白主要组分，SES 定义同指",
+      "basis": "SES『芝麻蛋白』：来自芝麻种子储藏蛋白",
+      "rows": 60,
+      "rows_null": 60,
+      "rows_filled": 0,
+      "rows_applied": 60,
+      "applied": true,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ]
+    },
+    "Mung bean protein": {
+      "code": "MUNG",
+      "confidence": "CERTAIN",
+      "reason": "绿豆蛋白本体，MUNG 定义同指",
+      "basis": "MUNG『绿豆蛋白』：来自绿豆种子储藏蛋白",
+      "rows": 6,
+      "rows_null": 1,
+      "rows_filled": 5,
+      "rows_applied": 1,
+      "applied": true,
+      "existing_codes": [
+        "MUNG"
+      ],
+      "provenance": [
+        "literature_confirmed",
+        "synthetic_unverified"
+      ]
+    },
+    "Mung bean meal protein": {
+      "code": "MUNG",
+      "confidence": "CERTAIN",
+      "reason": "绿豆粉/豆粕蛋白，MUNG 定义同指",
+      "basis": "MUNG『绿豆蛋白』：来自绿豆种子储藏蛋白",
+      "rows": 7,
+      "rows_null": 0,
+      "rows_filled": 7,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "MUNG"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Red lentil protein isolate": {
+      "code": "LENTIL",
+      "confidence": "CERTAIN",
+      "reason": "红扁豆蛋白分离物，LENTIL 定义同指",
+      "basis": "LENTIL『扁豆蛋白』：来自扁豆种子储藏蛋白",
+      "rows": 3,
+      "rows_null": 0,
+      "rows_filled": 3,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "LENTIL"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Lentil protein hydrolysate": {
+      "code": "LENTIL",
+      "confidence": "CERTAIN",
+      "reason": "扁豆蛋白酶解物，同一蛋白家族",
+      "basis": "LENTIL『扁豆蛋白』：来自扁豆种子储藏蛋白",
+      "rows": 1,
+      "rows_null": 0,
+      "rows_filled": 1,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [
+        "LENTIL"
+      ],
+      "provenance": [
+        "literature_confirmed"
+      ]
+    },
+    "Salmon": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "仅物种名。鱼肉→MEAT，鱼皮/鱼骨→COL 皆常见，蛋白家族不可判定",
+      "basis": null,
+      "rows": 20,
+      "rows_null": 20,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "MEAT"
+      ],
+      "no_matching_code": false
+    },
+    "Chum salmon": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（大麻哈鱼物种名，未指明组织/蛋白家族）",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "MEAT"
+      ],
+      "no_matching_code": false
+    },
+    "Alaska pollock": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（狭鳕物种名；鱼糜/鱼皮胶原均常见）",
+      "basis": null,
+      "rows": 20,
+      "rows_null": 20,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "MEAT"
+      ],
+      "no_matching_code": false
+    },
+    "Tuna": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（金枪鱼物种名，未指明组织）",
+      "basis": null,
+      "rows": 11,
+      "rows_null": 11,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "MEAT"
+      ],
+      "no_matching_code": false
+    },
+    "Sardinelle": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（沙丁鱼属物种名，未指明组织）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "MEAT"
+      ],
+      "no_matching_code": false
+    },
+    "Turkey": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（仅物种名，未指明肌肉组织；Turkey breast/muscle 已单列→MEAT）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "MEAT"
+      ],
+      "no_matching_code": false
+    },
+    "Sea cucumber": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "仅『海参』泛称；体壁胶原→COL 与海参蛋白水解物→其它均可能，库中另有 Sea cucumber collagen 已明确→COL",
+      "basis": null,
+      "rows": 12,
+      "rows_null": 12,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "COL"
+      ],
+      "no_matching_code": false
+    },
+    "Roe protein": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "鱼卵蛋白（卵黄蛋白/卵膜蛋白为主），非鸡卵，18 码无对应；EGG-Y 限蛋黄蛋白（禽蛋），不可外推",
+      "basis": null,
+      "rows": 51,
+      "rows_null": 51,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Scale protein": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "仅『鳞片蛋白』；鱼鳞以 I 型胶原为主但也含其它基质蛋白，未点名 collagen 故不归 COL",
+      "basis": null,
+      "rows": 49,
+      "rows_null": 49,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "COL"
+      ],
+      "no_matching_code": false
+    },
+    "Fish scale": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（组织名，非 collagen 明确语境；Fish scale collagen 已单列→COL）",
+      "basis": null,
+      "rows": 4,
+      "rows_null": 4,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "COL"
+      ],
+      "no_matching_code": false
+    },
+    "Fish skin": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（组织名；Fish skin collagen 已单列→COL）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "COL"
+      ],
+      "no_matching_code": false
+    },
+    "Mussel protein": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "贻贝（软体动物）蛋白；MEAT 定义限畜/禽/鱼肉肌源性，软体动物无对应码",
+      "basis": null,
+      "rows": 48,
+      "rows_null": 48,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Blue mussel": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（紫贻贝物种名）",
+      "basis": null,
+      "rows": 4,
+      "rows_null": 4,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Oyster protein": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "牡蛎（软体动物）蛋白；18 码无软体动物对应",
+      "basis": null,
+      "rows": 44,
+      "rows_null": 44,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Oyster": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（物种名）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Jellyfish": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "水母（刺胞动物）蛋白；18 码无对应",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Prolamin": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "醇溶蛋白泛称：玉米（ZEIN 定义括注 prolamin）与小麦（WHT 的 gliadin）皆属醇溶蛋白，仅此值无法判定作物，跨码冲突故留 NULL",
+      "basis": null,
+      "rows": 91,
+      "rows_null": 91,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "ZEIN",
+        "WHT"
+      ],
+      "no_matching_code": false
+    },
+    "Histone H2A": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "组蛋白（核蛋白），非 18 码任何蛋白家族；留 NULL 记词表缺口",
+      "basis": null,
+      "rows": 9,
+      "rows_null": 9,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Histone H4": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（组蛋白 H4）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Laminin": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "层粘连蛋白（基底膜 ECM 糖蛋白），18 码无语义对应",
+      "basis": null,
+      "rows": 8,
+      "rows_null": 8,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Fibronectin": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "纤连蛋白（ECM/血浆糖蛋白），18 码无语义对应",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Elastin": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "弹性蛋白（ECM 结构蛋白），18 码无语义对应；不属 COL（无 Gly-Pro-Hyp 三螺旋）",
+      "basis": null,
+      "rows": 2,
+      "rows_null": 2,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Fibrinogen": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "纤维蛋白原（血浆凝血蛋白）；ALB 定义限『白蛋白』家族，不可外推",
+      "basis": null,
+      "rows": 18,
+      "rows_null": 18,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Keratin": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "角蛋白（毛发/羽/表皮结构蛋白），非食源蛋白家族，18 码无对应",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Keratin-derived peptide": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "同上（角蛋白源肽）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Yeast extract": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "酵母抽提物（真菌源，非 18 码：ALG 限藻类），留 NULL 记词表缺口",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Amaranth protein": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "苋菜籽蛋白，18 码无对应（食源种子蛋白的词表缺口）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Chia seed protein": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "奇亚籽蛋白，18 码无对应（食源种子蛋白的词表缺口）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Hemp seed": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "火麻仁籽蛋白，18 码无对应（食源种子蛋白的词表缺口）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Walnut protein": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "核桃蛋白，18 码无对应（食源坚果蛋白的词表缺口）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "literature_confirmed"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Bovine brain": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "牛脑组织（非肌肉/血液/乳/蛋），18 码无对应组织大类",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Chicken egg": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "整蛋泛称，未区分蛋清（EGG-W）与蛋黄（EGG-Y），跨码冲突",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [
+        "EGG-W",
+        "EGG-Y"
+      ],
+      "no_matching_code": false
+    },
+    "Defensin-like peptide": {
+      "code": null,
+      "confidence": "AMBIGUOUS",
+      "reason": "防御素类抗菌肽泛称（植物/昆虫来源皆可），非 18 码所列食品蛋白家族",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "candidates": [],
+      "no_matching_code": true
+    },
+    "Synthetic": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "合成肽，非食源性来源蛋白——无可归类的 source protein",
+      "basis": null,
+      "rows": 29,
+      "rows_null": 29,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Synthetic analog": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "合成类似物，非食源性",
+      "basis": null,
+      "rows": 29,
+      "rows_null": 29,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Artificial construct": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "人工构建序列，非食源性",
+      "basis": null,
+      "rows": 24,
+      "rows_null": 24,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Modified peptide": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "修饰肽（描述化学修饰而非来源蛋白），非食源性来源信息",
+      "basis": null,
+      "rows": 15,
+      "rows_null": 15,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Diatos": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "Diatos 载体肽（生物技术公司递送载体），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Transportan": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "Transportan 设计型细胞穿透肽（galanin-mastoparan 杂合），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Penetratin": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "Penetratin 设计型 CPP（源自 Antennapedia 同源域），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Antennapedia": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "果蝇 Antennapedia 同源域肽（CPP 原型），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "HIV Tat": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "HIV Tat 蛋白转导域，病毒来源，非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Tat": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "同上（Tat 缩写）",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Maurocalcine": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "蝎毒肽（Scorpio maurus），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Hirudin": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "水蛭素（医蛭唾液抗凝肽），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Cecropin precursor": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "天蚕素前体（昆虫抗菌肽），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    },
+    "Silk fibroin": {
+      "code": null,
+      "confidence": "OUT_OF_SCOPE",
+      "reason": "丝素蛋白（蚕丝，纺织材料），非食源性",
+      "basis": null,
+      "rows": 1,
+      "rows_null": 1,
+      "rows_filled": 0,
+      "rows_applied": 0,
+      "applied": false,
+      "existing_codes": [],
+      "provenance": [
+        "synthetic_unverified"
+      ],
+      "out_of_scope": true
+    }
+  },
+  "summary": {
+    "mode": "apply",
+    "mapping_version": "source_protein_mapping_v1",
+    "table": "bioactive_peptides",
+    "column": "peptide_type_code",
+    "basis": "peptide_type_categories.name_cn/definition",
+    "rows_total": 8451,
+    "rows_filled_before": 290,
+    "rows_to_fill": 7017,
+    "rows_filled_after": 7307,
+    "coverage_before_pct": 3.43,
+    "coverage_after_pct": 86.46,
+    "distinct_source_protein": 145,
+    "mapping_entries": 145,
+    "certain": 98,
+    "ambiguous": 33,
+    "out_of_scope": 14,
+    "rows_by_code": {
+      "ALB": 424,
+      "ALG": 110,
+      "COL": 1307,
+      "CORN": 1,
+      "EGG-W": 581,
+      "EGG-Y": 171,
+      "MEAT": 1992,
+      "MILK-CAS": 434,
+      "MILK-WHEY": 362,
+      "MUNG": 1,
+      "PEA": 204,
+      "RICE": 245,
+      "SES": 125,
+      "SOY": 673,
+      "WHT": 305,
+      "ZEIN": 82
+    },
+    "null_breakdown": {
+      "ambiguous_rows": 412,
+      "out_of_scope_rows": 107,
+      "source_protein_null_rows": 625
+    },
+    "out_of_scope_values": [
+      "Antennapedia",
+      "Artificial construct",
+      "Cecropin precursor",
+      "Diatos",
+      "HIV Tat",
+      "Hirudin",
+      "Maurocalcine",
+      "Modified peptide",
+      "Penetratin",
+      "Silk fibroin",
+      "Synthetic",
+      "Synthetic analog",
+      "Tat",
+      "Transportan"
+    ],
+    "ambiguous_values": [
+      "Alaska pollock",
+      "Amaranth protein",
+      "Blue mussel",
+      "Bovine brain",
+      "Chia seed protein",
+      "Chicken egg",
+      "Chum salmon",
+      "Defensin-like peptide",
+      "Elastin",
+      "Fibrinogen",
+      "Fibronectin",
+      "Fish scale",
+      "Fish skin",
+      "Hemp seed",
+      "Histone H2A",
+      "Histone H4",
+      "Jellyfish",
+      "Keratin",
+      "Keratin-derived peptide",
+      "Laminin",
+      "Mussel protein",
+      "Oyster",
+      "Oyster protein",
+      "Prolamin",
+      "Roe protein",
+      "Salmon",
+      "Sardinelle",
+      "Scale protein",
+      "Sea cucumber",
+      "Tuna",
+      "Turkey",
+      "Walnut protein",
+      "Yeast extract"
+    ],
+    "mapping_gaps": [],
+    "stale_mapping_keys": [],
+    "review_flags": [
+      "Glutelin",
+      "Hemoglobin",
+      "Legumin",
+      "Vicilin"
+    ],
+    "protected_existing_rows": 290,
+    "notes": [
+      "D1 为来源蛋白分类（定义性映射），不涉及序列/活性/证据等级判定。",
+      "只写 peptide_type_code 一列，且仅 IS NULL 行；不写 updated_at。",
+      "AMBIGUOUS/OUT_OF_SCOPE 一律留 NULL，绝不塞错码。",
+      "definition 依据取自 HEAD sidecar(6127ebec)；live DB 的 definition 文本落后一版（ALB 未含 hemoglobin/MEAT 未含 myoglobin），需 seed 重跑对齐，本脚本不改词表。"
+    ]
+  },
+  "_lead_review": {
+    "reviewed_at": "2026-11-23T22:15:00+08:00",
+    "adjudications_accepted": [
+      "Hemoglobin->ALB: 采纳（与既有 curated whitelist peptide_type_code_whitelist.json 一致；该项目此前已把 Hemoglobin/Bovine blood/Porcine hemoglobin 归 ALB）",
+      "Glutelin->RICE: 采纳（glutelin=谷蛋白 是米储藏蛋白，与小麦 glutenin=麦谷蛋白 非同物；DB RICE 定义「以谷蛋白为主」）",
+      "Legumin/Vicilin->PEA: 采纳（DB PEA 定义逐字「legumin/vicilin 球蛋白」；大豆对应物以 Glycinin/β-Conglycinin 单列归 SOY）",
+      "Prolamin->NULL: 采纳（ZEIN/WHT 跨码冲突，留 NULL 不猜）"
+    ],
+    "open_defect": "DB peptide_type_categories.ALB 定义文本为窄版（仅「血浆/血清白蛋白(BSA)的球状蛋白家族」），未含血红蛋白；与既有 curated whitelist 的 Hemoglobin->ALB 归类不一致。建议后续迁移扩写 ALB 定义为「血液源球状蛋白（白蛋白/血红蛋白等）」。本批未改词表定义（只读），映射按既有 curated 归类保留。"
+  }
+}
