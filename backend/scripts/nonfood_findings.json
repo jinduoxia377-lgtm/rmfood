@@ -1,0 +1,417 @@
+{
+  "generated_at": "2026-11-23T16:55:19.651061Z",
+  "readonly_audit": true,
+  "nonfood_species": {
+    "Homo sapiens": {
+      "count": 48,
+      "reason": "人源，非食品原料，需合规审查",
+      "ids": [
+        8018,
+        8143,
+        8167,
+        8184,
+        8216,
+        8286,
+        8321,
+        8356,
+        8395,
+        8440,
+        8806,
+        8819,
+        8940,
+        8947,
+        9077,
+        9368,
+        10002,
+        10020,
+        10032,
+        10389,
+        10650,
+        10892,
+        10962,
+        11116,
+        11308,
+        11482,
+        11507,
+        11514,
+        11586,
+        11614,
+        11790,
+        11796,
+        11916,
+        11998,
+        12020,
+        12411,
+        12534,
+        12865,
+        12924,
+        13107,
+        13168,
+        13883,
+        14053,
+        14415,
+        15154,
+        15407,
+        15434,
+        15438
+      ]
+    },
+    "Drosophila melanogaster": {
+      "count": 1,
+      "reason": "果蝇，模式生物，非食品",
+      "ids": [
+        8195
+      ]
+    },
+    "Bombyx mori": {
+      "count": 1,
+      "reason": "家蚕，昆虫实验材料，非食品原料",
+      "ids": [
+        8016
+      ]
+    },
+    "Hyalophora cecropia": {
+      "count": 1,
+      "reason": "天蚕蛾，抗菌肽实验来源，非食品",
+      "ids": [
+        8019
+      ]
+    },
+    "Scorpio maurus": {
+      "count": 1,
+      "reason": "蝎，毒液来源，非食品",
+      "ids": [
+        8197
+      ]
+    }
+  },
+  "nonbio_synth_by_field": {
+    "Synthetic": 29,
+    "Synthetic analog": 29,
+    "Artificial construct": 24,
+    "Modified peptide": 15,
+    "Diatos": 1,
+    "Transportan": 1,
+    "organism=Artificial": 48,
+    "organism=Synthetic": 54
+  },
+  "merged_total_nonfood_ids": [
+    7995,
+    7996,
+    8016,
+    8018,
+    8019,
+    8143,
+    8150,
+    8167,
+    8184,
+    8195,
+    8196,
+    8197,
+    8198,
+    8200,
+    8213,
+    8214,
+    8216,
+    8220,
+    8221,
+    8222,
+    8286,
+    8321,
+    8356,
+    8365,
+    8395,
+    8440,
+    8499,
+    8501,
+    8506,
+    8613,
+    8680,
+    8685,
+    8806,
+    8819,
+    8829,
+    8940,
+    8947,
+    9077,
+    9083,
+    9125,
+    9225,
+    9267,
+    9290,
+    9368,
+    9448,
+    9491,
+    9494,
+    9502,
+    9618,
+    9682,
+    9751,
+    9826,
+    9889,
+    10002,
+    10020,
+    10029,
+    10032,
+    10252,
+    10268,
+    10321,
+    10328,
+    10389,
+    10488,
+    10524,
+    10650,
+    10695,
+    10743,
+    10829,
+    10892,
+    10962,
+    11019,
+    11116,
+    11171,
+    11308,
+    11385,
+    11452,
+    11482,
+    11507,
+    11514,
+    11571,
+    11586,
+    11614,
+    11690,
+    11722,
+    11724,
+    11790,
+    11796,
+    11916,
+    11942,
+    11959,
+    11990,
+    11998,
+    12008,
+    12020,
+    12142,
+    12308,
+    12371,
+    12411,
+    12462,
+    12467,
+    12534,
+    12536,
+    12587,
+    12665,
+    12865,
+    12924,
+    13030,
+    13101,
+    13107,
+    13149,
+    13168,
+    13171,
+    13179,
+    13263,
+    13387,
+    13406,
+    13648,
+    13721,
+    13725,
+    13730,
+    13788,
+    13803,
+    13840,
+    13874,
+    13883,
+    13962,
+    14044,
+    14053,
+    14296,
+    14415,
+    14417,
+    14429,
+    14593,
+    14640,
+    14661,
+    14668,
+    14741,
+    14769,
+    14809,
+    14830,
+    14971,
+    15062,
+    15097,
+    15136,
+    15154,
+    15173,
+    15182,
+    15193,
+    15248,
+    15296,
+    15356,
+    15407,
+    15434,
+    15438
+  ],
+  "merged_total_count": 154,
+  "overlap_with_prev99": 99,
+  "newly_added_beyond_prev99": 55,
+  "edible_species_excluded": {
+    "Bos taurus": 1284,
+    "Gallus gallus": 713,
+    "Salmo salar": 559,
+    "Oncorhynchus keta": 474,
+    "Theragra chalcogramma": 459,
+    "Thunnus thynnus": 372,
+    "Oryza sativa": 352,
+    "Stichopus japonicus": 184,
+    "Cyprinus carpio": 163,
+    "Meleagris gallopavo": 126,
+    "Rhopilema esculentum": 2,
+    "Sardinella aurita": 1,
+    "Lates calcarifer": 1
+  },
+  "no_source_protein_total": 625,
+  "no_source_protein_sample": [
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ADLPGLK",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ADM",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ADMET",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "AEINKILGN",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "AFEDGFEWVSFK",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "AFLDSRTR",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "AGGGAGGG",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ALARL",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ALG",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ALKPDNR",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ALPMHIR",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ALS",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "AMKPWTQPK",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ANC",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "APFLAG",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "APFPE",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "APFPEVFGK",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "APGLPGPR",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "API",
+      "n": 1
+    },
+    {
+      "organism": "(org NULL)",
+      "provenance": "pubmed_audited",
+      "seq": "ACSH",
+      "n": 1
+    }
+  ],
+  "recommendations": [
+    {
+      "action": "增设 is_food_derived / source_origin 列",
+      "reason": "非食源数据混入食源活性肽库，缺机器可读的来源界标记",
+      "affected_rows": 154
+    },
+    {
+      "action": "迁移纯合成/人工肽到独立 synthetic_peptides 库",
+      "reason": "Synthetic/Artificial/Modified peptide 非食源性",
+      "affected_rows": 99
+    },
+    {
+      "action": "人源数据标记合规审查",
+      "reason": "Homo sapiens 涉及人体来源合规",
+      "affected_rows": 48
+    },
+    {
+      "action": "保留可食用物种在食源库",
+      "reason": "牛/鸡/鱼/海参/海蜇等是合法食源，不得误删",
+      "affected_rows": 4690
+    }
+  ]
+}

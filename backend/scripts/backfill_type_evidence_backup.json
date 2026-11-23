@@ -1,0 +1,645 @@
+{
+  "note": "backfill_type_from_evidence.py apply 前状态备份（供 --rollback 精确还原）",
+  "mapping_version": "evidence_type_backfill_v1",
+  "generated_at": "2026-11-24T00:54:15+08:00",
+  "column": "peptide_type_code",
+  "updated": [
+    {
+      "id": 9759,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8388,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8403,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8500,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8503,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8524,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8552,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8886,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9067,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9353,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9441,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9464,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9687,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9715,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9781,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9851,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10000,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 15135,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10205,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10337,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10465,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10608,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10672,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10690,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10706,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11332,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10870,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10872,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11020,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11085,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11231,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12209,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12240,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12280,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12335,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12345,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12384,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12448,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12518,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12571,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12788,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12947,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12952,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13011,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13241,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13281,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13493,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 8687,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13348,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13465,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9033,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13514,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13542,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 9265,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13634,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13697,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13706,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10138,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10216,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10343,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 10377,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13833,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 13891,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11154,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11188,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11322,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14364,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14351,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14381,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14406,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14558,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14572,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14594,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14612,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14621,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11664,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14010,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11769,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14108,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11886,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14170,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 11978,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 12054,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14320,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 15191,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 15201,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14996,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14738,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14770,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 14793,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    },
+    {
+      "id": 15475,
+      "source_protein": "Prolamin",
+      "source_organism": "Oryza sativa",
+      "old_code": null,
+      "new_code": "RICE"
+    }
+  ]
+}
