@@ -7,6 +7,10 @@
 import logging
 from typing import Any, Dict, List
 
+# 双路径（嵌套优先 / 扁平兜底）对从规范映射推导，避免与 to_dict 各自硬编码后漂移。
+# 详见 app/models/food_material_fields.py。
+from app.models.food_material_fields import compliance_dual_path
+
 logger = logging.getLogger(__name__)
 
 
@@ -154,6 +158,11 @@ class ComplianceEngine:
         示例:
             _get(m, "regulatory.status", "regulatory_status")
             _get(m, "safety.safe_dose_max", "safe_dose_max")
+
+        这两组嵌套/扁平路径现已由
+        app/models/food_material_fields.compliance_dual_path(concept) 统一推导，
+        调用方应写成 _get(m, *compliance_dual_path("regulatory_status"))，
+        不要再手写字面量路径对，以免与 FoodMaterial.to_dict() 漂移。
         """
         for path in paths:
             if "." in path:
@@ -216,7 +225,7 @@ class ComplianceEngine:
             })
 
         # 3. 检查安全剂量 (P0-6: 优先 safety.safe_dose_max，回退扁平)
-        safe_dose_max = self._get(material, "safety.safe_dose_max", "safe_dose_max")
+        safe_dose_max = self._get(material, *compliance_dual_path("safe_dose_max"))
         food_homology = self._get(material, "food_homology", default=False)
         if safe_dose_max is None and food_homology:
             warnings.append({
@@ -226,7 +235,7 @@ class ComplianceEngine:
             })
 
         # 4. 检查审批状态 (P0-6: 优先 regulatory.status，回退扁平 regulatory_status)
-        reg_status = self._get(material, "regulatory.status", "regulatory_status")
+        reg_status = self._get(material, *compliance_dual_path("regulatory_status"))
         data_sufficient = reg_status not in (None, "")
         if reg_status == "禁用":
             violations.append({
@@ -252,8 +261,9 @@ class ComplianceEngine:
             })
 
         # 5. 检查禁忌 (P0-6: 优先 safety.contraindications，回退扁平)
-        contraindications = self._get(material, "safety.contraindications",
-                                      "contraindications", default=[]) or []
+        contraindications = self._get(material,
+                                      *compliance_dual_path("contraindications"),
+                                      default=[]) or []
         if contraindications:
             info.append({
                 "code": "CONTRAINDICATIONS",

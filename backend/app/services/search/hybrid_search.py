@@ -11,6 +11,10 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from app.models.food_material_fields import (
+    ARRAY_DISPLAY_FIELDS,
+    LIST_COERCED_CONCEPTS,
+)
 from app.services.search.food_material_extra_whitelist import (
     FOOD_MATERIAL_EXTRA_ALLOWLIST,
 )
@@ -32,6 +36,34 @@ K_RRF = 60  # RRF 常数
 # 注意：只滤「最终融合分」，单路内部检索不受影响；肽源原料召回（上轮刚修）top 分均
 # ≥0.0111，远高于阈值，不会被误伤。
 MIN_FUSED_SCORE = 0.008
+
+
+def filter_extra_fields(row: Dict[str, Any]) -> Dict[str, Any]:
+    """从一行召回结果里挑出可对外暴露的 extra 字段（白名单 + 列表型兜底）。
+
+    这是 fuse() BM25 路与向量路共用的**唯一** extra 构造出口（live path）：
+    1. 白名单（allowlist，默认拒绝）：只放行 FOOD_MATERIAL_EXTRA_ALLOWLIST 里的
+       展示/身份列，内部列（embedding/similarity/rank/created_at 及任何未来新增的
+       内部列）绝不写入 —— 默认拒绝语义保证新增内部列不会泄漏。
+    2. 列表型的 None → [] 兜底：与详情侧 detail_dict 对齐，使搜索与详情对「列表型
+       字段永远是数组、绝不为 null」达成一致，避免前端列表卡 `x.length` / `.map()`
+       在 null 上崩溃（详情页是 []，列表页曾漏出 null）。两类列表型字段都兜底：
+         - LIST_COERCED_CONCEPTS：嵌套 safety/regulatory 列表 concept
+           (contraindications/interactions/approved_regions)；
+         - ARRAY_DISPLAY_FIELDS：扁平列表型展示字段
+           (effects/aliases/active_ingredients/image_urls/sales_channels)。
+
+    只做这两件事：不改任何键的放行集合，不新增/删除键，不改动标量及其他键的
+    原样透传行为。
+    """
+    extra: Dict[str, Any] = {}
+    for k, v in row.items():
+        if k not in FOOD_MATERIAL_EXTRA_ALLOWLIST:
+            continue
+        if v is None and (k in LIST_COERCED_CONCEPTS or k in ARRAY_DISPLAY_FIELDS):
+            v = []
+        extra[k] = v
+    return extra
 
 
 @dataclass
@@ -104,10 +136,9 @@ class RRFFusion:
             # extra 走白名单（allowlist，默认拒绝）：只放行 FOOD_MATERIAL_EXTRA_ALLOWLIST
             # 里的展示/身份列，内部列（embedding 等）绝不写入。rank 是 BM25 排名，
             # 已由上方 enumerate(rank) 消费，不在白名单 → 不进 extra。
-            items_map[item_id].extra.update({
-                k: v for k, v in item.items()
-                if k in FOOD_MATERIAL_EXTRA_ALLOWLIST
-            })
+            # 另对列表型 concept（interactions/contraindications/approved_regions）
+            # 做 None→[] 兜底，与详情侧 detail_dict 对齐（Defect 1）。
+            items_map[item_id].extra.update(filter_extra_fields(item))
 
         # 处理向量结果
         for rank, item in enumerate(vector_results):
@@ -142,10 +173,9 @@ class RRFFusion:
             # 上方 item.similarity 单独保存，rank 由 enumerate 消费，二者均不在白名单。
             # 该白名单是"食品原料 ∪ 零售"展示列并集：同一 fuse() 服务两类搜索，每个 item
             # 只可能属其中一类，故并集对两类都只放行各自实际存在的列，互不影响。
-            items_map[item_id].extra.update({
-                k: v for k, v in item.items()
-                if k in FOOD_MATERIAL_EXTRA_ALLOWLIST
-            })
+            # 与 BM25 路共用同一 filter_extra_fields：白名单 + 列表型 concept 的 None→[]
+            # 兜底（Defect 1），保证两路 extra 形态一致。
+            items_map[item_id].extra.update(filter_extra_fields(item))
 
         # 处理规则结果
         if rule_results:
