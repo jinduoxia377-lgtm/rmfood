@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-11-23T18:50:14.133754Z",
+  "method": "确定性关键词匹配（非LLM）：受控词表大小写不敏感字面子串匹配，零幻觉",
+  "source": "scripts/pubmed_abstract_cache.json（第十二批 PubMed 摘要）",
+  "rows_scanned": 505,
+  "rows_changed": 498,
+  "mechanism_of_action_filled": 488,
+  "target_diseases_filled": 338,
+  "db_mechanism_of_action_nonnull": 488,
+  "db_target_diseases_nonnull": 338,
+  "sample_verify_literal_mismatch": 0,
+  "vocab_sizes": {
+    "mechanisms": 14,
+    "diseases": 21
+  },
+  "honest_rule": "只写摘要逐字出现的疾病词/机理短语；无匹配留空；零LLM生成",
+  "backup": "scripts/mechanism_disease_backup.json",
+  "rollback": "--rollback --yes-i-know"
+}
