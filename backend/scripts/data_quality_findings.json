@@ -1,0 +1,1592 @@
+{
+  "report": "data_quality_findings",
+  "generated_at": "2026-11-23T14:05:31+00:00",
+  "database": "rmfood",
+  "table": "bioactive_peptides",
+  "read_only": true,
+  "note": "本文件由 backend/scripts/finalize_residual_measures.py 生成；task (3) 只出报告、不写库、不迁移、不删除。task (1)(2) 的 apply 也由同脚本负责（默认 dry-run）。",
+  "schema_caveat": {
+    "column": "activity_types",
+    "actual_type": "text",
+    "expected_by_task_brief": "jsonb",
+    "impact": "写入的是紧凑 JSON 数组文本，可在迁移时 activity_types::jsonb 无损转换；当前无法使用 jsonb 操作符/路径索引，现有 btree 索引为 text 索引。"
+  },
+  "summary": {
+    "total_rows": 8451,
+    "residual_measure_type_rows": 4,
+    "accepted_ic50": 2,
+    "withheld_unspecified": 2,
+    "activity_types_currently_filled": 0,
+    "activity_types_rows_to_fill": 8451,
+    "activity_types_multi_value_rows": 1,
+    "non_food_synthetic_rows": 99,
+    "non_food_advisory_rows": 32
+  },
+  "finding_1_residual_measure_type": [
+    {
+      "id": 704,
+      "sequence": "LRA",
+      "source_protein": "Rice protein",
+      "activity_type": "ACE inhibitory",
+      "activity_value": "12.5",
+      "activity_unit": "μM",
+      "current": {
+        "measure_type": "UNSPECIFIED",
+        "measure_source": "none",
+        "measure_evidence": "no determinable measure keyword in activity_unit='μM' / reported_activity / evidence_note (provenance=literature_confirmed); set UNSPECIFIED+needs_review",
+        "needs_review": true,
+        "provenance": "literature_confirmed",
+        "literature_doi": "10.3390/nu12103060"
+      },
+      "evidence_note": "来源 PMC7600238 (PMID 33036355) 大米肽论文表格抽取+全文核验+主题匹配",
+      "decision": "ACCEPT_IC50",
+      "justification_fact": "evidence_note 记录「PMC7600238 (PMID 33036355) 大米肽论文表格抽取+全文核验+主题匹配」；literature_doi=10.3390/nu12103060 在库（该 DOI 共 2 行）。",
+      "justification_inference": "食源肽 ACE inhibitory 论文报单一 μM 值，惯例是 IC50；有 PMID+全文核验 → 采纳 IC50，但记为 derived（推断来源），不是 literature（原文逐字）。",
+      "target": {
+        "measure_type": "IC50",
+        "measure_source": "derived",
+        "measure_evidence": "expert: ACE inhibitory single μM value in food-peptide paper convention = IC50; source PMID 33036355 (PMC7600238) table; evidence_note records table extraction + full-text verification + topic match; DOI 10.3390/nu12103060. Domain inference (single μM ACE-inhibitory value reported as IC50 in the field), NOT a verbatim IC50 string in this row.",
+        "needs_review": true
+      }
+    },
+    {
+      "id": 7966,
+      "sequence": "Ile-Pro-Ile",
+      "source_protein": "β-Casein",
+      "activity_type": "DPP-IV inhibitory",
+      "activity_value": "49.6",
+      "activity_unit": "μM",
+      "current": {
+        "measure_type": "UNSPECIFIED",
+        "measure_source": "none",
+        "measure_evidence": "no determinable measure keyword in activity_unit='μM' / reported_activity / evidence_note (provenance=literature_confirmed); set UNSPECIFIED+needs_review",
+        "needs_review": true,
+        "provenance": "literature_confirmed",
+        "literature_doi": "10.1016/0167-4838(91)90284-7"
+      },
+      "evidence_note": "Ile-Pro-Ile=Diprotin A，DPP-IV 相关肽（β-Casein/Bos taurus 源）。DOI=Rahfeld et al. 1991, Biochim Biophys Acta 1076(2):314-6, PMID 1671823（专门表征 Diprotin A(Ile-Pro-Ile) 与 DPP-IV 关系）。原错 DOI(10.1016/j.jff.2019.103456,实为 Rosa Roxburghii 综述)已清除。",
+      "decision": "ACCEPT_IC50",
+      "justification_fact": "evidence_note 逐字点名「Ile-Pro-Ile=Diprotin A」，并给出 DOI=10.1016/0167-4838(91)90284-7 / PMID 1671823（专门表征 Diprotin A 与 DPP-IV 关系）；序列 Ile-Pro-Ile 与分子名一致。",
+      "justification_inference": "Diprotin A 的 DPP-IV IC50 是该文献确证的经典值；有具体分子名+DOI → 采纳 IC50，仍记 derived。",
+      "target": {
+        "measure_type": "IC50",
+        "measure_source": "derived",
+        "measure_evidence": "expert: Ile-Pro-Ile (Diprotin A) DPP-IV inhibitory μM value = IC50; Diprotin A IC50 against DPP-IV is a literature-established classic value (Rahfeld et al. 1991, Biochim Biophys Acta 1076(2):314-6, PMID 1671823, DOI 10.1016/0167-4838(91)90284-7); evidence_note identifies the exact molecule. Domain inference from the identified molecule, NOT a verbatim IC50 string in this row.",
+        "needs_review": true
+      }
+    },
+    {
+      "id": 7941,
+      "sequence": "Ile-Pro-Pro",
+      "source_protein": "β-Casein",
+      "activity_type": "ACE inhibitory",
+      "activity_value": "5.0",
+      "activity_unit": "μM",
+      "current": {
+        "measure_type": "UNSPECIFIED",
+        "measure_source": "none",
+        "measure_evidence": "no determinable measure keyword in activity_unit='μM' / reported_activity / evidence_note (provenance=literature_confirmed); set UNSPECIFIED+needs_review",
+        "needs_review": true,
+        "provenance": "literature_confirmed",
+        "literature_doi": "10.1016/j.foodchem.2018.02.012"
+      },
+      "evidence_note": null,
+      "decision": "WITHHELD",
+      "justification_fact": "evidence_note 为 NULL、reported_activity 为 NULL；仅有 literature_doi=10.1016/j.foodchem.2018.02.012（全库该 DOI 只覆盖 7941/7942 两行，无逐行注记）。",
+      "justification_inference": "无任何可把「5.0 μM」绑定到 IC50 的行内证据 → 留 UNSPECIFIED + needs_review=true。（评审附注：IPP 的数值与文献常见 IC50 量级巧合，但巧合不构成证据，按铁律不采纳。）",
+      "target": {
+        "measure_type": null,
+        "measure_source": null,
+        "measure_evidence": "expert review: activity_value=5.0 μM (ACE inhibitory) with EMPTY evidence_note; the only literature linkage is a shared literature_doi 10.1016/j.foodchem.2018.02.012 (shared by exactly this row and id=7942), which does not assert in-row that this value is IC50. A single μM value alone cannot establish the measure type. measure_type withheld as UNSPECIFIED, needs_review stays true.",
+        "needs_review": true
+      }
+    },
+    {
+      "id": 7942,
+      "sequence": "Val-Pro-Pro",
+      "source_protein": "β-Casein",
+      "activity_type": "ACE inhibitory",
+      "activity_value": "9.0",
+      "activity_unit": "μM",
+      "current": {
+        "measure_type": "UNSPECIFIED",
+        "measure_source": "none",
+        "measure_evidence": "no determinable measure keyword in activity_unit='μM' / reported_activity / evidence_note (provenance=literature_confirmed); set UNSPECIFIED+needs_review",
+        "needs_review": true,
+        "provenance": "literature_confirmed",
+        "literature_doi": "10.1016/j.foodchem.2018.02.012"
+      },
+      "evidence_note": null,
+      "decision": "WITHHELD",
+      "justification_fact": "evidence_note 为 NULL、reported_activity 为 NULL；仅有 literature_doi=10.1016/j.foodchem.2018.02.012（全库该 DOI 只覆盖 7941/7942 两行，无逐行注记）。",
+      "justification_inference": "无任何可把「9.0 μM」绑定到 IC50 的行内证据 → 留 UNSPECIFIED + needs_review=true。（评审附注：VPP 的数值与文献常见 IC50 量级巧合，但巧合不构成证据，按铁律不采纳。）",
+      "target": {
+        "measure_type": null,
+        "measure_source": null,
+        "measure_evidence": "expert review: activity_value=9.0 μM (ACE inhibitory) with EMPTY evidence_note; the only literature linkage is a shared literature_doi 10.1016/j.foodchem.2018.02.012 (shared by exactly this row and id=7941), which does not assert in-row that this value is IC50. A single μM value alone cannot establish the measure type. measure_type withheld as UNSPECIFIED, needs_review stays true.",
+        "needs_review": true
+      }
+    }
+  ],
+  "finding_2_activity_types_parse": {
+    "rule": "deterministic split on [;；/] only; strip; drop empty; order-preserving dedupe; keep original English strings (no translation, no synonym merge, no hyphen split)",
+    "column_type": "text (JSON array serialized as text)",
+    "consumers": "consumers: none for the DB column; all API/UI fields named activity_types are derived from activity_type (single-value column). Fill is forward-looking only.",
+    "distinct_activity_type_values": 28,
+    "multi_value_examples": [
+      {
+        "id": 126,
+        "raw": "Anticancer/Cholesterol-lowering",
+        "parsed": [
+          "Anticancer",
+          "Cholesterol-lowering"
+        ]
+      }
+    ],
+    "semicolon_rows": 0,
+    "slash_rows": 1
+  },
+  "finding_3_non_food_synthetic_peptides": {
+    "definition": "source_protein ∈ 6 个合成/人工来源类别 → 非食源性多肽，混入食源性多肽库",
+    "total": 99,
+    "by_category": {
+      "Synthetic": 29,
+      "Synthetic analog": 29,
+      "Artificial construct": 24,
+      "Modified peptide": 15,
+      "Diatos": 1,
+      "Transportan": 1
+    },
+    "by_activity_type": {
+      "ACE inhibitory": 23,
+      "Antioxidant": 11,
+      "DPP-IV inhibitory": 10,
+      "Antitumor": 9,
+      "Antimicrobial": 8,
+      "Anti-inflammatory": 8,
+      "Anti-aging": 6,
+      "Cell-penetrating": 5,
+      "Neuroprotective": 5,
+      "Cholesterol-lowering": 4,
+      "Immunomodulatory": 3,
+      "Anti-wrinkle": 3,
+      "Bone-stimulating": 2,
+      "Anticoagulant": 2
+    },
+    "by_provenance": {
+      "synthetic_unverified": 99
+    },
+    "rows": [
+      {
+        "id": 8365,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Met-Ala",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8613,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Ala-Ala-Leu-Asp",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8685,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Phe-Arg-Cys-Cys",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8829,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Ile-Gln",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9267,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Cys-Gln-Thr-Thr",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9494,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Glu-Glu",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9826,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Val-Ala-Cys",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10252,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Asp-Asn-Tyr-Gly-Val",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10328,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Cys-Pro-Gln-Met-Pro",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10488,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Val-Asn-Cys",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10695,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Asp-Tyr",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11019,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Thr-Met-Met",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11171,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "His-Asp-Pro",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11722,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Gly-Asp-Cys-Val-Ser",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13149,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Thr-Gly-Val-Ile",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13171,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Val-Gln-Pro-Trp",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13648,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Tyr-Gln-Glu",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13725,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Lys-Tyr-Phe-Ile",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13730,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Cys-Arg-Arg-Phe-Ser-Trp-Val-Pro-Gln-Phe-Pro-Asp",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14044,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Val-Lys-Arg-His",
+        "activity_type": "Immunomodulatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": "待复核: %值越界[0,100]，疑为倍数被错标%(原值=128.9)",
+        "peptide_type_code": null
+      },
+      {
+        "id": 14741,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Val-Glu-Leu-Asp-Pro-Ala",
+        "activity_type": "Anti-aging",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14769,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Ala-Arg-Tyr",
+        "activity_type": "Anti-aging",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15248,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Phe-Pro-Trp",
+        "activity_type": "Bone-stimulating",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15356,
+        "source_protein": "Artificial construct",
+        "source_organism": "Synthetic",
+        "sequence": "Ala-Cys-Ile-Trp-Leu-Leu-Gln-Leu",
+        "activity_type": "Cell-penetrating",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8200,
+        "source_protein": "Diatos",
+        "source_organism": "Synthetic",
+        "sequence": "KETWWETWWTEW",
+        "activity_type": "Cell-penetrating",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8499,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Ser-Lys-Thr-His-Asn-Phe-Asn-Phe-Val",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9290,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Val-Leu-Leu-Gln-Tyr",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9618,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Pro-Ser-Cys-Pro-Trp-Lys-Gly-Cys-Ile-Gln-Met",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10321,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Ala-Ile-Asn-Gln-Val-Asp",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10829,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Ile-Leu-Arg-Lys",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13030,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Leu-Ile-Leu-Met-Asn",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13179,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Ser-Thr-Asn",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13387,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Thr-Val-Gly-Ala",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13803,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Ile-Glu-Phe",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13962,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "His-Cys-Gln-Thr-Leu",
+        "activity_type": "Immunomodulatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": "待复核: %值越界[0,100]，疑为倍数被错标%(原值=650.4)",
+        "peptide_type_code": null
+      },
+      {
+        "id": 14296,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Pro-Ile-Phe-Val-His",
+        "activity_type": "Immunomodulatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": "待复核: %值越界[0,100]，疑为倍数被错标%(原值=459.7)",
+        "peptide_type_code": null
+      },
+      {
+        "id": 14417,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Leu-Cys-Met-Ala-Leu-Asp-Thr-Lys-Ile-Met-His",
+        "activity_type": "Cholesterol-lowering",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14661,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Thr-Gln-Glu-Asp-Ile-Glu",
+        "activity_type": "Anti-aging",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15097,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Ser-Thr-Asn-Asn-Met",
+        "activity_type": "Neuroprotective",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15193,
+        "source_protein": "Modified peptide",
+        "source_organism": "Artificial",
+        "sequence": "Asp-Cys-His-Thr",
+        "activity_type": "Neuroprotective",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 7995,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Arg-Arg-Arg-Arg",
+        "activity_type": "Cell-penetrating",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 7996,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Lys-Leu-Ala-Leu-Lys",
+        "activity_type": "Cell-penetrating",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8150,
+        "source_protein": "Synthetic",
+        "source_organism": "Artificial",
+        "sequence": "KLAKLAK",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8220,
+        "source_protein": "Synthetic",
+        "source_organism": "Artificial",
+        "sequence": "Argireline",
+        "activity_type": "Anti-wrinkle",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8221,
+        "source_protein": "Synthetic",
+        "source_organism": "Artificial",
+        "sequence": "Leuphasyl",
+        "activity_type": "Anti-wrinkle",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8222,
+        "source_protein": "Synthetic",
+        "source_organism": "Artificial",
+        "sequence": "Matrixyl",
+        "activity_type": "Anti-wrinkle",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9083,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Cys-Lys-Trp",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9225,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Arg-His",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9491,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Tyr-Asn-Ser-Trp",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9502,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Gly-Val-Pro",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9682,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Glu-Met-Asn-Phe-Asp",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9751,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Cys-Phe-Trp-Tyr-His",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9889,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Leu-Trp",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10524,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Arg-Tyr-Asp",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11385,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Val-Gly-Cys",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11452,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "His-Asn-Ser",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11571,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Gln-Asp-Phe",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11690,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Asp-Arg-Arg-Pro-Cys-Ala-His-Ala-Val-Ile-Ser-Asn",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11942,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Gln-Phe-Thr-Asp-Tyr",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11959,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Gln-Gly-Ala",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12536,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Gly-Gln-Asn-Leu-Gln",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12587,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Ser-Gln",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13840,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Cys-Glu-Asp",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13874,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Tyr-Leu-Ala-Glu",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14429,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Lys-Asp-Leu-Pro-Arg-Glu-His-Glu",
+        "activity_type": "Cholesterol-lowering",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14971,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Cys-Gly-Arg-Ala",
+        "activity_type": "Anticoagulant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15136,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Gly-Ile-Tyr-Asn",
+        "activity_type": "Neuroprotective",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15173,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Phe-Phe-Lys-Gly-Lys",
+        "activity_type": "Neuroprotective",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15182,
+        "source_protein": "Synthetic",
+        "source_organism": "Synthetic",
+        "sequence": "Asn-Ala-Phe-Asp",
+        "activity_type": "Neuroprotective",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8501,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Lys-Val",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8506,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Gln-Pro",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8680,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Cys-Ala-Ser",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9125,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "His-Glu-Val-Cys",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 9448,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Ser-Met-Arg",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10029,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Tyr-Asp-Ser-Thr",
+        "activity_type": "ACE inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10268,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Phe-Asn-Arg-Asp-Val",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 10743,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Lys-Asn-Cys-Ser-Gln",
+        "activity_type": "Antioxidant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11724,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Gln-Gly-Val",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 11990,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Cys-Pro-Glu-His-His",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12008,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Leu-Thr-Ala-Asn-Val",
+        "activity_type": "DPP-IV inhibitory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12142,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Thr-Asn-Arg-Tyr",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12308,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Asp-Val-Val-Pro",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12371,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Thr-Met-Trp-Phe",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12462,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Ser-Ile-Val",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12467,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Leu-Phe-Gln-Gly",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 12665,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Lys-Asn-Gly-Glu-Asp",
+        "activity_type": "Anti-inflammatory",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13101,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Asp-Met-Ile",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13263,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Lys-Pro-Trp",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13406,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "His-Trp-Asn",
+        "activity_type": "Antimicrobial",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13721,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Pro-Tyr-Lys",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 13788,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Ile-Arg-Arg-Ile-Thr",
+        "activity_type": "Antitumor",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14593,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Ile-Trp-Glu-Ala-His-Asp-Ala-Lys",
+        "activity_type": "Cholesterol-lowering",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14640,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Trp-Tyr-His-Leu",
+        "activity_type": "Cholesterol-lowering",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14668,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Asn-Lys-Glu-Met",
+        "activity_type": "Anti-aging",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14809,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Lys-Gly-Met-Ser-Ile-Val-Gln-Trp-Asn-Thr",
+        "activity_type": "Anti-aging",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 14830,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Phe-Thr-Tyr-Trp",
+        "activity_type": "Anti-aging",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15062,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Cys-Asp-Pro-Phe",
+        "activity_type": "Anticoagulant",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 15296,
+        "source_protein": "Synthetic analog",
+        "source_organism": "Artificial",
+        "sequence": "Ser-Met-Thr-Asn",
+        "activity_type": "Bone-stimulating",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      },
+      {
+        "id": 8196,
+        "source_protein": "Transportan",
+        "source_organism": "Synthetic",
+        "sequence": "GALFLGWLGAAGVMAGV",
+        "activity_type": "Cell-penetrating",
+        "provenance": "synthetic_unverified",
+        "literature_doi": null,
+        "evidence_note": null,
+        "peptide_type_code": null
+      }
+    ],
+    "additional_non_food_clues": {
+      "advisory_source_proteins": {
+        "Antennapedia": 8195,
+        "Bovine brain": 8166,
+        "Cecropin precursor": 8019,
+        "Defensin-like peptide": 8020,
+        "Fibronectin": 8286,
+        "Hirudin": 7981,
+        "Histone H2A": 15438,
+        "Histone H4": 8018,
+        "HIV Tat": 8194,
+        "Keratin": 8049,
+        "Keratin-derived peptide": 8034,
+        "Laminin": 15407,
+        "Maurocalcine": 8197,
+        "Penetratin": 8198,
+        "Silk fibroin": 8016,
+        "Tat": 8199
+      },
+      "advisory_rows": [
+        {
+          "id": 8195,
+          "source_protein": "Antennapedia",
+          "source_organism": "Drosophila melanogaster",
+          "sequence": "RQIKIWFQNRRMKWKK",
+          "activity_type": "Cell-penetrating",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8166,
+          "source_protein": "Bovine brain",
+          "source_organism": "Bos taurus",
+          "sequence": "YGGFL",
+          "activity_type": "Neuroprotective",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8019,
+          "source_protein": "Cecropin precursor",
+          "source_organism": "Hyalophora cecropia",
+          "sequence": "Arg-Trp-Lys",
+          "activity_type": "Antimicrobial",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8020,
+          "source_protein": "Defensin-like peptide",
+          "source_organism": "Sus scrofa",
+          "sequence": "Leu-Leu-Arg-Arg",
+          "activity_type": "Antimicrobial",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8143,
+          "source_protein": "Fibronectin",
+          "source_organism": "Homo sapiens",
+          "sequence": "RGD",
+          "activity_type": "Antitumor",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8286,
+          "source_protein": "Fibronectin",
+          "source_organism": "Homo sapiens",
+          "sequence": "RGDSP",
+          "activity_type": "Antitumor",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 7981,
+          "source_protein": "Hirudin",
+          "source_organism": "Hirudo medicinalis",
+          "sequence": "Asp-Glu-Gly",
+          "activity_type": "Anticoagulant",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 7963,
+          "source_protein": "Histone H2A",
+          "source_organism": "Gallus gallus",
+          "sequence": "Arg-Trp-Trp",
+          "activity_type": "Antimicrobial",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8356,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Asn-Asn-Ser-Asn",
+          "activity_type": "ACE inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8947,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Glu-Cys",
+          "activity_type": "ACE inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 9077,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Leu-Met-His-Asn-Asp",
+          "activity_type": "ACE inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 10892,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Tyr-Arg-Met-Thr",
+          "activity_type": "Antioxidant",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 11507,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Cys-Asp-Lys-Tyr-Tyr-Cys-Ser-Val-His-Glu-Pro-Phe",
+          "activity_type": "DPP-IV inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 11916,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Arg-Lys-Thr-Thr-Phe-Trp-Asp-Arg-Gln-Leu-Glu",
+          "activity_type": "DPP-IV inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 13883,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Tyr-His-Thr-Leu-Met",
+          "activity_type": "Antitumor",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 15438,
+          "source_protein": "Histone H2A",
+          "source_organism": "Homo sapiens",
+          "sequence": "Ser-Phe-Leu-Val",
+          "activity_type": "Anti-wrinkle",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8018,
+          "source_protein": "Histone H4",
+          "source_organism": "Homo sapiens",
+          "sequence": "Lys-Phe-Phe",
+          "activity_type": "Antimicrobial",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8194,
+          "source_protein": "HIV Tat",
+          "source_organism": "Human immunodeficiency virus",
+          "sequence": "GRKKRRQRRR",
+          "activity_type": "Cell-penetrating",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8049,
+          "source_protein": "Keratin",
+          "source_organism": "Gallus gallus",
+          "sequence": "DGADDGNY",
+          "activity_type": "Antioxidant",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8034,
+          "source_protein": "Keratin-derived peptide",
+          "source_organism": "Ovis aries",
+          "sequence": "Cys-Tyr-Arg",
+          "activity_type": "Melanogenesis-inhibiting",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8004,
+          "source_protein": "Laminin",
+          "source_organism": "Bos taurus",
+          "sequence": "Arg-Gly-Asp",
+          "activity_type": "Anti-aging",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8806,
+          "source_protein": "Laminin",
+          "source_organism": "Homo sapiens",
+          "sequence": "Gly-Leu",
+          "activity_type": "ACE inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 9368,
+          "source_protein": "Laminin",
+          "source_organism": "Homo sapiens",
+          "sequence": "Asp-Pro-Asp-Val",
+          "activity_type": "ACE inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 10962,
+          "source_protein": "Laminin",
+          "source_organism": "Homo sapiens",
+          "sequence": "Met-Leu",
+          "activity_type": "Antioxidant",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 11308,
+          "source_protein": "Laminin",
+          "source_organism": "Homo sapiens",
+          "sequence": "His-Cys-Trp-Lys-Gly",
+          "activity_type": "Antioxidant",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 12020,
+          "source_protein": "Laminin",
+          "source_organism": "Homo sapiens",
+          "sequence": "Thr-Asp-Glu-Ala-Ile",
+          "activity_type": "DPP-IV inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 12865,
+          "source_protein": "Laminin",
+          "source_organism": "Homo sapiens",
+          "sequence": "Trp-Lys-Leu-Gln-Ala-Asn-Ala-Asp",
+          "activity_type": "Antimicrobial",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 15407,
+          "source_protein": "Laminin",
+          "source_organism": "Homo sapiens",
+          "sequence": "Val-Met-Arg-Leu-Cys",
+          "activity_type": "Cell-penetrating",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8197,
+          "source_protein": "Maurocalcine",
+          "source_organism": "Scorpio maurus",
+          "sequence": "MPRRRPIPN",
+          "activity_type": "Cell-penetrating",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8198,
+          "source_protein": "Penetratin",
+          "source_organism": "Synthetic",
+          "sequence": "VTVLAL",
+          "activity_type": "Cell-penetrating",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8016,
+          "source_protein": "Silk fibroin",
+          "source_organism": "Bombyx mori",
+          "sequence": "Val-Ala-Pro",
+          "activity_type": "DPP-IV inhibitory",
+          "provenance": "synthetic_unverified"
+        },
+        {
+          "id": 8199,
+          "source_protein": "Tat",
+          "source_organism": "Bos taurus",
+          "sequence": "TRRWKWWRR",
+          "activity_type": "Cell-penetrating",
+          "provenance": "synthetic_unverified"
+        }
+      ],
+      "sequence_is_product_name_not_sequence": [
+        {
+          "id": 8217,
+          "sequence": "Carnosine",
+          "source_protein": "Muscle",
+          "activity_type": "Anti-wrinkle"
+        },
+        {
+          "id": 8220,
+          "sequence": "Argireline",
+          "source_protein": "Synthetic",
+          "activity_type": "Anti-wrinkle"
+        },
+        {
+          "id": 8221,
+          "sequence": "Leuphasyl",
+          "source_protein": "Synthetic",
+          "activity_type": "Anti-wrinkle"
+        },
+        {
+          "id": 8222,
+          "sequence": "Matrixyl",
+          "source_protein": "Synthetic",
+          "activity_type": "Anti-wrinkle"
+        }
+      ],
+      "d_amino_acid_lowercase_rows": 0,
+      "non_natural_residue_rows": [],
+      "hyp_rows_note": "9 行含 Hyp(4-羟脯氨酸)，属天然胶原翻译后修饰，不是数据质量问题"
+    },
+    "recommendations": [
+      "将这些行迁移到独立的合成肽数据集/表，或新增 is_synthetic_peptide 布尔列（需迁移，不在本任务范围，未执行）。",
+      "在来源蛋白维度引入 source_origin 受控词表（food_protein / synthetic / designed / non_food_biological），避免自由文本混域。",
+      "修正 sequence 列中的商品名/俗名行（Argireline/Leuphasyl/Matrixyl/Carnosine）为规范序列或改用 name 字段承载商品名。",
+      "不要删除这些行：它们是合法合成肽，问题只在「域归属」，删除会造成数据丢失。",
+      "填充 activity_types 后，未来可支持多值活动检索；当前前端/API 不消费该列。"
+    ],
+    "not_executed": [
+      "no DELETE",
+      "no INSERT",
+      "no schema migration",
+      "no model/API/frontend change"
+    ]
+  },
+  "db_available": true
+}
