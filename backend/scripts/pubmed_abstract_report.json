@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-11-23T18:34:15.938545Z",
+  "method": "NCBI E-utilities efetch db=pubmed retmode=xml，逐字取回标题+摘要，零 LLM 抽取",
+  "scope": "references 含真 PMID 的行（lit/pubmed provenance），不碰 synthetic_unverified",
+  "rows_scanned_pmids": 505,
+  "distinct_pmids": 246,
+  "rows_filled": 505,
+  "pmids_without_abstract": 0,
+  "honest_rule": "只写 PubMed 真返回的逐字标题+摘要；无摘要留空；零 LLM 推断/改写",
+  "backup": "scripts/pubmed_abstract_backup.json",
+  "rollback": "--rollback --yes-i-know"
+}
