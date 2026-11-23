@@ -1,0 +1,103 @@
+{
+  "generated_at": "2026-11-23T18:17:08.506802Z",
+  "defect": "synthetic_unverified 行 dfbp_id 为 format_dfbp_id(index) 顺序生成值，非真 DFBP accession，误导性溯源",
+  "evidence": {
+    "generator": "backend/app/services/data_sources/generate_peptides.py:323 format_dfbp_id -> f\"DFBP{index:05d}\"",
+    "generator_self_label": "is_synthetic=True, provenance=synthetic_programmatic, synthetic_note=非真实 DFBP 数据库记录",
+    "api_exposure": [
+      "peptides.py:714 列表",
+      "peptides.py:765 详情",
+      "dashboard.py:695"
+    ],
+    "synthetic_dfbp_count": 7633,
+    "sequential_range": [
+      1,
+      7504
+    ],
+    "real_dfbp_total_entries": 6276,
+    "ids_over_real_max_6276": 1228,
+    "sample_ids": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      7500,
+      7501,
+      7502,
+      7503,
+      7504
+    ]
+  },
+  "fix": {
+    "nulled_rows": 7633,
+    "kept_real_accessions": [
+      {
+        "dfbp_id": "DFBP00001",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP00002",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP00003",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP00012",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP00013",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP00021",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP00026",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP097",
+        "provenance": "literature_confirmed",
+        "n": 1
+      },
+      {
+        "dfbp_id": "DFBP227",
+        "provenance": "literature_confirmed",
+        "n": 1
+      }
+    ],
+    "backup": "scripts/dfbp_id_fix_backup.json",
+    "rollback": "--rollback --yes-i-know"
+  },
+  "external_enrichment_impact": {
+    "honest_enrichable_rows": 796,
+    "note": "真文献行 lit_confirmed291+pubmed_audited505=796（DOI790/PMID505）；dfbp_id 不可用作 join 键（合成层已证编造）",
+    "zero_pct_annotation_cols_needing_external": [
+      "name",
+      "mechanism_of_action",
+      "target_diseases",
+      "experimental_evidence",
+      "clinical_studies",
+      "patents",
+      "safety_profile",
+      "stability",
+      "bioavailability",
+      "enzyme",
+      "toxicity",
+      "solubility",
+      "dfbp_version"
+    ]
+  }
+}
