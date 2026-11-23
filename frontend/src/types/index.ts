@@ -822,6 +822,21 @@ export interface BioactivePeptide {
    * 'MEDIUM_PEPTIDE' | 'LONG_PEPTIDE'。
    */
   chain_length_class?: string | null;
+  /**
+   * D7 受控功能码（由 activity_type 文本确定性映射到 16 码词表，如
+   * 'ACE-INH' | 'ANTIOX' | 'DPP4-INH' | 'ANTI-INFLAM'）；NULL = 未映射。
+   */
+  function_type?: string | null;
+  /**
+   * D2 来源界受控码（由 source_organism 拉丁学名确定性派生）：
+   * 'ANIMALIA' | 'PLANTAE' | 'FUNGI' | 'BACTERIA' | 'VIRUS'；NULL = 未知/非生物。
+   */
+  origin_kingdom?: string | null;
+  /**
+   * 多值活性自由文本列表（后端 JSON 数组文本，如 '["ACE inhibitory"]'）；
+   * 与单值受控 function_type 互补：本字段保留原始多值，function_type 供筛选。
+   */
+  activity_types?: string | null;
   // ── P0 活性度量重构：后端 activity_resolver 新落库字段（S0 切片）────────
   /** 度量类型规范 code：'IC50'|'IC90'|'EC50'|'EC90'|'KI'|'MIC'|'MBC'|'PERCENT'|...|'UNSPECIFIED'|null。
    *  UNSPECIFIED/null = 度量不明，前端绝不显示度量前缀（不猜成 IC50，诚实铁律）。 */

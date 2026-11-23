@@ -31,6 +31,30 @@ const AA_COLORS: Record<string, string> = {
 // 用 color-mix 对任意颜色值（含 var() 引用）取 10% 浓度，等价于原意的 #RRGGBB18。
 const aaBg = (c: string) => `color-mix(in srgb, ${c} 10%, transparent)`
 
+// ─── D4 肽链长度分级中文标签（与列表筛选一致） ───
+const CHAIN_LEN_LABEL: Record<string, string> = {
+  DI_TRI_PEPTIDE: '二三肽',
+  SHORT_PEPTIDE: '短肽',
+  MEDIUM_PEPTIDE: '中肽',
+  LONG_PEPTIDE: '长肽',
+}
+
+// ─── D2 来源界中文标签 ───
+const KINGDOM_LABEL: Record<string, string> = {
+  ANIMALIA: '动物界',
+  PLANTAE: '植物界',
+  FUNGI: '真菌界',
+  BACTERIA: '细菌域',
+  VIRUS: '病毒',
+}
+
+// ─── P0 效价方向中文标签 ───
+const POTENCY_LABEL: Record<string, string> = {
+  LOWER_IS_STRONGER: '值越小越强',
+  HIGHER_IS_STRONGER: '值越大越强',
+  UNSPECIFIED: '方向未定',
+}
+
 export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide }) {
   const sequence = peptide.sequence || ''
   const aaCount = sequence.length
@@ -44,6 +68,22 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
     activityTypesQuery.data?.activity_types?.forEach((t) => { map[t.type_en] = t.type_cn || t.type_en; });
     return map;
   }, [activityTypesQuery.data]);
+
+  // 诚实活性显示：优先后端 activity_display（含度量前缀/方向语义），
+  // 回退原始 activity_value + activity_unit。与列表端点同一读适配，避免
+  // 「列表说 4.5 uM、详情说裸值」这种不一致（审计 P4）。
+  const activityDisplay = useMemo(() => {
+    const p = peptide as {
+      activity_display?: string | null
+      activity_value?: number | string | null
+      activity_unit?: string | null
+    }
+    if (p.activity_display) return p.activity_display
+    if (p.activity_value != null && p.activity_value !== '') {
+      return `${p.activity_value} ${p.activity_unit || ''}`.trim()
+    }
+    return '-'
+  }, [peptide])
 
   // 序列片段渲染（每10个一组）
   const sequenceChunks: string[] = []
@@ -88,14 +128,40 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
       </div>
 
       {/* 属性指标 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 gap-2">
         {[
           { label: '来源蛋白', value: (peptide as { source_protein?: string }).source_protein || '-', bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/40' },
           { label: '来源生物', value: (peptide as { source_organism?: string }).source_organism || '-', bg: 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/40' },
           { label: '活性类型', value: activityTypeMap[(peptide as { activity_type?: string }).activity_type ?? ''] || (peptide as { activity_type?: string }).activity_type || '-', bg: 'bg-[var(--color-accent-container)] dark:bg-[var(--color-accent-container)]/40' },
-          { label: '活性值', value: (peptide as { activity_value?: number; activity_unit?: string }).activity_value != null ? `${(peptide as { activity_value?: number }).activity_value} ${(peptide as { activity_unit?: string }).activity_unit || ''}` : '-', bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40' },
+          // 诚实显示：优先用后端 activity_display（含度量前缀与 needs_review 语义），
+          // 回退原始 activity_value；绝不把方向不明的值伪装成 IC50。
+          {
+            label: '活性值',
+            value: activityDisplay,
+            bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40',
+          },
           { label: '分子量 (Da)', value: (peptide as { molecular_weight?: number }).molecular_weight?.toFixed(2) || '-', bg: 'bg-info-50 dark:bg-info-950/40' },
           { label: '水解酶', value: (peptide as { hydrolysis_enzyme?: string }).hydrolysis_enzyme || '-', bg: 'bg-danger-50 dark:bg-danger-950/40' },
+          {
+            label: '肽链长度分级',
+            value: peptide.chain_length_class ? (CHAIN_LEN_LABEL[peptide.chain_length_class] || peptide.chain_length_class) : '-',
+            bg: 'bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40',
+          },
+          {
+            label: '效价方向',
+            value: peptide.potency_direction ? (POTENCY_LABEL[peptide.potency_direction] || peptide.potency_direction) : '-',
+            bg: 'bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40',
+          },
+          {
+            label: '功能码 (D7)',
+            value: peptide.function_type || '-',
+            bg: 'bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40',
+          },
+          {
+            label: '来源界 (D2)',
+            value: peptide.origin_kingdom ? (KINGDOM_LABEL[peptide.origin_kingdom] || peptide.origin_kingdom) : '未标注',
+            bg: 'bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40',
+          },
         ].map(({ label, value, bg }) => (
           <div key={label} className={`p-3 rounded-xl ${bg} dark:bg-opacity-20`}>
             <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">{label}</span>
@@ -103,6 +169,25 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
           </div>
         ))}
       </div>
+
+      {/* 待复核提示（needs_review=true 时诚实标注，不隐瞒数据不确定） */}
+      {peptide.needs_review && (
+        <div className="flex items-start gap-2 p-3 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning-container)]/40">
+          <span className="text-xs text-[var(--color-warning-text,#92400E)] font-medium">
+            待复核：该条度量值或分类尚未经专家/文献核对，横向比较时请谨慎。
+          </span>
+        </div>
+      )}
+
+      {/* 溯源说明（evidence_note：无 DOI 的老文献用 PMID/accession 留痕） */}
+      {(peptide as { evidence_note?: string | null }).evidence_note && (
+        <div className="flex items-start gap-2 p-3 bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40 rounded-xl border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
+          <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] shrink-0">溯源说明:</span>
+          <span className="text-xs text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] break-words">
+            {(peptide as { evidence_note?: string }).evidence_note}
+          </span>
+        </div>
+      )}
 
       {/* 文献 DOI */}
       {(peptide.dfbp_id && (

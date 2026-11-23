@@ -11,12 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...models import (
     BioactivePeptide,
+    PeptideMeasureType,
     PeptideTypeCategory,
     User,
 )
 from ...services.peptide_analyzer.activity_resolver import (
     HIGHER_IS_STRONGER,
     LOWER_IS_STRONGER,
+    UNSPECIFIED,
     resolve_activity,
 )
 from ...services.search.ttl_cache import search_result_cache
@@ -38,6 +40,7 @@ CHAIN_LENGTH_CLASSES: dict[str, tuple[str, int, int | None]] = {
     "LONG_PEPTIDE": ("长肽", 31, None),  # 无上界
 }
 VALID_CHAIN_LENGTH_CLASSES = set(CHAIN_LENGTH_CLASSES)
+VALID_POTENCY_DIRECTIONS = {LOWER_IS_STRONGER, HIGHER_IS_STRONGER, UNSPECIFIED}
 
 # 未分类哨兵：peptide_type=__unclassified__ → peptide_type_code IS NULL
 UNCLASSIFIED_SENTINEL = "__unclassified__"
@@ -189,6 +192,26 @@ async def search_peptides(
         description="D4 肽链长度分级过滤: DI_TRI_PEPTIDE(2-3) | SHORT_PEPTIDE(4-10) | "
         "MEDIUM_PEPTIDE(11-30) | LONG_PEPTIDE(>30)；非法值返回 400",
     ),
+    function_type: str | None = Query(
+        None,
+        description="D7 受控功能码过滤（受控词表 dimension=activity_type，如 "
+        "ACE-INH/ANTIOX/DPP4-INH）；非法值返回 400",
+    ),
+    origin_kingdom: str | None = Query(
+        None,
+        description="D2 来源界过滤（受控词表 dimension=origin_kingdom）："
+        "ANIMALIA/PLANTAE/FUNGI/BACTERIA/VIRUS；非法值返回 400",
+    ),
+    measure_type: str | None = Query(
+        None,
+        description="P0 度量类型过滤（受控词表 peptide_measure_types，如 IC50/EC50/MIC）；"
+        "非法值返回 400",
+    ),
+    potency_direction: str | None = Query(
+        None,
+        description="P0 效价方向过滤: LOWER_IS_STRONGER | HIGHER_IS_STRONGER | "
+        "UNSPECIFIED；非法值返回 400。用于只看方向已知的肽",
+    ),
     food_material_id: int | None = Query(
         None, description="按关联食品原料 ID 过滤（查某食材下的肽）"
     ),
@@ -221,10 +244,20 @@ async def search_peptides(
             f"可选值: {sorted(VALID_CHAIN_LENGTH_CLASSES)}",
         )
 
+    # P0 效价方向合法性（纯枚举，无需 DB）
+    if potency_direction and potency_direction not in VALID_POTENCY_DIRECTIONS:
+        raise HTTPException(
+            400,
+            detail=f"非法 potency_direction='{potency_direction}'，"
+            f"可选值: {sorted(VALID_POTENCY_DIRECTIONS)}",
+        )
+
     # P0 稳定性：短 TTL 缓存。key 含全部影响结果的参数，避免脏读。
     cache_key = (
         f"pep|kw={keyword}|at={activity_type}|sp={source_protein}|"
         f"pt={peptide_type}|pv={provenance}|cl={chain_length_class}|"
+        f"ft={function_type}|mt={measure_type}|pd={potency_direction}|"
+        f"ok={origin_kingdom}|"
         f"fm={food_material_id}|sort={sort}|p{page}n{page_size}"
     )
     cached = search_result_cache.get(cache_key)
@@ -244,6 +277,49 @@ async def search_peptides(
                 400,
                 detail=f"非法 peptide_type='{peptide_type}'，未在受控词表(dimension=peptide_type)中；"
                 f"可用 code: {sorted(valid_pt)}，或传 '__unclassified__' 查未分类",
+            )
+
+    # ── function_type / measure_type 合法性校验（受控词表；与 peptide_type 同策略：
+    #    非法值 400 而非静默返回空集）──
+    if function_type:
+        valid_ft = set((await db.execute(
+            select(PeptideTypeCategory.code).where(
+                PeptideTypeCategory.dimension == "activity_type",
+                PeptideTypeCategory.is_active.is_(True),
+            )
+        )).scalars().all())
+        if function_type not in valid_ft:
+            raise HTTPException(
+                400,
+                detail=f"非法 function_type='{function_type}'，未在受控词表"
+                f"(dimension=activity_type)中；可用 code: {sorted(valid_ft)}",
+            )
+
+    if measure_type:
+        valid_mt = set((await db.execute(
+            select(PeptideMeasureType.code).where(
+                PeptideMeasureType.is_active.is_(True),
+            )
+        )).scalars().all())
+        if measure_type not in valid_mt:
+            raise HTTPException(
+                400,
+                detail=f"非法 measure_type='{measure_type}'，未在受控词表"
+                f"(peptide_measure_types)中；可用 code: {sorted(valid_mt)}",
+            )
+
+    if origin_kingdom:
+        valid_ok = set((await db.execute(
+            select(PeptideTypeCategory.code).where(
+                PeptideTypeCategory.dimension == "origin_kingdom",
+                PeptideTypeCategory.is_active.is_(True),
+            )
+        )).scalars().all())
+        if origin_kingdom not in valid_ok:
+            raise HTTPException(
+                400,
+                detail=f"非法 origin_kingdom='{origin_kingdom}'，未在受控词表"
+                f"(dimension=origin_kingdom)中；可用 code: {sorted(valid_ok)}",
             )
 
     # ── activity_type 解析 + 合法性校验（受控 code 优先，回退自由文本）──
@@ -319,6 +395,22 @@ async def search_peptides(
     if activity_condition is not None:
         conditions.append(activity_condition)
 
+    # D7 受控功能码过滤（function_type 已在 8451 行全量回填，可直接精确等值）
+    if function_type:
+        conditions.append(BioactivePeptide.function_type == function_type)
+
+    # D2 来源界过滤（origin_kingdom 已回填 90.9%，可直接精确等值）
+    if origin_kingdom:
+        conditions.append(BioactivePeptide.origin_kingdom == origin_kingdom)
+
+    # P0 度量类型过滤（measure_type 受控词表 code）
+    if measure_type:
+        conditions.append(BioactivePeptide.measure_type == measure_type)
+
+    # P0 效价方向过滤（区分"方向已知" vs UNSPECIFIED，用于只看可比较的活性值）
+    if potency_direction:
+        conditions.append(BioactivePeptide.potency_direction == potency_direction)
+
     # 溯源过滤（默认 all 不加 where，向后兼容）
     if provenance and provenance != "all":
         conditions.append(BioactivePeptide.provenance == provenance)
@@ -369,6 +461,10 @@ async def search_peptides(
                 # 多肽类型码（受控词表 code，如 COL/SOY/PEA；NULL=未分类）
                 "peptide_type_code": p.peptide_type_code,
                 "activity_type": p.activity_type,
+                # D7 受控功能码（由 activity_type 确定性映射回填；NULL=未映射）
+                "function_type": getattr(p, "function_type", None),
+                # D2 来源界受控码（由 source_organism 学名确定性派生；NULL=未知/非生物）
+                "origin_kingdom": getattr(p, "origin_kingdom", None),
                 "activity_value": p.activity_value,
                 "activity_unit": p.activity_unit,
                 # P0 新度量字段（读适配回显；未回填时 value_numeric 可能为 None）
@@ -425,6 +521,19 @@ async def search_peptides(
             residues = pep.get("length")
             if residues is None or residues < lo or (hi is not None and residues > hi):
                 match = False
+        # D7/P0 过滤在内存库一样生效，避免 DB 0 命中时 fallback 泄漏全量
+        if function_type and pep.get("function_type") != function_type:
+            match = False
+        if origin_kingdom and pep.get("origin_kingdom") != origin_kingdom:
+            match = False
+        if measure_type:
+            _act = resolve_activity(pep)
+            if _act["measure_type"] != measure_type:
+                match = False
+        if potency_direction:
+            _act = resolve_activity(pep)
+            if _act["potency_direction"] != potency_direction:
+                match = False
         if match:
             seq = pep.get("sequence", "")
             # 内存库无新度量列，resolve_activity 回退解析 activity_value/activity_unit
@@ -436,6 +545,8 @@ async def search_peptides(
                 "source_organism": pep.get("source_organism", ""),
                 "peptide_type_code": pep.get("peptide_type_code"),
                 "activity_type": pep.get("activity_type", ""),
+                "function_type": pep.get("function_type"),
+                "origin_kingdom": pep.get("origin_kingdom"),
                 "activity_value": pep.get("activity_value"),
                 "activity_unit": pep.get("activity_unit", ""),
                 # P0 新度量字段（内存库从 unit/value 文本派生；无结构化列）
@@ -465,9 +576,15 @@ async def search_peptides(
     }
 
 
-def _classify_chain_length(residues: int) -> str | None:
-    """把残基数映射为 D4 分级 code（用于响应回显）。"""
-    if residues <= 0:
+def _classify_chain_length(residues: int | None) -> str | None:
+    """把残基数映射为 D4 分级 code（用于响应回显）。
+
+    residues 可为 None：bioactive_peptides.length 有 10 行为 NULL（非标准/命名肽）。
+    此前签名标注 int 但调用方直接传 p.length，NULL 行会触发
+    TypeError: '<=' not supported between NoneType and int → 整页 500。
+    这里显式短路返回 None（=未知残基数，前端不显示链长徽章）。
+    """
+    if residues is None or residues <= 0:
         return None
     for code, (_, lo, hi) in CHAIN_LENGTH_CLASSES.items():
         if residues >= lo and (hi is None or residues <= hi):
@@ -572,16 +689,28 @@ async def get_peptide_detail(
         idx = -(peptide_id) - 1
         if 0 <= idx < len(DFBP_PEPTIDE_DATABASE):
             pep = DFBP_PEPTIDE_DATABASE[idx]
+            _act = resolve_activity(pep)
             return {
                 "id": peptide_id,
                 "sequence": pep.get("sequence", ""),
                 "source_protein": pep.get("source_protein", ""),
                 "source_organism": pep.get("source_organism", ""),
+                "peptide_type_code": pep.get("peptide_type_code"),
                 "activity_type": pep.get("activity_type", ""),
+                "function_type": pep.get("function_type"),
                 "activity_value": pep.get("activity_value"),
                 "activity_unit": pep.get("activity_unit", ""),
+                "measure_type": _act["measure_type"],
+                "value_numeric": _act["value_numeric"],
+                "value_unit": _act["value_unit"],
+                "potency_direction": _act["potency_direction"],
+                "activity_display": _act["activity_display"],
+                "needs_review": pep.get("needs_review"),
                 "molecular_weight": pep.get("molecular_weight"),
                 "hydrolysis_enzyme": pep.get("hydrolysis_enzyme"),
+                "chain_length_class": _classify_chain_length(pep.get("length")),
+                "length": pep.get("length"),
+                "provenance": pep.get("provenance"),
                 "dfbp_id": pep.get("dfbp_id"),
                 "literature_doi": pep.get("literature_doi"),
             }
@@ -592,17 +721,50 @@ async def get_peptide_detail(
     )).scalar_one_or_none()
     if not peptide:
         raise HTTPException(404, detail="活性肽不存在")
+    # 与列表端点同一读适配：诚实回显 measure/value/方向/display 与 needs_review
+    act = resolve_activity(peptide)
     return {
         "id": peptide.id,
+        "name": getattr(peptide, "name", None),
         "sequence": peptide.sequence,
         "source_protein": peptide.source_protein,
         "source_organism": peptide.source_organism,
+        # 类型 / 功能维度（D1 / D7 受控码）
+        "peptide_type_code": peptide.peptide_type_code,
         "activity_type": peptide.activity_type,
+        "function_type": getattr(peptide, "function_type", None),
+        "origin_kingdom": getattr(peptide, "origin_kingdom", None),
+        "activity_types": getattr(peptide, "activity_types", None),
         "activity_value": peptide.activity_value,
         "activity_unit": peptide.activity_unit,
+        # P0 新度量（方向归一化 + 诚实展示串）
+        "measure_type": act["measure_type"],
+        "value_numeric": act["value_numeric"],
+        "value_unit": act["value_unit"],
+        "potency_direction": act["potency_direction"],
+        "activity_display": act["activity_display"],
+        # 度量上下文与不确定性（诚实度审计线索）
+        "assay_dose": getattr(peptide, "assay_dose", None),
+        "assay_dose_unit": getattr(peptide, "assay_dose_unit", None),
+        "assay_substrate": getattr(peptide, "assay_substrate", None),
+        "uncertainty": getattr(peptide, "uncertainty", None),
+        "uncertainty_type": getattr(peptide, "uncertainty_type", None),
+        "measure_source": getattr(peptide, "measure_source", None),
+        "measure_evidence": getattr(peptide, "measure_evidence", None),
+        "needs_review": getattr(peptide, "needs_review", None),
+        "mechanism_of_action": getattr(peptide, "mechanism_of_action", None),
         "molecular_weight": peptide.molecular_weight,
         "hydrolysis_enzyme": peptide.hydrolysis_enzyme,
+        # D4 派生分级 + 残基数
+        "chain_length_class": _classify_chain_length(peptide.length),
+        "length": peptide.length,
+        # 溯源分层 + 食材关联
+        "provenance": peptide.provenance,
+        "food_material_id": peptide.food_material_id,
+        "evidence_note": peptide.evidence_note,
         "dfbp_id": peptide.dfbp_id,
+        "dfbp_version": getattr(peptide, "dfbp_version", None),
+        "source_version": getattr(peptide, "source_version", None),
         "literature_doi": peptide.literature_doi,
     }
 

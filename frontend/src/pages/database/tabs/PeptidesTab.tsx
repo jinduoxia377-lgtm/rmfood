@@ -28,6 +28,30 @@ const ACTIVITY_COLORS: Record<string, 'primary' | 'info' | 'danger' | 'warning' 
   'Bone-stimulating': 'info',
 };
 
+// ─── D4 肽链长度分级中文标签（与筛选项/详情一致） ───
+const CHAIN_LEN_LABEL: Record<string, string> = {
+  DI_TRI_PEPTIDE: '二三肽',
+  SHORT_PEPTIDE: '短肽',
+  MEDIUM_PEPTIDE: '中肽',
+  LONG_PEPTIDE: '长肽',
+};
+
+// ─── D2 来源界中文标签 ───
+const KINGDOM_LABEL: Record<string, string> = {
+  ANIMALIA: '动物界',
+  PLANTAE: '植物界',
+  FUNGI: '真菌界',
+  BACTERIA: '细菌域',
+  VIRUS: '病毒',
+};
+
+// ─── P0 效价方向中文标签 ───
+const POTENCY_LABEL: Record<string, string> = {
+  LOWER_IS_STRONGER: '值越小越强',
+  HIGHER_IS_STRONGER: '值越大越强',
+  UNSPECIFIED: '方向未定',
+};
+
 // ─── 搜索高亮 ───
 function Highlight({ text, keyword }: { text: string; keyword: string }) {
   if (!keyword || !text) return <>{text}</>;
@@ -86,6 +110,12 @@ export default function PeptidesTab({
   const [selectedPeptideType, setSelectedPeptideType] = useState('');
   // 肽链长度分级筛选（后端派生字段 chain_length_class，四选一；'' = 全部）
   const [chainLengthClass, setChainLengthClass] = useState('');
+  // D7 受控功能码筛选（function_type，16 码受控词表；'' = 全部）
+  const [functionType, setFunctionType] = useState('');
+  // P0 效价方向筛选（potency_direction；'' = 全部）
+  const [potencyDirection, setPotencyDirection] = useState('');
+  // D2 来源界筛选（origin_kingdom 受控词表；'' = 全部）
+  const [originKingdom, setOriginKingdom] = useState('');
 
   // 排序：默认按「长度(aa)」(field='sequence'，按 sequence.length 排)——确证肽 activity_value 大多为空，
   // 用它做默认排序前 20 行全 null、点表头无反馈；长度列确证肽恒有值，默认视图排序即有反馈。
@@ -126,7 +156,7 @@ export default function PeptidesTab({
   }, [peptideTypesQuery.data]);
 
   const peptideQuery = useQuery({
-    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass],
+    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom],
     queryFn: () =>
       databaseApi.searchPeptides({
         keyword,
@@ -139,6 +169,12 @@ export default function PeptidesTab({
         peptide_type: selectedPeptideType || undefined,
         // 肽链长度分级（后端派生字段，四选一）
         chain_length_class: chainLengthClass || undefined,
+        // D7 受控功能码（16 码词表；非法值后端 400）
+        function_type: functionType || undefined,
+        // P0 效价方向（只看方向已知、可横向比较的活性值）
+        potency_direction: potencyDirection || undefined,
+        // D2 来源界（动物界/植物界/真菌界/细菌域/病毒）
+        origin_kingdom: originKingdom || undefined,
       }),
   });
 
@@ -218,18 +254,30 @@ export default function PeptidesTab({
   // 导出 CSV
   const exportCSV = () => {
     setExportLoading(true);
-    const headers = ['序列', '长度', '来源蛋白', '来源生物', '来源类型', '活性类型', '活性值', '单位', '分子量(Da)', '水解酶'];
+    const headers = [
+      '序列', '长度', '链长分级', '来源蛋白', '来源生物', '来源界',
+      '来源类型', '活性类型', '功能码', '活性值(诚实展示)', '单位',
+      '效价方向', '分子量(Da)', '水解酶', '溯源分层', '待复核',
+    ];
     const rows = items.map((p: any) => [
       p.sequence,
       p.sequence?.length ?? '',
+      p.chain_length_class ? (CHAIN_LEN_LABEL[p.chain_length_class] || p.chain_length_class) : '',
       p.source_protein || '',
       p.source_organism || '',
+      // D2 来源界：受控码 → 中文；NULL = 未标注（未知/非生物来源），不猜
+      p.origin_kingdom ? (KINGDOM_LABEL[p.origin_kingdom] || p.origin_kingdom) : '',
       p.peptide_type_code ? (peptideTypeMap[p.peptide_type_code] || p.peptide_type_code) : '未分类',
       activityTypeMap[p.activity_type] || p.activity_type || '',
-      p.activity_value ?? '',
+      p.function_type || '',
+      // 诚实展示：优先后端 activity_display（含度量前缀/方向语义）
+      p.activity_display || (p.activity_value != null ? String(p.activity_value) : ''),
       p.activity_unit || '',
+      POTENCY_LABEL[p.potency_direction as string] || p.potency_direction || '',
       p.molecular_weight ?? '',
       p.hydrolysis_enzyme || '',
+      p.provenance || '',
+      p.needs_review ? '是' : '',
     ]);
     const csv = [headers, ...rows].map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -328,6 +376,69 @@ export default function PeptidesTab({
             <option value="SHORT_PEPTIDE">短肽</option>
             <option value="MEDIUM_PEPTIDE">中肽</option>
             <option value="LONG_PEPTIDE">长肽</option>
+          </select>
+        </div>
+        {/* D7 受控功能码筛选（function_type，16 码受控词表，服务端精确过滤） */}
+        <div className="flex items-center gap-1">
+          <Microscope className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
+          <select
+            value={functionType}
+            onChange={(e) => { setFunctionType(e.target.value); setPage(1); }}
+            className="input w-auto min-w-[150px]"
+            aria-label="按功能码筛选"
+            title="D7 受控功能码（由活性类型归一化映射）"
+          >
+            <option value="">全部功能</option>
+            <option value="ACE-INH">降血压（ACE 抑制）</option>
+            <option value="ANTIOX">抗氧化</option>
+            <option value="DPP4-INH">降血糖（DPP-IV 抑制）</option>
+            <option value="ANTI-INFLAM">抗炎</option>
+            <option value="ANTIMICROB">抗菌</option>
+            <option value="ANTITUMOR">抗肿瘤</option>
+            <option value="IMMUNOMOD">免疫调节</option>
+            <option value="CHOL-LOWER">降胆固醇</option>
+            <option value="ANTI-AGING">延缓衰老</option>
+            <option value="ANTICOAG">抗凝血</option>
+            <option value="NEUROPROT">神经保护</option>
+            <option value="BONE-STIM">促骨形成</option>
+            <option value="SKIN">皮肤护理</option>
+            <option value="CPP">细胞穿膜</option>
+            <option value="OTHER-BIOACTIVE">其他生物活性</option>
+            <option value="ANTIDIABETIC">抗糖尿病</option>
+          </select>
+        </div>
+        {/* P0 效价方向筛选（potency_direction：只看方向已知、活性值可横向比较的肽） */}
+        <div className="flex items-center gap-1">
+          <Info className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
+          <select
+            value={potencyDirection}
+            onChange={(e) => { setPotencyDirection(e.target.value); setPage(1); }}
+            className="input w-auto min-w-[140px]"
+            aria-label="按效价方向筛选"
+            title="按功效方向筛选：值越小越强（IC50 类）／值越大越强（百分比类）"
+          >
+            <option value="">全部方向</option>
+            <option value="LOWER_IS_STRONGER">值越小越强</option>
+            <option value="HIGHER_IS_STRONGER">值越大越强</option>
+            <option value="UNSPECIFIED">方向未定</option>
+          </select>
+        </div>
+        {/* D2 来源界筛选（origin_kingdom 受控词表，由 source_organism 学名派生） */}
+        <div className="flex items-center gap-1">
+          <Microscope className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
+          <select
+            value={originKingdom}
+            onChange={(e) => { setOriginKingdom(e.target.value); setPage(1); }}
+            className="input w-auto min-w-[120px]"
+            aria-label="按来源界筛选"
+            title="D2 来源界：由拉丁学名确定性判定，未知/合成来源为「未标注」"
+          >
+            <option value="">全部界别</option>
+            <option value="ANIMALIA">动物界</option>
+            <option value="PLANTAE">植物界</option>
+            <option value="BACTERIA">细菌域（含蓝细菌）</option>
+            <option value="FUNGI">真菌界</option>
+            <option value="VIRUS">病毒</option>
           </select>
         </div>
         {/* 长度筛选 */}
@@ -429,6 +540,7 @@ export default function PeptidesTab({
                     { label: '序列', field: null as SortField | null },
                     { label: '来源蛋白', field: null },
                     { label: '来源类型', field: null },
+                    { label: '来源界', field: null },
                     { label: '活性类型', field: null },
                     { label: '活性值', field: 'activity_value' as SortField },
                     { label: '分子量(Da)', field: 'molecular_weight' as SortField },
@@ -473,6 +585,16 @@ export default function PeptidesTab({
                         {item.peptide_type_code ? (peptideTypeMap[item.peptide_type_code] || item.peptide_type_code) : '未分类'}
                       </Badge>
                     </td>
+                    {/* D2 来源界列：origin_kingdom 受控码 → 中文；NULL = 未标注（未知/非生物，不猜） */}
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                      {item.origin_kingdom ? (
+                        <Badge variant="info" size="sm">
+                          {KINGDOM_LABEL[item.origin_kingdom] || item.origin_kingdom}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">未标注</span>
+                      )}
+                    </td>
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
                       <Badge variant={ACTIVITY_COLORS[item.activity_type || ''] || 'neutral'} size="sm">
                         {activityTypeMap[item.activity_type || ''] || item.activity_type || '-'}
@@ -503,6 +625,12 @@ export default function PeptidesTab({
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {item.sequence?.length ?? '-'}
                       </span>
+                      {/* D4 链长分级徽章（后端派生 chain_length_class；NULL=未知残基数不显示） */}
+                      {item.chain_length_class && (
+                        <Badge variant="neutral" size="sm" className="ml-1.5">
+                          {CHAIN_LEN_LABEL[item.chain_length_class] || item.chain_length_class}
+                        </Badge>
+                      )}
                     </td>
                   </tr>
                 ))}

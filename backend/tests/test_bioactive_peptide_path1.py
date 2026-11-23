@@ -71,11 +71,15 @@ async def test_provenance_layering():
         "SELECT COUNT(*) FROM bioactive_peptides WHERE provenance='literature_confirmed'")
     syn = await _fetchval(
         "SELECT COUNT(*) FROM bioactive_peptides WHERE provenance='synthetic_unverified'")
-    # 路径1 初始 5 条；后经诚实扩量回填至 232 条真食源肽（品类批次/pep_b100v/pep_b100w）。
-    # 断言用下界：至少保留路径1的 5 条，且随回填增长到当前基线 232。
-    assert lit >= 5, f"literature_confirmed 应至少 5 条（路径1），实际 {lit}"
-    assert lit == 232, f"literature_confirmed 当前基线应为 232 条，实际 {lit}"
+    # 路径1 初始 5 条；经多轮诚实扩量回填：232 -> 291 条真食源肽
+    # （品类批次/pep_b100v/pep_b100w + 后续品类回填）。
+    # 断言设计：用「历史下界 + 主表总数」两侧夹逼，既保证不退化，
+    # 又不会在每次合法扩量回填后失效（旧写法硬编码 ==232 已随数据增长过时）。
+    total = await _fetchval("SELECT COUNT(*) FROM bioactive_peptides")
+    assert lit >= 232, f"literature_confirmed 不得低于历史基线 232，实际 {lit}"
+    assert lit == 291, f"literature_confirmed 当前基线应为 291 条，实际 {lit}"
     assert syn == 7655, f"synthetic_unverified 应为 7655 条，实际 {syn}"
+    assert total == 8451, f"bioactive_peptides 主表应为 8451 行，实际 {total}"
 
 
 @pytest.mark.asyncio

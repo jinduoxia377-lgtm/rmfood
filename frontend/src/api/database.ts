@@ -90,6 +90,27 @@ export const databaseApi = {
      * 非法值后端返回 400。
      */
     chain_length_class?: string
+    /**
+     * 按 D7 受控功能码过滤（受控词表 dimension=activity_type，如
+     * 'ACE-INH' | 'ANTIOX' | 'DPP4-INH' | 'ANTI-INFLAM'）；非法值后端返回 400。
+     */
+    function_type?: string
+    /**
+     * 按 D2 来源界过滤（受控词表 dimension=origin_kingdom）：
+     * 'ANIMALIA' 动物界 | 'PLANTAE' 植物界 | 'FUNGI' 真菌界 |
+     * 'BACTERIA' 细菌域（含蓝细菌）| 'VIRUS' 病毒；非法值后端返回 400。
+     */
+    origin_kingdom?: string
+    /**
+     * 按 P0 度量类型过滤（受控词表 peptide_measure_types，如
+     * 'IC50' | 'EC50' | 'MIC' | 'UNSPECIFIED'）；非法值后端返回 400。
+     */
+    measure_type?: string
+    /**
+     * 按 P0 效价方向过滤：'LOWER_IS_STRONGER' | 'HIGHER_IS_STRONGER' |
+     * 'UNSPECIFIED'。用于只看方向已知、活性值可横向比较的肽；非法值后端返回 400。
+     */
+    potency_direction?: string
     /** 排序字段：sequence | activity_type | molecular_weight */
     sort?: string
   }) => api.get<PaginatedResponse<BioactivePeptide>>('/databases/peptides', { params }).then((r) => r.data),

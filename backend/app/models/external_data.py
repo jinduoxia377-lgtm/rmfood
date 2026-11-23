@@ -236,7 +236,23 @@ class BioactivePeptide(Base):
     )
     function_type: Mapped[str | None] = mapped_column(
         String(40),
-        comment="功能轴(可空，本期 NULL 仅预留列位；功能归并另线)",
+        comment="功能轴受控码(可空)：由 activity_type 文本确定性映射到 "
+                "peptide_type_categories(dimension=activity_type) 的 16 码；"
+                "2026-11 已全量回填 8451/8451",
+    )
+    # activity_types: 多值自由文本活性列表（JSON 数组文本，如 '["ACE inhibitory"]'）
+    # 注意：DB 侧本列已存在(迁移外手工加列)，此前 ORM 未声明 -> ORM/DB 漂移；
+    # 这里补齐声明以便 ORM 读路径可取到（无需新建迁移，列已在库）。
+    activity_types: Mapped[str | None] = mapped_column(
+        Text,
+        comment="多值活性自由文本列表(JSON 数组文本)；与单值受控 function_type 互补",
+    )
+    # origin_kingdom: D2「来源界」受控码（食源性多肽类型规范 v1 §2 D2；迁移 20261124_000004）
+    # 由 source_organism 拉丁学名确定性派生；NULL = 未知 / 非生物来源(合成、人工)
+    origin_kingdom: Mapped[str | None] = mapped_column(
+        String(64), index=True,
+        comment="来源界受控码(可空)：ANIMALIA/PLANTAE/FUNGI/BACTERIA/VIRUS；"
+                "FK→peptide_type_categories.code ON DELETE SET NULL",
     )
     measure_source: Mapped[str | None] = mapped_column(
         String(24),
