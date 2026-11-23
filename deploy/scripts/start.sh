@@ -39,4 +39,7 @@ export PYTHONPATH=/app:$PYTHONPATH
 alembic upgrade head 2>&1 || echo "[启动] 警告: Alembic 迁移失败（可能无需迁移）"
 
 echo "[启动] 启动 Uvicorn 服务..."
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --timeout-keep-alive 30
+# --proxy-headers + --forwarded-allow-ips: 信任来自本机 nginx(127.0.0.1)的
+# X-Forwarded-For/X-Real-IP，使 uvicorn 将 request.client 重写为真实客户端 IP。
+# 否则按 IP 限流会退化成全站单一桶(所有用户共享 127.0.0.1 配额)。
+exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --timeout-keep-alive 30 --proxy-headers --forwarded-allow-ips 127.0.0.1
