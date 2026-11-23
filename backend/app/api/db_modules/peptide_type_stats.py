@@ -1,0 +1,139 @@
+"""
+多肽类型下拉双口径计数（P1 缺陷修复 · 独立只读端点）
+
+背景：旧 ``GET /databases/peptides/types`` 的 ``count`` 只统计
+``provenance='literature_confirmed'``，而列表端点 ``GET /databases/peptides``
+按全表过滤，两者口径不一致 —— MEAT / ALB / EGG-Y / MOLLUSK / FISH-ROE /
+YEAST / SEED-OTHER 等以合成或 PubMed 审计行为主的码在下拉里 count=0，
+被前端置灰，实际全表有数据（下拉合计 291 vs 全表 8451）。
+
+本模块提供一个**独立**的只读端点，一次分组查询同时给出四个口径的计数，
+不改动 ``peptides.py``（该文件另有并行开发流占用），也不写库。
+
+路由注册顺序约束：
+``databases.py`` 的导入清单中本模块排在 ``peptides`` 之前，因此
+``/peptides/type-stats`` 先于 ``/peptides/{peptide_id}`` 注册。FastAPI 按注册
+顺序匹配，静态路径先命中，``type-stats`` 不会被当作 ``peptide_id`` 解析。
+（若日后调整导入顺序，务必保持本模块仍在 ``peptides`` 之前。）
+"""
+from typing import Any
+
+from fastapi import Depends
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ...models import BioactivePeptide, PeptideTypeCategory
+from ..deps import get_db_session
+
+# Shared router for db_modules; prefix="/databases" 已由 __init__.py 统一声明。
+from . import router
+
+PROVENANCE_LITERATURE = "literature_confirmed"
+PROVENANCE_PUBMED = "pubmed_audited"
+PROVENANCE_SYNTHETIC = "synthetic_unverified"
+
+_COUNT_KEYS = (
+    "count_all",
+    "count_lit_confirmed",
+    "count_pubmed_audited",
+    "count_synthetic_unverified",
+)
+
+
+def _zero_counts() -> dict[str, int]:
+    """四个口径的零值容器。"""
+    return dict.fromkeys(_COUNT_KEYS, 0)
+
+
+def _add_row(counts: dict[str, int], provenance: str | None, n: int) -> None:
+    """把一条 ``(peptide_type_code, provenance)`` 分组行累加进四口径。
+
+    ``count_all`` 无条件累加（与列表按全表过滤的语义一致）；其余三个口径按
+    provenance 落入各自桶；未知 provenance 只进 ``count_all``，不编造归属。
+    """
+    counts["count_all"] += n
+    if provenance == PROVENANCE_LITERATURE:
+        counts["count_lit_confirmed"] += n
+    elif provenance == PROVENANCE_PUBMED:
+        counts["count_pubmed_audited"] += n
+    elif provenance == PROVENANCE_SYNTHETIC:
+        counts["count_synthetic_unverified"] += n
+
+
+@router.get("/peptides/type-stats", summary="活性肽类型四口径计数（下拉用）")
+async def get_peptide_type_stats(
+    db: AsyncSession = Depends(get_db_session),
+) -> dict[str, Any]:
+    """活性肽类型下拉的四口径计数（只读）。
+
+    口径定义：
+    - ``count_all``：该 ``peptide_type_code`` 的全表行数（不按 provenance 过滤），
+      与列表端点 ``GET /databases/peptides?peptide_type=<code>`` 的默认全量语义一致，
+      用于修复「全表有数据但下拉置灰」；
+    - ``count_lit_confirmed``：``provenance='literature_confirmed'`` 行数，即旧
+      ``/peptides/types`` 的窄口径（保留对照，供前端诚实标注证据强度）；
+    - ``count_pubmed_audited``：``provenance='pubmed_audited'`` 行数；
+    - ``count_synthetic_unverified``：``provenance='synthetic_unverified'`` 行数。
+
+    词表行：``peptide_type_categories`` 中 ``dimension='peptide_type'`` 且
+    ``is_active`` 的记录，按 ``sort_order, code`` 排序；只有这些码进入
+    ``peptide_types`` 列表。``unclassified`` 是 ``peptide_type_code IS NULL``
+    的聚合，不是词表行，单独返回而不混入列表。``totals`` 为全表口径合计
+    （含未分类及任何非启用码），用于总数核对。
+
+    实现：一次 ``GROUP BY peptide_type_code, provenance`` 查询后在 Python 中
+    聚合，词表另一次查询，共 2 条只读 SQL，不做 22 次 N+1 计数查询。
+    """
+    group_rows = (
+        await db.execute(
+            select(
+                BioactivePeptide.peptide_type_code,
+                BioactivePeptide.provenance,
+                func.count(),
+            ).group_by(BioactivePeptide.peptide_type_code, BioactivePeptide.provenance)
+        )
+    ).all()
+
+    by_code: dict[str | None, dict[str, int]] = {}
+    totals = _zero_counts()
+    for code, provenance, count in group_rows:
+        _add_row(by_code.setdefault(code, _zero_counts()), provenance, count)
+        _add_row(totals, provenance, count)
+
+    vocab_rows = (
+        await db.execute(
+            select(PeptideTypeCategory)
+            .where(
+                PeptideTypeCategory.dimension == "peptide_type",
+                PeptideTypeCategory.is_active.is_(True),
+            )
+            .order_by(PeptideTypeCategory.sort_order, PeptideTypeCategory.code)
+        )
+    ).scalars().all()
+
+    peptide_types: list[dict[str, Any]] = []
+    for category in vocab_rows:
+        counts = by_code.get(category.code, _zero_counts())
+        peptide_types.append(
+            {
+                "code": category.code,
+                "name_cn": category.name_cn,
+                "name_en": category.name_en,
+                "parent_code": category.parent_code,
+                "definition": category.definition,
+                "sort_order": category.sort_order,
+                "is_active": category.is_active,
+                **counts,
+            }
+        )
+
+    return {
+        "peptide_types": peptide_types,
+        "unclassified": by_code.get(None, _zero_counts()),
+        "totals": {
+            "all": totals["count_all"],
+            "lit_confirmed": totals["count_lit_confirmed"],
+            "pubmed_audited": totals["count_pubmed_audited"],
+            "synthetic_unverified": totals["count_synthetic_unverified"],
+        },
+    }

@@ -23,6 +23,7 @@ from .db_modules import (
     herbs,  # noqa: F401
     openfoodfacts,  # noqa: F401
     pantry,  # noqa: F401  # 收藏/书架（frontend 依赖 POST /pantry/*）
+    peptide_type_stats,  # noqa: F401  # 类型下拉双口径计数
     peptides,  # noqa: F401
     retail_products,  # noqa: F401
     router,  # noqa: F401
