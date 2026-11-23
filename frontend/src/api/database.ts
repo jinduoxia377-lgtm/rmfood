@@ -79,8 +79,17 @@ export const databaseApi = {
     food_material_id?: number
     /** 按载体/来源蛋白精确过滤（品类筛选；值用 DB 真实 source_protein 全称） */
     source_protein?: string
-    /** 按多肽类型精确过滤（受控词表 code，如 'collagen_peptide'/'soy_peptide'；见 §5.6） */
+    /**
+     * 按多肽类型精确过滤（受控词表 code，真实取值如 'COL' 胶原蛋白肽 / 'SOY' 大豆肽 /
+     * 'MILK-CAS' 酪蛋白肽；传 '__unclassified__' 定位未分类确证肽 → 后端 IS NULL。见 §5.6）
+     */
     peptide_type?: string
+    /**
+     * 按肽链长度分级过滤（后端派生字段，四选一）：
+     * 'DI_TRI_PEPTIDE' 二三肽 | 'SHORT_PEPTIDE' 短肽 | 'MEDIUM_PEPTIDE' 中肽 | 'LONG_PEPTIDE' 长肽。
+     * 非法值后端返回 400。
+     */
+    chain_length_class?: string
     /** 排序字段：sequence | activity_type | molecular_weight */
     sort?: string
   }) => api.get<PaginatedResponse<BioactivePeptide>>('/databases/peptides', { params }).then((r) => r.data),
@@ -92,9 +101,14 @@ export const databaseApi = {
   getActivityTypes: () =>
     api.get<{ activity_types: { type_en: string; type_cn: string; count: number }[] }>('/databases/peptides/activity-types').then((r) => r.data),
 
-  /** 多肽类型受控词表列表（类型下拉数据源，见 §5.6） */
+  /**
+   * 多肽类型受控词表列表（类型下拉数据源，见 §5.6）。
+   * 每类型带 count = 该类型下 literature_confirmed 确证肂数（如 COL=63）；
+   * 列表末尾追加 code='__unclassified__' 哨兵项（未分类确证肽）；
+   * 顶层 unclassified_count = 未分类确证肂数。
+   */
   getPeptideTypes: () =>
-    api.get<{ peptide_types: { code: string; name_cn: string; name_en?: string; sort_order: number }[] }>('/databases/peptides/types').then((r) => r.data),
+    api.get<{ peptide_types: { code: string; name_cn: string; name_en?: string; sort_order: number; count: number }[]; unclassified_count: number }>('/databases/peptides/types').then((r) => r.data),
 
   /** 知识图谱搜索 */
   searchKnowledge: (params: { keyword: string; node_type?: string; limit?: number }) =>

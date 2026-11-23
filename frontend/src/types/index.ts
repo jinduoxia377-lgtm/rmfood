@@ -812,6 +812,16 @@ export interface BioactivePeptide {
   provenance?: string | null;
   /** 该肽挂载的食品原料 ID（后端肽检索 API 返回） */
   food_material_id?: number | null;
+  /**
+   * 多肽类型受控词表 code（后端肽检索 API 逐步返回，如 'COL' 胶原蛋白肽 / 'SOY' 大豆肽 /
+   * 'MILK-CAS' 酪蛋白肽）；NULL = 未分类（前端表格映射显示「未分类」）。
+   */
+  peptide_type_code?: string | null;
+  /**
+   * 肽链长度分级（后端派生字段）：'DI_TRI_PEPTIDE' | 'SHORT_PEPTIDE' |
+   * 'MEDIUM_PEPTIDE' | 'LONG_PEPTIDE'。
+   */
+  chain_length_class?: string | null;
 }
 
 export interface KnowledgeNode {

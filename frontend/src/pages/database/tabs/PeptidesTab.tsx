@@ -13,7 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { databaseApi } from '@/api/database';
 import type { BioactivePeptide } from '@/types';
 import { Input, Button, Badge, Modal, Pagination, Card } from '@/components/ui';
-import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope, AlertCircle } from 'lucide-react';
+import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope, AlertCircle, Tag, Ruler, Info } from 'lucide-react';
 import { PeptideDetailContent } from '../PeptideDetailContent';
 import PeptideStructureAnalyzer from './PeptideStructureAnalyzer';
 
@@ -50,6 +50,7 @@ function TableSkeleton() {
           <div className="h-5 w-24 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded" />
           <div className="h-5 w-32 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded" />
           <div className="h-5 w-20 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded" />
+          <div className="h-5 w-20 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded" />
           <div className="h-5 w-24 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded" />
           <div className="h-5 w-16 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded" />
           <div className="h-5 w-20 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded" />
@@ -58,7 +59,6 @@ function TableSkeleton() {
     </div>
   );
 }
-
 type SortField = 'activity_value' | 'molecular_weight' | 'sequence';
 type SortDir = 'asc' | 'desc';
 
@@ -83,6 +83,8 @@ export default function PeptidesTab({
   const [confirmedOnly, setConfirmedOnly] = useState(true);
   // 类型筛选（维度=多肽类型受控词表 code peptide_type，服务端精确过滤；'' = 全部）
   const [selectedPeptideType, setSelectedPeptideType] = useState('');
+  // 肽链长度分级筛选（后端派生字段 chain_length_class，四选一；'' = 全部）
+  const [chainLengthClass, setChainLengthClass] = useState('');
 
   // 排序：默认按「长度(aa)」(field='sequence'，按 sequence.length 排)——确证肽 activity_value 大多为空，
   // 用它做默认排序前 20 行全 null、点表头无反馈；长度列确证肽恒有值，默认视图排序即有反馈。
@@ -113,8 +115,17 @@ export default function PeptidesTab({
     return map;
   }, [activityTypesQuery.data]);
 
+  // 构建 peptide_type_code → name_cn 映射表，用于表格「来源类型」列和导出
+  const peptideTypeMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    peptideTypesQuery.data?.peptide_types?.forEach((t) => {
+      map[t.code] = t.code === '__unclassified__' ? '未分类' : (t.name_cn || t.code);
+    });
+    return map;
+  }, [peptideTypesQuery.data]);
+
   const peptideQuery = useQuery({
-    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType],
+    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass],
     queryFn: () =>
       databaseApi.searchPeptides({
         keyword,
@@ -125,6 +136,8 @@ export default function PeptidesTab({
         provenance: confirmedOnly ? 'literature_confirmed' : undefined,
         // 类型=多肽类型受控词表 code，服务端精确过滤一次拉全（非当前页子集）
         peptide_type: selectedPeptideType || undefined,
+        // 肽链长度分级（后端派生字段，四选一）
+        chain_length_class: chainLengthClass || undefined,
       }),
   });
 
@@ -197,12 +210,13 @@ export default function PeptidesTab({
   // 导出 CSV
   const exportCSV = () => {
     setExportLoading(true);
-    const headers = ['序列', '长度', '来源蛋白', '来源生物', '活性类型', '活性值', '单位', '分子量(Da)', '水解酶'];
+    const headers = ['序列', '长度', '来源蛋白', '来源生物', '来源类型', '活性类型', '活性值', '单位', '分子量(Da)', '水解酶'];
     const rows = items.map((p: any) => [
       p.sequence,
       p.sequence?.length ?? '',
       p.source_protein || '',
       p.source_organism || '',
+      p.peptide_type_code ? (peptideTypeMap[p.peptide_type_code] || p.peptide_type_code) : '未分类',
       activityTypeMap[p.activity_type] || p.activity_type || '',
       p.activity_value ?? '',
       p.activity_unit || '',
@@ -263,18 +277,51 @@ export default function PeptidesTab({
           <Dna className="w-3.5 h-3.5" />
           仅看已确证食源肽
         </button>
-        {/* 类型筛选（多肽类型受控词表 code peptide_type，服务端精确过滤一次拉全） */}
-        <select
-          value={selectedPeptideType}
-          onChange={(e) => { setSelectedPeptideType(e.target.value); setPage(1); }}
-          className="input w-auto min-w-[150px]"
-          aria-label="按类型筛选"
-        >
-          <option value="">全部类型</option>
-          {peptideTypesQuery.data?.peptide_types.map((t) => (
-            <option key={t.code} value={t.code}>{t.name_cn}</option>
-          ))}
-        </select>
+        {/* 类型筛选（多肽类型受控词表 code peptide_type，服务端精确过滤一次拉全）
+            A1: 每项显示 name_cn (count)，count=0 置灰标「暂无数据」
+            A3: 渲染后端追加的 __unclassified__ 哨兵项（标「未分类」） */}
+        <div className="flex items-center gap-1">
+          <Tag className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
+          <select
+            value={selectedPeptideType}
+            onChange={(e) => { setSelectedPeptideType(e.target.value); setPage(1); }}
+            className="input w-auto min-w-[150px]"
+            aria-label="按类型筛选"
+          >
+            <option value="">全部类型</option>
+            {peptideTypesQuery.data?.peptide_types.map((t) => {
+              const isUnclassified = t.code === '__unclassified__';
+              const label = isUnclassified ? '未分类' : t.name_cn;
+              const empty = (t.count ?? 0) === 0;
+              return (
+                <option
+                  key={t.code}
+                  value={t.code}
+                  disabled={empty}
+                  title={empty ? `${label}：暂无数据` : `${label}：${t.count} 条文献确证肽`}
+                >
+                  {label}（{empty ? '暂无数据' : t.count}）
+                </option>
+              );
+            })}
+          </select>
+        </div>
+        {/* D4 肽链长度分级筛选（后端派生字段 chain_length_class，四选一） */}
+        <div className="flex items-center gap-1">
+          <Ruler className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
+          <select
+            value={chainLengthClass}
+            onChange={(e) => { setChainLengthClass(e.target.value); setPage(1); }}
+            className="input w-auto min-w-[120px]"
+            aria-label="按肽链长度分级筛选"
+          >
+            <option value="">全部链长</option>
+            <option value="DI_TRI_PEPTIDE">二三肽</option>
+            <option value="SHORT_PEPTIDE">短肽</option>
+            <option value="MEDIUM_PEPTIDE">中肽</option>
+            <option value="LONG_PEPTIDE">长肽</option>
+          </select>
+        </div>
         {/* 长度筛选 */}
         <div className="flex items-center gap-1">
           <Filter className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" />
@@ -319,6 +366,18 @@ export default function PeptidesTab({
         </Button>
       </div>
 
+      {/* A2 诚实提示：类型维度仅覆盖文献确证肽，合成肽不分类。
+          provenance=all（看全部）时选类型会因合成肽 type 全 NULL 被隐式限成确证肽，需明示。 */}
+      {!confirmedOnly && (
+        <div className="flex items-start gap-1.5 text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] bg-[var(--bg-secondary)] border border-[var(--border-subtle,rgba(0,0,0,0.06))] rounded-[var(--radius-md,8px)] px-3 py-2">
+          <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-70" aria-hidden="true" />
+          <span>
+            当前为「看全部」视角：类型维度仅覆盖文献确证肽，合成肽不做类型标注（peptide_type 为空）。
+            {selectedPeptideType ? '已选类型，结果将只含该类型的文献确证肽，不含合成肽。' : '选择具体类型后，结果将隐式限定为文献确证肽。'}
+          </span>
+        </div>
+      )}
+
       {/* 活性类型快速筛选标签 */}
       <div className="flex flex-wrap gap-1.5">
         {activityTypesQuery.data?.activity_types?.slice(0, 8).map((t) => (
@@ -361,6 +420,7 @@ export default function PeptidesTab({
                   {[
                     { label: '序列', field: null as SortField | null },
                     { label: '来源蛋白', field: null },
+                    { label: '来源类型', field: null },
                     { label: '活性类型', field: null },
                     { label: '活性值', field: 'activity_value' as SortField },
                     { label: '分子量(Da)', field: 'molecular_weight' as SortField },
@@ -399,6 +459,12 @@ export default function PeptidesTab({
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
                       <Highlight text={item.source_protein || '-'} keyword={keyword} />
                     </td>
+                    {/* A4 来源类型列：peptide_type_code → name_cn（types 词表映射）；NULL = 未分类 */}
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                      <Badge variant="neutral" size="sm">
+                        {item.peptide_type_code ? (peptideTypeMap[item.peptide_type_code] || item.peptide_type_code) : '未分类'}
+                      </Badge>
+                    </td>
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
                       <Badge variant={ACTIVITY_COLORS[item.activity_type || ''] || 'neutral'} size="sm">
                         {activityTypeMap[item.activity_type || ''] || item.activity_type || '-'}
@@ -430,7 +496,7 @@ export default function PeptidesTab({
           <div className="p-16 text-center">
             <Dna className="w-10 h-10 mx-auto mb-[var(--space-apple-sm)] opacity-30" />
             <div className="text-[var(--text-muted,#9A9A9F)] text-sm">
-              {keyword || activityType || lenMin || lenMax || selectedPeptideType ? '未找到匹配结果' : '请输入关键词搜索活性肽数据'}
+              {keyword || activityType || lenMin || lenMax || selectedPeptideType || chainLengthClass ? '未找到匹配结果' : '请输入关键词搜索活性肽数据'}
             </div>
           </div>
         )}
