@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Optional
 from sqlalchemy import (
     JSON,
     BigInteger,
+    Boolean,
     Column,
     DateTime,
     Float,
@@ -242,6 +243,71 @@ class PeptideEnzyme(Base):
             "organism": self.organism,
             "optimal_ph": self.optimal_ph,
             "optimal_temperature": self.optimal_temperature,
+        }
+
+
+# ═══════════════════════════════════════════
+# 多肽类型受控词表（食源性多肽类型规范 v1 §5.2）
+# ═══════════════════════════════════════════
+
+class PeptideTypeCategory(Base):
+    """
+    多肽类型受控词表
+
+    承载 L2 序列级肽的正交分类维度（本期落地 D1 来源蛋白分类）。
+    主表 bioactive_peptides.peptide_type_code 以 String 业务码作 FK 指向本表 code，
+    ON DELETE SET NULL —— 删词不级联删肽，配合 is_active 软停用保护 FK 引用。
+
+    词表内容由 seed 脚本（data-curation）填充，本模型只定义结构，不编造任何分类数据。
+    """
+    __tablename__ = "peptide_type_categories"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
+    # 稳定业务码（'collagen_peptide'/'soy_peptide'），作 FK 目标
+    code: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True, index=True, comment="稳定业务码，作 FK 目标"
+    )
+    name_cn: Mapped[str] = mapped_column(String(120), nullable=False, comment="中文名：胶原蛋白肽")
+    name_en: Mapped[Optional[str]] = mapped_column(String(120), comment="英文名：Collagen-derived peptide")
+    parent_code: Mapped[Optional[str]] = mapped_column(
+        String(64), comment="层级父码（本期全 NULL，留扩展）"
+    )
+    dimension: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="peptide_type",
+        comment="正交维度标识：peptide_type/chain_length/origin_kingdom/structural_feature",
+    )
+    definition: Mapped[Optional[str]] = mapped_column(Text, comment="分类学描述（不含化学断言）")
+    examples: Mapped[Optional[str]] = mapped_column(Text, comment="描述性示例（非序列数据）")
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="排序权重")
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, comment="软停用，保护 FK 引用"
+    )
+    source: Mapped[str] = mapped_column(String(50), nullable=False, default="curated", comment="数据来源")
+
+    # 元数据
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc_mapped, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc_mapped, onupdate=now_utc_mapped, nullable=False)
+
+    __table_args__ = (
+        # (performance indexes omitted — add via Alembic)
+    )
+
+    def __repr__(self) -> str:
+        return f"<PeptideTypeCategory(id={self.id}, code={self.code}, name_cn={self.name_cn})>"
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "code": self.code,
+            "name_cn": self.name_cn,
+            "name_en": self.name_en,
+            "parent_code": self.parent_code,
+            "dimension": self.dimension,
+            "definition": self.definition,
+            "examples": self.examples,
+            "sort_order": self.sort_order,
+            "is_active": self.is_active,
         }
 
 

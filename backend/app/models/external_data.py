@@ -192,6 +192,12 @@ class BioactivePeptide(Base):
     evidence_note: Mapped[str | None] = mapped_column(
         Text, comment="溯源说明：来源 PMID / 原文出处 / 序列 accession",
     )
+    # peptide_type_code: L2 序列级肽的类型维度（食源性多肽类型规范 v1 §5.2）
+    # 以 String 业务码作 FK→peptide_type_categories.code，ON DELETE SET NULL；可空 NULL=未分类
+    peptide_type_code: Mapped[str | None] = mapped_column(
+        String(64), index=True,
+        comment="多肽类型业务码(可空,NULL=未分类)；FK→peptide_type_categories.code ON DELETE SET NULL",
+    )
 
 
 class KnowledgeGraphNode(Base):

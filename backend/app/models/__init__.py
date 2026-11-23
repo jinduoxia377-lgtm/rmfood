@@ -25,7 +25,13 @@ from .data_source_health import DataSourceHealth, DataSourceStatus, DataSourceTy
 from .database_extras import CFAMHerb, RMCHMHerb
 
 # DFBP 规范化模块
-from .dfbp_schema import PeptideActivity, PeptideEnzyme, PeptideSourceProtein, peptide_enzyme_links
+from .dfbp_schema import (
+    PeptideActivity,
+    PeptideEnzyme,
+    PeptideSourceProtein,
+    PeptideTypeCategory,
+    peptide_enzyme_links,
+)
 from .document_extraction import DocumentExtraction
 from .document_version import DocumentAuditLog as RAGDocumentAuditLog
 
@@ -290,6 +296,7 @@ __all__ = [
     "PeptideActivity",
     "PeptideSourceProtein",
     "PeptideEnzyme",
+    "PeptideTypeCategory",
     "peptide_enzyme_links",
     # GA/NSGA-II 优化结果持久化模块
     "GARunRecord",

@@ -13,7 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { databaseApi } from '@/api/database';
 import type { BioactivePeptide } from '@/types';
 import { Input, Button, Badge, Modal, Pagination, Card } from '@/components/ui';
-import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope } from 'lucide-react';
+import { Download, ChevronUp, ChevronDown, Filter, Dna, Microscope, AlertCircle } from 'lucide-react';
 import { PeptideDetailContent } from '../PeptideDetailContent';
 import PeptideStructureAnalyzer from './PeptideStructureAnalyzer';
 
@@ -62,22 +62,6 @@ function TableSkeleton() {
 type SortField = 'activity_value' | 'molecular_weight' | 'sequence';
 type SortDir = 'asc' | 'desc';
 
-// 品类=载体/来源蛋白，DB 真实 source_protein 全称（Lead 从 DB distinct 取，精确 == 匹配用）。
-// 全称而非缩写：'Soy protein' 非 'Soy'，'Egg white protein' 非 'Egg'。
-const CATEGORY_OPTIONS = [
-  'Collagen',
-  'Soy protein',
-  'Egg white protein',
-  'Wheat protein',
-  'Casein',
-  'Whey protein',
-  'Pea protein',
-  'Corn protein',
-  'Rice protein',
-  'Zein',
-  'β-Casein',
-];
-
 interface PeptidesTabProps {
   initKeyword?: string;
   initialSelectedSequence?: string | null;
@@ -97,8 +81,8 @@ export default function PeptidesTab({
   const [showStructureAnalyzer, setShowStructureAnalyzer] = useState(false);
   // 默认只看「文献确证」真食源肽，避免 7887 条合成/未溯源行淹没 232 条真肽
   const [confirmedOnly, setConfirmedOnly] = useState(true);
-  // 品类筛选（维度=载体/来源蛋白 source_protein，客户端过滤；'' = 全部）
-  const [selectedCategory, setSelectedCategory] = useState('');
+  // 类型筛选（维度=多肽类型受控词表 code peptide_type，服务端精确过滤；'' = 全部）
+  const [selectedPeptideType, setSelectedPeptideType] = useState('');
 
   // 排序：默认按「长度(aa)」(field='sequence'，按 sequence.length 排)——确证肽 activity_value 大多为空，
   // 用它做默认排序前 20 行全 null、点表头无反馈；长度列确证肽恒有值，默认视图排序即有反馈。
@@ -114,6 +98,12 @@ export default function PeptidesTab({
     queryFn: () => databaseApi.getActivityTypes(),
   });
 
+  // 多肽类型受控词表下拉（仿 activityTypesQuery 动态拉取，见 §5.6）
+  const peptideTypesQuery = useQuery({
+    queryKey: ['db-peptide-type-categories'],
+    queryFn: () => databaseApi.getPeptideTypes(),
+  });
+
   // 构建 type_en → type_cn 映射表，用于表格和导出
   const activityTypeMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -124,7 +114,7 @@ export default function PeptidesTab({
   }, [activityTypesQuery.data]);
 
   const peptideQuery = useQuery({
-    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedCategory],
+    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType],
     queryFn: () =>
       databaseApi.searchPeptides({
         keyword,
@@ -133,8 +123,8 @@ export default function PeptidesTab({
         page_size: 20,
         // 默认只拉「文献确证」真食源肽；关掉开关则传 undefined（后端默认 all 向后兼容）
         provenance: confirmedOnly ? 'literature_confirmed' : undefined,
-        // 品类=载体/来源蛋白，服务端精确过滤一次拉全（非当前页子集）
-        source_protein: selectedCategory || undefined,
+        // 类型=多肽类型受控词表 code，服务端精确过滤一次拉全（非当前页子集）
+        peptide_type: selectedPeptideType || undefined,
       }),
   });
 
@@ -182,7 +172,7 @@ export default function PeptidesTab({
     return arr;
   }, [peptideQuery.data?.items, sortField, sortDir, lenMin, lenMax]);
 
-  // 品类下拉选项：见模块级 CATEGORY_OPTIONS
+  // 类型下拉选项：见上方 peptideTypesQuery（受控词表动态拉取）
 
 
   const total = peptideQuery.data?.total ?? 0;
@@ -273,16 +263,16 @@ export default function PeptidesTab({
           <Dna className="w-3.5 h-3.5" />
           仅看已确证食源肽
         </button>
-        {/* 品类筛选（载体/来源蛋白 source_protein，服务端精确过滤一次拉全） */}
+        {/* 类型筛选（多肽类型受控词表 code peptide_type，服务端精确过滤一次拉全） */}
         <select
-          value={selectedCategory}
-          onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }}
+          value={selectedPeptideType}
+          onChange={(e) => { setSelectedPeptideType(e.target.value); setPage(1); }}
           className="input w-auto min-w-[150px]"
-          aria-label="按品类筛选"
+          aria-label="按类型筛选"
         >
-          <option value="">全部品类</option>
-          {CATEGORY_OPTIONS.map((c) => (
-            <option key={c} value={c}>{c}</option>
+          <option value="">全部类型</option>
+          {peptideTypesQuery.data?.peptide_types.map((t) => (
+            <option key={t.code} value={t.code}>{t.name_cn}</option>
           ))}
         </select>
         {/* 长度筛选 */}
@@ -356,7 +346,10 @@ export default function PeptidesTab({
       <Card className="overflow-hidden">
         {peptideQuery.isError ? (
           <div className="p-16 text-center">
-            <div className="text-[var(--color-error-text)]0 text-sm">❌ 数据加载失败，请刷新页面重试</div>
+            <div className="flex flex-col items-center gap-2 text-sm text-[var(--color-error-text)]">
+              <AlertCircle className="w-6 h-6" aria-hidden="true" />
+              <span>数据加载失败，请刷新页面重试</span>
+            </div>
           </div>
         ) : peptideQuery.isLoading ? (
           <TableSkeleton />
@@ -437,7 +430,7 @@ export default function PeptidesTab({
           <div className="p-16 text-center">
             <Dna className="w-10 h-10 mx-auto mb-[var(--space-apple-sm)] opacity-30" />
             <div className="text-[var(--text-muted,#9A9A9F)] text-sm">
-              {keyword || activityType || lenMin || lenMax || selectedCategory ? '未找到匹配结果' : '请输入关键词搜索活性肽数据'}
+              {keyword || activityType || lenMin || lenMax || selectedPeptideType ? '未找到匹配结果' : '请输入关键词搜索活性肽数据'}
             </div>
           </div>
         )}

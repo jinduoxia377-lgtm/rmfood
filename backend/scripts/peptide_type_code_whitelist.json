@@ -1,0 +1,196 @@
+{
+  "_comment": "食源性多肽类型规范 v1.0 —— D1 来源蛋白分类受控词表 sidecar（数据策展）。dimension 统一 'peptide_type'。definition/examples 只写分类学描述（蛋白家族/来源/氨基酸特征），绝不包含任何具体肽的序列、活性值、PMID/DOI。examples 用描述性文字（如『胶原蛋白源肽，富 Gly/Pro/Hyp』），不当数据写具体序列。source_protein_to_code 为回填依据：把前端 CATEGORY_OPTIONS 的 11 个 DB source_protein 全称映射到 code，专家审核后作为唯一回填锚点，绝不猜。",
+  "dimension": "peptide_type",
+  "categories": [
+    {
+      "code": "COL",
+      "name_cn": "胶原/明胶类",
+      "name_en": "Collagen/Gelatin",
+      "dimension": "peptide_type",
+      "definition": "来自胶原（I/II/III 型）或明胶的蛋白家族；特征为富 Gly-Pro-Hyp 重复序列并含羟脯氨酸（Hyp）。",
+      "examples": "胶原蛋白源肽，富 Gly/Pro/Hyp，含羟脯氨酸特征残基",
+      "sort_order": 10
+    },
+    {
+      "code": "SOY",
+      "name_cn": "大豆蛋白",
+      "name_en": "Soy protein",
+      "dimension": "peptide_type",
+      "definition": "来自大豆储藏蛋白（7S/11S 球蛋白及 2S 白蛋白）的蛋白家族；氨基酸组成富 Glu/Leu/Asp。",
+      "examples": "大豆储藏蛋白源肽，富 Glu/Leu/Asp",
+      "sort_order": 20
+    },
+    {
+      "code": "MILK-CAS",
+      "name_cn": "酪蛋白",
+      "name_en": "Casein",
+      "dimension": "peptide_type",
+      "definition": "来自乳磷蛋白（αs1/αs2/β/κ 酪蛋白）的蛋白家族；特征为含磷酸化 Ser 残基。β-Casein 属其亚组分，不单列。",
+      "examples": "乳磷蛋白源肽，含磷酸化 Ser",
+      "sort_order": 30
+    },
+    {
+      "code": "MILK-WHEY",
+      "name_cn": "乳清蛋白",
+      "name_en": "Whey protein",
+      "dimension": "peptide_type",
+      "definition": "来自乳清蛋白（β-乳球蛋白/α-乳白蛋白/乳铁蛋白）的蛋白家族；氨基酸组成富 Trp/Tyr/Leu。",
+      "examples": "乳清蛋白源肽，富 Trp/Tyr/Leu",
+      "sort_order": 40
+    },
+    {
+      "code": "EGG-W",
+      "name_cn": "蛋清蛋白",
+      "name_en": "Egg white protein",
+      "dimension": "peptide_type",
+      "definition": "来自蛋清蛋白（卵白蛋白/溶菌酶/卵转铁蛋白）的蛋白家族。注：卵白蛋白（ovalbumin）属此类，与血清白蛋白（ALB）互斥。",
+      "examples": "蛋清蛋白源肽，含卵白蛋白/溶菌酶",
+      "sort_order": 50
+    },
+    {
+      "code": "EGG-Y",
+      "name_cn": "蛋黄蛋白",
+      "name_en": "Egg yolk protein",
+      "dimension": "peptide_type",
+      "definition": "来自蛋黄蛋白（卵黄蛋白/卵黄高磷蛋白 phosvitin）的蛋白家族；特征为高度磷酸化。",
+      "examples": "蛋黄蛋白源肽，高度磷酸化",
+      "sort_order": 60
+    },
+    {
+      "code": "ALB",
+      "name_cn": "血清白蛋白",
+      "name_en": "Serum albumin",
+      "dimension": "peptide_type",
+      "definition": "来自血浆/血清白蛋白（BSA）的球状蛋白家族；特征为不含羟脯氨酸（无 Hyp）、含二硫键。须与胶原（COL）严格区分。",
+      "examples": "血清白蛋白源肽，球状、无羟脯氨酸、含二硫键",
+      "sort_order": 70
+    },
+    {
+      "code": "PEA",
+      "name_cn": "豌豆蛋白",
+      "name_en": "Pea protein",
+      "dimension": "peptide_type",
+      "definition": "来自豌豆储藏蛋白（legumin/vicilin 球蛋白 + 白蛋白）的蛋白家族；氨基酸组成富 Glu/Leu/Lys。",
+      "examples": "豌豆球蛋白源肽，富 Glu/Leu/Lys",
+      "sort_order": 80
+    },
+    {
+      "code": "WHT",
+      "name_cn": "小麦蛋白",
+      "name_en": "Wheat protein",
+      "dimension": "peptide_type",
+      "definition": "来自小麦储藏蛋白（麦谷蛋白 + 麦醇溶蛋白）的蛋白家族；氨基酸组成富 Gln/Pro。",
+      "examples": "小麦储藏蛋白源肽，富 Gln/Pro",
+      "sort_order": 90
+    },
+    {
+      "code": "ZEIN",
+      "name_cn": "玉米醇溶蛋白",
+      "name_en": "Zein",
+      "dimension": "peptide_type",
+      "definition": "来自玉米醇溶蛋白（prolamin）的蛋白家族；特征为溶于含水乙醇。",
+      "examples": "玉米醇溶蛋白源肽，prolamin、溶于含水乙醇",
+      "sort_order": 100
+    },
+    {
+      "code": "CORN",
+      "name_cn": "玉米蛋白(非醇溶)",
+      "name_en": "Corn protein (non-zein)",
+      "dimension": "peptide_type",
+      "definition": "来自玉米非醇溶蛋白（玉米谷蛋白/球蛋白）的蛋白家族；用于记为 Corn protein 而非 Zein 的情形。",
+      "examples": "玉米谷蛋白/球蛋白源肽（非醇溶）",
+      "sort_order": 110
+    },
+    {
+      "code": "RICE",
+      "name_cn": "大米蛋白",
+      "name_en": "Rice protein",
+      "dimension": "peptide_type",
+      "definition": "来自大米储藏蛋白的蛋白家族，以谷蛋白为主。",
+      "examples": "大米谷蛋白源肽",
+      "sort_order": 120
+    },
+    {
+      "code": "MEAT",
+      "name_cn": "肌原纤维蛋白",
+      "name_en": "Myofibrillar protein",
+      "dimension": "peptide_type",
+      "definition": "来自畜/鱼肉肌原纤维蛋白（肌球蛋白/肌动蛋白）的蛋白家族，经酶解产生。",
+      "examples": "肌原纤维蛋白（肌球蛋白/肌动蛋白）源肽",
+      "sort_order": 130
+    },
+    {
+      "code": "ALG",
+      "name_cn": "藻类蛋白",
+      "name_en": "Algal protein",
+      "dimension": "peptide_type",
+      "definition": "来自藻类（螺旋藻/小球藻等）蛋白（含藻胆蛋白）的蛋白家族。",
+      "examples": "藻类（螺旋藻/小球藻）蛋白源肽，含藻胆蛋白",
+      "sort_order": 140
+    },
+    {
+      "code": "OAT",
+      "name_cn": "燕麦蛋白",
+      "name_en": "Oat protein",
+      "dimension": "peptide_type",
+      "definition": "来自燕麦种子储藏蛋白的蛋白家族。",
+      "examples": "燕麦种子蛋白源肽",
+      "sort_order": 150
+    },
+    {
+      "code": "SES",
+      "name_cn": "芝麻蛋白",
+      "name_en": "Sesame protein",
+      "dimension": "peptide_type",
+      "definition": "来自芝麻种子储藏蛋白的蛋白家族。",
+      "examples": "芝麻种子蛋白源肽",
+      "sort_order": 160
+    },
+    {
+      "code": "MUNG",
+      "name_cn": "绿豆蛋白",
+      "name_en": "Mung bean protein",
+      "dimension": "peptide_type",
+      "definition": "来自绿豆种子储藏蛋白的蛋白家族。",
+      "examples": "绿豆种子蛋白源肽",
+      "sort_order": 170
+    },
+    {
+      "code": "LENTIL",
+      "name_cn": "扁豆蛋白",
+      "name_en": "Lentil protein",
+      "dimension": "peptide_type",
+      "definition": "来自扁豆种子储藏蛋白的蛋白家族。",
+      "examples": "扁豆种子蛋白源肽",
+      "sort_order": 180
+    }
+  ],
+  "source_protein_to_code": {
+    "Collagen": "COL",
+    "Gelatin": "COL",
+    "Soy protein": "SOY",
+    "Soybean 2S albumin (Gm2S1)": "SOY",
+    "Egg white protein": "EGG-W",
+    "Wheat protein": "WHT",
+    "Casein": "MILK-CAS",
+    "β-Casein": "MILK-CAS",
+    "Whey protein": "MILK-WHEY",
+    "Lactoferrin": "MILK-WHEY",
+    "Beta-lactoglobulin (f142-148)": "MILK-WHEY",
+    "Pea protein": "PEA",
+    "Corn protein": "CORN",
+    "Rice protein": "RICE",
+    "Zein": "ZEIN",
+    "Oat": "OAT",
+    "Oat kernel protein": "OAT",
+    "Sesame protein": "SES",
+    "Black sesame protein": "SES",
+    "Mung bean protein": "MUNG",
+    "Mung bean meal protein": "MUNG",
+    "Red lentil protein isolate": "LENTIL",
+    "Lentil protein hydrolysate": "LENTIL",
+    "Spirulina protein": "ALG",
+    "Arthrospira platensis protein": "ALG",
+    "Limnospira (Arthrospira) platensis protein": "ALG"
+  }
+}

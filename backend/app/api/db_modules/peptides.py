@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...models import (
     BioactivePeptide,
+    PeptideTypeCategory,
     User,
 )
 from ...services.search.ttl_cache import search_result_cache
@@ -25,6 +26,9 @@ async def search_peptides(
     activity_type: str | None = Query(None, description="活性类型过滤"),
     source_protein: str | None = Query(
         None, description="来源蛋白品类精确过滤（如 Collagen/Casein/Soy protein）"
+    ),
+    peptide_type: str | None = Query(
+        None, description="多肽类型码精确过滤(受控词表 code,如 COL=胶原/SOY=大豆/PEA=豌豆)"
     ),
     provenance: str | None = Query(
         None,
@@ -51,7 +55,7 @@ async def search_peptides(
     # P0 稳定性：短 TTL 缓存。key 含全部影响结果的参数，避免脏读。
     cache_key = (
         f"pep|kw={keyword}|at={activity_type}|sp={source_protein}|"
-        f"pv={provenance}|fm={food_material_id}|sort={sort}|p{page}n{page_size}"
+        f"pt={peptide_type}|pv={provenance}|fm={food_material_id}|sort={sort}|p{page}n{page_size}"
     )
     cached = search_result_cache.get(cache_key)
     if cached is not None:
@@ -78,6 +82,11 @@ async def search_peptides(
     if source_protein:
         query = query.where(BioactivePeptide.source_protein == source_protein)
         count_query = count_query.where(BioactivePeptide.source_protein == source_protein)
+
+    # 多肽类型码精确过滤（受控词表 code；默认 None 不加 where，向后兼容）
+    if peptide_type:
+        query = query.where(BioactivePeptide.peptide_type_code == peptide_type)
+        count_query = count_query.where(BioactivePeptide.peptide_type_code == peptide_type)
 
     # 溯源过滤（默认 all 不加 where，向后兼容）
     if provenance and provenance != "all":
@@ -111,6 +120,8 @@ async def search_peptides(
                     "sequence": p.sequence,
                     "source_protein": p.source_protein,
                     "source_organism": p.source_organism,
+                    # 多肽类型码（受控词表 code，如 COL/SOY/PEA；NULL=未分类）
+                    "peptide_type_code": p.peptide_type_code,
                     "activity_type": p.activity_type,
                     "activity_value": p.activity_value,
                     "activity_unit": p.activity_unit,
@@ -145,12 +156,16 @@ async def search_peptides(
             )
         if activity_type and pep.get("activity_type") != activity_type:
             match = False
+        # 多肽类型码过滤（内存库多为 NULL=未分类，过滤时仅保留精确匹配行）
+        if peptide_type and pep.get("peptide_type_code") != peptide_type:
+            match = False
         if match:
             results.append({
                 "id": -(idx + 1),
                 "sequence": pep.get("sequence", ""),
                 "source_protein": pep.get("source_protein", ""),
                 "source_organism": pep.get("source_organism", ""),
+                "peptide_type_code": pep.get("peptide_type_code"),
                 "activity_type": pep.get("activity_type", ""),
                 "activity_value": pep.get("activity_value"),
                 "activity_unit": pep.get("activity_unit", ""),
@@ -195,6 +210,26 @@ async def get_peptide_activity_types(
             for row in rows
         ]
     }
+
+
+@router.get("/peptides/types", summary="多肽类型下拉列表")
+async def get_peptide_types(
+    db: AsyncSession = Depends(get_db_session),
+):
+    """获取多肽类型受控词表（dimension='peptide_type' 且启用），供前端下拉。
+
+    必须注册在 /peptides/{peptide_id} 之前，否则 "types" 被当 id 解析（照 activity-types 现状）。
+    """
+    result = await db.execute(
+        select(PeptideTypeCategory)
+        .where(
+            PeptideTypeCategory.dimension == "peptide_type",
+            PeptideTypeCategory.is_active.is_(True),
+        )
+        .order_by(PeptideTypeCategory.sort_order, PeptideTypeCategory.code)
+    )
+    rows = result.scalars().all()
+    return {"peptide_types": [r.to_dict() for r in rows]}
 
 
 @router.get("/peptides/{peptide_id}", summary="活性肽详情")

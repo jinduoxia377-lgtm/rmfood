@@ -79,6 +79,8 @@ export const databaseApi = {
     food_material_id?: number
     /** 按载体/来源蛋白精确过滤（品类筛选；值用 DB 真实 source_protein 全称） */
     source_protein?: string
+    /** 按多肽类型精确过滤（受控词表 code，如 'collagen_peptide'/'soy_peptide'；见 §5.6） */
+    peptide_type?: string
     /** 排序字段：sequence | activity_type | molecular_weight */
     sort?: string
   }) => api.get<PaginatedResponse<BioactivePeptide>>('/databases/peptides', { params }).then((r) => r.data),
@@ -89,6 +91,10 @@ export const databaseApi = {
   /** 活性肽类型列表 */
   getActivityTypes: () =>
     api.get<{ activity_types: { type_en: string; type_cn: string; count: number }[] }>('/databases/peptides/activity-types').then((r) => r.data),
+
+  /** 多肽类型受控词表列表（类型下拉数据源，见 §5.6） */
+  getPeptideTypes: () =>
+    api.get<{ peptide_types: { code: string; name_cn: string; name_en?: string; sort_order: number }[] }>('/databases/peptides/types').then((r) => r.data),
 
   /** 知识图谱搜索 */
   searchKnowledge: (params: { keyword: string; node_type?: string; limit?: number }) =>
