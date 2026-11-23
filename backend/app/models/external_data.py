@@ -159,6 +159,12 @@ class BioactivePeptide(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     sequence: Mapped[str] = mapped_column(String(500), nullable=False, index=True)
+    # sequence_canonical: 规范化单字母大写序列（规范 v2.0 §2，迁移 20261124_000007）
+    # 三字母→单字母(Hyp→O)；商品名/修饰肽(GHK-Cu/Matrixyl/Ser(P)等)不可规范化=NULL；原 sequence 保留
+    sequence_canonical: Mapped[str | None] = mapped_column(
+        String(500), index=True,
+        comment="规范化单字母大写序列(可空,NULL=商品名/修饰肽不可规范化)；原 sequence 保留",
+    )
     name: Mapped[str | None] = mapped_column(String(200), comment="肽名称（多为 NULL，展示时回退 sequence）")
     source_protein: Mapped[str | None] = mapped_column(String(200))
     source_organism: Mapped[str | None] = mapped_column(String(200))
