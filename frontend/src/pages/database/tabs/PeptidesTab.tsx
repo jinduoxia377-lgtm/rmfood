@@ -675,7 +675,7 @@ export default function PeptidesTab({
                   ].map(({ label, field }) => (
                     <th
                       key={label}
-                      className={`px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-left text-xs font-semibold uppercase tracking-wider select-none ${field
+                      className={`px-3 py-[var(--space-apple-md)] whitespace-nowrap text-left text-xs font-semibold uppercase tracking-wider select-none ${field
                         ? 'cursor-pointer text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] hover:text-[var(--text-primary,#1D1D1F)] dark:hover:text-white'
                         : 'cursor-default text-[var(--text-muted,#9A9A9F)] dark:text-[var(--text-muted,#9A9A9F)] opacity-70'}`}
                       onClick={() => field && toggleSort(field)}
@@ -695,25 +695,38 @@ export default function PeptidesTab({
                     onClick={() => setSelectedPeptide(item)}
                     className="cursor-pointer hover:bg-[var(--color-secondary-container)]/60 dark:hover:bg-[var(--color-secondary-container)]/20 transition-colors duration-150 group"
                   >
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
-                      <span className="font-mono font-medium text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] group-hover:text-[var(--color-secondary-text)] transition-colors">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap">
+                      {/* 序列列：mono 长串是表格被撑到 1891px 的主因之一（实测 410px）。
+                          inline-block + max-w + truncate 才能在 auto 表格布局下真正截断
+                          （max-w 直接写在 td 上无效）；title 悬停看全文，点击行进详情看完整。 */}
+                      <span
+                        className="inline-block max-w-[132px] truncate align-bottom font-mono font-medium text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] group-hover:text-[var(--color-secondary-text)] transition-colors"
+                        title={item.sequence}
+                      >
                         <Highlight text={item.sequence} keyword={keyword} />
                       </span>
                       {item.provenance === 'literature_confirmed' && (
                         <Badge variant="success" size="sm" className="ml-1.5">文献确证</Badge>
                       )}
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
-                      <Highlight text={item.source_protein || '-'} keyword={keyword} />
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
+                      {/* 来源蛋白列：长蛋白名是表格被撑到 1891px 的另一主因（实测 445px，全表最宽）。
+                          同样用 inline-block + max-w + truncate 截断，title 悬停看全称。 */}
+                      <span
+                        className="inline-block max-w-[150px] truncate align-bottom"
+                        title={item.source_protein || '-'}
+                      >
+                        <Highlight text={item.source_protein || '-'} keyword={keyword} />
+                      </span>
                     </td>
                     {/* A4 来源类型列：peptide_type_code → name_cn（types 词表映射）；NULL = 未分类 */}
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap">
                       <Badge variant="neutral" size="sm">
                         {item.peptide_type_code ? (peptideTypeMap[item.peptide_type_code] || item.peptide_type_code) : '未分类'}
                       </Badge>
                     </td>
                     {/* D2 来源界列：origin_kingdom 受控码 → 中文；NULL = 未标注（未知/非生物，不猜） */}
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap">
                       {item.origin_kingdom ? (
                         <Badge variant="info" size="sm">
                           {KINGDOM_LABEL[item.origin_kingdom] || item.origin_kingdom}
@@ -722,12 +735,19 @@ export default function PeptidesTab({
                         <span className="text-xs text-[var(--text-muted,#9A9A9F)]">未标注</span>
                       )}
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
-                      <Badge variant={ACTIVITY_COLORS[item.activity_type || ''] || 'neutral'} size="sm">
-                        {activityTypeMap[item.activity_type || ''] || item.activity_type || '-'}
-                      </Badge>
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap">
+                      {/* 活性类型列：长中文标签（如「降血糖（DPP-IV 抑制）」）实测 187px，
+                          用 max-w + truncate 截断徽章，title 悬停看全称。 */}
+                      <span
+                        className="inline-block max-w-[118px] truncate align-bottom"
+                        title={activityTypeMap[item.activity_type || ''] || item.activity_type || '-'}
+                      >
+                        <Badge variant={ACTIVITY_COLORS[item.activity_type || ''] || 'neutral'} size="sm">
+                          {activityTypeMap[item.activity_type || ''] || item.activity_type || '-'}
+                        </Badge>
+                      </span>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       {(() => {
                         // 诚实展示：优先 activity_display；measure_type 非 UNSPECIFIED/null 才显示 label 前缀；
                         // needs_review 标「待复核」。绝不把 UNSPECIFIED 显示成 IC50。
@@ -743,28 +763,28 @@ export default function PeptidesTab({
                         );
                       })()}
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {item.molecular_weight?.toFixed(1) || '-'}
                       </span>
                     </td>
                     {/* 理化三列：净电荷(2位)/等电点(2位)/疏水性(3位)；NULL→「—」诚实表示未知，绝不渲染成 0 */}
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {fmtPhysico(item.net_charge, 2)}
                       </span>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {fmtPhysico(item.isoelectric_point, 2)}
                       </span>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {fmtPhysico(item.hydrophobicity, 3)}
                       </span>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {item.sequence?.length ?? '-'}
                       </span>
