@@ -45,13 +45,6 @@ const KINGDOM_LABEL: Record<string, string> = {
   VIRUS: '病毒',
 };
 
-// ─── P0 效价方向中文标签 ───
-const POTENCY_LABEL: Record<string, string> = {
-  LOWER_IS_STRONGER: '值越小越强',
-  HIGHER_IS_STRONGER: '值越大越强',
-  UNSPECIFIED: '方向未定',
-};
-
 // ─── 搜索高亮 ───
 function Highlight({ text, keyword }: { text: string; keyword: string }) {
   if (!keyword || !text) return <>{text}</>;
@@ -308,47 +301,48 @@ export default function PeptidesTab({
       : <ChevronDown className="w-3.5 h-3.5 text-[var(--text-primary,#1D1D1F)] dark:text-white" />;
   };
 
-  // 导出 CSV
-  const exportCSV = () => {
+  // 导出 CSV — 按当前筛选导出**全库**匹配行（调后端 /databases/peptides/export，无分页）。
+  // 不再用前端 items.map 只拼当前页 20 行。走 axios 实例（withCredentials + HttpOnly Cookie
+  // 自动带 token），responseType:'blob' 拿二进制再 URL.createObjectURL 触发下载，避免裸 href 丢认证 401。
+  const exportCSV = async () => {
     setExportLoading(true);
-    const headers = [
-      '序列', '长度', '链长分级', '来源蛋白', '来源生物', '来源界',
-      '来源类型', '活性类型', '功能码', '活性值(诚实展示)', '单位',
-      '效价方向', '分子量(Da)', '净电荷', '等电点(pI)', '疏水性(KD)', '水解酶', '溯源分层', '待复核',
-    ];
-    const rows = items.map((p: any) => [
-      p.sequence,
-      p.sequence?.length ?? '',
-      p.chain_length_class ? (CHAIN_LEN_LABEL[p.chain_length_class] || p.chain_length_class) : '',
-      p.source_protein || '',
-      p.source_organism || '',
-      // D2 来源界：受控码 → 中文；NULL = 未标注（未知/非生物来源），不猜
-      p.origin_kingdom ? (KINGDOM_LABEL[p.origin_kingdom] || p.origin_kingdom) : '',
-      p.peptide_type_code ? (peptideTypeMap[p.peptide_type_code] || p.peptide_type_code) : '未分类',
-      activityTypeMap[p.activity_type] || p.activity_type || '',
-      p.function_type || '',
-      // 诚实展示：优先后端 activity_display（含度量前缀/方向语义）
-      p.activity_display || (p.activity_value != null ? String(p.activity_value) : ''),
-      p.activity_unit || '',
-      POTENCY_LABEL[p.potency_direction as string] || p.potency_direction || '',
-      p.molecular_weight ?? '',
-      // 理化三列导出：NULL→''（空，不导 0），与表格「—」一致诚实
-      physicoNum(p.net_charge) == null ? '' : physicoNum(p.net_charge)!.toFixed(2),
-      physicoNum(p.isoelectric_point) == null ? '' : physicoNum(p.isoelectric_point)!.toFixed(2),
-      physicoNum(p.hydrophobicity) == null ? '' : physicoNum(p.hydrophobicity)!.toFixed(3),
-      p.hydrolysis_enzyme || '',
-      p.provenance || '',
-      p.needs_review ? '是' : '',
-    ]);
-    const csv = [headers, ...rows].map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `peptides_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setExportLoading(false);
+    try {
+      const { blob, filename } = await databaseApi.exportPeptidesCsv({
+        keyword: keyword || undefined,
+        activity_type: activityType || undefined,
+        // 默认只导「文献确证」真食源肽，与列表视角一致；关掉开关则导全部
+        provenance: confirmedOnly ? 'literature_confirmed' : undefined,
+        peptide_type: selectedPeptideType || undefined,
+        chain_length_class: chainLengthClass || undefined,
+        function_type: functionType || undefined,
+        potency_direction: potencyDirection || undefined,
+        origin_kingdom: originKingdom || undefined,
+        min_molecular_weight: toRangeNum(mwMin),
+        max_molecular_weight: toRangeNum(mwMax),
+        min_net_charge: toRangeNum(chargeMin),
+        max_net_charge: toRangeNum(chargeMax),
+        min_isoelectric_point: toRangeNum(piMin),
+        max_isoelectric_point: toRangeNum(piMax),
+        min_hydrophobicity: toRangeNum(hydroMin),
+        max_hydrophobicity: toRangeNum(hydroMax),
+        // 服务端全库排序：sortField → sort、sortDir → order（activity_value 走效力归一化，不传 order）
+        ...(sortField === 'activity_value'
+          ? { sort: 'activity_value' as string }
+          : { sort: sortField as string, order: sortDir as string }),
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename || `peptides_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      // 导出失败：提示用户，保留 loading 复位（finally）。后端 400=非法筛选值，401=认证过期。
+      const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      window.alert(`导出失败${detail ? `：${detail}` : ''}`);
+    } finally {
+      setExportLoading(false);
+    }
   };
 
   return (
@@ -552,11 +546,11 @@ export default function PeptidesTab({
         <Button
           variant="secondary"
           onClick={exportCSV}
-          disabled={exportLoading || items.length === 0}
+          disabled={exportLoading}
           className="gap-1.5"
         >
           <Download className="w-4 h-4" />
-          导出
+          {exportLoading ? '导出中…' : '导出'}
         </Button>
         <Button
           variant="outline"
@@ -660,7 +654,7 @@ export default function PeptidesTab({
           <TableSkeleton />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[960px] text-sm">
               <thead>
                 <tr className="border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
                   {[
@@ -678,7 +672,7 @@ export default function PeptidesTab({
                   ].map(({ label, field }) => (
                     <th
                       key={label}
-                      className={`px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold uppercase tracking-wider select-none ${field
+                      className={`px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-left text-xs font-semibold uppercase tracking-wider select-none ${field
                         ? 'cursor-pointer text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] hover:text-[var(--text-primary,#1D1D1F)] dark:hover:text-white'
                         : 'cursor-default text-[var(--text-muted,#9A9A9F)] dark:text-[var(--text-muted,#9A9A9F)] opacity-70'}`}
                       onClick={() => field && toggleSort(field)}
@@ -698,7 +692,7 @@ export default function PeptidesTab({
                     onClick={() => setSelectedPeptide(item)}
                     className="cursor-pointer hover:bg-[var(--color-secondary-container)]/60 dark:hover:bg-[var(--color-secondary-container)]/20 transition-colors duration-150 group"
                   >
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
                       <span className="font-mono font-medium text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] group-hover:text-[var(--color-secondary-text)] transition-colors">
                         <Highlight text={item.sequence} keyword={keyword} />
                       </span>
@@ -706,17 +700,17 @@ export default function PeptidesTab({
                         <Badge variant="success" size="sm" className="ml-1.5">文献确证</Badge>
                       )}
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
                       <Highlight text={item.source_protein || '-'} keyword={keyword} />
                     </td>
                     {/* A4 来源类型列：peptide_type_code → name_cn（types 词表映射）；NULL = 未分类 */}
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
                       <Badge variant="neutral" size="sm">
                         {item.peptide_type_code ? (peptideTypeMap[item.peptide_type_code] || item.peptide_type_code) : '未分类'}
                       </Badge>
                     </td>
                     {/* D2 来源界列：origin_kingdom 受控码 → 中文；NULL = 未标注（未知/非生物，不猜） */}
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
                       {item.origin_kingdom ? (
                         <Badge variant="info" size="sm">
                           {KINGDOM_LABEL[item.origin_kingdom] || item.origin_kingdom}
@@ -725,12 +719,12 @@ export default function PeptidesTab({
                         <span className="text-xs text-[var(--text-muted,#9A9A9F)]">未标注</span>
                       )}
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap">
                       <Badge variant={ACTIVITY_COLORS[item.activity_type || ''] || 'neutral'} size="sm">
                         {activityTypeMap[item.activity_type || ''] || item.activity_type || '-'}
                       </Badge>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       {(() => {
                         // 诚实展示：优先 activity_display；measure_type 非 UNSPECIFIED/null 才显示 label 前缀；
                         // needs_review 标「待复核」。绝不把 UNSPECIFIED 显示成 IC50。
@@ -746,28 +740,28 @@ export default function PeptidesTab({
                         );
                       })()}
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {item.molecular_weight?.toFixed(1) || '-'}
                       </span>
                     </td>
                     {/* 理化三列：净电荷(2位)/等电点(2位)/疏水性(3位)；NULL→「—」诚实表示未知，绝不渲染成 0 */}
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {fmtPhysico(item.net_charge, 2)}
                       </span>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {fmtPhysico(item.isoelectric_point, 2)}
                       </span>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {fmtPhysico(item.hydrophobicity, 3)}
                       </span>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] whitespace-nowrap text-center">
                       <span className="font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                         {item.sequence?.length ?? '-'}
                       </span>

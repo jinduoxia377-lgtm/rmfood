@@ -3,9 +3,10 @@
 """
 import json
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Depends, HTTPException, Query
+from fastapi import Depends, HTTPException, Query, Response
 from sqlalchemy import Float, and_, asc, case, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,6 +45,9 @@ VALID_POTENCY_DIRECTIONS = {LOWER_IS_STRONGER, HIGHER_IS_STRONGER, UNSPECIFIED}
 
 # 未分类哨兵：peptide_type=__unclassified__ → peptide_type_code IS NULL
 UNCLASSIFIED_SENTINEL = "__unclassified__"
+
+# 导出安全上限（防滥用/内存爆掉；当前库 ~1.2 万行，远低于此）
+EXPORT_MAX_ROWS = 100_000
 
 # activity_type 同义词表路径（由并行「词表流」产出，可能尚未存在；缺省时回退自由文本）
 _ACTIVITY_SYNONYMS_PATH = (
@@ -165,6 +169,201 @@ def _activity_value_order_clause() -> tuple:
     )
     group = case((pd.in_([LOWER_IS_STRONGER, HIGHER_IS_STRONGER]), 0), else_=1)
     return (group.asc(), normalized.asc().nulls_last())
+
+
+async def _peptide_filter_conditions(
+    db: AsyncSession,
+    *,
+    keyword: str,
+    activity_type: str | None,
+    source_protein: str | None,
+    peptide_type: str | None,
+    provenance: str | None,
+    chain_length_class: str | None,
+    function_type: str | None,
+    origin_kingdom: str | None,
+    measure_type: str | None,
+    potency_direction: str | None,
+    food_material_id: int | None,
+    min_molecular_weight: float | None,
+    max_molecular_weight: float | None,
+    min_net_charge: float | None,
+    max_net_charge: float | None,
+    min_isoelectric_point: float | None,
+    max_isoelectric_point: float | None,
+    min_hydrophobicity: float | None,
+    max_hydrophobicity: float | None,
+) -> tuple[list, set[str]]:
+    """共享筛选构造：校验 + 构造 WHERE 条件（search 与 export 复用，避免重复造轮子）。
+
+    返回 (conditions, activity_freetext_targets)。conditions 是 SQLAlchemy 条件列表，
+    由调用方 .where(*conditions)；activity_freetext_targets 供内存 fallback（export 不用）。
+    非法值抛 400（与 search_peptides 同策略：非法值明确报错而非静默空集）。
+    """
+    if chain_length_class and chain_length_class not in VALID_CHAIN_LENGTH_CLASSES:
+        raise HTTPException(
+            400,
+            detail=f"非法 chain_length_class='{chain_length_class}'，"
+            f"可选值: {sorted(VALID_CHAIN_LENGTH_CLASSES)}",
+        )
+    if potency_direction and potency_direction not in VALID_POTENCY_DIRECTIONS:
+        raise HTTPException(
+            400,
+            detail=f"非法 potency_direction='{potency_direction}'，"
+            f"可选值: {sorted(VALID_POTENCY_DIRECTIONS)}",
+        )
+    for lo, hi, label in (
+        (min_molecular_weight, max_molecular_weight, "molecular_weight"),
+        (min_net_charge, max_net_charge, "net_charge"),
+        (min_isoelectric_point, max_isoelectric_point, "isoelectric_point"),
+        (min_hydrophobicity, max_hydrophobicity, "hydrophobicity"),
+    ):
+        if lo is not None and hi is not None and lo > hi:
+            raise HTTPException(
+                400,
+                detail=f"理化范围非法：{label} 的 min({lo}) > max({hi})；请传 min<=max 的范围",
+            )
+
+    if peptide_type and peptide_type != UNCLASSIFIED_SENTINEL:
+        valid_pt = set((await db.execute(
+            select(PeptideTypeCategory.code).where(
+                PeptideTypeCategory.dimension == "peptide_type",
+                PeptideTypeCategory.is_active.is_(True),
+            )
+        )).scalars().all())
+        if peptide_type not in valid_pt:
+            raise HTTPException(
+                400,
+                detail=f"非法 peptide_type='{peptide_type}'，未在受控词表(dimension=peptide_type)中；"
+                f"可用 code: {sorted(valid_pt)}，或传 '__unclassified__' 查未分类",
+            )
+    if function_type:
+        valid_ft = set((await db.execute(
+            select(PeptideTypeCategory.code).where(
+                PeptideTypeCategory.dimension == "activity_type",
+                PeptideTypeCategory.is_active.is_(True),
+            )
+        )).scalars().all())
+        if function_type not in valid_ft:
+            raise HTTPException(
+                400,
+                detail=f"非法 function_type='{function_type}'，未在受控词表"
+                f"(dimension=activity_type)中；可用 code: {sorted(valid_ft)}",
+            )
+    if measure_type:
+        valid_mt = set((await db.execute(
+            select(PeptideMeasureType.code).where(
+                PeptideMeasureType.is_active.is_(True),
+            )
+        )).scalars().all())
+        if measure_type not in valid_mt:
+            raise HTTPException(
+                400,
+                detail=f"非法 measure_type='{measure_type}'，未在受控词表"
+                f"(peptide_measure_types)中；可用 code: {sorted(valid_mt)}",
+            )
+    if origin_kingdom:
+        valid_ok = set((await db.execute(
+            select(PeptideTypeCategory.code).where(
+                PeptideTypeCategory.dimension == "origin_kingdom",
+                PeptideTypeCategory.is_active.is_(True),
+            )
+        )).scalars().all())
+        if origin_kingdom not in valid_ok:
+            raise HTTPException(
+                400,
+                detail=f"非法 origin_kingdom='{origin_kingdom}'，未在受控词表"
+                f"(dimension=origin_kingdom)中；可用 code: {sorted(valid_ok)}",
+            )
+
+    activity_condition = None
+    activity_freetext_targets: set[str] = set()
+    if activity_type:
+        code_map = _load_activity_code_map()
+        vocab_codes = set((await db.execute(
+            select(PeptideTypeCategory.code).where(
+                PeptideTypeCategory.dimension == "activity_type",
+                PeptideTypeCategory.is_active.is_(True),
+            )
+        )).scalars().all())
+        known_codes = set(code_map) | vocab_codes
+        if activity_type in known_codes:
+            activity_freetext_targets = code_map.get(activity_type, set())
+            if activity_freetext_targets:
+                lowers = [t.lower() for t in activity_freetext_targets]
+                activity_condition = func.lower(BioactivePeptide.activity_type).in_(lowers)
+            else:
+                raise HTTPException(
+                    400,
+                    detail=f"activity_type code='{activity_type}' 已在词表注册，"
+                    "但缺少自由文本同义词映射(activity_type_synonyms.json)，暂无法过滤",
+                )
+        else:
+            valid_ft = set((await db.execute(
+                select(func.lower(BioactivePeptide.activity_type))
+                .where(BioactivePeptide.activity_type.isnot(None))
+                .distinct()
+            )).scalars().all())
+            if activity_type.lower() not in valid_ft:
+                raise HTTPException(
+                    400,
+                    detail=f"非法 activity_type='{activity_type}'，既非受控 code 也非库内实际活性类型；"
+                    f"库内可用(前若干): {sorted(valid_ft)[:20]}",
+                )
+            activity_freetext_targets = {activity_type}
+            activity_condition = func.lower(BioactivePeptide.activity_type) == activity_type.lower()
+
+    conditions: list = []
+    if keyword:
+        like_pattern = f"%{keyword}%"
+        conditions.append(
+            (BioactivePeptide.sequence.ilike(like_pattern))
+            | (BioactivePeptide.source_protein.ilike(like_pattern))
+            | (BioactivePeptide.source_organism.ilike(like_pattern))
+            | (BioactivePeptide.activity_type.ilike(like_pattern))
+        )
+    if source_protein:
+        conditions.append(BioactivePeptide.source_protein == source_protein)
+    if peptide_type:
+        if peptide_type == UNCLASSIFIED_SENTINEL:
+            conditions.append(BioactivePeptide.peptide_type_code.is_(None))
+        else:
+            conditions.append(BioactivePeptide.peptide_type_code == peptide_type)
+    if chain_length_class:
+        conditions.append(_chain_length_condition(chain_length_class))
+    if activity_condition is not None:
+        conditions.append(activity_condition)
+    if function_type:
+        conditions.append(BioactivePeptide.function_type == function_type)
+    if origin_kingdom:
+        conditions.append(BioactivePeptide.origin_kingdom == origin_kingdom)
+    if measure_type:
+        conditions.append(BioactivePeptide.measure_type == measure_type)
+    if potency_direction:
+        conditions.append(BioactivePeptide.potency_direction == potency_direction)
+    if provenance and provenance != "all":
+        conditions.append(BioactivePeptide.provenance == provenance)
+    if food_material_id is not None:
+        conditions.append(BioactivePeptide.food_material_id == food_material_id)
+    # 理化范围（NULL 行自然排除）
+    if min_molecular_weight is not None:
+        conditions.append(BioactivePeptide.molecular_weight >= min_molecular_weight)
+    if max_molecular_weight is not None:
+        conditions.append(BioactivePeptide.molecular_weight <= max_molecular_weight)
+    if min_net_charge is not None:
+        conditions.append(BioactivePeptide.net_charge >= min_net_charge)
+    if max_net_charge is not None:
+        conditions.append(BioactivePeptide.net_charge <= max_net_charge)
+    if min_isoelectric_point is not None:
+        conditions.append(BioactivePeptide.isoelectric_point >= min_isoelectric_point)
+    if max_isoelectric_point is not None:
+        conditions.append(BioactivePeptide.isoelectric_point <= max_isoelectric_point)
+    if min_hydrophobicity is not None:
+        conditions.append(BioactivePeptide.hydrophobicity >= min_hydrophobicity)
+    if max_hydrophobicity is not None:
+        conditions.append(BioactivePeptide.hydrophobicity <= max_hydrophobicity)
+
+    return conditions, activity_freetext_targets
 
 
 @router.get("/peptides", summary="DFBP 活性肽检索")
@@ -656,6 +855,110 @@ async def search_peptides(
         "page": page,
         "page_size": page_size,
     }
+
+
+@router.get("/peptides/export", summary="按当前筛选导出全库 CSV")
+async def export_peptides_csv(
+    # 与 search_peptides 相同的筛选参数（复用 _peptide_filter_conditions）
+    keyword: str = Query("", description="搜索关键词"),
+    activity_type: str | None = Query(None),
+    source_protein: str | None = Query(None),
+    peptide_type: str | None = Query(None),
+    provenance: str | None = Query(None),
+    chain_length_class: str | None = Query(None),
+    function_type: str | None = Query(None),
+    origin_kingdom: str | None = Query(None),
+    measure_type: str | None = Query(None),
+    potency_direction: str | None = Query(None),
+    food_material_id: int | None = Query(None),
+    min_molecular_weight: float | None = Query(None, ge=0),
+    max_molecular_weight: float | None = Query(None, ge=0),
+    min_net_charge: float | None = Query(None),
+    max_net_charge: float | None = Query(None),
+    min_isoelectric_point: float | None = Query(None, ge=0, le=14),
+    max_isoelectric_point: float | None = Query(None, ge=0, le=14),
+    min_hydrophobicity: float | None = Query(None),
+    max_hydrophobicity: float | None = Query(None),
+    sort: str = Query("sequence"),
+    order: str = Query("asc", pattern="^(asc|desc)$"),
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """按当前筛选导出全部匹配行 CSV（无分页；安全上限 EXPORT_MAX_ROWS）。
+
+    列与前端 PeptidesTab 导出 CSV 一致；理化 NULL 导空串（不导 0，与列表诚实一致）。
+    值多为受控码/原文（诚实导出库内实值）；链长分级用中文标签（有后端常量）。
+    """
+    conditions, _ = await _peptide_filter_conditions(
+        db,
+        keyword=keyword, activity_type=activity_type, source_protein=source_protein,
+        peptide_type=peptide_type, provenance=provenance,
+        chain_length_class=chain_length_class, function_type=function_type,
+        origin_kingdom=origin_kingdom, measure_type=measure_type,
+        potency_direction=potency_direction, food_material_id=food_material_id,
+        min_molecular_weight=min_molecular_weight, max_molecular_weight=max_molecular_weight,
+        min_net_charge=min_net_charge, max_net_charge=max_net_charge,
+        min_isoelectric_point=min_isoelectric_point, max_isoelectric_point=max_isoelectric_point,
+        min_hydrophobicity=min_hydrophobicity, max_hydrophobicity=max_hydrophobicity,
+    )
+    query = select(BioactivePeptide).where(*conditions)
+    # 排序（与 search 同白名单 + 方向；activity_value 走效力归一化，导出统一用简单列）
+    sort_column = {
+        "sequence": BioactivePeptide.sequence,
+        "activity_type": BioactivePeptide.activity_type,
+        "molecular_weight": BioactivePeptide.molecular_weight,
+        "net_charge": BioactivePeptide.net_charge,
+        "isoelectric_point": BioactivePeptide.isoelectric_point,
+        "hydrophobicity": BioactivePeptide.hydrophobicity,
+    }.get(sort, BioactivePeptide.sequence)
+    _dir = desc if order == "desc" else asc
+    query = query.order_by(sort_column.is_(None), _dir(sort_column))
+
+    rows = (await db.execute(query.limit(EXPORT_MAX_ROWS))).scalars().all()
+
+    def _cell(v) -> str:
+        return "" if v is None else str(v)
+
+    def _physico(v, digits: int) -> str:
+        return "" if v is None else f"{float(v):.{digits}f}"
+
+    headers = [
+        "序列", "长度", "链长分级", "来源蛋白", "来源生物", "来源界",
+        "来源类型", "活性类型", "功能码", "活性值", "单位",
+        "效价方向", "分子量(Da)", "净电荷", "等电点(pI)", "疏水性(KD)", "水解酶", "溯源分层", "待复核",
+    ]
+    lines = [",".join(f'"{h}"' for h in headers)]
+    for p in rows:
+        clc = _classify_chain_length(p.length)
+        lines.append(",".join(f'"{c}"' for c in [
+            _cell(p.sequence),
+            _cell(p.length),
+            CHAIN_LENGTH_CLASSES[clc][0] if clc else "",
+            _cell(p.source_protein),
+            _cell(p.source_organism),
+            _cell(p.origin_kingdom),
+            _cell(p.peptide_type_code),
+            _cell(p.activity_type),
+            _cell(getattr(p, "function_type", None)),
+            _cell(p.activity_value),
+            _cell(p.activity_unit),
+            _cell(p.potency_direction),
+            _cell(p.molecular_weight),
+            _physico(getattr(p, "net_charge", None), 2),
+            _physico(getattr(p, "isoelectric_point", None), 2),
+            _physico(getattr(p, "hydrophobicity", None), 3),
+            _cell(p.hydrolysis_enzyme),
+            _cell(p.provenance),
+            "是" if getattr(p, "needs_review", False) else "",
+        ]))
+
+    csv = "\ufeff" + "\n".join(lines)
+    filename = f"peptides_export_{datetime.now(timezone.utc).date().isoformat()}.csv"
+    return Response(
+        content=csv.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 def _classify_chain_length(residues: int | None) -> str | None:

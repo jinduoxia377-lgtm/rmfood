@@ -5,6 +5,13 @@
 import api from './client'
 import type { TCMHerb, SymMapHerb, BioactivePeptide, KnowledgeNode, PaginatedResponse } from '@/types'
 
+/** 从 Content-Disposition 头解析 filename（支持 filename*=UTF-8''… 与普通 filename="…"）。 */
+function filenameFromContentDisposition(cd: unknown): string | undefined {
+  if (typeof cd !== 'string') return undefined
+  const m = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
+  return m ? decodeURIComponent(m[1]) : undefined
+}
+
 export const databaseApi = {
   /** TCMSP 中药材检索 */
   searchHerbs: (params: {
@@ -144,6 +151,48 @@ export const databaseApi = {
      */
     order?: string
   }) => api.get<PaginatedResponse<BioactivePeptide>>('/databases/peptides', { params }).then((r) => r.data),
+
+  /**
+   * 按当前筛选导出全库 CSV（GET /databases/peptides/export，无分页）。
+   *
+   * 后端返回 text/csv（UTF-8 BOM + Content-Disposition attachment）。
+   * 必须走本 axios 实例（withCredentials + HttpOnly Cookie 自动带 token），
+   * 不能用裸 <a href> 直链 —— 否则丢认证 Cookie 会 401。
+   * 故用 responseType:'blob' 拿二进制，再由调用方 URL.createObjectURL 触发下载。
+   *
+   * 参数与 searchPeptides 的筛选子集一致（去掉 page/page_size，加 sort/order）。
+   * 理化/类型/来源/效价等全部筛选都会生效，导出的是**全库匹配行**而非当前页 20 行。
+   */
+  exportPeptidesCsv: (params: {
+    keyword?: string
+    activity_type?: string
+    source_protein?: string
+    peptide_type?: string
+    provenance?: string
+    chain_length_class?: string
+    function_type?: string
+    origin_kingdom?: string
+    measure_type?: string
+    potency_direction?: string
+    food_material_id?: number
+    min_molecular_weight?: number
+    max_molecular_weight?: number
+    min_net_charge?: number
+    max_net_charge?: number
+    min_isoelectric_point?: number
+    max_isoelectric_point?: number
+    min_hydrophobicity?: number
+    max_hydrophobicity?: number
+    sort?: string
+    order?: string
+  }) =>
+    api
+      .get<Blob>('/databases/peptides/export', { params, responseType: 'blob' })
+      .then((r) => ({
+        blob: r.data,
+        // 后端 Content-Disposition: attachment; filename="peptides_export_YYYY-MM-DD.csv"
+        filename: filenameFromContentDisposition(r.headers?.['content-disposition']),
+      })),
 
   /** 活性肽详情 */
   getPeptide: (id: number) => api.get<BioactivePeptide>(`/databases/peptides/${id}`).then((r) => r.data),
