@@ -212,7 +212,7 @@ export default function PeptidesTab({
 
   const peptideQuery = useQuery({
     // 排序改为服务端全库排序：sortField/sortDir 进 queryKey，表头点击即触发服务端重查（排全库而非当前页）
-    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom, mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax, sortField, sortDir],
+    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom, mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax, lenMin, lenMax, sortField, sortDir],
     queryFn: () =>
       databaseApi.searchPeptides({
         keyword,
@@ -240,6 +240,9 @@ export default function PeptidesTab({
         max_isoelectric_point: toRangeNum(piMax),
         min_hydrophobicity: toRangeNum(hydroMin),
         max_hydrophobicity: toRangeNum(hydroMax),
+        // 残基数范围过滤（服务端，对应 length 列；空串→undefined=不传参不过滤）
+        min_length: toRangeNum(lenMin),
+        max_length: toRangeNum(lenMax),
         // 服务端全库排序：sortField → sort、sortDir → order（默认 sequence，与默认 UI 排序列一致）。
         // activity_value 走效力归一化特殊排序，方向由 potency_direction 决定，故不传 order（后端 order 不作用）。
         ...(sortField === 'activity_value'
@@ -267,17 +270,10 @@ export default function PeptidesTab({
 
   // 数据顺序：表头排序已改为服务端全库排序（sortField/sortDir 透传 → 后端排全库），
   // 前端不再对当前页 items 二次排序，避免「服务端全库排序 + 客户端当前页重排」双重排序冲突。
-  // 直接采用服务端返回的 items 顺序。仅保留客户端 lenMin/lenMax 长度过滤（非表头排序范畴）。
-  const items = useMemo(() => {
-    const raw = peptideQuery.data?.items ?? [];
-    let arr: unknown[] = [...raw];
-
-    // 长度筛选（客户端当前页过滤，保持原行为）
-    if (lenMin) arr = arr.filter((p: any) => (p.sequence?.length ?? 0) >= Number(lenMin));
-    if (lenMax) arr = arr.filter((p: any) => (p.sequence?.length ?? 0) <= Number(lenMax));
-
-    return arr;
-  }, [peptideQuery.data?.items, lenMin, lenMax]);
+  // 长度筛选也已改为服务端过滤（min_length/max_length 透传 → 后端按 length 列过滤全库），
+  // 前端不再对当前页做客户端长度过滤（那只会滤当前页 20 行，与服务端 total 不一致）。
+  // 直接采用服务端返回的 items 顺序。
+  const items = useMemo(() => peptideQuery.data?.items ?? [], [peptideQuery.data?.items]);
 
   // 类型下拉选项：见上方 peptideTypesQuery（受控词表动态拉取）
 
@@ -325,6 +321,9 @@ export default function PeptidesTab({
         max_isoelectric_point: toRangeNum(piMax),
         min_hydrophobicity: toRangeNum(hydroMin),
         max_hydrophobicity: toRangeNum(hydroMax),
+        // 残基数范围过滤（与列表同一服务端参数，保证「列表所见=导出所得」；空串→undefined）
+        min_length: toRangeNum(lenMin),
+        max_length: toRangeNum(lenMax),
         // 服务端全库排序：sortField → sort、sortDir → order（activity_value 走效力归一化，不传 order）
         ...(sortField === 'activity_value'
           ? { sort: 'activity_value' as string }
@@ -526,7 +525,9 @@ export default function PeptidesTab({
             value={lenMin}
             onChange={(e) => setLenMin(e.target.value)}
             min={1}
-            placeholder="最小"
+            placeholder="最小残基数"
+            aria-label="最小残基数"
+            title="按残基数（length 列）过滤，服务端全库生效"
             className="input w-16 text-center text-xs py-1.5"
           />
           <span className="text-[var(--text-muted,#9A9A9F)] text-xs">-</span>
@@ -535,7 +536,9 @@ export default function PeptidesTab({
             value={lenMax}
             onChange={(e) => setLenMax(e.target.value)}
             min={1}
-            placeholder="最大"
+            placeholder="最大残基数"
+            aria-label="最大残基数"
+            title="按残基数（length 列）过滤，服务端全库生效"
             className="input w-16 text-center text-xs py-1.5"
           />
           <span className="text-xs text-[var(--text-muted,#9A9A9F)]">aa</span>

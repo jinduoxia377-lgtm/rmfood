@@ -137,6 +137,10 @@ export const databaseApi = {
     min_hydrophobicity?: number
     /** 疏水性上限（Kyte-Doolittle 标度，可负） */
     max_hydrophobicity?: number
+    /** 残基数下限（对应 length 列，>=1；如 5）；与 max_length 组成范围；NULL 残基数行不落入 */
+    min_length?: number
+    /** 残基数上限（对应 length 列，>=1；如 30） */
+    max_length?: number
     /**
      * 排序字段（服务端全库排序，非当前页）：sequence | activity_type | molecular_weight |
      * net_charge | isoelectric_point | hydrophobicity | activity_value。
@@ -183,6 +187,10 @@ export const databaseApi = {
     max_isoelectric_point?: number
     min_hydrophobicity?: number
     max_hydrophobicity?: number
+    /** 残基数下限（对应 length 列，>=1）；与 max_length 组成范围 */
+    min_length?: number
+    /** 残基数上限（对应 length 列，>=1） */
+    max_length?: number
     sort?: string
     order?: string
   }) =>

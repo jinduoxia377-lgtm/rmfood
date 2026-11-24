@@ -193,6 +193,8 @@ async def _peptide_filter_conditions(
     max_isoelectric_point: float | None,
     min_hydrophobicity: float | None,
     max_hydrophobicity: float | None,
+    min_length: int | None = None,
+    max_length: int | None = None,
 ) -> tuple[list, set[str]]:
     """共享筛选构造：校验 + 构造 WHERE 条件（search 与 export 复用，避免重复造轮子）。
 
@@ -217,6 +219,7 @@ async def _peptide_filter_conditions(
         (min_net_charge, max_net_charge, "net_charge"),
         (min_isoelectric_point, max_isoelectric_point, "isoelectric_point"),
         (min_hydrophobicity, max_hydrophobicity, "hydrophobicity"),
+        (min_length, max_length, "length"),
     ):
         if lo is not None and hi is not None and lo > hi:
             raise HTTPException(
@@ -362,6 +365,11 @@ async def _peptide_filter_conditions(
         conditions.append(BioactivePeptide.hydrophobicity >= min_hydrophobicity)
     if max_hydrophobicity is not None:
         conditions.append(BioactivePeptide.hydrophobicity <= max_hydrophobicity)
+    # 残基数范围（bioactive_peptides.length 列=残基数；NULL 行在范围过滤下自然排除，不补不猜）
+    if min_length is not None:
+        conditions.append(BioactivePeptide.length >= min_length)
+    if max_length is not None:
+        conditions.append(BioactivePeptide.length <= max_length)
 
     return conditions, activity_freetext_targets
 
@@ -441,6 +449,13 @@ async def search_peptides(
     max_hydrophobicity: float | None = Query(
         None, description="疏水性上限"
     ),
+    # ── 残基数范围过滤（bioactive_peptides.length 列=残基数；与 D4 分级互补，可精确到具体范围）──
+    min_length: int | None = Query(
+        None, ge=1, description="残基数下限（对应 length 列，>=1）；如 5；与 max_length 组成范围"
+    ),
+    max_length: int | None = Query(
+        None, ge=1, description="残基数上限（对应 length 列，>=1）；如 30；NULL 残基数行不落入范围"
+    ),
     sort: str = Query(
         "sequence",
         description="排序字段: sequence | activity_type | molecular_weight | activity_value "
@@ -496,7 +511,8 @@ async def search_peptides(
         f"mw={min_molecular_weight}-{max_molecular_weight}|"
         f"nc={min_net_charge}-{max_net_charge}|"
         f"pi={min_isoelectric_point}-{max_isoelectric_point}|"
-        f"hy={min_hydrophobicity}-{max_hydrophobicity}"
+        f"hy={min_hydrophobicity}-{max_hydrophobicity}|"
+        f"len={min_length}-{max_length}"
     )
     cached = search_result_cache.get(cache_key)
     if cached is not None:
@@ -508,6 +524,7 @@ async def search_peptides(
         (min_net_charge, max_net_charge, "net_charge"),
         (min_isoelectric_point, max_isoelectric_point, "isoelectric_point"),
         (min_hydrophobicity, max_hydrophobicity, "hydrophobicity"),
+        (min_length, max_length, "length"),
     ):
         if lo is not None and hi is not None and lo > hi:
             raise HTTPException(
@@ -690,6 +707,12 @@ async def search_peptides(
     if max_hydrophobicity is not None:
         conditions.append(BioactivePeptide.hydrophobicity <= max_hydrophobicity)
 
+    # ── 残基数范围过滤（length 列=残基数；NULL 行自然排除；min>max 由 helper 校验，此处 DB 路径兜底）──
+    if min_length is not None:
+        conditions.append(BioactivePeptide.length >= min_length)
+    if max_length is not None:
+        conditions.append(BioactivePeptide.length <= max_length)
+
     for cond in conditions:
         query = query.where(cond)
         count_query = count_query.where(cond)
@@ -802,6 +825,12 @@ async def search_peptides(
             residues = pep.get("length")
             if residues is None or residues < lo or (hi is not None and residues > hi):
                 match = False
+        # 残基数范围过滤（内存库同样生效，避免 DB 0 命中时 fallback 泄漏范围外行；NULL 排除）
+        _res = pep.get("length")
+        if min_length is not None and (_res is None or _res < min_length):
+            match = False
+        if max_length is not None and (_res is None or _res > max_length):
+            match = False
         # D7/P0 过滤在内存库一样生效，避免 DB 0 命中时 fallback 泄漏全量
         if function_type and pep.get("function_type") != function_type:
             match = False
@@ -879,6 +908,8 @@ async def export_peptides_csv(
     max_isoelectric_point: float | None = Query(None, ge=0, le=14),
     min_hydrophobicity: float | None = Query(None),
     max_hydrophobicity: float | None = Query(None),
+    min_length: int | None = Query(None, ge=1),
+    max_length: int | None = Query(None, ge=1),
     sort: str = Query("sequence"),
     order: str = Query("asc", pattern="^(asc|desc)$"),
     db: AsyncSession = Depends(get_db_session),
@@ -900,6 +931,7 @@ async def export_peptides_csv(
         min_net_charge=min_net_charge, max_net_charge=max_net_charge,
         min_isoelectric_point=min_isoelectric_point, max_isoelectric_point=max_isoelectric_point,
         min_hydrophobicity=min_hydrophobicity, max_hydrophobicity=max_hydrophobicity,
+        min_length=min_length, max_length=max_length,
     )
     query = select(BioactivePeptide).where(*conditions)
     # 排序（与 search 同白名单 + 方向；activity_value 走效力归一化，导出统一用简单列）
