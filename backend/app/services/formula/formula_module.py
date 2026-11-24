@@ -93,6 +93,9 @@ class FormulaService:
             organization_id=organization_id,
             safety_check=data.safety_check,
             synergy_analysis=data.synergy_analysis,
+            # AI 生成配方的循证溯源快照（GA 多目标评分 + RAG 引用 + 生成引擎），
+            # 落库让详情页可回看"当初为何这样配"。仅存真实已算出的值，不编造。
+            ai_recommendations=data.ai_recommendations,
         )
         self.db.add(formula)
 

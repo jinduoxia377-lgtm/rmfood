@@ -605,14 +605,24 @@ export interface FormulaCreatePayload {
   category?: string;
   status?: FormulaStatus;
   tags?: string[];
-  ingredients?: {
-    id?: string;
-    name: string;
-    amount: number;
-    unit: string;
-    percentage: number;
-    role?: string;
-  }[];
+  ingredients?: (
+    | {
+        id?: string;
+        name: string;
+        amount: number;
+        unit: string;
+        percentage: number;
+        role?: string;
+      }
+    | {
+        ingredient_id: number;
+        amount?: number;
+        unit?: string;
+        percentage?: number;
+        role?: string;
+        sort_order?: number;
+      }
+  )[];
   process_steps?: {
     step_number: number;
     description: string;
@@ -639,6 +649,21 @@ export interface FormulaCreatePayload {
   notes?: string;
   safety_check?: unknown;
   synergy_analysis?: unknown;
+  /** AI 生成配方的循证溯源快照：GA 多目标评分 + RAG 引用 + 生成引擎标识。
+   *  落库到 Formula.ai_recommendations JSON 列，详情页可回看"当初为何这样配"（真循证）。 */
+  ai_recommendations?: {
+    scores?: {
+      efficacy?: number;
+      cost?: number;
+      taste?: number;
+      stability?: number;
+      overall?: number;
+      synergy?: number;
+    };
+    rag_evidence?: unknown;
+    generated_by?: string;
+    generated_at?: string;
+  };
 }
 
 // ==================== 多算法融合优化 ====================

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { useUserPreferenceStore } from '@/stores/userPreferenceStore';
@@ -123,6 +123,22 @@ export function buildCandidateSavePayload(
     safety_check: candidate.safety_details,
     synergy_analysis: { score: candidate.synergy_score },
     notes,
+    // 循证溯源快照：GA 生成时的多目标评分 + RAG 知识库引用 + 生成引擎标识。
+    // 此前这些真实已算出的值在保存时被丢弃，导致详情页无法回看"当初为何这样配"，
+    // 只能重算出可能不一致的值。现持久化到 Formula.ai_recommendations（仅存真值，零编造）。
+    ai_recommendations: {
+      scores: {
+        efficacy: candidate.efficacy_score,
+        cost: candidate.cost_score,
+        taste: candidate.taste_score,
+        stability: candidate.stability_score,
+        overall: candidate.overall_score,
+        synergy: candidate.synergy_score,
+      },
+      rag_evidence: candidate.rag_evidence,
+      generated_by: candidate.generated_by,
+      generated_at: candidate.generated_at,
+    },
   }
 }
 

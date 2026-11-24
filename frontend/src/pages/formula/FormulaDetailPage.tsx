@@ -168,6 +168,11 @@ export default function FormulaDetailPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizationResult, setOptimizationResult] = useState<any>(null);
+  // LP 配比优化的用户约束：总剂量(g，默认100) + 可选成本上限(元，空=不限制)。
+  // 后端 /optimize/lp 端点本就支持这两参数(formulas.py:814-815)，前端此前硬编码 100、不传 max_cost，
+  // 导致用户无法按自身剂量/预算约束重优化。改为受控输入，把真实约束传给后端。
+  const [lpDosage, setLpDosage] = useState('100');
+  const [lpMaxCost, setLpMaxCost] = useState('');
   const [isExporting, setIsExporting] = useState(false);
 
   // Tab 懒加载控制
@@ -272,13 +277,20 @@ export default function FormulaDetailPage() {
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const ingredientList = useMemo(() => {
     if (!formula?.ingredients || !Array.isArray(formula.ingredients)) return [];
-    return formula.ingredients.map((ing: any) => ({
-      name: ing.name || '-',
-      category: ing.category || '-',
-      is_food_homology: ing.is_food_homology === true,
-      source: ing.source || '-',
-      dosage: ing.properties?.dosage || '-',
-    }));
+    return formula.ingredients.map((ing: any) => {
+      // task-36：详情响应已展开关联表剂量/百分比/角色（amount/unit/percentage/role）
+      const hasDosage = ing.amount != null;
+      const dosage = hasDosage ? `${ing.amount}${ing.unit || 'g'}` : (ing.properties?.dosage || '-');
+      return {
+        name: ing.name || '-',
+        category: ing.category || '-',
+        is_food_homology: ing.is_food_homology === true,
+        source: ing.source || '-',
+        dosage,
+        percentage: typeof ing.percentage === 'number' ? ing.percentage : undefined,
+        role: ing.role || undefined,
+      };
+    });
   }, [formula?.ingredients]);
 
   // ── 活动时间线 ──
@@ -573,7 +585,14 @@ export default function FormulaDetailPage() {
     setOptimizationResult(null);
     try {
       const { optimizeLP } = await import('@/api/formula');
-      const result = await optimizeLP(formulaId, { total_dosage_g: 100 });
+      // 把用户输入的总剂量/成本上限真实传给后端（端点本就支持这两参数）。
+      // 总剂量空/非法时回退 100（与端点默认一致）；成本上限空=不传(undefined，不限制)。
+      const dosageNum = Number(lpDosage.trim());
+      const totalDosage = Number.isFinite(dosageNum) && dosageNum > 0 ? dosageNum : 100;
+      const costTrim = lpMaxCost.trim();
+      const costNum = costTrim === '' ? undefined : Number(costTrim);
+      const maxCost = costNum !== undefined && Number.isFinite(costNum) && costNum > 0 ? costNum : undefined;
+      const result = await optimizeLP(formulaId, { total_dosage_g: totalDosage, max_cost: maxCost });
       setOptimizationResult(result);
       addToast({ type: 'success', message: '配比优化完成' });
     } catch (err) {
@@ -582,7 +601,7 @@ export default function FormulaDetailPage() {
     } finally {
       setIsOptimizing(false);
     }
-  }, [formulaId, addToast]);
+  }, [formulaId, lpDosage, lpMaxCost, addToast]);
 
   const runExportFormula = useCallback(async (format: 'pdf' | 'excel') => {
     setIsExporting(true);
@@ -1092,7 +1111,7 @@ export default function FormulaDetailPage() {
                   </div>
 
                   {/* 分类 & 标签 */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
                       <label className="text-sm font-medium text-[var(--text-primary)] pt-[var(--space-apple-sm)]">分类</label>
                       <div
@@ -1168,7 +1187,7 @@ export default function FormulaDetailPage() {
                   </div>
 
                   {/* 配方参数 */}
-                  <div className="mt-[var(--space-apple-lg)] grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)] sm:gap-4 pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
+                  <div className="mt-[var(--space-apple-lg)] grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)] sm:gap-4 pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
                     {[
                       { label: '服用剂量', value: formula.dosage },
                       { label: '加工工艺', value: formula.processing_method },
@@ -1183,7 +1202,7 @@ export default function FormulaDetailPage() {
                   </div>
 
                   {/* 元信息 */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)] sm:gap-4 pt-[var(--space-apple-md)] border-t border-[var(--border-color)] text-xs text-[var(--text-muted)]">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)] sm:gap-4 pt-[var(--space-apple-md)] border-t border-[var(--border-color)] text-xs text-[var(--text-muted)]">
                     <div>
                       <p className="mb-0.5">创建者</p>
                       <p className="font-medium text-[var(--text-primary)]">{formula.creator_name || '-'}</p>
@@ -1234,7 +1253,7 @@ export default function FormulaDetailPage() {
                         <Activity size={20} className="text-[var(--color-primary-text)]" aria-hidden="true" />
                         AI 分析摘要
                       </h2>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                         {/* 安全检查摘要 */}
                         {safetyParsed && (
                           <div
@@ -1323,6 +1342,8 @@ export default function FormulaDetailPage() {
                                 <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium w-12">#</th>
                                 <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">成分名称</th>
                                 <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">用量(g)</th>
+                                <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">占比(%)</th>
+                                <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">角色</th>
                                 <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">分类</th>
                                 <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">来源</th>
                                 <th className="text-center p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium w-24">药食同源</th>
@@ -1339,6 +1360,8 @@ export default function FormulaDetailPage() {
                                     <td className="p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{i + 1}</td>
                                     <td className="p-[var(--space-apple-sm)] text-[var(--text-primary)] font-medium">{ing.name}</td>
                                     <td className="p-[var(--space-apple-sm)] text-[var(--text-secondary)]">{ing.dosage}</td>
+                                    <td className="p-[var(--space-apple-sm)] text-[var(--text-secondary)]">{ing.percentage != null ? `${ing.percentage}%` : '-'}</td>
+                                    <td className="p-[var(--space-apple-sm)] text-[var(--text-secondary)]">{ing.role || '-'}</td>
                                     <td className="p-[var(--space-apple-sm)] text-[var(--text-secondary)]">{ing.category}</td>
                                     <td className="p-[var(--space-apple-sm)] text-[var(--text-secondary)]">{ing.source}</td>
                                     <td className="p-[var(--space-apple-sm)] text-center">
@@ -1364,8 +1387,8 @@ export default function FormulaDetailPage() {
                                   {/* 展开详情行 */}
                                   {expandedIngredients.has(ing.name) && (
                                     <tr key={`${ing.name}-detail`}>
-                                      <td colSpan={7} className="p-[var(--space-apple-md)] bg-[var(--bg-tertiary)]">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                                      <td colSpan={9} className="p-[var(--space-apple-md)] bg-[var(--bg-tertiary)]">
+                                        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                                           <div>
                                             <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">性味归经</p>
                                             <p className="text-[var(--text-primary)]">-</p>
@@ -1415,7 +1438,7 @@ export default function FormulaDetailPage() {
                     <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
                       <Leaf size={20} aria-hidden="true" />
                       营养成分表
-                      <Badge variant="neutral" size="sm">GB 28050-2011</Badge>
+                      <Badge variant="neutral" size="sm">GB 28050-2025</Badge>
                     </h2>
                     
                     {/* 营养标签 */}
@@ -1708,7 +1731,7 @@ export default function FormulaDetailPage() {
                     </div>
 
                     {recommendations.length > 0 ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
                         {recommendations.map((rec) => (
                           <Link
                             key={rec.id}
@@ -1850,6 +1873,37 @@ export default function FormulaDetailPage() {
                     </Button>
                   </div>
 
+                  {/* LP 配比优化约束输入：让"配比优化"按用户自身总剂量/成本预算重优化
+                      （后端 /optimize/lp 端点本就支持这两参数，此前前端硬编码 100、不传成本上限）。 */}
+                  <div className="mt-[var(--space-apple-sm)] flex flex-wrap items-center gap-[var(--space-apple-sm)]">
+                    <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">
+                      总剂量(g)
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={lpDosage}
+                        onChange={(e) => setLpDosage(e.target.value)}
+                        className="w-20 px-2 py-1 text-xs rounded-[var(--radius-Apple-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)]"
+                        aria-label="LP 优化总剂量(克)"
+                        placeholder="100"
+                      />
+                    </label>
+                    <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">
+                      成本上限(元，可选)
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={lpMaxCost}
+                        onChange={(e) => setLpMaxCost(e.target.value)}
+                        className="w-24 px-2 py-1 text-xs rounded-[var(--radius-Apple-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)]"
+                        aria-label="LP 优化成本上限(元)，留空不限制"
+                        placeholder="不限制"
+                      />
+                    </label>
+                  </div>
+
                   {!ingredientList.length && (
                     <div className="p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] bg-[var(--color-warning-container)] border border-[var(--color-warning-border)]">
                       <p className="text-sm text-[var(--color-warning-text)]">
@@ -1932,7 +1986,7 @@ export default function FormulaDetailPage() {
                       <h3 className="text-sm font-medium text-[var(--color-accent-text)] mb-[var(--space-apple-sm)]">
                         配比优化结果
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)] text-sm">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)] text-sm">
                         <div>
                           <span className="text-[var(--color-accent-text)]">总成本:</span>
                           <span className="font-bold ml-1">{optimizationResult.min_cost?.toFixed(2)} 元</span>

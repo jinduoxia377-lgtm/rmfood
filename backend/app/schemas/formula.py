@@ -41,6 +41,10 @@ class FormulaCreate(FormulaBase):
     peptide_ids: list[int] = Field(default_factory=list)
     safety_check: Optional[dict] = None
     synergy_analysis: Optional[dict] = None
+    # AI 生成配方的循证溯源：GA 多目标评分快照 + RAG 引用 + 生成引擎标识。
+    # 落库到 Formula.ai_recommendations JSON 列，让详情页可回看"当初为何这样配"
+    # （真循证，非详情页重算出可能不一致的值）。仅持久化真实已算出的值，不编造。
+    ai_recommendations: Optional[dict] = None
 
 
 class FormulaUpdate(BaseModel):
