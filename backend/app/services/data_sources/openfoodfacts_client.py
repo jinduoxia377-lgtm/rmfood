@@ -27,6 +27,35 @@ _RetailProduct = None
 
 logger = logging.getLogger(__name__)
 
+# ── OFF 503 随机限流的重试参数 ──
+# 实测：OFF 对单 IP 的 503 是**随机限流**，同一 URL 立即重试常成功（try1 OK/try2 503/try3 OK），
+# cgi 与 v2 端点皆然。因此对 503 在同一镜像内做指数退避重试，避免 5 镜像各中一次瞬时 503
+# 就整体 error_network、实时搜索形同虚设。
+_OFF_503_RETRIES = 3
+_OFF_503_BACKOFF_S = 0.4
+
+
+def _is_off_503(e: BaseException) -> bool:
+    """判断异常是否为 OFF 返回的 HTTP 503（随机限流，可重试）。"""
+    resp = getattr(e, "response", None)
+    status = getattr(resp, "status_code", None)
+    return status == 503
+
+
+# 英文停用词：拆分多词查询时排除，避免 "of/the/with" 等虚词导致无关产品被误判相关
+_EN_STOPWORDS: frozenset[str] = frozenset({
+    "the", "and", "for", "with", "from", "into", "onto", "per", "via",
+    "any", "all", "are", "was", "were", "has", "had", "have", "its",
+    "his", "her", "him", "they", "them", "she", "you", "your", "our",
+    "out", "off", "over", "under", "again", "then", "than", "that",
+    "this", "these", "those", "there", "here", "when", "where", "who",
+    "what", "which", "how", "why", "not", "but", "yet", "nor", "too",
+    "also", "just", "only", "very", "can", "will", "would", "could",
+    "should", "may", "might", "must", "shall", "does", "did", "done",
+    "being", "been", "because", "while", "about", "against", "between",
+    "through", "during", "before", "after", "above", "below", "upon",
+})
+
 
 # ── 内置常用食品分类词表（离线兜底，约 80 个高频分类） ──
 
@@ -164,6 +193,37 @@ QUERY_SYNONYMS: dict[str, list[str]] = {
     "叶黄素": ["lutein", "叶黄素"],
     "花青素": ["anthocyanin", "anthocyanins", "花青素"],
     "胶原蛋白肽口服液": ["collagen", "collagen drink", "胶原蛋白", "胶原蛋白肽"],
+    # ── 常见食品食材（中文键）：市售产品多为食品而非保健品，OFF 产品名是英文，
+    #    中文整串匹配不上会被相关性过滤全滤空（实测 "有机橄榄油" → items=0 根因）。
+    #    补全中→英映射，让 olive/organic 等英文词能逐词命中英文产品名。
+    "橄榄油": ["olive oil", "olive", "橄榄油"],
+    "有机": ["organic", "有机"],
+    "食用油": ["cooking oil", "vegetable oil", "oil", "食用油"],
+    "椰子油": ["coconut oil", "coconut", "椰子油"],
+    "蜂蜜": ["honey", "蜂蜜"],
+    "牛奶": ["milk", "牛奶"],
+    "酸奶": ["yogurt", "yoghurt", "酸奶"],
+    "奶酪": ["cheese", "奶酪", "芝士"],
+    "巧克力": ["chocolate", "巧克力"],
+    "咖啡": ["coffee", "咖啡"],
+    "茶": ["tea", "茶"],
+    "燕麦": ["oat", "oats", "oatmeal", "燕麦"],
+    "面粉": ["flour", "wheat flour", "面粉"],
+    "糖": ["sugar", "糖"],
+    "盐": ["salt", "盐"],
+    "大米": ["rice", "大米", "稻米"],
+    "小麦": ["wheat", "小麦"],
+    "坚果": ["nuts", "nut", "坚果"],
+    "杏仁": ["almond", "almonds", "杏仁"],
+    "核桃": ["walnut", "walnuts", "核桃"],
+    "花生": ["peanut", "peanuts", "花生"],
+    "鸡蛋": ["egg", "eggs", "鸡蛋"],
+    "黄油": ["butter", "黄油"],
+    "番茄": ["tomato", "tomatoes", "番茄", "西红柿"],
+    "苹果": ["apple", "apples", "苹果"],
+    "香蕉": ["banana", "bananas", "香蕉"],
+    "橙汁": ["orange juice", "orange", "橙汁"],
+    "矿泉水": ["mineral water", "water", "矿泉水"],
     # ── 英文键（供英文用户输入，同时用于 OFF 结果相关性过滤） ──
     "protein powder": ["protein powder", "whey protein", "protein"],
     "collagen": ["collagen", "collagen peptide", "kollagen"],
@@ -246,6 +306,34 @@ QUERY_ENGLISH_PRIMARY: dict[str, str] = {
     "叶黄素": "lutein",
     "花青素": "anthocyanin",
     "矿物质": "mineral",
+    # ── 常见食品食材（中文键 → 英文主搜索词）：OFF 全文搜索对中文匹配极差，
+    #    必须用英文主词搜索，否则 "有机橄榄油" 用中文搜 → 命中的产品相关性过滤
+    #    又匹配不上英文名 → items=0（实测根因）。
+    "橄榄油": "olive oil",
+    "食用油": "cooking oil",
+    "椰子油": "coconut oil",
+    "蜂蜜": "honey",
+    "牛奶": "milk",
+    "酸奶": "yogurt",
+    "奶酪": "cheese",
+    "巧克力": "chocolate",
+    "咖啡": "coffee",
+    "茶": "tea",
+    "燕麦": "oats",
+    "面粉": "flour",
+    "大米": "rice",
+    "小麦": "wheat",
+    "坚果": "nuts",
+    "杏仁": "almonds",
+    "核桃": "walnuts",
+    "花生": "peanuts",
+    "鸡蛋": "eggs",
+    "黄油": "butter",
+    "番茄": "tomato",
+    "苹果": "apple",
+    "香蕉": "banana",
+    "橙汁": "orange juice",
+    "矿泉水": "mineral water",
     # ── 英文键 ──
     "protein powder": "protein powder",
     "whey protein": "protein powder",
@@ -305,11 +393,23 @@ def _expand_query_terms(keyword: str) -> list[str]:
     "胶原蛋白肽" 包含 "胶原蛋白"/"胶原"/"肽"/"蛋白"），只保留最长词
     及其同义词，避免"蛋白"→protein 等过度扩展导致含 milk protein 的
     奶酪等无关产品被误判为相关。
+
+    英文多词查询（含空格）额外拆出**单个有效词**（过滤停用词与 <3 字符短词）：
+    否则相关性过滤要求产品名含**完整短语**（如 "organic olive oil"），而 OFF
+    返回的产品名多为 "Extra virgin olive oil"，不含完整短语 → 全部被滤空、
+    实时搜索恒返回 0 条（实测根因）。
     """
     kw = (keyword or "").strip().lower()
     if not kw:
         return []
     terms: list[str] = [kw]
+
+    # 英文多词查询：拆出单个有效词（停用词/短词过滤），逐词命中
+    if " " in kw:
+        for tok in kw.split():
+            tok = tok.strip()
+            if len(tok) >= 3 and tok not in _EN_STOPWORDS and tok not in terms:
+                terms.append(tok)
 
     # 命中 QUERY_SYNONYMS 的中文基础词（按是否出现在查询词中）
     matched_bases = [base for base in QUERY_SYNONYMS if base in kw]
@@ -385,6 +485,12 @@ class OFFDataService:
         if self._regconfig != "simple":
             logger.info("[OFFDataService] 使用 FTS 分词配置: %s", self._regconfig)
         else:
+            # 启动指纹：确认加载的 QUERY_ENGLISH_PRIMARY 含食材词（排查旧代码/缓存）
+            logger.info(
+                "[OFFDataService] QUERY_ENGLISH_PRIMARY len=%d 橄榄油→%s",
+                len(QUERY_ENGLISH_PRIMARY),
+                QUERY_ENGLISH_PRIMARY.get("橄榄油", "<缺失>"),
+            )
             logger.warning(
                 "[OFFDataService] FTS 分词器为 'simple'，中文搜索质量差。"
                 "建议安装 pg_jieba 并将 OFF_FTS_REGCONFIG 设为 'jieba'"
@@ -852,29 +958,30 @@ class OFFDataService:
 
     # ── 多镜像故障转移 ──
 
-    async def _search_mirrors(
+    async def _request_mirror_search(
         self,
+        mirror: str,
         keyword: str,
         page: int,
         page_size: int,
-        brand: Optional[str] = None,
-        category_tag: Optional[str] = None,
+        brand: Optional[str],
+        category_tag: Optional[str],
         *,
-        per_mirror_timeout: float = 6.0,
-    ) -> tuple[list[dict], int, Optional[str], Optional[str]]:
-        """按顺序尝试 OFF 镜像搜索；503/超时/网络异常自动切换下一镜像。
+        per_mirror_timeout: float,
+    ) -> Optional[dict]:
+        """请求单个 OFF 镜像，对 503 随机限流做单镜像内指数退避重试。
 
-        返回 (products, count, last_error, used_mirror)：
-        - products 非空时 used_mirror 为命中的镜像 URL；
-        - 镜像可达但无结果时立即返回空（不再请求后续镜像）；
-        - 全部失败时 products 为空，last_error 为最后一个错误。
+        返回：
+        - dict：镜像成功返回的响应体（可能 products 为空）；
+        - None：该镜像最终失败（503 重试耗尽 / 超时 / 其他网络异常）——
+          **不 raise**，由调用方切下一镜像（保留旧版「异常→continue」语义，
+          否则单镜像重试耗尽的 raise 会中断整个 for 循环、后续镜像全被跳过）。
         """
-        mirrors = OFFConfig().MIRROR_URLS
         loop = asyncio.get_running_loop()
-        last_error: Optional[str] = None
-        for mirror in mirrors:
+        attempt = 0
+        while True:
             try:
-                products_data = await asyncio.wait_for(
+                return await asyncio.wait_for(
                     loop.run_in_executor(
                         None,
                         lambda m=mirror: self.client.search_by_keyword(
@@ -888,52 +995,100 @@ class OFFDataService:
                     ),
                     timeout=per_mirror_timeout,
                 )
-                # 防御：非法响应类型（如 mock/代理异常）视为该镜像失败
-                if not isinstance(products_data, dict):
-                    last_error = f"{mirror}: 非法响应类型 {type(products_data).__name__}"
-                    self._metrics["mirror_failures"] += 1
-                    logger.warning(
-                        "[OFFDataService] 镜像 %s 返回非法响应，切换下一镜像: "
-                        "keyword=%s response_type=%s",
-                        mirror, keyword, type(products_data).__name__,
-                    )
-                    continue
-                raw_products = products_data.get("products", [])
-                if not isinstance(raw_products, list):
-                    raw_products = []
-                try:
-                    count = int(products_data.get("count", len(raw_products)))
-                except (TypeError, ValueError):
-                    count = len(raw_products)
-                if raw_products:
-                    logger.info(
-                        "[OFFDataService] 镜像 %s 命中 keyword=%s count=%s products=%s",
-                        mirror, keyword, count, len(raw_products),
-                    )
-                    return raw_products, count, None, mirror
-                # 镜像可达但关键词无匹配 → 直接返回空结果（不是故障）
-                if "count" in products_data:
-                    return [], 0, None, mirror
-                last_error = f"{mirror}: 空响应"
-                logger.warning(
-                    "[OFFDataService] 镜像 %s 返回空响应，切换下一镜像: keyword=%s",
-                    mirror, keyword,
-                )
             except asyncio.TimeoutError:
-                last_error = f"{mirror}: 超时"
                 self._metrics["mirror_failures"] += 1
                 logger.warning(
                     "[OFFDataService] 镜像 %s 超时，切换下一镜像: keyword=%s",
                     mirror, keyword,
                 )
+                return None
             except Exception as e:
-                last_error = f"{mirror}: {type(e).__name__}: {e}"
+                # 503 → OFF 随机限流，退避后重试同一镜像
+                if _is_off_503(e) and attempt < _OFF_503_RETRIES:
+                    delay = _OFF_503_BACKOFF_S * (2 ** attempt)
+                    attempt += 1
+                    self._metrics["mirror_503_retries"] = (
+                        self._metrics.get("mirror_503_retries", 0) + 1
+                    )
+                    logger.warning(
+                        "[OFFDataService] 镜像 %s 503 限流，%.0fms 后重试 "
+                        "(%d/%d): keyword=%s",
+                        mirror, delay * 1000, attempt, _OFF_503_RETRIES, keyword,
+                    )
+                    await asyncio.sleep(delay)
+                    continue
+                # 非 503，或 503 重试耗尽 → 放弃该镜像（不 raise）
                 self._metrics["mirror_failures"] += 1
                 logger.warning(
-                    "[OFFDataService] 镜像 %s 请求失败，切换下一镜像: "
-                    "keyword=%s error_type=%s error=%s",
-                    mirror, keyword, type(e).__name__, e,
+                    "[OFFDataService] 镜像 %s 请求失败（%s），切换下一镜像: "
+                    "keyword=%s error=%s",
+                    mirror, type(e).__name__, keyword, e,
                 )
+                return None
+
+    async def _search_mirrors(
+        self,
+        keyword: str,
+        page: int,
+        page_size: int,
+        brand: Optional[str] = None,
+        category_tag: Optional[str] = None,
+        *,
+        per_mirror_timeout: float = 6.0,
+    ) -> tuple[list[dict], int, Optional[str], Optional[str]]:
+        """按顺序尝试 OFF 镜像搜索；503/超时/网络异常自动切换下一镜像。
+
+        OFF 对单 IP 的 503 是**随机限流**（同一 URL 立即重试常成功），因此每个镜像内
+        对 503 先做指数退避重试（_OFF_503_RETRIES 次），仍 503 才切下一镜像——否则
+        5 个镜像各中一次瞬时 503 就整体 error_network，实时搜索形同虚设。
+
+        返回 (products, count, last_error, used_mirror)：
+        - products 非空时 used_mirror 为命中的镜像 URL；
+        - 镜像可达但无结果时立即返回空（不再请求后续镜像）；
+        - 全部失败时 products 为空，last_error 为最后一个错误。
+        """
+        mirrors = OFFConfig().MIRROR_URLS
+        last_error: Optional[str] = None
+        for mirror in mirrors:
+            products_data = await self._request_mirror_search(
+                mirror, keyword, page, page_size, brand, category_tag,
+                per_mirror_timeout=per_mirror_timeout,
+            )
+            if products_data is None:
+                # 该镜像失败（超时/网络异常/503 耗尽），切下一镜像
+                last_error = f"{mirror}: 请求失败"
+                continue
+            # 防御：非法响应类型（如 mock/代理异常）视为该镜像失败
+            if not isinstance(products_data, dict):
+                last_error = f"{mirror}: 非法响应类型 {type(products_data).__name__}"
+                self._metrics["mirror_failures"] += 1
+                logger.warning(
+                    "[OFFDataService] 镜像 %s 返回非法响应，切换下一镜像: "
+                    "keyword=%s response_type=%s",
+                    mirror, keyword, type(products_data).__name__,
+                )
+                continue
+            raw_products = products_data.get("products", [])
+            if not isinstance(raw_products, list):
+                raw_products = []
+            try:
+                count = int(products_data.get("count", len(raw_products)))
+            except (TypeError, ValueError):
+                count = len(raw_products)
+            if raw_products:
+                logger.info(
+                    "[OFFDataService] 镜像 %s 命中 keyword=%s count=%s products=%s",
+                    mirror, keyword, count, len(raw_products),
+                )
+                return raw_products, count, None, mirror
+            # 镜像可达但关键词无匹配 → 直接返回空结果（不是故障）
+            if "count" in products_data:
+                return [], 0, None, mirror
+            last_error = f"{mirror}: 空响应"
+            logger.warning(
+                "[OFFDataService] 镜像 %s 返回空响应，切换下一镜像: keyword=%s",
+                mirror, keyword,
+            )
         return [], 0, last_error, None
 
     async def _barcode_mirrors(
@@ -1004,6 +1159,38 @@ class OFFDataService:
         self._metrics["realtime_requests"] += 1
         rt_start = time.perf_counter()
         try:
+            # ── 条码识别：纯数字 8-14 位视为条码（用户手持包装直接输条码）──
+            # OFF 全文搜索对条码串**零命中**（实测 3017620422003 → count=0），
+            # 而条码详情端点 /api/v2/product/{code}.json 能精确取到该产品。
+            # 因此条码输入改走条码端点，结果保持与文本搜索相同的输出结构。
+            _kw_stripped = (keyword or "").strip()
+            if _kw_stripped.isdigit() and 8 <= len(_kw_stripped) <= 14:
+                raw = await self._barcode_mirrors(_kw_stripped)
+                product_data = (raw or {}).get("product") if isinstance(raw, dict) else None
+                _mapped = self.mapper.map_product(product_data) if product_data else None
+                _items: list[dict] = []
+                if _mapped:
+                    _item = self._map_off_product(_mapped)
+                    _item["source"] = "openfoodfacts_api"
+                    _items.append(_item)
+                _elapsed = (time.perf_counter() - rt_start) * 1000
+                logger.info(
+                    "[OFFDataService] realtime_search_barcode keyword=%s "
+                    "status=%s duration_ms=%.1f items=%s",
+                    _kw_stripped,
+                    "openfoodfacts_api" if _items else "empty",
+                    _elapsed,
+                    len(_items),
+                )
+                return {
+                    "items": _items,
+                    "total": len(_items),
+                    "page": page,
+                    "page_size": page_size,
+                    "data_source": "openfoodfacts_api" if _items else "empty",
+                    "off_total": len(_items),
+                }
+
             # ── 中文 → 英文主搜索词（OFF 全文搜索对中文匹配极差） ──
             # 如 蛋白粉→protein powder、胶原蛋白肽→collagen peptide、
             # 维生素C→vitamin c；取最长匹配的中文词对应的英文词。

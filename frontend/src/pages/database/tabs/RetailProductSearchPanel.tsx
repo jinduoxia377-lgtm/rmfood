@@ -28,12 +28,13 @@ import {
 import {
   Search, Filter, Zap, RefreshCw, Download,
   Grid, List, ArrowDownAZ, ArrowDownZA,
-  Check, Flame, Star,
+  Check, Star, Square, Package, AlertTriangle,
 } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   searchOpenFoodFacts,
   getOpenFoodFactsCategories,
+  getOpenFoodFactByBarcode,
   getSearchSuggestions,
   addToPantryRetailProduct,
   removeFromPantryRetailProduct,
@@ -43,7 +44,7 @@ import {
 } from '../../../api/searchNew';
 import { useToastStore } from '@/stores/toastStore';
 import { logger } from '@/utils/safeLogger';
-import RetailProductDetailModal from './RetailProductDetailModal';
+import RetailProductDetailDrawer from './RetailProductDetailDrawer';
 import RetailProductCompareModal from './RetailProductCompareModal';
 import RetailProductSyncPanel from './RetailProductSyncPanel';
 
@@ -51,12 +52,19 @@ import RetailProductSyncPanel from './RetailProductSyncPanel';
 
 interface OFFRawProduct {
   id?: number | string;
+  /** OFF 条码（后端 external_id）。详情按条码补全依赖它，必须透传 */
+  external_id?: string;
+  sku?: string;
+  barcode?: string;
   product_name?: string;
   brand?: string;
   category?: string;
+  sub_category?: string;
+  product_line?: string | null;
   formulation_type?: string | null;
   price?: number | null;
   avg_rating?: number | null;
+  monthly_sales?: number | null;
   image_urls?: string[];
   effects?: string[];
   score?: number;
@@ -77,15 +85,25 @@ interface OFFRawProduct {
   sales_channels?: string[];
   review_count?: number | null;
   data_quality?: number;
+  reg_number?: string | null;
+  reg_type?: string | null;
+  approved_region?: string | null;
+  crawl_timestamp?: string | null;
+  updated_at?: string | null;
 }
 
 function mapOFFProduct(raw: OFFRawProduct): RetailProductDetail {
   return {
     id: Number(raw.id ?? 0),
+    // 条码/唯一标识透传：详情「按条码实时补全」依赖它（此前被丢弃导致无法重拉）
+    external_id: raw.external_id ?? raw.sku ?? raw.barcode,
+    sku: raw.sku,
+    barcode: raw.barcode ?? raw.external_id ?? raw.sku,
     product_name: raw.product_name || '',
     brand: raw.brand || 'Unknown',
     category: raw.category || '',
-    sub_category: undefined,
+    sub_category: raw.sub_category,
+    product_line: raw.product_line ?? undefined,
     formulation_type: raw.formulation_type || '',
     price: raw.price != null ? Number(raw.price) : 0,
     avg_rating: raw.avg_rating != null ? Number(raw.avg_rating) : 0,
@@ -109,8 +127,124 @@ function mapOFFProduct(raw: OFFRawProduct): RetailProductDetail {
     sales_channels: raw.sales_channels,
     review_count: raw.review_count,
     data_quality: raw.data_quality,
+    // 商业/注册/时间戳字段透传（后端已提供，此前映射层丢弃导致详情页恒空）
+    monthly_sales: raw.monthly_sales,
+    reg_number: raw.reg_number ?? undefined,
+    reg_type: raw.reg_type ?? undefined,
+    approved_region: raw.approved_region ?? undefined,
+    crawl_timestamp: raw.crawl_timestamp ?? undefined,
+    updated_at: raw.updated_at ?? undefined,
   };
 }
+
+// ── 详情补全：字段「有意义」判定 + 合并（纯函数，导出供测试直接断言）──
+
+/**
+ * 后端/OFF 常用的「无数据」占位字符串（trim + 小写后比较）。
+ *
+ * 已知来源（审计实证）：
+ * - `backend/app/services/data_sources/openfoodfacts_client.py:1803`
+ *   `"brand": mapped.get("brand") or "Unknown"`；
+ * - `backend/app/services/data_sources/openfoodfacts/mapper.py:115`
+ *   `brand = raw.get("brands") or "Unknown"`（按条码补全端点返回的正是这份 mapper 输出）。
+ *
+ * 这些值必须判为「无意义」，否则按条码补全会把 'Unknown' 当成真实品牌，
+ * 覆盖缓存行里本来更好的品牌名（S2）。
+ */
+const PLACEHOLDER_STRINGS: ReadonlySet<string> = new Set([
+  'unknown',
+  'n/a',
+  'na',
+  'none',
+  'null',
+  'undefined',
+  '-',
+  '--',
+  '—',
+  '–',
+  '暂无',
+  '未知',
+  '不详',
+]);
+
+/** 字段是否有「有效值」：null/undefined/空白串/占位字符串/空数组/空对象/数值 0 → false */
+export function isMeaningfulValue(v: unknown): boolean {
+  if (v == null) return false;
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (s === '') return false;
+    return !PLACEHOLDER_STRINGS.has(s.toLowerCase());
+  }
+  if (typeof v === 'number') return Number.isFinite(v) && v !== 0;
+  if (Array.isArray(v)) return v.length > 0;
+  if (typeof v === 'object') return Object.keys(v as Record<string, unknown>).length > 0;
+  return true;
+}
+
+/**
+ * 缓存行（base）+ 按条码实时补全（enriched）合并。
+ *
+ * 规则：
+ * - 顶层字段：仅当 enriched 的值「有意义」时才覆盖 —— 绝不用空值/占位符抹掉本地
+ *   价格、功效、销量、品牌等 OFF 没有的字段；'Unknown'/'-' 等占位符不覆盖（S2）。
+ * - `id` 永不覆盖：id 是列表卡片 / 收藏 / 对比的身份键。按条码补全端点的 payload
+ *   可能带 `id`（后端 mapper 的 external_id = 条码），若覆盖会让收藏/对比指向条码
+ *   数字而不是 retail_products 主键（S2-3 的最小防线，id 语义本身不在本文件改动）。
+ * - `key_ingredients`：逐键合并，enriched 优先（OFF 单品是最权威来源）。
+ */
+export function mergeEnrichedProduct(
+  base: RetailProductDetail,
+  enriched: RetailProductDetail,
+): RetailProductDetail {
+  const b = base as Record<string, unknown>;
+  const e = enriched as Record<string, unknown>;
+  const merged: Record<string, unknown> = { ...b };
+  for (const key of Object.keys(e)) {
+    if (key === 'key_ingredients' || key === 'id') continue;
+    if (isMeaningfulValue(e[key])) merged[key] = e[key];
+  }
+  const baseKi = (b.key_ingredients ?? {}) as Record<string, unknown>;
+  const enrichedKi = (e.key_ingredients ?? {}) as Record<string, unknown>;
+  const mergedKi: Record<string, unknown> = { ...baseKi, ...enrichedKi };
+  // nutrition 必须深合并：浅合并会让补全返回的 nutrition 子对象整体替换缓存行的，
+  // 若补全 payload 只带部分营养键，缓存行其余营养键会直接丢失。
+  const baseNutrition = (baseKi.nutrition ?? {}) as Record<string, unknown>;
+  const enrichedNutrition = (enrichedKi.nutrition ?? {}) as Record<string, unknown>;
+  if (isMeaningfulValue(baseNutrition) || isMeaningfulValue(enrichedNutrition)) {
+    mergedKi.nutrition = { ...baseNutrition, ...enrichedNutrition };
+  }
+  merged.key_ingredients = mergedKi;
+  return merged as RetailProductDetail;
+}
+
+/**
+ * 会话缓存 FIFO 淘汰：写入新条目后若超上限，按 Map 插入序删最老一条。
+ * 抽成纯函数便于单测（无需跑真实抽屉开/关循环）。
+ */
+export function evictOldestCacheEntry(
+  cache: Map<string, unknown>,
+  limit: number,
+): void {
+  if (cache.size > limit) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+}
+
+/** 详情补全会话缓存上限（条码 → OFF 单品 payload）；FIFO 淘汰，防止长会话无限增长 */
+const ENRICHMENT_CACHE_LIMIT = 50;
+
+/**
+ * 顶层 source 契约值（与后端 mapper 单一事实源对齐）。
+ * - OFF_SOURCE_CACHE='openfoodfacts'：DB 缓存行，需按条码补全。后端 ~14 处缓存判定 SQL
+ *   与本门控都依赖这个精确串，改动须双向同步。
+ * - OFF_SOURCE_REALTIME='openfoodfacts_api'：实时搜索结果，已是 OFF 超集字段，**不补全**。
+ * 参考：backend/app/services/{data_sources/,}openfoodfacts/mapper.py 的同名常量。
+ */
+const OFF_SOURCE_CACHE = 'openfoodfacts';
+const OFF_SOURCE_REALTIME = 'openfoodfacts_api';
+/** 条码长度契约：与后端路由一致，覆盖 EAN-8(8)/UPC-A(12)/EAN-13(13)/ITF-14(14) */
+const OFF_BARCODE_PATTERN = /^\d{8,14}$/;
 
 // ── 数据来源徽标 ──
 type OriginBadgeVariant = 'warning' | 'info' | 'neutral' | 'default';
@@ -169,7 +303,9 @@ function getEcoscoreColor(grade?: string): string {
   }
 }
 
-// ── 产品结果卡片 ──
+// ── 产品结果卡片（对齐 FoodMaterialSearchPanel MaterialCard 金标准）──
+
+const ADDITIVE_PREVIEW_COUNT = 3;
 
 const ProductCard: React.FC<{
   product: RetailProductDetail;
@@ -178,111 +314,159 @@ const ProductCard: React.FC<{
   isFav: boolean;
   isSelected: boolean;
   onToggleSelect: () => void;
-}> = ({ product, onClick, onToggleFav, isFav, isSelected, onToggleSelect }) => {
+  /** 列表中的序号：用于入场动画的短 stagger（超过 10 项后不再递增，避免长列表迟滞） */
+  enterIndex?: number;
+}> = ({ product, onClick, onToggleFav, isFav, isSelected, onToggleSelect, enterIndex = 0 }) => {
   const { t } = useTranslation();
-  const hasImage = product.image_urls && product.image_urls.length > 0;
-  const hasSafetyInfo = (product.allergens_tags?.length ?? 0) > 0
-    || (product.additives_tags?.length ?? 0) > 0
-    || product.ecoscore_grade;
-  const favLabel = isFav
-    ? t('pages.database.retailProduct.removeFavorite')
-    : t('pages.database.retailProduct.addFavorite');
-  const selectLabel = isSelected
-    ? t('pages.database.retailProduct.deselect')
-    : t('pages.database.retailProduct.selectCompare');
+  const rp = useCallback(
+    (key: string) => t(`pages.database.retailProduct.${key}`),
+    [t],
+  );
+
+  // 入场动画（对齐 MaterialCard）：挂载后按 stagger 短延迟置为 entered → CSS transition 淡入+上移。
+  // 用 transition 而非 keyframe（可中断、reduced-motion 下被全局清零）。opacity 不拦截交互。
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const delay = Math.min(enterIndex, 10) * 35;
+    const timer = setTimeout(() => setEntered(true), delay);
+    return () => clearTimeout(timer);
+  }, [enterIndex]);
+
+  const hasImage = (product.image_urls?.length ?? 0) > 0;
+  // 过敏原是零售食品卡片的最高风险健康信号 → 卡片左侧加警示色描边（对齐 MaterialCard 毒性描边）。
+  const hasAllergens = (product.allergens_tags?.length ?? 0) > 0;
+  const hasPrice = (product.price ?? 0) > 0;
+  const favLabel = isFav ? rp('removeFavorite') : rp('addFavorite');
+  const selectLabel = isSelected ? rp('deselect') : rp('selectCompare');
   const originInfo = getOriginBadge(product.data_origin, product.source);
+
+  // 添加剂预览：截断至 N 条 + 「+N」指示，防徽章洪水（纯展示层裁剪）。
+  const additives = product.additives_tags ?? [];
+  const extraAdditiveCount = Math.max(0, additives.length - ADDITIVE_PREVIEW_COUNT);
 
   return (
     <div
-      className="card card-hover mb-[var(--space-apple-sm)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] border border-border"
+      className={[
+        'card card-hover cursor-pointer mb-[var(--space-apple-sm)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] border border-border',
+        // 入场 + 按压 + hover 阴影 gate（对齐 MaterialCard）。入场收尾用 --ease-out；
+        // hover 阴影半段 gate 在 @media(hover:hover) 后，避免触屏点按误触发 hover 阴影。
+        'transition-[box-shadow,transform,opacity] duration-200 ease-[var(--ease-out)]',
+        entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
+        'active:scale-[0.985]',
+        '[@media(hover:hover)]:hover:shadow-md [@media(hover:hover)]:hover:ease-[var(--ease-standard)]',
+        // 最高风险信号（过敏原）→ 左侧警示描边，让安全信号先于分类/品牌被读到。
+        hasAllergens ? 'border-l-[3px] border-l-[var(--color-warning)]' : '',
+      ].filter(Boolean).join(' ')}
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } }}
     >
-      {hasImage && (
-        <img
-          src={product.image_urls?.[0]}
-          alt={product.product_name}
-          className="max-h-[120px] object-contain mb-[var(--space-apple-sm)] rounded"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-        />
-      )}
-      <div className="flex justify-between items-start">
-        <div className="flex-1 min-w-0">
-          <div className="font-semibold mb-1.5 flex items-center gap-1.5">
-            {onClick ? (
-              <button
-                type="button"
-                onClick={onClick}
-                className="truncate text-left font-semibold cursor-pointer hover:underline rounded-none px-0"
-              >
-                {product.product_name}
-              </button>
+      <div className="flex justify-between items-start gap-3">
+        {/* 左：多选框 + 缩略图 + 主体 */}
+        <div className="flex-1 min-w-0 flex gap-3">
+          {/* ① 真实多选控件（对齐 MaterialCard）。键盘 Space 切换勾选，不冒泡误开详情。 */}
+          <label
+            className="flex items-center justify-center cursor-pointer shrink-0 min-h-[44px] min-w-[44px]"
+            onClick={(e) => e.stopPropagation()}
+            aria-label={selectLabel}
+          >
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary cursor-pointer"
+              checked={isSelected}
+              onChange={() => onToggleSelect()}
+              onKeyDown={(e) => e.stopPropagation()}
+            />
+          </label>
+
+          {/* ② 左侧方形缩略图（替换原顶部 max-h-120 块，恢复横向扫描） */}
+          <div className="h-16 w-16 shrink-0 rounded-[var(--radius-sm)] border border-border bg-muted overflow-hidden flex items-center justify-center">
+            {hasImage ? (
+              <img
+                src={product.image_urls?.[0]}
+                alt={product.product_name}
+                className="h-full w-full object-contain"
+                loading="lazy"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+              />
             ) : (
-              <span className="truncate">{product.product_name}</span>
-            )}
-            {/* 用 wrapper 原生 API：Tooltip 自带 Provider，Trigger 以 asChild 合并到
-                <button> 上，不再多渲染一层 <button>（见文件顶部同型注释）。 */}
-            <Tooltip content={favLabel} position="top">
-              <button
-                type="button"
-                aria-label={favLabel}
-                onClick={(e) => { e.stopPropagation(); onToggleFav(); }}
-                className="cursor-pointer text-lg leading-none border-0 bg-transparent p-0 rounded"
-              >
-                {isFav ? <Flame className="h-4 w-4 text-warning fill-warning" /> : <Star className="h-4 w-4 text-muted-foreground" />}
-              </button>
-            </Tooltip>
-            <Tooltip content={selectLabel} position="top">
-              <button
-                type="button"
-                aria-label={selectLabel}
-                aria-pressed={isSelected}
-                onClick={(e) => { e.stopPropagation(); onToggleSelect(); }}
-                className="cursor-pointer text-lg leading-none ml-2 border-0 bg-transparent p-0 rounded"
-              >
-                {isSelected ? (
-                  <Check className="h-4 w-4 text-primary" />
-                ) : (
-                  <span className="text-muted-foreground">☐</span>
-                )}
-              </button>
-            </Tooltip>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge variant="info">{product.brand}</Badge>
-            {product.category && <Badge variant="secondary">{product.category}</Badge>}
-            {product.formulation_type && <Badge variant="success">{product.formulation_type}</Badge>}
-            {originInfo && (
-              <Tooltip
-                content={t(`pages.database.retailProduct.${originInfo.tooltipKey}`)}
-                position="top"
-                className="max-w-xs"
-              >
-                <Badge variant={originInfo.variant as "warning" | "info" | "neutral" | "default"}>
-                  {t(`pages.database.retailProduct.${originInfo.labelKey}`)}
-                </Badge>
-              </Tooltip>
+              <Package className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
             )}
           </div>
-          {hasSafetyInfo && (
-            <div className="flex flex-wrap gap-1.5 mt-1">
-              {product.allergens_tags?.map((a) => (<Badge key={a} variant="destructive">{a}</Badge>))}
-              {product.additives_tags?.map((a) => (<Badge key={a} variant="warning">{a}</Badge>))}
-              {product.ecoscore_grade && (
-                <Badge variant={getEcoscoreColor(product.ecoscore_grade) as "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger" | "neutral" | "primary"}>
-                  {t('pages.database.retailProduct.ecoscore')}: {product.ecoscore_grade.toUpperCase()}
-                </Badge>
+
+          {/* ③ 主体信息 */}
+          <div className="min-w-0 flex-1">
+            {/* 名称行：text-lg 建立层级；品牌降级为名称旁 muted 副文本（去徽章化） */}
+            <div className="text-lg font-semibold mb-1 truncate">
+              {product.product_name}
+              {product.brand && product.brand !== 'Unknown' && (
+                <span className="text-sm font-normal text-muted-foreground ml-2">{product.brand}</span>
               )}
             </div>
-          )}
-        </div>
-        <div className="text-right ml-4 shrink-0" style={{ minWidth: 80 }}>
-          {product.price && product.price > 0 ? (
-            <div className="text-lg font-bold text-destructive">
-              ¥{Number(product.price).toFixed(2)}
+
+            {/* 单一徽章行：严格按信号优先级排序（健康风险 > 数据可信度 > 可持续性 > 身份描述） */}
+            <div className="flex flex-wrap gap-1.5">
+              {/* P1 安全：过敏原（destructive + 警示图标，最高风险先读） */}
+              {product.allergens_tags?.map((a) => (
+                <Badge key={a} variant="destructive">
+                  <AlertTriangle className="h-3 w-3 mr-1 inline-block shrink-0" />{a}
+                </Badge>
+              ))}
+              {/* P2 安全：添加剂（warning，截断至 3 +「+N」） */}
+              {additives.slice(0, ADDITIVE_PREVIEW_COUNT).map((a) => (
+                <Badge key={a} variant="warning">{a}</Badge>
+              ))}
+              {extraAdditiveCount > 0 && (
+                <Badge variant="neutral">+{extraAdditiveCount}</Badge>
+              )}
+              {/* P3 数据可信度：来源（realtime=warning 未校验 / cache=info / local=neutral） */}
+              {originInfo && (
+                <Tooltip content={rp(originInfo.tooltipKey)} position="top" className="max-w-xs">
+                  <Badge variant={originInfo.variant as "warning" | "info" | "neutral" | "default"}>
+                    {rp(originInfo.labelKey)}
+                  </Badge>
+                </Tooltip>
+              )}
+              {/* P4 可持续性：ecoscore（按等级配色） */}
+              {product.ecoscore_grade && (
+                <Badge variant={getEcoscoreColor(product.ecoscore_grade) as "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger" | "neutral" | "primary"}>
+                  Eco {product.ecoscore_grade.toUpperCase()}
+                </Badge>
+              )}
+              {/* P5-P6 身份描述（弱化）：分类 / 剂型（剂型非正面语义，从 success 降为 outline） */}
+              {product.category && <Badge variant="secondary">{product.category}</Badge>}
+              {product.formulation_type && <Badge variant="outline">{product.formulation_type}</Badge>}
             </div>
-          ) : null}
+          </div>
+        </div>
+
+        {/* 右：价格 / 评分 / 收藏 */}
+        <div className={`text-right shrink-0 ${hasPrice ? 'min-w-[80px]' : ''}`}>
+          {/* 价格：中性商业信息，非错误 → text-foreground（非红），小符号/大数字价签排版 + 等宽数字 */}
+          {hasPrice && (
+            <div className="tabular-nums">
+              <span className="text-sm text-muted-foreground mr-0.5">¥</span>
+              <span className="text-lg font-semibold text-foreground">
+                {Number(product.price).toFixed(2)}
+              </span>
+            </div>
+          )}
           {product.avg_rating && product.avg_rating > 0 ? (
-            <StarRating value={product.avg_rating} size={12} />
+            <div className="mt-1"><StarRating value={product.avg_rating} size={12} /></div>
           ) : null}
+          {/* 收藏：统一 Star（去 Flame/Star 混用），真实 Button + ::before 命中区 */}
+          <Button
+            variant={isFav ? 'warning' : 'ghost'}
+            size="sm"
+            icon={<Star className={`h-3.5 w-3.5 ${isFav ? 'fill-current' : ''}`} />}
+            aria-label={favLabel}
+            className="relative mt-1 h-7 text-xs before:content-[''] before:absolute before:-inset-2 active:scale-[0.985]"
+            onClick={(e) => { e.stopPropagation(); onToggleFav(); }}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            {isFav ? rp('removeFavorite') : rp('addFavorite')}
+          </Button>
         </div>
       </div>
     </div>
@@ -325,7 +509,11 @@ const RetailProductSearchPanel: React.FC<{ className?: string }> = ({ className 
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<import('../../../api/searchNew').SearchSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [realtime, setRealtime] = useState(false);
+  // 默认开启实时：市售产品页的本质就是搜 OpenFoodFacts 在线产品，DB 仅作缓存。
+  // 旧默认 false 会让 DB≥3 条命中时直接返回稀疏陈旧缓存行、绕过在线实时数据，
+  // 用户感知为"不能实时搜索在线产品"。默认 true 使打开页面搜索即实时打 OFF；
+  // 用户仍可手动关闭开关回退到纯缓存模式（离线/提速）。
+  const [realtime, setRealtime] = useState(true);
   const [internetOnly, setInternetOnly] = useState(false);
   const [dataSource, setDataSource] = useState<string>('');
   const [offError, setOffError] = useState<string>('');
@@ -335,6 +523,19 @@ const RetailProductSearchPanel: React.FC<{ className?: string }> = ({ className 
   const [showCategoryFilter, setShowCategoryFilter] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<RetailProductDetail | null>(null);
   const [detailVisible, setDetailVisible] = useState(false);
+  // 详情补全中：打开详情后按条码实时拉取完整单品时置 true（抽屉显示加载提示）
+  const [detailEnriching, setDetailEnriching] = useState(false);
+  // 详情补全失败：fetch 失败/限流时置 true（抽屉内诚实提示，保留缓存数据）
+  const [detailEnrichFailed, setDetailEnrichFailed] = useState(false);
+  // 详情补全请求序号：每次打开/关闭抽屉都自增。异步回调只有「序号仍是当前值」时
+  // 才有权回填数据 / 关加载态 —— 这是跨产品竞态的守卫（旧请求的 finally 不得清掉新产品的加载态）。
+  const detailRequestSeqRef = useRef(0);
+  // 条码补全结果会话缓存 + 同条码在途请求共享：
+  // 反复开关同一产品不再重复打 OFF（OFF 有速率限制），也避免并发重复请求。
+  const enrichmentCacheRef = useRef<Map<string, RetailProductDetail>>(new Map());
+  const enrichmentInflightRef = useRef<Map<string, Promise<RetailProductDetail | null>>>(new Map());
+  // 卸载：作废在途的详情补全请求，避免卸载后仍按旧序号回写状态
+  useEffect(() => () => { detailRequestSeqRef.current += 1; }, []);
   const [compareVisible, setCompareVisible] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
@@ -461,6 +662,89 @@ const RetailProductSearchPanel: React.FC<{ className?: string }> = ({ className 
       setLoading(false);
     }
   }, [query, selectedCategory, realtime, internetOnly, brandFilter, formulationType, priceRange, novaGroup, minCompleteness, sortBy, rp]);
+
+  // ── 详情按条码实时补全 ──
+  // 背景：搜索默认走 DB 缓存（realtime=false），而 DB 存量行是历史导入的旧 schema，
+  // key_ingredients 稀疏（缺 packaging/stores/emb_codes/origins/manufacturing_places 等）。
+  // 打开详情时按条码向 OFF 单品端点（/api/v2/product/{code}.json，返回完整字段）实时拉取，
+  // 与缓存行【合并】（只用非空富数据覆盖，绝不用空值抹掉本地已有的价格/功效等），
+  // 从而让详情页展示完整产品数据。失败保留缓存数据并诚实提示。
+  const openProductDetail = useCallback(async (product: RetailProductDetail) => {
+    // ① 每次打开都推进序号：此前在途请求的成功/失败/finally 全部失效（跨产品竞态守卫）
+    const seq = ++detailRequestSeqRef.current;
+    // 先秒开（用缓存数据渲染），再后台补全，避免等待网络
+    setSelectedProduct(product);
+    setDetailVisible(true);
+    setDetailEnrichFailed(false);
+
+    const p = product as Record<string, unknown>;
+    const rawBarcode = p.external_id ?? p.barcode;
+    // 数字型 external_id（历史脏数据）先转字符串，避免被下方的 typeof 校验静默跳过
+    const barcode = typeof rawBarcode === 'number' ? String(rawBarcode) : rawBarcode;
+    const source = (product.source ?? '').toLowerCase();
+    // 仅补全 DB 缓存行（source=OFF_SOURCE_CACHE）。实时搜索结果为 OFF_SOURCE_REALTIME，
+    // 本身已是 OFF 超集字段，无需重复拉取；手工/本地产品 source 为 'manual'，无 OFF 条码。
+    // 条码长度须与后端路由校验一致（backend/app/api/db_modules/openfoodfacts.py）。
+    if (
+      source !== OFF_SOURCE_CACHE ||
+      typeof barcode !== 'string' ||
+      !OFF_BARCODE_PATTERN.test(barcode)
+    ) {
+      // 无需补全的产品也要清掉可能残留的加载态（旧产品在途请求已因序号自增而失效）
+      setDetailEnriching(false);
+      return;
+    }
+
+    // ② 命中会话缓存：直接合并，不再打 OFF（避免反复开关抽屉重复请求 / 触发限流）
+    const cached = enrichmentCacheRef.current.get(barcode);
+    if (cached) {
+      setDetailEnriching(false);
+      setSelectedProduct((prev) => (prev && prev.id === product.id
+        ? mergeEnrichedProduct(prev, cached)
+        : prev));
+      return;
+    }
+
+    setDetailEnriching(true);
+    try {
+      // ③ 同条码在途请求共享：快速关闭再打开同一产品不并发重复请求
+      let inflight = enrichmentInflightRef.current.get(barcode);
+      if (!inflight) {
+        inflight = getOpenFoodFactByBarcode(barcode, true).finally(() => {
+          enrichmentInflightRef.current.delete(barcode);
+        });
+        enrichmentInflightRef.current.set(barcode, inflight);
+      }
+      const full = await inflight;
+      if (full) {
+        // 写会话缓存（FIFO 上限，防长会话无限增长）；失败不缓存，下次仍可重试
+        const cache = enrichmentCacheRef.current;
+        cache.set(barcode, full);
+        evictOldestCacheEntry(cache, ENRICHMENT_CACHE_LIMIT);
+        // 仅在「仍是同一产品 + 仍是当前这次请求」时回填，避免 A 的慢响应覆盖 B 的数据
+        setSelectedProduct((prev) => (
+          prev && prev.id === product.id && detailRequestSeqRef.current === seq
+            ? mergeEnrichedProduct(prev, full)
+            : prev
+        ));
+      }
+    } catch (err) {
+      // 失败不打断用户：保留缓存数据，但如实标记补全失败（抽屉内提示）
+      logger.warn('[RetailProduct] 详情按条码补全失败，保留缓存数据', err);
+      if (detailRequestSeqRef.current === seq) setDetailEnrichFailed(true);
+    } finally {
+      // ④ 只有「当前这次请求」有权关掉加载态：A 的慢响应/失败不得提前清掉 B 的加载态
+      if (detailRequestSeqRef.current === seq) setDetailEnriching(false);
+    }
+  }, []);
+
+  // 关闭详情：作废在途补全请求，防止其 late response 回写已关闭抽屉的状态
+  const closeProductDetail = useCallback(() => {
+    detailRequestSeqRef.current += 1;
+    setDetailEnriching(false);
+    setDetailEnrichFailed(false);
+    setDetailVisible(false);
+  }, []);
 
   // 搜索建议
   const handleInputChange = useCallback(async (value: string) => {
@@ -609,64 +893,62 @@ const RetailProductSearchPanel: React.FC<{ className?: string }> = ({ className 
   
 
   // 表格列定义（DataTable / ColumnDef 格式）
+  // 列顺序按「决策优先级」：选择 → 标识 → 价格/评分/生态分（决策键）→ 品牌/分类（元数据）→ 收藏。
+  // 注：DataTable 为 auto layout，size 仅作语义提示不作硬宽度（未消费），列宽由内容 + 单元格约束兜底。
   const tableColumns = useMemo<ColumnDef<RetailProductDetail, unknown>[]>(() => [
     {
       accessorKey: '_select',
       header: rp('colSelect'),
-      size: 60,
-      cell: ({ row }: { row: { original: RetailProductDetail } }) => (
-        <span
-          role="button"
-          tabIndex={0}
-          aria-label={selectedProducts.has(row.original.id) ? rp('deselect') : rp('selectCompare')}
-          aria-pressed={selectedProducts.has(row.original.id)}
-          onClick={() => toggleSelect(row.original.id)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleSelect(row.original.id);
-            }
-          }}
-          className={`cursor-pointer text-base select-none rounded ${
-            selectedProducts.has(row.original.id) ? 'text-primary' : 'text-muted-foreground'
-          }`}
-          title={selectedProducts.has(row.original.id) ? rp('deselect') : rp('selectCompare')}
-        >
-          {selectedProducts.has(row.original.id) ? '✓' : '☐'}
-        </span>
-      ),
-    },
-    {
-      accessorKey: 'product_name',
-      header: rp('colName'),
+      size: 44,
       cell: ({ row }: { row: { original: RetailProductDetail } }) => {
-        const originInfo = getOriginBadge(row.original.data_origin, row.original.source);
+        const sel = selectedProducts.has(row.original.id);
         return (
-          <div className="flex flex-col items-start gap-1">
-            <a
-              onClick={() => { setSelectedProduct(row.original); setDetailVisible(true); }}
-              className="text-primary hover:underline cursor-pointer"
-            >
-              {row.original.product_name}
-            </a>
-            {originInfo && (
-              <Badge variant={originInfo.variant as "warning" | "info" | "neutral" | "default"}>
-                {rp(originInfo.labelKey)}
-              </Badge>
-            )}
-          </div>
+          <span
+            role="button"
+            tabIndex={0}
+            aria-label={sel ? rp('deselect') : rp('selectCompare')}
+            aria-pressed={sel}
+            onClick={() => toggleSelect(row.original.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleSelect(row.original.id);
+              }
+            }}
+            className={`inline-flex h-5 w-5 cursor-pointer select-none items-center justify-center rounded-[var(--radius-Apple-sm)] ${
+              sel ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+            }`}
+            title={sel ? rp('deselect') : rp('selectCompare')}
+          >
+            {sel ? <Check className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+          </span>
         );
       },
     },
     {
-      accessorKey: 'brand',
-      header: rp('colBrand'),
-      size: 150,
-    },
-    {
-      accessorKey: 'category',
-      header: rp('colCategory'),
-      size: 120,
+      accessorKey: 'product_name',
+      header: rp('colName'),
+      size: 260,
+      cell: ({ row }: { row: { original: RetailProductDetail } }) => {
+        const originInfo = getOriginBadge(row.original.data_origin, row.original.source);
+        return (
+          <div className="flex min-w-0 flex-col items-start gap-1">
+            <a
+              onClick={() => { void openProductDetail(row.original); }}
+              className="max-w-full truncate text-sm font-medium text-foreground hover:text-primary hover:underline cursor-pointer"
+            >
+              {row.original.product_name}
+            </a>
+            {originInfo && (
+              <Tooltip content={rp(originInfo.tooltipKey)} position="top" className="max-w-xs">
+                <Badge variant={originInfo.variant as "warning" | "info" | "neutral" | "default"} className="text-xs px-1.5 py-0">
+                  {rp(originInfo.labelKey)}
+                </Badge>
+              </Tooltip>
+            )}
+          </div>
+        );
+      },
     },
     {
       accessorKey: 'price',
@@ -674,54 +956,84 @@ const RetailProductSearchPanel: React.FC<{ className?: string }> = ({ className 
       size: 100,
       cell: ({ row }: { row: { original: RetailProductDetail } }) => {
         const v = row.original.price;
-        return v != null ? `¥${Number(v).toFixed(2)}` : '-';
+        if (v == null || Number(v) <= 0) return <span className="text-muted-foreground">-</span>;
+        return (
+          <span className="block text-right text-sm font-semibold text-foreground tabular-nums">
+            ¥{Number(v).toFixed(2)}
+          </span>
+        );
       },
     },
     {
       accessorKey: 'avg_rating',
       header: rp('colRating'),
-      size: 100,
-      cell: ({ row }) => {
+      size: 110,
+      cell: ({ row }: { row: { original: RetailProductDetail } }) => {
         const v = row.original.avg_rating;
-        return v != null ? <StarRating value={v} size={12} /> : '-';
+        if (v == null || Number(v) <= 0) return <span className="text-xs text-muted-foreground">-</span>;
+        return (
+          <div className="flex items-center gap-1.5">
+            <StarRating value={v} size={12} />
+            <span className="text-xs text-muted-foreground tabular-nums">{Number(v).toFixed(1)}</span>
+          </div>
+        );
       },
     },
     {
       accessorKey: 'ecoscore_grade',
       header: rp('colEcoscore'),
-      size: 100,
-      cell: ({ row }) => {
+      size: 90,
+      cell: ({ row }: { row: { original: RetailProductDetail } }) => {
         const v = row.original.ecoscore_grade;
         return v ? (
-          <Badge variant={getEcoscoreColor(v) as "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger" | "neutral" | "primary"}>{v.toUpperCase()}</Badge>
-        ) : '-';
+          <Badge variant={getEcoscoreColor(v) as "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "danger" | "neutral" | "primary"} className="text-xs px-1.5 py-0">{v.toUpperCase()}</Badge>
+        ) : <span className="text-muted-foreground">-</span>;
       },
+    },
+    {
+      accessorKey: 'brand',
+      header: rp('colBrand'),
+      size: 140,
+      cell: ({ row }: { row: { original: RetailProductDetail } }) => (
+        <span className="text-sm text-foreground">{row.original.brand}</span>
+      ),
+    },
+    {
+      accessorKey: 'category',
+      header: rp('colCategory'),
+      size: 120,
+      cell: ({ row }: { row: { original: RetailProductDetail } }) => (
+        <span className="text-sm text-muted-foreground">{row.original.category || '-'}</span>
+      ),
     },
     {
       accessorKey: '_fav',
       header: rp('colFavorite'),
-      size: 50,
-      cell: ({ row }) => (
-        <span
-          role="button"
-          tabIndex={0}
-          aria-label={favorites.has(row.original.id) ? rp('removeFavorite') : rp('addFavorite')}
-          aria-pressed={favorites.has(row.original.id)}
-          onClick={(e) => { e.stopPropagation(); toggleFavorite(row.original.id); }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleFavorite(row.original.id);
-            }
-          }}
-          className={`cursor-pointer text-base select-none rounded ${
-            favorites.has(row.original.id) ? 'text-warning' : 'text-muted-foreground'
-          }`}
-          title={favorites.has(row.original.id) ? rp('removeFavorite') : rp('addFavorite')}
-        >
-          {favorites.has(row.original.id) ? '★' : '☆'}
-        </span>
-      ),
+      size: 56,
+      cell: ({ row }: { row: { original: RetailProductDetail } }) => {
+        const fav = favorites.has(row.original.id);
+        return (
+          <span
+            role="button"
+            tabIndex={0}
+            aria-label={fav ? rp('removeFavorite') : rp('addFavorite')}
+            aria-pressed={fav}
+            onClick={(e) => { e.stopPropagation(); toggleFavorite(row.original.id); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleFavorite(row.original.id);
+              }
+            }}
+            className={`inline-flex h-5 w-5 cursor-pointer select-none items-center justify-center rounded-[var(--radius-Apple-sm)] ${
+              fav ? 'text-warning' : 'text-muted-foreground hover:text-foreground'
+            }`}
+            title={fav ? rp('removeFavorite') : rp('addFavorite')}
+          >
+            <Star className={`h-4 w-4 ${fav ? 'fill-warning' : ''}`} />
+          </span>
+        );
+      },
     },
   ], [favorites, selectedProducts, toggleFavorite, toggleSelect, rp]);
 
@@ -1113,11 +1425,12 @@ const RetailProductSearchPanel: React.FC<{ className?: string }> = ({ className 
       ) : filteredAndSortedItems.length > 0 ? (
         <>
           {viewMode === 'card' ? (
-            filteredAndSortedItems.map((product) => (
+            filteredAndSortedItems.map((product, idx) => (
               <ProductCard
                 key={product.id}
                 product={product}
-                onClick={() => { setSelectedProduct(product); setDetailVisible(true); }}
+                enterIndex={idx}
+                onClick={() => { void openProductDetail(product); }}
                 onToggleFav={() => toggleFavorite(product.id)}
                 isFav={favorites.has(product.id)}
                 isSelected={selectedProducts.has(product.id)}
@@ -1217,10 +1530,16 @@ const RetailProductSearchPanel: React.FC<{ className?: string }> = ({ className 
       )}
 
       {/* 详情弹窗 */}
-      <RetailProductDetailModal
-        visible={detailVisible}
+      <RetailProductDetailDrawer
+        open={detailVisible}
         product={selectedProduct}
-        onClose={() => setDetailVisible(false)}
+        enriching={detailEnriching}
+        enrichFailed={detailEnrichFailed}
+        onClose={closeProductDetail}
+        isFav={selectedProduct ? favorites.has(selectedProduct.id) : false}
+        onToggleFav={selectedProduct ? () => toggleFavorite(selectedProduct.id) : undefined}
+        isSelected={selectedProduct ? selectedProducts.has(selectedProduct.id) : false}
+        onToggleSelect={selectedProduct ? () => toggleSelect(selectedProduct.id) : undefined}
       />
       {/* 产品对比弹窗 */}
       <RetailProductCompareModal

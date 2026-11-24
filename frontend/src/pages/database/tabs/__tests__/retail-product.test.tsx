@@ -164,7 +164,7 @@ async function renderPanel() {
 async function renderAndSearch(keyword = '蛋白粉') {
   const user = await renderPanel()
   await user.type(screen.getByPlaceholderText(/输入中文关键词/), keyword)
-  await user.click(screen.getByRole('button', { name: '搜索零售产品' }))
+  await user.click(screen.getByRole('button', { name: '实时搜索 OpenFoodFacts' }))
   return user
 }
 
@@ -224,7 +224,7 @@ describe('搜索请求参数构造', () => {
           query: '蛋白粉',
           page: 1,
           page_size: 20,
-          realtime: false,
+          realtime: true, // 默认开启实时搜索
         }),
       )
     })
@@ -247,7 +247,7 @@ describe('搜索请求参数构造', () => {
     fireEvent.change(screen.getByPlaceholderText('品牌'), { target: { value: '汤臣倍健' } })
     fireEvent.change(screen.getByPlaceholderText('剂型'), { target: { value: '粉剂' } })
     fireEvent.change(screen.getByPlaceholderText('价'), { target: { value: '10' } })
-    await user.click(screen.getByRole('button', { name: '搜索零售产品' }))
+    await user.click(screen.getByRole('button', { name: '实时搜索 OpenFoodFacts' }))
     await waitFor(() => {
       expect(mocks.searchOpenFoodFacts).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -359,7 +359,7 @@ describe('排序与过滤', () => {
     const user = await renderAndSearch()
     await waitFor(() => expect(screen.getByText(/汤臣倍健 蛋白质粉/)).toBeTruthy())
     fireEvent.change(screen.getByPlaceholderText('品牌'), { target: { value: 'Swisse' } })
-    await user.click(screen.getByRole('button', { name: '搜索零售产品' }))
+    await user.click(screen.getByRole('button', { name: '实时搜索 OpenFoodFacts' }))
     await waitFor(() => {
       expect(mocks.searchOpenFoodFacts).toHaveBeenLastCalledWith(
         expect.objectContaining({ brand: 'Swisse' }),
@@ -414,7 +414,8 @@ describe('导出 CSV', () => {
   it('无结果时不渲染导出按钮（无数据可导出）', async () => {
     mocks.searchOpenFoodFacts.mockResolvedValue(emptyResponse())
     await renderAndSearch('不存在')
-    await waitFor(() => expect(screen.getByText(/本地库暂无匹配/)).toBeTruthy())
+    // 默认 realtime=true → 空结果显示实时态文案「未找到与...高度相关的产品」
+    await waitFor(() => expect(screen.getByText(/未找到与.*高度相关的产品/)).toBeTruthy())
     expect(screen.queryByRole('button', { name: '导出 CSV' })).toBeNull()
   })
 })
@@ -441,7 +442,7 @@ describe('相关度体验与热门词引导', () => {
   it('realtime=true 且 items 为空时显示无相关结果提示', async () => {
     mocks.searchOpenFoodFacts.mockResolvedValue(emptyResponse('openfoodfacts_api'))
     const user = await renderPanel()
-    await user.click(screen.getByRole('switch', { name: '实时数据源' }))
+    // 默认 realtime 已为 true，无需再点开关（旧默认 false 时才需点开关开启）
     await user.type(screen.getByPlaceholderText(/输入中文关键词/), '不存在的词')
     // 开启实时后按钮文案为「实时搜索 OpenFoodFacts」
     await user.click(screen.getByRole('button', { name: '实时搜索 OpenFoodFacts' }))
@@ -454,9 +455,10 @@ describe('相关度体验与热门词引导', () => {
     mocks.searchOpenFoodFacts.mockResolvedValue(emptyResponse())
     const user = await renderPanel()
     await user.type(screen.getByPlaceholderText(/输入中文关键词/), '不存在')
-    await user.click(screen.getByRole('button', { name: '搜索零售产品' }))
+    await user.click(screen.getByRole('button', { name: '实时搜索 OpenFoodFacts' }))
     await waitFor(() => {
-      expect(screen.getByText(/本地库暂无匹配/)).toBeTruthy()
+      // 默认 realtime=true → 空结果显示实时态文案
+      expect(screen.getByText(/未找到与.*高度相关的产品/)).toBeTruthy()
     })
     await user.click(screen.getByRole('button', { name: '蛋白粉' }))
     await waitFor(() => {
@@ -588,7 +590,7 @@ describe('详情弹窗', () => {
     }
   }
 
-  it('打开详情后五个 Tab 可切换，营养表与配料 chips 渲染', async () => {
+  it('打开详情抽屉后各分区渲染，营养表与配料 chips 直接可见（无需切 Tab）', async () => {
     mocks.searchOpenFoodFacts.mockResolvedValue({
       items: [detailProduct()],
       total: 1,
@@ -598,24 +600,23 @@ describe('详情弹窗', () => {
     })
     const user = await renderAndSearch('蛋白粉')
     await waitFor(() => expect(screen.getByText('乳清蛋白粉')).toBeTruthy())
-    await user.click(screen.getByRole('button', { name: '乳清蛋白粉' }))
+    // 卡片视图：产品名是普通 div，点击它冒泡到卡片根的 onClick 打开抽屉
+    await user.click(screen.getByText('乳清蛋白粉'))
     expect(await screen.findByRole('dialog')).toBeTruthy()
 
-    // 五个 Tab 均存在
-    expect(screen.getByRole('tab', { name: /基本信息/ })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /营养成分/ })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /食品安全/ })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /成分表/ })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /市场信息/ })).toBeTruthy()
+    // 抽屉改为分区卡范式（非 Tab）：各分区标题同时可见
+    expect(screen.getByText(/基本信息/)).toBeTruthy()
+    expect(screen.getByText(/营养成分/)).toBeTruthy()
+    expect(screen.getByText(/食品安全/)).toBeTruthy()
+    expect(screen.getByText(/成分表/)).toBeTruthy()
+    expect(screen.getByText(/市场信息/)).toBeTruthy()
 
-    // 营养成分 Tab：营养表渲染（每 100g + 数值）
-    await user.click(screen.getByRole('tab', { name: /营养成分/ }))
+    // 营养分区：营养表直接渲染（每 100g + 数值），无需点击切换
     await waitFor(() => expect(screen.getByText(/每 100g/)).toBeTruthy())
     expect(screen.getByText(/375/)).toBeTruthy() // energy-kcal
     expect(screen.getByText(/80\.0/)).toBeTruthy() // proteins
 
-    // 成分表 Tab：结构化配料 chips 渲染
-    await user.click(screen.getByRole('tab', { name: /成分表/ }))
+    // 成分分区：结构化配料 chips 直接渲染
     await waitFor(() => expect(screen.getByText('乳清蛋白')).toBeTruthy())
     expect(screen.getByText('大豆卵磷脂')).toBeTruthy()
   })
@@ -639,11 +640,66 @@ describe('详情弹窗', () => {
     })
     const user = await renderAndSearch('蛋白粉')
     await waitFor(() => expect(screen.getByText('汤臣倍健 蛋白质粉')).toBeTruthy())
-    await user.click(screen.getByRole('button', { name: '汤臣倍健 蛋白质粉' }))
+    // 卡片视图：点产品名文本冒泡到卡片根 onClick 打开抽屉
+    await user.click(screen.getByText('汤臣倍健 蛋白质粉'))
     await screen.findByRole('dialog')
-    await user.click(screen.getByRole('tab', { name: /营养成分/ }))
+    // 抽屉分区直接渲染，营养为空即显示平台参考数据提示，无需切 Tab
     await waitFor(() => {
       expect(screen.getByText('平台参考数据暂无营养声明')).toBeTruthy()
+    })
+  })
+
+  it('缓存行数据稀疏时，打开详情会按条码实时补全并展示完整字段', async () => {
+    // 场景还原：DB 存量行是历史旧 schema，key_ingredients 很稀疏（只有 nutrition）
+    mocks.searchOpenFoodFacts.mockResolvedValue({
+      items: [
+        detailProduct({
+          id: 31,
+          product_name: '缓存乳清蛋白',
+          external_id: '1234567890123', // OFF 条码（后端路由要求 10-17 位数字）
+          source: 'openfoodfacts',
+          data_origin: 'internet_cache',
+          key_ingredients: {
+            nutrition: { 'energy-kcal': 375, proteins: 80 },
+          },
+          full_ingredients: '',
+        }),
+      ],
+      total: 1,
+      page: 1,
+      page_size: 20,
+      data_source: 'postgresql_ilike',
+    })
+    // 按条码补全返回完整单品（含缓存行缺失的溯源/包装/渠道等字段）
+    mocks.getOpenFoodFactByBarcode.mockResolvedValue({
+      id: '1234567890123',
+      product_name: '缓存乳清蛋白',
+      brand: 'BioFarma',
+      source: 'openfoodfacts',
+      data_origin: 'internet_realtime',
+      key_ingredients: {
+        nutrition: { 'energy-kcal': 375, proteins: 80 },
+        packaging: '袋装充氮',
+        stores: ['Carrefour'],
+        origins: ['New Zealand'],
+        manufacturing_places: ['Auckland'],
+        emb_codes: 'EMB 99887B',
+        additives_n: 0,
+      },
+    })
+
+    const user = await renderAndSearch('蛋白粉')
+    await waitFor(() => expect(screen.getByText('缓存乳清蛋白')).toBeTruthy())
+    await user.click(screen.getByText('缓存乳清蛋白'))
+    await screen.findByRole('dialog')
+
+    // 断言的正是补全效果：缓存行原本没有的这些字段，补全后应出现在抽屉里
+    await waitFor(() => {
+      expect(mocks.getOpenFoodFactByBarcode).toHaveBeenCalledWith('1234567890123', true)
+      expect(screen.getByText('袋装充氮')).toBeTruthy()
+      expect(screen.getByText('Carrefour')).toBeTruthy()
+      expect(screen.getByText('New Zealand')).toBeTruthy()
+      expect(screen.getByText('EMB 99887B')).toBeTruthy()
     })
   })
 })

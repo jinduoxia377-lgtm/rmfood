@@ -415,6 +415,49 @@ def test_expand_query_terms_trilingual():
     assert QUERY_ENGLISH_PRIMARY.get("fischöl") == "fish oil"
 
 
+def test_expand_query_terms_english_multword_tokenized():
+    """英文多词查询必须拆出单个有效词（相关性过滤根因修复）。
+
+    修复前 "_expand_query_terms('organic olive oil')" 只返回整个短语
+    ['organic olive oil']，导致 _product_relevance_score 要求产品名含**完整短语**；
+    而 OFF 返回的产品名多为 "Extra virgin olive oil"，不含完整短语 → 全部
+    score=0 被滤空、实时搜索恒返回 0 条（端到端实测根因）。
+
+    修复后应拆出 organic/olive/oil 逐词，使 "Extra virgin olive oil" 能命中。
+    """
+    from app.services.data_sources.openfoodfacts_client import (
+        _expand_query_terms,
+        _product_relevance_score,
+    )
+
+    terms = _expand_query_terms("organic olive oil")
+    # 完整短语仍在（完整命中应得最高分）
+    assert "organic olive oil" in terms
+    # 单个有效词被拆出（停用词/短词不进）
+    assert "olive" in terms
+    assert "oil" in terms
+    assert "organic" in terms
+    # 停用词/短词不出现
+    assert "the" not in terms
+    assert "of" not in terms
+
+    # 关键：一个不含完整短语、但含 olive/oil 的产品名必须得分 > 0
+    item = {
+        "product_name": "Extra virgin olive oil",
+        "brand": "MONINI",
+        "category": "",
+        "full_ingredients": None,
+        "key_ingredients": {},
+    }
+    assert _product_relevance_score(item, terms) > 0, (
+        "含 olive/oil 的产品名应命中，否则英文多词搜索会被滤空"
+    )
+
+    # 纯停用词/短词组成的短语不产生噪声词（只保留原短语）
+    stop_terms = _expand_query_terms("the of to")
+    assert stop_terms == ["the of to"], stop_terms
+
+
 def test_expand_query_terms_longest_match_only():
     """精度回归：中文子串按最长匹配，避免"胶原蛋白肽"扩展出"蛋白"。
 
@@ -433,6 +476,61 @@ def test_expand_query_terms_longest_match_only():
     # "蛋白粉" 仍应扩展出 protein（最长匹配为 蛋白粉 自身或其同义词）
     terms2 = _expand_query_terms("蛋白粉")
     assert "protein" in terms2 or "protein powder" in terms2
+
+
+@pytest.mark.asyncio
+async def test_search_mirrors_503_exhausted_falls_through_to_next_mirror():
+    """503 重试控制流：单镜像 503 重试耗尽后必须切下一镜像，不得中断整个循环。
+
+    端到端实测暴露的回归：重构时把「单镜像请求」抽成辅助方法，但重试耗尽后
+    走 raise 会中断 for mirror 循环，导致第一个镜像 503 耗尽后后续镜像全被跳过、
+    整体 error_network。修复为「辅助方法失败返回 None → 主循环 continue 下一镜像」。
+
+    本用例：镜像1 恒 503（耗尽重试），镜像2 正常返回 → 必须命中镜像2。
+    """
+    import asyncio
+    from unittest.mock import patch as _patch
+    from app.services.data_sources import openfoodfacts_client as oc
+
+    service = OFFDataService()
+    service.client = MagicMock()
+    service.mapper = MagicMock()
+
+    call_log: list[str] = []
+
+    def _client_get(keyword, **kwargs):
+        base_url = kwargs.get("base_url")
+        call_log.append(base_url)
+        if base_url == "https://m1.test":
+            # 镜像1 恒 503（构造带 response.status_code=503 的 HTTPStatusError）
+            req = httpx.Request("GET", base_url)
+            resp = httpx.Response(503, request=req)
+            raise httpx.HTTPStatusError("503", request=req, response=resp)
+        # 镜像2 正常
+        return {"count": 2, "products": [{"code": "a"}, {"code": "b"}]}
+
+    # 同步 client.search_by_keyword → 用 run_in_executor 跑在线程池，直接赋值即可
+    service.client.search_by_keyword = MagicMock(side_effect=_client_get)
+
+    # 只留两个镜像，避免真实 MIRROR_URLS 干扰；退避设 0 加速测试。
+    # OFFConfig 是 frozen dataclass，无法 patch 类属性，改为 patch 整个类为
+    # 返回固定镜像列表的工厂。
+    mirrors = ["https://m1.test", "https://m2.test"]
+    fake_config = MagicMock()
+    fake_config.MIRROR_URLS = mirrors
+    with _patch.object(oc, "_OFF_503_BACKOFF_S", 0), \
+         _patch.object(oc, "OFFConfig", MagicMock(return_value=fake_config)):
+        products, count, last_err, used = await service._search_mirrors(
+            "kw", 1, 10,
+        )
+
+    # 关键断言：镜像1 耗尽后必须尝试镜像2 并命中，而非中断循环
+    assert used == "https://m2.test", f"应切到镜像2，实际 used={used} call_log={call_log}"
+    assert "https://m1.test" in call_log
+    assert "https://m2.test" in call_log
+    assert len(products) == 2
+    assert count == 2
+    assert last_err is None
 
 
 def test_off_search_uses_official_search_terms_param():
