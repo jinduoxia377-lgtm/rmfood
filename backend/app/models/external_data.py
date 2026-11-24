@@ -173,6 +173,14 @@ class BioactivePeptide(Base):
     activity_value: Mapped[str | None] = mapped_column(String(100))
     activity_unit: Mapped[str | None] = mapped_column(String(50))
     mechanism_of_action: Mapped[str | None] = mapped_column(Text, comment="作用机理")
+    # mechanism_evidence_level: 机理证据等级三档（方案A·第C部分，迁移 20261124_000008）
+    # 纯派生自有列(mechanism_of_action/function_type)，零幻觉诚实标注：
+    # LIT_MECHANISM(机理已有文献记载,765行)/FUNCTION_ONLY(仅确认功能类别,机理待验证,10895行)/UNKNOWN(皆无,0行)
+    mechanism_evidence_level: Mapped[str | None] = mapped_column(
+        String(24), index=True,
+        comment="机理证据等级(可空)：LIT_MECHANISM/FUNCTION_ONLY/UNKNOWN；"
+                "纯派生诚实标注,不补新机理值",
+    )
     molecular_weight: Mapped[float | None] = mapped_column(Float)
     # net_charge / isoelectric_point / hydrophobicity: 理化属性列（迁移外 DB 已存在，此前 ORM
     # 未声明 -> ORM/DB 漂移）。这里补齐声明以便 ORM 理化范围过滤读路径可取到

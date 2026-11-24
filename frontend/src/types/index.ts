@@ -851,6 +851,12 @@ export interface BioactivePeptide {
   activity_display?: string | null;
   /** 数据质量标记：true = 需人工复核（前端可标「待复核」） */
   needs_review?: boolean | null;
+  /**
+   * 机理证据等级（后端纯派生诚实标注，方案A·第C部分）：
+   * 'LIT_MECHANISM'（机理已有文献记载）| 'FUNCTION_ONLY'（仅确认功能类别，机理待验证）|
+   * 'UNKNOWN'（功能与机理均未记录）| null。前端据此诚实展示，不把"仅知功能"伪装成"机理已解析"。
+   */
+  mechanism_evidence_level?: string | null;
 }
 
 export interface KnowledgeNode {

@@ -55,6 +55,13 @@ const POTENCY_LABEL: Record<string, string> = {
   UNSPECIFIED: '方向未定',
 }
 
+// ─── 机理证据等级中文标签（方案A·第C部分：诚实置信标注） ───
+const MECH_EVIDENCE_LABEL: Record<string, string> = {
+  LIT_MECHANISM: '机理已有文献记载',
+  FUNCTION_ONLY: '仅确认功能类别',
+  UNKNOWN: '功能与机理均未记录',
+}
+
 export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide }) {
   const sequence = peptide.sequence || ''
   const aaCount = sequence.length
@@ -178,6 +185,53 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
           </span>
         </div>
       )}
+
+      {/* 机理证据等级（方案A·第C部分：诚实双段展示，区分"机理已文献记载"vs"仅知功能类别"）
+          零幻觉：仅据后端 mechanism_evidence_level 真值分支，不生成任何机理内容。
+          FUNCTION_ONLY 明确声明"仅确认功能、分子机理待验证"，绝不伪装成"机理已解析"。 */}
+      {(() => {
+        const lvl = (peptide as { mechanism_evidence_level?: string | null }).mechanism_evidence_level
+        if (lvl === 'LIT_MECHANISM') {
+          const mech = (peptide as { mechanism_of_action?: string | null }).mechanism_of_action
+          return (
+            <div className="p-3 rounded-xl border border-[var(--color-primary)]/25 bg-[var(--color-primary)]/8">
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="text-xs font-semibold text-[var(--color-primary,#0A84FF)]">
+                  机理证据：{MECH_EVIDENCE_LABEL.LIT_MECHANISM}
+                </span>
+              </div>
+              <span className="text-xs text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] break-words">
+                {mech || '该肽机理已有文献记载（详见溯源 DOI）。'}
+              </span>
+            </div>
+          )
+        }
+        if (lvl === 'FUNCTION_ONLY') {
+          const ft = peptide.function_type
+          return (
+            <div className="p-3 rounded-xl border border-[var(--border-subtle,rgba(0,0,0,0.06))] bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40">
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">
+                  机理证据：{MECH_EVIDENCE_LABEL.FUNCTION_ONLY}
+                </span>
+              </div>
+              <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] break-words">
+                该肽功能类别已确认{ft ? `（${ft}）` : ''}，但具体分子机理尚待序列特异文献验证。
+              </span>
+            </div>
+          )
+        }
+        if (lvl === 'UNKNOWN') {
+          return (
+            <div className="p-3 rounded-xl border border-[var(--border-subtle,rgba(0,0,0,0.06))] bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40">
+              <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">
+                机理证据：{MECH_EVIDENCE_LABEL.UNKNOWN}——该肽功能与机理均未记录。
+              </span>
+            </div>
+          )
+        }
+        return null
+      })()}
 
       {/* 溯源说明（evidence_note：无 DOI 的老文献用 PMID/accession 留痕） */}
       {(peptide as { evidence_note?: string | null }).evidence_note && (

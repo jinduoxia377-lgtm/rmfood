@@ -787,6 +787,8 @@ async def search_peptides(
                 "provenance": p.provenance,
                 "food_material_id": p.food_material_id,
                 "evidence_note": p.evidence_note,
+                # 机理证据等级（方案A·第C部分：诚实置信标注）
+                "mechanism_evidence_level": getattr(p, "mechanism_evidence_level", None),
             })
         result = {
             "items": out_items,
@@ -874,6 +876,8 @@ async def search_peptides(
                 "provenance": pep.get("provenance", "synthetic_unverified"),
                 "food_material_id": pep.get("food_material_id"),
                 "evidence_note": pep.get("evidence_note"),
+                # 机理证据等级（内存库无此列，回退填 None 保持响应结构一致）
+                "mechanism_evidence_level": pep.get("mechanism_evidence_level"),
             })
 
     total_fb = len(results)
@@ -958,6 +962,7 @@ async def export_peptides_csv(
         "序列", "长度", "链长分级", "来源蛋白", "来源生物", "来源界",
         "来源类型", "活性类型", "功能码", "活性值", "单位",
         "效价方向", "分子量(Da)", "净电荷", "等电点(pI)", "疏水性(KD)", "水解酶", "溯源分层", "待复核",
+        "机理证据等级",
     ]
     lines = [",".join(f'"{h}"' for h in headers)]
     for p in rows:
@@ -982,6 +987,7 @@ async def export_peptides_csv(
             _cell(p.hydrolysis_enzyme),
             _cell(p.provenance),
             "是" if getattr(p, "needs_review", False) else "",
+            _cell(getattr(p, "mechanism_evidence_level", None)),
         ]))
 
     csv = "\ufeff" + "\n".join(lines)
@@ -1170,6 +1176,8 @@ async def get_peptide_detail(
         "measure_evidence": getattr(peptide, "measure_evidence", None),
         "needs_review": getattr(peptide, "needs_review", None),
         "mechanism_of_action": getattr(peptide, "mechanism_of_action", None),
+        # 机理证据等级（方案A·第C部分：诚实置信标注，区分"机理已有文献记载"vs"仅确认功能类别"）
+        "mechanism_evidence_level": getattr(peptide, "mechanism_evidence_level", None),
         "molecular_weight": peptide.molecular_weight,
         # 理化属性（与列表 GET /peptides 回显一致：列表能看理化，详情也应能看；NULL=未计算）
         "net_charge": getattr(peptide, "net_charge", None),
