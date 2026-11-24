@@ -390,9 +390,11 @@ export default function ComplianceTab() {
                     ) : filteredStandards.map((s: any, i: number) => (
                       <tr key={i} className="border-b border-[var(--border-color)]/50 hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]/30 transition-colors">
                         <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] font-mono text-xs font-semibold text-[var(--color-primary-text)]">{s.standard_code}</td>
-                        <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] max-w-[320px]">
-                          <p className="font-medium text-[var(--text-primary)] text-sm leading-snug">{s.title}</p>
-                          <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-1">{s.summary}</p>
+                        <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                          <span className="inline-block max-w-[320px] align-bottom" title={s.title}>
+                            <p className="font-medium text-[var(--text-primary)] text-sm leading-snug line-clamp-2">{s.title}</p>
+                            <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-1">{s.summary}</p>
+                          </span>
                         </td>
                         <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
                           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[var(--bg-tertiary)] text-[var(--text-secondary)]">
@@ -471,7 +473,7 @@ export default function ComplianceTab() {
 
           {/* 药材卡片网格 */}
           {homologyLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1, 2, 3].map(i => (
                 <Card key={i} className="animate-pulse">
                   <CardContent className="p-5 space-y-[var(--space-apple-sm)]">
@@ -489,7 +491,7 @@ export default function ComplianceTab() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
               {sortedHomology.map((m: any, i: number) => (
                 <Card key={i} className="group hover:shadow-md transition-shadow">
                   <CardContent className="p-5">
@@ -721,7 +723,7 @@ export default function ComplianceTab() {
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
                   <Pill className="w-4 h-4 text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
-                  药食同源目录限量参考（2023版）
+                  药食同源目录限量参考（2024版）
                 </CardTitle>
                 <Button
                   variant="ghost" size="sm"
@@ -768,7 +770,7 @@ export default function ComplianceTab() {
                         <tr key={i} className="border-b border-[var(--border-color)]/50 hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]/30 transition-colors">
                           <td className="px-[var(--space-apple-md)] py-2.5 font-medium text-[var(--text-primary)]">{name}</td>
                           <td className="px-[var(--space-apple-md)] py-2.5 tabular-nums font-semibold text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">{Number(mg).toLocaleString()}</td>
-                          <td className="px-[var(--space-apple-md)] py-2.5 text-[var(--text-muted)] text-xs">卫健委药食同源目录（2023版）</td>
+                          <td className="px-[var(--space-apple-md)] py-2.5 text-[var(--text-muted)] text-xs">卫健委药食同源目录（2024版）</td>
                         </tr>
                       ))
                     }

@@ -17,6 +17,7 @@ import { Input, Button, Badge, Modal, Pagination, Card } from '@/components/ui';
 import CrossSearchPanel from '../CrossSearchPanel';
 import { Search, Download, ChevronUp, ChevronDown, Zap, Star, StarOff, Grid3X3, List, Database } from 'lucide-react';
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer } from 'recharts';
+import { useBreakpoint } from '@/hooks/useMobile';
 
 // ─── 搜索高亮 ───
 export function Highlight({ text, keyword }: { text: string; keyword: string }) {
@@ -70,7 +71,8 @@ export default function HerbsTab({
   const [category, setCategory] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('name_cn');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
-  const [viewMode, setViewMode] = useState<ViewMode>('table');
+  const { isMobile } = useBreakpoint();
+  const [viewMode, setViewMode] = useState<ViewMode>(() => (isMobile ? 'card' : 'table'));
   const [dataSource, setDataSource] = useState<DataSource>('tcmsp');
   const [selectedHerb, setSelectedHerb] = useState<Record<string, any> | null>(null);
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
@@ -378,19 +380,19 @@ export default function HerbsTab({
                         <th
                           key={key}
                           onClick={() => toggleSort(key)}
-                          className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--color-primary-text)] transition-colors"
+                          className="hidden md:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--color-primary-text)] transition-colors"
                           title={title}
                         >
                           {label}
                           <SortIcon field={key} sortField={sortField} sortDir={sortDir} />
                         </th>
                       ))}
-                      <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                      <th className="hidden sm:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
                         药食同源
                       </th>
                       <th
                         onClick={() => toggleSort('compound_count')}
-                        className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--color-primary-text)] transition-colors"
+                        className="hidden md:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--color-primary-text)] transition-colors"
                       >
                         化合物
                         <SortIcon field="compound_count" sortField={sortField} sortDir={sortDir} />
@@ -430,7 +432,7 @@ export default function HerbsTab({
                         {favorites.has(item.id) ? (
                           <Star className="w-4 h-4 text-[var(--color-warning-text)] fill-warning-400" />
                         ) : (
-                          <StarOff className="w-4 h-4 text-[var(--text-muted,#9A9A9F)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <StarOff className="w-4 h-4 text-[var(--text-muted,#9A9A9F)] transition-opacity" />
                         )}
                       </td>
                       <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
@@ -441,7 +443,9 @@ export default function HerbsTab({
                           <div className="text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{item.name_pinyin || item.namePinyin}</div>
                         ) : null}
                       </td>
-                      <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-[var(--text-secondary,#6E6E73)] text-xs italic font-mono">{item.name_latin || item.nameLatin || '-'}</td>
+                      <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] text-xs italic font-mono">
+                        <span className="inline-block max-w-[120px] truncate align-bottom" title={item.name_latin || item.nameLatin || ''}>{item.name_latin || item.nameLatin || '-'}</span>
+                      </td>
                       <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
                         <Badge variant="info" size="sm">
                           {item.category || item.category_cn || item.categoryCn || '-'}
@@ -449,24 +453,26 @@ export default function HerbsTab({
                       </td>
                       {isSymmap(item) ? (
                         <>
-                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs max-w-[180px] truncate text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden md:table-cell">
-                            {item.natureCn || item.nature_cn || '-'}
+                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden md:table-cell">
+                            <span className="inline-block max-w-[180px] truncate align-bottom" title={item.natureCn || item.nature_cn || '-'}>{item.natureCn || item.nature_cn || '-'}</span>
                           </td>
-                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs max-w-[180px] truncate text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden md:table-cell">
-                            {item.meridiansCn || item.meridians_cn || '-'}
+                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden md:table-cell">
+                            <span className="inline-block max-w-[180px] truncate align-bottom" title={item.meridiansCn || item.meridians_cn || '-'}>{item.meridiansCn || item.meridians_cn || '-'}</span>
                           </td>
-                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs max-w-[140px] truncate text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden lg:table-cell">
-                            {item.use_part || '-'}
+                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden lg:table-cell">
+                            <span className="inline-block max-w-[140px] truncate align-bottom" title={item.use_part || '-'}>{item.use_part || '-'}</span>
                           </td>
                         </>
                       ) : (
-                        <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs max-w-[180px] truncate text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden md:table-cell">
-                          <Highlight text={item.effects || '-'} keyword={keyword} />
+                        <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] hidden md:table-cell">
+                          <span className="inline-block max-w-[180px] truncate align-bottom" title={item.effects || '-'}>
+                            <Highlight text={item.effects || '-'} keyword={keyword} />
+                          </span>
                         </td>
                       )}
                       {!isSymmap(item) && (
                         <>
-                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                          <td className="hidden md:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
                             {item.ob_percent != null ? (
                               <span className={`font-mono text-sm font-semibold ${Number(item.ob_percent) >= 30 ? 'text-[var(--color-primary-text)]' : 'text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]'}`}>
                                 {Number(item.ob_percent).toFixed(1)}
@@ -475,17 +481,17 @@ export default function HerbsTab({
                               <span className="text-[var(--text-muted,#9A9A9F)]">-</span>
                             )}
                           </td>
-                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
+                          <td className="hidden md:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                             {item.dl_value != null ? Number(item.dl_value).toFixed(2) : '-'}
                           </td>
-                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                          <td className="hidden sm:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
                             {item.is_food_homology ? (
                               <Badge variant="success" size="sm">是</Badge>
                             ) : (
                               <span className="text-[var(--text-muted,#9A9A9F)] text-xs">-</span>
                             )}
                           </td>
-                          <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
+                          <td className="hidden md:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
                             <span className={`font-mono text-sm font-semibold ${(item.compound_count || 0) > 20 ? 'text-[var(--color-secondary-text)]' : 'text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]'}`}>
                               {item.compound_count}
                             </span>
@@ -624,7 +630,7 @@ export default function HerbsTab({
         onClose={() => setSelectedHerb(null)}
         title={selectedHerb?.name_cn || selectedHerb?.nameCn || ''}
         maxWidth="max-w-3xl lg:max-w-5xl xl:max-w-6xl"
-        className="max-h-[90vh] lg:max-h-[85vh] overflow-hidden"
+        className="max-h-[90dvh] lg:max-h-[85dvh] overflow-hidden"
       >
         {selectedHerb && (
           <div className="overflow-y-auto max-h-[calc(90vh-11rem)] lg:max-h-[calc(85vh-10rem)]">
@@ -646,6 +652,7 @@ export default function HerbsTab({
 // ─── TCMSP 药材详情 ───
 function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }) {
   const [activeTab, setActiveTab] = useState<'overview' | 'compounds' | 'targets' | 'diseases'>('overview');
+  const { isMobile } = useBreakpoint();
   const hasExternalData = (herb.compound_count ?? 0) > 0 || (herb.target_count ?? 0) > 0;
 
   // 从 herb_food_* 表加载化合物和靶点数据
@@ -827,7 +834,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
             <span className="w-1 h-3 rounded-[var(--radius-pill)] bg-gradient-to-b from-primary-400 to-primary-600"></span>
             药理属性雷达图
           </h4>
-          <ResponsiveContainer width="100%" height={160}>
+          <ResponsiveContainer width="100%" height={isMobile ? 130 : 160}>
             <RadarChart data={radarData} margin={{ top: 5, right: 20, bottom: 5, left: 20 }}>
               <PolarGrid stroke="rgba(148,163,184,0.15)" />
               <PolarAngleAxis dataKey="subject" tick={{ fontSize: 9, fill: 'var(--text-muted, #9A9A9F)' }} />

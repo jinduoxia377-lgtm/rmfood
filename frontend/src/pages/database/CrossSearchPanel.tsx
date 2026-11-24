@@ -251,7 +251,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
 
         {/* 结果表格 */}
         <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] overflow-hidden">
-          <div className="max-h-[480px] overflow-y-auto">
+          <div className="max-h-[480px] overflow-y-auto overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-[var(--bg-tertiary)] z-10">
                 <tr className="text-left border-b border-[var(--border-color)]">
@@ -278,11 +278,17 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
                           {item.relevance_score} {badge.label}
                         </span>
                       </td>
-                      <td className="px-[var(--space-apple-md)] py-2 font-mono font-semibold text-neutral-800">
-                        {item.sequence}
+                      <td className="px-[var(--space-apple-md)] py-2 whitespace-nowrap">
+                        <span className="inline-block max-w-[140px] truncate align-bottom font-mono font-semibold text-neutral-800" title={item.sequence}>
+                          {item.sequence}
+                        </span>
                       </td>
-                      <td className="px-[var(--space-apple-md)] py-2">
-                        <div className="text-xs text-[var(--text-primary)]">{item.source_protein}</div>
+                      <td className="px-[var(--space-apple-md)] py-2 whitespace-nowrap">
+                        <div className="text-xs text-[var(--text-primary)] whitespace-nowrap">
+                          <span className="inline-block max-w-[150px] truncate align-bottom" title={item.source_protein}>
+                            {item.source_protein}
+                          </span>
+                        </div>
                         <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{item.source_organism}</div>
                       </td>
                       <td className="px-[var(--space-apple-md)] py-2">

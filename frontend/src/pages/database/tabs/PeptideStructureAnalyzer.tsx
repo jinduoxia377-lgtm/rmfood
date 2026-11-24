@@ -1222,7 +1222,16 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
               <tbody>
                 {results.map((r, i) => (
                   <tr key={i} className="border-b border-[var(--border-color)]">
-                    <td className="px-[var(--space-apple-sm)] py-2 font-mono font-medium">{r.sequence}</td>
+                    <td className="px-[var(--space-apple-sm)] py-2 whitespace-nowrap">
+                      {/* 序列列：mono 长串无上限会撑破对比表；inline-block + max-w + truncate 才能在
+                          auto 表格布局下真正截断（max-w 直接写在 td 上无效）；title 悬停看全文。 */}
+                      <span
+                        className="inline-block max-w-[140px] truncate align-bottom font-mono font-medium"
+                        title={r.sequence}
+                      >
+                        {r.sequence}
+                      </span>
+                    </td>
                     <td className="px-[var(--space-apple-sm)] py-2 text-right">{r.molecular_weight.toFixed(1)}</td>
                     <td className="px-[var(--space-apple-sm)] py-2 text-right">
                       <span className="font-bold">{r.safety.food_score.toFixed(0)}</span>
@@ -1443,12 +1452,20 @@ setLoading(true);
                 <tbody>
                   {extResults.map((p, i) => (
                     <tr key={i} className="border-b border-[var(--border-color)]">
-                      <td className="px-[var(--space-apple-sm)] py-2 font-mono font-medium">{p.sequence}</td>
+                      <td className="px-[var(--space-apple-sm)] py-2 whitespace-nowrap">
+                        <span className="inline-block max-w-[140px] truncate align-bottom font-mono font-medium" title={p.sequence}>{p.sequence}</span>
+                      </td>
                       <td className="px-[var(--space-apple-sm)] py-2"><Badge variant="outline" size="sm">{p.source_database}</Badge></td>
-                      <td className="px-[var(--space-apple-sm)] py-2 text-xs">{p.source_protein || '-'}</td>
-                      <td className="px-[var(--space-apple-sm)] py-2 text-xs">{p.activity_type || '-'}</td>
+                      <td className="px-[var(--space-apple-sm)] py-2 text-xs whitespace-nowrap">
+                        <span className="inline-block max-w-[150px] truncate align-bottom" title={p.source_protein || '-'}>{p.source_protein || '-'}</span>
+                      </td>
+                      <td className="px-[var(--space-apple-sm)] py-2 text-xs whitespace-nowrap">
+                        <span className="inline-block max-w-[120px] truncate align-bottom" title={p.activity_type || '-'}>{p.activity_type || '-'}</span>
+                      </td>
                       <td className="px-[var(--space-apple-sm)] py-2 text-xs">{p.activity_value != null ? `${p.activity_value} ${p.activity_unit || ''}` : '-'}</td>
-                      <td className="px-[var(--space-apple-sm)] py-2 text-xs">{p.food_source || '-'}</td>
+                      <td className="px-[var(--space-apple-sm)] py-2 text-xs whitespace-nowrap">
+                        <span className="inline-block max-w-[130px] truncate align-bottom" title={p.food_source || '-'}>{p.food_source || '-'}</span>
+                      </td>
                       <td className="px-[var(--space-apple-sm)] py-2 text-center">
                         {onAnalyzeSequence && (
                           <Button size="sm" variant="ghost" className="h-7 text-xs text-[var(--color-primary)]" onClick={() => onAnalyzeSequence(p.sequence)}>
@@ -1509,13 +1526,21 @@ setLoading(true);
               <tbody>
                 {results.map((p, i) => (
                   <tr key={i} className="border-b border-[var(--border-color)]">
-                    <td className="px-[var(--space-apple-sm)] py-2 font-mono font-medium">{p.sequence}</td>
-                    <td className="px-[var(--space-apple-sm)] py-2 text-xs">{p.source_protein || '-'}</td>
-                    <td className="px-[var(--space-apple-sm)] py-2 text-xs">{p.activity_type || '-'}</td>
+                    <td className="px-[var(--space-apple-sm)] py-2 whitespace-nowrap">
+                      <span className="inline-block max-w-[140px] truncate align-bottom font-mono font-medium" title={p.sequence}>{p.sequence}</span>
+                    </td>
+                    <td className="px-[var(--space-apple-sm)] py-2 text-xs whitespace-nowrap">
+                      <span className="inline-block max-w-[150px] truncate align-bottom" title={p.source_protein || '-'}>{p.source_protein || '-'}</span>
+                    </td>
+                    <td className="px-[var(--space-apple-sm)] py-2 text-xs whitespace-nowrap">
+                      <span className="inline-block max-w-[120px] truncate align-bottom" title={p.activity_type || '-'}>{p.activity_type || '-'}</span>
+                    </td>
                     <td className="px-[var(--space-apple-sm)] py-2 text-right text-xs">
                       {p.activity_value ? `${p.activity_value} ${p.activity_unit}` : '-'}
                     </td>
-                    <td className="px-[var(--space-apple-sm)] py-2 text-xs">{p.food_source || '-'}</td>
+                    <td className="px-[var(--space-apple-sm)] py-2 text-xs whitespace-nowrap">
+                      <span className="inline-block max-w-[130px] truncate align-bottom" title={p.food_source || '-'}>{p.food_source || '-'}</span>
+                    </td>
                     <td className="px-[var(--space-apple-sm)] py-2">
                       {p.is_synthetic ? (
                         <Badge variant="warning" size="sm" title="程序合成（generate_peptides random 生成），非真实 DFBP 文献">合成</Badge>
@@ -1677,7 +1702,10 @@ function HistoryView() {
           <tbody>
             {records.map((r) => (
               <tr key={r.id} className="border-b border-[var(--border-color)]">
-                <td className="px-[var(--space-apple-sm)] py-2 font-mono font-medium">{r.sequence}</td>
+                <td className="px-[var(--space-apple-sm)] py-2 whitespace-nowrap">
+                  {/* 11 列宽表：序列列无上限会把表格撑到很宽；inline-block+max-w+truncate 截断，title 悬停看全文。 */}
+                  <span className="inline-block max-w-[120px] truncate align-bottom font-mono font-medium" title={r.sequence}>{r.sequence}</span>
+                </td>
                 <td className="px-[var(--space-apple-sm)] py-2 text-right">{r.molecular_weight.toFixed(1)}</td>
                 <td className="px-[var(--space-apple-sm)] py-2 text-right">
                   <span className="font-bold">{r.food_safety_score.toFixed(0)}</span>
@@ -1857,7 +1885,9 @@ function BatchAnalysisView() {
             <tbody>
               {results.map((r, i) => (
                 <tr key={i} className="border-b border-[var(--border-color)]">
-                  <td className="px-[var(--space-apple-sm)] py-2 font-mono text-xs">{r.sequence}</td>
+                  <td className="px-[var(--space-apple-sm)] py-2 whitespace-nowrap">
+                    <span className="inline-block max-w-[120px] truncate align-bottom font-mono text-xs" title={r.sequence}>{r.sequence}</span>
+                  </td>
                   <td className="px-[var(--space-apple-sm)] py-2"><span className={`px-1.5 py-0.5 rounded text-xs ${r.success ? 'bg-[var(--color-success-container)] text-[var(--color-success-text)] dark:bg-[var(--color-success-container)]/25 dark:text-[var(--color-success-text)]' : 'bg-[var(--color-error-container)] text-[var(--color-error-text)] dark:bg-[var(--color-error-container)]/25 dark:text-[var(--color-error-text)]'}`}>{r.success ? '成功' : '失败'}</span></td>
                   {r.success && r.result ? (
                     <>

@@ -120,7 +120,9 @@ export default function TargetsTab() {
                 <tr><td colSpan={4} className="px-4 py-8 text-center text-[var(--text-muted)] text-sm">暂无数据，请先执行数据同步</td></tr>
               ) : items.map((t: any) => (
                 <tr key={t.id} className="border-b border-[var(--border-color)]/50 hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]/30 transition-colors">
-                  <td className="px-4 py-2.5 font-medium text-[var(--text-primary)] max-w-[300px] truncate" title={t.name}>{t.name}</td>
+                  <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">
+                    <span className="inline-block max-w-[300px] truncate align-bottom" title={t.name}>{t.name}</span>
+                  </td>
                   <td className="px-4 py-2.5 font-mono text-xs text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)]">{t.gene_symbol || <span className="text-[var(--text-muted)]">-</span>}</td>
                   <td className="px-4 py-2.5 text-[var(--text-muted)]">{t.organism || '-'}</td>
                   <td className="px-4 py-2.5"><Badge variant="secondary" size="sm">{t.source || 'tcmsp'}</Badge></td>

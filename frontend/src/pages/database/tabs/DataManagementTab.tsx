@@ -655,9 +655,9 @@ export default function DataManagementTab() {
                     {row.map((cell, ci) => (
                       <td
                         key={ci}
-                        className="px-[var(--space-apple-sm)] py-2 text-[var(--text-secondary)] max-w-[200px] truncate leading-[1.375]"
+                        className="px-[var(--space-apple-sm)] py-2 text-[var(--text-secondary)] leading-[1.375]"
                       >
-                        {cell}
+                        <span className="inline-block max-w-[200px] truncate align-bottom" title={String(cell)}>{cell}</span>
                       </td>
                     ))}
                   </tr>
@@ -838,7 +838,7 @@ export default function DataManagementTab() {
 
   const renderBackupPanel = () => (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
           <div className="flex items-center gap-[var(--space-apple-sm)]">
             <div className="w-10 h-10 rounded-[var(--radius-Apple-sm)] bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/30 flex items-center justify-center shrink-0">
@@ -1006,7 +1006,7 @@ export default function DataManagementTab() {
           <Tag className="w-4 h-4 text-[var(--color-secondary-text)]0" />
           批量修改标签/分类
         </h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
           <input
             type="text"
             placeholder="新标签（逗号分隔）"
@@ -1088,7 +1088,7 @@ export default function DataManagementTab() {
 
   const renderQualityPanel = () => (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
         {QUALITY_METRICS.map((m) => (
           <Card key={m.key} className="p-[var(--space-apple-md)] text-center space-y-2">
             <CircularProgress
@@ -1252,8 +1252,8 @@ export default function DataManagementTab() {
                         {log.type}
                       </Badge>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-2.5 text-sm text-[var(--text-primary)] max-w-[180px] truncate leading-[1.375]">
-                      {log.target}
+                    <td className="px-[var(--space-apple-md)] py-2.5 text-sm text-[var(--text-primary)] leading-[1.375]">
+                      <span className="inline-block max-w-[180px] truncate align-bottom" title={log.target}>{log.target}</span>
                     </td>
                     <td className="px-[var(--space-apple-md)] py-2.5 leading-[1.375]">
                       {log.result === 'success' ? (
@@ -1264,8 +1264,8 @@ export default function DataManagementTab() {
                         <AlertCircle className="w-4 h-4 text-[var(--color-warning-text)]0 inline" />
                       )}
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-2.5 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] max-w-[200px] truncate leading-[1.375]">
-                      {log.detail ?? '-'}
+                    <td className="px-[var(--space-apple-md)] py-2.5 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-[1.375]">
+                      <span className="inline-block max-w-[200px] truncate align-bottom" title={log.detail ?? '-'}>{log.detail ?? '-'}</span>
                     </td>
                   </tr>
                 ))}
@@ -1287,7 +1287,7 @@ export default function DataManagementTab() {
        perfMetrics.apiCallsToday === 0 &&
        perfMetrics.cacheHitRate === 0 &&
        perfMetrics.memoryUsage === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="p-[var(--space-apple-md)] sm:col-span-2 lg:col-span-4">
             <div className="text-center py-10">
               <p className="text-sm text-[var(--text-secondary)] font-medium">暂无数据</p>
@@ -1298,7 +1298,7 @@ export default function DataManagementTab() {
           </Card>
         </div>
       ) : (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
         {performanceCards.map((m) => (
           <Card key={m.label} className="p-[var(--space-apple-md)] space-y-2">
             <div className="flex items-start justify-between">
@@ -1343,7 +1343,7 @@ export default function DataManagementTab() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
           <h4 className="font-semibold text-sm tracking-tight flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-[var(--color-secondary-text)]0" />

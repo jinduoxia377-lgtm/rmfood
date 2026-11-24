@@ -30,7 +30,7 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
 // ─── 骨架屏 ───
 function CardSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-[var(--space-apple-md)]">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-6 p-[var(--space-apple-md)]">
       {[...Array(6)].map((_, i) => (
         <div key={i} className="card p-[var(--space-apple-md)] animate-pulse">
           <div className="flex items-start gap-[var(--space-apple-sm)]">
@@ -278,7 +278,7 @@ export default function HomologyTab() {
       {listQuery.isLoading ? (
         <CardSkeleton />
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item: any) => {
             const effectClass =
               EFFECT_COLORS[Object.keys(EFFECT_COLORS).find((k) => item.effects?.includes(k)) || ''] || '';
@@ -359,8 +359,10 @@ export default function HomologyTab() {
                         {item.category || '-'}
                       </Badge>
                     </td>
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs max-w-[200px] truncate text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
-                      <Highlight text={item.effects || '-'} keyword={keyword} />
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
+                      <span className="inline-block max-w-[200px] truncate align-bottom" title={item.effects || '-'}>
+                        <Highlight text={item.effects || '-'} keyword={keyword} />
+                      </span>
                     </td>
                     <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center font-mono text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">
                       {item.ob_percent != null ? Number(item.ob_percent).toFixed(1) : '-'}

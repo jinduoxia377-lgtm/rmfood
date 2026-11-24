@@ -201,8 +201,8 @@ export default function IngredientsTab() {
                 <tr><td colSpan={8} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">暂无数据，请先执行数据同步</td></tr>
               ) : items.map((c: any) => (
                 <tr key={c.id} className="border-b border-[var(--border-color)]/50 hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]/30 transition-colors">
-                  <td className="px-[var(--space-apple-md)] py-2.5 font-medium text-[var(--text-primary)] max-w-[200px] truncate" title={c.name}>
-                    {c.name}
+                  <td className="px-[var(--space-apple-md)] py-2.5 font-medium text-[var(--text-primary)]">
+                    <span className="inline-block max-w-[200px] truncate align-bottom" title={c.name}>{c.name}</span>
                   </td>
                   <td className="px-[var(--space-apple-md)] py-2.5 font-mono text-xs text-[var(--text-muted)]">{c.tcmsp_compound_id || '-'}</td>
                   <td className={`px-[var(--space-apple-md)] py-2.5 tabular-nums ${obColor(c.ob_percent)}`}>{c.ob_percent ?? '-'}</td>
