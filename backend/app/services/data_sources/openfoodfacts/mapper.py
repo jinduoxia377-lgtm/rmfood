@@ -155,6 +155,39 @@ def _tags_or_string(tags: Any, fallback: Any) -> list[str]:
     return []
 
 
+# OFF 的 ingredients_text 有多语种变体：ingredients_text / ingredients_text_<lang>。
+# 其中 debug 是质检调试文本、*_ocr_<ts> / *_result 是 OCR 识别残留、
+# with_allergens* 是过敏原高亮标记版本 —— 都不是可直接展示的正式配料原文，
+# 一律排除，只收「裸语言码」的正式文本。
+_ING_WITH_ALLERGENS_PREFIX = "ingredients_text_with_allergens"
+_ING_LANG_RE = re.compile(r"^ingredients_text_([a-z]{2})$")
+
+
+def _collect_ingredients_by_lang(raw: dict[str, Any]) -> dict[str, str]:
+    """收集 OFF 各语种的正式配料原文，返回 {语言码: 文本}。
+
+    语言码 "default" 表示无后缀的 ingredients_text（OFF 原始语言）。
+    只收裸两位语言码，排除 with_allergens / debug / *_ocr_<ts> / *_result
+    / *_imported 等变体键；诚实取值，缺失语种不入字典。
+    """
+    out: dict[str, str] = {}
+    for key, val in raw.items():
+        if not isinstance(key, str):
+            continue
+        if not isinstance(val, str) or not val.strip():
+            continue
+        if key == "ingredients_text":
+            out["default"] = val.strip()
+            continue
+        if key.startswith(_ING_WITH_ALLERGENS_PREFIX) or key == "ingredients_text_debug":
+            continue
+        m = _ING_LANG_RE.match(key)
+        if not m:
+            continue
+        out[m.group(1)] = val.strip()
+    return out
+
+
 def _parse_quantity(qty_str: str) -> tuple[Optional[float], Optional[str]]:
     """解析 quantity 字符串，返回 (数值, 单位)"""
     if not qty_str:
@@ -213,18 +246,63 @@ class OFFMapper:
                 elif qty_unit == "g":
                     weight_g = qty_value
 
-        # 完整成分表
-        full_ingredients = (
-            raw.get("ingredients_text_zh")
-            or raw.get("ingredients_text_en")
-            or raw.get("ingredients_text")
-        )
+        # 完整成分表（多语种全量收集）
+        # 旧实现只取 zh → en → 通用，OFF 明明同时返回 de/fr/es/it/nl 等十余语种
+        # 却全部丢弃；且固定优先级会在「中文缺失」时回退到最短的通用文本
+        # （实测 Nutella: ingredients_text_en 仅 15 字符，而 de=110/fr=163）。
+        # 现在收全部正式语种到 key_ingredients["ingredients_by_lang"]，
+        # full_ingredients 取其中**最长**的一份作为默认展示（数据驱动，
+        # 不猜语言偏好），语言码由 ingredients_langs 明示，前端可切换。
+        ingredients_by_lang = _collect_ingredients_by_lang(raw)
+        if ingredients_by_lang:
+            # 默认展示语种：**信息完整度优先 + 中文偏好兜底**。
+            # 纯长度择优会把 Nutella 显示成西班牙语、可乐显示成阿拉伯语（错误）；
+            # 纯中文优先会让麦片显示 148 字符而丢掉 395 字符的完整原文（也误导）。
+            # 规则：中文存在且长度 ≥ 最长文本 50% → 用中文；否则用最长文本，
+            # 并由 ingredients_default_lang 明示当前语种，前端提供切换。
+            _pref = ("zh", "default", "en")
+            _ordered = sorted(
+                ingredients_by_lang.items(),
+                key=lambda kv: (
+                    _pref.index(kv[0]) if kv[0] in _pref else len(_pref),
+                    -len(kv[1]),
+                    kv[0],
+                ),
+            )
+            # 最长的那份（同长时按 _pref 顺序，再按语言码）
+            _by_len = sorted(
+                ingredients_by_lang.items(),
+                key=lambda kv: (-len(kv[1]), kv[0]),
+            )
+            _longest_code, _longest_text = _by_len[0]
+            _zh_text = ingredients_by_lang.get("zh")
+            if _zh_text and len(_zh_text) * 2 >= len(_longest_text):
+                full_ingredients = _zh_text
+                _default_lang = "zh"
+            else:
+                full_ingredients = _longest_text
+                _default_lang = _longest_code
+            _ing_langs = [k for k, _ in _ordered]
+            _ing_by_lang = dict(ingredients_by_lang)
+            _ing_default_lang = _default_lang
+        else:
+            full_ingredients = None
+            _ing_langs = []
+            _ing_by_lang = {}
+            _ing_default_lang = None
 
         # 营养成分（_extract_nutriments 内部已剔除非营养素元数据）
         raw_nutriments = raw.get("nutriments")
         if not isinstance(raw_nutriments, dict):
             raw_nutriments = {}
         key_ingredients = self._extract_nutriments(raw_nutriments)
+
+        # 多语种配料原文（须在 key_ingredients 初始化后写入）
+        if _ing_langs:
+            key_ingredients["ingredients_langs"] = _ing_langs
+            key_ingredients["ingredients_by_lang"] = _ing_by_lang
+            if _ing_default_lang:
+                key_ingredients["ingredients_default_lang"] = _ing_default_lang
 
         # 食品安全
         allergens = [_strip_en_prefix(t) for t in (raw.get("allergens_tags") or [])]

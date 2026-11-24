@@ -63,6 +63,18 @@ function readableTag(tag?: string): string {
  *
  * 换算链：显示值 = 存储值（克） × GRAM_TO_DISPLAY[显示单位]，再按量级选精度。
  */
+// 配料原文语种码 → 可读标签（mapper 只产出 OFF 实际存在的语种，此处仅做展示名映射；
+// 未列出的语言码原样大写显示，绝不臆造语言）
+const LANG_LABELS: Readonly<Record<string, string>> = {
+  default: '原文',
+  zh: '中文', en: 'EN', de: 'DE', fr: 'FR', es: 'ES', it: 'IT', nl: 'NL',
+  pt: 'PT', pl: 'PL', ru: 'RU', ar: 'AR', bg: 'BG', ro: 'RO', lt: 'LT',
+  sq: 'SQ', hi: 'HI', or: 'OR', ab: 'AB', ja: 'JA', ko: 'KO', th: 'TH',
+  vi: 'VI', id: 'ID', sv: 'SV', cs: 'CS', da: 'DA', fi: 'FI', no: 'NO',
+  hu: 'HU', el: 'EL', tr: 'TR', uk: 'UK', he: 'HE', sk: 'SK', sl: 'SL',
+  hr: 'HR', et: 'ET', ca: 'CA', lv: 'LV', kk: 'KK',
+}
+
 const MG_NUTRIENT_KEYS: ReadonlySet<string> = new Set([
   // 17 个 mg 类键（数据专家清单）
   'caffeine', 'calcium', 'cholesterol', 'copper', 'iron', 'magnesium',
@@ -266,7 +278,13 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
 
   // P0-1 退出动画：closing=true 后面板滑出/遮罩淡出，onAnimationEnd（或超时兜底）才回调 onClose 卸载。
   // Esc / 点击遮罩 / 关闭按钮一律走 requestClose（进入 closing 流程），不瞬时卸载。
-  const [closing, setClosing] = useState(false);
+  const [closing, setClosing] = useState(false)
+  // 配料原文语种切换（用户手动选中的语言码；null = 跟随 mapper 的默认择优）。
+  // ⚠️ 必须声明在下方 `if (!open…) return null` 之前（hooks 规则）。
+  const [activeIngLang, setActiveIngLang] = useState<string | null>(null)
+  // 产品图片当前展示索引（OFF 常返回 front/ingredients/nutrition/packaging 多张）。
+  // ⚠️ 同样必须在下方 `if (!open…) return null` 之前声明（hooks 规则）。
+  const [imageIndex, setImageIndex] = useState(0);
   const panelRef = React.useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = React.useRef<HTMLElement | null>(null);
   // onClose 可能是父组件每次渲染新建的箭头函数，用 ref 持有最新引用，稳定退出动画定时器。
@@ -279,6 +297,19 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
   // 注意：deps 必须含产品身份键 —— 否则「点关闭 → 退出动画未结束就打开另一个产品」时
   // open 一直是 true，closing 仍为 true，260ms 的退出兜底定时器会把新打开的抽屉自己关掉。
   useEffect(() => { if (open) setClosing(false); }, [open, product?.id]);
+
+  // 切换到不同产品时复位「视图态」，避免上一个产品的选择残留：
+  // - imageIndex 越界（新产品图更少）虽已有 ?? [0] 兜底，仍应显式回主图；
+  // - activeIngLang 指向新产品不存在的语种时会回落默认，但仍应清空以回到择优默认。
+  const prevProductIdRef = React.useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const pid = product?.id;
+    if (prevProductIdRef.current !== undefined && prevProductIdRef.current !== pid) {
+      setImageIndex(0);
+      setActiveIngLang(null);
+    }
+    prevProductIdRef.current = pid;
+  }, [product?.id]);
 
   // 退出动画超时兜底（260ms > 面板退出 200ms）
   useEffect(() => {
@@ -651,14 +682,43 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
         {ecoscoreScore != null && (
           <InfoRow label={rp('detailEcoscoreScore')} value={String(ecoscoreScore)} />
         )}
-        {/* NOVA 判定依据：OFF 标记促成该分组的配料/类别，解释「为何判为超加工」 */}
-        {novaMarkers && (
-          <InfoRow
-            label={rp('detailNovaMarkers')}
-            value={Object.entries(novaMarkers)
-              .map(([g, ls]) => `NOVA ${g}: ${(Array.isArray(ls) ? ls : []).join(', ')}`)
-              .join(' | ')}
-          />
+        {/* NOVA 判定依据：OFF 标记促成该分组的配料/类别（nova_groups_markers）。
+            形如 {"3": ["sugar"], "4": ["e150d","flavouring"]}，即「哪些配料
+            把本产品推到某 NOVA 组」。比单个 NOVA 数字更有说服力：数字是结论，
+            markers 是依据。NOVA 4 = 超加工，单独给出警示样式。 */}
+        {novaMarkers && Object.keys(novaMarkers).length > 0 && (
+          <div className="rounded-[var(--radius-Apple-sm)] border border-border p-3 bg-muted">
+            <div className="flex items-center gap-2 mb-2">
+              <Tags className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <span className="font-medium">{rp('detailNovaMarkers')}</span>
+            </div>
+            <div className="space-y-2">
+              {Object.entries(novaMarkers).map(([group, rawList]) => {
+                const list = (Array.isArray(rawList) ? rawList : []).filter(
+                  (x): x is string => typeof x === 'string' && x.trim() !== '',
+                )
+                if (list.length === 0) return null
+                const groupIsUltra = String(group).trim() === '4'
+                return (
+                  <div key={String(group)} className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant={groupIsUltra ? 'destructive' : 'secondary'}>
+                      NOVA {String(group)}
+                    </Badge>
+                    {list.map((mark) => (
+                      <Badge key={`${group}-${mark}`} variant="outline" className="capitalize">
+                        {mark}
+                      </Badge>
+                    ))}
+                  </div>
+                )
+              })}
+            </div>
+            {novaGroup === 4 && (
+              <p className="mt-2 text-xs text-destructive">
+                {rp('detailNovaUltraProcessedHint')}
+              </p>
+            )}
+          </div>
         )}
         {/* 营养等级：fat / saturated-fat / sugars / salt → low|moderate|high */}
         {nutrientLevels && (
@@ -693,6 +753,22 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
   const renderIngredients = () => {
     const ingredientsArray = ki.ingredients as Array<{ text?: string; id?: string; percent?: number }> | undefined
     const ingredientsText = (ki.ingredients_text as string | undefined) || product.full_ingredients || ''
+  // 多语种配料原文（mapper 收集 OFF 的 ingredients_text_<lang> 全量；无则空对象）
+  const ingredientsByLang: Record<string, string> =
+    ki.ingredients_by_lang && typeof ki.ingredients_by_lang === 'object'
+      ? (ki.ingredients_by_lang as Record<string, string>)
+      : {}
+  const ingredientsLangs = Array.isArray(ki.ingredients_langs) ? (ki.ingredients_langs as string[]) : []
+  const ingredientsDefaultLang = (ki.ingredients_default_lang as string | undefined) ?? undefined
+  // 配料原文语种切换：activeIngLang 状态已提升到组件顶层（hooks 规则，须在
+  // 任何 early-return 之前声明），此处只做展示文本的择优计算。
+  const _pickedIngText =
+    activeIngLang && ingredientsByLang[activeIngLang]
+      ? ingredientsByLang[activeIngLang]
+      : ingredientsDefaultLang && ingredientsByLang[ingredientsDefaultLang]
+        ? ingredientsByLang[ingredientsDefaultLang]
+        : ingredientsText
+  const activeIngText = _pickedIngText
     return (
       <div className="space-y-3 text-sm">
         {ingredientsArray && ingredientsArray.length > 0 && (
@@ -715,8 +791,35 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
           </div>
         )}
         {ingredientsText ? (
-          <div className="rounded-[var(--radius-Apple-sm)] border border-border p-3 bg-muted whitespace-pre-wrap leading-relaxed">
-            {ingredientsText}
+          <div className="space-y-2">
+            {ingredientsLangs.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label={rp('detailIngredientsLang')}>
+                <span className="text-xs text-muted-foreground mr-1">{rp('detailIngredientsLang')}:</span>
+                {ingredientsLangs.map((code) => {
+                  const label = LANG_LABELS[code] ?? code.toUpperCase()
+                  const selected = (activeIngLang ?? ingredientsDefaultLang) === code
+                  return (
+                    <Button
+                      key={code}
+                      type="button"
+                      size="sm"
+                      variant={selected ? 'default' : 'outline'}
+                      className="h-6 px-2 text-xs"
+                      aria-pressed={selected}
+                      onClick={() => setActiveIngLang(code)}
+                    >
+                      {label}
+                    </Button>
+                  )
+                })}
+              </div>
+            )}
+            <div
+              className="rounded-[var(--radius-Apple-sm)] border border-border p-3 bg-muted whitespace-pre-wrap leading-relaxed"
+              data-ing-lang={activeIngLang ?? ''}
+            >
+              {activeIngText}
+            </div>
           </div>
         ) : (
           <div className="text-muted-foreground py-4 text-center">{rp('detailNoData')}</div>
@@ -873,16 +976,39 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
         <div className="shrink-0 border-b border-border p-[var(--space-apple-md)] flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 flex items-start gap-3">
             {/* 固定尺寸图片容器：无图/加载失败用 Package 占位，避免头部塌陷跳位 */}
-            <div className="w-[100px] h-[100px] shrink-0 rounded-[var(--radius-Apple-sm)] border border-border bg-muted flex items-center justify-center overflow-hidden">
-              {product.image_urls && product.image_urls.length > 0 ? (
-                <img
-                  src={product.image_urls[0]}
-                  alt={product.product_name}
-                  className="max-w-full max-h-full object-contain"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                />
-              ) : (
-                <Package className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <div className="shrink-0 w-[100px]">
+              <div className="w-[100px] h-[100px] rounded-[var(--radius-Apple-sm)] border border-border bg-muted flex items-center justify-center overflow-hidden">
+                {product.image_urls && product.image_urls.length > 0 ? (
+                  <img
+                    src={product.image_urls[imageIndex] ?? product.image_urls[0]}
+                    alt={product.product_name}
+                    className="max-w-full max-h-full object-contain"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                  />
+                ) : (
+                  <Package className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                )}
+              </div>
+              {/* 多图切换：OFF 常给 front / ingredients / nutrition / packaging 多张，
+                  仅在 > 1 张时渲染缩略图条，单图/无图不占位 */}
+              {product.image_urls && product.image_urls.length > 1 && (
+                <div className="flex flex-wrap gap-1 mt-1 w-[100px]" role="group" aria-label={rp('detailImageViews')}>
+                  {product.image_urls.map((url, idx) => (
+                    <button
+                      key={`${url}-${idx}`}
+                      type="button"
+                      aria-pressed={idx === imageIndex}
+                      aria-label={`${rp('detailImageViews')} ${idx + 1}`}
+                      onClick={() => setImageIndex(idx)}
+                      className={cn(
+                        'w-[23px] h-[23px] rounded-[4px] border overflow-hidden bg-muted',
+                        idx === imageIndex ? 'border-primary ring-1 ring-primary' : 'border-border',
+                      )}
+                    >
+                      <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
             <div className="min-w-0 flex-1 space-y-2">
