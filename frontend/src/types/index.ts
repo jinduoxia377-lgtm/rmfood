@@ -150,6 +150,21 @@ export interface Formula {
   composition?: Record<string, unknown>;
   safety_check?: Record<string, unknown>;
   synergy_analysis?: Record<string, unknown>;
+  /** AI 生成配方的循证溯源快照（GA 多目标评分 + RAG 引用 + 生成引擎）。
+   *  保存时落库（真循证，非详情页重算），详情页据此回看"当初为何这样配"。 */
+  ai_recommendations?: {
+    scores?: {
+      efficacy?: number;
+      cost?: number;
+      taste?: number;
+      stability?: number;
+      overall?: number;
+      synergy?: number;
+    };
+    rag_evidence?: Record<string, unknown>;
+    generated_by?: string;
+    generated_at?: string;
+  };
   dosage?: string;
   processing_method?: string;
   storage_conditions?: string;

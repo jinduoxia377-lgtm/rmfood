@@ -273,6 +273,33 @@ export default function FormulaDetailPage() {
     };
   }, [formula?.synergy_analysis]);
 
+  // ── 解析 AI 生成时的循证溯源快照（#2：保存时落库的 GA 多目标评分 + RAG 引用）──
+  // 这是"当初为何这样配"的真实快照（非详情页重算）。仅在有数据时展示，缺字段诚实留空。
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const aiRecParsed = useMemo(() => {
+    if (!formula?.ai_recommendations || typeof formula.ai_recommendations !== 'object') return null;
+    const ar = formula.ai_recommendations as Record<string, unknown>;
+    const scores = (ar.scores && typeof ar.scores === 'object' ? ar.scores : {}) as Record<string, unknown>;
+    const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const hasScores = ['efficacy', 'cost', 'taste', 'stability', 'overall', 'synergy'].some((k) => num(scores[k]) !== null);
+    const rag = (ar.rag_evidence && typeof ar.rag_evidence === 'object' ? ar.rag_evidence : null) as Record<string, unknown> | null;
+    if (!hasScores && !rag && !ar.generated_by) return null;
+    return {
+      hasScores,
+      scores: {
+        efficacy: num(scores.efficacy),
+        cost: num(scores.cost),
+        taste: num(scores.taste),
+        stability: num(scores.stability),
+        overall: num(scores.overall),
+        synergy: num(scores.synergy),
+      },
+      rag,
+      generatedBy: (ar.generated_by ?? null) as string | null,
+      generatedAt: (ar.generated_at ?? null) as string | null,
+    };
+  }, [formula?.ai_recommendations]);
+
   // ── 解析成分列表（从 formula.ingredients API 响应）──
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const ingredientList = useMemo(() => {
@@ -1979,6 +2006,55 @@ export default function FormulaDetailPage() {
                   >
                     {analysisSafety && renderSafetyResult(analysisSafety)}
                   </AnalysisCard>
+
+                  {/* AI 生成时循证溯源快照（#2：保存时落库的 GA 多目标评分 + RAG 引用）
+                      真循证——展示当初生成时真实计算的评分与知识库引用，非详情页重算。
+                      仅在配方确有此快照时展示（旧配方/手动配方无此数据则不渲染，诚实缺省）。 */}
+                  {aiRecParsed && (
+                    <div className="mt-[var(--space-apple-md)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] bg-[var(--color-surface)] border border-[var(--color-border)]">
+                      <h3 className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-1">
+                        <Sparkles size={14} aria-hidden="true" />
+                        AI 生成循证快照
+                        {aiRecParsed.generatedBy && (
+                          <span className="text-xs font-normal text-[var(--text-secondary)]">
+                            （引擎：{aiRecParsed.generatedBy}）
+                          </span>
+                        )}
+                      </h3>
+                      {aiRecParsed.hasScores && (
+                        <div className="grid grid-cols-2 min-[480px]:grid-cols-3 gap-[var(--space-apple-sm)] text-sm">
+                          {([
+                            ['功效', aiRecParsed.scores.efficacy],
+                            ['成本', aiRecParsed.scores.cost],
+                            ['口感', aiRecParsed.scores.taste],
+                            ['稳定性', aiRecParsed.scores.stability],
+                            ['综合', aiRecParsed.scores.overall],
+                            ['协同', aiRecParsed.scores.synergy],
+                          ] as Array<[string, number | null]>).map(([label, val]) => (
+                            <div key={label}>
+                              <span className="text-[var(--text-secondary)]">{label}:</span>
+                              <span className="font-bold ml-1">
+                                {val !== null ? val.toFixed(2) : '—'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {aiRecParsed.rag && (
+                        <div className="mt-[var(--space-apple-sm)] text-xs text-[var(--text-secondary)]">
+                          <p className="font-medium text-[var(--text-primary)] mb-1">知识库引用（RAG）</p>
+                          <pre className="whitespace-pre-wrap break-words max-h-40 overflow-y-auto p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--color-surface-secondary,transparent)] border border-[var(--color-border)]">
+                            {JSON.stringify(aiRecParsed.rag, null, 2)}
+                          </pre>
+                        </div>
+                      )}
+                      {aiRecParsed.generatedAt && (
+                        <p className="mt-[var(--space-apple-sm)] text-xs text-[var(--text-secondary)]">
+                          生成时间：{aiRecParsed.generatedAt}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {/* 配比优化结果 */}
                   {optimizationResult && (
