@@ -185,6 +185,7 @@ async def _peptide_filter_conditions(
     measure_type: str | None,
     potency_direction: str | None,
     food_material_id: int | None,
+    mechanism_evidence_level: str | None = None,
     min_molecular_weight: float | None,
     max_molecular_weight: float | None,
     min_net_charge: float | None,
@@ -344,6 +345,16 @@ async def _peptide_filter_conditions(
         conditions.append(BioactivePeptide.measure_type == measure_type)
     if potency_direction:
         conditions.append(BioactivePeptide.potency_direction == potency_direction)
+    if mechanism_evidence_level:
+        if mechanism_evidence_level not in ("LIT_MECHANISM", "FUNCTION_ONLY", "UNKNOWN"):
+            raise HTTPException(
+                400,
+                detail=f"非法 mechanism_evidence_level='{mechanism_evidence_level}'，"
+                "未在受控三档（LIT_MECHANISM/FUNCTION_ONLY/UNKNOWN）",
+            )
+        conditions.append(
+            BioactivePeptide.mechanism_evidence_level == mechanism_evidence_level
+        )
     if provenance and provenance != "all":
         conditions.append(BioactivePeptide.provenance == provenance)
     if food_material_id is not None:
@@ -418,6 +429,12 @@ async def search_peptides(
         None,
         description="P0 效价方向过滤: LOWER_IS_STRONGER | HIGHER_IS_STRONGER | "
         "UNSPECIFIED；非法值返回 400。用于只看方向已知的肽",
+    ),
+    mechanism_evidence_level: str | None = Query(
+        None,
+        description="机理证据等级过滤: LIT_MECHANISM(机理已有文献记载) | "
+        "FUNCTION_ONLY(仅确认功能类别,机理待验证) | UNKNOWN(功能与机理均未记录)；"
+        "非法值返回 400",
     ),
     food_material_id: int | None = Query(
         None, description="按关联食品原料 ID 过滤（查某食材下的肽）"
@@ -506,7 +523,7 @@ async def search_peptides(
         f"pep|kw={keyword}|at={activity_type}|sp={source_protein}|"
         f"pt={peptide_type}|pv={provenance}|cl={chain_length_class}|"
         f"ft={function_type}|mt={measure_type}|pd={potency_direction}|"
-        f"ok={origin_kingdom}|"
+        f"ok={origin_kingdom}|mel={mechanism_evidence_level}|"
         f"fm={food_material_id}|sort={sort}|order={order}|p{page}n{page_size}|"
         f"mw={min_molecular_weight}-{max_molecular_weight}|"
         f"nc={min_net_charge}-{max_net_charge}|"
@@ -679,6 +696,18 @@ async def search_peptides(
     # P0 效价方向过滤（区分"方向已知" vs UNSPECIFIED，用于只看可比较的活性值）
     if potency_direction:
         conditions.append(BioactivePeptide.potency_direction == potency_direction)
+
+    # 机理证据等级过滤（三档受控码；已在 11660 行全量标注，可直接精确等值）
+    if mechanism_evidence_level:
+        if mechanism_evidence_level not in ("LIT_MECHANISM", "FUNCTION_ONLY", "UNKNOWN"):
+            raise HTTPException(
+                400,
+                detail=f"非法 mechanism_evidence_level='{mechanism_evidence_level}'，"
+                "未在受控三档（LIT_MECHANISM/FUNCTION_ONLY/UNKNOWN）",
+            )
+        conditions.append(
+            BioactivePeptide.mechanism_evidence_level == mechanism_evidence_level
+        )
 
     # 溯源过滤（默认 all 不加 where，向后兼容）
     if provenance and provenance != "all":
@@ -903,6 +932,7 @@ async def export_peptides_csv(
     origin_kingdom: str | None = Query(None),
     measure_type: str | None = Query(None),
     potency_direction: str | None = Query(None),
+    mechanism_evidence_level: str | None = Query(None),
     food_material_id: int | None = Query(None),
     min_molecular_weight: float | None = Query(None, ge=0),
     max_molecular_weight: float | None = Query(None, ge=0),
@@ -931,6 +961,7 @@ async def export_peptides_csv(
         chain_length_class=chain_length_class, function_type=function_type,
         origin_kingdom=origin_kingdom, measure_type=measure_type,
         potency_direction=potency_direction, food_material_id=food_material_id,
+        mechanism_evidence_level=mechanism_evidence_level,
         min_molecular_weight=min_molecular_weight, max_molecular_weight=max_molecular_weight,
         min_net_charge=min_net_charge, max_net_charge=max_net_charge,
         min_isoelectric_point=min_isoelectric_point, max_isoelectric_point=max_isoelectric_point,

@@ -45,6 +45,14 @@ const KINGDOM_LABEL: Record<string, string> = {
   VIRUS: '病毒',
 };
 
+// 机理证据等级三档中文标签（诚实标注，不把 FUNCTION_ONLY 说成「机理已解析」）。
+// LIT_MECHANISM=机理已有文献记载 / FUNCTION_ONLY=仅确认功能类别(机理待验证) / UNKNOWN=功能与机理均未记录。
+const MECH_EVIDENCE_LABEL: Record<string, string> = {
+  LIT_MECHANISM: '机理已记载',
+  FUNCTION_ONLY: '仅确认功能',
+  UNKNOWN: '未记录',
+};
+
 // ─── 搜索高亮 ───
 function Highlight({ text, keyword }: { text: string; keyword: string }) {
   if (!keyword || !text) return <>{text}</>;
@@ -128,6 +136,8 @@ export default function PeptidesTab({
   const [potencyDirection, setPotencyDirection] = useState('');
   // D2 来源界筛选（origin_kingdom 受控词表；'' = 全部）
   const [originKingdom, setOriginKingdom] = useState('');
+  // 机理证据等级筛选（mechanism_evidence_level 三档；'' = 全部）
+  const [mechEvidenceLevel, setMechEvidenceLevel] = useState('');
   // 理化属性范围筛选（8 个可选范围参数，服务端过滤；'' = 不过滤，空串不传参、不当 0）
   const [mwMin, setMwMin] = useState('');
   const [mwMax, setMwMax] = useState('');
@@ -212,7 +222,7 @@ export default function PeptidesTab({
 
   const peptideQuery = useQuery({
     // 排序改为服务端全库排序：sortField/sortDir 进 queryKey，表头点击即触发服务端重查（排全库而非当前页）
-    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom, mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax, lenMin, lenMax, sortField, sortDir],
+    queryKey: ['db-peptides', keyword, activityType, page, confirmedOnly, selectedPeptideType, chainLengthClass, functionType, potencyDirection, originKingdom, mechEvidenceLevel, mwMin, mwMax, chargeMin, chargeMax, piMin, piMax, hydroMin, hydroMax, lenMin, lenMax, sortField, sortDir],
     queryFn: () =>
       databaseApi.searchPeptides({
         keyword,
@@ -231,6 +241,8 @@ export default function PeptidesTab({
         potency_direction: potencyDirection || undefined,
         // D2 来源界（动物界/植物界/真菌界/细菌域/病毒）
         origin_kingdom: originKingdom || undefined,
+        // 机理证据等级（三档：机理已记载/仅确认功能/未记录）
+        mechanism_evidence_level: mechEvidenceLevel || undefined,
         // 理化属性范围过滤（8 个可选范围参数；空串→undefined=不传参不过滤）
         min_molecular_weight: toRangeNum(mwMin),
         max_molecular_weight: toRangeNum(mwMax),
@@ -313,6 +325,7 @@ export default function PeptidesTab({
         function_type: functionType || undefined,
         potency_direction: potencyDirection || undefined,
         origin_kingdom: originKingdom || undefined,
+        mechanism_evidence_level: mechEvidenceLevel || undefined,
         min_molecular_weight: toRangeNum(mwMin),
         max_molecular_weight: toRangeNum(mwMax),
         min_net_charge: toRangeNum(chargeMin),
@@ -517,6 +530,22 @@ export default function PeptidesTab({
             <option value="VIRUS">病毒</option>
           </select>
         </div>
+        {/* 机理证据等级筛选（mechanism_evidence_level 三档，服务端精确过滤） */}
+        <div className="flex items-center gap-1">
+          <Info className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" aria-hidden="true" />
+          <select
+            value={mechEvidenceLevel}
+            onChange={(e) => { setMechEvidenceLevel(e.target.value); setPage(1); }}
+            className="input w-auto min-w-[130px]"
+            aria-label="按机理证据等级筛选"
+            title="机理证据等级：机理已有文献记载 / 仅确认功能类别(机理待验证) / 未记录"
+          >
+            <option value="">全部证据等级</option>
+            <option value="LIT_MECHANISM">机理已记载</option>
+            <option value="FUNCTION_ONLY">仅确认功能</option>
+            <option value="UNKNOWN">未记录</option>
+          </select>
+        </div>
         {/* 长度筛选 */}
         <div className="flex items-center gap-1">
           <Filter className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" />
@@ -665,6 +694,7 @@ export default function PeptidesTab({
                     { label: '来源蛋白', field: null },
                     { label: '来源类型', field: null },
                     { label: '来源界', field: null },
+                    { label: '机理证据', field: null },
                     { label: '活性类型', field: null },
                     { label: '活性值', field: 'activity_value' as SortField },
                     { label: '分子量(Da)', field: 'molecular_weight' as SortField },
@@ -730,6 +760,26 @@ export default function PeptidesTab({
                       {item.origin_kingdom ? (
                         <Badge variant="info" size="sm">
                           {KINGDOM_LABEL[item.origin_kingdom] || item.origin_kingdom}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">未标注</span>
+                      )}
+                    </td>
+                    {/* 机理证据等级列：三档诚实标注；NULL 不猜（显示「未标注」）。
+                        LIT_MECHANISM=机理已记载(success) / FUNCTION_ONLY=仅确认功能(neutral) / UNKNOWN=未记录 */}
+                    <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap">
+                      {item.mechanism_evidence_level ? (
+                        <Badge
+                          variant={
+                            item.mechanism_evidence_level === 'LIT_MECHANISM'
+                              ? 'success'
+                              : item.mechanism_evidence_level === 'FUNCTION_ONLY'
+                                ? 'neutral'
+                                : 'neutral'
+                          }
+                          size="sm"
+                        >
+                          {MECH_EVIDENCE_LABEL[item.mechanism_evidence_level] || item.mechanism_evidence_level}
                         </Badge>
                       ) : (
                         <span className="text-xs text-[var(--text-muted,#9A9A9F)]">未标注</span>

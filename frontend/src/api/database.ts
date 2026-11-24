@@ -118,6 +118,12 @@ export const databaseApi = {
      * 'UNSPECIFIED'。用于只看方向已知、活性值可横向比较的肽；非法值后端返回 400。
      */
     potency_direction?: string
+    /**
+     * 按机理证据等级过滤（三档受控码）：'LIT_MECHANISM' 机理已有文献记载 |
+     * 'FUNCTION_ONLY' 仅确认功能类别(机理待验证) | 'UNKNOWN' 功能与机理均未记录；
+     * 非法值后端返回 400。
+     */
+    mechanism_evidence_level?: string
     // ── 理化属性范围过滤（8 个可选范围参数，全部可选；不传=不过滤，向后兼容）──
     // 后端校验 min>max 返回 400；NULL 值行在范围过滤下自然排除。
     // 数值含义与实测范围见 PeptidesTab「理化属性」筛选区 placeholder。
@@ -178,6 +184,8 @@ export const databaseApi = {
     origin_kingdom?: string
     measure_type?: string
     potency_direction?: string
+    /** 机理证据等级：'LIT_MECHANISM' | 'FUNCTION_ONLY' | 'UNKNOWN'；非法值后端返回 400 */
+    mechanism_evidence_level?: string
     food_material_id?: number
     min_molecular_weight?: number
     max_molecular_weight?: number
