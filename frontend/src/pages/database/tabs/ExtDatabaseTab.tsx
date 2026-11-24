@@ -55,7 +55,7 @@ function Lightbox({ src, name, onClose }: { src: string; name: string; onClose: 
         >
           <X className="w-4 h-4" />
         </button>
-        <img src={src} alt={name} className="w-full max-h-[80vh] object-contain rounded-lg" />
+        <img src={src} alt={name} className="w-full max-h-[80dvh] object-contain rounded-lg" />
         <p className="mt-3 text-center font-medium text-[var(--text-primary)]">{name}</p>
       </div>
     </div>
@@ -322,7 +322,7 @@ function RmchmTable({ items, onImageClick }: { items: RMCHMHerb[]; onImageClick:
                     </td>
                     <td className="py-2 pr-2 font-medium">{h.name_cn}</td>
                     <td className="py-2 pr-2 text-[var(--text-muted)]">{h.name_pinyin || '-'}</td>
-                    <td className="py-2 pr-2 text-[var(--text-muted)]">{h.name_latin || '-'}</td>
+                    <td className="py-2 pr-2 text-[var(--text-muted)] whitespace-nowrap"><span className="inline-block max-w-[160px] truncate align-bottom" title={h.name_latin || '-'}>{h.name_latin || '-'}</span></td>
                     <td className="py-2 pr-2">{h.category_cn || '-'}</td>
                     <td className="py-2 pr-2 text-[var(--text-muted)]">{h.nature_cn || '-'}</td>
                     <td className="py-2 pr-2 text-[var(--text-muted)]">{h.meridians_cn || '-'}</td>
@@ -371,11 +371,11 @@ function CfamTable({ items, onImageClick }: { items: CFAMHerb[]; onImageClick: (
                       </button>
                     </td>
                     <td className="py-2 pr-2 font-medium">{h.name_cn}</td>
-                    <td className="py-2 pr-2 text-[var(--text-muted)]">{h.name_latin || '-'}</td>
+                    <td className="py-2 pr-2 text-[var(--text-muted)] whitespace-nowrap"><span className="inline-block max-w-[160px] truncate align-bottom" title={h.name_latin || '-'}>{h.name_latin || '-'}</span></td>
                     <td className="py-2 pr-2">{h.nature || '-'}</td>
                     <td className="py-2 pr-2">{h.flavor || '-'}</td>
                     <td className="py-2 pr-2 text-[var(--text-muted)]">{h.announcement_id || '-'}</td>
-                    <td className="py-2 text-[var(--text-muted)]">{h.special_notice || '-'}</td>
+                    <td className="py-2 text-[var(--text-muted)] whitespace-nowrap"><span className="inline-block max-w-[200px] truncate align-bottom" title={h.special_notice || '-'}>{h.special_notice || '-'}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -391,7 +391,7 @@ function CfamTable({ items, onImageClick }: { items: CFAMHerb[]; onImageClick: (
 
 function RmchmCardGrid({ items, onImageClick }: { items: RMCHMHerb[]; onImageClick: (src: string | null | undefined, name: string) => void }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
       {items.length === 0 ? (
         <div className="col-span-full py-10 text-center text-sm text-[var(--text-muted)]">暂无数据</div>
       ) : (
@@ -413,7 +413,7 @@ function RmchmCardGrid({ items, onImageClick }: { items: RMCHMHerb[]; onImageCli
 
 function CfamCardGrid({ items, onImageClick }: { items: CFAMHerb[]; onImageClick: (src: string | null | undefined, name: string) => void }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
       {items.length === 0 ? (
         <div className="col-span-full py-10 text-center text-sm text-[var(--text-muted)]">暂无数据</div>
       ) : (
