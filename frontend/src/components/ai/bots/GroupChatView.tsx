@@ -211,6 +211,19 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
     setSending(false);
   }, []);
 
+  // P0 D-1 修复：切群时停止上一群的轮询并清空去重集。此前卸载清理 effect 依赖 []，
+  // 只在组件卸载时执行；group.id 变化（返回再进另一群）既不清 pollingRef 也不清
+  // seenIdsRef，导致：① 上一群 setInterval 仍在跑（性能浪费）；② pollOnce 是 stale
+  // closure 捕获旧 groupId，把旧群消息 append 进新群 messages（内容错乱）。现以
+  // group.id 为依赖，切群/卸载都会清定时器 + 重置 seenIds（避免旧群已见 id 让新群
+  // 同 id 消息被误判已见）。cleanup 在 effect 阶段执行，规避 render 期调用 setSending。
+  useEffect(() => {
+    return () => {
+      stopPolling();
+      seenIdsRef.current = new Set();
+    };
+  }, [group.id, stopPolling]);
+
   const pollOnce = useCallback(async (groupId: number) => {
     try {
       const items = await groupApi.listMessages(groupId, 200);
@@ -578,9 +591,15 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
               </div>
             );
           })}
-          {messages.length === 0 && !loading && (
+          {visibleMessages.length === 0 && !loading && (
             <div className="py-10 text-center text-xs text-muted-foreground">
-              {t('pages.agent.groupReady', { chief: botName(groupState.chief_bot_id) })}
+              {/* D-3 修复：空态判定此前用 messages（全量），但渲染列表用 visibleMessages
+                  （过滤后）。搜索关键词无命中时 messages.length>0 → 空态不显示，但列表也
+                  为空 → 消息区一片空白，看似数据丢失。现改判 visibleMessages，并在有搜索词
+                  时显示「无匹配消息」而非「群聊已就绪」。 */}
+              {filterText.trim()
+                ? t('pages.agent.groupNoMatchMessage')
+                : t('pages.agent.groupReady', { chief: botName(groupState.chief_bot_id) })}
             </div>
           )}
         </div>

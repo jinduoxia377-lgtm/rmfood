@@ -265,6 +265,7 @@ export default function AgentPage() {
                 onSelect={handleSelectBot}
                 onRefresh={() => void loadBots()}
                 onCreated={handleCreated}
+                onDeleted={handleDeleted}
               />
             )}
           </div>

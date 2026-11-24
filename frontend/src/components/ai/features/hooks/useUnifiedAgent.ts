@@ -222,12 +222,16 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
 
     // 注册 pre-step 监听器 (输入验证)
     const offPreStep = emitter.on('agent/pre-step', async (data, next) => {
-      const { input } = data as { input: string; turnId: string };
+      const { input, turnId } = data as { input: string; turnId: string };
 
       // 输入验证
       if (!input || input.trim().length === 0) {
         logger.warn('[useUnifiedAgent] Empty input, rejecting turn');
-        return; // 不调用 next()，turn 以空 step 关闭
+        // 症状②修复：此前仅 return（不调 next()），而 startTurn 是 fire-and-forget emit，
+        // 没有任何后续逻辑 endTurn → turn 永久停在 status:'running'、isRunning 恒 true，
+        // 输入框/按钮永久 disabled 卡「思考中」。现显式 endTurn 收尾，避免挂起。
+        endTurn(turnId, 'cancelled');
+        return;
       }
 
       // 输入长度检查
@@ -785,8 +789,24 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
         if (!result) {
           // 兜底 smart 模式：若此前没有可追踪的 step，为其补建一个（避免 completeStep 空转）
           if (!finalStepId) finalStepId = addStep('llm_request');
-          const smartRes = await agentApi.execute({ query, mode: 'smart', max_steps: 5 });
-          result = smartRes.data;
+          // 症状①修复：兜底 smart 调用此前未包 try/catch，若工作流失败且兜底也抛错
+          // （网络/超时），result 保持 null，下方 `'final_response' in result` 抛
+          // TypeError（in null）。现捕获兜底失败，构造最小 AgentExecution 兜底对象，
+          // 保留真实错误信息，不再二次包装掩盖。
+          try {
+            const smartRes = await agentApi.execute({ query, mode: 'smart', max_steps: 5 });
+            result = smartRes.data;
+          } catch (smartErr) {
+            logger.error('[useUnifiedAgent] smart 兜底也失败:', smartErr);
+            result = {
+              execution_id: turnId,
+              user_query: query,
+              status: 'failed',
+              total_latency_ms: 0,
+              steps: [],
+              final_response_preview: `（智能体暂不可用：${smartErr instanceof Error ? smartErr.message : String(smartErr)}）`,
+            };
+          }
 
           if ('steps' in result) {
             const toolCalls: ToolCall[] = result.steps.map((s) => ({
@@ -800,11 +820,17 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
           }
         }
 
-        const finalContent = ('final_response' in result && result.final_response
-          ? result.final_response
-          : ('final_response_preview' in result
-            ? result.final_response_preview
-            : '')) || '执行完成';
+        // 症状①修复：此前统一用 'final_response' in result 判定，但 AgentExecution（smart
+        // 回退路径）只有 final_response_preview、没有 final_response 字段，导致 smart 真实
+        // 回复在为空时被 '|| 执行完成' 静默吞掉。现按 result 实际类型分别取字段，空串兜底
+        // 改为明确的「（无返回内容）」提示，不掩盖真实空回复。
+        const finalContent = (
+          'final_response' in result && result.final_response
+            ? result.final_response
+            : 'final_response_preview' in result
+              ? result.final_response_preview
+              : ''
+        ) || '（无返回内容）';
 
         updateLastAssistantMessage(finalContent, { executionId: turnId });
         if (finalStepId) completeStep(finalStepId, true, undefined, finalContent);

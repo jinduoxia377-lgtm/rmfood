@@ -104,7 +104,12 @@ export function WorkflowNodeVisualizer({ stages, isRunning, workflowType }: Work
     })
   }, [stages, isRunning])
 
-  if (!isRunning && renderedStages.every((s) => s.status === 'pending')) {
+  // 症状②修复：此前守卫为「!isRunning && 全 pending → return null」，导致执行结束
+  // （isRunning 翻 false）但 stages 仍为空数组时（如 result.stages 为空 / chat 分支未
+  // setStages），renderedStages 走 defaults 全 pending 分支 → 命中守卫 → 整块节点图消失，
+  // 用户执行后看不到任何阶段结果。现改为「仅在真正无阶段数据时隐藏」，执行完成后保留节点
+  // 图展示阶段结果（或待执行占位），不再因「全 pending」抹掉上一轮结果。
+  if (stages.length === 0) {
     return null
   }
 
