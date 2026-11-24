@@ -311,12 +311,27 @@ async def recover_stale_tasks(timeout_minutes: int = 30) -> int:
             chief = await _resolve_tenant_chief_bot(
                 db, t.tenant_id, t.created_by, create_if_missing=False,
             )
-            await repo.add_message(
-                t.group_id, "bot",
-                "❌ 任务因超时未完成，已自动标记为失败（可能由进程重启或执行超时导致）。您可以重新创建任务。",
-                sender_bot_id=(chief.id if chief is not None else None),
-                sender_bot_name="Chief", commit=False,
-            )
+            # P2 修复：写消息前校验关联群是否仍存在。孤儿任务（群已被删但 TaskGroup 残留）
+            # 直接写 group_message 会触发 FK 违规（group_id 不在 ai_bot_group_sessions），
+            # 使整个恢复循环在 commit 前中断、后续超时任务也无法恢复。此处跳过写消息，
+            # 仅标记任务失败；DB 端该 FK 实际无 ON DELETE CASCADE（与模型声明不一致），
+            # 故必须应用层兜底。
+            from ....models.bot import BotGroupSession
+            group_exists = (await db.execute(
+                select(BotGroupSession.id).where(BotGroupSession.id == t.group_id)
+            )).scalar_one_or_none() is not None
+            if group_exists:
+                await repo.add_message(
+                    t.group_id, "bot",
+                    "❌ 任务因超时未完成，已自动标记为失败（可能由进程重启或执行超时导致）。您可以重新创建任务。",
+                    sender_bot_id=(chief.id if chief is not None else None),
+                    sender_bot_name="Chief", commit=False,
+                )
+            else:
+                logger.warning(
+                    "[TaskTeam] 超时任务 id=%s 的关联群 group_id=%s 已不存在，跳过写消息仅标记失败",
+                    t.id, t.group_id,
+                )
             await db.execute(
                 update(TaskGroup).where(TaskGroup.id == t.id).values(
                     status="failed", error_message="timeout",

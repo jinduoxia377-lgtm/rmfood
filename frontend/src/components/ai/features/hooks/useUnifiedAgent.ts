@@ -2,9 +2,11 @@
  * useUnifiedAgent v3.3 - 集成 LLM Adapter 和增强错误处理
  */
 import { useState, useCallback, useEffect, useRef } from 'react';
+import api from '@/api/client';
 import { agentApi, type AgentTool, type AgentExecution } from '@/api/agent';
 import { workflowApi, type WorkflowExecution } from '@/api/deep_dev';
 import { logger } from '@/utils/safeLogger';
+import { routeAgentInput } from './useAgentSmartRouter';
 import { getWaterfallEmitter } from '../utils/waterfall';
 import { scheduleToolCalls } from '../utils/parallelScheduler';
 import {
@@ -56,6 +58,33 @@ export interface UseUnifiedAgentReturn {
 const MAX_PARALLEL_TOOLS = 10;
 const COMPACTION_MAX_TOKENS = 128000;
 const MAX_INPUT_LENGTH = 4000;
+
+// ── 对话模式（chat）应答：复用后端成熟 /ai/chat 非流式端点 ──
+//
+// 智能路由判定为「对话」的回合（如「你好」/「什么是茯苓」）不应被当成
+// 配方设计工作流执行。这里直接 POST /ai/chat（与 botChatService.botChat
+// 同一端点/请求体形状），Chief 无 bot_id 故不传该字段。
+
+interface ChatHistoryItem {
+  role: string;
+  content: string;
+}
+
+interface ChiefChatResponse {
+  content?: string;
+  role?: string;
+  success?: boolean;
+}
+
+/** 非流式对话应答，返回助手回复文本 */
+async function chiefChat(question: string, history: ChatHistoryItem[]): Promise<string> {
+  const res = await api.post<ChiefChatResponse>('/ai/chat', {
+    question,
+    history,
+    stream: false,
+  });
+  return res.data?.content ?? '';
+}
 
 // ── 默认工作流模板 ─────────────────────────────────────────
 
@@ -156,6 +185,31 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
   const sessionRef = useRef<EventSourcedSession | null>(null);
   const emitterRef = useRef<ReturnType<typeof getWaterfallEmitter> | null>(null);
   const turnIdRef = useRef<string>('');
+  // currentTurn 的同步镜像：execute 是同步控制流，而 setCurrentTurn 是异步的，
+  // completeStep/endTurn 若读闭包 currentTurn 会拿到上一次渲染的旧值
+  // （step.latencyMs 偶发 0、turnHistory 漏掉刚结束的 turn 快照）。
+  // 所有 turn 变更统一经 applyTurn 读写该 ref，保证同一同步流内总能拿到最新 turn。
+  const currentTurnRef = useRef<TurnState | null>(null);
+  // messages 的实时镜像：execute 是 useCallback，直接读 messages 会闭包过期，
+  // 对话分支用它构建 history（拿到最近一轮之前的消息，排除空/loading/系统消息）。
+  const messagesRef = useRef<AgentMessage[]>([]);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  // ── turn 更新助手（同步镜像 ref + state）─────────────────
+  // 统一入口：先算 next（基于 ref 里的最新 turn），再同步写 ref 与 state。
+  // 这样 completeStep/endTurn 在 execute 同步流里连续调用时读到的始终是最新值，
+  // 彻底消除闭包捕获旧 currentTurn 导致的 latencyMs=0 / turnHistory 漏快照。
+  const applyTurn = useCallback(
+    (updater: (prev: TurnState | null) => TurnState | null) => {
+      const next = updater(currentTurnRef.current);
+      currentTurnRef.current = next;
+      setCurrentTurn(next);
+    },
+    []
+  );
 
   // ── 初始化 ────────────────────────────────────────────────
   useEffect(() => {
@@ -395,7 +449,7 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
       startedAt: Date.now(),
       input,
     };
-    setCurrentTurn(turnState);
+    applyTurn(() => turnState);
 
     const session = sessionRef.current;
     if (session) {
@@ -423,7 +477,7 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
       toolName,
       startedAt: Date.now(),
     };
-    setCurrentTurn((prev) => {
+    applyTurn((prev) => {
       if (!prev) return prev;
       return { ...prev, steps: [...prev.steps, stepState] };
     });
@@ -435,13 +489,17 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
     }
 
     return stepId;
-  }, []);
+  }, [applyTurn]);
 
   // ── 完成 Step (前置声明以避免循环依赖) ──────────────────────
   const completeStep = useCallback(
     (stepId: string, success: boolean, error?: string, result?: unknown) => {
-      const latencyMs = Date.now() - (currentTurn?.steps.find((s) => s.stepId === stepId)?.startedAt ?? Date.now());
-      setCurrentTurn((prev) => {
+      // 从镜像 ref 取最新 turn（而非闭包 currentTurn），避免 execute 同步流里
+      // 连续调用时拿到上一次渲染的旧值导致 latencyMs=0。
+      const latest = currentTurnRef.current;
+      const startedAt = latest?.steps.find((s) => s.stepId === stepId)?.startedAt;
+      const latencyMs = Date.now() - (startedAt ?? Date.now());
+      applyTurn((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
@@ -455,12 +513,12 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
 
       const session = sessionRef.current;
       if (session) {
-        const stepType = currentTurn?.steps.find((s) => s.stepId === stepId)?.type ?? 'llm_request';
+        const stepType = latest?.steps.find((s) => s.stepId === stepId)?.type ?? 'llm_request';
         session.append('step/end', createStepEndEvent(stepId, stepType, latencyMs, success, error))
           .catch((err) => logger.error('[useUnifiedAgent] 持久化 step/end 失败:', err));
       }
     },
-    [currentTurn]
+    [applyTurn]
   );
 
   // ── 执行 Step ────────────────────────────────────────────
@@ -471,8 +529,8 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
   ): Promise<AgentExecution | null> => {
     const emitter = emitterRef.current;
     const stepId_ = stepId ?? `step-${Date.now()}`;
-    // 优先使用传入的 query，回退到 currentTurn.input（React 闭包安全）
-    const effectiveQuery = query || currentTurn?.input || '';
+    // 优先使用传入的 query，回退到 currentTurn.input；读镜像 ref 避免 React 闭包过期
+    const effectiveQuery = query || currentTurnRef.current?.input || '';
 
     if (!effectiveQuery) {
       logger.warn('[executeStep] Empty query, skipping');
@@ -495,13 +553,16 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
       completeStep(stepId_, false, err instanceof Error ? err.message : String(err));
       return null;
     }
-  }, [completeStep, currentTurn]);
+  }, [completeStep]);
 
   // ── 结束 Turn ────────────────────────────────────────────
   const endTurn = useCallback(
     (turnId: string, reason: 'completed' | 'cancelled' | 'timeout' = 'completed') => {
-      const durationMs = Date.now() - (currentTurn?.startedAt ?? Date.now());
-      setCurrentTurn(null);
+      // 从镜像 ref 取最新 turn 快照（而非闭包 currentTurn），确保 durationMs 准确、
+      // 且 turnHistory 不会漏掉刚结束的 turn。
+      const snapshot = currentTurnRef.current;
+      const durationMs = Date.now() - (snapshot?.startedAt ?? Date.now());
+      applyTurn(() => null);
 
       const session = sessionRef.current;
       if (session) {
@@ -515,11 +576,11 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
           .catch((err) => logger.error('[useUnifiedAgent] 发送 turn-stopping 事件失败:', err));
       }
 
-      if (currentTurn) {
-        setTurnHistory((prev) => [...prev, { ...currentTurn, completedAt: Date.now() }]);
+      if (snapshot) {
+        setTurnHistory((prev) => [...prev, { ...snapshot, completedAt: Date.now() }]);
       }
     },
-    [currentTurn]
+    [applyTurn]
   );
 
   // ── 执行工具调用 (有界并行) ────────────────────────────────
@@ -641,6 +702,41 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
         const emitter = emitterRef.current;
         await emitter?.emit('agent/request', { turnId, model: 'deepseek-chat' }).catch(() => {});
 
+        // ── 对话回合分支 ─────────────────────────────────────
+        // 智能路由判定为「对话」的输入（如「你好」/「什么是茯苓」/「为什么…」）
+        // 走 /ai/chat 非流式端点拿真实对话回复，绝不触发 workflowApi.execute，
+        // 修复「对话被当成配方设计工作流执行 → 无对话回复/流式无响应」的 bug。
+        const routed = routeAgentInput(query, 'auto');
+        if (routed.mode === 'chat') {
+          finalStepId = addStep('llm_request');
+
+          // 构建对话历史：排除系统/空内容消息（对齐 BotChatView.buildHistory 语义）
+          const history: Array<{ role: string; content: string }> = messagesRef.current
+            .filter((m) => m.role !== 'system' && m.content.trim().length > 0)
+            .map((m) => ({ role: m.role, content: m.content }));
+
+          try {
+            const reply = await chiefChat(query, history);
+            const chatContent = reply.trim() || '（暂无回复，请稍后再试）';
+            updateLastAssistantMessage(chatContent, { executionId: turnId });
+            if (finalStepId) completeStep(finalStepId, true, undefined, chatContent);
+          } catch (chatErr) {
+            const chatErrorMsg = chatErr instanceof Error ? chatErr.message : String(chatErr);
+            logger.error('[useUnifiedAgent] Chat execution failed:', chatErr);
+            updateLastAssistantMessage(`对话失败：${chatErrorMsg}`);
+            if (finalStepId) completeStep(finalStepId, false, chatErrorMsg);
+            onError?.(chatErr instanceof Error ? chatErr : new Error(String(chatErr)));
+            endTurn(turnId, 'cancelled');
+            return;
+          }
+
+          setExecutedCount((c) => c + 1);
+          onComplete?.(undefined);
+          if (session) setTokenCount(session.estimateTokenCount());
+          endTurn(turnId, 'completed');
+          return;
+        }
+
         // 尝试工作流执行（优先路径）
         let result: AgentExecution | WorkflowExecution | null = null;
         let workflowSucceeded = false;
@@ -748,6 +844,7 @@ export function useUnifiedAgent(options: UseUnifiedAgentOptions = {}): UseUnifie
     setTools([]);
     setStages([]);
     setExecutedCount(0);
+    currentTurnRef.current = null;
     setCurrentTurn(null);
     setTurnHistory([]);
     setTokenCount(0);

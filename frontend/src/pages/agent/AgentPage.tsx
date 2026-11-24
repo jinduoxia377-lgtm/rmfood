@@ -13,7 +13,7 @@
  * - 数据条/卡片：rounded-[var(--radius-Apple-md)] border border-border bg-card
  * - 图标：统一 lucide-react 语义图标，禁止 Emoji 表情包
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bot,
@@ -26,9 +26,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { BotList, BotChatView, BotDetailDrawer, GroupChatPanel, TaskCenter, usageApi } from '@/components/ai/bots';
+import { BotList, BotChatView, BotDetailDrawer, GroupChatPanel, TaskCenter, usageApi, botApi } from '@/components/ai/bots';
 import { AgentWorkflowTab } from '@/components/ai/features/AgentWorkflowTab';
-import { botApi } from '@/components/ai/bots';
 import type { Bot as BotType } from '@/components/ai/bots/types';
 import { logger } from '@/utils/safeLogger';
 
@@ -46,10 +45,23 @@ export default function AgentPage() {
   const [view, setView] = useState<View>('bots');
   const [bots, setBots] = useState<BotType[]>([]);
   const [loading, setLoading] = useState(true);
+  // P1-3：Bot 列表加载失败单独维护错误态，避免失败被伪装成「还没有智能体」空态
+  const [botsError, setBotsError] = useState<string | null>(null);
   const [selectedBot, setSelectedBot] = useState<BotType | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   // Phase 3：用量概览
   const [usage, setUsage] = useState<{ todayTokens: number; todayCalls: number; weekTokens: number } | null>(null);
+  // P2-12：视图切换 tablist 的键盘方向键导航（ArrowLeft/ArrowRight 切换并聚焦）
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    const nextIndex = (index + dir + NAV_ITEMS.length) % NAV_ITEMS.length;
+    setView(NAV_ITEMS[nextIndex].view);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
   const loadUsage = useCallback(async () => {
     try {
@@ -82,33 +94,44 @@ export default function AgentPage() {
   }, []);
 
   const loadBots = useCallback(async () => {
-    setLoading(true);
+    // 注意：不在函数入口同步 setLoading(true)/setBotsError(null)，
+    // 避免 effect 直接调用时触发 react-hooks/set-state-in-effect；初始 loading 由 useState(true) 承担。
     try {
       const data = await botApi.list({ limit: 200 });
       setBots(data.items);
+      setBotsError(null);
     } catch (e) {
       logger.error('加载 Bot 列表失败', e);
+      setBotsError(e instanceof Error ? e.message : t('pages.agent.botsLoadFailed'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
+  // P1-3：初始加载用内联 async .then（避免 set-state-in-effect；刷新走 loadBots）
   useEffect(() => {
     let cancelled = false;
     botApi.list({ limit: 200 })
       .then((data) => {
-        if (!cancelled) setBots(data.items);
+        if (cancelled) return;
+        setBots(data.items);
+        setBotsError(null);
       })
-      .catch((e) => logger.error('加载 Bot 列表失败', e))
+      .catch((e) => {
+        if (cancelled) return;
+        logger.error('加载 Bot 列表失败', e);
+        setBotsError(e instanceof Error ? e.message : t('pages.agent.botsLoadFailed'));
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const handleRefresh = useCallback(() => {
+    setLoading(true); // 刷新时显示 spinner（onClick 非 effect，不触发 lint）
     void loadBots();
     void loadUsage();
   }, [loadBots, loadUsage]);
@@ -160,7 +183,7 @@ export default function AgentPage() {
             role="tablist"
             aria-label={t('pages.agent.viewAria')}
           >
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.map((item, index) => {
               const Icon = item.icon;
               const active = view === item.view;
               return (
@@ -168,9 +191,16 @@ export default function AgentPage() {
                   key={item.view}
                   type="button"
                   onClick={() => setView(item.view)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  id={`agent-tab-${item.view}`}
+                  aria-controls="agent-panel"
                   data-testid={item.testId}
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                   className={`flex items-center gap-1.5 px-[var(--space-apple-md)] py-2 min-h-[44px] text-xs font-medium transition-colors ${
                     active
                       ? 'bg-[var(--bg-secondary)] text-[var(--color-primary-text)] dark:bg-[var(--bg-tertiary)] dark:text-neutral-50'
@@ -203,7 +233,12 @@ export default function AgentPage() {
       )}
 
       {/* 主内容区（Chief 工作流视图为通栏，避免卡片套卡片） */}
-      <div className="flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[var(--radius-Apple-md)] border border-border bg-card">
+      <div
+        id="agent-panel"
+        role="tabpanel"
+        aria-labelledby={`agent-tab-${view}`}
+        className="flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[var(--radius-Apple-md)] border border-border bg-card"
+      >
         {view === 'bots' ? (
           <div className="flex min-h-0 flex-1 flex-col p-[var(--space-apple-md)]">
             {selectedBot ? (
@@ -226,6 +261,7 @@ export default function AgentPage() {
               <BotList
                 bots={bots}
                 loading={loading}
+                error={botsError}
                 onSelect={handleSelectBot}
                 onRefresh={() => void loadBots()}
                 onCreated={handleCreated}
@@ -251,6 +287,12 @@ export default function AgentPage() {
         bot={selectedBot}
         open={detailOpen}
         onOpenChange={setDetailOpen}
+        // P1 修复：接线 onUpdated，编辑保存后同步 bots[] 与 selectedBot，
+        // 否则详情/卡片/聊天头部仍显示旧名称/模型（用户表现为"保存无效"）。
+        onUpdated={(updated) => {
+          setBots((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+          if (selectedBot?.id === updated.id) setSelectedBot(updated);
+        }}
         onDeleted={handleDeleted}
       />
     </div>

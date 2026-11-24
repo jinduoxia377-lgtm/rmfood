@@ -150,6 +150,9 @@ async def add_members(
         raise HTTPException(status_code=404, detail="群聊不存在")
     # P1-9：属主或成员校验，防止向他人群聊添加成员
     await _assert_group_access(group, user, service._db)
+    # P2 修复：归档群聊只读，禁止增删成员（前后端此前都未拦截，绕过"归档只读"承诺）。
+    if getattr(group, "archived_at", None) is not None:
+        raise HTTPException(status_code=400, detail="群聊已归档（只读），无法添加成员")
     members = await service.add_members(group_id, resolve_effective_tenant_id(user), req.bot_ids)
     return {"success": True, "items": members}
 
@@ -168,6 +171,9 @@ async def remove_member(
         raise HTTPException(status_code=404, detail="群聊不存在")
     # P1-9：属主或成员校验，防止从他人群聊移除成员
     await _assert_group_access(group, user, service._db)
+    # P2 修复：归档群聊只读，禁止移除成员（与 add_members 同口径）。
+    if getattr(group, "archived_at", None) is not None:
+        raise HTTPException(status_code=400, detail="群聊已归档（只读），无法移除成员")
     try:
         ok = await service.remove_member(group_id, resolve_effective_tenant_id(user), bot_id)
     except ValueError as e:

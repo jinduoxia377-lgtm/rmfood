@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
-import { Send, RefreshCw, Users, Pencil, X, Info, Search, Maximize2, Minimize2, ArrowLeft } from 'lucide-react';
+import { Send, RefreshCw, Users, Pencil, X, Info, Search, Maximize2, Minimize2, ArrowLeft, Archive, RotateCcw } from 'lucide-react';
 import {
   Button,
   Badge,
@@ -73,7 +73,7 @@ const TASK_STATUS_KEY: Record<string, string> = {
   archived: 'taskStatus.archived',
 };
 
-export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupChatViewProps) {
+export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDeleted }: GroupChatViewProps) {
   const { t } = useTranslation();
   /** 解析任务状态为本地化标签；未知状态回退原始值 */
   const taskStatusLabel = (status: string) =>
@@ -91,6 +91,8 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
   const [error, setError] = useState<string | null>(null);
   const [memberOpen, setMemberOpen] = useState(false);
   const [replyTo, setReplyTo] = useState<{ id: number; content: string; senderName: string } | null>(null);
+  // P1-8：群聊归档/恢复（接真实 groupApi.archiveGroup/restoreGroup，带确认）
+  const [archiving, setArchiving] = useState(false);
 
   // 当 group 切换时重置本地状态（React 推荐：render 期间调整，避免 effect 同步 setState）
   const [prevGroupId, setPrevGroupId] = useState<number | null>(null);
@@ -107,7 +109,8 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
   const [filterText, setFilterText] = useState('');
   // 放大/全屏状态：内容较多时铺满视口，减少上下翻动
   const [expanded, setExpanded] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  // P3-37：消息区滚动容器 ref（用容器 scrollTop 而非 scrollIntoView，避免连带滚动外层页面）
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // 已见消息 id 集合（去重）
   const seenIdsRef = useRef<Set<number>>(new Set());
@@ -186,7 +189,9 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
   }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+    // P3-37：仅滚动消息容器本身，不再 scrollIntoView 连带滚动祖先（如整页 main）
+    const el = scrollContainerRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
   useEffect(() => {
@@ -342,12 +347,47 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
   };
 
   const handleRemoveMember = async (botId: number) => {
+    // P3-39：移除成员为破坏性操作，先确认再执行
+    if (!window.confirm(t('pages.agent.groupRemoveMemberConfirm', { name: botName(botId) }))) return;
     try {
       await groupApi.removeMember(group.id, botId);
       const latest = await groupApi.get(group.id);
       setGroupState(latest);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('pages.agent.groupRemoveMemberFailed'));
+    }
+  };
+
+  // ── P1-8：群聊归档/恢复（接真实 groupApi）──
+  const handleArchiveGroup = async () => {
+    if (archiving) return;
+    if (!window.confirm(t('pages.agent.groupArchiveConfirm', { name: groupState.name }))) return;
+    setArchiving(true);
+    setError(null);
+    try {
+      await groupApi.archiveGroup(group.id);
+      setGroupState((prev) => ({ ...prev, archived_at: new Date().toISOString() }));
+      onDeleted?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('pages.agent.groupArchiveFailed'));
+    } finally {
+      setArchiving(false);
+    }
+  };
+
+  const handleRestoreGroup = async () => {
+    if (archiving) return;
+    if (!window.confirm(t('pages.agent.groupRestoreConfirm', { name: groupState.name }))) return;
+    setArchiving(true);
+    setError(null);
+    try {
+      await groupApi.restoreGroup(group.id);
+      setGroupState((prev) => ({ ...prev, archived_at: null }));
+      onDeleted?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('pages.agent.groupRestoreFailed'));
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -392,7 +432,28 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
               {taskStatusLabel(taskStatus)}
             </Badge>
           )}
-          <Button variant="ghost" size="sm" onClick={() => setMemberOpen(true)}>
+          {isArchived && (
+            <Badge variant="outline" className="text-xs text-muted-foreground">
+              {t('pages.agent.groupArchivedBadge')}
+            </Badge>
+          )}
+          {/* P1-8：群聊归档/恢复入口（接真实 groupApi，带确认） */}
+          {isArchived ? (
+            <Button variant="ghost" size="sm" onClick={() => void handleRestoreGroup()} disabled={archiving}>
+              <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" /> {t('pages.agent.taskRestore')}
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => void handleArchiveGroup()} disabled={archiving}>
+              <Archive className="mr-1 h-4 w-4" aria-hidden="true" /> {t('pages.agent.taskArchive')}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setMemberOpen(true)}
+            // P2 修复：归档群只读，禁用成员管理入口（与后端 400 校验对齐）。
+            disabled={isArchived}
+          >
             <Users className="mr-1 h-4 w-4" /> {t('pages.agent.groupMemberBtn')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => void loadMessages()} disabled={loading}>
@@ -433,7 +494,7 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
       )}
 
       {/* 消息区 */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto p-4">
         {error && (
           <div className="mb-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>
         )}
@@ -481,18 +542,20 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
                     {/* 查看专家详情（深度开发 D-2） */}
                     {!isUser && msg.sender_bot_id && (
                       <button
-                        className="opacity-0 transition-opacity group-hover:opacity-100"
+                        className="transition-opacity focus-visible:opacity-100 focus-visible:pointer-events-auto"
                         onClick={() => openBotDetail(msg.sender_bot_id as number)}
                         title={t('pages.agent.groupViewExpert')}
+                        aria-label={t('pages.agent.groupViewExpert')}
                       >
                         <Info className="h-3 w-3" />
                       </button>
                     )}
                     {/* 引用按钮 */}
                     <button
-                      className="ml-1 opacity-0 transition-opacity group-hover:opacity-100"
+                      className="ml-1 transition-opacity focus-visible:opacity-100 focus-visible:pointer-events-auto"
                       onClick={() => setReplyTo({ id: msg.id, content: msg.content, senderName: senderName(msg) })}
                       title={t('pages.agent.groupReplyTitle')}
+                      aria-label={t('pages.agent.groupReplyTitle')}
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
@@ -520,7 +583,6 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
               {t('pages.agent.groupReady', { chief: botName(groupState.chief_bot_id) })}
             </div>
           )}
-          <div ref={bottomRef} />
         </div>
       </div>
 
@@ -647,7 +709,7 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks }: GroupC
                 <DialogTitle className="flex items-center gap-2">
                   <BotAvatar bot={botDetail} size="sm" />
                   {botDetail.name}
-                  {botDetail.is_chief && <Badge>Chief</Badge>}
+                  {botDetail.is_chief && <Badge>{t('pages.agent.botChief')}</Badge>}
                 </DialogTitle>
                 <DialogDescription>{botDetail.description || t('pages.agent.groupNoDesc')}</DialogDescription>
               </DialogHeader>

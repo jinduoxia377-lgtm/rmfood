@@ -481,6 +481,20 @@ class Settings(BaseSettings):
     admin_password: str = Field(default="", alias="ADMIN_PASSWORD", description="初始管理员密码（生产环境必须通过环境变量设置）")
     admin_email: str = Field(default="admin@rmfood.com", alias="ADMIN_EMAIL", description="初始管理员邮箱")
 
+    # ─── dev 端到端冒烟固定密码（仅非 PRODUCTION 生效）───
+    # 用途：自动化登录冒烟需要一个「用户名/密码固定已知」的账号。
+    # 设 DEV_TEST_PASSWORD 环境变量后，init_db 会在【非 PRODUCTION】环境启动时，
+    # 把 settings.admin_username（默认 admin）账号的密码 upsert 成该固定值
+    # （账号不存在则创建，已存在则同步密码——解决「仅改 config 不更新已有密码」问题）。
+    # 默认留空 → 行为完全不变（沿用 admin_password 的随机/环境变量逻辑）。
+    # 安全：PRODUCTION 下若设置此变量，启动直接报错拒绝（见 _validate_config），
+    #       绝不会在生产出现固定弱密码。
+    dev_test_password: str = Field(
+        default="",
+        alias="DEV_TEST_PASSWORD",
+        description="dev/测试端到端冒烟固定密码（仅非生产生效；留空则不启用，行为不变）",
+    )
+
     # ─── 平台默认组织启动自愈引导（ORG-001 方案 C）───
     # 默认开启：启动时若 organizations 表为空，自愈确保平台默认组织（slug=rmfood-platform）
     # 存在并回填存量用户归属，防止默认组织被误删后 /api/v1/formulas 等租户隔离端点 403。
@@ -635,6 +649,13 @@ class Settings(BaseSettings):
                 errors.append(
                     "生产环境管理员密码不能使用默认值，"
                     "请设置 ADMIN_PASSWORD 环境变量为强密码"
+                )
+
+            # 硬安全约束：PRODUCTION 严禁启用 dev 固定冒烟密码，避免生产出现固定弱密码。
+            if self.dev_test_password:
+                errors.append(
+                    "生产环境禁止设置 DEV_TEST_PASSWORD（dev 端到端冒烟固定密码），"
+                    "请在 PRODUCTION 移除该环境变量"
                 )
 
         # 开发/测试环境：如果 admin_password 为空，生成随机密码

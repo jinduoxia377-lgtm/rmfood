@@ -55,12 +55,22 @@ const WORKFLOW_STAGES: Record<string, { titleKey: string; descKey: string; icon:
   },
 }
 
-/** 已知节点标签 → pages.agent.workflowNode* 的 key；未知节点回退原始值 */
+/** 已知节点标签 → pages.agent.workflowNode* 的 key；未知节点回退原始值。
+ *  P2 修复：执行态后端 WorkflowStageResult.to_dict 返回英文枚举值（rag_retrieve 等），
+ *  原映射只有中文键（'RAG检索' 等）导致执行后标签回退英文枚举。此处补齐英文枚举→i18n key。 */
 const NODE_LABEL_KEYS: Record<string, string> = {
+  // 中文键（空闲态 defaults 命中）
   'RAG检索': 'workflowNodeRag',
   '配方生成': 'workflowNodeFormula',
   '合规检查': 'workflowNodeCompliance',
   '报告输出': 'workflowNodeReport',
+  // 英文枚举键（执行态后端返回值命中）
+  rag_retrieve: 'workflowNodeRag',
+  formula_design: 'workflowNodeFormula',
+  compliance_check: 'workflowNodeCompliance',
+  report_generation: 'workflowNodeReport',
+  experiment_plan: 'workflowNodeFormula',
+  final_answer: 'workflowStepFinal',
 }
 
 const STAGE_COLORS: Record<string, string> = {

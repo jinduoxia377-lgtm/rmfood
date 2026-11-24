@@ -5,7 +5,9 @@
  * 这些服务器作为 AI 员工的外部能力（Bot capabilities 中 mcp:<server>）。
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Plug, Trash2, Power, PowerOff, RefreshCw, Server } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
+import { Plus, Plug, Trash2, Power, PowerOff, RefreshCw, Pencil, Server, Search, ShieldAlert } from 'lucide-react';
 import { Button, Badge, Input } from '@/components/ui';
 import { mcpAdminApi } from '@/components/ai/bots/api';
 import type { McpServerItem } from '@/components/ai/bots/api';
@@ -14,22 +16,96 @@ const EMPTY_FORM = {
   name: '',
   transport: 'http' as 'http' | 'sse' | 'stdio',
   url: '',
+  command: '',
   headers: '',
   auth_token: '',
   allow_tools: '',
   visibility: 'org' as 'org' | 'private',
 };
 
+// ── P0-B：MCP URL 安全校验，对齐后端 admin_mcp_router._assert_safe_mcp_url ──
+// 仅允许 http/https；拒绝 localhost/*.localhost、回环/私网/链路本地/未指定/组播/保留 IP。
+// 域名（非 IP 字面量）无法在前端同步 DNS 解析，由后端 getaddrinfo 兜底（防 DNS 重绑定）。
+function isForbiddenIpv4(ip: string): boolean {
+  const p = ip.split('.').map((s) => Number(s));
+  if (p.length !== 4 || p.some((n) => Number.isNaN(n))) return false;
+  const [a, b] = p;
+  if (a === 127) return true;            // loopback 127/8
+  if (a === 10) return true;             // private 10/8
+  if (a === 172 && b >= 16 && b <= 31) return true; // private 172.16/12
+  if (a === 192 && b === 168) return true;          // private 192.168/16
+  if (a === 169 && b === 254) return true;          // link-local 169.254/16
+  if (a === 0) return true;              // unspecified/reserved 0/8
+  if (a >= 224) return true;             // multicast 224/4 + reserved 240/4
+  return false;
+}
+
+function isForbiddenIpv6(host: string): boolean {
+  const h = host.replace(/^\[|\]$/g, '').toLowerCase();
+  if (h === '::1' || h === '::') return true;
+  if (h.startsWith('fc') || h.startsWith('fd')) return true; // fc00::/7 private
+  const first = parseInt(h.split(':')[0] || '0', 16);
+  if (!Number.isNaN(first) && first >= 0xfe80 && first <= 0xfebf) return true; // fe80::/10 link-local
+  if (h.startsWith('ff')) return true;   // ff00::/8 multicast
+  return false;
+}
+
+function validateMcpUrl(rawUrl: string): string | null {
+  const url = rawUrl.trim();
+  if (!url) return i18n.t('pages.settings.mcpPanel.urlRequired');
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return i18n.t('pages.settings.mcpPanel.urlInvalid');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return i18n.t('pages.settings.mcpPanel.urlProtocol');
+  const host = parsed.hostname.toLowerCase();
+  if (!host) return i18n.t('pages.settings.mcpPanel.urlHost');
+  if (host === 'localhost' || host.endsWith('.localhost')) return i18n.t('pages.settings.mcpPanel.urlLocalhost');
+  const isIpv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+  const isIpv6 = host.includes(':');
+  if (isIpv4 && isForbiddenIpv4(host)) return i18n.t('pages.settings.mcpPanel.urlPrivate');
+  if (isIpv6 && isForbiddenIpv6(host)) return i18n.t('pages.settings.mcpPanel.urlPrivate');
+  // 域名启发式：拒绝常见内部 TLD（后端会做 DNS 解析兜底）
+  if (!isIpv4 && !isIpv6 && /\.(local|internal|lan|home|corp|intranet)$/i.test(host)) return i18n.t('pages.settings.mcpPanel.urlInternal');
+  return null;
+}
+
+// MCP 管理接口为 admin-only：list() 对非 admin 用户返回 403。
+// 单独区分「无权限」状态，避免被伪装成「空列表」或「加载失败」。
+function isForbiddenError(e: unknown): boolean {
+  return (e as { response?: { status?: number } } | null)?.response?.status === 403;
+}
+
 export function McpServersPanel() {
+  const { t } = useTranslation();
   const [servers, setServers] = useState<McpServerItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 403 无权限：与「空数据」「加载失败」区分的独立状态
+  const [forbidden, setForbidden] = useState(false);
   const [editing, setEditing] = useState<McpServerItem | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ tools: string[] } | null>(null);
+  // P0-B：列表搜索（按名称）+ 传输类型筛选（纯前端过滤）
+  const [search, setSearch] = useState('');
+  const [transportFilter, setTransportFilter] = useState<'all' | 'http' | 'sse' | 'stdio'>('all');
+
+  // P0-B：URL 实时校验（空串不报错，保存按钮已按 !form.url.trim() 禁用）。
+  // stdio 传输不需要 URL，跳过 URL 校验。
+  const urlError = form.transport !== 'stdio' && form.url.trim() ? validateMcpUrl(form.url) : null;
+
+  // P0-B：前端过滤后的列表
+  const filteredServers = servers.filter((s) => {
+    if (transportFilter !== 'all' && s.transport !== transportFilter) return false;
+    const q = search.trim().toLowerCase();
+    if (q && !s.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,12 +113,21 @@ export function McpServersPanel() {
       const items = await mcpAdminApi.list();
       setServers(items);
       setError(null);
+      setForbidden(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载 MCP 服务器失败');
+      if (isForbiddenError(e)) {
+        // admin-only 接口对非 admin 返回 403：明确呈现「需要管理员权限」空态，而非静默空白
+        setForbidden(true);
+        setServers([]);
+        setError(null);
+      } else {
+        setForbidden(false);
+        setError(e instanceof Error ? e.message : t('pages.settings.mcpPanel.errLoad'));
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -62,6 +147,7 @@ export function McpServersPanel() {
       name: s.name,
       transport: s.transport,
       url: s.url ?? '',
+      command: s.command ?? '',
       headers: s.headers ? JSON.stringify(s.headers) : '',
       auth_token: '',
       allow_tools: (s.allow_tools || []).join(', '),
@@ -72,6 +158,18 @@ export function McpServersPanel() {
   };
 
   const handleSave = async () => {
+    // P0-B：保存前再次校验 URL（防御，按钮已按 urlError 禁用）。stdio 传输不需要 URL，改为要求 command。
+    const isStdio = form.transport === 'stdio';
+    if (!isStdio) {
+      const urlErr = validateMcpUrl(form.url);
+      if (urlErr) {
+        setError(urlErr);
+        return;
+      }
+    } else if (!form.command.trim()) {
+      setError(t('pages.settings.mcpPanel.commandRequired'));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -79,14 +177,15 @@ export function McpServersPanel() {
       try {
         headers = form.headers.trim() ? JSON.parse(form.headers) : {};
       } catch {
-        setError('请求头必须是合法 JSON 对象');
+        setError(t('pages.settings.mcpPanel.errHeadersJson'));
         setSaving(false);
         return;
       }
       const payload = {
         name: form.name,
         transport: form.transport,
-        url: form.url,
+        url: isStdio ? undefined : form.url,
+        command: isStdio ? form.command.trim() : undefined,
         headers,
         visibility: form.visibility,
         auth_token: form.auth_token || undefined,
@@ -100,7 +199,7 @@ export function McpServersPanel() {
       setShowForm(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '保存失败');
+      setError(e instanceof Error ? e.message : t('pages.settings.mcpPanel.errSave'));
     } finally {
       setSaving(false);
     }
@@ -114,7 +213,7 @@ export function McpServersPanel() {
       const res = await mcpAdminApi.test(editing.id);
       setTestResult({ tools: res.tools });
     } catch (e) {
-      setError(e instanceof Error ? e.message : '连接失败');
+      setError(e instanceof Error ? e.message : t('pages.settings.mcpPanel.errConnect'));
     } finally {
       setTesting(false);
     }
@@ -125,17 +224,17 @@ export function McpServersPanel() {
       await mcpAdminApi.update(s.id, { enabled: !s.enabled });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '启停失败');
+      setError(e instanceof Error ? e.message : t('pages.settings.mcpPanel.errToggle'));
     }
   };
 
   const handleDelete = async (s: McpServerItem) => {
-    if (!window.confirm(`确认删除 MCP 服务器「${s.name}」？`)) return;
+    if (!window.confirm(t('pages.settings.mcpPanel.delConfirm', { name: s.name }))) return;
     try {
       await mcpAdminApi.remove(s.id);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '删除失败');
+      setError(e instanceof Error ? e.message : t('pages.settings.mcpPanel.errDelete'));
     }
   };
 
@@ -143,18 +242,20 @@ export function McpServersPanel() {
     <div className="space-y-[var(--space-apple-md)]">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-foreground">MCP 服务器</h2>
+          <h2 className="text-base font-semibold text-foreground">{t('pages.settings.mcpPanel.title')}</h2>
           <p className="text-xs text-muted-foreground">
-            配置外部 MCP 服务器（HTTP/SSE），作为 AI 员工的外部能力（Bot capabilities 中 mcp:&lt;server&gt;）。
+            {t('pages.settings.mcpPanel.desc')}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="mr-1 h-4 w-4" /> 新增服务器
-          </Button>
+          {!forbidden && (
+            <Button size="sm" onClick={openCreate}>
+              <Plus className="mr-1 h-4 w-4" /> {t('pages.settings.mcpPanel.addServer')}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -164,79 +265,139 @@ export function McpServersPanel() {
       {showForm && (
         <div className="rounded-[var(--radius-Apple-md)] border border-border p-[var(--space-apple-md)]">
           <div className="mb-[var(--space-apple-sm)] text-sm font-medium text-foreground">
-            {editing ? `编辑：${editing.name}` : '新增 MCP 服务器'}
+            {editing ? t('pages.settings.mcpPanel.editTitle', { name: editing.name }) : t('pages.settings.mcpPanel.newTitle')}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-foreground">名称 *</span>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="如 pubmed" disabled={!!editing} />
+              <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelName')}</span>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('pages.settings.mcpPanel.phName')} disabled={!!editing} />
             </div>
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-foreground">传输类型</span>
+              <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelTransport')}</span>
               <select
                 value={form.transport}
-                onChange={(e) => setForm({ ...form, transport: e.target.value as 'http' | 'sse' })}
-                className="w-full rounded-[var(--radius-Apple-sm)] border border-border bg-background px-2 py-2 text-sm text-foreground outline-none"
+                onChange={(e) => setForm({ ...form, transport: e.target.value as 'http' | 'sse' | 'stdio' })}
+                disabled={!!editing}
+                className="w-full rounded-[var(--radius-Apple-sm)] border border-border bg-background px-2 py-2 text-sm text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <option value="http">HTTP</option>
-                <option value="sse">SSE</option>
+                <option value="http">{t('pages.settings.mcpPanel.optHttp')}</option>
+                <option value="sse">{t('pages.settings.mcpPanel.optSse')}</option>
+                <option value="stdio">{t('pages.settings.mcpPanel.optStdio')}</option>
               </select>
             </div>
+            {form.transport !== 'stdio' ? (
+              <div className="col-span-2 space-y-1.5">
+                <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelUrl')}</span>
+                <Input
+                  value={form.url}
+                  onChange={(e) => setForm({ ...form, url: e.target.value })}
+                  placeholder={t('pages.settings.mcpPanel.phUrl')}
+                  aria-invalid={!!urlError}
+                />
+                {urlError && (
+                  <div className="text-xs text-destructive" role="alert">{urlError}</div>
+                )}
+              </div>
+            ) : (
+              <div className="col-span-2 space-y-1.5">
+                <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelCommand')}</span>
+                <Input
+                  value={form.command}
+                  onChange={(e) => setForm({ ...form, command: e.target.value })}
+                  placeholder={t('pages.settings.mcpPanel.phCommand')}
+                />
+                <div className="text-xs text-muted-foreground">{t('pages.settings.mcpPanel.commandHint')}</div>
+              </div>
+            )}
             <div className="col-span-2 space-y-1.5">
-              <span className="text-xs font-medium text-foreground">URL *</span>
-              <Input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://mcp.example.com/mcp" />
-            </div>
-            <div className="col-span-2 space-y-1.5">
-              <span className="text-xs font-medium text-foreground">请求头（JSON，可选）</span>
-              <Input value={form.headers} onChange={(e) => setForm({ ...form, headers: e.target.value })} placeholder='{"X-Custom": "value"}' />
+              <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelHeaders')}</span>
+              <Input value={form.headers} onChange={(e) => setForm({ ...form, headers: e.target.value })} placeholder={t('pages.settings.mcpPanel.phHeaders')} />
             </div>
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-foreground">认证 Token（可选）</span>
-              <Input type="password" value={form.auth_token} onChange={(e) => setForm({ ...form, auth_token: e.target.value })} placeholder={editing?.auth_token_configured ? '已配置（留空不变）' : 'Bearer Token'} />
+              <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelAuthToken')}</span>
+              <Input type="password" value={form.auth_token} onChange={(e) => setForm({ ...form, auth_token: e.target.value })} placeholder={editing?.auth_token_configured ? t('pages.settings.mcpPanel.phAuthConfigured') : t('pages.settings.mcpPanel.phAuthBearer')} />
             </div>
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-foreground">可见性</span>
+              <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelVisibility')}</span>
               <select
                 value={form.visibility}
                 onChange={(e) => setForm({ ...form, visibility: e.target.value as 'org' | 'private' })}
                 className="w-full rounded-[var(--radius-Apple-sm)] border border-border bg-background px-2 py-2 text-sm text-foreground outline-none"
               >
-                <option value="org">组织共享</option>
-                <option value="private">仅自己</option>
+                <option value="org">{t('pages.settings.mcpPanel.optOrg')}</option>
+                <option value="private">{t('pages.settings.mcpPanel.optPrivate')}</option>
               </select>
             </div>
             <div className="col-span-2 space-y-1.5">
-              <span className="text-xs font-medium text-foreground">工具白名单（逗号分隔，空=全部）</span>
-              <Input value={form.allow_tools} onChange={(e) => setForm({ ...form, allow_tools: e.target.value })} placeholder="search, lookup" />
+              <span className="text-xs font-medium text-foreground">{t('pages.settings.mcpPanel.labelWhitelist')}</span>
+              <Input value={form.allow_tools} onChange={(e) => setForm({ ...form, allow_tools: e.target.value })} placeholder={t('pages.settings.mcpPanel.phWhitelist')} />
             </div>
           </div>
           <div className="mt-[var(--space-apple-sm)] flex items-center gap-2">
-            <Button size="sm" onClick={() => void handleSave()} disabled={saving || !form.name.trim() || !form.url.trim()}>
-              {saving ? '保存中…' : '保存'}
+            <Button size="sm" onClick={() => void handleSave()} disabled={saving || !form.name.trim() || (form.transport === 'stdio' ? !form.command.trim() : (!form.url.trim() || !!urlError))}>
+              {saving ? t('pages.settings.mcpPanel.saving') : t('pages.settings.mcpPanel.save')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setShowForm(false)} disabled={saving}>取消</Button>
+            <Button size="sm" variant="ghost" onClick={() => setShowForm(false)} disabled={saving}>{t('pages.settings.mcpPanel.cancel')}</Button>
             {editing && (
               <Button size="sm" variant="secondary" onClick={() => void handleTest()} disabled={testing}>
-                <Plug className="mr-1 h-3.5 w-3.5" /> {testing ? '测试中…' : '测试连接'}
+                <Plug className="mr-1 h-3.5 w-3.5" /> {testing ? t('pages.settings.mcpPanel.testing') : t('pages.settings.mcpPanel.test')}
               </Button>
             )}
           </div>
           {testResult && (
             <div className="mt-2 rounded-[var(--radius-Apple-sm)] bg-muted/50 p-2 text-xs text-muted-foreground">
-              连接成功，可用工具（{testResult.tools.length}）：{testResult.tools.join(', ') || '无'}
+              {t('pages.settings.mcpPanel.testOk', { count: testResult.tools.length })}：{testResult.tools.join(', ') || t('pages.settings.mcpPanel.none')}
             </div>
           )}
         </div>
       )}
 
-      {/* 列表 */}
+      {/* 列表：搜索 + 传输类型筛选（纯前端过滤） */}
+      {servers.length > 0 && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('pages.settings.mcpPanel.searchPlaceholder')}
+              className="pl-8"
+              aria-label={t('pages.settings.mcpPanel.searchPlaceholder')}
+            />
+          </div>
+          <select
+            value={transportFilter}
+            onChange={(e) => setTransportFilter(e.target.value as 'all' | 'http' | 'sse' | 'stdio')}
+            aria-label={t('pages.settings.mcpPanel.filterTransport')}
+            className="rounded-[var(--radius-Apple-sm)] border border-border bg-background px-2 py-2 text-sm text-foreground outline-none"
+          >
+            <option value="all">{t('pages.settings.mcpPanel.filterAll')}</option>
+            <option value="http">{t('pages.settings.mcpPanel.optHttp')}</option>
+            <option value="sse">{t('pages.settings.mcpPanel.optSse')}</option>
+            <option value="stdio">{t('pages.settings.mcpPanel.optStdio')}</option>
+          </select>
+        </div>
+      )}
+
       <div className="space-y-2">
-        {servers.length === 0 && !loading && (
-          <div className="py-10 text-center text-xs text-muted-foreground">
-            尚未配置 MCP 服务器。新增后，角色模板可通过 required_mcp_servers 绑定。
+        {forbidden && !loading && (
+          <div className="flex flex-col items-center gap-2 py-10 text-center">
+            <ShieldAlert className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <div className="text-sm font-medium text-foreground">{t('pages.settings.mcpPanel.forbiddenTitle')}</div>
+            <div className="max-w-md text-xs text-muted-foreground">{t('pages.settings.mcpPanel.forbidden')}</div>
           </div>
         )}
-        {servers.map((s) => (
+        {!forbidden && servers.length === 0 && !loading && (
+          <div className="py-10 text-center text-xs text-muted-foreground">
+            {t('pages.settings.mcpPanel.empty')}
+          </div>
+        )}
+        {servers.length > 0 && filteredServers.length === 0 && (
+          <div className="py-6 text-center text-xs text-muted-foreground">
+            {t('pages.settings.mcpPanel.noMatch')}
+          </div>
+        )}
+        {filteredServers.map((s) => (
           <div key={s.id} className="flex items-center justify-between rounded-[var(--radius-Apple-md)] border border-border px-[var(--space-apple-sm)] py-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]">
@@ -245,13 +406,13 @@ export function McpServersPanel() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                   {s.name}
-                  {!s.enabled && <Badge variant="secondary" className="text-xs">已停用</Badge>}
+                  {!s.enabled && <Badge variant="secondary" className="text-xs">{t('pages.settings.mcpPanel.disabledBadge')}</Badge>}
                   <span className="text-xs text-muted-foreground">{s.transport}</span>
                 </div>
                 <div className="truncate text-xs text-muted-foreground">{s.url || s.command}</div>
                 {s.name.startsWith('github_') && !s.enabled && (
                   <div className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                    🤖 来自 GitHub 自动识别，确认命令安全后可点击右侧 ⏻ 启用。
+                    {t('pages.settings.mcpPanel.githubNotice')}
                   </div>
                 )}
                 {(s.allow_tools || []).length > 0 && (
@@ -265,16 +426,27 @@ export function McpServersPanel() {
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <button
-                className="rounded p-1.5 text-muted-foreground hover:bg-muted"
+                className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent"
                 onClick={() => void handleToggle(s)}
-                title={s.enabled ? '停用' : '启用'}
+                disabled={loading}
+                title={s.enabled ? t('pages.settings.mcpPanel.toggleOff') : t('pages.settings.mcpPanel.toggleOn')}
               >
                 {s.enabled ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
               </button>
-              <button className="rounded p-1.5 text-muted-foreground hover:bg-muted" onClick={() => openEdit(s)}>
-                <RefreshCw className="h-4 w-4" />
+              <button
+                className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent"
+                onClick={() => openEdit(s)}
+                disabled={loading}
+                title={t('pages.settings.mcpPanel.edit')}
+              >
+                <Pencil className="h-4 w-4" />
               </button>
-              <button className="rounded p-1.5 text-muted-foreground hover:text-destructive" onClick={() => void handleDelete(s)}>
+              <button
+                className="rounded p-1.5 text-muted-foreground hover:text-destructive disabled:opacity-40 disabled:hover:text-muted-foreground"
+                onClick={() => void handleDelete(s)}
+                disabled={loading}
+                title={t('pages.settings.mcpPanel.delete')}
+              >
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>

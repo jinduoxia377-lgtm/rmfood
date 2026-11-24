@@ -7,6 +7,8 @@
  * - 流式执行（SSE）
  */
 
+import api from '@/api/client';
+
 export interface AgentTool {
   name: string;
   description: string;
@@ -92,30 +94,22 @@ async function ensureCsrfToken(): Promise<string | null> {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  // 确保有 CSRF token
-  const csrfToken = await ensureCsrfToken();
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(options?.headers as Record<string, string> || {}),
-  };
-
-  // POST/PUT/PATCH/DELETE 需要携带 CSRF token
+  // P2 修复：非流式请求迁移到共享 axios 实例（api，baseURL 已含 /api/v1），
+  // 从而获得全局拦截器的 401 自动刷新、403 配额/权限统一处理，避免 token 过期时
+  // Agent 原生执行「静默失败」。path 相对 baseURL，去掉重复的 /api/v1 前缀。
+  // CSRF 头、withCredentials 均由 api 拦截器自动处理，无需在此重复。
   const method = (options?.method || 'GET').toUpperCase();
-  if (csrfToken && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-    headers['X-CSRF-Token'] = csrfToken;
+  // 兼容旧调用约定：options.body 为 JSON 字符串 → 转为 axios data 对象
+  let data: unknown = undefined;
+  if (typeof options?.body === 'string') {
+    try { data = JSON.parse(options.body); } catch { data = options.body; }
   }
-
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers,
-    credentials: 'include',
-    ...options,
+  const res = await api.request<T>({
+    url: `/agent${path}`,
+    method,
+    data,
   });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Agent API ${res.status}: ${text}`);
-  }
-  return res.json();
+  return res.data;
 }
 
 export const agentApi = {

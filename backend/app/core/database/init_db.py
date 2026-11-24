@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.models import User, UserRole
 
-from ..config import settings
+from ..config import Environment, settings
 from ..database.session import async_session_factory
 
 logger = logging.getLogger(__name__)
@@ -193,6 +193,46 @@ async def init_db():
             logger.info(f"默认管理员已创建: {settings.admin_username}")
         else:
             logger.info("管理员账号已存在，跳过创建")
+
+        # ── dev 端到端冒烟固定密码（仅非 PRODUCTION 且显式设置 DEV_TEST_PASSWORD 时启用）──
+        # 解决两个问题：
+        #   1) admin_password 为空时每次启动随机生成 → 固定凭据无法登录做冒烟；
+        #   2) admin 账号已存在时上面的 create-or-skip 不会同步密码 → 仅改 config 无效。
+        # 行为：把 admin 账号密码 upsert 成 settings.dev_test_password（存在则更新，不存在则上面已建）。
+        # 安全：PRODUCTION 下 dev_test_password 被 _validate_config 直接拒绝启动，
+        #       因此此分支在生产永远不触发；留空（默认）时行为完全不变。
+        # 用法：dev 启动前设 DEV_TEST_PASSWORD=<固定密码>，冒烟用
+        #       POST /api/v1/auth/login {"username": settings.admin_username(默认 admin), "password": <固定密码>}。
+        if settings.dev_test_password and settings.app_env != Environment.PRODUCTION:
+            from ...utils.auth import get_password_hash
+
+            result = await session.execute(
+                select(User).where(User.username == settings.admin_username)
+            )
+            dev_admin = result.scalar_one_or_none()
+            if dev_admin is not None:
+                dev_admin.hashed_password = get_password_hash(settings.dev_test_password)
+                dev_admin.is_active = True
+                await session.commit()
+                logger.info(
+                    f"[DEV] 已同步端到端冒烟固定密码到账号 '{settings.admin_username}' "
+                    f"(DEV_TEST_PASSWORD 已设置；仅非生产生效)"
+                )
+            else:
+                # 理论上不会走到（上面已确保创建），兜底再建一次
+                dev_admin = User(
+                    username=settings.admin_username,
+                    email=settings.admin_email,
+                    hashed_password=get_password_hash(settings.dev_test_password),
+                    full_name="系统管理员",
+                    role=UserRole.ADMIN,
+                    is_active=True,
+                )
+                session.add(dev_admin)
+                await session.commit()
+                logger.info(
+                    f"[DEV] 已创建端到端冒烟账号 '{settings.admin_username}'（固定密码）"
+                )
 
         # 导入种子数据（仅在表为空时执行）
         herbs_count = await _seed_tcmsp_herbs(session)

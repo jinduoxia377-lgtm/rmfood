@@ -122,6 +122,14 @@ class WorkflowExecution:
 
 # ── 工作流模板定义 ─────────────────────────────────────────────────────
 
+# 工作流模板 → 阶段序列。
+# ⚠️ token 用量口径（勿误判为 bug）：仅 REPORT_GENERATION 阶段的辨证 LLM 回传真实
+# token（见 _stage_report_generation → _merge_token_usage）。因此只有含该阶段的
+# formula_design / full_pipeline 会产生非零 token。compliance_check（纯规则引擎）、
+# ingredient_lookup（RAG 检索，无生成式 LLM）、experiment_plan（工具调用）三类模板
+# 不含任何 LLM 阶段 → 其 token=0 是诚实结果。采集逻辑已下沉到 _execute_stage
+# （_merge_token_usage），未来任一 _stage_* 接入 LLM 并在返回 dict 带 token_usage
+# 即自动累加，无需再改 _record_usage。
 WORKFLOW_TEMPLATES: Dict[str, List[WorkflowStage]] = {
     "formula_design": [
         WorkflowStage.RAG_RETRIEVE,
@@ -375,12 +383,43 @@ class WorkflowEngine:
             logger.warning(f"[WorkflowEngine] 执行记录反序列化失败（非致命）: {e}")
             return None
 
+    @staticmethod
+    def _merge_token_usage(shared_context: Dict[str, Any], usage: Optional[Dict[str, Any]]) -> None:
+        """把单个阶段产生的真实 token 用量累加进 shared_context["_token_usage"]。
+
+        P3-B-usage 下沉采集核心：供 _execute_stage 在每个阶段完成后调用。
+        - usage 为空 / 无有效数值 → 直接跳过（确定性工具阶段无 LLM 调用，
+          绝不编造 token，保持 0）。
+        - 已有累加值时按 prompt/completion/total 分别相加（幂等合并，可重复调用）。
+        - 键结构 {prompt_tokens, completion_tokens, total_tokens} 与
+          _stage_report_generation 的 _wf_token_usage 一致。
+        """
+        if not usage or not isinstance(usage, dict):
+            return
+        prompt = int(usage.get("prompt_tokens", 0) or 0)
+        completion = int(usage.get("completion_tokens", 0) or 0)
+        if prompt <= 0 and completion <= 0:
+            return  # 无真实 LLM 用量，跳过
+        total = usage.get("total_tokens")
+        total = int(total) if total else (prompt + completion)
+
+        acc = shared_context.setdefault("_token_usage", {})
+        if not isinstance(acc, dict):
+            acc = {}
+            shared_context["_token_usage"] = acc
+        acc["prompt_tokens"] = int(acc.get("prompt_tokens", 0) or 0) + prompt
+        acc["completion_tokens"] = int(acc.get("completion_tokens", 0) or 0) + completion
+        acc["total_tokens"] = int(acc.get("total_tokens", 0) or 0) + total
+
     async def _record_usage(self, execution: WorkflowExecution, context: Optional[dict]) -> None:
         """将工作流执行产生的 LLM token 用量写入 ai_bot_usage（Phase 3，非致命）。
 
         P3-B-usage 修复：此前仅 bot_manager（Bot 对话）写入用量，
-        workflow/agent 路径不写 → /usage/stats 恒为 0。此方法覆盖工作流路径，
-        token 用量来自 _stage_report_generation 捕获的辨证 LLM。
+        workflow/agent 路径不写 → /usage/stats 恒为 0。此方法覆盖工作流路径。
+        token 用量自 shared_context["_token_usage"] 读取，该字段现由
+        _execute_stage 在每个阶段完成后经 _merge_token_usage 统一累加——任何
+        真正触发 LLM 的阶段（当前为报告阶段的辨证 LLM，未来可扩展）都会贡献
+        真实用量；全程无 LLM 阶段的工作流（如纯确定性路径）则诚实为 0，不编造。
         """
         try:
             db = (context or {}).get("db")
@@ -488,6 +527,16 @@ class WorkflowEngine:
                 result = {"success": False, "error": f"未知阶段: {stage}"}
 
             latency = (time.time() - start_time) * 1000
+
+            # P3-B-usage 下沉采集：任何阶段若在返回 dict 中携带 "token_usage"
+            # （结构 {prompt_tokens, completion_tokens, total_tokens?}，与
+            # _stage_report_generation 的 _wf_token_usage 一致），就在此统一累加进
+            # shared_context["_token_usage"]。确定性工具阶段不返回该键 → 自动跳过，
+            # 绝不编造 token。报告阶段仍在内部直接赋值 context["_token_usage"]
+            # （见 _stage_report_generation），两者经 _merge_token_usage 幂等合并，
+            # 不会重复计数。
+            self._merge_token_usage(execution.shared_context, result.get("token_usage"))
+
             return WorkflowStageResult(
                 stage=stage,
                 success=result.get("success", False),
@@ -821,10 +870,17 @@ class WorkflowEngine:
             # TypeError 被 except 静默吞掉，5 段式报告恒降级为占位。
             # P3-B-usage：捕获辨证 LLM token 用量，供 execute 记录 ai_bot_usage。
             _wf_token_usage: dict = {}
+            # P2 修复：报告阶段辨证 LLM 补传 user_id（从执行上下文取），
+            # 使 analyze_dialectics 走个性化检索，而非退化为全局检索。
+            _wf_user_id = str(context["user_id"]) if context.get("user_id") else None
             context["formula_result"] = await orch._build_response(
-                query, mock_steps, token_usage=_wf_token_usage,
+                query, mock_steps, user_id=_wf_user_id, token_usage=_wf_token_usage,
             )
-            context["_token_usage"] = _wf_token_usage
+            # P3-B-usage 下沉采集：报告阶段（辨证 LLM）的真实 token 用量经统一
+            # 的 _merge_token_usage 累加进 context["_token_usage"]，与 _execute_stage
+            # 的阶段级采集走同一合并路径，避免双写/重复计数。仍保留
+            # context["_token_usage"] 键以向后兼容既有读取方。
+            self._merge_token_usage(context, _wf_token_usage)
 
             # 报告生成阶段直接使用 orchestrator 输出的完整五段式报告
             report = context["formula_result"]

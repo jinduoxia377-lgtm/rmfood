@@ -1,7 +1,7 @@
 /**
  * BotDetailDrawer — Bot 详情：人设/模型/能力 + 记忆管理 + 编辑（待完善项 1）
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -46,6 +46,11 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
   const [memoryType, setMemoryType] = useState('preference');
   const [memoryImportance, setMemoryImportance] = useState(3);
   const [deleting, setDeleting] = useState(false);
+  // P1-4：记忆增删失败可见反馈 + 操作中禁用（防双击）
+  const [memoryError, setMemoryError] = useState<string | null>(null);
+  const [memoryMutating, setMemoryMutating] = useState(false);
+  // P2 修复：记忆列表加载失败单独维护错误态，不再伪装成"暂无记忆"空态。
+  const [memoryLoadError, setMemoryLoadError] = useState(false);
 
   // 编辑状态
   const [editing, setEditing] = useState(false);
@@ -59,9 +64,12 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
   const [visibility, setVisibility] = useState<'private' | 'org'>('private');
   const [capabilitiesText, setCapabilitiesText] = useState('');
 
-  // 打开弹层且切换 Bot 时重置编辑表单（React 推荐：render 期间调整状态，避免 effect 同步 setState）
+  // 打开弹层且切换 Bot（或关闭后重开同一 Bot）时重置编辑表单（React 推荐：render 期间调整状态，避免 effect 同步 setState）。
+  // P1-6：prevOpen 追踪 open 的 false→true 跳变，确保"关闭→重开同一 Bot"也重置，避免残留上次未保存草稿。
   const [prevBotId, setPrevBotId] = useState<number | null>(null);
-  if (open && bot && prevBotId !== bot.id) {
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open && bot && (prevBotId !== bot.id || !prevOpen)) {
+    setPrevOpen(true);
     setPrevBotId(bot.id);
     setName(bot.name);
     const avatarValue = bot.avatar?.trim() ?? '';
@@ -74,30 +82,67 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
     setEditing(false);
     setEditError(null);
     setMemories([]);
+    setMemoryError(null);
   }
+  // 关闭时记录 open 已为 false，供下次重开触发重置
+  if (!open && prevOpen) {
+    setPrevOpen(false);
+  }
+
+  // P2 修复：抽出可重试的记忆加载，失败置 memoryLoadError 而非 setMemories([]) 伪装空态。
+  const loadMemories = useCallback(async () => {
+    if (!bot) return;
+    setMemoryLoadError(false);
+    try {
+      const items = await botApi.listMemories(bot.id);
+      setMemories(items);
+    } catch {
+      setMemories([]);
+      setMemoryLoadError(true);
+    }
+  }, [bot]);
 
   useEffect(() => {
     if (open && bot) {
-      botApi.listMemories(bot.id).then(setMemories).catch(() => setMemories([]));
+      void loadMemories();
     }
-  }, [open, bot]);
+  }, [open, bot, loadMemories]);
 
   const handleAddMemory = async () => {
     if (!bot || !memoryContent.trim()) return;
-    const created = await botApi.addMemory(bot.id, {
-      content: memoryContent.trim(),
-      memory_type: memoryType,
-      importance: memoryImportance,
-      source: 'manual',
-    });
-    setMemories((prev) => [created, ...prev]);
-    setMemoryContent('');
+    // P1-4：try/catch + 失败可见反馈，成功后清空输入
+    setMemoryMutating(true);
+    setMemoryError(null);
+    try {
+      const created = await botApi.addMemory(bot.id, {
+        content: memoryContent.trim(),
+        memory_type: memoryType,
+        importance: memoryImportance,
+        source: 'manual',
+      });
+      setMemories((prev) => [created, ...prev]);
+      setMemoryContent('');
+    } catch (e) {
+      setMemoryError(e instanceof Error ? e.message : t('pages.agent.botDetailMemoryAddFailed'));
+    } finally {
+      setMemoryMutating(false);
+    }
   };
 
   const handleDeleteMemory = async (memoryId: number) => {
     if (!bot) return;
-    await botApi.deleteMemory(bot.id, memoryId);
-    setMemories((prev) => prev.filter((m) => m.id !== memoryId));
+    // P1-4：删除记忆加确认
+    if (!window.confirm(t('pages.agent.botDetailMemoryDeleteConfirm'))) return;
+    setMemoryMutating(true);
+    setMemoryError(null);
+    try {
+      await botApi.deleteMemory(bot.id, memoryId);
+      setMemories((prev) => prev.filter((m) => m.id !== memoryId));
+    } catch (e) {
+      setMemoryError(e instanceof Error ? e.message : t('pages.agent.botDetailMemoryDeleteFailed'));
+    } finally {
+      setMemoryMutating(false);
+    }
   };
 
   const handleSaveEdit = async () => {
@@ -135,10 +180,13 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
     if (!bot) return;
     if (!window.confirm(t('pages.agent.botDeleteConfirm', { name: bot.name }))) return;
     setDeleting(true);
+    // P2 修复：补 catch，删除失败给可见反馈（对齐 BotList.handleDelete），避免静默吞错 + unhandled rejection。
     try {
       await botApi.remove(bot.id);
       onDeleted?.(bot);
       onOpenChange(false);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : t('pages.agent.botDeleteFailed'));
     } finally {
       setDeleting(false);
     }
@@ -146,14 +194,14 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         {bot && (
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 pr-12">
                 <BotAvatar bot={bot} size="sm" />
                 {bot.name}
-                {bot.is_chief && <Badge>Chief</Badge>}
+                {bot.is_chief && <Badge>{t('pages.agent.botChief')}</Badge>}
                 {!editing && !bot.is_system && (
                   <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setEditing(true)}>
                     <Pencil className="mr-1 h-3.5 w-3.5" /> {t('pages.agent.botDetailEdit')}
@@ -173,31 +221,31 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <span className="text-sm font-medium text-foreground">{t('pages.agent.botDetailName')}</span>
-                    <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
+                    <label htmlFor="bot-detail-name" className="text-sm font-medium text-foreground">{t('pages.agent.botDetailName')}</label>
+                    <Input id="bot-detail-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
                   </div>
                   <div className="space-y-1.5">
-                    <span className="text-sm font-medium text-foreground">{t('pages.agent.botDetailAvatar')}</span>
-                    <Input value={avatar} onChange={(e) => setAvatar(e.target.value)} maxLength={100} />
+                    <label htmlFor="bot-detail-avatar" className="text-sm font-medium text-foreground">{t('pages.agent.botDetailAvatar')}</label>
+                    <Input id="bot-detail-avatar" value={avatar} onChange={(e) => setAvatar(e.target.value)} maxLength={100} />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <span className="text-sm font-medium text-foreground">{t('pages.agent.botDetailDescLabel')}</span>
-                  <Input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
+                  <label htmlFor="bot-detail-desc" className="text-sm font-medium text-foreground">{t('pages.agent.botDetailDescLabel')}</label>
+                  <Input id="bot-detail-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
                 </div>
                 <div className="space-y-1.5">
-                  <span className="text-sm font-medium text-foreground">{t('pages.agent.botDetailPersona')}</span>
-                  <Textarea value={persona} onChange={(e) => setPersona(e.target.value)} rows={6} maxLength={20000} />
+                  <label htmlFor="bot-detail-persona" className="text-sm font-medium text-foreground">{t('pages.agent.botDetailPersona')}</label>
+                  <Textarea id="bot-detail-persona" value={persona} onChange={(e) => setPersona(e.target.value)} rows={6} maxLength={20000} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <span className="text-sm font-medium text-foreground">{t('pages.agent.botDetailModelId')}</span>
-                    <Input value={modelId} onChange={(e) => setModelId(e.target.value)} placeholder={t('pages.agent.botDetailModelPlaceholder')} />
+                    <label htmlFor="bot-detail-model" className="text-sm font-medium text-foreground">{t('pages.agent.botDetailModelId')}</label>
+                    <Input id="bot-detail-model" value={modelId} onChange={(e) => setModelId(e.target.value)} placeholder={t('pages.agent.botDetailModelPlaceholder')} />
                   </div>
                   <div className="space-y-1.5">
-                    <span className="text-sm font-medium text-foreground">{t('pages.agent.botDetailVisibility')}</span>
+                    <label htmlFor="bot-detail-visibility" className="text-sm font-medium text-foreground">{t('pages.agent.botDetailVisibility')}</label>
                     <Select value={visibility} onValueChange={(v) => setVisibility(v as 'private' | 'org')}>
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger id="bot-detail-visibility" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -208,8 +256,9 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <span className="text-sm font-medium text-foreground">{t('pages.agent.botDetailCapabilities')}</span>
+                  <label htmlFor="bot-detail-capabilities" className="text-sm font-medium text-foreground">{t('pages.agent.botDetailCapabilities')}</label>
                   <Input
+                    id="bot-detail-capabilities"
                     value={capabilitiesText}
                     onChange={(e) => setCapabilitiesText(e.target.value)}
                     placeholder="rag_retrieve, generate_formula, compliance_check"
@@ -262,6 +311,16 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
 
                 <div className="rounded-lg border border-border p-3">
                   <div className="mb-2 text-sm font-medium">{t('pages.agent.botDetailMemoryTitle', { count: memories.length })}</div>
+                  {memoryError && (
+                    <div
+                      className="mb-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                      role="alert"
+                      aria-live="polite"
+                      data-testid="memory-error"
+                    >
+                      {memoryError}
+                    </div>
+                  )}
                   <div className="space-y-2">
                     {memories.map((m) => (
                       <div key={m.id} className="flex items-start justify-between gap-2 rounded bg-muted/40 p-2">
@@ -273,15 +332,28 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
                           <p className="mt-1 text-xs text-foreground">{m.content}</p>
                         </div>
                         <button
-                          className="shrink-0 text-muted-foreground hover:text-destructive"
-                          onClick={() => handleDeleteMemory(m.id)}
+                          className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-50"
+                          onClick={() => void handleDeleteMemory(m.id)}
+                          disabled={memoryMutating}
                           title={t('pages.agent.botDetailMemoryDelete')}
+                          aria-label={t('pages.agent.botDetailMemoryDelete')}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ))}
-                    {memories.length === 0 && <div className="text-xs text-muted-foreground">{t('pages.agent.botDetailMemoryNone')}</div>}
+                    {memories.length === 0 && !memoryLoadError && (
+                      <div className="text-xs text-muted-foreground">{t('pages.agent.botDetailMemoryNone')}</div>
+                    )}
+                    {/* P2 修复：加载失败单独渲染错误态 + 重试，不伪装成"暂无记忆"空态。 */}
+                    {memoryLoadError && (
+                      <div className="flex items-center justify-between gap-2 rounded bg-destructive/10 px-2 py-1.5 text-xs text-destructive">
+                        <span>{t('pages.agent.groupMessagesLoadFailed')}</span>
+                        <Button variant="ghost" size="sm" onClick={() => void loadMemories()} disabled={memoryMutating}>
+                          {t('pages.agent.botChatHistoryRetry')}
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-3 flex flex-col gap-2">
@@ -289,6 +361,7 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
                       value={memoryContent}
                       onChange={(e) => setMemoryContent(e.target.value)}
                       placeholder={t('pages.agent.botDetailMemoryPlaceholder')}
+                      aria-label={t('pages.agent.botDetailMemoryPlaceholder')}
                       rows={2}
                     />
                     <div className="flex items-center gap-2">
@@ -308,7 +381,7 @@ export function BotDetailDrawer({ bot, open, onOpenChange, onUpdated, onDeleted 
                           ))}
                         </SelectContent>
                       </Select>
-                      <Button size="sm" onClick={handleAddMemory} disabled={!memoryContent.trim()}>
+                      <Button size="sm" onClick={() => void handleAddMemory()} disabled={!memoryContent.trim() || memoryMutating}>
                         {t('pages.agent.botDetailMemoryAdd')}
                       </Button>
                     </div>

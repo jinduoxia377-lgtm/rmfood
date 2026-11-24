@@ -123,6 +123,9 @@ async def retry_task(
         await db.commit()
     elif task.status in ("recruiting", "dispatching"):
         return {"success": True, "message": "任务正在执行中，无需重试"}
+    elif task.status in ("completed", "archived"):
+        # P2 修复：补穷举，防止对已完成/已归档任务误触发重新派单。
+        return {"success": False, "message": "任务已完成/已归档，无需重试"}
 
     # 触发重新派单（独立会话后台任务）
     from ...services.ai.agent.group_chat_service import _run_autodispatch_in_new_session
@@ -173,7 +176,10 @@ async def restore_task(
     if task.created_by != user.id:
         raise HTTPException(status_code=403, detail="无权操作该任务")
     repo = SQLAlchemyGroupChatRepository(db)
-    await repo.set_group_archived(task.group_id, tenant_id, False)
+    # P2 修复：仅当任务确为归档态时才解除关联群聊归档，避免 failed/completed 任务
+    # 调 restore 时把本未归档/已归档的群聊状态无谓翻转，导致恢复入口与群聊实际状态脱节。
+    if task.status == "archived":
+        await repo.set_group_archived(task.group_id, tenant_id, False)
     # 恢复到完成/失败状态（非归档）
     current = task.status
     await db.execute(

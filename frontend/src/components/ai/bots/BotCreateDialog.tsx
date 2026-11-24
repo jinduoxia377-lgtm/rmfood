@@ -1,4 +1,4 @@
-/**
+﻿/**
  * BotCreateDialog — 新建具名 Bot（人设/模型/能力白名单/可见性）
  */
 import { useEffect, useState } from 'react';
@@ -137,7 +137,7 @@ export function BotCreateDialog({ open, onOpenChange, onCreate }: BotCreateDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t('pages.agent.botCreateTitle')}</DialogTitle>
           <DialogDescription>
