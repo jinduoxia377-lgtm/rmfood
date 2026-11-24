@@ -88,7 +88,7 @@ export default function DiseasesTab() {
                 <tr><td colSpan={3} className="px-4 py-8 text-center text-[var(--text-muted)] text-sm">暂无数据，请先执行数据同步</td></tr>
               ) : items.map((d: any) => (
                 <tr key={d.id} className="border-b border-[var(--border-color)]/50 hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]/30 transition-colors">
-                  <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">{d.name}</td>
+                  <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]"><span className="inline-block max-w-[280px] truncate align-bottom" title={d.name}>{d.name}</span></td>
                   <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-muted)]">{d.mesh_id || <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">-</span>}</td>
                   <td className="px-4 py-2.5 text-[var(--text-muted)] text-xs">{d.source || 'tcmsp'}</td>
                 </tr>
