@@ -132,7 +132,7 @@ const STAT_CARD_CONFIG: Record<string, { label: string; bg: string; icon: ReactN
 
 function StatsSkeleton() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-[var(--space-apple-sm)]">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-[var(--space-apple-sm)]">
       {[...Array(7)].map((_, i) => (
         <div key={i} className="card p-[var(--space-apple-md)] text-center animate-pulse">
           <div className="h-8 w-12 bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded mx-auto mb-1" />
@@ -411,7 +411,7 @@ export default function GraphTab() {
       ) : statsQuery.data ? (
         <>
           {/* 主统计行：药材/化合物/靶点/疾病 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
             {(
               [
                 { key: 'herbs', value: statsQuery.data.total_herbs },
@@ -439,7 +439,7 @@ export default function GraphTab() {
           </div>
 
           {/* 第二行：肽/蛋白质/药食同源 + 总计 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
             {(
               [
                 { key: 'peptides', value: statsQuery.data.total_peptides },
@@ -813,7 +813,7 @@ export default function GraphTab() {
               ) : communitiesAsync.isError ? (
                 <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">社区检测失败：{communitiesAsync.error}</p>
               ) : communitiesAsync.data?.total_communities > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[var(--space-apple-sm)]">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-[var(--space-apple-sm)]">
                   {((communitiesAsync.data?.communities ?? []) as GraphCommunity[]).slice(0, 12).map((c, i) => (
                     <div
                       key={i}
@@ -933,8 +933,8 @@ export default function GraphTab() {
                           <td className="text-right py-1.5 px-[var(--space-apple-sm)] font-mono text-[var(--color-warning-text)] font-semibold">
                             {(b.bridge_score ?? b.score ?? 0).toFixed(4)}
                           </td>
-                          <td className="py-1.5 px-[var(--space-apple-sm)] text-xs text-[var(--text-muted,#9A9A9F)] max-w-[140px] truncate">
-                            跨社区关键枢纽 (介数+度数综合)
+                          <td className="py-1.5 px-[var(--space-apple-sm)] text-xs text-[var(--text-muted,#9A9A9F)]">
+                            <span className="inline-block max-w-[140px] truncate align-bottom">跨社区关键枢纽 (介数+度数综合)</span>
                           </td>
                         </tr>
                       ))}
@@ -1263,8 +1263,8 @@ export default function GraphTab() {
                           <td className="px-[var(--space-apple-sm)] py-2.5 font-mono text-xs">
                             {edge.strength != null ? `${(edge.strength * 100).toFixed(1)}%` : '-'}
                           </td>
-                          <td className="px-[var(--space-apple-sm)] py-2.5 text-xs text-[var(--text-muted,#9A9A9F)] max-w-[200px] truncate">
-                            {edge.label || edge.basis || '-'}
+                          <td className="px-[var(--space-apple-sm)] py-2.5 text-xs text-[var(--text-muted,#9A9A9F)] whitespace-nowrap">
+                            <span className="inline-block max-w-[200px] truncate align-bottom" title={edge.label || edge.basis || '-'}>{edge.label || edge.basis || '-'}</span>
                           </td>
                         </tr>
                       ))}
@@ -1316,7 +1316,7 @@ export default function GraphTab() {
               关闭对比
             </Button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
             {compareNodes.map((label, idx) => {
               // 从当前图谱数据中找到该节点的信息
               const node = graphData?.nodes.find((n: any) => n.label === label);
@@ -1514,7 +1514,7 @@ export default function GraphTab() {
               <ChevronRight className="w-4 h-4 text-[var(--color-primary-text)]" />
               {selectedNode} — 化合物-靶点-疾病 完整路径
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-[var(--space-apple-sm)]">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
               {herbPathQuery.data.compounds.map((comp: any, i: number) => (
                 <div
                   key={i}
@@ -1563,7 +1563,7 @@ export default function GraphTab() {
             </div>
 
             {/* 所有靶点 & 疾病汇总 */}
-            <div className="mt-[var(--space-apple-md)] grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="mt-[var(--space-apple-md)] grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               {herbPathQuery.data.all_targets?.length > 0 && (
                 <div>
                   <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-semibold uppercase tracking-wider">
