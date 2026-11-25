@@ -834,6 +834,49 @@ def _clamp_float(value: Any, default: float, lo: float, hi: float) -> float:
 # 提供：rag_enhance_formula_generation() / herb_names_to_ids() / normalize_exclude_herbs()
 
 
+def _adapt_objective_indicators_to_markers(
+    constraints: Optional[dict[str, Any]],
+) -> Optional[dict[str, Any]]:
+    """C3：把前端 objective_indicators（数组 [{name,value}]）适配为引擎 objective_markers
+    （dict {名:值} 或 {名:{value,direction}}），供 SyndromeInductionEngine.induce 消费。
+
+    背景：前端 constraints.ts 发 objective_indicators=[{name,value}]（name/value 皆非空，
+    空行已过滤）；引擎 induce(objective_markers=...) 读 dict。二者键名+格式双重不匹配，
+    导致引擎实际拿到 None——客观指标从未参与辨证打分。本函数桥接之。
+
+    诚实红线：**仅做格式适配，复用引擎已有方向匹配**（syndrome_induction._marker_direction
+    + _match 的 kind="lab" 分支），**绝不编造指标→药材直连**。适配后能否影响打分取决于引擎
+    EVIDENCE_CATALOG（现仅 CD4/IgA/CRP 三指标有 lab 条目，方向命中得 0.8），其余指标诚实
+    贡献 0（不伪造）。指标→证型命中完全靠引擎既有机制。
+
+    优先级：若 constraints 已直接给 objective_markers（向后兼容）则透传；否则适配
+    objective_indicators。
+    """
+    if not constraints:
+        return None
+    existing = constraints.get("objective_markers")
+    if existing:
+        return existing
+    indicators = constraints.get("objective_indicators")
+    if not indicators or not isinstance(indicators, list):
+        return None
+    markers: dict[str, Any] = {}
+    for item in indicators:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        value = item.get("value")
+        if not name or value is None or value == "":
+            continue  # 诚实：空名/空值不入池（与前端过滤一致）
+        # 带 direction 则保留结构化形式供引擎方向匹配；否则纯值（引擎 _marker_direction 默认 higher）
+        direction = item.get("direction")
+        if direction in ("higher", "lower"):
+            markers[str(name)] = {"value": value, "direction": str(direction)}
+        else:
+            markers[str(name)] = value
+    return markers or None
+
+
 async def run_ga_generation(
     target_effects: list[str],
     constraints: Optional[dict[str, Any]] = None,
@@ -1035,7 +1078,9 @@ async def run_ga_generation(
                 efficacy_labels=target_effects,
                 symptoms=constraints.get("symptoms"),
                 constitution=constraints.get("constitution"),
-                objective_markers=constraints.get("objective_markers"),
+                # C3：客观指标格式适配——前端 objective_indicators 数组→引擎 objective_markers
+                # dict，复用引擎已有方向匹配（不编造指标→药材直连，详见适配器 docstring）。
+                objective_markers=_adapt_objective_indicators_to_markers(constraints),
             )
 
             # 收集骨架各角色药材 + 替代品（保序去重）
