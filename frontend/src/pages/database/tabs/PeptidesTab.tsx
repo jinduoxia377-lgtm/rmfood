@@ -229,8 +229,10 @@ export default function PeptidesTab({
         activity_type: activityType || undefined,
         page,
         page_size: 20,
-        // 默认只拉「文献确证」真食源肽；关掉开关则传 undefined（后端默认 all 向后兼容）
-        provenance: confirmedOnly ? 'literature_confirmed' : undefined,
+        // 默认只拉「文献确证」真食源肽；关掉开关则传 undefined（后端默认 all 向后兼容）。
+        // C1：真肽含两类可溯源 provenance——literature_confirmed(DOI) + pubmed_audited(PMID)，
+        // 后端支持逗号分隔多值；此前只传 DOI 类，漏掉 ~505 条 PubMed 真肽（开关 tooltip 本就写 PMID/DOI）。
+        provenance: confirmedOnly ? 'literature_confirmed,pubmed_audited' : undefined,
         // 类型=多肽类型受控词表 code，服务端精确过滤一次拉全（非当前页子集）
         peptide_type: selectedPeptideType || undefined,
         // 肽链长度分级（后端派生字段，四选一）
@@ -359,6 +361,32 @@ export default function PeptidesTab({
 
   return (
     <div className="space-y-[var(--space-apple-md)]">
+      {/* C2 库构成占比总览：用 type-stats 全表 totals 诚实展示「多少真肽 / 多少合成」，
+          让用户对库构成有全局认知（合成占多数却此前不可见）。数据已在后端，纯展示零编造。 */}
+      {peptideTypesQuery.data?.totals && (() => {
+        const t = peptideTypesQuery.data.totals;
+        const realCount = t.lit_confirmed + t.pubmed_audited;
+        const total = t.all;
+        const pct = (n: number) => (total > 0 ? ((n / total) * 100).toFixed(1) : '0.0');
+        return (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] bg-[var(--bg-secondary)] text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">
+            <span className="font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
+              库构成（全表 {total.toLocaleString()} 条）
+            </span>
+            <span>
+              <span className="inline-block w-2 h-2 rounded-full bg-[var(--color-success,#2E7D32)] mr-1" aria-hidden="true" />
+              文献确证真肽 {realCount.toLocaleString()}（{pct(realCount)}%）
+              <span className="text-[var(--text-muted,#9A9A9F)] ml-1">
+                （DOI {t.lit_confirmed.toLocaleString()} + PMID {t.pubmed_audited.toLocaleString()}）
+              </span>
+            </span>
+            <span>
+              <span className="inline-block w-2 h-2 rounded-full bg-[var(--color-warning,#B26A00)] mr-1" aria-hidden="true" />
+              合成未确证 {t.synthetic_unverified.toLocaleString()}（{pct(t.synthetic_unverified)}%）
+            </span>
+          </div>
+        );
+      })()}
       {/* 搜索 + 筛选栏 */}
       <div className="flex flex-wrap gap-[var(--space-apple-sm)] items-end">
         <div className="flex-1 min-w-[200px]">
@@ -735,7 +763,9 @@ export default function PeptidesTab({
                       >
                         <Highlight text={item.sequence} keyword={keyword} />
                       </span>
-                      {item.provenance === 'literature_confirmed' && (
+                      {/* C1：真肽含两类可溯源 provenance（DOI + PMID），都显示"文献确证"徽章。
+                          此前只认 literature_confirmed，pubmed_audited 真肽无标识、与合成肽视觉不可分。 */}
+                      {(item.provenance === 'literature_confirmed' || item.provenance === 'pubmed_audited') && (
                         <Badge variant="success" size="sm" className="ml-1.5">文献确证</Badge>
                       )}
                     </td>

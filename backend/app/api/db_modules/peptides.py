@@ -355,8 +355,13 @@ async def _peptide_filter_conditions(
         conditions.append(
             BioactivePeptide.mechanism_evidence_level == mechanism_evidence_level
         )
+    # C1：export 同步支持逗号分隔多值 provenance（与 search 一致）
     if provenance and provenance != "all":
-        conditions.append(BioactivePeptide.provenance == provenance)
+        prov_values = [v.strip() for v in provenance.split(",") if v.strip()]
+        if len(prov_values) == 1:
+            conditions.append(BioactivePeptide.provenance == prov_values[0])
+        elif prov_values:
+            conditions.append(BioactivePeptide.provenance.in_(prov_values))
     if food_material_id is not None:
         conditions.append(BioactivePeptide.food_material_id == food_material_id)
     # 理化范围（NULL 行自然排除）
@@ -710,8 +715,14 @@ async def search_peptides(
         )
 
     # 溯源过滤（默认 all 不加 where，向后兼容）
+    # C1：支持逗号分隔多值（如 "literature_confirmed,pubmed_audited"），
+    # 让"仅看已确证食源肽"开关能同时纳入 DOI 与 PMID 两类可溯源真肽。
     if provenance and provenance != "all":
-        conditions.append(BioactivePeptide.provenance == provenance)
+        prov_values = [v.strip() for v in provenance.split(",") if v.strip()]
+        if len(prov_values) == 1:
+            conditions.append(BioactivePeptide.provenance == prov_values[0])
+        elif prov_values:
+            conditions.append(BioactivePeptide.provenance.in_(prov_values))
 
     # 按关联食品原料过滤（查"某食品原料下的肽"）
     if food_material_id is not None:
