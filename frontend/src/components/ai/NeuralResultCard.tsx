@@ -10,6 +10,7 @@ import { SimpleEditToolbar } from './components/SimpleEditToolbar';
 import { CardHeader } from './components/CardHeader';
 import { SafetyVerdictDetails } from './components/SafetyVerdictDetails';
 import { ActionButtons } from './components/ActionButtons';
+import { SyndromeReasoningSummary } from './SyndromeReasoningSummary';
 import { useNeuralResultCard } from './hooks/useNeuralResultCard';
 import { FormulaValidationModal } from '@/components/ai/features/components/FormulaValidationModal';
 
@@ -158,6 +159,10 @@ export function NeuralResultCard({
         {candidate.peptide_candidates && candidate.peptide_candidates.length > 0 && (
           <PeptideInfo peptideCandidates={candidate.peptide_candidates} />
         )}
+        {/* P0-5 辨证推理透明化（结果卡片）：candidate.syndrome_reasoning 是后端
+            SyndromeInductionEngine 归纳的推理链真值；缺失（降级/兜底路径）→ 整段不渲染，
+            绝不编造证型/治法/骨架。compact 模式适配卡片。 */}
+        <SyndromeReasoningSummary syndromeReasoning={candidate.syndrome_reasoning} compact />
         <ContraindicationWarning contraindications={candidate.safety_details?.contraindications || []} />
         <ActionButtons
           isEditing={isEditing}

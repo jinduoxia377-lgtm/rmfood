@@ -17,6 +17,7 @@ import { feedbackService } from '@/services/feedbackService';
 import { useAcademicReportStore } from '@/stores/academicReportStore';
 import { v2ReportToReportItemData } from '@/utils/academicReportLinkage';
 import MarkdownRenderer from '@/components/ai/features/components/pro/MarkdownRenderer';
+import { SyndromeReasoningSummary } from '@/components/ai/SyndromeReasoningSummary';
 
 import {
   FileDown,
@@ -622,6 +623,15 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
 
       {/* 进度显示 */}
       {isGenerating && renderProgressIndicator()}
+
+      {/* P0-5 辨证推理透明化（报告弹窗）：candidate.syndrome_reasoning 是后端
+          SyndromeInductionEngine 归纳的推理链真值；缺失（降级/兜底路径）→ 整段不渲染，
+          绝不编造证型/治法/骨架。独立于 reportGenerated 常显。 */}
+      {candidate?.syndrome_reasoning && (
+        <div className="px-6 pb-4">
+          <SyndromeReasoningSummary syndromeReasoning={candidate.syndrome_reasoning} />
+        </div>
+      )}
 
       {/* 报告预览 */}
       <div className="p-6">
