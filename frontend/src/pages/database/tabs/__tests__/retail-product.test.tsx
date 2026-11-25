@@ -611,10 +611,12 @@ describe('详情弹窗', () => {
     expect(screen.getByText(/成分表/)).toBeTruthy()
     expect(screen.getByText(/市场信息/)).toBeTruthy()
 
-    // 营养分区：营养表直接渲染（每 100g + 数值），无需点击切换
-    await waitFor(() => expect(screen.getByText(/每 100g/)).toBeTruthy())
-    expect(screen.getByText(/375/)).toBeTruthy() // energy-kcal
-    expect(screen.getByText(/80\.0/)).toBeTruthy() // proteins
+    // 营养分区：营养表直接渲染（每 100g + 数值），无需点击切换。
+    // 注：卡片现也紧凑展示营养摘要（数据补全特性），抽屉开着时「每 100g」/营养值
+    // 在卡片+抽屉各有一份 → 用 getAllByText 断言「可见」而非「唯一」，保留原意图。
+    await waitFor(() => expect(screen.getAllByText(/每 100g/).length).toBeGreaterThan(0))
+    expect(screen.getAllByText(/375/).length).toBeGreaterThan(0) // energy-kcal
+    expect(screen.getAllByText(/80\.0/).length).toBeGreaterThan(0) // proteins
 
     // 成分分区：结构化配料 chips 直接渲染
     await waitFor(() => expect(screen.getByText('乳清蛋白')).toBeTruthy())

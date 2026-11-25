@@ -475,6 +475,42 @@ export async function getMaterialReview(id: number): Promise<MaterialReviewRespo
   return response.data;
 }
 
+/** 审校判定状态（PATCH /review-status 合法取值） */
+export type MaterialReviewStatus = 'pending' | 'approved' | 'needs_revision' | 'rejected';
+
+/** PATCH /food-materials/:id/review-status 载荷：review_status 必填；review_note 可选（驳回理由，行级备注列已落地） */
+export interface MaterialReviewStatusUpdate {
+  review_status: MaterialReviewStatus;
+  review_note?: string;
+}
+
+/** PATCH /food-materials/:id/review-status 响应体 */
+export interface MaterialReviewStatusResponse {
+  material_id: number;
+  review_status: MaterialReviewStatus;
+  reviewed_by: number;
+  reviewed_at?: string | null;
+  review_note?: string | null;
+}
+
+/**
+ * 提交审校判定（落库 review_status）
+ * PATCH /databases/food-materials/:id/review-status
+ * 走 axios 实例（baseURL 已含 /api/v1，withCredentials 自动携带 HttpOnly Cookie + CSRF）。
+ * 仅传 review_status；review_note 后端暂无对应列，暂不提交。
+ * 错误码：401 未登录 · 403 非 admin/formulator · 404 原料不存在 · 422 非法 status。
+ */
+export async function updateMaterialReviewStatus(
+  id: number,
+  data: MaterialReviewStatusUpdate,
+): Promise<MaterialReviewStatusResponse> {
+  const response = await api.patch<MaterialReviewStatusResponse>(
+    `/databases/food-materials/${id}/review-status`,
+    data,
+  );
+  return response.data;
+}
+
 // ── 零售产品搜索 ──
 
 /**
@@ -578,6 +614,8 @@ export interface OFFSearchRequest {
   page?: number;
   page_size?: number;
   realtime?: boolean;
+  /** 界面语言（zh-CN/en-US/de-DE），后端按此返回本地化分类名，默认 'zh-CN' */
+  lang?: string;
   /** 数据来源过滤：all / internet / local（默认 all） */
   origin?: 'all' | 'internet' | 'local';
   brand?: string;          // Phase 4: 品牌筛选（单品牌）
