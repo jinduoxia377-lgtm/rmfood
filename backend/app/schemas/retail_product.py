@@ -96,6 +96,10 @@ class RetailProductSearchRequest(BaseModel):
         None,
         description="数据来源过滤: all / internet（OFF 实时+缓存）/ local（平台参考数据）",
     )
+    lang: str = Field(
+        "zh-CN",
+        description="界面语言: zh-CN / en-US / de-DE，仅用于 category 本地化（默认 zh-CN，向后兼容）",
+    )
 
 
 # ── Sync / Admin Response Schemas ──────────────────────────────

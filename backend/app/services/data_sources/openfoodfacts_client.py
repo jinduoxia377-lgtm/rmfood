@@ -1,4 +1,4 @@
-"""
+﻿"""
 OpenFoodFacts 实时数据服务
 
 对标 TCMSP/DFBP 的三级数据源架构：
@@ -11,6 +11,7 @@ OpenFoodFacts 实时数据服务
 
 import asyncio
 import logging
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any, List, Optional
@@ -59,93 +60,125 @@ _EN_STOPWORDS: frozenset[str] = frozenset({
 
 # ── 内置常用食品分类词表（离线兜底，约 80 个高频分类） ──
 
+# 说明：每条含 tag / name_en / name_cn / name_de 四个键。
+# name_de 为地道德语分类名（供 de-DE 界面使用），由 localize_category() 取用。
 POPULAR_CATEGORIES: list[dict[str, str]] = [
     # 饮料类
-    {"tag": "beverages", "name_en": "Beverages", "name_cn": "饮料"},
-    {"tag": "soft-drinks", "name_en": "Soft drinks", "name_cn": "软饮料"},
-    {"tag": "juices", "name_en": "Juices", "name_cn": "果汁"},
-    {"tag": "fruit-juices", "name_en": "Fruit juices", "name_cn": "果汁"},
-    {"tag": "vegetable-juices", "name_en": "Vegetable juices", "name_cn": "蔬菜汁"},
-    {"tag": "carbonated-drinks", "name_en": "Carbonated drinks", "name_cn": "碳酸饮料"},
-    {"tag": "tea", "name_en": "Tea", "name_cn": "茶饮料"},
-    {"tag": "coffee", "name_en": "Coffee", "name_cn": "咖啡饮料"},
-    {"tag": "energy-drinks", "name_en": "Energy drinks", "name_cn": "能量饮料"},
-    {"tag": "sport-drinks", "name_en": "Sport drinks", "name_cn": "运动饮料"},
-    {"tag": "water", "name_en": "Water", "name_cn": "饮用水"},
-    {"tag": "mineral-water", "name_en": "Mineral water", "name_cn": "矿泉水"},
-    {"tag": "sparkling-water", "name_en": "Sparkling water", "name_cn": "气泡水"},
+    {"tag": "beverages", "name_en": "Beverages", "name_cn": "饮料", "name_de": "Getränke"},
+    {"tag": "soft-drinks", "name_en": "Soft drinks", "name_cn": "软饮料", "name_de": "Erfrischungsgetränke"},
+    {"tag": "juices", "name_en": "Juices", "name_cn": "果汁", "name_de": "Säfte"},
+    {"tag": "fruit-juices", "name_en": "Fruit juices", "name_cn": "果汁", "name_de": "Fruchtsäfte"},
+    {"tag": "vegetable-juices", "name_en": "Vegetable juices", "name_cn": "蔬菜汁", "name_de": "Gemüsesäfte"},
+    {"tag": "carbonated-drinks", "name_en": "Carbonated drinks", "name_cn": "碳酸饮料", "name_de": "Karbonisierte Getränke"},
+    {"tag": "tea", "name_en": "Tea", "name_cn": "茶饮料", "name_de": "Tee"},
+    {"tag": "coffee", "name_en": "Coffee", "name_cn": "咖啡饮料", "name_de": "Kaffee"},
+    {"tag": "energy-drinks", "name_en": "Energy drinks", "name_cn": "能量饮料", "name_de": "Energydrinks"},
+    {"tag": "sport-drinks", "name_en": "Sport drinks", "name_cn": "运动饮料", "name_de": "Sportgetränke"},
+    {"tag": "water", "name_en": "Water", "name_cn": "饮用水", "name_de": "Wasser"},
+    {"tag": "mineral-water", "name_en": "Mineral water", "name_cn": "矿泉水", "name_de": "Mineralwasser"},
+    {"tag": "sparkling-water", "name_en": "Sparkling water", "name_cn": "气泡水", "name_de": "Sprudelwasser"},
     # 乳制品
-    {"tag": "milk", "name_en": "Milk", "name_cn": "乳制品"},
-    {"tag": "dairy-products", "name_en": "Dairy products", "name_cn": "乳制品"},
-    {"tag": "yogurt", "name_en": "Yogurt", "name_cn": "酸奶"},
-    {"tag": "plant-based-milk", "name_en": "Plant-based milk", "name_cn": "植物奶"},
-    {"tag": "almond-milk", "name_en": "Almond milk", "name_cn": "杏仁奶"},
-    {"tag": "soy-milk", "name_en": "Soy milk", "name_cn": "豆奶"},
-    {"tag": "oat-milk", "name_en": "Oat milk", "name_cn": "燕麦奶"},
+    {"tag": "milk", "name_en": "Milk", "name_cn": "乳制品", "name_de": "Milch"},
+    {"tag": "dairy-products", "name_en": "Dairy products", "name_cn": "乳制品", "name_de": "Milchprodukte"},
+    {"tag": "yogurt", "name_en": "Yogurt", "name_cn": "酸奶", "name_de": "Joghurt"},
+    {"tag": "plant-based-milk", "name_en": "Plant-based milk", "name_cn": "植物奶", "name_de": "Pflanzliche Milch"},
+    {"tag": "almond-milk", "name_en": "Almond milk", "name_cn": "杏仁奶", "name_de": "Mandel milch"},
+    {"tag": "soy-milk", "name_en": "Soy milk", "name_cn": "豆奶", "name_de": "Sojamilch"},
+    {"tag": "oat-milk", "name_en": "Oat milk", "name_cn": "燕麦奶", "name_de": "Hafermilch"},
     # 谷物类
-    {"tag": "breakfast-cereals", "name_en": "Breakfast cereals", "name_cn": "早餐谷物"},
-    {"tag": "cereal-grains", "name_en": "Cereal grains", "name_cn": "谷物"},
-    {"tag": "bread", "name_en": "Bread", "name_cn": "面包"},
-    {"tag": "pastries", "name_en": "Pastries", "name_cn": "糕点"},
-    {"tag": "cakes", "name_en": "Cakes", "name_cn": "蛋糕"},
-    {"tag": "cookies", "name_en": "Cookies", "name_cn": "饼干"},
-    {"tag": "crackers", "name_en": "Crackers", "name_cn": "薄脆饼干"},
-    {"tag": "pasta", "name_en": "Pasta", "name_cn": "意面"},
-    {"tag": "rice", "name_en": "Rice", "name_cn": "米饭"},
+    {"tag": "breakfast-cereals", "name_en": "Breakfast cereals", "name_cn": "早餐谷物", "name_de": "Frühstückscerealien"},
+    {"tag": "cereal-grains", "name_en": "Cereal grains", "name_cn": "谷物", "name_de": "Getreide"},
+    {"tag": "bread", "name_en": "Bread", "name_cn": "面包", "name_de": "Brot"},
+    {"tag": "pastries", "name_en": "Pastries", "name_cn": "糕点", "name_de": "Gebäck"},
+    {"tag": "cakes", "name_en": "Cakes", "name_cn": "蛋糕", "name_de": "Kuchen"},
+    {"tag": "cookies", "name_en": "Cookies", "name_cn": "饼干", "name_de": "Kekse"},
+    {"tag": "crackers", "name_en": "Crackers", "name_cn": "薄脆饼干", "name_de": "Cracker"},
+    {"tag": "pasta", "name_en": "Pasta", "name_cn": "意面", "name_de": "Nudeln"},
+    {"tag": "rice", "name_en": "Rice", "name_cn": "米饭", "name_de": "Reis"},
     # 零食类
-    {"tag": "snacks", "name_en": "Snacks", "name_cn": "零食"},
-    {"tag": "chips", "name_en": "Chips", "name_cn": "薯片"},
-    {"tag": "nuts", "name_en": "Nuts", "name_cn": "坚果"},
-    {"tag": "seeds", "name_en": "Seeds", "name_cn": "种子"},
-    {"tag": "popcorn", "name_en": "Popcorn", "name_cn": "爆米花"},
-    {"tag": "chocolate", "name_en": "Chocolate", "name_cn": "巧克力"},
-    {"tag": "candy", "name_en": "Candy", "name_cn": "糖果"},
-    {"tag": "gum", "name_en": "Gum", "name_cn": "口香糖"},
-    {"tag": "ice-cream", "name_en": "Ice cream", "name_cn": "冰淇淋"},
+    {"tag": "snacks", "name_en": "Snacks", "name_cn": "零食", "name_de": "Snacks"},
+    {"tag": "chips", "name_en": "Chips", "name_cn": "薯片", "name_de": "Chips"},
+    {"tag": "nuts", "name_en": "Nuts", "name_cn": "坚果", "name_de": "Nüsse"},
+    {"tag": "seeds", "name_en": "Seeds", "name_cn": "种子", "name_de": "Samen"},
+    {"tag": "popcorn", "name_en": "Popcorn", "name_cn": "爆米花", "name_de": "Popcorn"},
+    {"tag": "chocolate", "name_en": "Chocolate", "name_cn": "巧克力", "name_de": "Schokolade"},
+    {"tag": "candy", "name_en": "Candy", "name_cn": "糖果", "name_de": "Süßigkeiten"},
+    {"tag": "gum", "name_en": "Gum", "name_cn": "口香糖", "name_de": "Kaugummi"},
+    {"tag": "ice-cream", "name_en": "Ice cream", "name_cn": "冰淇淋", "name_de": "Speiseeis"},
     # 蔬果类
-    {"tag": "fruits", "name_en": "Fruits", "name_cn": "水果"},
-    {"tag": "vegetables", "name_en": "Vegetables", "name_cn": "蔬菜"},
-    {"tag": "dried-fruits", "name_en": "Dried fruits", "name_cn": "果干"},
-    {"tag": "dried-vegetables", "name_en": "Dried vegetables", "name_cn": "蔬干"},
-    {"tag": "canned-fruits", "name_en": "Canned fruits", "name_cn": "罐头水果"},
-    {"tag": "canned-vegetables", "name_en": "Canned vegetables", "name_cn": "罐头蔬菜"},
-    {"tag": "salads", "name_en": "Salads", "name_cn": "沙拉"},
+    {"tag": "fruits", "name_en": "Fruits", "name_cn": "水果", "name_de": "Obst"},
+    {"tag": "vegetables", "name_en": "Vegetables", "name_cn": "蔬菜", "name_de": "Gemüse"},
+    {"tag": "dried-fruits", "name_en": "Dried fruits", "name_cn": "果干", "name_de": "Trockenobst"},
+    {"tag": "dried-vegetables", "name_en": "Dried vegetables", "name_cn": "蔬干", "name_de": "Trockengemüse"},
+    {"tag": "canned-fruits", "name_en": "Canned fruits", "name_cn": "罐头水果", "name_de": "Obst in Dosen"},
+    {"tag": "canned-vegetables", "name_en": "Canned vegetables", "name_cn": "罐头蔬菜", "name_de": "Gemüse in Dosen"},
+    {"tag": "salads", "name_en": "Salads", "name_cn": "沙拉", "name_de": "Salate"},
     # 肉类
-    {"tag": "meat", "name_en": "Meat", "name_cn": "肉类"},
-    {"tag": "poultry", "name_en": "Poultry", "name_cn": "禽类"},
-    {"tag": "beef", "name_en": "Beef", "name_cn": "牛肉"},
-    {"tag": "pork", "name_en": "Pork", "name_cn": "猪肉"},
-    {"tag": "sausages", "name_en": "Sausages", "name_cn": "香肠"},
+    {"tag": "meat", "name_en": "Meat", "name_cn": "肉类", "name_de": "Fleisch"},
+    {"tag": "poultry", "name_en": "Poultry", "name_cn": "禽类", "name_de": "Geflügel"},
+    {"tag": "beef", "name_en": "Beef", "name_cn": "牛肉", "name_de": "Rindfleisch"},
+    {"tag": "pork", "name_en": "Pork", "name_cn": "猪肉", "name_de": "Schweinefleisch"},
+    {"tag": "sausages", "name_en": "Sausages", "name_cn": "香肠", "name_de": "Würste"},
     # 水产
-    {"tag": "fish", "name_en": "Fish", "name_cn": "鱼类"},
-    {"tag": "seafood", "name_en": "Seafood", "name_cn": "海鲜"},
-    {"tag": "shrimp", "name_en": "Shrimp", "name_cn": "虾"},
+    {"tag": "fish", "name_en": "Fish", "name_cn": "鱼类", "name_de": "Fisch"},
+    {"tag": "seafood", "name_en": "Seafood", "name_cn": "海鲜", "name_de": "Meeresfrüchte"},
+    {"tag": "shrimp", "name_en": "Shrimp", "name_cn": "虾", "name_de": "Garnelen"},
     # 调味
-    {"tag": "condiments", "name_en": "Condiments", "name_cn": "调味品"},
-    {"tag": "sauces", "name_en": "Sauces", "name_cn": "酱料"},
-    {"tag": "dressings", "name_en": "Dressings", "name_cn": "沙拉酱"},
-    {"tag": "mustard", "name_en": "Mustard", "name_cn": "芥末"},
-    {"tag": "ketchup", "name_en": "Ketchup", "name_cn": "番茄酱"},
-    {"tag": "soy-sauce", "name_en": "Soy sauce", "name_cn": "酱油"},
-    {"tag": "vinegar", "name_en": "Vinegar", "name_cn": "醋"},
-    {"tag": "honey", "name_en": "Honey", "name_cn": "蜂蜜"},
-    {"tag": "jam", "name_en": "Jam", "name_cn": "果酱"},
+    {"tag": "condiments", "name_en": "Condiments", "name_cn": "调味品", "name_de": "Würzmittel"},
+    {"tag": "sauces", "name_en": "Sauces", "name_cn": "酱料", "name_de": "Soßen"},
+    {"tag": "dressings", "name_en": "Dressings", "name_cn": "沙拉酱", "name_de": "Salatdressings"},
+    {"tag": "mustard", "name_en": "Mustard", "name_cn": "芥末", "name_de": "Senf"},
+    {"tag": "ketchup", "name_en": "Ketchup", "name_cn": "番茄酱", "name_de": "Ketchup"},
+    {"tag": "soy-sauce", "name_en": "Soy sauce", "name_cn": "酱油", "name_de": "Sojasauce"},
+    {"tag": "vinegar", "name_en": "Vinegar", "name_cn": "醋", "name_de": "Essig"},
+    {"tag": "honey", "name_en": "Honey", "name_cn": "蜂蜜", "name_de": "Honig"},
+    {"tag": "jam", "name_en": "Jam", "name_cn": "果酱", "name_de": "Marmelade"},
     # 保健食品
-    {"tag": "dietetic-foods", "name_en": "Dietetic foods", "name_cn": "保健食品"},
-    {"tag": "supplements", "name_en": "Supplements", "name_cn": "营养补充剂"},
-    {"tag": "protein-supplements", "name_en": "Protein supplements", "name_cn": "蛋白补充剂"},
-    {"tag": "vitamins", "name_en": "Vitamins", "name_cn": "维生素"},
-    {"tag": "minerals", "name_en": "Minerals", "name_cn": "矿物质"},
-    {"tag": "probiotics", "name_en": "Probiotics", "name_cn": "益生菌"},
+    {"tag": "dietetic-foods", "name_en": "Dietetic foods", "name_cn": "保健食品", "name_de": "Diätetische Lebensmittel"},
+    {"tag": "supplements", "name_en": "Supplements", "name_cn": "营养补充剂", "name_de": "Nahrungsergänzungsmittel"},
+    {"tag": "protein-supplements", "name_en": "Protein supplements", "name_cn": "蛋白补充剂", "name_de": "Proteinpräparate"},
+    {"tag": "vitamins", "name_en": "Vitamins", "name_cn": "维生素", "name_de": "Vitamine"},
+    {"tag": "minerals", "name_en": "Minerals", "name_cn": "矿物质", "name_de": "Mineralstoffe"},
+    {"tag": "probiotics", "name_en": "Probiotics", "name_cn": "益生菌", "name_de": "Probiotika"},
     # 其他
-    {"tag": "baby-food", "name_en": "Baby food", "name_cn": "婴幼儿食品"},
-    {"tag": "soups", "name_en": "Soups", "name_cn": "汤类"},
-    {"tag": "ready-meals", "name_en": "Ready meals", "name_cn": "即食餐"},
-    {"tag": "frozen-meals", "name_en": "Frozen meals", "name_cn": "冷冻餐"},
-    {"tag": "pizza", "name_en": "Pizza", "name_cn": "披萨"},
-    {"tag": "tofu", "name_en": "Tofu", "name_cn": "豆腐"},
-    {"tag": "vegan", "name_en": "Vegan", "name_cn": "纯素食品"},
-    {"tag": "organic", "name_en": "Organic", "name_cn": "有机食品"},
+    {"tag": "baby-food", "name_en": "Baby food", "name_cn": "婴幼儿食品", "name_de": "Baby food"},
+    {"tag": "soups", "name_en": "Soups", "name_cn": "汤类", "name_de": "Suppen"},
+    {"tag": "ready-meals", "name_en": "Ready meals", "name_cn": "即食餐", "name_de": "Fertiggerichte"},
+    {"tag": "frozen-meals", "name_en": "Frozen meals", "name_cn": "冷冻餐", "name_de": "Tiefkühlmahlzeiten"},
+    {"tag": "pizza", "name_en": "Pizza", "name_cn": "披萨", "name_de": "Pizza"},
+    {"tag": "tofu", "name_en": "Tofu", "name_cn": "豆腐", "name_de": "Tofu"},
+    {"tag": "vegan", "name_en": "Vegan", "name_cn": "纯素食品", "name_de": "Vegane Lebensmittel"},
+    {"tag": "organic", "name_en": "Organic", "name_cn": "有机食品", "name_de": "Bio-Lebensmittel"},
+    # 植物基（OFF 高频大类，Codex/GS1 命名）
+    {"tag": "plant-based-foods-and-beverages", "name_en": "Plant Based Foods And Beverages", "name_cn": "植物基食品和饮料", "name_de": "Pflanzliche Lebensmittel und Getränke"},
+    {"tag": "plant-based-foods", "name_en": "Plant Based Foods", "name_cn": "植物基食品", "name_de": "Pflanzliche Lebensmittel"},
+    # 饮料及饮料制剂（Codex 大类）
+    {"tag": "beverages-and-beverages-preparations", "name_en": "Beverages And Beverages Preparations", "name_cn": "饮料及饮料制剂", "name_de": "Getränke und Getränkezubereitungen"},
+    # 零食细分（甜/咸）
+    {"tag": "sweet-snacks", "name_en": "Sweet Snacks", "name_cn": "甜味零食", "name_de": "Süße Snacks"},
+    {"tag": "salty-snacks", "name_en": "Salty Snacks", "name_cn": "咸味零食", "name_de": "Salzige Snacks"},
+    # 餐食/早餐
+    {"tag": "breakfasts", "name_en": "Breakfasts", "name_cn": "早餐", "name_de": "Frühstücke"},
+    {"tag": "meals", "name_en": "Meals", "name_cn": "餐食", "name_de": "Mahlzeiten"},
+    # 涂抹酱
+    {"tag": "spreads", "name_en": "Spreads", "name_cn": "涂抹酱", "name_de": "Aufstriche"},
+    # 甜点
+    {"tag": "desserts", "name_en": "Desserts", "name_cn": "甜点", "name_de": "Desserts"},
+    # 补充剂细分（与已有 supplements/vitamins 别名 tag 并存，按实际英文名形态匹配）
+    {"tag": "dietary-supplements", "name_en": "Dietary Supplements", "name_cn": "膳食补充剂", "name_de": "Nahrungsergänzungsmittel"},
+    {"tag": "bodybuilding-supplements", "name_en": "Bodybuilding Supplements", "name_cn": "健美营养补充剂", "name_de": "Bodybuilding-Präparate"},
+    {"tag": "vitamin-supplements", "name_en": "Vitamin Supplements", "name_cn": "维生素补充剂", "name_de": "Vitaminpräparate"},
+    # 益生菌饮料
+    {"tag": "probiotic-drink", "name_en": "Probiotic Drink", "name_cn": "益生菌饮料", "name_de": "Probiotisches Getränk"},
+    # 鱼类/肉类及其制品（Codex 命名）
+    {"tag": "fishes-and-their-products", "name_en": "Fishes And Their Products", "name_cn": "鱼类及其制品", "name_de": "Fische und Fischerzeugnisse"},
+    {"tag": "meats-and-their-products", "name_en": "Meats And Their Products", "name_cn": "肉类及其制品", "name_de": "Fleisch und Fleischerzeugnisse"},
+    # 乳（液态+粉末，Codex 命名）
+    {"tag": "milks-liquid-and-powder", "name_en": "Milks Liquid And Powder", "name_cn": "液态奶及奶粉", "name_de": "Flüssigmilch und Milchpulver"},
+    # 寿司
+    {"tag": "sushi-and-maki", "name_en": "Sushi And Maki", "name_cn": "寿司和寿司卷", "name_de": "Sushi und Maki"},
+    # 烹饪助剂（Codex: cooking helpers / culinary aids）
+    {"tag": "cooking-helpers", "name_en": "Cooking Helpers", "name_cn": "烹饪助剂", "name_de": "Kochhelfer"},
 ]
 
 
@@ -153,6 +186,91 @@ POPULAR_CATEGORIES: list[dict[str, str]] = [
 CATEGORY_MAP: dict[str, str] = {
     cat["tag"]: cat["name_cn"] for cat in POPULAR_CATEGORIES
 }
+
+# ── 分类标签 → 各语言名映射（locale 感知本地化的单一真源） ──
+# 仅 POPULAR_CATEGORIES 中 curated 的分类有多语言名；未收录分类诚实回退英文名。
+CATEGORY_NAMES_BY_LANG: dict[str, dict[str, str]] = {
+    "zh-CN": {cat["tag"]: cat["name_cn"] for cat in POPULAR_CATEGORIES},
+    "de-DE": {
+        cat["tag"]: cat.get("name_de") or cat["name_en"]
+        for cat in POPULAR_CATEGORIES
+    },
+    "en-US": {cat["tag"]: cat["name_en"] for cat in POPULAR_CATEGORIES},
+}
+
+# lang 前缀 → 规范 locale（支持 'zh' / 'de' / 'en' 等短前缀匹配）
+_LANG_PREFIX_MAP: dict[str, str] = {
+    "zh": "zh-CN",
+    "de": "de-DE",
+    "en": "en-US",
+}
+
+
+def _normalize_lang(lang: str | None) -> str:
+    """把任意 lang 标记归一化为受支持的 locale，未知值回退 en-US。"""
+    if not lang:
+        return "en-US"
+    lang = str(lang).strip()
+    if lang in CATEGORY_NAMES_BY_LANG:
+        return lang
+    prefix = lang.split("-")[0].split("_")[0].lower()
+    return _LANG_PREFIX_MAP.get(prefix, "en-US")
+
+
+def localize_category(tag: Optional[str], lang: str = "zh-CN") -> Optional[str]:
+    """按界面语言返回分类的本地化名（locale 感知，诚实回退）。
+
+    四级定位（值形态可能是 kebab-case tag、`en:` 前缀 tag、英文名、中文 curated 名）：
+    - ① strip 语言前缀后的值直接命中 tag（'plant-based-foods'）；
+    - ② 按英文名反查 tag（'Plant Based Foods' → 'plant-based-foods'，大小写/空格不敏感）；
+    - 命中 POPULAR_CATEGORIES → 返回该语言 curated 名（zh→name_cn / de→name_de / en→name_en）；
+    - lang 未知或该条无对应语言名 → 回退 name_en；
+    - 不在 POPULAR_CATEGORIES（或为空）→ 返回原值本身（英文/中文原始形式，不臆造译名）。
+    """
+    if not tag:
+        return tag
+    locale = _normalize_lang(lang)
+    names = CATEGORY_NAMES_BY_LANG.get(locale) or CATEGORY_NAMES_BY_LANG["en-US"]
+    bare = _strip_category_prefix(str(tag))
+    # 英文名反查：值形态是英文原始名（Title Case 带空格，非 kebab tag）时也能定位到条目。
+    resolved = _EN_TO_TAG.get(_normalize_en_name(bare), bare)
+    return (
+        names.get(resolved)
+        or CATEGORY_NAMES_BY_LANG["en-US"].get(resolved)
+        or tag
+    )
+
+
+def _strip_category_prefix(tag: str) -> str:
+    """去掉 OFF 分类标签的语言前缀，如 'en:snacks' → 'snacks'（对齐 POPULAR_CATEGORIES tag）。
+
+    大小写不敏感地剥离开头的 2 字母语言前缀（en:/de:/zh:/EN:/Zh: 等）；
+    非 2 字母前缀（如时间 '12:30'）不剥，避免误伤含冒号的合法值。
+    """
+    if isinstance(tag, str):
+        return re.sub(r"(?i)^[a-z]{2}:", "", tag, count=1)
+    return tag
+
+
+def _normalize_en_name(name: str) -> str:
+    """英文名归一化：小写 + 折叠连续空白为单空格 + 去首尾空格（大小写/空格不敏感反查用）。"""
+    return " ".join(str(name).lower().split())
+
+
+# 存储值（中文 curated 名）→ tag 反查表：DB 行只存了本地化后的 category 字符串，
+# 反查 tag 才能再按目标 lang 重新本地化（非 curated / manual 值不在表内 → 诚实保持原样）。
+_CN_TO_TAG: dict[str, str] = {}
+for _cat in POPULAR_CATEGORIES:
+    _CN_TO_TAG.setdefault(_cat["name_cn"], _cat["tag"])
+del _cat
+
+# 英文名（归一化）→ tag 反查表：产品数据里未收录分类常以英文原始名（Title Case
+# 带空格，如 'Plant Based Foods And Beverages'）出现，而非 kebab tag；据此反查
+# 才能让 localize_category 在该形态下也命中 curated 名（大小写/空格不敏感）。
+_EN_TO_TAG: dict[str, str] = {}
+for _cat in POPULAR_CATEGORIES:
+    _EN_TO_TAG.setdefault(_normalize_en_name(_cat["name_en"]), _cat["tag"])
+del _cat
 
 
 # ── 轻量中英同义词表（用于 OFF 实时结果相关性过滤与英文搜索词选取） ──
@@ -552,6 +670,7 @@ class OFFDataService:
         max_price: Optional[float] = None,
         min_rating: Optional[float] = None,
         effects: Optional[List[str]] = None,
+        lang: str = "zh-CN",
     ) -> dict[str, Any]:
         """
         混合搜索零售产品。
@@ -561,6 +680,9 @@ class OFFDataService:
         - realtime=False 且 DB 命中少于 3 条时：自动回退 OFF 实时搜索，
           从互联网 OpenFoodFacts 获取真实产品；OFF 网络异常时优雅降级，
           仍返回 DB 结果（HTTP 200）。
+        - lang：界面语言（zh-CN/en-US/de-DE），仅用于最终响应的 category/
+          sub_category 本地化；内部相关性过滤语言无关，不受影响。
+          默认 'zh-CN'，不传时行为与历史版本一致（向后兼容）。
         """
         self._metrics["total_requests"] += 1
         start = time.perf_counter()
@@ -596,9 +718,9 @@ class OFFDataService:
                         keyword, (time.perf_counter() - start) * 1000,
                         len(cached["items"]),
                     )
-                    return cached
+                    return self._localize_result(cached, lang)
             self._record_duration(start)
-            return result
+            return self._localize_result(result, lang)
 
         # DB 优先（本地缓存，支持全量过滤条件）
         db_result = await self._db_search(
@@ -620,7 +742,7 @@ class OFFDataService:
                 "duration_ms=%.1f db_items=%s",
                 keyword, (time.perf_counter() - start) * 1000, len(db_items),
             )
-            return db_result
+            return self._localize_result(db_result, lang)
 
         # 本地无命中或命中不足 → 自动回退 OFF 实时搜索（互联网真实产品）
         self._metrics["fallbacks"] += 1
@@ -669,7 +791,7 @@ class OFFDataService:
                     keyword, (time.perf_counter() - start) * 1000,
                     len(db_items), len(off_items),
                 )
-                return {
+                return self._localize_result({
                     "items": merged_items,
                     "total": fallback_total,
                     "off_total": off_total,
@@ -677,7 +799,7 @@ class OFFDataService:
                     "page_size": page_size,
                     "data_source": "openfoodfacts_api_fallback",
                     "db_total": len(db_items),
-                }
+                }, lang)
 
             # OFF 无结果（网络异常/超时/无匹配）→ 先尝试本地 OFF 缓存兜底
             cached = await self._search_off_cache(keyword, db, page, page_size)
@@ -690,7 +812,7 @@ class OFFDataService:
                     keyword, (time.perf_counter() - start) * 1000,
                     len(cached["items"]),
                 )
-                return cached
+                return self._localize_result(cached, lang)
 
             # 无缓存 → 优雅降级，保留 DB 结果
             logger.warning(
@@ -705,7 +827,7 @@ class OFFDataService:
                 fallback.get("error") or "OFF 实时回退无结果"
             )
             self._record_duration(start)
-            return db_result
+            return self._localize_result(db_result, lang)
         except Exception as err:
             self._metrics["errors"] += 1
             logger.warning(
@@ -714,7 +836,7 @@ class OFFDataService:
                 keyword, type(err).__name__, err,
             )
             self._record_duration(start)
-            return db_result
+            return self._localize_result(db_result, lang)
 
     async def _db_search(
         self,
@@ -1618,16 +1740,23 @@ class OFFDataService:
         page: int = 1,
         page_size: int = 50,
         realtime: bool = False,
+        lang: str = "zh-CN",
     ) -> dict[str, Any]:
-        """按分类浏览零售产品"""
+        """按分类浏览零售产品
+
+        lang 仅用于响应出口的 category/sub_category 本地化；DB 过滤仍用原始
+        中文名（存储形式），与界面语言无关。
+        """
         chinese_name = CATEGORY_MAP.get(category_tag, category_tag)
 
         if realtime:
-            return await self._realtime_category_search(category_tag, page, page_size)
+            result = await self._realtime_category_search(category_tag, page, page_size)
+            return self._localize_result(result, lang)
         # _db_category_search 内部已实现多级回退（DB→实时搜索），直接返回
-        return await self._db_category_search(
+        result = await self._db_category_search(
             chinese_name, category_tag, db, page, page_size
         )
+        return self._localize_result(result, lang)
 
     async def _db_category_search(
         self,
@@ -1959,6 +2088,55 @@ class OFFDataService:
             else "local_reference"
         )
         return d
+
+    def _localize_product_dict(self, item: dict[str, Any], lang: str) -> dict[str, Any]:
+        """把产品字典里的 category / sub_category 按界面语言本地化（仅最终响应映射）。
+
+        - 只在响应出口调用：内部相关性过滤（_product_relevance_score）始终基于
+          mapper 原始 category（英文/tag 形式），语言无关，不受此步影响。
+        - 命中 POPULAR_CATEGORIES 的 tag → 返回该语言 curated 名；
+          未收录分类 → 诚实保持原值（不臆造译名）。
+        """
+        if not item:
+            return item
+        tag_list = item.get("key_ingredients", {}).get("categories_tags") or []
+        out = dict(item)
+
+        def _loc(current: Any, level: int) -> Any:
+            tag: Optional[str] = None
+            if level < len(tag_list):
+                tag = _strip_category_prefix(str(tag_list[level]))
+            if not tag:
+                # DB 行无 tag：用存储的 curated 名反查 tag（中文或英文原始名形态）
+                cur = str(current or "")
+                tag = _CN_TO_TAG.get(cur) or _EN_TO_TAG.get(_normalize_en_name(cur))
+            if not tag:
+                return current
+            localized = localize_category(tag, lang)
+            return localized if localized else current
+
+        out["category"] = _loc(item.get("category"), 0)
+        out["sub_category"] = _loc(item.get("sub_category"), 1)
+        return out
+
+    def _localize_result(
+        self, result: dict[str, Any], lang: str,
+    ) -> dict[str, Any]:
+        """对搜索结果 dict 的 items 做最终响应本地化（仅 category/sub_category）。
+
+        只在响应出口调用；不影响 OFF 缓存写入（缓存用未本地化的原始 items），
+        也不影响内部相关性过滤。默认 lang='zh-CN' 时与历史行为一致。
+        """
+        if not isinstance(result, dict):
+            return result
+        items = result.get("items")
+        if isinstance(items, list) and items:
+            result["items"] = [
+                self._localize_product_dict(it, lang)
+                if isinstance(it, dict) else it
+                for it in items
+            ]
+        return result
 
     def _row_to_product_dict(self, row: Any) -> dict[str, Any]:
         """将 DB row 转为产品字典"""

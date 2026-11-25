@@ -163,6 +163,7 @@ async def search_openfoodfacts(
         max_price=request.max_price,
         min_rating=request.min_rating,
         effects=request.effects,
+        lang=request.lang,
     )
 
 
@@ -170,7 +171,11 @@ async def search_openfoodfacts(
 
 @router.get("/openfoodfacts/product/barcode/{barcode}", summary="按条码查询")
 async def get_product_by_barcode(
-    barcode: str = Path(..., pattern=r"^\d{10,17}$", description="EAN 條碼 (10-17 位數字)"),
+    barcode: str = Path(
+        ...,
+        pattern=r"^\d{8,14}$",
+        description="条码（8-14 位数字：EAN-8/UPC-A/EAN-13/ITF-14）",
+    ),
     realtime: bool = Query(False, description="强制实时查询 OFF API"),
     db: AsyncSession = Depends(get_db_session),
 ):
@@ -218,12 +223,14 @@ async def list_by_category(
     page: int = Query(1, ge=1, description="頁碼"),
     page_size: int = Query(50, ge=1, le=200, description="每頁數量"),
     realtime: bool = Query(False, description="强制实时查询"),
+    lang: str = Query("zh-CN", description="界面语言 zh-CN/en-US/de-DE，仅用于 category 本地化"),
     db: AsyncSession = Depends(get_db_session),
 ):
     """按分类标签浏览零售产品"""
     from app.services.data_sources.openfoodfacts_client import off_service
     return await off_service.list_by_category(
         category_tag, db, page=page, page_size=page_size, realtime=realtime,
+        lang=lang,
     )
 
 
