@@ -120,15 +120,24 @@ def test_blood_lipid_high_matches_pixu_shisheng(engine):
     assert _match_marker(engine, "血脂", "pixu_shisheng") == 0.8
 
 
-# ═══ 血压诚实不接（无肝阳上亢证型，不硬映射）═══
+# ═══ 血压接线（第39批留空→第41批补肝阳上亢后接线）═══
 
-def test_blood_pressure_honestly_matches_nothing(engine):
-    """血压偏高对**所有**证型匹配 0——catalog 无肝阳上亢证型，不硬映射编造。"""
+def test_blood_pressure_only_matches_ganyang(engine):
+    """血压偏高只命中肝阳上亢（第41批补全该证型后接线），不误命中其他证型。
+
+    注：第39批时血压诚实留空（catalog 无肝阳上亢证型，硬映射属编造）；第41批补全
+    肝阳上亢证型后，血压经已有方向匹配诚实命中——预期演进，非编造。本测试验证血压
+    只命中肝阳上亢，不扩散误命中其他证型。
+    """
     evidences, _ = engine._collect_user_evidence([], None, None, {"血压": {"value": "135/85", "direction": "higher"}})
     bp_ev = [e for e in evidences if e.kind == "lab" and e.lab_mapping.get("marker") == "血压"]
     assert bp_ev, "血压 应生成 lab 证据（被送达引擎）"
-    for pattern in si.SYNDROME_PATTERNS.values():
-        assert engine._match(bp_ev[0], pattern) == 0.0
+    # 只命中肝阳上亢
+    assert engine._match(bp_ev[0], si.SYNDROME_PATTERNS["ganyang_shangkang"]) == 0.8
+    # 不误命中其他证型
+    for pid in ["shire_yunzhong", "qiyin_liangxu", "pixu_shisheng", "qixu_weibiao_bugu",
+                "yinxu_huowang", "ganyu_pixu"]:
+        assert engine._match(bp_ev[0], si.SYNDROME_PATTERNS[pid]) == 0.0
 
 
 # ═══ 别名双向子串覆盖 ═══

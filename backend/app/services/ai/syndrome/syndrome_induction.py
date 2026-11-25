@@ -232,6 +232,16 @@ EVIDENCE_CATALOG: Dict[str, Evidence] = {e.id: e for e in [
              {"marker": "血糖", "direction": "higher"}),
     Evidence("e_lipid_high", "血脂偏高", "lab", 1.0,
              {"marker": "血脂", "direction": "higher"}),
+    # 肝阳上亢症状（第41批，据中医病机：肝阳上亢主症眩晕/头痛/面红目赤/耳鸣/腰膝酸软/急躁易怒）
+    Evidence("e_xuanyun", "眩晕", "symptom", 1.3),
+    Evidence("e_toutong", "头痛", "symptom", 1.1),
+    Evidence("e_mian_hong_mu_chi", "面红目赤", "sign", 1.0),
+    Evidence("e_erming", "耳鸣", "symptom", 0.9),
+    Evidence("e_yaoxi_suanruan", "腰膝酸软", "symptom", 0.9),
+    Evidence("e_jizao_yinu", "急躁易怒", "symptom", 1.0),
+    # 血压偏高（第41批：肝阳上亢是中医高血压主证型，补全该证型后血压诚实接线）
+    Evidence("e_bp_high", "血压偏高", "lab", 1.0,
+             {"marker": "血压", "direction": "higher"}),
     # 生活方式
     Evidence("e_ao_ye", "长期熬夜", "lifestyle", 0.9),
     Evidence("e_jiu_zuo", "久坐少动", "lifestyle", 0.7),
@@ -371,6 +381,23 @@ SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
         exclusion=("e_she_dan_achi", "e_dabian_tang"),
         prior=0.14,
     ),
+    SyndromePattern(
+        id="ganyang_shangkang",
+        name="肝阳上亢",
+        # 主症：眩晕+头痛（肝阳上亢典型，据中医内科学共识）
+        required_evidence=("e_xuanyun", "e_toutong"),
+        supporting_evidence=(
+            "e_mian_hong_mu_chi", "e_jizao_yinu", "e_erming", "e_yaoxi_suanruan",
+            "e_mai_xian",
+            "e_bp_high",  # 血压偏高：肝阳上亢是中医高血压主证型（第41批接线）
+            "平肝", "潜阳", "清肝", "息风",
+        ),
+        tongue_pulse="舌红苔黄、脉弦数",
+        # 体质亲和：气郁质/阴虚质易肝阳上亢（据《中医体质分类与判定》肝阳上亢倾向）
+        constitution_affinity={"气郁质": 1.3, "阴虚质": 1.2},
+        exclusion=("e_shen_zhong", "e_tai_bai_ni"),  # 水肿/舌淡白腻倾向脾虚湿盛，非肝阳
+        prior=0.12,
+    ),
 ]}
 
 # —— 治法映射（≥6 条）
@@ -416,6 +443,13 @@ TREATMENT_METHOD_MAP: Dict[str, TreatmentMethod] = {m.id: m for m in [
         modern_targets=("TLR4", "NF-κB", "IL6", "TNF", "肠道菌群"),
         efficacy_keys=("清热", "化湿", "祛湿", "清热祛湿"),
         skeleton_ids=("lianpuyin",),
+    ),
+    TreatmentMethod(
+        id="pinggan_qianyang", name="平肝潜阳",
+        target_syndromes=("ganyang_shangkang",),
+        modern_targets=("血压", "血管内皮", "交感神经", "炎症"),
+        efficacy_keys=("平肝", "潜阳", "清肝", "息风"),
+        skeleton_ids=("tianma_gouteng",),
     ),
 ]}
 
@@ -506,6 +540,26 @@ CLASSIC_SKELETONS: Dict[str, ClassicSkeleton] = {s.id: s for s in [
             "shi": RoleSlot("shi", ("薏苡仁",), (15.0, 25.0)),
         },
         target_coverage=("TLR4", "NF-κB", "IL6", "TNF"),
+    ),
+    ClassicSkeleton(
+        id="tianma_gouteng", name="天麻钩藤饮", source="《中医内科杂病证治新义》",
+        treatment_method="pinggan_qianyang",
+        roles={
+            # 君：天麻+钩藤 平肝息风。天麻在 106 目录；钩藤不在 → L0 换目录内「菊花」平肝
+            "jun": RoleSlot("jun", ("天麻", "钩藤"), (12.0, 20.0), must_include=True,
+                            allow_substitute=True, substitutes=("菊花",)),
+            # 臣：石决明+栀子 平肝潜阳清肝火。石决明不在目录 → L0 换「决明子」；栀子在目录
+            "chen": RoleSlot("chen", ("石决明", "栀子"), (10.0, 18.0), allow_substitute=True,
+                             substitutes=("决明子", "桑叶")),
+            # 佐：杜仲+桑寄生+牛膝 补肝肾引血下行。杜仲不在(杜仲叶在)、牛膝不在 → L0 换
+            #    「杜仲叶」「桑椹」；桑寄生于目录
+            "zuo": RoleSlot("zuo", ("杜仲", "桑寄生", "牛膝"), (10.0, 18.0), allow_substitute=True,
+                            substitutes=("杜仲叶", "桑椹")),
+            # 使：茯神 宁心安神。茯神不在目录 → L0 换「茯苓」（同源，功效近似）
+            "shi": RoleSlot("shi", ("茯神",), (10.0, 18.0), allow_substitute=True,
+                            substitutes=("茯苓",)),
+        },
+        target_coverage=("血压", "血管内皮", "交感神经"),
     ),
 ]}
 
@@ -859,6 +913,9 @@ class SyndromeInductionEngine:
             tags.append("忌肥甘厚腻、生冷")
         if "qixu_weibiao_bugu" in ids:
             tags.append("外感发热期暂停补益")
+        if "ganyang_shangkang" in ids:
+            tags.append("肝阳上亢只是高血压证型之一（还有痰湿中阻/阴阳两虚等），"
+                        "血压偏高者须遵医嘱监测血压、不可自行停降压药")
         return tuple(tags)
 
     def _build_fallback_by_sid(self, sid: str,
