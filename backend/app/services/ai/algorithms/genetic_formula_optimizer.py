@@ -563,14 +563,59 @@ class GeneticFormulaOptimizer:
                  progress_callback: Optional[callable] = None,
                  include_herbs: Optional[List[str]] = None,
                  special_population: str = "adult",
-                 count: int = 10) -> Tuple[List[Individual], List[Dict]]:
+                 count: int = 10,
+                 skeleton_constraints=None) -> Tuple[List[Individual], List[Dict]]:
         """执行遗传算法优化，返回 (结果列表, 进化历史)
 
         Args:
             target_effects: 目标功效列表
             exclude_herbs: 可选，需要排除的药材集合（支持 herb_id 或中文名）
             count: 返回的去重后 Top-N 候选数量（默认 10）
+            skeleton_constraints: 可选，辨证归纳的经典方骨架约束（SkeletonConstraints）。
+                P0-3 君臣佐使实转：传入后 _evaluate_structural_compliance 会奖励命中
+                真实古方 mandatory 君药、且剂量落在 role_dose_bounds 内的候选——使
+                君臣佐使由真实古方结构驱动适应度，而非纯剂量降序装饰。
+                绝不触碰核心评分维度（efficacy/safety/taste/cost 权重，#28/29 证伪区）。
         """
+        # P0-3 君臣佐使实转：缓存骨架约束 + 预计算 name→id 映射与剂量界（mg→克）。
+        # 骨架用药材名（如"茯苓"），GA 用 herb_id；role_dose_bounds 单位 mg（100g 基准），
+        # Individual.genes 单位克，故除以 1000 对齐。防御式：任何异常降级为无骨架约束。
+        self._skeleton_constraints = skeleton_constraints
+        self._skel_jun_bounds_g: Dict[str, Tuple[float, float]] = {}
+        try:
+            if skeleton_constraints is not None:
+                name_to_id: Dict[str, str] = {}
+                for hid, h in self._herbs.items():
+                    cn = getattr(h, "name_cn", "")
+                    if cn and cn not in name_to_id:
+                        name_to_id[cn] = hid
+                mandatory = getattr(skeleton_constraints, "mandatory_herbs", {}) or {}
+                role_bounds = getattr(skeleton_constraints, "role_dose_bounds", {}) or {}
+                for herb_name, role in mandatory.items():
+                    if role != "jun":
+                        continue
+                    # role_dose_bounds 按药材名键（_build_constraints 用 slot.herbs[0] 名），
+                    # 故按 herb_name 查剂量界，再经 name_to_id 映射到 GA 的 herb_id。
+                    if herb_name not in role_bounds:
+                        continue
+                    hid = name_to_id.get(herb_name)
+                    if not hid:
+                        continue
+                    lo_mg, hi_mg = role_bounds[herb_name]
+                    # mg → 克（genes 单位克）；防御式：下限/上限倒置或非正则跳过
+                    lo_g, hi_g = lo_mg / 1000.0, hi_mg / 1000.0
+                    if 0 < lo_g <= hi_g:
+                        self._skel_jun_bounds_g[hid] = (lo_g, hi_g)
+                if self._skel_jun_bounds_g:
+                    logger.info(
+                        "[GeneticAlgorithm] P0-3 骨架君药约束注入：%d 味 mandatory 君药"
+                        "（带剂量界，克）驱动结构合规度",
+                        len(self._skel_jun_bounds_g),
+                    )
+        except Exception as e:  # 防御式：骨架约束解析失败不阻断生成
+            logger.warning("[GeneticAlgorithm] 骨架约束解析失败（降级为无骨架约束）: %s", e)
+            self._skel_jun_bounds_g = {}
+
         # 惰性加载 HerbKnowledgeService（解决注入链断裂问题）
         self._try_load_herb_knowledge()
 
@@ -1426,6 +1471,31 @@ class GeneticFormulaOptimizer:
                 else:
                     score += 0.04
             parts += 0.15
+
+        # ═══ P0-3 君臣佐使实转：骨架君药命中加分项 ═══
+        # 上述 1-3 项是「纯剂量降序装饰」（与辨证骨架无关）。本项引入真实古方骨架约束：
+        # 若辨证归纳产出了 mandatory 君药（带 role_dose_bounds），则奖励命中这些君药、
+        # 且其剂量落在古方剂量界内的候选——使君臣佐使由真实古方结构驱动适应度，
+        # 而非仅由剂量排序装饰。绝不触碰核心评分维度（#28/29 证伪区）。
+        # 防御式：无骨架约束（self._skel_jun_bounds_g 空）时本项零贡献，行为与旧版一致。
+        skel_bounds = getattr(self, "_skel_jun_bounds_g", None) or {}
+        if skel_bounds:
+            hit = 0
+            in_bounds = 0
+            for jun_hid, (lo_g, hi_g) in skel_bounds.items():
+                dose_g = individual.genes.get(jun_hid)
+                if dose_g is not None and dose_g > 0:
+                    hit += 1
+                    if lo_g <= dose_g <= hi_g:
+                        in_bounds += 1
+            total_jun = len(skel_bounds)
+            if total_jun > 0:
+                # 命中率（命中君药数/骨架君药数）占 0.6，剂量合规率占 0.4——
+                # 先要求君药在方，再要求剂量合古方之度。
+                hit_ratio = hit / total_jun
+                bound_ratio = (in_bounds / total_jun) if hit > 0 else 0.0
+                score += 0.6 * hit_ratio + 0.4 * bound_ratio
+                parts += 1.0
 
         return score / max(parts, 1) if parts > 0 else 0.0
 

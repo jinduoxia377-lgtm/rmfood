@@ -1069,6 +1069,10 @@ async def run_ga_generation(
         # C1 辨证推理透明化：捕获引擎已算出的 证型/治法/经典方骨架 推理链，
         # 仅透传真值供前端"辨证与目标"段展示（零编造，未算出则保持 None 不伪造）。
         syndrome_reasoning: Optional[dict] = None
+        # P0-3 君臣佐使实转：捕获引擎产出的经典方骨架约束（mandatory 君药/剂量界/
+        # 协同对），传入 GA 使君臣佐使由真实古方结构驱动适应度（非纯剂量排序装饰）。
+        # 未算出（降级/兜底）则保持 None，GA 退回纯剂量结构合规（诚实降级，不编造）。
+        skeleton_constraints = None
         try:
             from .safety.canonical_names import canonicalize_herb_name
             from .safety.safety_gate import check_herb_admission
@@ -1082,6 +1086,10 @@ async def run_ga_generation(
                 # dict，复用引擎已有方向匹配（不编造指标→药材直连，详见适配器 docstring）。
                 objective_markers=_adapt_objective_indicators_to_markers(constraints),
             )
+
+            # P0-3 君臣佐使实转：捕获引擎产出的骨架约束（mandatory 君药/剂量界/
+            # 协同对），供 optimize() 注入 GA 结构合规度。仅透传真值，未算出保持 None。
+            skeleton_constraints = getattr(intent, "skeleton_constraints", None)
 
             # 收集骨架各角色药材 + 替代品（保序去重）
             bias_names: list[str] = []
@@ -1146,6 +1154,9 @@ async def run_ga_generation(
             include_herbs=whitelist_ids or None,
             special_population=age_group,
             count=max_candidates,
+            # P0-3 君臣佐使实转：注入经典方骨架约束（mandatory 君药/剂量界），
+            # 使君臣佐使由真实古方结构驱动适应度（非纯剂量排序装饰）。未算出则 None。
+            skeleton_constraints=skeleton_constraints,
         )
 
         # 保护：若 RAG 黑名单导致候选池为空，去掉 RAG 黑名单重试一次，
@@ -1161,6 +1172,8 @@ async def run_ga_generation(
                 include_herbs=whitelist_ids or None,
                 special_population=age_group,
                 count=max_candidates,
+                # P0-3：重试同样注入骨架约束，保持君臣佐使实转一致。
+                skeleton_constraints=skeleton_constraints,
             )
             if candidates:
                 rag_signals = dict(rag_signals or {})
