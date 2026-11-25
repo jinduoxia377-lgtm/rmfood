@@ -5,24 +5,31 @@
 "不同体质→不同骨架"。本测试用**隔离导入**（绕开 bare venv 缺 numpy/fastapi 的重
 import 链）实测引擎真实行为，诚实验证该假设。
 
-═══ 诚实验证结论（实测，非推测）═══
-当前实现下，体质对辨证选材的实际影响**远弱于 C1 假设**，分两种场景：
+═══ 诚实验证结论（实测，非推测；第40批已强化兜底，见下"第40批更新"）═══
+体质对辨证选材的影响分两种场景：
 
 场景 A（无症状，仅功效标签+体质）——生产 GenerateTab 的典型输入：
     所有的证型 required_evidence（如神疲/食少/五心烦热）用户都没提供 →
     `_gate` 全部归零 → 所有证型 score=0 → 走 `_fallback_intent` 兜底。
-    兜底（syndrome_induction.py `_fallback_intent`）**只按功效标签关键词**
-    （滋阴/清热/健脾）选骨架，**完全不用 constitution_weights**。
-    ⇒ 体质被完全忽略：气虚质/阴虚质/血瘀质 + 同一功效 → 同一证型/骨架。
+
+    【第38批原始状态】兜底只按功效标签关键词（滋阴/清热/健脾）选骨架，
+        完全不用 constitution_weights ⇒ 体质被完全忽略（不同体质恒同）。
+
+    【第40批更新·体质真生效】`_fallback_intent` 增强为三级优先：
+        ① 功效标签明确指向（滋阴/清热族，用户显式目标优先）；
+        ② 体质亲和度 + 客观指标软打分（复用已有 constitution_affinity + lab 方向匹配，
+           零编造）——功效未定位时，气虚质→气虚卫表不固(affinity 1.5)、湿热质→湿热蕴中(1.5)等；
+        ③ 无任何线索→默认健脾益气。
+        ⇒ 无症状+无功效指向时，**不同体质→不同证型/骨架**（体质真驱动兜底选材）。
 
 场景 B（有满足门控的症状）：
     症状决定主证型；体质仅经 `constitution_affinity`（1.5 vs 0.8）**轻微加权**，
     不足以翻越症状证据差 ⇒ **不改变主证型**（实测气虚症状下 6 种体质主证型恒为
     "气虚卫表不固/玉屏风散"，体质只把 score 从 0.4186 微调到 0.5393）。
 
-⇒ 结论：体质目前是**弱修饰因子**，不是选材主驱动。无症状时被兜底完全忽略，
-  有症状时被症状主导。本测试 codify 这一**诚实现状**作为回归基线；
-  若未来强化体质权重（使其能真正翻转选材），应同步更新本测试的预期。
+⇒ 结论（第40批后）：体质在**无症状兜底场景是真驱动**（经 affinity 选证型，有据），
+  在**有症状场景是弱修饰**（症状主导）。本测试 codify 第40批强化后的行为；
+  兜底融合复用已有 affinity+lab 匹配，**不编造体质→药材直连**（体质→证型→经典方骨架）。
 
 隔离导入策略：syndrome_induction.py 自述"纯函数、无外部依赖"，唯一外部依赖是
 `from app.services.ai.formula_generation_service import build_tcm_keywords`，而后者
@@ -113,28 +120,33 @@ def engine():
 
 # ═══ 场景 A：无症状（生产 GenerateTab 典型输入）═══
 
-def test_scene_a_no_symptoms_fallback_ignores_constitution(engine):
-    """无症状时走兜底，体质被忽略：不同体质+同一功效→同一证型/骨架。"""
+def test_scene_a_no_symptoms_constitution_now_drives_fallback(engine):
+    """第40批后：无症状+无功效指向时，不同体质经 affinity → 不同证型/骨架（体质真生效）。"""
     intents = {
-        c: engine.induce(efficacy_labels=["增强免疫"], symptoms=None, constitution=c)
-        for c in ["气虚质", "阴虚质", "血瘀质", "痰湿质"]
+        c: engine.induce(efficacy_labels=[], symptoms=None, constitution=c)
+        for c in ["气虚质", "湿热质", "阴虚质", "气郁质", "痰湿质"]
     }
-    primaries = {getattr(i.primary_syndrome, "name", None) for i in intents.values()}
-    skeletons = {getattr(i.skeleton, "name", None) for i in intents.values() if i.skeleton}
-    # 诚实现状：兜底只看功效标签，4 种体质坍缩到同一证型/骨架
-    assert len(primaries) == 1, f"无症状兜底应忽略体质，实得 {primaries}"
-    assert len(skeletons) == 1, f"无症状兜底骨架应唯一，实得 {skeletons}"
-    # 且为兜底路径（confidence 为空 dict）
+    primaries = {c: getattr(i.primary_syndrome, "name", None) for c, i in intents.items()}
+    # 体质真驱动兜底（复用 constitution_affinity，零编造）：不同体质→不同证型
+    assert len(set(primaries.values())) >= 4, f"不同体质应产出不同证型，实得 {primaries}"
+    assert primaries["气虚质"] == "气虚卫表不固", primaries  # affinity 1.5
+    assert primaries["湿热质"] == "湿热蕴中", primaries  # affinity 1.5
+    # 仍为兜底路径（confidence 为空 dict，未经症状门控确诊）
     assert all(i.confidence == {} for i in intents.values())
 
 
-def test_scene_a_fallback_selects_skeleton_by_efficacy_not_constitution(engine):
-    """兜底按功效关键词选骨架：滋阴类→生脉散（气阴两虚），与体质无关。"""
-    i1 = engine.induce(efficacy_labels=["滋阴补肾"], symptoms=None, constitution="气虚质")
-    i2 = engine.induce(efficacy_labels=["滋阴补肾"], symptoms=None, constitution="阴虚质")
-    # 气虚质与阴虚质给同样滋阴功效 → 兜底同为气阴两虚/生脉散（体质不影响）
-    assert getattr(i1.primary_syndrome, "name", None) == getattr(i2.primary_syndrome, "name", None)
-    assert getattr(i1.skeleton, "name", None) == getattr(i2.skeleton, "name", None)
+def test_scene_a_efficacy_still_overrides_constitution(engine):
+    """功效标签明确指向时优先于体质倾向：养阴类功效+气虚质 → 气阴两虚（非气虚卫表不固）。"""
+    # "明目护肝"经 build_tcm_keywords 产出含"养阴"关键词 → 触发优先级1滋阴分支
+    intent = engine.induce(efficacy_labels=["明目护肝"], symptoms=None, constitution="气虚质")
+    assert getattr(intent.primary_syndrome, "name", None) == "气阴两虚"
+
+
+def test_scene_a_objective_marker_drives_fallback(engine):
+    """第40批后：无症状+客观指标（尿酸偏高）→ 经 lab 方向匹配 → 湿热蕴中（指标真生效）。"""
+    intent = engine.induce(efficacy_labels=[], symptoms=None, constitution=None,
+                           objective_markers={"尿酸": "480"})
+    assert getattr(intent.primary_syndrome, "name", None) == "湿热蕴中"
 
 
 # ═══ 场景 B：有满足门控的症状 ═══

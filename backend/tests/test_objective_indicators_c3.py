@@ -151,14 +151,19 @@ def test_crp_high_direction_matches_shire_yunzhong(engine):
 
 
 def test_unknown_indicator_contributes_zero_not_fabricated(engine):
-    """未知指标（尿酸）不在 catalog → 诚实贡献 0，不编造指标→证型映射。"""
-    markers = {"尿酸": "480"}
+    """未知指标（血沉 ESR）不在 catalog 也未接线任何证型 → 诚实贡献 0，不编造指标→证型映射。
+
+    注：第39批已把尿酸/血糖/血脂加入 catalog 并接线对应证型，故"未知指标"改用血沉
+    （真实实验室指标，但本平台 catalog 无其条目、未接线任何证型），验证平台对未知指标
+    诚实返回 0、不编造。
+    """
+    markers = {"血沉": "30"}
     evidences, cw = engine._collect_user_evidence([], None, None, markers)
-    uric_ev = [e for e in evidences if e.kind == "lab" and "尿酸" in e.name]
-    assert uric_ev, "尿酸 应生成 lab 证据（被送达引擎）"
-    # 但对任何证型都匹配 0（catalog 无尿酸条目）
+    esr_ev = [e for e in evidences if e.kind == "lab" and "血沉" in e.name]
+    assert esr_ev, "血沉 应生成 lab 证据（被送达引擎）"
+    # 但对任何证型都匹配 0（catalog 无血沉条目、未接线）
     for pattern in si.SYNDROME_PATTERNS.values():
-        assert engine._match(uric_ev[0], pattern) == 0.0
+        assert engine._match(esr_ev[0], pattern) == 0.0
 
 
 def test_cd4_lower_direction_requires_lower(engine):

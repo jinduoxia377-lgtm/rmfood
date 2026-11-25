@@ -861,33 +861,66 @@ class SyndromeInductionEngine:
             tags.append("外感发热期暂停补益")
         return tuple(tags)
 
-    def _fallback_intent(self, efficacy_labels: Sequence[str],
-                         constitution_weights: Dict[str, float],
-                         evidences: Sequence[Evidence]) -> TreatmentIntent:
-        """证据不足无法定证型时的兜底：按功效标签选通用健脾益气骨架。"""
-        kws = set(build_tcm_keywords(list(efficacy_labels)))
-        if {"滋阴", "养阴", "生津"} & kws:
-            skel = CLASSIC_SKELETONS["shengmai"]
-            primary = SYNDROME_PATTERNS["qiyin_liangxu"]
-        elif {"清热", "祛湿", "利湿"} & kws:
-            skel = CLASSIC_SKELETONS["lianpuyin"]
-            primary = SYNDROME_PATTERNS["shire_yunzhong"]
-        else:
-            skel = CLASSIC_SKELETONS["sijunzi"]
-            primary = SYNDROME_PATTERNS["pixu_shisheng"]
+    def _build_fallback_by_sid(self, sid: str,
+                               constitution_weights: Dict[str, float]) -> TreatmentIntent:
+        """据证型 id 构建兜底 TreatmentIntent（复用治法→骨架→约束→禁忌既有机制，不编造）。"""
+        primary = SYNDROME_PATTERNS[sid]
         methods = tuple(m for m in TREATMENT_METHOD_MAP.values()
                         if primary.id in m.target_syndromes)
+        skeleton, _ = self._select_skeleton(methods, primary)
         return TreatmentIntent(
             primary_syndrome=primary,
             treatment_methods=methods,
-            skeleton=skel,
-            skeleton_constraints=self._build_constraints(skel, methods),
+            skeleton=skeleton,
+            skeleton_constraints=self._build_constraints(skeleton, methods) if skeleton else None,
             therapeutic_targets={t for m in methods for t in m.modern_targets},
             constitution_weights=constitution_weights,
-            contraindications=("证据不足，建议补充症状与舌脉信息",),
+            contraindications=self._contraindications(primary, ()) + (
+                "证据不足，建议补充症状与舌脉信息",),
             confidence={},
             is_composite=False,
         )
+
+    def _fallback_intent(self, efficacy_labels: Sequence[str],
+                         constitution_weights: Dict[str, float],
+                         evidences: Sequence[Evidence]) -> TreatmentIntent:
+        """证据不足无法定证型时的兜底（第40批增强：融合体质+客观指标，零编造）。
+
+        三级优先，全部复用已有有据机制（constitution_affinity + lab 方向匹配），
+        **不编造体质/指标→药材直连**——体质→证型→治法→经典方骨架（真实古方）：
+
+        1. **功效标签明确指向**（用户显式目标优先于体质倾向）：滋阴/养阴/生津→气阴两虚；
+           清热/祛湿/利湿→湿热蕴中。
+        2. **体质亲和度 + 客观指标软打分**（第40批新增）：功效未定位时，对每个证型算
+           soft = Σ(constitution_affinity[体质]×weight) + Σ(lab 证据方向命中该证型)，
+           取最高(>0)。气虚质→气虚卫表不固(affinity 1.5)、湿热质→湿热蕴中(1.5)、
+           尿酸偏高→湿热蕴中(lab 命中)等。补全 C2 揭示的缺口（原兜底忽略体质/指标）。
+        3. **无任何线索**（无功效指向+无体质+无指标）→ 默认脾虚湿盛/四君子汤健脾益气。
+
+        诚实标注：这是"基于体质/指标的**调理方向建议**"（体质调理是中医成熟传统知识，
+        经 constitution_affinity 有据），**非"诊断体质患病"**；confidence 为空表明未经
+        症状门控确诊。
+        """
+        kws = set(build_tcm_keywords(list(efficacy_labels)))
+        # 优先级 1：功效标签明确指向
+        if {"滋阴", "养阴", "生津"} & kws:
+            return self._build_fallback_by_sid("qiyin_liangxu", constitution_weights)
+        if {"清热", "祛湿", "利湿"} & kws:
+            return self._build_fallback_by_sid("shire_yunzhong", constitution_weights)
+
+        # 优先级 2：体质亲和度 + 客观指标软打分（复用已有 affinity + lab 匹配，不编造）
+        soft: Dict[str, float] = {}
+        for sid, pattern in SYNDROME_PATTERNS.items():
+            affinity = sum(pattern.constitution_affinity.get(c, 0.0) * w
+                           for c, w in constitution_weights.items())
+            lab = sum(self._match(e, pattern) for e in evidences if e.kind == "lab")
+            soft[sid] = affinity + lab
+        best_sid, best_score = max(soft.items(), key=lambda kv: kv[1])
+        if best_score > 0:
+            return self._build_fallback_by_sid(best_sid, constitution_weights)
+
+        # 优先级 3：无任何线索 → 默认健脾益气
+        return self._build_fallback_by_sid("pixu_shisheng", constitution_weights)
 
 
 __all__ = [
