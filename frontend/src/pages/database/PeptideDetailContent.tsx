@@ -3,11 +3,33 @@
  * 活性肽详情内容组件（增强版）
  * 包含氨基酸序列可视化（彩色编码）、属性指标
  */
-import React, { useMemo } from 'react'
-import { ExternalLink } from 'lucide-react'
+import React, { useCallback, useMemo, useState } from 'react'
+import { ExternalLink, Loader2, Box } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { databaseApi } from '@/api/database'
+import { MoleculeViewer3D } from '@/components/molecule'
 import type { BioactivePeptide } from '@/types'
+
+// ─── 3D 结构数据契约（照搬 smiles-to-3d 后端真返回，零编造） ───
+interface PeptideStructure3D {
+  success: boolean
+  atoms: Array<{ element: string; x: number; y: number; z: number; atomic_num: number }>
+  bonds: Array<{ start: number; end: number; type: string }>
+  atom_count: number
+  bond_count: number
+  molecular_weight: number
+}
+
+// sequence-to-smiles 后端真返回
+interface SequenceToSmilesResponse {
+  success: boolean
+  sequence: string
+  smiles: string
+  selfies: string
+}
+
+// 标准 20 种氨基酸（单字母）——用于诚实提示非标准残基
+const STANDARD_AA_PATTERN = /^[ACDEFGHIKLMNPQRSTVYW]+$/
 
 // ─── 氨基酸单字母映射 ───
 const AA_NAMES: Record<string, string> = {
@@ -65,6 +87,74 @@ const MECH_EVIDENCE_LABEL: Record<string, string> = {
 export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide }) {
   const sequence = peptide.sequence || ''
   const aaCount = sequence.length
+
+  // ─── 3D 结构（懒加载，照搬 PeptideStructureAnalyzer.fetchMolecule3D 范式） ───
+  // 关键经验（:3279-3284）：加载/失败时不要卸载已渲染的查看器——每重建一次就新建一个
+  // WebGL 上下文，反复开关详情会累积上下文导致 Context Lost / 3D 不可用。
+  // 这里仅在拿到数据后渲染一次；已有数据时重新生成保留旧查看器，仅叠加加载遮罩。
+  const [structure3D, setStructure3D] = useState<PeptideStructure3D | null>(null)
+  const [loading3D, setLoading3D] = useState(false)
+  const [error3D, setError3D] = useState<string | null>(null)
+
+  const hasNonStandardAA = sequence.length > 0 && !STANDARD_AA_PATTERN.test(sequence.toUpperCase())
+
+  const handleGenerate3D = useCallback(async () => {
+    if (!sequence) return
+    setLoading3D(true)
+    setError3D(null)
+    // 不立刻清空旧结构（避免查看器卸载重建 WebGL 上下文）；失败时再清空。
+    // 构象生成是 CPU 密集任务，设 60s 上限避免永久转圈（与 :3287 一致）。
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 60000)
+    try {
+      // Step 1: sequence → smiles
+      const smilesRes = await fetch('/api/v1/peptide-structure/sequence-to-smiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sequence: sequence.toUpperCase() }),
+        credentials: 'include',
+        signal: controller.signal,
+      })
+      if (!smilesRes.ok) {
+        const body = await smilesRes.text().catch(() => '')
+        let detail = body
+        try { detail = JSON.parse(body)?.detail || body } catch { /* 非 JSON 保留原文 */ }
+        throw new Error(detail || `HTTP ${smilesRes.status}`)
+      }
+      const smilesData = (await smilesRes.json()) as SequenceToSmilesResponse
+      if (!smilesData.success || !smilesData.smiles) {
+        throw new Error('无法将序列转换为 SMILES，无法生成 3D 结构')
+      }
+      // Step 2: smiles → 3D
+      const struct3DRes = await fetch(
+        `/api/v1/peptide-structure/smiles-to-3d?smiles=${encodeURIComponent(smilesData.smiles)}`,
+        { credentials: 'include', signal: controller.signal },
+      )
+      if (!struct3DRes.ok) {
+        const body = await struct3DRes.text().catch(() => '')
+        let detail = body
+        try { detail = JSON.parse(body)?.detail || body } catch { /* 非 JSON 保留原文 */ }
+        throw new Error(detail || `HTTP ${struct3DRes.status}`)
+      }
+      const data3D = (await struct3DRes.json()) as PeptideStructure3D
+      if (data3D.success) {
+        setStructure3D(data3D)
+      } else {
+        setStructure3D(null)
+        setError3D('3D 结构生成失败')
+      }
+    } catch (e: any) {
+      // 诚实降级：区分超时与真实失败，展示后端 detail
+      const msg = e?.name === 'AbortError'
+        ? '3D 结构生成超时（>60s），构象嵌入对长肽尤其耗时，请稍后重试或使用更短的肽序列'
+        : e?.message || '3D 结构生成失败'
+      setStructure3D(null)
+      setError3D(msg)
+    } finally {
+      clearTimeout(timer)
+      setLoading3D(false)
+    }
+  }, [sequence])
 
   const activityTypesQuery = useQuery({
     queryKey: ['db-peptide-types-detail'],
@@ -132,6 +222,93 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
             </div>
           ))}
         </div>
+      </div>
+
+      {/* ─── 3D 结构区块（懒加载，放序列之后、属性指标之前） ─── */}
+      {/* 诚实关键：显著标注「计算预测构象（非实验解析结构）」——3D 是 RDKit/ETKDG 计算预测，
+          绝非 X-ray/NMR 实验结构，不能让用户误判。 */}
+      <div className="bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40 rounded-xl p-4 border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
+        <div className="flex items-center justify-between mb-1.5">
+          <h4 className="text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider flex items-center gap-1.5">
+            <Box className="w-3.5 h-3.5" />
+            3D 结构
+          </h4>
+          {structure3D && (
+            <span className="text-xs font-mono text-[var(--text-muted,#9A9A9F)]">
+              {structure3D.atom_count} 原子 · {structure3D.bond_count} 键
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-[var(--color-warning-text,#92400E)] dark:text-[var(--color-warning,#FF9F0A)] mb-3">
+          ⚠ 计算预测构象（非实验解析结构）：由 RDKit/ETKDG 算法生成的三维坐标，用于几何/构象参考，
+          不代表 X-ray/NMR 等实验解析的真实空间结构。
+        </p>
+
+        {/* 非标准残基诚实提示：可能无法生成，但不阻止尝试 */}
+        {hasNonStandardAA && (
+          <div className="flex items-start gap-2 p-2 mb-3 rounded-lg border border-[var(--color-warning)]/30 bg-[var(--color-warning-container)]/40">
+            <span className="text-xs text-[var(--color-warning-text,#92400E)] dark:text-[var(--color-warning,#FF9F0A)]">
+              该序列含非标准氨基酸残基（非 ACDEFGHIKLMNPQRSTVYW），可能无法生成 3D 结构。仍可尝试。
+            </span>
+          </div>
+        )}
+
+        {/* 默认未生成：显示生成按钮 */}
+        {!structure3D && !loading3D && !error3D && (
+          <button
+            onClick={handleGenerate3D}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-pill)] text-xs font-medium bg-[var(--color-primary)]/10 text-[var(--color-primary,#0A84FF)] hover:bg-[var(--color-primary)]/20 transition-colors"
+          >
+            <Box className="w-3.5 h-3.5" />
+            生成 3D 结构
+          </button>
+        )}
+
+        {/* 加载态：转圈 + CPU 密集提示（无旧查看器时的独立加载行） */}
+        {loading3D && !structure3D && (
+          <div className="flex items-center gap-2 py-3">
+            <Loader2 className="w-4 h-4 animate-spin text-[var(--color-primary,#0A84FF)]" />
+            <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">
+              正在生成 3D 结构（构象生成是 CPU 密集任务，长肽可能需数十秒）…
+            </span>
+          </div>
+        )}
+
+        {/* 失败态：诚实展示后端 detail（不伪造，降级提示） */}
+        {error3D && !loading3D && (
+          <div className="flex items-start gap-2 p-2 rounded-lg border border-[var(--color-danger,#B91C1C)]/30 bg-[var(--color-danger,#B91C1C)]/8">
+            <span className="text-xs text-[var(--color-danger-text,#B91C1C)] break-words">{error3D}</span>
+          </div>
+        )}
+
+        {/* 成功态：查看器（仅在拿到数据后渲染；重新生成时保留旧查看器仅叠加遮罩，避免重建 WebGL 上下文） */}
+        {structure3D && (
+          <div className="relative">
+            <MoleculeViewer3D
+              atoms={structure3D.atoms}
+              bonds={structure3D.bonds}
+              sequence={sequence || undefined}
+            />
+            {loading3D && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[var(--radius-Apple-md)] bg-black/40">
+                <span className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-pill)] bg-black/70 text-xs text-white">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  正在生成新的 3D 结构…
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 已有数据时重新生成入口 */}
+        {structure3D && !loading3D && (
+          <button
+            onClick={handleGenerate3D}
+            className="mt-3 text-xs text-[var(--text-muted,#9A9A9F)] hover:text-[var(--color-primary,#0A84FF)] transition-colors"
+          >
+            重新生成 3D 结构
+          </button>
+        )}
       </div>
 
       {/* 属性指标 */}
