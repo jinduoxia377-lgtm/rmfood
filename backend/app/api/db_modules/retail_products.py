@@ -18,6 +18,7 @@ from app.models.external_data import BioactivePeptide
 from app.models.food_material import FoodMaterial
 from app.models.user_model import User
 from app.schemas.search_new import FoodMaterialCreate, FoodMaterialUpdate
+from app.services.data_sources.openfoodfacts_client import RETAIL_PLACEHOLDER_NAME_RE
 from app.services.public_read_rate_limit import rate_limit_dependency
 from app.services.search.ttl_cache import search_result_cache
 
@@ -44,10 +45,9 @@ _RetailProductResponse = None
 # 导致 /databases 零售列表仍漏出 "Test"/"Test roast"/"TEST Trauerkarte"/空名 等垃圾行。
 # 此处为【查询期非破坏过滤】——不删除任何数据，仅不在列表/计数中呈现占位行。
 # 正则锚定品名开头，故 "Ritter Sport Test Schokolade"（Test 在中间的真实产品）不受影响。
-_RETAIL_PLACEHOLDER_NAME_RE = (
-    r'^(test|测试|sample|demo|placeholder|tmp|temp|asdf|aaa|unknown|na|n/a|none|null)'
-    r'([[:space:]]|$|[-–—])'
-)
+# 占位/测试行过滤正则：单一规范来源为 openfoodfacts_client.RETAIL_PLACEHOLDER_NAME_RE，
+# 此处用别名引用（本文件历史名），确保列表端点与 sync-status total_products 永远同口径、不各自漂移。
+_RETAIL_PLACEHOLDER_NAME_RE = RETAIL_PLACEHOLDER_NAME_RE
 
 
 def _set_food_search_tokens(material) -> None:

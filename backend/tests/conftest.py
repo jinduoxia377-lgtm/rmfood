@@ -4,8 +4,8 @@ RMFOOD 项目测试配置
 提供统一的模块路径和 pytest 插件配置，确保所有测试文件可以正常导入。
 关键：确保模块只从主仓库加载，避免工作树路径冲突。
 """
-import sys
 import os
+import sys
 
 # 清除工作树路径（避免模块从多个位置加载导致 SQLAlchemy metadata 冲突）
 sys.path = [p for p in sys.path if "worktrees" not in p and ".claude" not in p and p != ""]
@@ -21,11 +21,11 @@ if _PROJECT_ROOT not in sys.path:
 os.environ.setdefault("CHROMA_NO_TELEMETRY", "1")
 
 # 在导入任何模型前先加载 base，确保 SQLAlchemy metadata 唯一
-import app.models.base  # noqa: F401, E402
-
 # ── 共享测试夹具 ───────────────────────────────────────────────────
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+
+import app.models.base  # noqa: F401, E402
 
 
 @pytest.fixture()
@@ -40,7 +40,8 @@ def client():
 @pytest.fixture()
 def async_client():
     """创建异步 FastAPI TestClient。"""
-    from httpx import AsyncClient, ASGITransport
+    from httpx import ASGITransport, AsyncClient
+
     from app.main import create_app
     app = create_app()
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
@@ -52,9 +53,10 @@ def app():
     from app.main import create_app
     app = create_app()
     # 测试环境：绕过 JWT 认证，直接返回 mock 用户
-    from app.api.deps import get_current_user, get_current_active_user
-    from app.models import User
     from unittest.mock import MagicMock
+
+    from app.api.deps import get_current_active_user, get_current_user
+    from app.models import User
 
     async def mock_get_current_user():
         user = MagicMock(spec=User)
@@ -87,6 +89,7 @@ def admin_headers():
 
 # ── 数据库会话夹具（迁移自 conftest_db.py，供 tests/unit 使用） ──────────
 from typing import AsyncGenerator  # noqa: E402
+
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 # 各测试文件中固定使用的测试用户名（服务直接注册/创建用户时无法通过 create_user
@@ -101,17 +104,131 @@ _TEST_USERNAMES = [
 ]
 
 
+def _is_db_connection_error(exc: BaseException) -> bool:
+    """判断异常是否为数据库连接被重置/不可达类错误（用于连接池抖动的重试+skip）。"""
+    # asyncpg 的连接类错误
+    try:
+        import asyncpg  # noqa: WPS433
+        if isinstance(
+            exc,
+            (
+                asyncpg.ConnectionDoesNotExistError,
+                asyncpg.InterfaceError,
+                asyncpg.PostgresConnectionError,
+            ),
+        ):
+            return True
+    except Exception:  # noqa: BLE001 - asyncpg 未安装时忽略
+        pass
+    # SQLAlchemy 包装后的连接错误 + Windows socket 复位
+    name = type(exc).__name__
+    if name in (
+        "ConnectionDoesNotExistError",
+        "ConnectionResetError",
+        "ConnectionError",
+        "InterfaceError",
+        "DBAPIError",
+    ):
+        msg = str(exc).lower()
+        if any(
+            kw in msg
+            for kw in (
+                "connection was closed",
+                "connectionreseterror",
+                "winerror 64",
+                "specified network name",
+                "连接不再可用",
+                "referenced an connection",
+                "no more connections",
+                "connect",
+            )
+        ):
+            return True
+    # OSError with WinError 64 文本
+    if isinstance(exc, OSError):
+        return "winerror 64" in str(exc).lower() or "network name" in str(exc).lower()
+    return False
+
+
 @pytest.fixture(scope="function")
 async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    """获取真实数据库会话"""
+    """获取真实数据库会话
+
+    Windows 下 asyncpg 连接池偶发被重置（ConnectionResetError WinError 64 /
+    ConnectionDoesNotExistError，见 ADR-046），表现为批量跑测试时个别用例在
+    setup 阶段 ERROR。这里做一次重试（换新连接重跑预清理）；若重试后数据库
+    仍不可达，则优雅 skip（而非 ERROR）——依赖真实 DB 的集成测试在无可用连接
+    时跳过、连接健康时照常运行。
+    """
     from app.core.database.session import get_db
-    async for session in get_db():
-        # 清理上次运行残留的固定用户名测试数据，保证测试可重复执行
-        from sqlalchemy import delete
-        from app.models.user_model import User
-        await session.execute(delete(User).where(User.username.in_(_TEST_USERNAMES)))
-        await session.flush()
-        yield session
+
+    last_conn_error: BaseException | None = None
+    yielded = False
+    for attempt in range(2):  # 最多尝试两次（第二次用全新连接）
+        try:
+            async for session in get_db():
+                # 清理上次运行残留的固定用户名测试数据，保证测试可重复执行
+                from sqlalchemy import delete, select
+
+                from app.models import ApiKey, Organization, OrganizationMember
+                from app.models.user_model import User
+
+                # 先清理这些测试用户名拥有的组织，及其对 organizations 无级联的下游行
+                # （organizations.owner_id 在 DB 层有真实外键 fk_organizations_owner_id_users，
+                #  organization_members / api_keys 对 organizations 也无 ondelete 级联；
+                #  若上次运行异常退出留下 org，会在此处删除用户时触发 FK 违规阻塞所有 db 测试）
+                sweep_user_ids = (
+                    await session.execute(
+                        select(User.id).where(User.username.in_(_TEST_USERNAMES))
+                    )
+                ).scalars().all()
+                if sweep_user_ids:
+                    org_ids = (
+                        await session.execute(
+                            select(Organization.id).where(
+                                Organization.owner_id.in_(sweep_user_ids)
+                            )
+                        )
+                    ).scalars().all()
+                    if org_ids:
+                        await session.execute(
+                            delete(ApiKey).where(ApiKey.organization_id.in_(org_ids))
+                        )
+                        await session.execute(
+                            delete(OrganizationMember).where(
+                                OrganizationMember.organization_id.in_(org_ids)
+                            )
+                        )
+                        await session.execute(
+                            delete(Organization).where(Organization.id.in_(org_ids))
+                        )
+                    # 清理这些用户作为普通成员的关联行
+                    await session.execute(
+                        delete(OrganizationMember).where(
+                            OrganizationMember.user_id.in_(sweep_user_ids)
+                        )
+                    )
+
+                await session.execute(
+                    delete(User).where(User.username.in_(_TEST_USERNAMES))
+                )
+                await session.flush()
+                yielded = True
+                yield session
+                return
+        except Exception as e:  # noqa: BLE001 - 仅识别连接类错误
+            if yielded:
+                # 已进入测试体后的错误原样抛出（不重试、避免二次 yield）
+                raise
+            if _is_db_connection_error(e):
+                last_conn_error = e
+                continue  # 尚未 yield：换新连接重试一次
+            raise  # 非连接类错误（如真实 FK/断言）原样抛出
+    # 两次均因连接问题失败 → 优雅跳过依赖真实 DB 的测试
+    pytest.skip(
+        f"PostgreSQL 连接不可用（连接池被重置），跳过需真实 DB 的集成测试: "
+        f"{type(last_conn_error).__name__ if last_conn_error else 'unknown'}"
+    )
 
 
 @pytest.fixture
@@ -121,8 +238,8 @@ async def create_user(db_session: AsyncSession):
     使用方式:
         user = await create_user(username="alice", role=UserRole.ADMIN)
     """
-    from app.models.user_model import User
     from app.models.enums import UserRole
+    from app.models.user_model import User
     from app.utils.auth import get_password_hash
 
     async def _create(
@@ -164,8 +281,8 @@ async def create_formula(db_session: AsyncSession):
     使用方式:
         formula = await create_formula(name="养气配方", creator_id=user.id)
     """
-    from app.models.formula import Formula
     from app.models.enums import FormulaStatus
+    from app.models.formula import Formula
 
     _counter = [0]
 

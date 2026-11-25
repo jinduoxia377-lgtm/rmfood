@@ -17,23 +17,67 @@
     .\\venv\\Scripts\\python.exe -m pytest tests/integration/test_notification_e2e.py -o addopts= -p pytest_asyncio --no-header -q
 """
 import pytest
-from sqlalchemy import delete, select, func
+from sqlalchemy import delete, func, select
 
-from app.models import Notification, NotificationPreference, NotificationType, User
-from app.models.enums import UserRole
 from app.core.realtime.notification_center import (
-    NotificationService,
     NotificationCategory,
     NotificationPriority,
+    NotificationService,
 )
+from app.models import Notification, NotificationPreference, NotificationType, User
+from app.models.enums import UserRole
 
 
 async def _cleanup_user(db, user_id: int) -> None:
-    """删除指定用户的测试数据（通知/偏好/用户），保证测试可重复执行。"""
+    """删除指定用户的测试数据（通知/偏好/组织/用户），保证测试可重复执行。
+
+    注意：``organizations.owner_id`` 在数据库层存在真实外键
+    ``fk_organizations_owner_id_users``（ORM 模型里只是普通 BigInteger，约束由迁移添加），
+    因此删除用户前必须先清理以其为 owner 的组织，及其下游 org_members / api_keys
+    （二者对 organizations 无 ondelete 级联），否则触发 FK 违规导致清理失败，
+    残留组织又会阻塞下一次运行的删除。
+    """
+    from app.models import (
+        ApiKey,
+        Organization,
+        OrganizationInvitation,
+        OrganizationMember,
+    )
+
+    # 1) 通知 + 偏好（均 ondelete=CASCADE，但显式删除更稳）
     await db.execute(delete(Notification).where(Notification.user_id == user_id))
     await db.execute(
         delete(NotificationPreference).where(NotificationPreference.user_id == user_id)
     )
+
+    # 2) 该用户拥有的组织：先删其成员/邀请/api_key，再删组织本身
+    org_ids = (
+        await db.execute(
+            select(Organization.id).where(Organization.owner_id == user_id)
+        )
+    ).scalars().all()
+    if org_ids:
+        await db.execute(
+            delete(ApiKey).where(ApiKey.organization_id.in_(org_ids))
+        )
+        await db.execute(
+            delete(OrganizationMember).where(
+                OrganizationMember.organization_id.in_(org_ids)
+            )
+        )
+        await db.execute(
+            delete(OrganizationInvitation).where(
+                OrganizationInvitation.organization_id.in_(org_ids)
+            )
+        )
+        await db.execute(delete(Organization).where(Organization.id.in_(org_ids)))
+
+    # 3) 该用户作为普通成员所在的其它组织关联行（避免残留；invitation 无 user_id，跳过）
+    await db.execute(
+        delete(OrganizationMember).where(OrganizationMember.user_id == user_id)
+    )
+
+    # 4) 最后删用户
     await db.execute(delete(User).where(User.id == user_id))
     await db.commit()
 
