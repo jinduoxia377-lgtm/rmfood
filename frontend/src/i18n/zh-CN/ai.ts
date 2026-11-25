@@ -1442,6 +1442,15 @@ export default {
       ragEvidenceBlacklist: '规避药材:',
       ragEvidenceNone: '暂无知识库证据',
 
+      // ===== C1 辨证推理透明化（后端 SyndromeInductionEngine 归纳的推理链）=====
+      syndromeReasoningTitle: '辨证推理',
+      primarySyndrome: '主证型',
+      treatmentMethods: '治法',
+      classicSkeleton: '经典方骨架',
+      skeletonSource: '出处',
+      biasHerbs: '骨架偏置药材',
+      syndromeReasoningDisclaimer: '辨证推理由体质/症状/指标归纳，参考非诊断',
+
       // ===== 错误 / 成功提示 =====
       operationNotice: '操作提示',
       saveSuccessTitle: '保存成功！',

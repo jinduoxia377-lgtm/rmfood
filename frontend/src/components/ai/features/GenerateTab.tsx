@@ -152,6 +152,11 @@ export function buildCandidateSavePayload(
       // 存进 ai_recommendations（自由 dict，无需改后端 schema），仅存真值、缺则 undefined 不伪造。
       mechanism: candidate.mechanism,
       explanation: candidate.explanation,
+      // C1 辨证推理透明化：candidate.syndrome_reasoning 是后端 SyndromeInductionEngine
+      // 由体质/症状/指标归纳出的「体质→证型→治法→经典方骨架」推理链（真实非编造）。
+      // 仅存后端已算出的真值：降级/兜底路径后端不附加 → undefined，不伪造证型/治法/骨架。
+      // 落库到 ai_recommendations（自由 dict），供详情页「辨证与目标」区块回看。
+      syndrome_reasoning: candidate.syndrome_reasoning,
       // 辨证与目标增强（选A）：生成时的体质辨识 + 客观指标持久化，供详情页"辨证与目标"区块回看。
       // 仅存真值：未选体质 → constitution undefined；无有效指标 → objective_indicators undefined（不伪造）。
       // GA 引擎当前主要 key off target_effects，体质/指标为辨证上下文记录，非"已据体质生成"。

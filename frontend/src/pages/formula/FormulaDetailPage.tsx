@@ -399,6 +399,35 @@ export default function FormulaDetailPage() {
     return { constitution, indicators };
   }, [formula?.ai_recommendations]);
 
+  // ── 解析「辨证推理链」（C1 辨证推理透明化）：保存时落库的 ai_recommendations.syndrome_reasoning ──
+  // 后端 SyndromeInductionEngine 由体质/症状/指标归纳的「体质→证型→治法→经典方骨架」推理链。
+  // 诚实红线：只透传后端已算出的真值；老配方/降级路径未存此字段 → 返回 null，区块诚实降级不渲染，
+  // 绝不编造证型/治法/骨架/出处/偏置药材。
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const syndromeReasoningParsed = useMemo(() => {
+    if (!formula?.ai_recommendations || typeof formula.ai_recommendations !== 'object') return null;
+    const ar = formula.ai_recommendations as Record<string, unknown>;
+    const sr = ar.syndrome_reasoning;
+    if (!sr || typeof sr !== 'object' || Array.isArray(sr)) return null;
+    const rec = sr as Record<string, unknown>;
+    const str = (v: unknown): string => (typeof v === 'string' && v.trim() ? v : '');
+    const strArr = (v: unknown): string[] =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
+    const primarySyndrome = str(rec.primary_syndrome);
+    const treatmentMethods = strArr(rec.treatment_methods);
+    const skeletonName = str(rec.skeleton_name);
+    const skeletonSource = str(rec.skeleton_source);
+    const biasHerbs = strArr(rec.bias_herbs);
+    const hasAny =
+      primarySyndrome ||
+      treatmentMethods.length > 0 ||
+      skeletonName ||
+      skeletonSource ||
+      biasHerbs.length > 0;
+    if (!hasAny) return null;
+    return { primarySyndrome, treatmentMethods, skeletonName, skeletonSource, biasHerbs };
+  }, [formula?.ai_recommendations]);
+
   // ── 解析成分列表（从 formula.ingredients API 响应）──
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const ingredientList = useMemo(() => {
@@ -1777,6 +1806,65 @@ export default function FormulaDetailPage() {
                             <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
                           )}
                         </div>
+
+                        {/* ═══ C1 辨证推理透明化：体质→证型→治法→经典方骨架推理链 ═══ */}
+                        {/* syndromeReasoningParsed = ai_recommendations.syndrome_reasoning（后端
+                            SyndromeInductionEngine 已算真值）；老配方/降级路径未存 → 整段不渲染，
+                            绝不编造证型/治法/骨架。字段级缺失也不渲染对应行（诚实降级）。 */}
+                        {syndromeReasoningParsed && (
+                          <div>
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">辨证推理</h3>
+                            <div className="space-y-2 rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] p-[var(--space-apple-md)] bg-[var(--bg-secondary)]">
+                              {/* 主证型（Badge 风格复用体质倾向） */}
+                              {syndromeReasoningParsed.primarySyndrome && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Badge variant="primary">{syndromeReasoningParsed.primarySyndrome}</Badge>
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">主证型</span>
+                                </div>
+                              )}
+
+                              {/* 治法 */}
+                              {syndromeReasoningParsed.treatmentMethods.length > 0 && (
+                                <div>
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">治法：</span>
+                                  <div className="flex flex-wrap gap-2 mt-1">
+                                    {syndromeReasoningParsed.treatmentMethods.map((m, i) => (
+                                      <Badge key={i} variant="secondary">{m}</Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* 经典方骨架（名 + 古籍出处） */}
+                              {(syndromeReasoningParsed.skeletonName || syndromeReasoningParsed.skeletonSource) && (
+                                <div className="text-sm text-[var(--text-primary)]">
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">经典方骨架：</span>
+                                  {syndromeReasoningParsed.skeletonName && (
+                                    <span className="font-medium">{syndromeReasoningParsed.skeletonName}</span>
+                                  )}
+                                  {syndromeReasoningParsed.skeletonSource && (
+                                    <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+                                      {' '}（出处：{syndromeReasoningParsed.skeletonSource}）
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* 骨架偏置药材（经 L0 准入的目录药材） */}
+                              {syndromeReasoningParsed.biasHerbs.length > 0 && (
+                                <div className="text-sm text-[var(--text-primary)]">
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">骨架偏置药材：</span>
+                                  <span>{syndromeReasoningParsed.biasHerbs.join('、')}</span>
+                                </div>
+                              )}
+
+                              {/* 免责声明：归纳参考非诊断 */}
+                              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+                                辨证推理由体质/症状/指标归纳，参考非诊断。
+                              </p>
+                            </div>
+                          </div>
+                        )}
 
                         {/* 客观指标（用户体检记录） */}
                         <div>

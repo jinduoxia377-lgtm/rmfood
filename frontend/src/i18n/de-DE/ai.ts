@@ -1442,6 +1442,15 @@ export default {
       ragEvidenceBlacklist: 'Zu vermeidende Kräuter:',
       ragEvidenceNone: 'Keine Wissensdatenbank-Nachweise',
 
+      // ===== C1 Syndrom-Reasoning-Transparenz (Induktionskette aus dem Backend) =====
+      syndromeReasoningTitle: 'Syndrom-Reasoning',
+      primarySyndrome: 'Primäres Syndrom',
+      treatmentMethods: 'Behandlungsmethoden',
+      classicSkeleton: 'Klassisches Formel-Skelett',
+      skeletonSource: 'Quelle',
+      biasHerbs: 'Skelett-Bias-Kräuter',
+      syndromeReasoningDisclaimer: 'Syndrom-Reasoning wird aus Konstitution/Symptomen/Indikatoren abgeleitet; nur zur Referenz, keine Diagnose',
+
       // ===== Fehler- / Erfolgshinweise =====
       operationNotice: 'Hinweis',
       saveSuccessTitle: 'Erfolgreich gespeichert!',

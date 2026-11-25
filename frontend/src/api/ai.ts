@@ -25,6 +25,7 @@ import type {
   MOBestByObjective,
   NutritionObjectiveConfig,
   RAGEvidence,
+  SyndromeReasoning,
   GAHistoryRecord,
   GADetailResponse,
   PeptideAnalysisData,
@@ -78,6 +79,7 @@ export type {
   NutritionConstraint,
   NutritionObjectiveConfig,
   RAGEvidence,
+  SyndromeReasoning,
 } from '@/types/ai.api';
 
 /** 高级优化生成响应（标准化 generator 值） */
@@ -90,6 +92,12 @@ export interface AdvancedGenerateResponse {
   best_score?: number;
   /** 知识库 RAG 检索证据（响应级；缺失时前端显示「暂无知识库证据」占位） */
   rag_evidence?: RAGEvidence;
+  /**
+   * 辨证推理链（响应级，C1 辨证推理透明化）：后端 SyndromeInductionEngine 由体质/症状/指标
+   * 归纳的「体质→证型→治法→经典方骨架」推理链。降级/兜底路径后端不附加（保持 undefined），
+   * 前端诚实降级不伪造。归一化层透传到每个候选 + 保留响应级。
+   */
+  syndrome_reasoning?: SyndromeReasoning;
   /**
    * 降级标志（响应级，ADR-046 L5）：true 表示本次结果由规则引擎兜底、未经 GA 优化，
    * UI 必须显示降级横幅，不得当作 GA 优化结果呈现。缺失/false = 正常路径。
@@ -1005,6 +1013,50 @@ function normalizeRagEvidence(value: unknown): RAGEvidence | undefined {
   }
 }
 
+/**
+ * 运行时校验/归一化 syndrome_reasoning（C1 辨证推理透明化）。
+ *
+ * 后端 SyndromeInductionEngine 注入的辨证推理链，降级/兜底路径不附加（undefined）。
+ * 诚实红线：只透传后端已算出的真值，非对象 → undefined（不伪造空推理链）；
+ * 字段类型收敛：字符串字段非 string/空 → undefined；数组字段非数组 → []；
+ * constitution_weights 非对象 → undefined。缺失字段由 UI 诚实降级（不渲染对应行）。
+ */
+function normalizeSyndromeReasoning(value: unknown): SyndromeReasoning | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined
+  }
+  const rec = value as UnknownRecord
+  // 字符串字段：非 string 或空白 → undefined（诚实降级，不渲染空行/占位证型）
+  const optStr = (v: unknown): string | undefined => {
+    if (typeof v !== 'string') return undefined
+    const s = v.trim()
+    return s ? s : undefined
+  }
+  // 字符串数组字段：非数组 → []，并过滤非 string 元素
+  const strArr = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  const primarySyndrome = optStr(rec.primary_syndrome)
+  const skeletonName = optStr(rec.skeleton_name)
+  const skeletonSource = optStr(rec.skeleton_source)
+  let constitutionWeights: Record<string, number> | undefined
+  if (rec.constitution_weights !== null && typeof rec.constitution_weights === 'object' && !Array.isArray(rec.constitution_weights)) {
+    const weights: Record<string, number> = {}
+    for (const [k, v] of Object.entries(rec.constitution_weights as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v)) weights[k] = v
+    }
+    if (Object.keys(weights).length > 0) constitutionWeights = weights
+  }
+  const result: SyndromeReasoning = {
+    primary_syndrome: primarySyndrome,
+    treatment_methods: strArr(rec.treatment_methods),
+    skeleton_name: skeletonName,
+    skeleton_source: skeletonSource,
+    bias_herbs: strArr(rec.bias_herbs),
+    constitution_weights: constitutionWeights,
+  }
+  return result
+}
+
 /** 归一化 /ai/generate 主端点响应。 */
 export function normalizeGenerateResponse(rawData: unknown): AdvancedGenerateResponse {
   const data = asRecord(rawData)
@@ -1014,11 +1066,15 @@ export function normalizeGenerateResponse(rawData: unknown): AdvancedGenerateRes
   // 当完整用，下游 FormulaResultsPro 读 `.chunks.length` 时抛 TypeError 导致整块结果面板崩溃。
   // 现改为运行时校验/归一化：非对象→undefined；数组字段非数组→[]；标量字段类型收敛。
   const ragEvidence = normalizeRagEvidence(data.rag_evidence)
+  // C1 辨证推理透明化：响应级 syndrome_reasoning 归一化后透传到每个候选 + 保留响应级。
+  // 诚实红线：降级/兜底路径后端不附加（undefined）→ 前端诚实降级，不伪造证型/治法/骨架。
+  const syndromeReasoning = normalizeSyndromeReasoning(data.syndrome_reasoning)
   // P1：响应级 rag_evidence 透传到每个候选（FormulaResultsPro 只持有 generateResult，
   // 从候选读取；同时保留到响应级便于 AdvancedGeneratePanel 直接消费）
   const candidates = rawCandidates.map((c, i) => {
     const candidate = normalizeGenerateCandidate(c, i)
     if (ragEvidence) candidate.rag_evidence = ragEvidence
+    if (syndromeReasoning) candidate.syndrome_reasoning = syndromeReasoning
     return candidate
   })
   return {
@@ -1029,6 +1085,8 @@ export function normalizeGenerateResponse(rawData: unknown): AdvancedGenerateRes
     strategy: typeof data.strategy === 'string' ? data.strategy : undefined,
     best_score: typeof data.best_score === 'number' ? data.best_score : undefined,
     rag_evidence: ragEvidence,
+    // C1：响应级辨证推理链保留（供 AdvancedGeneratePanel 等直接消费响应级字段）
+    syndrome_reasoning: syndromeReasoning,
     // 原则2「降级必须可见」：degraded/fallback_reason 全链路透传（api→hook→store→UI），
     // 兜底结果不得被当作 GA 优化结果静默呈现。
     degraded: typeof data.degraded === 'boolean' ? data.degraded : undefined,

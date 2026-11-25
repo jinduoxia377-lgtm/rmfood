@@ -1442,6 +1442,15 @@ export default {
       ragEvidenceBlacklist: 'Avoid herbs:',
       ragEvidenceNone: 'No knowledge base evidence',
 
+      // ===== C1 syndrome reasoning transparency (induction chain from backend) =====
+      syndromeReasoningTitle: 'Syndrome Reasoning',
+      primarySyndrome: 'Primary Syndrome',
+      treatmentMethods: 'Treatment Methods',
+      classicSkeleton: 'Classic Formula Skeleton',
+      skeletonSource: 'Source',
+      biasHerbs: 'Skeleton Bias Herbs',
+      syndromeReasoningDisclaimer: 'Syndrome reasoning is induced from constitution/symptoms/indicators; for reference only, not a diagnosis',
+
       // ===== Error / success notices =====
       operationNotice: 'Notice',
       saveSuccessTitle: 'Saved Successfully!',

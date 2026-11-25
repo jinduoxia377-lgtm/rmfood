@@ -588,8 +588,8 @@ def _milp_refine_combo(
         # ★ 过滤近零剂量项 ★：MILP 在容量受限（可达上限 << 目标总剂量）时会把部分
         # 药材压到 ~0g，输出"某某 0.0g"会让用户困惑、像 bug。此处剔除 <0.5g 的药材项，
         # 保留有实质剂量的君臣佐使。保护：过滤后至少保留 2 味（配方需君臣），否则保留原组合。
-        MEANINGFUL_G = 0.5
-        filtered = [h for h in new_combo if _parse_dosage_g(h.get("dosage")) >= MEANINGFUL_G]
+        meaningful_g = 0.5
+        filtered = [h for h in new_combo if _parse_dosage_g(h.get("dosage")) >= meaningful_g]
         if len(filtered) >= 2:
             if len(filtered) < len(new_combo):
                 logger.info(
@@ -1023,6 +1023,9 @@ async def run_ga_generation(
         # ★ 绝不修改 tcm_keywords —— 治法级术语不在 GA 功效索引内，会致空池。
         # ★ 防御式：任何异常降级为原有关键词继续，绝不阻断生成。
         l1_bias_ids: list[str] = []
+        # C1 辨证推理透明化：捕获引擎已算出的 证型/治法/经典方骨架 推理链，
+        # 仅透传真值供前端"辨证与目标"段展示（零编造，未算出则保持 None 不伪造）。
+        syndrome_reasoning: Optional[dict] = None
         try:
             from .safety.canonical_names import canonicalize_herb_name
             from .safety.safety_gate import check_herb_admission
@@ -1070,6 +1073,23 @@ async def run_ga_generation(
                 getattr(skeleton, "name", None),
                 admissible,
             )
+
+            # C1 辨证推理透明化：组装 体质→证型→治法→经典方骨架 推理链（仅引擎已算真值）。
+            # 骨架出处 = 经典方古籍来源（如《太平惠民和剂局方》），有据非编造。
+            _syl_name = getattr(skeleton, "name", None) if skeleton is not None else None
+            _treat_names = [getattr(m, "name", None) for m in getattr(intent, "treatment_methods", ())]
+            _treat_names = [n for n in _treat_names if n]
+            _prim_name = getattr(getattr(intent, "primary_syndrome", None), "name", None)
+            if _prim_name or _treat_names or _syl_name:
+                syndrome_reasoning = {
+                    "primary_syndrome": _prim_name,
+                    "treatment_methods": _treat_names,
+                    "skeleton_name": _syl_name,
+                    "skeleton_source": (getattr(skeleton, "source", None)
+                                        if skeleton is not None else None),
+                    "bias_herbs": list(admissible),
+                    "constitution_weights": (getattr(intent, "constitution_weights", {}) or {}),
+                }
         except Exception as e:
             logger.warning(
                 "[L1→L2] 辨证归纳/骨架偏置失败（降级为原有关键词继续）: %s", e
@@ -1160,6 +1180,9 @@ async def run_ga_generation(
             return fallback
 
         result["rag_evidence"] = rag_signals
+        # C1 辨证推理透明化：仅 GA 成功路径透传真值；降级/兜底路径不伪造（syndrome_reasoning 保持 None 不附加）。
+        if syndrome_reasoning:
+            result["syndrome_reasoning"] = syndrome_reasoning
         return result
 
     except HTTPException:

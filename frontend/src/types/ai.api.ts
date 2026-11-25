@@ -71,6 +71,32 @@ export interface SafetyVerdict {
   warnings?: string[]
 }
 
+/**
+ * 辨证推理链（C1 辨证推理透明化）。
+ *
+ * 后端 SyndromeInductionEngine 由体质/症状/指标归纳出的「体质→证型→治法→经典方骨架」
+ * 推理链，作为 /ai/generate 的**响应级**字段 `syndrome_reasoning` 返回（自由 dict，无
+ * response_model 剥离）。归一化层（api/ai.ts normalizeGenerateResponse）将其透传到每个
+ * 候选并保留响应级，持久化到 ai_recommendations，详情页「辨证与目标」区块展示。
+ *
+ * 诚实红线：以下字段全部是后端已算出的真值，前端只透传/展示，零编造；
+ * 降级/兜底路径后端不附加（保持 undefined），前端诚实降级不伪造证型/治法/骨架。
+ */
+export interface SyndromeReasoning {
+  /** 主证型名（如「脾虚证」） */
+  primary_syndrome?: string;
+  /** 治法名数组（如 ['益气健脾']） */
+  treatment_methods?: string[];
+  /** 经典方骨架名（如「四君子汤」） */
+  skeleton_name?: string;
+  /** 骨架古籍出处（如「《太平惠民和剂局方》」） */
+  skeleton_source?: string;
+  /** 骨架偏置药材名（经 L0 准入的 106 目录药材） */
+  bias_herbs?: string[];
+  /** 体质权重（如 { '气虚质': 1.0 }） */
+  constitution_weights?: Record<string, number>;
+}
+
 export interface AICandidate {
   id: string;
   name: string;
@@ -176,6 +202,11 @@ export interface AICandidate {
    * 缺失时 UI 显示「暂无知识库证据」占位，不报错。
    */
   rag_evidence?: RAGEvidence;
+  /**
+   * 辨证推理链（响应级，归一化层 normalizeGenerateResponse 透传到每个候选）。
+   * 由后端 SyndromeInductionEngine 由体质/症状/指标归纳，缺失时 UI 诚实降级不渲染。
+   */
+  syndrome_reasoning?: SyndromeReasoning;
 
   // ── 模型管理域字段（合并自原 types/index.ts AICandidate；配方生成域通常不使用）──
   provider?: string;
