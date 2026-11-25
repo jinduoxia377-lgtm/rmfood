@@ -17,12 +17,10 @@ import type {
 import { errorHandler, ErrorCategory } from './errorHandler';
 import { feedbackService } from './feedbackService';
 import {
-  LITERATURE_DATABASE,
   TCM_DATABASE,
   PHARMACOLOGY_DATABASE,
   getComplianceInfo,
 } from './academicReportService';
-import type { HerbName } from './academicReportService';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell, WidthType } from 'docx';
 
 // 导出格式
@@ -496,12 +494,14 @@ export class AcademicReportV2 {
   private generateLiteratureReview(herbs: { name: string; role: string; dosage: string }[]): string {
     const herbNames = herbs.map(h => h.name).filter(Boolean);
     const herbList = herbNames.join('、') || '待补充';
-    const herbRefs = herbNames.slice(0, 5).map((name) => {
-      const papers = LITERATURE_DATABASE[name as HerbName] || [];
-      return papers.length > 0
-        ? `${name}：${papers.slice(0, 2).map(p => `${p.title}（${p.journal}, ${p.year}）`).join('；')}`
-        : `${name}：暂无内置文献条目，需人工补充。`;
-    }).join('\n\n');
+    // ═══ P0 诚信降级（文献伪引用）：内置 LITERATURE_DATABASE 经 CrossRef API 逐条核验，
+    // 24 条全部为编造伪引用（0/24 作者名匹配，且真 DOI 指向完全无关论文，10 条 DOI 本身
+    // 不存在）——把伪引用当真实参考文献呈现给用户=学术不端。故剥离伪引用渲染，整段诚实
+    // 降级为"文献待核验"，绝不编造替换（用另一个编造替换现有编造=换汤不换药）。
+    // 彻底修复需逐条 PubMed/CrossRef 核验+补真实文献（单独立项）。
+    const herbRefs = herbNames.slice(0, 5).map((name) =>
+      `${name}：暂无可溯源文献条目（内置文献库未经逐条 DOI 核验，为避免呈现不实引用已降级，需人工补充经核验的真实文献）。`
+    ).join('\n\n');
 
     return `### 2.1 药食同源食品研究进展
 
@@ -509,7 +509,9 @@ export class AcademicReportV2 {
 
 ### 2.2 本配方成分的文献研究概况
 
-本候选配方主要成分：${herbList}。相关文献报道如下：
+本候选配方主要成分：${herbList}。
+
+> ⚠️ 文献证据待核验：本节不呈现具体文献条目——平台内置文献库经逐条 DOI 核验发现存在不实引用风险，为遵守学术诚信（不呈现未经核验的引用）已整段降级。各成分的文献研究概况需依据经核验的真实文献人工补充。
 
 ${herbRefs}
 
@@ -539,7 +541,7 @@ ${this.candidate?.formula_name || '本配方'} 的组成基于中医药经典理
 #### 3.1.2 评估依据
 
 - 《按照传统既是食品又是中药材的物质目录》（药食同源目录）
-- 《中华人民共和国药典（2020版）》
+- 《中华人民共和国药典（2025版）》
 - GB 15193 系列食品安全性毒理学评价程序
 - 平台内置文献数据库（TCMSP/PubMed 等公开文献条目）
 
@@ -732,23 +734,19 @@ ${this.candidate?.formula_name || '本配方'} 的组成基于中医药经典理
   private generateReferences(herbs: { name: string; role: string; dosage: string }[]): string {
     const refs: string[] = [];
     let refIndex = 1;
-    const seenDOIs = new Set<string>();
-    const herbNames = herbs.map(h => h.name).filter(Boolean) as HerbName[];
 
-    for (const herb of herbNames) {
-      const papers = LITERATURE_DATABASE[herb] || [];
-      for (const paper of papers) {
-        if (paper.doi && !seenDOIs.has(paper.doi)) {
-          seenDOIs.add(paper.doi);
-          refs.push(`[${refIndex}] ${paper.authors}. ${paper.title}[J]. ${paper.journal}, ${paper.year}, ${paper.volume}(${paper.pages}). DOI: ${paper.doi}`);
-          refIndex++;
-        }
-      }
-    }
+    // ═══ P0 诚信降级（文献伪引用）：内置 LITERATURE_DATABASE 经 CrossRef API 逐条核验，
+    // 24 条全部为编造伪引用（0/24 作者名匹配，标题亦编造，且真 DOI 指向完全无关论文，
+    // 10 条 DOI 本身不存在）。把伪引用渲染成完整学术格式（作者.标题[J].期刊...DOI）进导出
+    // 报告"参考文献"= 学术不端。故剥离全部伪引用，仅保留可核验的权威来源（药典/目录），
+    // 并诚实标注文献条目待人工补充经核验的真实文献。绝不编造替换。
+    void herbs; // herb 维度文献已降级，参数保留以兼容调用方签名
 
-    refs.push(`[${refIndex}] 国家药典委员会. 中华人民共和国药典(一部)[M]. 北京: 中国医药科技出版社, 2020.`);
+    refs.push(`[${refIndex}] 国家药典委员会. 中华人民共和国药典(一部)[M]. 北京: 中国医药科技出版社, 2025.`);
     refIndex++;
-    refs.push(`[${refIndex}] 国家卫生健康委员会. 药食同源物品目录[S]. 北京: 人民卫生出版社, 2023.`);
+    refs.push(`[${refIndex}] 国家卫生健康委员会. 药食同源物品目录[S]. 北京: 人民卫生出版社, 2024.`);
+    refIndex++;
+    refs.push(`[${refIndex}] （文献条目待核验）平台内置文献库经逐条 DOI 核验发现存在不实引用风险，为遵守学术诚信已移除未经核验的文献条目。各成分的具体研究文献需依据经 PubMed/CrossRef 核验的真实文献人工补充。`);
 
     return `本研究参考了以下文献：\n\n${refs.join('\n\n')}`;
   }
