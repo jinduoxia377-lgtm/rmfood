@@ -380,6 +380,25 @@ export default function FormulaDetailPage() {
     };
   }, [formula?.ai_recommendations]);
 
+  // ── 解析"辨证与目标"（选A）：保存时落库的 ai_recommendations.constitution / objective_indicators ──
+  // 老配方未存这些字段 → 返回 null，辨证区块诚实降级（只显示 target_effects，体质/指标"未记录"不伪造）。
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const syndromeParsed = useMemo(() => {
+    if (!formula?.ai_recommendations || typeof formula.ai_recommendations !== 'object') return null;
+    const ar = formula.ai_recommendations as Record<string, unknown>;
+    const str = (v: unknown): string => (typeof v === 'string' && v.trim() ? v : '');
+    const constitution = str(ar.constitution);
+    const rawIndicators = Array.isArray(ar.objective_indicators) ? ar.objective_indicators : [];
+    const indicators = rawIndicators
+      .map((it) => {
+        const obj = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
+        return { name: str(obj.name), value: str(obj.value) };
+      })
+      .filter((it) => it.name || it.value);
+    if (!constitution && indicators.length === 0) return null;
+    return { constitution, indicators };
+  }, [formula?.ai_recommendations]);
+
   // ── 解析成分列表（从 formula.ingredients API 响应）──
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const ingredientList = useMemo(() => {
@@ -1728,6 +1747,92 @@ export default function FormulaDetailPage() {
                               <p className="text-sm text-[var(--text-secondary)]">{synergyParsed.summary}</p>
                             )}
                           </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ═══ 选A 辨证与目标（纯组装保存时的真实输入，绝不编造体质→功效/药材映射）═══ */}
+                  {/* syndromeParsed = ai_recommendations.constitution / objective_indicators；老配方无这些字段
+                      → 诚实降级：体质/指标显示"未记录"，仅 target_effects 正常显示。 */}
+                  {(syndromeParsed || ((formula.target_effects || formula.targetEffects) as string[] | undefined)?.length) && !isEditing && (
+                    <div className="pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
+                      <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-2">
+                        <Activity size={20} className="text-[var(--color-primary-text)]" aria-hidden="true" />
+                        辨证与目标
+                      </h2>
+
+                      <div className="space-y-[var(--space-apple-md)]">
+                        {/* 体质倾向 */}
+                        <div>
+                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">体质倾向</h3>
+                          {syndromeParsed?.constitution ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="primary">{syndromeParsed.constitution}</Badge>
+                              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+                                中医体质辨识为调理参考，非医疗诊断
+                              </span>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
+                          )}
+                        </div>
+
+                        {/* 客观指标（用户体检记录） */}
+                        <div>
+                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">客观指标（体检记录）</h3>
+                          {(syndromeParsed?.indicators.length ?? 0) > 0 ? (
+                            <div className="overflow-x-auto rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]">
+                              <table className="w-full text-sm">
+                                <thead className="bg-[var(--bg-tertiary)] border-b border-[var(--border-color)]">
+                                  <tr>
+                                    <th className="text-left p-2 font-medium">指标</th>
+                                    <th className="text-left p-2 font-medium">数值</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                                  {syndromeParsed!.indicators.map((ind, i) => (
+                                    <tr key={i}>
+                                      <td className="p-2 align-top font-medium">{ind.name || '未记录'}</td>
+                                      <td className="p-2 align-top">{ind.value || '未记录'}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
+                          )}
+                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
+                            客观指标为用户提供的体检记录，非医疗诊断；如有异常请遵医嘱定期复查。
+                          </p>
+                        </div>
+
+                        {/* 调理目标（target_effects 真实 badge） */}
+                        <div>
+                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">调理目标</h3>
+                          <div className="flex flex-wrap gap-2">
+                            {(((formula.target_effects || formula.targetEffects) as string[] | undefined)?.length ?? 0) > 0 ? (
+                              ((formula.target_effects || formula.targetEffects) as string[]).map((effect: string) => (
+                                <Badge key={effect} variant="primary">{effect}</Badge>
+                              ))
+                            ) : (
+                              <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* 辨证与目标 narrative（纯组装真实输入，不编造体质→功效映射） */}
+                        {(syndromeParsed?.constitution || (syndromeParsed?.indicators.length ?? 0) > 0) && (
+                          <p className="text-sm text-[var(--text-secondary)] rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[var(--color-primary-border)] bg-[var(--color-primary-container)]/40">
+                            <span className="font-medium">辨证与目标小结：</span>
+                            {syndromeParsed?.constitution ? `体质倾向 ${syndromeParsed.constitution}` : '体质未记录'}
+                            {(syndromeParsed?.indicators.length ?? 0) > 0 &&
+                              `；客观指标 ${syndromeParsed!.indicators.map((ind) => `${ind.name || '未记录'}${ind.value || '未记录'}`).join('、')}`}
+                            {(((formula.target_effects || formula.targetEffects) as string[] | undefined)?.length ?? 0) > 0 &&
+                              `；调理目标 ${((formula.target_effects || formula.targetEffects) as string[]).join('、')}`}
+                            。
+                          </p>
                         )}
                       </div>
                     </div>

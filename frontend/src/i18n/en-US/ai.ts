@@ -1549,6 +1549,17 @@ export default {
       cookingPasteDesc: 'Concentrated paste',
       cookingPowderDesc: 'Ground and taken with water',
 
+      // ===== Syndrome differentiation & goal enhancement (Option A) =====
+      constitution: 'TCM Constitution',
+      constitutionHint: 'Used as syndrome-differentiation context for formula generation reference; constitution identification is for wellness reference, not a medical diagnosis.',
+      objectiveIndicators: 'Objective Indicators (test records)',
+      objectiveIndicatorsEmpty: 'No indicators yet, add one below',
+      objectiveIndicatorName: 'Name (e.g. Blood pressure)',
+      objectiveIndicatorValue: 'Value (e.g. 135/85mmHg)',
+      addObjectiveIndicator: 'Add indicator',
+      removeObjectiveIndicator: 'Remove indicator',
+      objectiveIndicatorsHint: 'Used as syndrome-differentiation context for formula generation reference; these are user-provided test records, not a medical diagnosis.',
+
       // ===== Algorithm config panel =====
       algorithmConfig: 'Algorithm Configuration',
       algorithmConfigHint: 'Adjust optimization parameters to customize formula generation',

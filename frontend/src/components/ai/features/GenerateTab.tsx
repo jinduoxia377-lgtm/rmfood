@@ -105,11 +105,19 @@ function mapHerbsToSaveIngredients(candidate: AICandidate): { name: string; role
   }))
 }
 
+/** 辨证与目标增强（选A）：生成时的体质 + 客观指标上下文，随候选一起持久化。
+ * 仅存真值；未选体质/无指标时字段为 undefined（不伪造）。 */
+export interface SyndromeContext {
+  constitution?: string
+  objectiveIndicators?: Array<{ name: string; value: string }>
+}
+
 /** 将候选配方组装为保存到配方库的 payload */
 export function buildCandidateSavePayload(
   candidate: AICandidate,
   targetEffects: string[],
   notes?: string,
+  syndrome?: SyndromeContext,
 ): FormulaCreatePayload {
   return {
     name: candidate.formula_name || candidate.name || '未知配方',
@@ -143,6 +151,13 @@ export function buildCandidateSavePayload(
       // 存进 ai_recommendations（自由 dict，无需改后端 schema），仅存真值、缺则 undefined 不伪造。
       mechanism: candidate.mechanism,
       explanation: candidate.explanation,
+      // 辨证与目标增强（选A）：生成时的体质辨识 + 客观指标持久化，供详情页"辨证与目标"区块回看。
+      // 仅存真值：未选体质 → constitution undefined；无有效指标 → objective_indicators undefined（不伪造）。
+      // GA 引擎当前主要 key off target_effects，体质/指标为辨证上下文记录，非"已据体质生成"。
+      constitution: syndrome?.constitution,
+      objective_indicators: syndrome?.objectiveIndicators?.length
+        ? syndrome.objectiveIndicators
+        : undefined,
       // 前端 FormulaCreatePayload.ai_recommendations 的 TS 类型暂未声明 mechanism/explanation
       // （后端为自由 dict，无需改 schema）；此处 as 断言仅绕过字面量多余属性检查，
       // 运行时这两个字段会随 JSON 落库到 Formula.ai_recommendations，供详情页回看。
@@ -158,6 +173,8 @@ export interface SaveAllCandidatesParams {
   getCandidateId: (candidate: AICandidate, index: number) => string
   onCandidateSaved: (formulaId: number, candidateId: string) => void
   onBlocked: (result: AiFormulaValidationResponse, candidate: AICandidate) => void
+  /** 辨证与目标增强（选A）：生成时的体质 + 客观指标上下文，随每个候选持久化。 */
+  syndrome?: SyndromeContext
 }
 
 export interface SaveAllCandidatesResult {
@@ -175,7 +192,7 @@ export interface SaveAllCandidatesResult {
 export async function saveAllCandidatesWithValidation(
   params: SaveAllCandidatesParams,
 ): Promise<SaveAllCandidatesResult> {
-  const { candidates, targetEffects, validate, create, getCandidateId, onCandidateSaved, onBlocked } = params
+  const { candidates, targetEffects, validate, create, getCandidateId, onCandidateSaved, onBlocked, syndrome } = params
   let savedCount = 0
   let blocked = false
   let degraded = false
@@ -216,13 +233,13 @@ export async function saveAllCandidatesWithValidation(
           ].join('；')}`
         : undefined
 
-      const payload = buildCandidateSavePayload(candidate, targetEffects, notes)
+      const payload = buildCandidateSavePayload(candidate, targetEffects, notes, syndrome)
       const result = await create(payload)
       savedCount++
       onCandidateSaved(result.id, getCandidateId(candidate, index))
     } else {
       // 校验被跳过（接口异常）→ 直接保存
-      const payload = buildCandidateSavePayload(candidate, targetEffects, undefined)
+      const payload = buildCandidateSavePayload(candidate, targetEffects, undefined, syndrome)
       const result = await create(payload)
       savedCount++
       onCandidateSaved(result.id, getCandidateId(candidate, index))
@@ -485,6 +502,11 @@ export function GenerateTab({ llmAvailable, modelStatus, onGenerateSuccess }: Ge
               : (typeof candidate.name === 'string' ? candidate.name : '候选配方')
           setBatchValidation({ result, formulaName, candidate })
         },
+        // 辨证与目标增强（选A）：把生成时的体质/客观指标随候选持久化到 ai_recommendations。
+        syndrome: {
+          constitution: algorithmHook.constraints?.constitution,
+          objectiveIndicators: algorithmHook.constraints?.objectiveIndicators,
+        },
       })
       if (outcome.degraded) {
         setBatchNotice('部分候选的配方校验服务暂不可用，已跳过校验继续保存（诚实降级）')
@@ -495,7 +517,7 @@ export function GenerateTab({ llmAvailable, modelStatus, onGenerateSuccess }: Ge
       logger.error('[GenerateTab] 批量保存失败:', e)
       setBatchNotice('批量保存失败：' + (e instanceof Error ? e.message : '服务端未接受请求'))
     }
-  }, [generationHook.generateResult, effectsHook.effectLabels, savedHook])
+  }, [generationHook.generateResult, effectsHook.effectLabels, savedHook, algorithmHook.constraints])
 
   const filteredResults = filtersHook.filteredAndSortedResults(generationHook.generateResult);
 

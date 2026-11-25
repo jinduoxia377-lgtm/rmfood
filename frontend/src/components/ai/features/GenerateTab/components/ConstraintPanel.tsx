@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Shield, AlertTriangle, Users, Utensils } from 'lucide-react'
+import { Shield, AlertTriangle, Users, Utensils, Baby, UserRound, PersonStanding, HeartHandshake, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, Input, Badge } from '@/components/ui'
 
@@ -30,6 +31,11 @@ export interface PersonalConstraints {
   cookingMethod: CookingMethod
   cookingTime?: number  // 分钟
   preferredFormat?: 'tablet' | 'powder' | 'tea' | 'soup' | 'paste'
+
+  // 辨证与目标增强（选A）：中医体质辨识（单选，9 种体质之一或空=未辨识）
+  constitution?: string
+  // 客观指标（用户手填体检记录，如 {name:'血压',value:'135/85mmHg'}），自由键值
+  objectiveIndicators?: Array<{ name: string; value: string }>
 }
 
 export interface ConstraintPanelProps {
@@ -40,11 +46,12 @@ export interface ConstraintPanelProps {
 
 // ─── 常量定义 ───
 
-const AGE_GROUP_OPTIONS = [
-  { value: 'children', labelKey: 'ageChildren', icon: '👶' },
-  { value: 'adult', labelKey: 'ageAdult', icon: '🧑' },
-  { value: 'elderly', labelKey: 'ageElderly', icon: '👴' },
-  { value: 'pregnant', labelKey: 'agePregnant', icon: '🤰' },
+// 人群图标统一使用 lucide-react，严禁 emoji 作为 UI 图标
+const AGE_GROUP_OPTIONS: { value: string; labelKey: string; icon: LucideIcon }[] = [
+  { value: 'children', labelKey: 'ageChildren', icon: Baby },
+  { value: 'adult', labelKey: 'ageAdult', icon: UserRound },
+  { value: 'elderly', labelKey: 'ageElderly', icon: PersonStanding },
+  { value: 'pregnant', labelKey: 'agePregnant', icon: HeartHandshake },
 ]
 
 const COOKING_METHOD_OPTIONS = [
@@ -62,6 +69,13 @@ const ALLERGY_PRESETS = [
 const CONDITION_PRESETS = [
   '高血压', '糖尿病', '高血脂', '肝病', '肾病', '胃病',
   '哮喘', '过敏史', '手术史', '肿瘤史',
+]
+
+// 9 种中医体质词表（与 UserProfileSettingsPanel.CONSTITUTION_TYPES 同值，勿编造新体质）。
+// 体质辨识为调理参考，非医疗诊断。
+const CONSTITUTION_TYPES = [
+  '平和质', '气虚质', '阳虚质', '阴虚质',
+  '痰湿质', '湿热质', '血瘀质', '气郁质', '特禀质',
 ]
 
 // ─── 子组件 ───
@@ -100,11 +114,11 @@ function TagInput({
           <Badge
             key={tag}
             variant="secondary"
-            className="px-2 py-0.5 text-xs cursor-pointer hover:bg-destructive/10 hover:text-destructive"
+            className="flex items-center gap-1 min-h-[28px] px-2.5 text-xs cursor-pointer hover:bg-destructive/10 hover:text-destructive"
             onClick={() => removeTag(tag)}
           >
             {tag}
-            <span className="ml-1">×</span>
+            <X className="w-3 h-3" aria-hidden="true" />
           </Badge>
         ))}
       </div>
@@ -129,37 +143,97 @@ function PresetSelector({
   selected,
   onChange,
 }: {
-  options: Array<{ value: string; labelKey: string; icon?: string }>
+  options: Array<{ value: string; labelKey: string; icon?: LucideIcon }>
   selected: string
   onChange: (v: string) => void
 }) {
   const { t } = useTranslation()
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          onClick={() => onChange(opt.value)}
-          className={cn(
-            'px-3 py-2 rounded-lg text-left transition-all border',
-            selected === opt.value
-              ? 'bg-primary/10 border-primary'
-              : 'bg-muted border-transparent hover:border-muted-foreground/30',
-          )}
-        >
-          <div className="flex items-center gap-1.5">
-            {opt.icon && <span className="text-sm">{opt.icon}</span>}
-            <span
-              className={cn(
-                'text-xs font-medium',
-                selected === opt.value ? 'text-primary' : 'text-foreground',
-              )}
-            >
-              {t(`ai.formula.generateTab.${opt.labelKey}`)}
-            </span>
-          </div>
-        </button>
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
+      {options.map((opt) => {
+        const OptionIcon = opt.icon
+        return (
+          <button
+            key={opt.value}
+            onClick={() => onChange(opt.value)}
+            className={cn(
+              'flex items-center min-h-[44px] px-3 rounded-lg text-left transition-all border',
+              selected === opt.value
+                ? 'bg-primary/10 border-primary'
+                : 'bg-muted border-transparent hover:border-muted-foreground/30',
+            )}
+          >
+            <div className="flex items-center gap-1.5">
+              {OptionIcon && <OptionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />}
+              <span
+                className={cn(
+                  'text-xs font-medium',
+                  selected === opt.value ? 'text-primary' : 'text-foreground',
+                )}
+              >
+                {t(`ai.formula.generateTab.${opt.labelKey}`)}
+              </span>
+            </div>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 客观指标自由键值编辑器：每行 name+value，用户手填体检记录（如 血压 135/85mmHg）。
+ * 仅作为辨证上下文参与配方生成参考，非医疗诊断。空行在保存时过滤。 */
+function ObjectiveIndicatorsEditor({
+  indicators,
+  onChange,
+}: {
+  indicators: Array<{ name: string; value: string }>
+  onChange: (next: Array<{ name: string; value: string }>) => void
+}) {
+  const { t } = useTranslation()
+  const updateRow = useCallback((idx: number, field: 'name' | 'value', val: string) => {
+    onChange(indicators.map((row, i) => (i === idx ? { ...row, [field]: val } : row)))
+  }, [indicators, onChange])
+  const addRow = useCallback(() => {
+    onChange([...indicators, { name: '', value: '' }])
+  }, [indicators, onChange])
+  const removeRow = useCallback((idx: number) => {
+    onChange(indicators.filter((_, i) => i !== idx))
+  }, [indicators, onChange])
+
+  return (
+    <div className="space-y-2">
+      {indicators.length === 0 && (
+        <p className="text-xs text-muted-foreground">{t('ai.formula.generateTab.objectiveIndicatorsEmpty')}</p>
+      )}
+      {indicators.map((row, idx) => (
+        <div key={idx} className="flex items-center gap-2">
+          <Input
+            value={row.name}
+            onChange={(e) => updateRow(idx, 'name', e.target.value)}
+            placeholder={t('ai.formula.generateTab.objectiveIndicatorName')}
+            className="h-7 text-xs flex-1"
+          />
+          <Input
+            value={row.value}
+            onChange={(e) => updateRow(idx, 'value', e.target.value)}
+            placeholder={t('ai.formula.generateTab.objectiveIndicatorValue')}
+            className="h-7 text-xs flex-1"
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10"
+            onClick={() => removeRow(idx)}
+            aria-label={t('ai.formula.generateTab.removeObjectiveIndicator')}
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+          </Button>
+        </div>
       ))}
+      <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={addRow}>
+        {t('ai.formula.generateTab.addObjectiveIndicator')}
+      </Button>
     </div>
   )
 }
@@ -248,7 +322,7 @@ export function ConstraintPanel({
                     }
                   }}
                   className={cn(
-                    'px-2 py-1 rounded-md text-xs border transition-all',
+                    'flex items-center justify-center min-h-[44px] px-3 rounded-md text-xs border transition-all',
                     (constraints.allergies || []).includes(allergy)
                       ? 'bg-error/10 border-error text-error'
                       : 'bg-muted border-transparent hover:border-muted-foreground/30',
@@ -286,7 +360,7 @@ export function ConstraintPanel({
                     }
                   }}
                   className={cn(
-                    'px-2 py-1 rounded-md text-xs border transition-all',
+                    'flex items-center justify-center min-h-[44px] px-3 rounded-md text-xs border transition-all',
                     (constraints.conditions || []).includes(condition)
                       ? 'bg-warning/10 border-warning text-warning'
                       : 'bg-muted border-transparent hover:border-muted-foreground/30',
@@ -303,6 +377,50 @@ export function ConstraintPanel({
             />
           </div>
 
+          {/* 中医体质（选A：辨证上下文，单选，可空=未辨识） */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+              <HeartHandshake className="w-3.5 h-3.5" />
+              {t('ai.formula.generateTab.constitution')}
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {CONSTITUTION_TYPES.map((ct) => (
+                <button
+                  key={ct}
+                  onClick={() =>
+                    updateConstraint('constitution', constraints.constitution === ct ? undefined : ct)
+                  }
+                  className={cn(
+                    'flex items-center justify-center min-h-[44px] px-3 rounded-md text-xs border transition-all',
+                    constraints.constitution === ct
+                      ? 'bg-primary/10 border-primary text-primary'
+                      : 'bg-muted border-transparent hover:border-muted-foreground/30',
+                  )}
+                >
+                  {ct}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t('ai.formula.generateTab.constitutionHint')}
+            </p>
+          </div>
+
+          {/* 客观指标（选A：用户手填体检记录，自由键值） */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+              <Shield className="w-3.5 h-3.5" />
+              {t('ai.formula.generateTab.objectiveIndicators')}
+            </label>
+            <ObjectiveIndicatorsEditor
+              indicators={constraints.objectiveIndicators || []}
+              onChange={(v) => updateConstraint('objectiveIndicators', v)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t('ai.formula.generateTab.objectiveIndicatorsHint')}
+            </p>
+          </div>
+
           {/* 烹饪方式 */}
           <div className="space-y-2">
             <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
@@ -315,7 +433,7 @@ export function ConstraintPanel({
                   key={opt.value}
                   onClick={() => updateConstraint('cookingMethod', opt.value as CookingMethod)}
                   className={cn(
-                    'px-3 py-2 rounded-lg text-left transition-all border',
+                    'min-h-[44px] px-3 py-2 rounded-lg text-left transition-all border',
                     constraints.cookingMethod === opt.value
                       ? 'bg-primary/10 border-primary'
                       : 'bg-muted border-transparent hover:border-muted-foreground/30',

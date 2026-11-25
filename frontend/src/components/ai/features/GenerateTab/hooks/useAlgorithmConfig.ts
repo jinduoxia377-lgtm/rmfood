@@ -37,6 +37,9 @@ export interface ConstraintConfig {
   currentMedications: string[]
   cookingMethod: 'decoction' | 'tea' | 'soup' | 'paste' | 'powder'
   cookingTime?: number
+  // 辨证与目标增强（选A）：体质 + 客观指标随个人约束状态一起持久化，供生成透传后端 + 保存时落库。
+  constitution?: string
+  objectiveIndicators?: Array<{ name: string; value: string }>
 }
 
 // 默认配置

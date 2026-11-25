@@ -25,5 +25,14 @@ export function personalConstraintsToApi(
   if (c.cookingMethod) out.cooking_method = c.cookingMethod
   if (typeof c.cookingTime === 'number' && c.cookingTime > 0) out.cooking_time = c.cookingTime
   if (c.preferredFormat) out.preferred_format = c.preferredFormat
+  // 辨证与目标增强（选A）：体质 + 客观指标随 constraints 透传后端（constraints 为自由 dict，
+  // 后端 schema 无需改）。仅存真值：未选体质不发送；客观指标过滤空行（name 与 value 皆非空）。
+  // 注意：GA 引擎当前主要 key off target_effects，体质/指标作为辨证上下文记录参与生成参考，
+  // 并非"已据体质生成"，前端需诚实标注。
+  if (c.constitution) out.constitution = c.constitution
+  const indicators = (c.objectiveIndicators ?? []).filter(
+    (ind) => typeof ind?.name === 'string' && ind.name.trim() && typeof ind?.value === 'string' && ind.value.trim(),
+  )
+  if (indicators.length) out.objective_indicators = indicators
   return out
 }

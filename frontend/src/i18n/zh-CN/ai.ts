@@ -1549,6 +1549,17 @@ export default {
       cookingPasteDesc: '浓缩膏滋',
       cookingPowderDesc: '研磨冲服',
 
+      // ===== 辨证与目标增强（选A）=====
+      constitution: '中医体质',
+      constitutionHint: '作为辨证上下文参与配方生成参考；体质辨识为调理参考，非医疗诊断。',
+      objectiveIndicators: '客观指标（体检记录）',
+      objectiveIndicatorsEmpty: '暂无指标，点击下方添加',
+      objectiveIndicatorName: '指标名（如 血压）',
+      objectiveIndicatorValue: '数值（如 135/85mmHg）',
+      addObjectiveIndicator: '添加指标',
+      removeObjectiveIndicator: '删除指标',
+      objectiveIndicatorsHint: '作为辨证上下文参与配方生成参考；为用户提供的体检记录，非医疗诊断。',
+
       // ===== 算法配置面板 =====
       algorithmConfig: '算法配置',
       algorithmConfigHint: '调整优化参数以定制配方生成',

@@ -1549,6 +1549,17 @@ export default {
       cookingPasteDesc: 'Konzentrierte Paste',
       cookingPowderDesc: 'Gemischt und mit Wasser eingenommen',
 
+      // ===== Syndromdifferenzierung & Zielverbesserung (Option A) =====
+      constitution: 'TCM-Konstitution',
+      constitutionHint: 'Als Kontext für die Syndromdifferenzierung bei der Rezeptgenerierung; die Konstitutionsbestimmung dient der Gesundheitsförderung und ist keine medizinische Diagnose.',
+      objectiveIndicators: 'Objektive Indikatoren (Befunde)',
+      objectiveIndicatorsEmpty: 'Noch keine Indikatoren, unten hinzufügen',
+      objectiveIndicatorName: 'Name (z.B. Blutdruck)',
+      objectiveIndicatorValue: 'Wert (z.B. 135/85mmHg)',
+      addObjectiveIndicator: 'Indikator hinzufügen',
+      removeObjectiveIndicator: 'Indikator entfernen',
+      objectiveIndicatorsHint: 'Als Kontext für die Syndromdifferenzierung bei der Rezeptgenerierung; dies sind vom Nutzer bereitgestellte Befunde, keine medizinische Diagnose.',
+
       // ===== Konfiguration des Algorithmus =====
       algorithmConfig: 'Algorithmus-Konfiguration',
       algorithmConfigHint: 'Optimierungsparameter anpassen, um die Formelgenerierung zu individualisieren',
