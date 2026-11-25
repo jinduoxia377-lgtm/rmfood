@@ -138,7 +138,15 @@ export function buildCandidateSavePayload(
       rag_evidence: candidate.rag_evidence,
       generated_by: candidate.generated_by,
       generated_at: candidate.generated_at,
-    },
+      // #4 方解/机理持久化：candidate.mechanism 是后端 L4 现成机理输出（真实非现编），
+      // explanation 是后端结构化方解。此前保存时被丢弃，导致详情页无法回看方解机理。
+      // 存进 ai_recommendations（自由 dict，无需改后端 schema），仅存真值、缺则 undefined 不伪造。
+      mechanism: candidate.mechanism,
+      explanation: candidate.explanation,
+      // 前端 FormulaCreatePayload.ai_recommendations 的 TS 类型暂未声明 mechanism/explanation
+      // （后端为自由 dict，无需改 schema）；此处 as 断言仅绕过字面量多余属性检查，
+      // 运行时这两个字段会随 JSON 落库到 Formula.ai_recommendations，供详情页回看。
+    } as FormulaCreatePayload['ai_recommendations'],
   }
 }
 

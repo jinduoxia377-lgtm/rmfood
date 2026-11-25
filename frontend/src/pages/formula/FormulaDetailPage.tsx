@@ -265,26 +265,79 @@ export default function FormulaDetailPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['comments', 'formula', formulaId] }),
   });
 
-  // ── 解析安全检查结果 ──
+  // ── 解析安全检查结果（#4 修复）──
+  // 真实结构（GenerateTab 保存路径）= { warnings: string[], contraindications: string[], summary: string }。
+  // 旧实现读 sc.items/sc.checks，与真实结构不符导致 warnings/contraindications 恒空（bug 根因）。
+  // 现按真实结构读，并兼容旧版 passed/is_passed 标志；items 由 warnings+contraindications 组装。
   const safetyParsed = useMemo((): {
     passed: unknown;
     summary: string;
+    warnings: string[];
+    contraindications: string[];
     items: { name: string; status: string; detail: string }[];
   } | null => {
     if (!formula?.safety_check || typeof formula.safety_check !== 'object') return null;
     const sc = formula.safety_check as Record<string, unknown>;
+    const toStringList = (v: unknown): string[] =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : [];
+    const warnings = toStringList(sc.warnings);
+    const contraindications = toStringList(sc.contraindications);
+    // 兼容可能的旧结构 items/checks（若后端某版本曾返回），否则从 warnings+contraindications 组装
+    const legacyItems = Array.isArray(sc.items) || Array.isArray(sc.checks)
+      ? ((sc.items ?? sc.checks) as Record<string, unknown>[]).map((item: Record<string, unknown>) => ({
+          name: (item.name ?? item.check ?? '') as string,
+          status: (item.status ?? item.result ?? '') as string,
+          detail: (item.detail ?? item.message ?? '') as string,
+        }))
+      : [];
+    const items = legacyItems.length > 0
+      ? legacyItems
+      : [
+          ...contraindications.map((c) => ({ name: c, status: '禁忌', detail: '禁忌事项' })),
+          ...warnings.map((w) => ({ name: w, status: '警示', detail: '警示事项' })),
+        ];
     return {
       passed: sc.passed ?? sc.is_passed ?? null,
       summary: (sc.summary ?? '') as string,
-      items: Array.isArray(sc.items || sc.checks)
-        ? ((sc.items || sc.checks) as Record<string, unknown>[]).map((item: Record<string, unknown>) => ({
-            name: (item.name ?? item.check ?? '') as string,
-            status: (item.status ?? item.result ?? '') as string,
-            detail: (item.detail ?? item.message ?? '') as string,
-          }))
-        : [],
+      warnings,
+      contraindications,
+      items,
     };
   }, [formula?.safety_check]);
+
+  // ── 解析方解与机理（#4）：来自保存时落库的 ai_recommendations.mechanism（后端 L4 现成机理，真实非现编）──
+  // 老配方保存时未存 mechanism → 返回 null，方解区块诚实降级（只显示成分性味/功效 + synergy score）。
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const mechanismParsed = useMemo(() => {
+    if (!formula?.ai_recommendations || typeof formula.ai_recommendations !== 'object') return null;
+    const ar = formula.ai_recommendations as Record<string, unknown>;
+    const mech = (ar.mechanism && typeof ar.mechanism === 'object' ? ar.mechanism : null) as Record<string, unknown> | null;
+    const expl = (ar.explanation && typeof ar.explanation === 'object' ? ar.explanation : null) as Record<string, unknown> | null;
+    if (!mech && !expl) return null;
+    const mechanisms = mech && Array.isArray(mech.mechanisms) ? mech.mechanisms : [];
+    const str = (v: unknown): string => (typeof v === 'string' && v.trim() ? v : '');
+    return {
+      // ① 后端 L4 现成机理（主叙述 + 配伍协同 + 逐药材网络药理）
+      explanation: mech ? str(mech.explanation) : '',
+      constitution: mech ? str(mech.constitution) : '',
+      synergy: mech ? str(mech.synergy) : '',
+      mechanisms: mechanisms as Array<{
+        herb?: string; effects?: string; compounds?: string[];
+        targets?: string[]; diseases?: string[]; note?: string;
+      }>,
+      mechDegraded: mech ? mech.degraded === true : false,
+      disclaimer: mech ? str(mech.disclaimer) : '',
+      // ② 后端结构化方解（explanation 字段）
+      hasExplanation: !!expl,
+      structureAnalysis: expl ? str(expl.structure_analysis) : '',
+      mechanismExplanation: expl ? str(expl.mechanism_explanation) : '',
+      synergisticAnalysis: expl ? str(expl.synergistic_analysis) : '',
+      suitablePopulation: expl ? str(expl.suitable_population) : '',
+      explContraindications: expl ? str(expl.contraindications) : '',
+      usageInstructions: expl ? str(expl.usage_instructions) : '',
+      monitoringSuggestions: expl ? str(expl.monitoring_suggestions) : '',
+    };
+  }, [formula?.ai_recommendations]);
 
   // ── 解析协同分析结果 ──
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
@@ -419,6 +472,78 @@ export default function FormulaDetailPage() {
   }, [ingredientList, loadMechanisms]);
 
   const getMechanism = (name: string): IngredientMechanism | undefined => mechanismMap.get(name);
+
+  // ── #4 导出降级：组装研发报告 Markdown 并复制到剪贴板（零后端依赖、零 LLM 现编）──
+  // 仅汇总已持久化的真值：成分表 / 方解机理(mechanism+explanation) / 适配禁忌(safety_check) / synergy。
+  const copyResearchReport = useCallback(async () => {
+    if (!formula) return;
+    const name = formula.name || `配方 #${formulaId}`;
+    const lines: string[] = [];
+    lines.push(`# ${name} — 研发报告`);
+    if (formula.description) lines.push('', formula.description);
+
+    lines.push('', '## 一、配方组成');
+    if (ingredientList.length === 0) {
+      lines.push('（无成分数据）');
+    } else {
+      lines.push('| # | 成分 | 用量 | 占比(%) | 角色 | 性味 | 功效 |');
+      lines.push('|---|------|------|---------|------|------|------|');
+      ingredientList.forEach((ing, i) => {
+        const mech = getMechanism(ing.name);
+        lines.push(
+          `| ${i + 1} | ${ing.name} | ${ing.dosage || '-'} | ${ing.percentage != null ? ing.percentage : '-'} | ${ing.role || '-'} | ${mech?.property || '未记录'} | ${mech?.pharmacology || '未记录'} |`,
+        );
+      });
+    }
+
+    lines.push('', '## 二、方解与机理');
+    if (mechanismParsed) {
+      if (mechanismParsed.explanation) lines.push('', '### 方解主叙述', mechanismParsed.explanation);
+      if (mechanismParsed.constitution) lines.push('', `- 体质辨识：${mechanismParsed.constitution}`);
+      if (mechanismParsed.synergy) lines.push(`- 配伍协同：${mechanismParsed.synergy}`);
+      if (mechanismParsed.hasExplanation) {
+        lines.push('', '### 结构化方解');
+        if (mechanismParsed.structureAnalysis) lines.push(`- 结构分析：${mechanismParsed.structureAnalysis}`);
+        if (mechanismParsed.mechanismExplanation) lines.push(`- 机理阐释：${mechanismParsed.mechanismExplanation}`);
+        if (mechanismParsed.synergisticAnalysis) lines.push(`- 配伍协同：${mechanismParsed.synergisticAnalysis}`);
+        if (mechanismParsed.usageInstructions) lines.push(`- 用法：${mechanismParsed.usageInstructions}`);
+        if (mechanismParsed.monitoringSuggestions) lines.push(`- 监测建议：${mechanismParsed.monitoringSuggestions}`);
+      }
+      if (mechanismParsed.mechanisms.length > 0) {
+        lines.push('', '### 逐药材成分→靶点（网络药理）');
+        lines.push('| 药材 | 功效 | 化学成分 | 靶点 | 相关疾病 |');
+        lines.push('|------|------|----------|------|----------|');
+        mechanismParsed.mechanisms.forEach((m) => {
+          lines.push(
+            `| ${m.herb || '未记录'} | ${m.effects || '未记录'} | ${m.compounds?.length ? m.compounds.join('、') : '未记录'} | ${m.targets?.length ? m.targets.join('、') : '未记录'} | ${m.diseases?.length ? m.diseases.join('、') : '未记录'} |`,
+          );
+        });
+      }
+    } else {
+      lines.push('（该配方保存时未包含机理阐释数据）');
+    }
+    if (synergyParsed?.score != null) lines.push('', `协同评分：${synergyParsed.score}`);
+
+    lines.push('', '## 三、适配与禁忌');
+    const contras = safetyParsed?.contraindications ?? [];
+    const warns = safetyParsed?.warnings ?? [];
+    lines.push('', '### 禁忌');
+    lines.push(...(contras.length ? contras.map((c) => `- ${c}`) : ['- 未记录']));
+    lines.push('', '### 警示');
+    lines.push(...(warns.length ? warns.map((w) => `- ${w}`) : ['- 未记录']));
+    if (mechanismParsed?.suitablePopulation) lines.push('', `适配人群：${mechanismParsed.suitablePopulation}`);
+    if (safetyParsed?.summary) lines.push(`安全检查摘要：${safetyParsed.summary}`);
+
+    lines.push('', '---', '本报告仅汇总平台已存真实数据，不替代医师诊断与治疗。');
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      addToast({ type: 'success', message: '研发报告已复制到剪贴板（Markdown）' });
+    } catch (e) {
+      logger.error('Failed to copy research report', e);
+      addToast({ type: 'error', message: '复制失败，请检查剪贴板权限' });
+    }
+  }, [formula, formulaId, ingredientList, mechanismParsed, safetyParsed, synergyParsed, getMechanism, addToast]);
 
   // ── 活动时间线 ──
   const timeline = useMemo(() => {
@@ -1607,10 +1732,183 @@ export default function FormulaDetailPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* ═══ #4 方解与机理（纯组装已持久化真值，绝不调用 LLM 现编）═══ */}
+                  {/* mechanismParsed = 保存时落库的后端 L4 mechanism / 结构化 explanation；
+                      二者皆无（老配方）→ 诚实降级，仅显示成分性味/功效 + synergy score。 */}
+                  {(mechanismParsed || ingredientList.length > 0) && !isEditing && (
+                    <div className="pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
+                      <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-2">
+                        <FlaskConical size={20} className="text-[var(--color-primary-text)]" aria-hidden="true" />
+                        方解与机理
+                      </h2>
+
+                      {!mechanismParsed && (
+                        <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-[var(--space-apple-sm)]">
+                          该配方保存时未包含机理阐释数据（老配方），以下仅显示成分性味/功效与协同评分。
+                        </p>
+                      )}
+
+                      {mechanismParsed && (
+                        <div className="space-y-[var(--space-apple-md)]">
+                          {mechanismParsed.mechDegraded && (
+                            <Alert variant="warning" className="text-sm">
+                              机理生成当时为降级状态，以下机理内容可能不完整。
+                            </Alert>
+                          )}
+
+                          {/* ① 方解主叙述（后端 L4 现成机理） */}
+                          {mechanismParsed.explanation && (
+                            <div>
+                              <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">方解主叙述</h3>
+                              <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap">{mechanismParsed.explanation}</p>
+                            </div>
+                          )}
+                          {mechanismParsed.constitution && (
+                            <p className="text-sm text-[var(--text-secondary)]"><span className="font-medium">体质辨识：</span>{mechanismParsed.constitution}</p>
+                          )}
+
+                          {/* ② 结构化方解（后端 explanation 字段） */}
+                          {mechanismParsed.hasExplanation && (
+                            <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[var(--color-primary-border)] bg-[var(--color-primary-container)]/40 space-y-1">
+                              {mechanismParsed.structureAnalysis && <p className="text-sm"><span className="font-medium">结构分析：</span>{mechanismParsed.structureAnalysis}</p>}
+                              {mechanismParsed.mechanismExplanation && <p className="text-sm"><span className="font-medium">机理阐释：</span>{mechanismParsed.mechanismExplanation}</p>}
+                              {mechanismParsed.synergisticAnalysis && <p className="text-sm"><span className="font-medium">配伍协同：</span>{mechanismParsed.synergisticAnalysis}</p>}
+                              {mechanismParsed.usageInstructions && <p className="text-sm"><span className="font-medium">用法：</span>{mechanismParsed.usageInstructions}</p>}
+                              {mechanismParsed.monitoringSuggestions && <p className="text-sm"><span className="font-medium">监测建议：</span>{mechanismParsed.monitoringSuggestions}</p>}
+                            </div>
+                          )}
+
+                          {/* ③ 配伍协同（mechanism.synergy） */}
+                          {mechanismParsed.synergy && (
+                            <p className="text-sm text-[var(--text-secondary)]"><span className="font-medium">配伍协同：</span>{mechanismParsed.synergy}</p>
+                          )}
+
+                          {/* ④ 逐药材网络药理（mechanism.mechanisms[]） */}
+                          {mechanismParsed.mechanisms.length > 0 && (
+                            <div>
+                              <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">逐药材成分→靶点（网络药理）</h3>
+                              <div className="overflow-x-auto rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]">
+                                <table className="w-full text-sm">
+                                  <thead className="bg-[var(--bg-tertiary)] border-b border-[var(--border-color)]">
+                                    <tr>
+                                      <th className="text-left p-2 font-medium">药材</th>
+                                      <th className="text-left p-2 font-medium">功效</th>
+                                      <th className="text-left p-2 font-medium">化学成分</th>
+                                      <th className="text-left p-2 font-medium">靶点</th>
+                                      <th className="text-left p-2 font-medium">相关疾病</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                                    {mechanismParsed.mechanisms.map((m, i) => (
+                                      <tr key={i}>
+                                        <td className="p-2 align-top font-medium">{m.herb || '未记录'}</td>
+                                        <td className="p-2 align-top">{m.effects || '未记录'}</td>
+                                        <td className="p-2 align-top">{(m.compounds?.length ? m.compounds.join('、') : '未记录')}</td>
+                                        <td className="p-2 align-top">{(m.targets?.length ? m.targets.join('、') : '未记录')}</td>
+                                        <td className="p-2 align-top">{(m.diseases?.length ? m.diseases.join('、') : '未记录')}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+
+                          {mechanismParsed.disclaimer && (
+                            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{mechanismParsed.disclaimer}</p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* ⑤ 成分性味/功效（#1 库内真值）+ synergy score */}
+                      <div className="mt-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
+                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">成分性味与功效（库内真值）</h3>
+                        <ul className="space-y-1">
+                          {ingredientList.map((ing) => {
+                            const mech = getMechanism(ing.name);
+                            return (
+                              <li key={ing.name} className="text-sm text-[var(--text-secondary)]">
+                                <span className="font-medium text-[var(--text-primary)]">{ing.name}</span>
+                                {ing.dosage && ing.dosage !== '-' ? `（${ing.dosage}）` : ''}
+                                ：性味 {mech?.property || '未记录'}；功效 {mech?.pharmacology || '未记录'}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {synergyParsed?.score !== null && synergyParsed?.score !== undefined && (
+                          <p className="text-sm text-[var(--text-secondary)]"><span className="font-medium">协同评分：</span>{synergyParsed.score}</p>
+                        )}
+                      </div>
+
+                      {/* #4 导出降级：组装研发报告 Markdown 复制到剪贴板（零后端依赖） */}
+                      <div className="mt-[var(--space-apple-md)]">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          icon={<Copy size={14} aria-hidden="true" />}
+                          onClick={copyResearchReport}
+                          disabled={ingredientList.length === 0}
+                        >
+                          复制研发报告(Markdown)
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ═══ #4 适配与禁忌（safety_check 真实结构 + 结构化方解禁忌，空列表诚实"未记录"）═══ */}
+                  {(safetyParsed || mechanismParsed?.suitablePopulation || mechanismParsed?.explContraindications) && !isEditing && (
+                    <div className="pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
+                      <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-2">
+                        <Shield size={20} className="text-[var(--color-primary-text)]" aria-hidden="true" />
+                        适配与禁忌
+                      </h2>
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
+                        {/* 禁忌（contraindications） */}
+                        <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[var(--color-error-border)] bg-[var(--color-error-container)]/40">
+                          <h3 className="text-sm font-semibold text-[var(--color-error-text)] mb-1 flex items-center gap-1">
+                            <AlertOctagon size={14} aria-hidden="true" /> 禁忌（不适用人群/情况）
+                          </h3>
+                          {(safetyParsed?.contraindications.length ?? 0) > 0 ? (
+                            <ul className="list-disc list-inside text-sm text-[var(--text-secondary)] space-y-0.5">
+                              {safetyParsed!.contraindications.map((c, i) => <li key={i}>{c}</li>)}
+                            </ul>
+                          ) : mechanismParsed?.explContraindications ? (
+                            <p className="text-sm text-[var(--text-secondary)]">{mechanismParsed.explContraindications}</p>
+                          ) : (
+                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
+                          )}
+                        </div>
+                        {/* 警示（warnings） */}
+                        <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[color:var(--color-warning-border,#e5c07b)] bg-[color:var(--color-warning-container,#fdf6e3)]/40">
+                          <h3 className="text-sm font-semibold mb-1 flex items-center gap-1">
+                            <Zap size={14} aria-hidden="true" /> 警示（注意事项）
+                          </h3>
+                          {(safetyParsed?.warnings.length ?? 0) > 0 ? (
+                            <ul className="list-disc list-inside text-sm text-[var(--text-secondary)] space-y-0.5">
+                              {safetyParsed!.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                            </ul>
+                          ) : (
+                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
+                          )}
+                        </div>
+                      </div>
+                      {/* 适配人群（结构化方解） */}
+                      {mechanismParsed?.suitablePopulation && (
+                        <p className="text-sm text-[var(--text-secondary)] mt-[var(--space-apple-sm)]">
+                          <span className="font-medium">适配人群：</span>{mechanismParsed.suitablePopulation}
+                        </p>
+                      )}
+                      {/* 安全检查综合摘要 */}
+                      {safetyParsed?.summary && (
+                        <p className="text-sm text-[var(--text-secondary)] mt-[var(--space-apple-sm)]">
+                          <span className="font-medium">安全检查摘要：</span>{safetyParsed.summary}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </TabsContent>
-
-              {/* ═══════════════ Tab 2: 成分列表 ═══════════════ */}
               {/* eslint-disable-next-line react-hooks/refs */}
               {renderedTabs.current.has('ingredients') && (
                 <TabsContent value="ingredients">
