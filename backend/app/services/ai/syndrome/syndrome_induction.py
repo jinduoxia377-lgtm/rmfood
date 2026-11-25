@@ -214,6 +214,24 @@ EVIDENCE_CATALOG: Dict[str, Evidence] = {e.id: e for e in [
     Evidence("e_dou_zhen", "痤疹", "sign", 0.8),
     Evidence("e_crp_high", "CRP偏高", "lab", 1.0,
              {"marker": "CRP", "direction": "higher"}),
+    # 常见客观指标（第39批扩展，据中医病机共识映射到已有证型；机制=方向匹配非阈值，
+    # 不编造数值阈值。marker 用规范短中文名，靠 _match 双向子串覆盖别名：
+    # "尿酸"命中"血尿酸"/"尿酸值"，"血糖"命中"空腹血糖"/"餐后血糖"，"血脂"命中"血脂"。
+    # 英文缩写(UA/GLU/TC)不覆盖中文名→诚实不命中。
+    #
+    # 【诚实边界·两点必读】
+    # 1) 血压故意不加：中医高血压主证型是"肝阳上亢"，本 catalog 无此证型；硬映射到
+    #    阴虚火旺等属牵强编造。诚实留空（同第36批阳虚质处理）——待未来补肝阳上亢证型再接。
+    # 2) lab 证据在 supporting_evidence（非 required），仅在证型过 required 门控
+    #    （用户提供对应症状）时才计分；无症状场景走 _fallback_intent 兜底（只看功效
+    #    标签），客观指标不参与——这是引擎既有机制（见 C2 验证 test_syndrome_constitution_c2.py），
+    #    本批不改变，仅让常见指标在有症状场景真正命中。
+    Evidence("e_ua_high", "尿酸偏高", "lab", 1.0,
+             {"marker": "尿酸", "direction": "higher"}),
+    Evidence("e_glu_high", "血糖偏高", "lab", 1.0,
+             {"marker": "血糖", "direction": "higher"}),
+    Evidence("e_lipid_high", "血脂偏高", "lab", 1.0,
+             {"marker": "血脂", "direction": "higher"}),
     # 生活方式
     Evidence("e_ao_ye", "长期熬夜", "lifestyle", 0.9),
     Evidence("e_jiu_zuo", "久坐少动", "lifestyle", 0.7),
@@ -283,6 +301,7 @@ SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
             "e_fuzhang", "e_tai_bai_ni", "e_shen_zhong", "e_e_xiang_he",
             "e_naimei", "e_kou_zhan", "e_tai_hou_ni", "e_zhi_shen",
             "e_mai_xuruo",
+            "e_lipid_high",  # 血脂偏高：高脂血症属痰湿/脾虚湿盛（中医共识），佐证脾虚湿盛
             "健脾", "化湿", "祛湿", "利湿", "益气健脾",
         ),
         tongue_pulse="舌淡胖有齿痕、苔白腻、脉濡缓",
@@ -313,6 +332,7 @@ SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
             "e_qi_yin_shuang_kui", "e_qiduan", "e_wu_xin_re", "e_chao_re",
             "e_yejian_duohan", "e_she_hong_shao_tai", "e_mai_xishu",
             "e_ao_ye",
+            "e_glu_high",  # 血糖偏高：消渴(糖尿病)气阴两虚病机（中医共识），佐证气阴两虚
             "养阴", "益气养阴", "生津", "抗疲劳", "补气",
         ),
         tongue_pulse="舌红少苔、脉细数无力",
@@ -343,6 +363,7 @@ SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
             "e_dabian_zhan", "e_xiao_bian_huang", "e_mian_you", "e_dou_zhen",
             "e_tai_hou_ni", "e_zhi_shen", "e_crp_high", "e_feigan_houshi",
             "e_jiu_zuo",
+            "e_ua_high",  # 尿酸偏高：高尿酸/痛风属湿热痹（中医共识），佐证湿热蕴中
             "清热", "化湿", "祛湿", "利湿", "清热利湿", "清热祛湿",
         ),
         tongue_pulse="舌红苔黄腻、脉滑数",
