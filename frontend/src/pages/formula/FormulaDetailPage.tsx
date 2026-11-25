@@ -165,6 +165,8 @@ export default function FormulaDetailPage() {
   const [editedData, setEditedData] = useState<Record<string, any>>({});
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  // 制作步骤编辑态（#3）：null = 未进入编辑/不改动；数组 = 编辑中的完整步骤列表。
+  const [editedSteps, setEditedSteps] = useState<Record<string, any>[] | null>(null);
 
   // 删除确认状态
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -439,10 +441,34 @@ export default function FormulaDetailPage() {
   }, [formulaId]);
 
   // ── 内联编辑功能（Tab 1）──
+  // 研发要素字段（#3）：dosage/processing_method/storage_conditions 为 str，
+  // shelf_life 为 int（单位：天）。name/description 等原有字段保持不变。
+  // process_steps 不在此列——它不直接对应 formula 顶层属性，而是 composition 内嵌，
+  // 由保存逻辑特殊合并（见 getChangedFields）。
   const EDITABLE_FIELDS = useMemo(
-    () => ['name', 'description', 'targetEffects', 'category', 'tags', 'notes'] as const,
+    () => [
+      'name',
+      'description',
+      'targetEffects',
+      'category',
+      'tags',
+      'notes',
+      'dosage',
+      'processing_method',
+      'storage_conditions',
+      'shelf_life',
+    ] as const,
     [],
   );
+
+  // shelf_life 是 int，编辑态用字符串承载（number input 仍回传 string）。
+  // 统一归一化：空串/null/undefined → null（后端 Optional[int]，清除）；否则取整。
+  // 这样"未改动"不会因 number vs string 的 JSON 差异被误判为已修改。
+  const normalizeShelfLife = useCallback((v: unknown): number | null => {
+    if (v === '' || v === null || v === undefined) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.trunc(n) : null;
+  }, []);
 
   const getChangedFields = useCallback((): Record<string, any> => {
     const changed: Record<string, any> = {};
@@ -451,21 +477,40 @@ export default function FormulaDetailPage() {
       if (!(key in editedData)) return;
       const editedVal = editedData[key];
       const originalVal = (formula as unknown as Record<string, unknown>)[key];
+      if (key === 'shelf_life') {
+        const editedN = normalizeShelfLife(editedVal);
+        const originalN = normalizeShelfLife(originalVal);
+        if (editedN !== originalN) changed[key] = editedN;
+        return;
+      }
       if (JSON.stringify(editedVal) !== JSON.stringify(originalVal ?? '')) {
         changed[key] = editedVal;
       }
     });
+    // 制作步骤（process_steps）内嵌在 composition 中，不能只发 process_steps
+    // 覆盖整个 composition——必须合并进现有 composition 对象整体 patch。
+    if (editedSteps !== null && stepsChanged()) {
+      const comp =
+        formula.composition && typeof formula.composition === 'object'
+          ? (formula.composition as Record<string, unknown>)
+          : {};
+      changed.composition = { ...comp, process_steps: editedSteps };
+    }
     return changed;
-  }, [editedData, formula, EDITABLE_FIELDS]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editedData, editedSteps, formula, EDITABLE_FIELDS, normalizeShelfLife]);
 
   const isFieldChanged = useCallback(
     (field: string): boolean => {
       if (!formula || !(field in editedData)) return false;
       const editedVal = editedData[field];
       const originalVal = (formula as unknown as Record<string, unknown>)[field];
+      if (field === 'shelf_life') {
+        return normalizeShelfLife(editedVal) !== normalizeShelfLife(originalVal);
+      }
       return JSON.stringify(editedVal) !== JSON.stringify(originalVal ?? '');
     },
-    [editedData, formula],
+    [editedData, formula, normalizeShelfLife],
   );
 
   const startEditing = useCallback(() => {
@@ -477,8 +522,15 @@ export default function FormulaDetailPage() {
       category: formula.category || '',
       tags: formula.tags || [],
       notes: formula.notes || '',
+      // 研发要素字段（#3）初值；shelf_life 空值统一为 ''（number input 友好）。
+      dosage: formula.dosage || '',
+      processing_method: formula.processing_method || '',
+      storage_conditions: formula.storage_conditions || '',
+      shelf_life: formula.shelf_life ?? '',
     });
     setEditErrors({});
+    // 制作步骤：保持 editedSteps=null，由步骤编辑器按需从 processSteps 懒初始化
+    // （避免此处引用在下方才声明的 processSteps）。
     setIsEditing(true);
   }, [formula]);
 
@@ -486,6 +538,7 @@ export default function FormulaDetailPage() {
     setIsEditing(false);
     setEditedData({});
     setEditErrors({});
+    setEditedSteps(null);
     setIsSaving(false);
   }, []);
 
@@ -495,6 +548,15 @@ export default function FormulaDetailPage() {
     if (nameErrors.length > 0) {
       setEditErrors({ name: nameErrors[0].message });
       return;
+    }
+    // shelf_life 校验（#3）：若填写必须是正整数；留空表示清除（允许）。
+    const rawShelf = editedData.shelf_life;
+    if (rawShelf !== '' && rawShelf !== null && rawShelf !== undefined) {
+      const n = Number(rawShelf);
+      if (!Number.isInteger(n) || n <= 0) {
+        setEditErrors({ shelf_life: '保质期需为正整数天数' });
+        return;
+      }
     }
 
     const changedFields = getChangedFields();
@@ -897,8 +959,9 @@ export default function FormulaDetailPage() {
   );
 
   // ── 派生状态（依赖 formula，必须在 early return 之前计算）──
+  // 注意：hasChanges 依赖 getChangedFields → processSteps/stepsChanged（下方声明），
+  // 因此延后到 stepsChanged 之后计算，避免 TDZ。
 
-  const hasChanges = Object.keys(getChangedFields()).length > 0;
   const canEdit = formula ? formula.status === 'draft' || (formula.status as string) === 'rejected' : false;
   const canSubmit = formula ? formula.status === 'draft' : false;
   const canReview = formula
@@ -931,6 +994,45 @@ export default function FormulaDetailPage() {
       notes: (step.notes ?? '') as string,
     }));
   }, [formula?.composition]);
+
+  // ── 制作步骤编辑辅助（#3）──
+  // 编辑态展示 editedSteps（若已进入编辑），否则展示解析出的只读步骤。
+  const displaySteps = editedSteps ?? processSteps;
+
+  // 判断步骤是否相对原 composition.process_steps 有改动（简版：description + 数量）。
+  const stepsChanged = useCallback((): boolean => {
+    if (editedSteps === null) return false;
+    const orig = processSteps;
+    if (editedSteps.length !== orig.length) return true;
+    return editedSteps.some((s, i) => (s.description ?? '') !== (orig[i]?.description ?? ''));
+  }, [editedSteps, processSteps]);
+
+  // 是否有改动（含四格研发要素 + composition.process_steps 步骤改动）。
+  const hasChanges = Object.keys(getChangedFields()).length > 0;
+
+  // 更新某一步的 description（prev 为 null 时从 processSteps 懒初始化）。
+  const updateStepField = useCallback((idx: number, value: string) => {
+    setEditedSteps((prev) => {
+      const base = prev ?? processSteps.map((s) => ({ ...s }));
+      return base.map((s, i) => (i === idx ? { ...s, description: value } : s));
+    });
+  }, [processSteps]);
+
+  // 新增一个空步骤（description 留空，诚实不编造）。
+  const addStep = useCallback(() => {
+    setEditedSteps((prev) => {
+      const base = prev ?? processSteps.map((s) => ({ ...s }));
+      return [...base, { step_number: base.length + 1, description: '' }];
+    });
+  }, [processSteps]);
+
+  // 删除某一步，并重排 step_number（prev 为 null 时从 processSteps 懒初始化）。
+  const removeStep = useCallback((idx: number) => {
+    setEditedSteps((prev) => {
+      const base = prev ?? processSteps.map((s) => ({ ...s }));
+      return base.filter((_, i) => i !== idx).map((s, i) => ({ ...s, step_number: i + 1 }));
+    });
+  }, [processSteps]);
 
   // ── 食源肽候选（从 composition.peptides 解析，范式同 processSteps）──
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
@@ -1380,14 +1482,32 @@ export default function FormulaDetailPage() {
                   {/* 配方参数 */}
                   <div className="mt-[var(--space-apple-lg)] grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)] sm:gap-4 pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
                     {[
-                      { label: '服用剂量', value: formula.dosage },
-                      { label: '加工工艺', value: formula.processing_method },
-                      { label: '储藏条件', value: formula.storage_conditions },
-                      { label: '保质期', value: formula.shelf_life ? `${formula.shelf_life} 天` : null },
-                    ].map(({ label, value }) => (
-                      <div key={label}>
+                      { key: 'dosage', label: '服用剂量', value: formula.dosage, type: 'text' as const, placeholder: '如：每日 2 次，每次 10g' },
+                      { key: 'processing_method', label: '加工工艺', value: formula.processing_method, type: 'text' as const, placeholder: '如：水煎 / 研末 / 蒸制' },
+                      { key: 'storage_conditions', label: '储藏条件', value: formula.storage_conditions, type: 'text' as const, placeholder: '如：阴凉干燥密封保存' },
+                      { key: 'shelf_life', label: '保质期（天）', value: formula.shelf_life ? `${formula.shelf_life} 天` : null, type: 'number' as const, placeholder: '正整数天数' },
+                    ].map(({ key, label, value, type, placeholder }) => (
+                      <div
+                        key={key}
+                        className={cn(
+                          isEditing && isFieldChanged(key) && 'border-l-3 border-[var(--color-primary-border)] pl-3 -ml-3',
+                        )}
+                      >
                         <p className="text-xs text-[var(--text-muted)] mb-0.5">{label}</p>
-                        <p className="text-sm font-medium text-[var(--text-primary)]">{value ?? '-'}</p>
+                        {isEditing ? (
+                          <Input
+                            type={type}
+                            size="sm"
+                            value={(editedData[key] ?? '') as string}
+                            onChange={(e) => updateEditedField(key, e.target.value)}
+                            placeholder={placeholder}
+                            min={type === 'number' ? 1 : undefined}
+                            step={type === 'number' ? 1 : undefined}
+                            error={editErrors[key]}
+                          />
+                        ) : (
+                          <p className="text-sm font-medium text-[var(--text-primary)]">{value ?? '-'}</p>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1759,21 +1879,28 @@ export default function FormulaDetailPage() {
               {renderedTabs.current.has('steps') && (
                 <TabsContent value="steps">
                   <div className="space-y-4 pt-[var(--space-apple-md)]">
-                    <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                      <ListOrdered size={20} aria-hidden="true" />
-                      制作步骤
-                      <Badge variant="neutral" size="sm">
-                        {processSteps.length} 步
-                      </Badge>
-                    </h2>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                        <ListOrdered size={20} aria-hidden="true" />
+                        制作步骤
+                        <Badge variant="neutral" size="sm">
+                          {displaySteps.length} 步
+                        </Badge>
+                      </h2>
+                      {isEditing && (
+                        <Button variant="secondary" size="sm" onClick={addStep} icon={<Plus size={14} aria-hidden="true" />}>
+                          添加步骤
+                        </Button>
+                      )}
+                    </div>
 
-                    {processSteps.length > 0 ? (
+                    {displaySteps.length > 0 ? (
                       <div className="relative">
                         {/* 时间线连接线 */}
                         <div className="absolute left-6 top-8 bottom-8 w-0.5 bg-[var(--border-color)]" />
 
                         <div className="space-y-[var(--space-apple-lg)]">
-                          {processSteps.map((step, index) => (
+                          {displaySteps.map((step, index) => (
                             <div key={index} className="relative flex gap-4 pl-[var(--space-apple-md)]">
                               {/* 时间线节点 */}
                               <div className="relative z-10 flex-shrink-0 w-12 h-12 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)] border-4 border-[var(--border-color)] flex items-center justify-center">
@@ -1801,12 +1928,32 @@ export default function FormulaDetailPage() {
                                         {step.duration.unit}
                                       </span>
                                     )}
+                                    {isEditing && (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => removeStep(index)}
+                                        icon={<Trash2 size={14} aria-hidden="true" />}
+                                        aria-label={`删除步骤 ${step.step_number}`}
+                                      >
+                                        删除
+                                      </Button>
+                                    )}
                                   </div>
                                 </div>
 
-                                <p className="text-sm text-[var(--text-secondary)] leading-relaxed mb-[var(--space-apple-sm)]">
-                                  {step.description}
-                                </p>
+                                {isEditing ? (
+                                  <Textarea
+                                    value={step.description ?? ''}
+                                    onChange={(e) => updateStepField(index, e.target.value)}
+                                    placeholder="填写该步骤的操作描述（如：小火煎煮 30 分钟）"
+                                    rows={2}
+                                  />
+                                ) : (
+                                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed mb-[var(--space-apple-sm)]">
+                                    {step.description}
+                                  </p>
+                                )}
 
                                 <div className="flex items-center gap-4 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                                   {step.equipment && <span><Wrench className="w-3 h-3 inline mr-0.5" aria-hidden="true" />设备: {step.equipment}</span>}
@@ -1821,6 +1968,11 @@ export default function FormulaDetailPage() {
                       <div className="py-[var(--space-apple-xl)] text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                         <ListOrdered size={48} className="mx-auto mb-[var(--space-apple-sm)] opacity-50" aria-hidden="true" />
                         <p>暂无制作步骤</p>
+                        {isEditing && (
+                          <Button variant="secondary" size="sm" onClick={addStep} icon={<Plus size={14} aria-hidden="true" />} className="mt-2">
+                            添加步骤
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
