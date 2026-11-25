@@ -242,6 +242,12 @@ EVIDENCE_CATALOG: Dict[str, Evidence] = {e.id: e for e in [
     # 血压偏高（第41批：肝阳上亢是中医高血压主证型，补全该证型后血压诚实接线）
     Evidence("e_bp_high", "血压偏高", "lab", 1.0,
              {"marker": "血压", "direction": "higher"}),
+    # 心脾两虚症状（第42批：心脾两虚是失眠/心悸/健忘/食少经典证型，据《中医内科学》心脾两虚
+    # 病机——思虑过度劳伤心脾，主症心悸怔忡/健忘失眠/面色萎黄/食少体倦。归脾汤主之）
+    Evidence("e_xinji", "心悸", "symptom", 1.3),
+    Evidence("e_jianwang", "健忘", "symptom", 1.1),
+    Evidence("e_duo_meng", "多梦", "symptom", 1.0),
+    Evidence("e_mian_se_weihuang", "面色萎黄", "sign", 0.9),
     # 生活方式
     Evidence("e_ao_ye", "长期熬夜", "lifestyle", 0.9),
     Evidence("e_jiu_zuo", "久坐少动", "lifestyle", 0.7),
@@ -265,6 +271,11 @@ _SYMPTOM_SYNONYMS: Dict[str, str] = {
     "口苦": "口苦", "大便粘": "大便黏滞", "大便黏": "大便黏滞",
     "尿黄": "小便短黄", "熬夜": "长期熬夜", "压力大": "精神压力大",
     "久坐": "久坐少动", "油腻": "肥甘厚食",
+    # 心脾两虚（第42批）：心悸/健忘/多梦/面色萎黄 口语归一
+    "心慌": "心悸", "心跳快": "心悸", "心神不宁": "心悸",
+    "记性差": "健忘", "记忆力差": "健忘", "忘性大": "健忘",
+    "梦多": "多梦", "睡眠浅": "多梦",
+    "脸色黄": "面色萎黄", "面色发黄": "面色萎黄", "气色差": "面色萎黄",
 }
 
 
@@ -398,6 +409,25 @@ SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
         exclusion=("e_shen_zhong", "e_tai_bai_ni"),  # 水肿/舌淡白腻倾向脾虚湿盛，非肝阳
         prior=0.12,
     ),
+    SyndromePattern(
+        id="xinpi_liangxu",
+        name="心脾两虚",
+        # 主症：心悸+健忘（《中医内科学》心脾两虚病机——思虑过度劳伤心脾，心主血藏神、
+        # 脾生血统血，心脾两虚则心神失养（心悸/健忘/失眠多梦）+脾虚不运（食少/体倦/面色萎黄）。
+        # required 用最特异的心悸+健忘，与阴虚火旺（五心烦热+潮热）、脾虚湿盛（食少+便溏）区分。
+        required_evidence=("e_xinji", "e_jianwang"),
+        supporting_evidence=(
+            "e_duo_meng", "e_xu_fan_bu_mian", "e_shenpi", "e_shiyu",
+            "e_mian_se_weihuang", "e_mai_xuruo", "e_she_dan_achi",
+            "e_yali_da",  # 精神压力大：思虑过度劳伤心脾（中医共识），佐证心脾两虚
+            "补气", "养血", "安神", "健脾", "养心", "助眠",
+        ),
+        tongue_pulse="舌淡、苔薄白、脉细弱",
+        constitution_affinity={"气虚质": 1.3, "气郁质": 0.8},
+        # 排除：五心烦热/舌红少苔倾向阴虚火旺；身重/苔白腻倾向脾虚湿盛
+        exclusion=("e_wu_xin_re", "e_she_hong_shao_tai", "e_shen_zhong"),
+        prior=0.13,
+    ),
 ]}
 
 # —— 治法映射（≥6 条）
@@ -450,6 +480,13 @@ TREATMENT_METHOD_MAP: Dict[str, TreatmentMethod] = {m.id: m for m in [
         modern_targets=("血压", "血管内皮", "交感神经", "炎症"),
         efficacy_keys=("平肝", "潜阳", "清肝", "息风"),
         skeleton_ids=("tianma_gouteng",),
+    ),
+    TreatmentMethod(
+        id="buyi_xinpi", name="补益心脾",
+        target_syndromes=("xinpi_liangxu",),
+        modern_targets=("HPA轴", "5-HT", "睡眠", "认知", "免疫"),
+        efficacy_keys=("补气", "养血", "安神", "健脾", "养心", "助眠"),
+        skeleton_ids=("guipitang",),
     ),
 ]}
 
@@ -561,6 +598,28 @@ CLASSIC_SKELETONS: Dict[str, ClassicSkeleton] = {s.id: s for s in [
         },
         target_coverage=("血压", "血管内皮", "交感神经"),
     ),
+    ClassicSkeleton(
+        id="guipitang", name="归脾汤", source="《济生方》",
+        treatment_method="buyi_xinpi",
+        roles={
+            # 君：黄芪+龙眼肉 益气健脾+养血安神（心脾两虚气虚血少并补）。黄芪/龙眼肉均在
+            # 106 目录（龙眼肉 line:171），无需替换。
+            "jun": RoleSlot("jun", ("黄芪", "龙眼肉"), (12.0, 20.0), must_include=True,
+                            allow_substitute=True, substitutes=("党参", "大枣")),
+            # 臣：党参+白术+当归 益气健脾养血。党参/白术/当归均在 106 目录，无需替换。
+            "chen": RoleSlot("chen", ("党参", "白术", "当归"), (9.0, 15.0),
+                             allow_substitute=True, substitutes=("山药", "大枣")),
+            # 佐：酸枣仁+茯苓+远志 养心安神+健脾。酸枣仁/茯苓在目录；远志不在 → L0 换
+            #    「酸枣仁」加倍（宁心安神同功）；此处保留酸枣仁+茯苓为主，远志作可选。
+            "zuo": RoleSlot("zuo", ("酸枣仁", "茯苓", "远志"), (10.0, 18.0),
+                            allow_substitute=True, substitutes=("柏子仁", "莲子")),
+            # 使：大枣+甘草+木香 调和脾胃、理气醒脾（防补药碍胃）。大枣/甘草在目录；
+            #    木香不在 → L0 换「陈皮」（理气同功）。
+            "shi": RoleSlot("shi", ("大枣", "甘草", "木香"), (3.0, 6.0),
+                            allow_substitute=True, substitutes=("陈皮", "山药")),
+        },
+        target_coverage=("HPA轴", "5-HT", "睡眠", "认知"),
+    ),
 ]}
 
 # —— 复合证型输出阈值与互斥组
@@ -571,6 +630,9 @@ MUTUALLY_EXCLUSIVE_GROUPS: Tuple[Tuple[str, ...], ...] = (
     ("yinxu_huowang", "pixu_shisheng"),
     ("yinxu_huowang", "shire_yunzhong"),
     ("qixu_weibiao_bugu", "yinxu_huowang"),
+    # 心脾两虚与阴虚火旺共"失眠/多梦"但治法相反（归脾汤温补益气养血 vs 知柏地黄丸
+    # 清凉滋阴降火），不应输出复合证型（第42批心脾两虚接线）
+    ("xinpi_liangxu", "yinxu_huowang"),
 )
 
 # 经典配伍禁忌（简化内置；完整十八反十九畏在 L3 闸门）
