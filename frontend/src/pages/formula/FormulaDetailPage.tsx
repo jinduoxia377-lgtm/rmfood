@@ -66,6 +66,8 @@ import { aiApi } from '@/api/ai';
 import { calculateNutritionLabel } from '@/api/formula';
 import { experimentApi } from '@/api/experiment';
 import { ingredientApi, type FoodHomologyItem } from '@/api/ingredient';
+import { databaseApi } from '@/api/database';
+import type { BioactivePeptide } from '@/types';
 import { validateFormulaName } from '@/utils/formulaValidator';
 import { cn } from '@/lib/utils';
 import { logger } from '@/utils/safeLogger';
@@ -80,6 +82,28 @@ import { usePermission, FormulaPermission } from '@/utils/permissions';
 import { FormulaDetailSkeleton } from './components/FormulaDetailSkeleton';
 import { ReportExportPanel } from '@/components/report/ReportExportPanel';
 import { renderSynergyResult, renderStabilityResult, renderTasteResult, renderEffectResult, renderCompatResult, renderSafetyResult, ComplianceCheckSection, ExplainabilityReportSection, AnalysisCard } from './FormulaDetailSubComponents'
+
+// ─── D2 来源界中文标签（与肽库 PeptidesTab 保持一致）───
+const KINGDOM_LABEL: Record<string, string> = {
+  ANIMALIA: '动物界',
+  PLANTAE: '植物界',
+  FUNGI: '真菌界',
+  BACTERIA: '细菌域',
+  VIRUS: '病毒',
+};
+
+// 机理证据等级三档中文标签（诚实标注，不把 FUNCTION_ONLY 说成「机理已解析」）。
+const MECH_EVIDENCE_LABEL: Record<string, string> = {
+  LIT_MECHANISM: '机理已记载',
+  FUNCTION_ONLY: '仅确认功能',
+  UNKNOWN: '未记录',
+};
+
+/** composition.peptides 单项结构（GenerateTab 保存路径：{name, sequence}[]） */
+interface CompositionPeptide {
+  name: string;
+  sequence: string;
+}
 
 export default function FormulaDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -908,6 +932,72 @@ export default function FormulaDetailPage() {
     }));
   }, [formula?.composition]);
 
+  // ── 食源肽候选（从 composition.peptides 解析，范式同 processSteps）──
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const peptideList = useMemo(() => {
+    if (!formula?.composition || typeof formula.composition !== 'object') return [];
+    const comp = formula.composition as Record<string, unknown>;
+    const peptides = comp.peptides;
+    if (!Array.isArray(peptides)) return [];
+    return peptides
+      .map((p: Record<string, unknown>) => ({
+        name: (p.name ?? '') as string,
+        sequence: (p.sequence ?? '') as string,
+      }))
+      .filter((p) => p.sequence.trim() !== '');
+  }, [formula?.composition]);
+
+  // ── 肽库反查富化：按 sequence 调肽库检索，命中则关联真实活性/功能/机理 ──
+  // 缓存 Map<sequence, BioactivePeptide | null>，null = 肽库无匹配（诚实降级，不编造）。
+  const [peptideLookup, setPeptideLookup] = useState<Record<string, BioactivePeptide | null>>({});
+  const [peptideLookupLoading, setPeptideLookupLoading] = useState(false);
+
+  useEffect(() => {
+    if (peptideList.length === 0) {
+      setPeptideLookup({});
+      return;
+    }
+    // 仅反查尚未缓存/未在途的 sequence，避免重复请求
+    const pending = peptideList.filter(
+      (p) => !(p.sequence in peptideLookup),
+    );
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+    setPeptideLookupLoading(true);
+    (async () => {
+      const results: Record<string, BioactivePeptide | null> = {};
+      await Promise.all(
+        pending.map(async (p) => {
+          const seq = p.sequence;
+          try {
+            const resp = await databaseApi.searchPeptides({ keyword: seq, page_size: 5 });
+            const items: BioactivePeptide[] = resp?.items ?? [];
+            if (items.length === 0) {
+              results[seq] = null;
+              return;
+            }
+            // 命中多条取最相关：sequence 精确匹配优先，否则取第一条
+            const exact = items.find((it) => it.sequence?.toUpperCase() === seq.toUpperCase());
+            results[seq] = exact ?? items[0];
+          } catch (err) {
+            logger.warn('[FormulaDetail] 肽库反查失败', seq, String(err));
+            results[seq] = null;
+          }
+        }),
+      );
+      if (!cancelled) {
+        setPeptideLookup((prev) => ({ ...prev, ...results }));
+        setPeptideLookupLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peptideList]);
+
   // ── 事件处理函数（非 Hooks，依赖 formula，在 early return 之后）──
 
   const toggleFavorite = () => {
@@ -1521,6 +1611,76 @@ export default function FormulaDetailPage() {
                         <div className="pt-[var(--space-apple-md)]">
                           <CompositionChart ingredients={ingredientList} />
                         </div>
+
+                        {peptideList.length > 0 && (
+                          <div className="pt-[var(--space-apple-md)]">
+                            <h3 className="text-md font-semibold text-[var(--text-primary)] flex items-center gap-2 mb-[var(--space-apple-sm)]">
+                              <Sparkles size={18} aria-hidden="true" />
+                              食源肽候选
+                              <Badge variant="neutral" size="sm">{peptideList.length}</Badge>
+                            </h3>
+                            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-[var(--space-apple-sm)]">
+                              以下肽由 AI 候选肽链路生成并保存进配方；活性/功能/机理按序列反查肽库（DFBP）真实数据关联，未收录项诚实标注。
+                            </p>
+                            <div className="overflow-x-auto rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]">
+                              <table className="w-full text-sm">
+                                <thead className="bg-[var(--bg-tertiary)] border-b border-[var(--border-color)]">
+                                  <tr>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium w-12">#</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">肽名称</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">序列</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">活性类型</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">活性值</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">功能码</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">来源界</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">机理证据</th>
+                                    <th className="text-left p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-medium">来源蛋白</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                                  {peptideList.map((pep, idx) => {
+                                    const hit = peptideLookup[pep.sequence];
+                                    const known = Object.prototype.hasOwnProperty.call(peptideLookup, pep.sequence);
+                                    const loading = peptideLookupLoading && !known;
+                                    const kingdom = hit?.origin_kingdom ? (KINGDOM_LABEL[hit.origin_kingdom] || hit.origin_kingdom) : '未记录';
+                                    const evidence = hit?.mechanism_evidence_level
+                                      ? (MECH_EVIDENCE_LABEL[hit.mechanism_evidence_level] || hit.mechanism_evidence_level)
+                                      : '未记录';
+                                    const activityTypesText = Array.isArray(hit?.activityTypes)
+                                      ? hit.activityTypes.join('、')
+                                      : (typeof hit?.activityTypes === 'string' ? hit.activityTypes : '');
+                                    const cells: string[] = hit
+                                      ? [
+                                          activityTypesText.trim() ? activityTypesText : '未记录',
+                                          hit.activity_display?.trim() ? hit.activity_display : '未记录',
+                                          hit.function_type?.trim() ? hit.function_type : '未记录',
+                                          kingdom,
+                                          evidence,
+                                          hit.source?.trim() ? hit.source : '未记录',
+                                        ]
+                                      : [];
+                                    return (
+                                      <tr key={`${pep.name}-${pep.sequence}-${idx}`} className="hover:bg-[var(--bg-tertiary)]/50 transition-colors">
+                                        <td className="p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{idx + 1}</td>
+                                        <td className="p-[var(--space-apple-sm)] text-[var(--text-primary)] font-medium">{pep.name || '-'}</td>
+                                        <td className="p-[var(--space-apple-sm)] text-[var(--text-secondary)] font-mono">{pep.sequence}</td>
+                                        {loading ? (
+                                          <td colSpan={6} className="p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic">肽库反查中…</td>
+                                        ) : !hit ? (
+                                          <td colSpan={6} className="p-[var(--space-apple-sm)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic">肽库未收录</td>
+                                        ) : (
+                                          cells.map((v, ci) => (
+                                            <td key={ci} className="p-[var(--space-apple-sm)] text-[var(--text-secondary)]">{v}</td>
+                                          ))
+                                        )}
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
                       </>
                     ) : (
                       <div className="py-[var(--space-apple-xl)] text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
