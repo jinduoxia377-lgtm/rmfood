@@ -1560,6 +1560,15 @@ export default {
       removeObjectiveIndicator: '删除指标',
       objectiveIndicatorsHint: '作为辨证上下文参与配方生成参考；为用户提供的体检记录，非医疗诊断。',
 
+      // ===== 体质→功效参考建议（选项B）=====
+      // 诚实红线：建议功效仅取自平台 EFFECT_OPTIONS 已有标签，绝不编造；全程标注参考非诊断。
+      constitutionEffectSuggestionTitle: '参考建议功效',
+      constitutionPrinciple: '调理原则',
+      constitutionEffectAddHint: '点击可加入下方功效选择',
+      constitutionEffectDisclaimer: '中医体质调理参考建议，非医疗诊断，请结合实际情况选择。',
+      constitutionNoWarmingEffect: '平台暂无温阳类功效标签，暂无法提供参考建议。',
+      constitutionBalancedNoNeed: '平和质阴阳气血调和，无需特别调理。',
+
       // ===== 算法配置面板 =====
       algorithmConfig: '算法配置',
       algorithmConfigHint: '调整优化参数以定制配方生成',

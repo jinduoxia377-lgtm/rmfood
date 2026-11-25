@@ -4,6 +4,7 @@ import { usePersistentState } from '@/hooks/usePersistentState';
 import { useUserPreferenceStore } from '@/stores/userPreferenceStore';
 import { useGenerationStore } from '@/stores/generationStore';
 import { STORAGE_KEYS } from '@/config';
+import { EFFECT_OPTIONS } from '@/config/ai/effects';
 import { Card } from '@/components/ui';
 import { logger } from '@/utils/safeLogger';
 import type { AICandidate } from '@/api/ai';
@@ -474,6 +475,22 @@ export function GenerateTab({ llmAvailable, modelStatus, onGenerateSuccess }: Ge
     setInputMode('chat');
   }, []);
 
+  // ── 选项B：体质参考建议功效 chip → 加入功效多选 ──
+  // 诚实红线：label 必须命中平台 EFFECT_OPTIONS 已有标签才加入；绝不编造功效词。
+  // toggleEffect 内部已按 VALIDATION.maxEffectSelection 封顶（超限诚实不加，仅 warn）。
+  const handleSuggestEffect = useCallback((label: string) => {
+    const eff = EFFECT_OPTIONS.find(e => e.label === label);
+    if (!eff) {
+      // 防御：建议映射里出现平台没有的 label（不应发生）→ 诚实拒绝，不加入。
+      logger.warn('[GenerateTab] 体质建议功效未命中平台标签，已忽略:', label);
+      return;
+    }
+    if (effectsHook.selectedEffects.some(s => s.id === eff.id)) {
+      return; // 已选中，不重复加入
+    }
+    effectsHook.toggleEffect(eff);
+  }, [effectsHook.selectedEffects, effectsHook.toggleEffect]);
+
   // Chat 模式真实生成完成后，将候选配方同步到结果面板（供保存/对比/报告）
   const handleChatCandidates = useCallback((candidates: AICandidate[]) => {
     if (!candidates || candidates.length === 0) return;
@@ -646,6 +663,7 @@ export function GenerateTab({ llmAvailable, modelStatus, onGenerateSuccess }: Ge
                 onAlgorithmConfigChange={algorithmHook.updateConfig}
                 constraints={algorithmHook.constraints}
                 onConstraintsChange={algorithmHook.updateConstraints}
+                onSuggestEffect={handleSuggestEffect}
                 onChatCandidates={handleChatCandidates}
               />
             )}

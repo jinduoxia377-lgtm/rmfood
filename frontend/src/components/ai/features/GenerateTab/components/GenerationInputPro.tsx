@@ -135,6 +135,8 @@ interface GenerationInputProProps {
   onAlgorithmConfigChange?: (config: AlgorithmConfig) => void
   constraints?: PersonalConstraints
   onConstraintsChange?: (constraints: PersonalConstraints) => void
+  /** 选项B：点击体质参考建议功效 chip 时回调（把该功效加入功效多选）。可选、向后兼容。 */
+  onSuggestEffect?: (label: string) => void
   /** Chat 模式真实生成完成后，将候选配方同步给父组件用于结果面板展示 */
   onChatCandidates?: (candidates: AICandidate[]) => void
   className?: string
@@ -164,6 +166,7 @@ export const GenerationInputPro: React.FC<GenerationInputProProps> = ({
   onAlgorithmConfigChange,
   constraints,
   onConstraintsChange,
+  onSuggestEffect,
   onChatCandidates,
   className = '',
 }) => {
@@ -554,6 +557,7 @@ export const GenerationInputPro: React.FC<GenerationInputProProps> = ({
                   <ConstraintPanel
                     constraints={constraints}
                     onChange={(c) => onConstraintsChange?.(c)}
+                    onSuggestEffect={onSuggestEffect}
                   />
                 </div>
               </div>

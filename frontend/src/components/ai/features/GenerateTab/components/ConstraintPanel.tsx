@@ -4,6 +4,11 @@ import { Shield, AlertTriangle, Users, Utensils, Baby, UserRound, PersonStanding
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, Input, Badge } from '@/components/ui'
+import {
+  CONSTITUTION_EFFECT_SUGGESTIONS,
+  CONSTITUTION_PRINCIPLE,
+  CONSTITUTION_EMPTY_HINT_KEY,
+} from '@/config/ai/constitutionEffects'
 
 // ─── 类型定义 ───
 
@@ -42,6 +47,9 @@ export interface ConstraintPanelProps {
   constraints?: Partial<PersonalConstraints>
   onChange: (constraints: PersonalConstraints) => void
   className?: string
+  /** 选项B：点击「体质参考建议功效」chip 时回调（把该功效加入功效多选）。
+   * 可选、向后兼容：未传时建议 chip 仅展示不可点，不影响既有用法。 */
+  onSuggestEffect?: (label: string) => void
 }
 
 // ─── 常量定义 ───
@@ -240,10 +248,80 @@ function ObjectiveIndicatorsEditor({
 
 // ─── 主组件 ───
 
+/** 选项B：体质→功效参考建议 chips 区。
+ * 诚实红线：
+ * - 建议功效 label 全部来自 CONSTITUTION_EFFECT_SUGGESTIONS，其 value 只取自 EFFECT_OPTIONS 已有 label，零编造。
+ * - 映射为空（阳虚质/平和质）→ 展示诚实文案（CONSTITUTION_EMPTY_HINT_KEY），不硬凑。
+ * - 全程标注「参考建议非医疗诊断」免责文案。
+ * - 未传 onSuggestEffect 时 chip 仅展示不可点（向后兼容）。 */
+function ConstitutionEffectSuggestions({
+  constitution,
+  onSuggestEffect,
+}: {
+  constitution: string
+  onSuggestEffect?: (label: string) => void
+}) {
+  const { t } = useTranslation()
+  const suggestions = CONSTITUTION_EFFECT_SUGGESTIONS[constitution] ?? []
+  const principle = CONSTITUTION_PRINCIPLE[constitution]
+  const emptyHintKey = CONSTITUTION_EMPTY_HINT_KEY[constitution]
+
+  return (
+    <div className="space-y-1.5 pt-1">
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <span className="text-xs font-medium text-muted-foreground">
+          {t('ai.formula.generateTab.constitutionEffectSuggestionTitle')}
+        </span>
+        {principle && (
+          <span className="text-xs text-muted-foreground">
+            （{t('ai.formula.generateTab.constitutionPrinciple')}：{principle}）
+          </span>
+        )}
+      </div>
+
+      {suggestions.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {suggestions.map((label) => {
+            const interactive = typeof onSuggestEffect === 'function'
+            return (
+              <button
+                key={label}
+                type="button"
+                disabled={!interactive}
+                onClick={() => interactive && onSuggestEffect?.(label)}
+                title={interactive ? t('ai.formula.generateTab.constitutionEffectAddHint') : undefined}
+                className={cn(
+                  'flex items-center min-h-[28px] px-2.5 rounded-full text-xs border transition-all',
+                  interactive
+                    ? 'bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 cursor-pointer'
+                    : 'bg-muted border-transparent text-muted-foreground cursor-default',
+                )}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        emptyHintKey && (
+          <p className="text-xs text-muted-foreground">
+            {t(`ai.formula.generateTab.${emptyHintKey}`)}
+          </p>
+        )
+      )}
+
+      <p className="text-xs text-muted-foreground/80">
+        {t('ai.formula.generateTab.constitutionEffectDisclaimer')}
+      </p>
+    </div>
+  )
+}
+
 export function ConstraintPanel({
   constraints = {} as Partial<PersonalConstraints>,
   onChange,
   className,
+  onSuggestEffect,
 }: ConstraintPanelProps) {
   const { t } = useTranslation()
   const [isExpanded, setIsExpanded] = useState(false)
@@ -404,6 +482,15 @@ export function ConstraintPanel({
             <p className="text-xs text-muted-foreground">
               {t('ai.formula.generateTab.constitutionHint')}
             </p>
+
+            {/* 选项B：体质→功效参考建议（仅展示平台已有 target_effects 标签，参考非诊断）。
+                仅在已选体质时出现；映射为空（阳虚质/平和质）时诚实留空 + 文案，不硬凑。 */}
+            {constraints.constitution && (
+              <ConstitutionEffectSuggestions
+                constitution={constraints.constitution}
+                onSuggestEffect={onSuggestEffect}
+              />
+            )}
           </div>
 
           {/* 客观指标（选A：用户手填体检记录，自由键值） */}

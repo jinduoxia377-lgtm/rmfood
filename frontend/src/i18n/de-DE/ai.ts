@@ -1560,6 +1560,15 @@ export default {
       removeObjectiveIndicator: 'Indikator entfernen',
       objectiveIndicatorsHint: 'Als Kontext für die Syndromdifferenzierung bei der Rezeptgenerierung; dies sind vom Nutzer bereitgestellte Befunde, keine medizinische Diagnose.',
 
+      // ===== Konstitution → Wirkungs-Referenzvorschläge (Option B) =====
+      // Ehrlichkeitsregel: vorgeschlagene Wirkungen stammen nur aus vorhandenen EFFECT_OPTIONS-Labels, nie erfunden; stets als Referenz, nicht Diagnose, gekennzeichnet.
+      constitutionEffectSuggestionTitle: 'Referenz-Vorschlagwirkungen',
+      constitutionPrinciple: 'Gesundheitsprinzip',
+      constitutionEffectAddHint: 'Klicken, um zur Wirkungsauswahl unten hinzuzufügen',
+      constitutionEffectDisclaimer: 'TCM-Konstitutions-Referenzvorschläge zur Gesundheitsförderung, keine medizinische Diagnose. Bitte entsprechend Ihrer tatsächlichen Situation wählen.',
+      constitutionNoWarmingEffect: 'Für erwärmende Wirkungen sind auf dieser Plattform noch keine Labels verfügbar, daher kann kein Referenzvorschlag gegeben werden.',
+      constitutionBalancedNoNeed: 'Eine ausgeglichene Konstitution (harmonisiertes Yin-Yang, Qi und Blut) benötigt keine besondere Gesundheitsanpassung.',
+
       // ===== Konfiguration des Algorithmus =====
       algorithmConfig: 'Algorithmus-Konfiguration',
       algorithmConfigHint: 'Optimierungsparameter anpassen, um die Formelgenerierung zu individualisieren',

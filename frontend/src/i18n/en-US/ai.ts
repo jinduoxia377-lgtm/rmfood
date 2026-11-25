@@ -1560,6 +1560,15 @@ export default {
       removeObjectiveIndicator: 'Remove indicator',
       objectiveIndicatorsHint: 'Used as syndrome-differentiation context for formula generation reference; these are user-provided test records, not a medical diagnosis.',
 
+      // ===== Constitution → effect reference suggestions (Option B) =====
+      // Honesty rule: suggested effects only come from existing EFFECT_OPTIONS labels, never fabricated; always labelled as reference, not diagnosis.
+      constitutionEffectSuggestionTitle: 'Reference Suggested Effects',
+      constitutionPrinciple: 'Wellness Principle',
+      constitutionEffectAddHint: 'Click to add to the effect selection below',
+      constitutionEffectDisclaimer: 'TCM constitution wellness reference suggestions, not a medical diagnosis. Please choose based on your actual condition.',
+      constitutionNoWarmingEffect: 'No warming-type effect labels available on this platform yet, so no reference suggestion can be provided.',
+      constitutionBalancedNoNeed: 'A balanced constitution (harmonised yin-yang, qi and blood) needs no special wellness adjustment.',
+
       // ===== Algorithm config panel =====
       algorithmConfig: 'Algorithm Configuration',
       algorithmConfigHint: 'Adjust optimization parameters to customize formula generation',
