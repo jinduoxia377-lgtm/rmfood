@@ -27,6 +27,7 @@ import { cleanAgentContent } from '@/components/ai/shared/agentContent';
 import MarkdownRenderer from '@/components/ai/features/components/pro/MarkdownRenderer';
 import EnhancedContentRenderer from '@/components/ai/features/components/pro/EnhancedContentRenderer';
 import { groupApi, botApi } from './api';
+import { formatTimestamp } from '@/components/ai/features/utils/chatHelpers';
 import type { Bot as BotType, GroupMessage, GroupSession } from './types';
 
 interface GroupChatViewProps {
@@ -37,6 +38,9 @@ interface GroupChatViewProps {
   taskStatus?: string;
   /** 从群聊视图返回任务中心（TaskCenter 传入） */
   onBackToTasks?: () => void;
+  /** S-1 修复：成员增删/归档恢复后上抛最新群快照，供父级 Panel 刷新列表卡片
+   *  （此前只更新 View 内部副本，返回列表后卡片 members 数/归档态 stale）。 */
+  onGroupUpdated?: (latest: GroupSession) => void;
 }
 
 const POLL_INTERVAL_MS = 3000;
@@ -73,7 +77,7 @@ const TASK_STATUS_KEY: Record<string, string> = {
   archived: 'taskStatus.archived',
 };
 
-export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDeleted }: GroupChatViewProps) {
+export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDeleted, onGroupUpdated }: GroupChatViewProps) {
   const { t } = useTranslation();
   /** 解析任务状态为本地化标签；未知状态回退原始值 */
   const taskStatusLabel = (status: string) =>
@@ -354,6 +358,8 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
       await groupApi.addMembers(group.id, [botId]);
       const latest = await groupApi.get(group.id);
       setGroupState(latest);
+      // S-1：上抛最新快照，父级 Panel 刷新列表卡片 members 数（否则返回列表后 stale）
+      onGroupUpdated?.(latest);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('pages.agent.groupAddMemberFailed'));
     }
@@ -366,6 +372,8 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
       await groupApi.removeMember(group.id, botId);
       const latest = await groupApi.get(group.id);
       setGroupState(latest);
+      // S-1：同上，移除成员后同步父级卡片
+      onGroupUpdated?.(latest);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('pages.agent.groupRemoveMemberFailed'));
     }
@@ -414,7 +422,7 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
       className={
         expanded
           ? 'fixed inset-0 z-[2000] flex flex-col bg-[var(--bg-canvas)]'
-          : 'flex h-full flex-col'
+          : 'flex h-full w-full min-w-0 flex-col'
       }
       data-testid={expanded ? 'group-chat-expanded' : 'group-chat'}
     >
@@ -469,7 +477,14 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
           >
             <Users className="mr-1 h-4 w-4" /> {t('pages.agent.groupMemberBtn')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => void loadMessages()} disabled={loading}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void loadMessages()}
+            disabled={loading}
+            aria-label={t('pages.agent.refresh')}
+            title={t('pages.agent.refresh')}
+          >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <Button
@@ -507,7 +522,7 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
       )}
 
       {/* 消息区 */}
-      <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div ref={scrollContainerRef} className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto p-4">
         {error && (
           <div className="mb-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>
         )}
@@ -521,7 +536,12 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
             className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
           />
           {filterText && (
-            <button onClick={() => setFilterText('')} className="text-muted-foreground hover:text-foreground">
+            <button
+              onClick={() => setFilterText('')}
+              aria-label={t('pages.agent.groupClose')}
+              title={t('pages.agent.groupClose')}
+              className="text-muted-foreground hover:text-foreground"
+            >
               <X className="h-3 w-3" />
             </button>
           )}
@@ -546,6 +566,10 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
                 <div className={`max-w-[75%] ${isUser ? 'text-right' : ''}`}>
                   <div className={`mb-0.5 flex items-center gap-1 text-xs text-muted-foreground ${isUser ? 'justify-end' : ''}`}>
                     <span>{senderName(msg)}</span>
+                    {/* P1 修复：气泡缺时间戳（设计要求头像/名字/时间/内容）。created_at 缺失时不渲染。 */}
+                    {msg.created_at && (
+                      <span className="opacity-70" title={msg.created_at}>{formatTimestamp(msg.created_at)}</span>
+                    )}
                     {typeBadge && (
                       <span className={`rounded px-1 py-0.5 text-xs font-medium ${typeBadge.cls}`}>{t(`pages.agent.${typeBadge.labelKey}`)}</span>
                     )}
@@ -615,6 +639,7 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
               <button
                 key={bot.id}
                 onClick={() => toggleMention(bot.id)}
+                aria-pressed={active}
                 className={`rounded-full border px-2 py-0.5 text-xs transition-colors ${
                   active
                     ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-950'
@@ -634,7 +659,12 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
           <span className="truncate text-muted-foreground">
             {t('pages.agent.groupReplyPrefix', { name: replyTo.senderName })}{replyTo.content.slice(0, 60)}
           </span>
-          <button onClick={() => setReplyTo(null)} className="ml-2 text-muted-foreground hover:text-destructive">
+          <button
+            onClick={() => setReplyTo(null)}
+            aria-label={t('pages.agent.groupClose')}
+            title={t('pages.agent.groupClose')}
+            className="ml-2 text-muted-foreground hover:text-destructive"
+          >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>

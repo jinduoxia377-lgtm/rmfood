@@ -65,6 +65,7 @@ import { commentApi, type Comment } from '@/api/comment';
 import { aiApi } from '@/api/ai';
 import { calculateNutritionLabel } from '@/api/formula';
 import { experimentApi } from '@/api/experiment';
+import { ingredientApi, type FoodHomologyItem } from '@/api/ingredient';
 import { validateFormulaName } from '@/utils/formulaValidator';
 import { cn } from '@/lib/utils';
 import { logger } from '@/utils/safeLogger';
@@ -319,6 +320,79 @@ export default function FormulaDetailPage() {
       };
     });
   }, [formula?.ingredients]);
+
+  // ── 成分机理数据（食药同源 + 药材库联动）──
+  // #1 配方成分→机理联动：展开行四格接真实库数据，无匹配/无字段诚实显示"未记录"。
+  // 机理数据来源仅两个已确认端点：
+  //   - /ingredients/food-homology → FoodHomologyItem(name/property/category/effect)
+  //   - /ingredients?search=名 → HerbListItem(nameCn/description(=effects))
+  // 后端 TCMHerb 无独立 chemistry/pharmacology/precaution 列，故"化学成分/注意事项"无真实来源→恒"未记录"（不编造）。
+  interface IngredientMechanism {
+    property?: string;   // 性味（food-homology.property）
+    pharmacology?: string; // 药理作用/功效（food-homology.effect 或 herbs.description）
+    chemistry?: string;  // 化学成分（后端无此字段，恒 undefined→"未记录"）
+    precaution?: string; // 注意事项（后端无此字段，恒 undefined→"未记录"）
+  }
+  const [mechanismMap, setMechanismMap] = useState<Map<string, IngredientMechanism>>(new Map());
+  const [mechanismLoading, setMechanismLoading] = useState(false);
+
+  // 加载机理数据：食药同源全表一次 + 按成分名按需补查药材库，结果缓存到 map。
+  const loadMechanisms = useCallback(async (names: string[]) => {
+    if (names.length === 0) return;
+    setMechanismLoading(true);
+    const next = new Map<string, IngredientMechanism>();
+    try {
+      // 1) 食药同源全表（中文名键）
+      const fhRes = await ingredientApi.getFoodHomology();
+      const fhList: FoodHomologyItem[] = Array.isArray(fhRes?.data) ? fhRes.data : [];
+      const fhByName = new Map<string, FoodHomologyItem>();
+      for (const it of fhList) {
+        if (it && typeof it.name === 'string') fhByName.set(it.name, it);
+      }
+      const findFh = (n: string): FoodHomologyItem | undefined =>
+        fhByName.get(n) ?? fhList.find((it) => typeof it.name === 'string' && (it.name.includes(n) || n.includes(it.name)));
+      const needHerb: string[] = [];
+      for (const n of names) {
+        const fh = findFh(n);
+        if (fh) {
+          next.set(n, { property: fh.property, pharmacology: fh.effect });
+        } else {
+          needHerb.push(n);
+        }
+      }
+      // 2) 未命中食药同源的成分，按需查药材库（description=effects 作药理作用兜底）
+      await Promise.all(needHerb.map(async (n) => {
+        try {
+          const res = await ingredientApi.getIngredients({ search: n, page_size: 5 });
+          const payload = res.data as { success: boolean; data: { items: any[]; total: number } } | undefined;
+          const items = payload?.data?.items;
+          if (!Array.isArray(items) || items.length === 0) return;
+          const hit = items.find((it: any) =>
+            it?.nameCn === n || it?.nameCn?.includes(n) || n.includes(it?.nameCn ?? '')
+          ) ?? items[0];
+          if (hit?.description) {
+            next.set(n, { pharmacology: String(hit.description) });
+          }
+        } catch (e) {
+          logger.error(`Failed to load herb mechanism for ${n}`, e);
+        }
+      }));
+      setMechanismMap(next);
+    } catch (e) {
+      logger.error('Failed to load food-homology mechanisms', e);
+    } finally {
+      setMechanismLoading(false);
+    }
+  }, []);
+
+  // ingredientList 变化时拉一次机理数据（组件加载/配方加载后）
+  useEffect(() => {
+    if (ingredientList.length === 0) return;
+    const names = ingredientList.map((i) => i.name).filter((n) => n && n !== '-');
+    loadMechanisms(names);
+  }, [ingredientList, loadMechanisms]);
+
+  const getMechanism = (name: string): IngredientMechanism | undefined => mechanismMap.get(name);
 
   // ── 活动时间线 ──
   const timeline = useMemo(() => {
@@ -1416,22 +1490,23 @@ export default function FormulaDetailPage() {
                                     <tr key={`${ing.name}-detail`}>
                                       <td colSpan={9} className="p-[var(--space-apple-md)] bg-[var(--bg-tertiary)]">
                                         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-                                          <div>
-                                            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">性味归经</p>
-                                            <p className="text-[var(--text-primary)]">-</p>
-                                          </div>
-                                          <div>
-                                            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">化学成分</p>
-                                            <p className="text-[var(--text-primary)]">-</p>
-                                          </div>
-                                          <div>
-                                            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">药理作用</p>
-                                            <p className="text-[var(--text-primary)]">-</p>
-                                          </div>
-                                          <div>
-                                            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">注意事项</p>
-                                            <p className="text-[var(--text-primary)]">-</p>
-                                          </div>
+                                          {(() => {
+                                            const mech = getMechanism(ing.name);
+                                            const cells: Array<{ label: string; value?: string }> = [
+                                              { label: '性味归经', value: mech?.property },
+                                              { label: '化学成分', value: mech?.chemistry },
+                                              { label: '药理作用', value: mech?.pharmacology },
+                                              { label: '注意事项', value: mech?.precaution },
+                                            ];
+                                            return cells.map((c) => (
+                                              <div key={c.label}>
+                                                <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{c.label}</p>
+                                                <p className={mech ? 'text-[var(--text-primary)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic'}>
+                                                  {mechanismLoading && !mech ? '加载中…' : (c.value?.trim() ? c.value : '未记录')}
+                                                </p>
+                                              </div>
+                                            ));
+                                          })()}
                                         </div>
                                       </td>
                                     </tr>
