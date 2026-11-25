@@ -244,7 +244,7 @@ export const ProfessionalReport: React.FC<ProfessionalReportProps> = ({
     const sources = content.sources || []
     const totalDosage = content.totalDosage ?? 0
     const keyFindings = content.keyFindings || []
-    const recommendationScore = content.recommendationScore ?? 85
+    const recommendationScore = typeof content.recommendationScore === 'number' ? content.recommendationScore : null
 
     if (process.env.NODE_ENV === 'development') {
       logger.log('[ProfessionalReport] 渲染执行摘要', {
@@ -273,7 +273,7 @@ export const ProfessionalReport: React.FC<ProfessionalReportProps> = ({
             },
             {
               label: t('ai.report.professional.recommendationIndex'),
-              value: `${recommendationScore}%`,
+              value: recommendationScore !== null ? `${recommendationScore}%` : t('ai.report.professional.toBeMeasured'),
               icon: <Star className="w-6 h-6 text-warning-500" />,
             },
           ].map((item, idx) => (
@@ -303,7 +303,7 @@ export const ProfessionalReport: React.FC<ProfessionalReportProps> = ({
               <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">{t('ai.report.professional.totalDosage')}</p>
             </div>
             <div className="text-center">
-              <p className="text-3xl font-bold text-warning-600 dark:text-warning-700">{recommendationScore}%</p>
+              <p className="text-3xl font-bold text-warning-600 dark:text-warning-700">{recommendationScore !== null ? `${recommendationScore}%` : t('ai.report.professional.toBeMeasured')}</p>
               <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">{t('ai.report.professional.recommendation')}</p>
             </div>
           </div>
