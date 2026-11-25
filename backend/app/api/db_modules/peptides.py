@@ -131,6 +131,35 @@ def _has_metric_columns() -> bool:
     )
 
 
+def _is_synthetic_row(row) -> bool:
+    """判断一行是否为合成未验证肽（provenance='synthetic_unverified'）。
+
+    合成行的 activity_value/value_numeric 是 generate_peptides.py 用 random 编造的
+    假定量值（仅贴 measure_source='none' 标签，数值本身仍假）。这些数字绝不外泄，
+    否则用户会看到貌似精确的假 IC50/μM（违反"诚实>好看"红线）。
+    """
+    prov = getattr(row, "provenance", None)
+    if prov is None and isinstance(row, dict):
+        prov = row.get("provenance")
+    return prov == "synthetic_unverified"
+
+
+def _suppress_synthetic_quant(row, activity_value, activity_unit, act):
+    """合成行定量值抑制：返回置空后的 (activity_value, activity_unit, act)。
+
+    对 provenance='synthetic_unverified' 行，把编造的定量字段全部置 None，
+    使列表/详情/导出永不外泄假 IC50/μM。非合成行原样返回（真实肽定量不受影响）。
+    act 是 resolve_activity 的结果 dict，抑制其 value_numeric/value_unit/activity_display。
+    """
+    if not _is_synthetic_row(row):
+        return activity_value, activity_unit, act
+    suppressed_act = dict(act)
+    suppressed_act["value_numeric"] = None
+    suppressed_act["value_unit"] = None
+    suppressed_act["activity_display"] = "合成未验证数据·无实测活性值"
+    return None, None, suppressed_act
+
+
 def _legacy_activity_value_order() -> tuple:
     """旧 activity_value 排序（纯数值行升序在前，非数值/NULL 沉底）。
 
@@ -793,6 +822,11 @@ async def search_peptides(
         for p in items:
             # 单点读适配：返回新度量字段（value_numeric 未回填前由 resolver 回退 activity_value）
             act = resolve_activity(p)
+            # 合成行定量抑制：synthetic_unverified 行编造的 activity_value/value_numeric
+            # 绝不外泄（否则用户看到貌似精确的假 IC50/μM）
+            act_value, act_unit, act = _suppress_synthetic_quant(
+                p, p.activity_value, p.activity_unit, act
+            )
             out_items.append({
                 "id": p.id,
                 "sequence": p.sequence,
@@ -805,8 +839,8 @@ async def search_peptides(
                 "function_type": getattr(p, "function_type", None),
                 # D2 来源界受控码（由 source_organism 学名确定性派生；NULL=未知/非生物）
                 "origin_kingdom": getattr(p, "origin_kingdom", None),
-                "activity_value": p.activity_value,
-                "activity_unit": p.activity_unit,
+                "activity_value": act_value,
+                "activity_unit": act_unit,
                 # P0 新度量字段（读适配回显；未回填时 value_numeric 可能为 None）
                 "measure_type": act["measure_type"],
                 "value_numeric": act["value_numeric"],
@@ -890,6 +924,10 @@ async def search_peptides(
             seq = pep.get("sequence", "")
             # 内存库无新度量列，resolve_activity 回退解析 activity_value/activity_unit
             act = resolve_activity(pep)
+            # 合成行定量抑制：内存库 synthetic 行同样不外泄编造定量值
+            mem_value, mem_unit, act = _suppress_synthetic_quant(
+                pep, pep.get("activity_value"), pep.get("activity_unit", ""), act
+            )
             results.append({
                 "id": -(idx + 1),
                 "sequence": seq,
@@ -899,8 +937,8 @@ async def search_peptides(
                 "activity_type": pep.get("activity_type", ""),
                 "function_type": pep.get("function_type"),
                 "origin_kingdom": pep.get("origin_kingdom"),
-                "activity_value": pep.get("activity_value"),
-                "activity_unit": pep.get("activity_unit", ""),
+                "activity_value": mem_value,
+                "activity_unit": mem_unit,
                 # P0 新度量字段（内存库从 unit/value 文本派生；无结构化列）
                 "measure_type": act["measure_type"],
                 "value_numeric": act["value_numeric"],
@@ -1009,6 +1047,10 @@ async def export_peptides_csv(
     lines = [",".join(f'"{h}"' for h in headers)]
     for p in rows:
         clc = _classify_chain_length(p.length)
+        # 合成行定量抑制：CSV 导出同样不外泄 synthetic 行编造的活性值
+        exp_value, exp_unit, _ = _suppress_synthetic_quant(
+            p, p.activity_value, p.activity_unit, {}
+        )
         lines.append(",".join(f'"{c}"' for c in [
             _cell(p.sequence),
             _cell(p.length),
@@ -1019,8 +1061,8 @@ async def export_peptides_csv(
             _cell(p.peptide_type_code),
             _cell(p.activity_type),
             _cell(getattr(p, "function_type", None)),
-            _cell(p.activity_value),
-            _cell(p.activity_unit),
+            _cell(exp_value),
+            _cell(exp_unit),
             _cell(p.potency_direction),
             _cell(p.molecular_weight),
             _physico(getattr(p, "net_charge", None), 2),
@@ -1155,6 +1197,10 @@ async def get_peptide_detail(
         if 0 <= idx < len(DFBP_PEPTIDE_DATABASE):
             pep = DFBP_PEPTIDE_DATABASE[idx]
             _act = resolve_activity(pep)
+            # 合成行定量抑制：内存库 detail 同样不外泄编造定量值
+            _val, _unit, _act = _suppress_synthetic_quant(
+                pep, pep.get("activity_value"), pep.get("activity_unit", ""), _act
+            )
             return {
                 "id": peptide_id,
                 "sequence": pep.get("sequence", ""),
@@ -1163,8 +1209,8 @@ async def get_peptide_detail(
                 "peptide_type_code": pep.get("peptide_type_code"),
                 "activity_type": pep.get("activity_type", ""),
                 "function_type": pep.get("function_type"),
-                "activity_value": pep.get("activity_value"),
-                "activity_unit": pep.get("activity_unit", ""),
+                "activity_value": _val,
+                "activity_unit": _unit,
                 "measure_type": _act["measure_type"],
                 "value_numeric": _act["value_numeric"],
                 "value_unit": _act["value_unit"],
@@ -1188,6 +1234,10 @@ async def get_peptide_detail(
         raise HTTPException(404, detail="活性肽不存在")
     # 与列表端点同一读适配：诚实回显 measure/value/方向/display 与 needs_review
     act = resolve_activity(peptide)
+    # 合成行定量抑制：synthetic_unverified 行编造的定量值绝不外泄
+    act_value, act_unit, act = _suppress_synthetic_quant(
+        peptide, peptide.activity_value, peptide.activity_unit, act
+    )
     return {
         "id": peptide.id,
         "name": getattr(peptide, "name", None),
@@ -1200,8 +1250,8 @@ async def get_peptide_detail(
         "function_type": getattr(peptide, "function_type", None),
         "origin_kingdom": getattr(peptide, "origin_kingdom", None),
         "activity_types": getattr(peptide, "activity_types", None),
-        "activity_value": peptide.activity_value,
-        "activity_unit": peptide.activity_unit,
+        "activity_value": act_value,
+        "activity_unit": act_unit,
         # P0 新度量（方向归一化 + 诚实展示串）
         "measure_type": act["measure_type"],
         "value_numeric": act["value_numeric"],
