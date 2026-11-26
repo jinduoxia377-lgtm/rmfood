@@ -181,7 +181,7 @@ EVIDENCE_CATALOG: Dict[str, Evidence] = {e.id: e for e in [
     Evidence("e_dabian_tang", "大便溏薄", "sign", 1.3),
     Evidence("e_tai_bai_ni", "苔白腻", "sign", 1.0),
     Evidence("e_shen_zhong", "身重", "symptom", 0.9),
-    Evidence("e_e_xiang_he", "恶心嗳何", "symptom", 0.6),
+    Evidence("e_e_xiang_he", "恶心嗳气", "symptom", 0.6),
     Evidence("e_naimei", "纳呆", "symptom", 1.0),
     # 湿
     Evidence("e_kou_zhan", "口黏", "symptom", 1.0),
@@ -220,8 +220,8 @@ EVIDENCE_CATALOG: Dict[str, Evidence] = {e.id: e for e in [
     # 英文缩写(UA/GLU/TC)不覆盖中文名→诚实不命中。
     #
     # 【诚实边界·两点必读】
-    # 1) 血压故意不加：中医高血压主证型是"肝阳上亢"，本 catalog 无此证型；硬映射到
-    #    阴虚火旺等属牵强编造。诚实留空（同第36批阳虚质处理）——待未来补肝阳上亢证型再接。
+    # 1) 血压已接（第41批）：补肝阳上亢证型（中医高血压主证型）后，e_bp_high 经方向
+    #    匹配诚实命中——不再"故意留空"。见 :243（e_bp_high 定义）与肝阳上亢 supporting_evidence。
     # 2) lab 证据在 supporting_evidence（非 required），仅在证型过 required 门控
     #    （用户提供对应症状）时才计分；无症状场景走 _fallback_intent 兜底（只看功效
     #    标签），客观指标不参与——这是引擎既有机制（见 C2 验证 test_syndrome_constitution_c2.py），
@@ -296,7 +296,7 @@ def _evidence_by_name(name: str) -> Optional[Evidence]:
     return None
 
 
-# —— 证型库（内置 6 个，覆盖任务要求的治法映射）
+# —— 证型库（内置 8 个，覆盖任务要求的治法映射；第41批+肝阳上亢、第42批+心脾两虚）
 SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
     SyndromePattern(
         id="qixu_weibiao_bugu",
