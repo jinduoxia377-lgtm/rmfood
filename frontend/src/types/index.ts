@@ -822,9 +822,17 @@ export interface BioactivePeptide {
   literature_doi?: string;
   /**
    * 溯源分级：'literature_confirmed'（真食源肽，逐条 PMID/DOI 溯源）|
-   * 'synthetic_unverified'（程序合成/未溯源）。后端肽检索 API 逐步返回此字段。
+   * 'synthetic_unverified'（程序合成/未溯源）| 'pubmed_audited'（PubMed 审计真肽）。
+   * 后端肽检索 API 逐步返回此字段。
    */
   provenance?: string | null;
+  /**
+   * 可溯源性子档（P1-2 方案B·后端派生字段，纯增量）：区分「逐条 DOI 确证」vs
+   * 「数据库级 APD 背书」。'doi'=逐条 DOI 确证(literature_doi 非空) |
+   * 'database'=数据库级 APD 确证(literature_confirmed 且无 DOI) |
+   * 'none'=无逐条溯源(synthetic/pubmed)。后端逐步返回；缺失时不细分。
+   */
+  traceability?: "doi" | "database" | "none";
   /** 该肽挂载的食品原料 ID（后端肽检索 API 返回） */
   food_material_id?: number | null;
   /**

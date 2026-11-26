@@ -25,6 +25,9 @@ from app.services.search.ttl_cache import search_result_cache
 # 使用共享 router 实例
 from . import router
 
+# P1-2 子档派生 helper 复用（纯函数，无副作用；肽子档 traceability 口径单一来源）
+from .peptides import _derive_traceability
+
 # 已确证活性肽列表的进程内短 TTL 缓存（复用搜索侧 search_result_cache，TTL 45s）。
 # key 前缀隔离，避免与搜索结果键冲突；缓存命中直接返回同一 list 对象——
 # 调用方不得就地修改（ttl_cache 约定），本文件只读返回，符合约定。
@@ -180,6 +183,8 @@ async def _fetch_confirmed_peptides(db: AsyncSession, material_id: int) -> List[
                 "mechanism_of_action": p.mechanism_of_action,
                 "literature_doi": p.literature_doi,
                 "provenance": p.provenance,
+                # P1-2 子档：逐条 DOI 确证 vs 数据库级(APD)确证（派生字段，纯增量）
+                "traceability": _derive_traceability(p.provenance, p.literature_doi),
             }
         )
     return peptides

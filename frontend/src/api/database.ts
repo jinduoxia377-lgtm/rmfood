@@ -484,6 +484,10 @@ export interface PeptideTypeStat {
   count_lit_confirmed: number
   count_pubmed_audited: number
   count_synthetic_unverified: number
+  /** P1-2 子档：lit_confirmed 内「逐条 DOI 确证」行数 */
+  count_lit_doi: number
+  /** P1-2 子档：lit_confirmed 内「数据库级 APD 背书」行数；守恒 doi+apd==lit_confirmed */
+  count_lit_apd: number
 }
 
 /** GET /databases/peptides/type-stats 响应 */
@@ -495,6 +499,8 @@ export interface PeptideTypeStatsResponse {
     count_lit_confirmed: number
     count_pubmed_audited: number
     count_synthetic_unverified: number
+    count_lit_doi: number
+    count_lit_apd: number
   }
   /** 全表按食源分区的行数汇总 */
   food_partition: {
@@ -507,6 +513,9 @@ export interface PeptideTypeStatsResponse {
     lit_confirmed: number
     pubmed_audited: number
     synthetic_unverified: number
+    /** P1-2 子档：lit_confirmed 内逐条 DOI / 数据库级 APD 合计（守恒 doi+apd==lit_confirmed） */
+    lit_doi: number
+    lit_apd: number
   }
 }
 

@@ -464,20 +464,37 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
         </div>
       )}
 
-      {/* 文献 DOI */}
-      {(peptide.dfbp_id && (
+      {/* 文献 DOI（P1-2：解耦 dfbp_id 条件——此前 DOI 包在 dfbp_id && 内，
+          无 dfbp_id 的肽即便有 DOI 也不显示（既存 bug）；现按各自字段独立渲染，
+          并按 traceability 标注证据强度） */}
+      {peptide.literature_doi && (
+        <div className="flex items-center gap-2 p-3 bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40 rounded-xl border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
+          <ExternalLink className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" />
+          <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">DOI:</span>
+          <span className="text-xs font-mono text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]">{peptide.literature_doi}</span>
+          {/* 证据强度标注：逐条 DOI 确证（最强） */}
+          {peptide.traceability === 'doi' && (
+            <span className="text-xs text-[var(--color-success,#3A7D44)] ml-2">逐条 DOI 确证</span>
+          )}
+        </div>
+      )}
+
+      {/* DFBP ID（与 DOI 解耦后独立渲染） */}
+      {peptide.dfbp_id && (
         <div className="flex items-center gap-2 p-3 bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40 rounded-xl border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
           <ExternalLink className="w-4 h-4 text-[var(--text-muted,#9A9A9F)]" />
           <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">DFBP ID:</span>
           <span className="text-xs font-mono text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{peptide.dfbp_id}</span>
-          {peptide.literature_doi && (
-            <>
-              <span className="text-xs text-[var(--text-muted,#9A9A9F)] ml-2">DOI:</span>
-              <span className="text-xs font-mono text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]">{peptide.literature_doi}</span>
-            </>
-          )}
         </div>
-      ))}
+      )}
+
+      {/* 数据库级(APD)确证标注：lit_confirmed 但无逐条 DOI，诚实标注证据强度弱于逐条 DOI */}
+      {peptide.traceability === 'database' && (
+        <div className="flex items-center gap-2 p-3 bg-[var(--bg-tertiary)]/60 dark:bg-[var(--bg-tertiary)]/40 rounded-xl border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
+          <span className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">证据强度:</span>
+          <span className="text-xs text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">数据库级(APD)确证（无逐条 DOI）</span>
+        </div>
+      )}
     </div>
   )
 }

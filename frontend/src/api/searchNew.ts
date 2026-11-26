@@ -159,6 +159,11 @@ export interface BioactivePeptide {
   mechanism_of_action?: string | null;
   literature_doi?: string | null;
   provenance?: string | null;
+  /**
+   * 可溯源性子档（P1-2 方案B·后端派生）：'doi'=逐条 DOI 确证 |
+   * 'database'=数据库级 APD 确证 | 'none'=无逐条溯源。后端逐步返回。
+   */
+  traceability?: "doi" | "database" | "none";
 }
 
 /**

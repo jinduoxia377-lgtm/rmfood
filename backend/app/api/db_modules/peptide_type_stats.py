@@ -37,6 +37,10 @@ _COUNT_KEYS = (
     "count_lit_confirmed",
     "count_pubmed_audited",
     "count_synthetic_unverified",
+    # P1-2 子档：lit_confirmed 桶内再分「逐条 DOI 确证」vs「数据库级 APD 背书」。
+    # 守恒：count_lit_doi + count_lit_apd == count_lit_confirmed。
+    "count_lit_doi",
+    "count_lit_apd",
 )
 
 
@@ -68,15 +72,29 @@ def _classify_food(parent_code: str | None) -> bool | None:
     return True  # 既有 22 个食源码的 parent 均属 FOOD_PARENTS；兜底保守视为食源
 
 
-def _add_row(counts: dict[str, int], provenance: str | None, n: int) -> None:
-    """把一条 ``(peptide_type_code, provenance)`` 分组行累加进四口径。
+def _add_row(
+    counts: dict[str, int],
+    provenance: str | None,
+    n: int,
+    has_doi: bool = False,
+) -> None:
+    """把一条 ``(peptide_type_code, provenance, has_doi)`` 分组行累加进各口径。
 
-    ``count_all`` 无条件累加（与列表按全表过滤的语义一致）；其余三个口径按
+    ``count_all`` 无条件累加（与列表按全表过滤的语义一致）；其余口径按
     provenance 落入各自桶；未知 provenance 只进 ``count_all``，不编造归属。
+
+    P1-2 子档：lit_confirmed 桶内再按 ``has_doi``（literature_doi IS NOT NULL）
+    细分为 ``count_lit_doi``（逐条 DOI 确证）与 ``count_lit_apd``（数据库级 APD
+    背书 = literature_confirmed 且无 DOI）。既有四口径不变；
+    守恒：count_lit_doi + count_lit_apd == count_lit_confirmed。
     """
     counts["count_all"] += n
     if provenance == PROVENANCE_LITERATURE:
         counts["count_lit_confirmed"] += n
+        if has_doi:
+            counts["count_lit_doi"] += n
+        else:
+            counts["count_lit_apd"] += n
     elif provenance == PROVENANCE_PUBMED:
         counts["count_pubmed_audited"] += n
     elif provenance == PROVENANCE_SYNTHETIC:
@@ -98,6 +116,12 @@ async def get_peptide_type_stats(
     - ``count_pubmed_audited``：``provenance='pubmed_audited'`` 行数；
     - ``count_synthetic_unverified``：``provenance='synthetic_unverified'`` 行数。
 
+    P1-2 子档（诚实区分证据强度，纯增量不改既有四口径）：
+    - ``count_lit_doi``：lit_confirmed 且 ``literature_doi`` 非空 → 逐条 DOI 确证；
+    - ``count_lit_apd``：lit_confirmed 且 ``literature_doi`` 空 → 数据库级 APD 背书；
+    - 守恒：``count_lit_doi + count_lit_apd == count_lit_confirmed``。
+      totals 中对应键为 ``lit_doi`` / ``lit_apd``。
+
     词表行：``peptide_type_categories`` 中 ``dimension='peptide_type'`` 且
     ``is_active`` 的记录，按 ``sort_order, code`` 排序；只有这些码进入
     ``peptide_types`` 列表。``unclassified`` 是 ``peptide_type_code IS NULL``
@@ -112,16 +136,22 @@ async def get_peptide_type_stats(
             select(
                 BioactivePeptide.peptide_type_code,
                 BioactivePeptide.provenance,
+                # P1-2 子档：literature_doi 是否非空（逐条 DOI 确证 vs APD 背书）
+                BioactivePeptide.literature_doi.isnot(None).label("has_doi"),
                 func.count(),
-            ).group_by(BioactivePeptide.peptide_type_code, BioactivePeptide.provenance)
+            ).group_by(
+                BioactivePeptide.peptide_type_code,
+                BioactivePeptide.provenance,
+                BioactivePeptide.literature_doi.isnot(None),
+            )
         )
     ).all()
 
     by_code: dict[str | None, dict[str, int]] = {}
     totals = _zero_counts()
-    for code, provenance, count in group_rows:
-        _add_row(by_code.setdefault(code, _zero_counts()), provenance, count)
-        _add_row(totals, provenance, count)
+    for code, provenance, has_doi, count in group_rows:
+        _add_row(by_code.setdefault(code, _zero_counts()), provenance, count, has_doi)
+        _add_row(totals, provenance, count, has_doi)
 
     vocab_rows = (
         await db.execute(
@@ -169,5 +199,8 @@ async def get_peptide_type_stats(
             "lit_confirmed": totals["count_lit_confirmed"],
             "pubmed_audited": totals["count_pubmed_audited"],
             "synthetic_unverified": totals["count_synthetic_unverified"],
+            # P1-2 子档：lit_confirmed 再分逐条 DOI / 数据库级 APD（守恒合计 = lit_confirmed）
+            "lit_doi": totals["count_lit_doi"],
+            "lit_apd": totals["count_lit_apd"],
         },
     }

@@ -155,10 +155,17 @@ const PeptideItem: React.FC<{ peptide: BioactivePeptide }> = ({ peptide }) => {
 
   return (
     <div className="rounded-[var(--radius-Apple-sm)] border border-border p-[var(--space-apple-sm)] bg-background/40">
-      {/* 标题行：肽名 + 文献确证徽章 */}
+      {/* 标题行：肽名 + 证据强度徽章（P1-2：此列表仅 lit_confirmed，按 traceability 细分
+          逐条 DOI 确证 vs 数据库级(APD)背书；字段缺失时回退旧「文献确证」，向后兼容） */}
       <div className="flex items-center gap-2 flex-wrap mb-1">
         <span className="text-sm font-semibold">{displayName}</span>
-        <Badge variant="success">文献确证</Badge>
+        {(() => {
+          // TODO(i18n): 徽章文案待接入 react-i18next（本组件未接 i18n，先中文）。
+          let label = '文献确证';
+          if (peptide.traceability === 'doi') label = '逐条 DOI 确证';
+          else if (peptide.traceability === 'database') label = '数据库级(APD)';
+          return <Badge variant="success">{label}</Badge>;
+        })()}
       </div>
 
       {/* 序列（三字母码原样） */}

@@ -763,11 +763,22 @@ export default function PeptidesTab({
                       >
                         <Highlight text={item.sequence} keyword={keyword} />
                       </span>
-                      {/* C1：真肽含两类可溯源 provenance（DOI + PMID），都显示"文献确证"徽章。
-                          此前只认 literature_confirmed，pubmed_audited 真肽无标识、与合成肽视觉不可分。 */}
-                      {(item.provenance === 'literature_confirmed' || item.provenance === 'pubmed_audited') && (
-                        <Badge variant="success" size="sm" className="ml-1.5">文献确证</Badge>
-                      )}
+                      {/* C1+P1-2：按 traceability 细分证据强度徽章。
+                          'doi'=逐条 DOI 确证（最强）/ 'database'=数据库级 APD 背书 /
+                          pubmed=PMID 审计。此前 lit+pubmed 同显「文献确证」，
+                          无法区分 APD 与逐条 DOI。向后兼容：字段缺失时回退旧 provenance 判定。 */}
+                      {(() => {
+                        // TODO(i18n): 徽章文案待接入 react-i18next（本组件未接 i18n，先中文）。
+                        const prov = item.provenance;
+                        let label: string | null = null;
+                        if (item.traceability === 'doi') label = '逐条 DOI 确证';
+                        else if (item.traceability === 'database') label = '数据库级(APD)';
+                        else if (prov === 'pubmed_audited') label = 'PMID 审计';
+                        else if (prov === 'literature_confirmed') label = '文献确证';
+                        return label
+                          ? <Badge variant="success" size="sm" className="ml-1.5">{label}</Badge>
+                          : null;
+                      })()}
                     </td>
                     <td className="px-3 py-[var(--space-apple-md)] whitespace-nowrap text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">
                       {/* 来源蛋白列：长蛋白名是表格被撑到 1891px 的另一主因（实测 445px，全表最宽）。

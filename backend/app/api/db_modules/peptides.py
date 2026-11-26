@@ -49,6 +49,27 @@ UNCLASSIFIED_SENTINEL = "__unclassified__"
 # 导出安全上限（防滥用/内存爆掉；当前库 ~1.2 万行，远低于此）
 EXPORT_MAX_ROWS = 100_000
 
+# 逐条文献 DOI 溯源的 provenance 值（区分「逐条 DOI 确证」vs「数据库级 APD 背书」）
+PROVENANCE_LITERATURE = "literature_confirmed"
+
+
+def _derive_traceability(provenance, literature_doi) -> str:
+    """由 (provenance, literature_doi) 派生可溯源性子档（P1-2 方案B·纯函数）。
+
+    诚实派生，不猜，无第四种取值：
+    - ``"doi"``      : literature_doi 非空 → 逐条 DOI 确证（最强证据，可直接点链接核对）；
+    - ``"database"`` : provenance=='literature_confirmed' 且 literature_doi 空
+                       → 数据库级确证（APD 背书：库导入时已确证为真食源肽，但本行无逐条 DOI）；
+    - ``"none"``     : 其余（synthetic_unverified / pubmed_audited 等无逐条 DOI 溯源）。
+
+    纯增量：不改动任何 provenance 值/列，仅按上表派生响应字段，向后兼容。
+    """
+    if literature_doi:
+        return "doi"
+    if provenance == PROVENANCE_LITERATURE:
+        return "database"
+    return "none"
+
 # activity_type 同义词表路径（由并行「词表流」产出，可能尚未存在；缺省时回退自由文本）
 _ACTIVITY_SYNONYMS_PATH = (
     Path(__file__).resolve().parents[3] / "scripts" / "activity_type_synonyms.json"
@@ -862,6 +883,9 @@ async def search_peptides(
                 "provenance": p.provenance,
                 "food_material_id": p.food_material_id,
                 "evidence_note": p.evidence_note,
+                # P1-2 子档：逐条 DOI 确证 vs 数据库级(APD)确证（派生字段，纯增量）
+                "literature_doi": p.literature_doi,
+                "traceability": _derive_traceability(p.provenance, p.literature_doi),
                 # 机理证据等级（方案A·第C部分：诚实置信标注）
                 "mechanism_evidence_level": getattr(p, "mechanism_evidence_level", None),
             })
@@ -955,6 +979,12 @@ async def search_peptides(
                 "provenance": pep.get("provenance", "synthetic_unverified"),
                 "food_material_id": pep.get("food_material_id"),
                 "evidence_note": pep.get("evidence_note"),
+                # P1-2 子档：内存库多为合成行（无逐条 DOI），诚实落 none/database
+                "literature_doi": pep.get("literature_doi"),
+                "traceability": _derive_traceability(
+                    pep.get("provenance", "synthetic_unverified"),
+                    pep.get("literature_doi"),
+                ),
                 # 机理证据等级（内存库无此列，回退填 None 保持响应结构一致）
                 "mechanism_evidence_level": pep.get("mechanism_evidence_level"),
             })
@@ -1042,7 +1072,8 @@ async def export_peptides_csv(
     headers = [
         "序列", "长度", "链长分级", "来源蛋白", "来源生物", "来源界",
         "来源类型", "活性类型", "功能码", "活性值", "单位",
-        "效价方向", "分子量(Da)", "净电荷", "等电点(pI)", "疏水性(KD)", "水解酶", "溯源分层", "待复核",
+        "效价方向", "分子量(Da)", "净电荷", "等电点(pI)", "疏水性(KD)", "水解酶", "溯源分层",
+        "文献DOI", "可溯源性", "待复核",
         "机理证据等级",
     ]
     lines = [",".join(f'"{h}"' for h in headers)]
@@ -1071,6 +1102,8 @@ async def export_peptides_csv(
             _physico(getattr(p, "hydrophobicity", None), 3),
             _cell(p.hydrolysis_enzyme),
             _cell(p.provenance),
+            _cell(p.literature_doi),
+            _derive_traceability(p.provenance, p.literature_doi),
             "是" if getattr(p, "needs_review", False) else "",
             _cell(getattr(p, "mechanism_evidence_level", None)),
         ]))
@@ -1135,6 +1168,10 @@ async def get_peptide_types(
 
     每个类型附 count = 该 code 下 provenance='literature_confirmed' 的肽条数
     （类型维度只对确证肽有意义，故默认带 lit_confirmed 守卫），实查非编造。
+    口径说明（P1-2）：此 count 的 lit_confirmed 桶**不区分**「逐条 DOI 确证」与
+    「数据库级 APD 背书（literature_confirmed 且无 DOI）」两个子档，保持既有窄口径
+    不变（向后兼容）；子档区分由 /peptides 与 /peptides/type-stats 端点的
+    traceability / count_lit_doi / count_lit_apd 字段承载。
     另附 unclassified_count = lit_confirmed 且 type IS NULL 的条数（预期 1，Walnut），
     并在列表末尾追加 __unclassified__ 哨兵项供前端「未分类」下拉。前端用 count 显示
     name_cn (count) 并置灰 count=0 的空类型。
@@ -1288,6 +1325,10 @@ async def get_peptide_detail(
         "dfbp_version": getattr(peptide, "dfbp_version", None),
         "source_version": getattr(peptide, "source_version", None),
         "literature_doi": peptide.literature_doi,
+        # P1-2 子档：逐条 DOI 确证 vs 数据库级(APD)确证（派生字段，纯增量）
+        "traceability": _derive_traceability(
+            peptide.provenance, peptide.literature_doi
+        ),
     }
 
 

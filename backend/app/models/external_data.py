@@ -204,10 +204,15 @@ class BioactivePeptide(Base):
 
     # ── 暴露/质量分层 + 食材关联 + 诚实溯源（迁移 20261109_000002 / 000003）──
     # provenance: literature_confirmed(文献确证，逐条 PMID/DOI 溯源)
+    #           / pubmed_audited(PubMed 审计，按 PMID 级核验的真肽，无逐条 DOI)
     #           / synthetic_unverified(合成未确证，默认降权)
+    # P1-2 子档：literature_confirmed 内部再按 literature_doi 是否非空区分
+    #   「逐条 DOI 确证」vs「数据库级 APD 背书」—— 该区分**不落库**，由
+    #   _derive_traceability() 在响应时派生为 traceability='doi'|'database'|'none'，
+    #   纯增量、不改本列任何既有值（向后兼容）。
     provenance: Mapped[str | None] = mapped_column(
         String(40), index=True,
-        comment="数据来源：literature_confirmed/synthetic_unverified",
+        comment="数据来源：literature_confirmed/pubmed_audited/synthetic_unverified",
     )
     # food_material_id: 关联食材载体行（可空）；DB 侧 FK ON DELETE SET NULL
     food_material_id: Mapped[int | None] = mapped_column(
