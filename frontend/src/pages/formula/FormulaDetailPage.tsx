@@ -5,6 +5,7 @@
  */
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Edit3,
@@ -108,6 +109,7 @@ interface CompositionPeptide {
 export default function FormulaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const { has } = usePermission();
   const formulaId = Number(id);
@@ -1788,22 +1790,22 @@ export default function FormulaDetailPage() {
                     <div className="pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
                       <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-2">
                         <Activity size={20} className="text-[var(--color-primary-text)]" aria-hidden="true" />
-                        辨证与目标
+                        {t('ai.formula.generateTab.syndromeTargetTitle')}
                       </h2>
 
                       <div className="space-y-[var(--space-apple-md)]">
                         {/* 体质倾向 */}
                         <div>
-                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">体质倾向</h3>
+                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">{t('ai.formula.generateTab.constitutionTendency')}</h3>
                           {syndromeParsed?.constitution ? (
                             <div className="flex flex-wrap items-center gap-2">
                               <Badge variant="primary">{syndromeParsed.constitution}</Badge>
                               <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                                中医体质辨识为调理参考，非医疗诊断
+                                {t('ai.formula.generateTab.constitutionHintShort')}
                               </span>
                             </div>
                           ) : (
-                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
+                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.formula.generateTab.notRecorded')}</p>
                           )}
                         </div>
 
@@ -1813,20 +1815,20 @@ export default function FormulaDetailPage() {
                             绝不编造证型/治法/骨架。字段级缺失也不渲染对应行（诚实降级）。 */}
                         {syndromeReasoningParsed && (
                           <div>
-                            <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">辨证推理</h3>
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">{t('ai.formula.generateTab.syndromeReasoningTitle')}</h3>
                             <div className="space-y-2 rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] p-[var(--space-apple-md)] bg-[var(--bg-secondary)]">
                               {/* 主证型（Badge 风格复用体质倾向） */}
                               {syndromeReasoningParsed.primarySyndrome && (
                                 <div className="flex flex-wrap items-center gap-2">
                                   <Badge variant="primary">{syndromeReasoningParsed.primarySyndrome}</Badge>
-                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">主证型</span>
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.formula.generateTab.primarySyndrome')}</span>
                                 </div>
                               )}
 
                               {/* 治法 */}
                               {syndromeReasoningParsed.treatmentMethods.length > 0 && (
                                 <div>
-                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">治法：</span>
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.formula.generateTab.treatmentMethods')}：</span>
                                   <div className="flex flex-wrap gap-2 mt-1">
                                     {syndromeReasoningParsed.treatmentMethods.map((m, i) => (
                                       <Badge key={i} variant="secondary">{m}</Badge>
@@ -1838,13 +1840,13 @@ export default function FormulaDetailPage() {
                               {/* 经典方骨架（名 + 古籍出处） */}
                               {(syndromeReasoningParsed.skeletonName || syndromeReasoningParsed.skeletonSource) && (
                                 <div className="text-sm text-[var(--text-primary)]">
-                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">经典方骨架：</span>
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.formula.generateTab.classicSkeleton')}：</span>
                                   {syndromeReasoningParsed.skeletonName && (
                                     <span className="font-medium">{syndromeReasoningParsed.skeletonName}</span>
                                   )}
                                   {syndromeReasoningParsed.skeletonSource && (
                                     <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                                      {' '}（出处：{syndromeReasoningParsed.skeletonSource}）
+                                      {' '}（{t('ai.formula.generateTab.skeletonSource')}：{syndromeReasoningParsed.skeletonSource}）
                                     </span>
                                   )}
                                 </div>
@@ -1853,14 +1855,14 @@ export default function FormulaDetailPage() {
                               {/* 骨架偏置药材（经 L0 准入的目录药材） */}
                               {syndromeReasoningParsed.biasHerbs.length > 0 && (
                                 <div className="text-sm text-[var(--text-primary)]">
-                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">骨架偏置药材：</span>
+                                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.formula.generateTab.biasHerbs')}：</span>
                                   <span>{syndromeReasoningParsed.biasHerbs.join('、')}</span>
                                 </div>
                               )}
 
                               {/* 免责声明：归纳参考非诊断 */}
                               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                                辨证推理由体质/症状/指标归纳，参考非诊断。
+                                {t('ai.formula.generateTab.syndromeReasoningDisclaimer')}
                               </p>
                             </div>
                           </div>
@@ -1868,44 +1870,44 @@ export default function FormulaDetailPage() {
 
                         {/* 客观指标（用户体检记录） */}
                         <div>
-                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">客观指标（体检记录）</h3>
+                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">{t('ai.formula.generateTab.objectiveIndicators')}</h3>
                           {(syndromeParsed?.indicators.length ?? 0) > 0 ? (
                             <div className="overflow-x-auto rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]">
                               <table className="w-full text-sm">
                                 <thead className="bg-[var(--bg-tertiary)] border-b border-[var(--border-color)]">
                                   <tr>
-                                    <th className="text-left p-2 font-medium">指标</th>
-                                    <th className="text-left p-2 font-medium">数值</th>
+                                    <th className="text-left p-2 font-medium">{t('ai.formula.generateTab.indicatorHeader')}</th>
+                                    <th className="text-left p-2 font-medium">{t('ai.formula.generateTab.valueHeader')}</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                                   {syndromeParsed!.indicators.map((ind, i) => (
                                     <tr key={i}>
-                                      <td className="p-2 align-top font-medium">{ind.name || '未记录'}</td>
-                                      <td className="p-2 align-top">{ind.value || '未记录'}</td>
+                                      <td className="p-2 align-top font-medium">{ind.name || t('ai.formula.generateTab.notRecorded')}</td>
+                                      <td className="p-2 align-top">{ind.value || t('ai.formula.generateTab.notRecorded')}</td>
                                     </tr>
                                   ))}
                                 </tbody>
                               </table>
                             </div>
                           ) : (
-                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
+                            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.formula.generateTab.notRecorded')}</p>
                           )}
                           <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-                            客观指标为用户提供的体检记录，非医疗诊断；如有异常请遵医嘱定期复查。
+                            {t('ai.formula.generateTab.objectiveIndicatorsDisclaimer')}
                           </p>
                         </div>
 
                         {/* 调理目标（target_effects 真实 badge） */}
                         <div>
-                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">调理目标</h3>
+                          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">{t('ai.formula.generateTab.targetGoalsTitle')}</h3>
                           <div className="flex flex-wrap gap-2">
                             {(((formula.target_effects || formula.targetEffects) as string[] | undefined)?.length ?? 0) > 0 ? (
                               ((formula.target_effects || formula.targetEffects) as string[]).map((effect: string) => (
                                 <Badge key={effect} variant="primary">{effect}</Badge>
                               ))
                             ) : (
-                              <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</span>
+                              <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.formula.generateTab.notRecorded')}</span>
                             )}
                           </div>
                         </div>
@@ -1913,12 +1915,14 @@ export default function FormulaDetailPage() {
                         {/* 辨证与目标 narrative（纯组装真实输入，不编造体质→功效映射） */}
                         {(syndromeParsed?.constitution || (syndromeParsed?.indicators.length ?? 0) > 0) && (
                           <p className="text-sm text-[var(--text-secondary)] rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[var(--color-primary-border)] bg-[var(--color-primary-container)]/40">
-                            <span className="font-medium">辨证与目标小结：</span>
-                            {syndromeParsed?.constitution ? `体质倾向 ${syndromeParsed.constitution}` : '体质未记录'}
+                            <span className="font-medium">{t('ai.formula.generateTab.syndromeTargetSummary')}</span>
+                            {syndromeParsed?.constitution
+                              ? t('ai.formula.generateTab.constitutionTendency') + ' ' + syndromeParsed.constitution
+                              : t('ai.formula.generateTab.constitutionTendency') + ' ' + t('ai.formula.generateTab.notRecorded')}
                             {(syndromeParsed?.indicators.length ?? 0) > 0 &&
-                              `；客观指标 ${syndromeParsed!.indicators.map((ind) => `${ind.name || '未记录'}${ind.value || '未记录'}`).join('、')}`}
+                              '；' + t('ai.formula.generateTab.objectiveIndicators') + ' ' + syndromeParsed!.indicators.map((ind) => `${ind.name || t('ai.formula.generateTab.notRecorded')}${ind.value || t('ai.formula.generateTab.notRecorded')}`).join('、')}
                             {(((formula.target_effects || formula.targetEffects) as string[] | undefined)?.length ?? 0) > 0 &&
-                              `；调理目标 ${((formula.target_effects || formula.targetEffects) as string[]).join('、')}`}
+                              '；' + t('ai.formula.generateTab.targetGoalsTitle') + ' ' + ((formula.target_effects || formula.targetEffects) as string[]).join('、')}
                             。
                           </p>
                         )}

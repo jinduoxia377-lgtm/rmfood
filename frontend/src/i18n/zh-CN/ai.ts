@@ -1451,6 +1451,17 @@ export default {
       biasHerbs: '骨架偏置药材',
       syndromeReasoningDisclaimer: '辨证推理由体质/症状/指标归纳，参考非诊断',
 
+      // ===== 辨证与目标区块（FormulaDetailPage）=====
+      syndromeTargetTitle: '辨证与目标',
+      notRecorded: '未记录',
+      objectiveIndicatorsDisclaimer: '客观指标为用户提供的体检记录，非医疗诊断；如有异常请遵医嘱定期复查。',
+      targetGoalsTitle: '调理目标',
+      syndromeTargetSummary: '辨证与目标小结：',
+      // 详情页专用短文案（区别于 ConstraintPanel 输入占位 objectiveIndicatorName/Value/constitutionHint）
+      indicatorHeader: '指标',
+      valueHeader: '数值',
+      constitutionHintShort: '中医体质辨识为调理参考，非医疗诊断',
+
       // ===== 错误 / 成功提示 =====
       operationNotice: '操作提示',
       saveSuccessTitle: '保存成功！',
@@ -2444,6 +2455,20 @@ export default {
   // ===== 学术报告模块 =====
   report: {
     title: '学术报告生成',
+    // ===== 报告导出面板（ReportExportPanel）=====
+    exportPanel: {
+      title: '导出报告',
+      formatWord: 'Word 文档',
+      formatWordDesc: '可编辑的 Word 格式',
+      formatPdf: 'PDF 文档',
+      formatPdfDesc: '标准 PDF 格式',
+      formatMarkdown: 'Markdown',
+      formatMarkdownDesc: '源代码格式',
+      exportButton: '导出 {{format}}',
+      generating: '生成中...',
+      downloadButton: '下载报告',
+      copiedToClipboard: 'Markdown 内容已复制到剪贴板',
+    },
     templateEngine: '模板引擎',
     versionHistory: '版本历史',
     templateMarket: '模板市场',
@@ -2525,7 +2550,22 @@ export default {
       exportSuccess: '导出成功！文件已开始下载',
       dismissNotice: '关闭提示',
       exportFailed: '导出失败',
+      exportUnsupported: '暂不支持该导出格式',
       retry: '重试',
+      versions: {
+        title: '版本历史',
+        empty: '暂无版本记录。生成或更新报告后会自动记录版本。',
+        count: '{{count}} 个版本',
+        current: '当前',
+        compare: '对比两个版本',
+        from: '起始版本',
+        to: '目标版本',
+        compareBtn: '对比',
+        added: '新增章节',
+        removed: '移除章节',
+        modified: '修改章节',
+        noDiff: '两个版本的章节结构与内容一致',
+      },
       toc: '目录导航',
       footerGeneratedAt: '报告生成时间',
       companyName: '莱茵（厦门）分子生物科技有限公司',

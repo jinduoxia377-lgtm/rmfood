@@ -1451,6 +1451,17 @@ export default {
       biasHerbs: 'Skelett-Bias-Kräuter',
       syndromeReasoningDisclaimer: 'Syndrom-Reasoning wird aus Konstitution/Symptomen/Indikatoren abgeleitet; nur zur Referenz, keine Diagnose',
 
+      // ===== Syndrom & Ziele Block (FormulaDetailPage) =====
+      syndromeTargetTitle: 'Syndrom & Ziele',
+      notRecorded: 'Nicht erfasst',
+      objectiveIndicatorsDisclaimer: 'Objektive Indikatoren sind vom Nutzer bereitgestellte Befunde, keine Diagnose; bei Auffälligkeiten ärztlichen Rat zur Kontrolle beachten.',
+      targetGoalsTitle: 'Wellness-Ziele',
+      syndromeTargetSummary: 'Syndrom & Ziele Zusammenfassung:',
+      // Detailseiten-spezifische Kurztexte (unterschieden von ConstraintPanel-Eingabeplatzhaltern objectiveIndicatorName/Value/constitutionHint)
+      indicatorHeader: 'Indikator',
+      valueHeader: 'Wert',
+      constitutionHintShort: 'TCM-Konstitution dient als Wellness-Referenz, keine medizinische Diagnose',
+
       // ===== Fehler- / Erfolgshinweise =====
       operationNotice: 'Hinweis',
       saveSuccessTitle: 'Erfolgreich gespeichert!',
@@ -2444,6 +2455,20 @@ export default {
   // ===== Modul zur akademischen Berichterstellung =====
   report: {
     title: 'Akademische Berichterstellung',
+    // ===== Bericht-Export-Panel (ReportExportPanel) =====
+    exportPanel: {
+      title: 'Bericht exportieren',
+      formatWord: 'Word-Dokument',
+      formatWordDesc: 'Editierbares Word-Format',
+      formatPdf: 'PDF-Dokument',
+      formatPdfDesc: 'Standard-PDF-Format',
+      formatMarkdown: 'Markdown',
+      formatMarkdownDesc: 'Quellcode-Format',
+      exportButton: '{{format}} exportieren',
+      generating: 'Wird generiert...',
+      downloadButton: 'Bericht herunterladen',
+      copiedToClipboard: 'Markdown-Inhalt in die Zwischenablage kopiert',
+    },
     templateEngine: 'Vorlagen-Engine',
     versionHistory: 'Versionsverlauf',
     templateMarket: 'Vorlagenmarktplatz',
@@ -2525,7 +2550,22 @@ export default {
       exportSuccess: 'Export erfolgreich! Der Download der Datei hat begonnen',
       dismissNotice: 'Hinweis schließen',
       exportFailed: 'Export fehlgeschlagen',
+      exportUnsupported: 'Dieses Exportformat wird noch nicht unterstützt',
       retry: 'Erneut versuchen',
+      versions: {
+        title: 'Versionsverlauf',
+        empty: 'Noch keine Versionen. Versionen werden automatisch beim Erstellen oder Aktualisieren des Berichts aufgezeichnet.',
+        count: '{{count}} Versionen',
+        current: 'Aktuell',
+        compare: 'Zwei Versionen vergleichen',
+        from: 'Von Version',
+        to: 'Nach Version',
+        compareBtn: 'Vergleichen',
+        added: 'Hinzugefügte Abschnitte',
+        removed: 'Entfernte Abschnitte',
+        modified: 'Geänderte Abschnitte',
+        noDiff: 'Abschnittsstruktur und Inhalt sind zwischen beiden Versionen identisch',
+      },
       toc: 'Inhaltsverzeichnis',
       footerGeneratedAt: 'Bericht erstellt am',
       companyName: 'Rhein (Xiamen) Molecular Biotechnology Co., Ltd.',

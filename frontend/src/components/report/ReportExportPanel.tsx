@@ -6,6 +6,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useReportExport } from '@/api/reportExport';
 import { type ExplainabilityResult } from '@/api/explainability';
 import { logger } from '@/utils/safeLogger';
@@ -20,13 +21,15 @@ interface Props {
 
 type Format = 'docx' | 'pdf' | 'markdown';
 
-const FORMAT_CONFIG: Record<Format, { label: string; icon: string; desc: string }> = {
-  docx: { label: 'Word 文档', icon: '', desc: '可编辑的 Word 格式' },
-  pdf: { label: 'PDF 文档', icon: '', desc: '标准 PDF 格式' },
-  markdown: { label: 'Markdown', icon: '', desc: '源代码格式' },
+// 图标为静态资源，label/desc 走 i18n key，组件内用 t() 派生
+const FORMAT_CONFIG: Record<Format, { labelKey: string; icon: string; descKey: string }> = {
+  docx: { labelKey: 'ai.report.exportPanel.formatWord', icon: '', descKey: 'ai.report.exportPanel.formatWordDesc' },
+  pdf: { labelKey: 'ai.report.exportPanel.formatPdf', icon: '', descKey: 'ai.report.exportPanel.formatPdfDesc' },
+  markdown: { labelKey: 'ai.report.exportPanel.formatMarkdown', icon: '', descKey: 'ai.report.exportPanel.formatMarkdownDesc' },
 };
 
 export function ReportExportPanel({ formulaName, ingredients, targetEffects }: Props) {
+  const { t } = useTranslation();
   const { exportReport, exporting, error } = useReportExport();
   const [selectedFormat, setSelectedFormat] = React.useState<Format>('docx');
   const [exportedUrl, setExportedUrl] = React.useState<string | null>(null);
@@ -50,7 +53,7 @@ export function ReportExportPanel({ formulaName, ingredients, targetEffects }: P
         }, selectedFormat) as { data?: { markdown?: string } };
         if (result.data?.markdown) {
           await navigator.clipboard.writeText(result.data.markdown);
-          alert('Markdown 内容已复制到剪贴板');
+          alert(t('ai.report.exportPanel.copiedToClipboard'));
         }
       } else {
         const result = await exportReport({
@@ -70,7 +73,7 @@ export function ReportExportPanel({ formulaName, ingredients, targetEffects }: P
     <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 p-5 bg-white dark:bg-neutral-800">
       <div className="flex items-center gap-2 mb-4">
         <BarChart3 size={28} className="text-accent-600" />
-        <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">导出报告</h3>
+        <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">{t('ai.report.exportPanel.title')}</h3>
       </div>
 
       {/* 格式选择 */}
@@ -87,10 +90,10 @@ export function ReportExportPanel({ formulaName, ingredients, targetEffects }: P
           >
             <div className="text-2xl mb-1">{FORMAT_CONFIG[fmt].icon}</div>
             <div className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-              {FORMAT_CONFIG[fmt].label}
+              {t(FORMAT_CONFIG[fmt].labelKey)}
             </div>
             <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-              {FORMAT_CONFIG[fmt].desc}
+              {t(FORMAT_CONFIG[fmt].descKey)}
             </div>
           </button>
         ))}
@@ -100,9 +103,9 @@ export function ReportExportPanel({ formulaName, ingredients, targetEffects }: P
       <button
         onClick={handleExport}
         disabled={exporting}
-        className="w-full py-3 rounded-xl bg-accent-600 hover:bg-accent-700 disabled:bg-neutral-300 dark:disabled:bg-neutral-600 text-white font-medium transition-colors disabled:cursor-not-allowed"
+        className="w-full py-3 rounded-xl surface-accent font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {exporting ? (<><Clock size={14} className='animate-spin' /> 生成中...</>) : `导出 ${FORMAT_CONFIG[selectedFormat].label}`}
+        {exporting ? (<><Clock size={14} className='animate-spin' /> {t('ai.report.exportPanel.generating')}</>) : t('ai.report.exportPanel.exportButton', { format: t(FORMAT_CONFIG[selectedFormat].labelKey) })}
       </button>
 
       {/* 错误提示 */}
@@ -119,7 +122,7 @@ export function ReportExportPanel({ formulaName, ingredients, targetEffects }: P
           download
           className="mt-3 flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-success-300 dark:border-success-700 text-success-700 dark:text-success-700 font-medium hover:bg-success-50 dark:hover:bg-success-900/20 transition-colors"
         >
-          <CheckCircle2 size={14} className="text-success-500" /> 下载报告
+          <CheckCircle2 size={14} className="text-success-500" /> {t('ai.report.exportPanel.downloadButton')}
         </a>
       )}
     </div>
