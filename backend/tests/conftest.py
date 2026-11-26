@@ -4,14 +4,25 @@ RMFOOD 项目测试配置
 提供统一的模块路径和 pytest 插件配置，确保所有测试文件可以正常导入。
 关键：确保模块只从主仓库加载，避免工作树路径冲突。
 """
+# 让所有类型注解变为字符串（运行期不求值），从而无需在顶层 import 重依赖
+# （如 sqlalchemy.ext.asyncio.AsyncSession）即可在注解中引用它们。
+from __future__ import annotations
+
 import os
 import sys
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    # 仅类型检查期导入，运行期不加载 sqlalchemy（配合 __future__ annotations，
+    # db_session/create_user/create_formula 的 AsyncSession 注解无需运行期 import）。
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # 清除工作树路径（避免模块从多个位置加载导致 SQLAlchemy metadata 冲突）
 sys.path = [p for p in sys.path if "worktrees" not in p and ".claude" not in p and p != ""]
 
-# 设置项目根目录为主仓库（非工作树）
-_PROJECT_ROOT = r"D:\RMFOODFP"
+# 设置项目根目录（基于本文件位置动态推导：conftest 在 backend/tests/，上两级=项目根，
+#  在 worktree 下自动指向 worktree 根，避免硬编码主仓库路径）
+_PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 _BACKEND_DIR = os.path.join(_PROJECT_ROOT, "backend")
 
 # 添加路径（backend 必须在 app 之前，因为 app 是 backend 的子包）
@@ -23,14 +34,14 @@ os.environ.setdefault("CHROMA_NO_TELEMETRY", "1")
 # 在导入任何模型前先加载 base，确保 SQLAlchemy metadata 唯一
 # ── 共享测试夹具 ───────────────────────────────────────────────────
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-import app.models.base  # noqa: F401, E402
 
 
 @pytest.fixture()
 def client():
     """创建 FastAPI TestClient，不启动实际服务器。"""
+    from fastapi.testclient import TestClient
+
+    import app.models.base  # noqa: F401 - 确保模型先于路由加载、metadata 唯一
     from app.main import create_app
     app = create_app()
     with TestClient(app) as test_client:
@@ -42,6 +53,7 @@ def async_client():
     """创建异步 FastAPI TestClient。"""
     from httpx import ASGITransport, AsyncClient
 
+    import app.models.base  # noqa: F401 - 确保模型先于路由加载、metadata 唯一
     from app.main import create_app
     app = create_app()
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
@@ -50,6 +62,7 @@ def async_client():
 @pytest.fixture()
 def app():
     """返回未绑定的 FastAPI app 实例。"""
+    import app.models.base  # noqa: F401 - 确保模型先于路由加载、metadata 唯一
     from app.main import create_app
     app = create_app()
     # 测试环境：绕过 JWT 认证，直接返回 mock 用户
@@ -89,8 +102,6 @@ def admin_headers():
 
 # ── 数据库会话夹具（迁移自 conftest_db.py，供 tests/unit 使用） ──────────
 from typing import AsyncGenerator  # noqa: E402
-
-from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 # 各测试文件中固定使用的测试用户名（服务直接注册/创建用户时无法通过 create_user
 # 夹具清理，需在会话级预先删除上次运行可能残留的数据）

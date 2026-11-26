@@ -263,7 +263,17 @@ def _create_engine():
     - 支持准备语句缓存，减少解析开销
     - 支持 PostgreSQL 特有类型（JSONB、ARRAY、HSTORE 等）
 
-    平台-aware 配置:
+    连接池现状（诚实记录，2026-11-26 勘察）:
+    - **所有平台（含 Linux/WSL 生产）当前均使用 NullPool**（见 _create_engine :338-351），
+      无池化、每请求新建连接。下方"平台-aware 配置"描述的 pool_pre_ping/标准池逻辑
+      位于 `except ImportError` 死分支（:352-367）——NullPool 永远 import 成功，该分支
+      **永不执行**，故 platform-aware 语义实际**未生效**。
+    - NullPool 是为规避 asyncpg 跨事件循环竞态（"another operation is in progress"）
+      刻意采用的；ADR-046 已实测证明 Windows 上 naive 切真实池会回归。
+    - 生产（Linux）该用 NullPool 还是真实池+pre_ping **尚未裁决**（ADR-046 范畴仅
+      Windows 测试基建），待确认生产 OS 后拍板。
+
+    平台-aware 配置（**当前未生效，见上**；仅在死分支定义）:
     - Windows 平台：禁用 pool_pre_ping，改用 checkout 验证，减小 pool_size
       （防止 ping 后连接被中间件关闭的竞态条件）
     - Linux/WSL 平台：启用 pool_pre_ping，标准池大小
@@ -333,8 +343,10 @@ def _create_engine():
         connect_args["ssl"] = ssl_mode
 
     # Create the async engine with tuned parameters
-    # Use NullPool on Windows to avoid asyncpg connection pool race conditions
-    # that cause "cannot perform operation: another operation is in progress"
+    # 当前所有平台均使用 NullPool（非仅 Windows）——为规避 asyncpg 跨事件循环竞态
+    # "cannot perform operation: another operation is in progress"。
+    # 注：下方 except ImportError 是死代码（NullPool 永远 import 成功），
+    # 真实池+platform-aware pre_ping 逻辑实际从未生效。生产池选型待 ADR 裁决（见模块 docstring）。
     try:
         from sqlalchemy.pool import NullPool
         pool_class = NullPool
