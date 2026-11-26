@@ -31,6 +31,7 @@ PostgreSQL 数据库会话管理
 import asyncio
 import logging
 import os
+import sys
 import time
 from typing import Any, Dict, Optional
 
@@ -263,17 +264,20 @@ def _create_engine():
     - 支持准备语句缓存，减少解析开销
     - 支持 PostgreSQL 特有类型（JSONB、ARRAY、HSTORE 等）
 
-    连接池现状（诚实记录，2026-11-26 勘察）:
-    - **所有平台（含 Linux/WSL 生产）当前均使用 NullPool**（见 _create_engine :338-351），
-      无池化、每请求新建连接。下方"平台-aware 配置"描述的 pool_pre_ping/标准池逻辑
-      位于 `except ImportError` 死分支（:352-367）——NullPool 永远 import 成功，该分支
-      **永不执行**，故 platform-aware 语义实际**未生效**。
-    - NullPool 是为规避 asyncpg 跨事件循环竞态（"another operation is in progress"）
-      刻意采用的；ADR-046 已实测证明 Windows 上 naive 切真实池会回归。
-    - 生产（Linux）该用 NullPool 还是真实池+pre_ping **尚未裁决**（ADR-046 范畴仅
-      Windows 测试基建），待确认生产 OS 后拍板。
+    连接池现状（诚实记录，2026-11-26 第46批实施平台感知）:
+    - **平台感知连接池已生效**（_create_engine 按 sys.platform 显式分支，替代原"无条件
+      NullPool + except ImportError 死分支"）：
+      * 非-Windows（生产 Linux 容器）：QueuePool + pool_pre_ping，复用连接、让
+        POOL_SIZE/MAX_OVERFLOW 等池参数真正生效（此前被无条件 NullPool 架空）。
+      * Windows（本地开发/测试）：保持 NullPool，规避 ADR-046 实测的 asyncpg 跨事件
+        循环竞态/握手期中止连接（WinError 10053）。
+    - 拍板依据：第45批只读取证**生产=Linux**（Ubuntu 24.04 + Docker Compose，四路证据
+      交叉），ADR-046 的 Windows 约束不约束生产（其根因仅 Windows 网络栈）。提案见
+      docs/adr/提案-生产连接池平台感知-待拍板.md（用户已拍板确认）。
+    - **生产灰度提醒**：切真实池改变连接建立模式，部署须先 1 worker/小池灰度 + 观察
+      PG 连接数/pre_ping 开销 + 保留一键回滚（Windows 分支即回滚路径）。
 
-    平台-aware 配置（**当前未生效，见上**；仅在死分支定义）:
+    平台-aware 配置（**第46批起已生效**）:
     - Windows 平台：禁用 pool_pre_ping，改用 checkout 验证，减小 pool_size
       （防止 ping 后连接被中间件关闭的竞态条件）
     - Linux/WSL 平台：启用 pool_pre_ping，标准池大小
@@ -343,46 +347,68 @@ def _create_engine():
         connect_args["ssl"] = ssl_mode
 
     # Create the async engine with tuned parameters
-    # 当前所有平台均使用 NullPool（非仅 Windows）——为规避 asyncpg 跨事件循环竞态
-    # "cannot perform operation: another operation is in progress"。
-    # 注：下方 except ImportError 是死代码（NullPool 永远 import 成功），
-    # 真实池+platform-aware pre_ping 逻辑实际从未生效。生产池选型待 ADR 裁决（见模块 docstring）。
-    try:
+    # 平台感知连接池（第46批实施，拍板见 docs/adr/提案-生产连接池平台感知-待拍板.md）：
+    # - 非-Windows（生产 Linux 容器）：QueuePool + pool_pre_ping，复用连接、让
+    #   POOL_SIZE/MAX_OVERFLOW 等池参数真正生效（此前被无条件 NullPool 架空）。
+    #   ADR-046 反对切真实池的根因是"本地 Windows 网络栈握手期中止连接(WinError 10053)"，
+    #   该根因在生产 Linux 容器内不存在，故 Linux 不受其约束。
+    # - Windows（本地开发/测试）：保持 NullPool，规避 asyncpg 跨事件循环竞态
+    #   "cannot perform operation: another operation is in progress"（ADR-046 实测）。
+    #   Windows 分支同时是生产的一键回滚路径。
+    if sys.platform == "win32":
         from sqlalchemy.pool import NullPool
-        pool_class = NullPool
-        logger.info("[DB] Using NullPool to avoid Windows asyncpg pool race conditions")
+        logger.info(
+            "[DB] Windows platform detected - using NullPool to avoid asyncpg "
+            "pool race conditions (ADR-046)"
+        )
         # NullPool doesn't accept pool_size/max_overflow/pool_timeout/pool_use_lifo
         engine = create_async_engine(
             database_url,
             echo=_get_settings().debug,
             echo_pool=_get_settings().database.echo_pool,
             future=True,
-            poolclass=pool_class,
+            poolclass=NullPool,
             # ── Connection parameters ──
             connect_args=connect_args,
         )
-    except ImportError:
+    else:
+        # 非-Windows（生产 Linux / WSL / macOS）：真实连接池 + pre_ping
+        _pool_size = tuned_params['pool_size'] or _get_settings().database.pool_size
+        _pool_recycle = tuned_params['pool_recycle'] or _get_settings().database.pool_recycle
+        logger.info(
+            f"[DB] Non-Windows platform (sys.platform={sys.platform}) - using QueuePool "
+            f"with pool_pre_ping (pool_size={_pool_size}, max_overflow="
+            f"{_get_settings().database.max_overflow})"
+        )
         engine = create_async_engine(
             database_url,
             echo=_get_settings().debug,
             echo_pool=_get_settings().database.echo_pool,
             future=True,
             # ── Connection pool configuration ──
-            pool_size=tuned_params['pool_size'] or _get_settings().database.pool_size,
+            pool_size=_pool_size,
             max_overflow=_get_settings().database.max_overflow,
             pool_timeout=_get_settings().database.pool_timeout,
-            pool_recycle=tuned_params['pool_recycle'] or _get_settings().database.pool_recycle,
-            pool_pre_ping=tuned_params['pool_pre_ping'],  # Platform-appropriate setting
+            pool_recycle=_pool_recycle,
+            pool_pre_ping=tuned_params['pool_pre_ping'],  # Linux 默认 True（见 _get_windows_tuned_params）
             pool_use_lifo=True,
             # ── Connection parameters ──
             connect_args=connect_args,
         )
 
+    # 引擎创建日志：反映各分支**实际生效**的值（非-Windows 用 _pool_recycle；Windows
+    # NullPool 忽略 pool_recycle/pool_pre_ping，如实标注）
+    if sys.platform == "win32":
+        _log_recycle = "N/A (NullPool 忽略)"
+        _log_pre_ping = "N/A (NullPool 忽略)"
+    else:
+        _log_recycle = f"{_pool_recycle}s"
+        _log_pre_ping = str(tuned_params['pool_pre_ping'])
     logger.info(
         f"[DB] PostgreSQL 引擎已创建 | "
         f"pool_class={type(engine.pool).__name__} | "
-        f"pool_recycle={tuned_params['pool_recycle']}s | "
-        f"pool_pre_ping={tuned_params['pool_pre_ping']} | "
+        f"pool_recycle={_log_recycle} | "
+        f"pool_pre_ping={_log_pre_ping} | "
         f"ssl_mode={ssl_mode}"
     )
 
