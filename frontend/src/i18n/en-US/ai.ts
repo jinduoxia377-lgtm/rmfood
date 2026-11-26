@@ -1580,6 +1580,16 @@ export default {
       removeObjectiveIndicator: 'Remove indicator',
       objectiveIndicatorsHint: 'Used as syndrome-differentiation context for formula generation reference; these are user-provided test records, not a medical diagnosis.',
 
+      // ===== Tongue & Pulse intake (batch 50) =====
+      // Option values (e.g. 舌淡苔白 / 脉涩) are real kind="sign" evidence names from the backend
+      // EVIDENCE_CATALOG, hardcoded in the component (not i18n) so the backend _evidence_by_name
+      // can match them exactly; only structural labels are translated here.
+      tonguePulse: 'Tongue & Pulse',
+      tongueBody: 'Tongue body (multi-select)',
+      tongueCoating: 'Tongue coating (multi-select)',
+      pulse: 'Pulse (single-select)',
+      tonguePulseHint: 'Used as syndrome-differentiation context for formula generation reference; tongue and pulse are objective signs that only assist differentiation, not a medical diagnosis.',
+
       // ===== Constitution → effect reference suggestions (Option B) =====
       // Honesty rule: suggested effects only come from existing EFFECT_OPTIONS labels, never fabricated; always labelled as reference, not diagnosis.
       constitutionEffectSuggestionTitle: 'Reference Suggested Effects',

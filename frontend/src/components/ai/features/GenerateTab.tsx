@@ -111,6 +111,10 @@ function mapHerbsToSaveIngredients(candidate: AICandidate): { name: string; role
 export interface SyndromeContext {
   constitution?: string
   objectiveIndicators?: Array<{ name: string; value: string }>
+  // 舌脉录入（第50批）：结构化舌象/脉象，随候选持久化到 ai_recommendations，供详情页
+  // 「辨证与目标」区块回看。仅存真值：未填则 undefined（不伪造）。tongue 为 string[]，pulse 为 string。
+  tongue?: string[]
+  pulse?: string
 }
 
 /** 将候选配方组装为保存到配方库的 payload */
@@ -164,6 +168,10 @@ export function buildCandidateSavePayload(
       objective_indicators: syndrome?.objectiveIndicators?.length
         ? syndrome.objectiveIndicators
         : undefined,
+      // 舌脉录入（第50批）：生成时的结构化舌象/脉象持久化（仅存真值，未填则 undefined 不伪造）。
+      // 落库到 ai_recommendations（自由 dict，无需改后端 schema），供详情页「辨证与目标」回看。
+      tongue: syndrome?.tongue?.length ? syndrome.tongue : undefined,
+      pulse: syndrome?.pulse,
       // 前端 FormulaCreatePayload.ai_recommendations 的 TS 类型暂未声明 mechanism/explanation
       // （后端为自由 dict，无需改 schema）；此处 as 断言仅绕过字面量多余属性检查，
       // 运行时这两个字段会随 JSON 落库到 Formula.ai_recommendations，供详情页回看。
@@ -525,9 +533,12 @@ export function GenerateTab({ llmAvailable, modelStatus, onGenerateSuccess }: Ge
           setBatchValidation({ result, formulaName, candidate })
         },
         // 辨证与目标增强（选A）：把生成时的体质/客观指标随候选持久化到 ai_recommendations。
+        // 舌脉录入（第50批）：同样把结构化舌象/脉象接入，随候选持久化供详情页回看。
         syndrome: {
           constitution: algorithmHook.constraints?.constitution,
           objectiveIndicators: algorithmHook.constraints?.objectiveIndicators,
+          tongue: algorithmHook.constraints?.tongue,
+          pulse: algorithmHook.constraints?.pulse,
         },
       })
       if (outcome.degraded) {

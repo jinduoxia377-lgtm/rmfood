@@ -1580,6 +1580,16 @@ export default {
       removeObjectiveIndicator: 'Indikator entfernen',
       objectiveIndicatorsHint: 'Als Kontext für die Syndromdifferenzierung bei der Rezeptgenerierung; dies sind vom Nutzer bereitgestellte Befunde, keine medizinische Diagnose.',
 
+      // ===== Zunge & Puls Erfassung (Charge 50) =====
+      // Optionswerte (z.B. 舌淡苔白 / 脉涩) sind echte kind="sign"-Evidence-Namen aus dem
+      // EVIDENCE_CATALOG des Backends, in der Komponente fest codiert (nicht i18n), damit das
+      // Backend _evidence_by_name sie exakt zuordnen kann; nur strukturelle Labels sind übersetzt.
+      tonguePulse: 'Zunge & Puls',
+      tongueBody: 'Zungenkörper (Mehrfachauswahl)',
+      tongueCoating: 'Zungenbelag (Mehrfachauswahl)',
+      pulse: 'Puls (Einzelauswahl)',
+      tonguePulseHint: 'Als Kontext für die Syndromdifferenzierung bei der Rezeptgenerierung; Zunge und Puls sind objektive Zeichen, die nur die Differenzierung unterstützen, keine medizinische Diagnose.',
+
       // ===== Konstitution → Wirkungs-Referenzvorschläge (Option B) =====
       // Ehrlichkeitsregel: vorgeschlagene Wirkungen stammen nur aus vorhandenen EFFECT_OPTIONS-Labels, nie erfunden; stets als Referenz, nicht Diagnose, gekennzeichnet.
       constitutionEffectSuggestionTitle: 'Referenz-Vorschlagwirkungen',

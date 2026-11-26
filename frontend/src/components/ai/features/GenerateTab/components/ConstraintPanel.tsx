@@ -41,6 +41,14 @@ export interface PersonalConstraints {
   constitution?: string
   // 客观指标（用户手填体检记录，如 {name:'血压',value:'135/85mmHg'}），自由键值
   objectiveIndicators?: Array<{ name: string; value: string }>
+
+  // 舌脉录入（第50批）：结构化舌象 + 脉象，作为辨证上下文透传后端 induce()。
+  // 红线：舌脉在后端只进 supporting 绝不进 required（由后端保证），前端仅采集透传。
+  // 可选：用户不填则不传（constraints.ts 空值过滤），保持向后兼容。
+  // tongue 合并舌质+舌苔，元素为后端 EVIDENCE_CATALOG 中 kind="sign" 的真实证据 name，
+  // 确保后端 _evidence_by_name 能精确匹配；pulse 为单个脉象证据 name。
+  tongue?: string[]
+  pulse?: string
 }
 
 export interface ConstraintPanelProps {
@@ -84,6 +92,36 @@ const CONDITION_PRESETS = [
 const CONSTITUTION_TYPES = [
   '平和质', '气虚质', '阳虚质', '阴虚质',
   '痰湿质', '湿热质', '血瘀质', '气郁质', '特禀质',
+]
+
+// 舌脉选项词表（第50批）：全部逐字取自后端 syndrome_induction.py 的 EVIDENCE_CATALOG
+// 中 kind="sign" 的证据 name，确保前端选项能被后端 _evidence_by_name 精确命中
+// （命中即复用 catalog 权重；未命中会被降权为通用 sign 证据，仍只进 supporting 不进 required）。
+// 注：catalog 中舌象多为「舌质+舌苔」合并描述，此处按主诊候归属到 舌质/舌苔 两行，
+// 仅作视觉分组，最终都合并进同一个 tongue[] 数组透传后端。
+
+// 舌质（舌体颜色/形态为主）：对应后端 sign 证据
+const TONGUE_BODY_OPTIONS = [
+  '舌淡苔白',        // e_she_dan_achi（气虚）
+  '舌淡胖嫩',        // e_she_dan_pangnen（阳虚）
+  '舌紫暗或有瘀斑',  // e_she_zian_yuban（血瘀）
+]
+
+// 舌苔（舌苔性状为主）：对应后端 sign 证据
+const TONGUE_COATING_OPTIONS = [
+  '苔白腻',      // e_tai_bai_ni（脾虚湿盛）
+  '苔厚腻',      // e_tai_hou_ni（湿/食积）
+  '舌红少苔',    // e_she_hong_shao_tai（阴虚）
+  '舌红苔黄腻',  // e_she_hong_tai_huang_ni（湿热）
+]
+
+// 脉象（单选）：对应后端 sign 证据。catalog 无「脉滑」独立证据，故不列，避免编造。
+const PULSE_OPTIONS = [
+  '脉细弱',  // e_mai_xuruo（气虚）
+  '脉弦',    // e_mai_xian（肝郁）
+  '脉细数',  // e_mai_xishu（阴虚）
+  '脉沉迟',  // e_mai_chenchi（阳虚）
+  '脉涩',    // e_mai_se（血瘀）
 ]
 
 // ─── 子组件 ───
@@ -333,6 +371,25 @@ export function ConstraintPanel({
     [constraints, onChange],
   )
 
+  // 舌脉录入（第50批）toggle：命中即从数组移除、未命中即加入，空数组归一为 undefined
+  // （不传空数组，保持向后兼容——constraints.ts 也只在非空时透传）。
+  const toggleTongue = useCallback(
+    (term: string) => {
+      const cur = constraints.tongue ?? []
+      const next = cur.includes(term) ? cur.filter((x) => x !== term) : [...cur, term]
+      updateConstraint('tongue', next.length > 0 ? next : undefined)
+    },
+    [constraints.tongue, updateConstraint],
+  )
+
+  // 脉象单选 toggle：再次点击已选项即清空（归一为 undefined 不传）。
+  const togglePulse = useCallback(
+    (term: string) => {
+      updateConstraint('pulse', constraints.pulse === term ? undefined : term)
+    },
+    [constraints.pulse, updateConstraint],
+  )
+
   const hasActiveConstraints = Object.values(constraints).some(
     (v) => Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null,
   )
@@ -505,6 +562,87 @@ export function ConstraintPanel({
             />
             <p className="text-xs text-muted-foreground">
               {t('ai.formula.generateTab.objectiveIndicatorsHint')}
+            </p>
+          </div>
+
+          {/* 舌象/脉象（第50批·舌脉录入）：结构化采集，作为辨证上下文透传后端 induce()。
+              红线：舌脉在后端只进 supporting 绝不进 required（后端已保证），前端仅采集透传。
+              可选：用户不填则 tongue/pulse 为 undefined，constraints.ts 不发送，向后兼容。
+              选项全部取自后端 EVIDENCE_CATALOG 真实 sign 证据名，确保 _evidence_by_name 命中。 */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+              <PersonStanding className="w-3.5 h-3.5" />
+              {t('ai.formula.generateTab.tonguePulse')}
+            </label>
+
+            {/* 舌质（可多选标签，复用体质标签按钮惯例） */}
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">{t('ai.formula.generateTab.tongueBody')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {TONGUE_BODY_OPTIONS.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => toggleTongue(term)}
+                    className={cn(
+                      'flex items-center justify-center min-h-[44px] px-3 rounded-md text-xs border transition-all',
+                      (constraints.tongue || []).includes(term)
+                        ? 'bg-primary/10 border-primary text-primary'
+                        : 'bg-muted border-transparent hover:border-muted-foreground/30',
+                    )}
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 舌苔（可多选标签） */}
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">{t('ai.formula.generateTab.tongueCoating')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {TONGUE_COATING_OPTIONS.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => toggleTongue(term)}
+                    className={cn(
+                      'flex items-center justify-center min-h-[44px] px-3 rounded-md text-xs border transition-all',
+                      (constraints.tongue || []).includes(term)
+                        ? 'bg-primary/10 border-primary text-primary'
+                        : 'bg-muted border-transparent hover:border-muted-foreground/30',
+                    )}
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 脉象（单选标签，再次点击取消） */}
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">{t('ai.formula.generateTab.pulse')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {PULSE_OPTIONS.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => togglePulse(term)}
+                    className={cn(
+                      'flex items-center justify-center min-h-[44px] px-3 rounded-md text-xs border transition-all',
+                      constraints.pulse === term
+                        ? 'bg-primary/10 border-primary text-primary'
+                        : 'bg-muted border-transparent hover:border-muted-foreground/30',
+                    )}
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              {t('ai.formula.generateTab.tonguePulseHint')}
             </p>
           </div>
 

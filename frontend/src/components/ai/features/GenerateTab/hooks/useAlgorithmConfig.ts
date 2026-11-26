@@ -40,6 +40,10 @@ export interface ConstraintConfig {
   // 辨证与目标增强（选A）：体质 + 客观指标随个人约束状态一起持久化，供生成透传后端 + 保存时落库。
   constitution?: string
   objectiveIndicators?: Array<{ name: string; value: string }>
+  // 舌脉录入（第50批）：结构化舌象/脉象随个人约束状态持久化，透传后端 induce（仅进 supporting）。
+  // tongue 为舌质+舌苔合并列表（后端 _evidence_by_name 精确匹配 sign 证据名），pulse 为脉象单选。
+  tongue?: string[]
+  pulse?: string
 }
 
 // 默认配置

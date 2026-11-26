@@ -64,7 +64,17 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { commentApi, type Comment } from '@/api/comment';
 import { aiApi } from '@/api/ai';
-import { calculateNutritionLabel } from '@/api/formula';
+// 批次C 类型收紧：从 api/formula.ts 引入各分析/优化结果 interface，替换低级联 useState<any>。
+// 这些类型与后端响应真实对齐（NutritionLabelResult/MILPSolution 等），仅补充静态类型，不改变运行时行为。
+import { calculateNutritionLabel, type NutritionLabelResult, type MILPSolution } from '@/api/formula';
+import type {
+  FormulaSynergyResult,
+  FormulaStabilityResult,
+  FormulaTasteResult,
+  FormulaCompatibilityResult,
+  FormulaSafetyResult,
+} from '@/api/formula';
+import type { FormulaCreatePayload } from '@/types/formula';
 import { experimentApi } from '@/api/experiment';
 import { ingredientApi, type FoodHomologyItem } from '@/api/ingredient';
 import { databaseApi } from '@/api/database';
@@ -146,7 +156,7 @@ export default function FormulaDetailPage() {
   const [showVersionDiff, setShowVersionDiff] = useState(false);
 
   // 营养标签数据
-  const [nutritionLabelData, setNutritionLabelData] = useState<any>(null);
+  const [nutritionLabelData, setNutritionLabelData] = useState<NutritionLabelResult | null>(null);
   const [nutritionLoading, setNutritionLoading] = useState(false);
   const [diffLeftVersion, setDiffLeftVersion] = useState<{
     id: number;
@@ -190,15 +200,15 @@ export default function FormulaDetailPage() {
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
 
   // ── 深度分析状态 ──
-  const [analysisSynergy, setAnalysisSynergy] = useState<any>(null);
-  const [analysisStability, setAnalysisStability] = useState<any>(null);
-  const [analysisTaste, setAnalysisTaste] = useState<any>(null);
+  const [analysisSynergy, setAnalysisSynergy] = useState<FormulaSynergyResult | null>(null);
+  const [analysisStability, setAnalysisStability] = useState<FormulaStabilityResult | null>(null);
+  const [analysisTaste, setAnalysisTaste] = useState<FormulaTasteResult | null>(null);
   const [analysisEffect, setAnalysisEffect] = useState<any>(null);
-  const [analysisCompat, setAnalysisCompat] = useState<any>(null);
-  const [analysisSafety, setAnalysisSafety] = useState<any>(null);
+  const [analysisCompat, setAnalysisCompat] = useState<FormulaCompatibilityResult | null>(null);
+  const [analysisSafety, setAnalysisSafety] = useState<FormulaSafetyResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
-  const [optimizationResult, setOptimizationResult] = useState<any>(null);
+  const [optimizationResult, setOptimizationResult] = useState<MILPSolution | null>(null);
   // LP 配比优化的用户约束：总剂量(g，默认100) + 可选成本上限(元，空=不限制)。
   // 后端 /optimize/lp 端点本就支持这两参数(formulas.py:814-815)，前端此前硬编码 100、不传 max_cost，
   // 导致用户无法按自身剂量/预算约束重优化。改为受控输入，把真实约束传给后端。
@@ -648,8 +658,11 @@ export default function FormulaDetailPage() {
     return Number.isFinite(n) ? Math.trunc(n) : null;
   }, []);
 
-  const getChangedFields = useCallback((): Record<string, any> => {
-    const changed: Record<string, any> = {};
+  // 批次C：返回类型从 Record<string, any> 收紧为 Partial<FormulaCreatePayload> & Record<string, unknown>。
+  // 既要满足 formulaApi.patch(id, Partial<FormulaCreatePayload>) 的入参，又要允许 targetEffects/tags/notes
+  // 等不在 payload interface 内的动态键；值统一 unknown（去掉 any）。
+  const getChangedFields = useCallback((): Partial<FormulaCreatePayload> & Record<string, unknown> => {
+    const changed: Partial<FormulaCreatePayload> & Record<string, unknown> = {};
     if (!formula) return changed;
     EDITABLE_FIELDS.forEach((key) => {
       if (!(key in editedData)) return;
@@ -658,7 +671,8 @@ export default function FormulaDetailPage() {
       if (key === 'shelf_life') {
         const editedN = normalizeShelfLife(editedVal);
         const originalN = normalizeShelfLife(originalVal);
-        if (editedN !== originalN) changed[key] = editedN;
+        // normalizeShelfLife 返回 number|null，payload 的 shelf_life 为 number|undefined，null 归一为 undefined。
+        if (editedN !== originalN) changed[key] = editedN ?? undefined;
         return;
       }
       if (JSON.stringify(editedVal) !== JSON.stringify(originalVal ?? '')) {
@@ -778,8 +792,9 @@ export default function FormulaDetailPage() {
     }
   }, [formula, formulaId, qc, addToast, cancelEditing, getChangedFields, editedData]);
 
+  // 批次C：值参数从 any 收紧为 string——5 个调用点全部传 e.target.value（受控输入字符串）。
   const updateEditedField = useCallback(
-    (field: string, value: any) => {
+    (field: string, value: string) => {
       setEditedData((prev) => ({ ...prev, [field]: value }));
       // 清除该字段的错误
       if (editErrors[field]) {
@@ -1016,7 +1031,8 @@ export default function FormulaDetailPage() {
     }
   }, [formulaId, optimizationResult, addToast]);
 
-  const runSaveAnalysis = useCallback(async (type: string, result: any) => {
+  // 批次C：result 从 any 收紧为 unknown（唯一调用点传 MILPSolution，saveAnalysisResult 入参本就是 any）。
+  const runSaveAnalysis = useCallback(async (type: string, result: unknown) => {
     try {
       const { saveAnalysisResult } = await import('@/api/formula');
       await saveAnalysisResult(formulaId, type, result);
@@ -2975,7 +2991,7 @@ export default function FormulaDetailPage() {
                       {optimizationResult.ratios?.length > 0 && (
                         <div className="mt-[var(--space-apple-sm)] space-y-1">
                           <p className="text-xs text-[var(--color-accent-text)]">最优配比:</p>
-                          {optimizationResult.ratios.slice(0, 5).map((r: any, i: number) => (
+                          {optimizationResult.ratios.slice(0, 5).map((r, i) => (
                             <div key={i} className="flex items-center gap-2 text-xs">
                               <span className="w-24 truncate">{r.ingredient}</span>
                               <span className="text-[var(--color-accent-text)]">{r.dosage_g?.toFixed(1)}g</span>

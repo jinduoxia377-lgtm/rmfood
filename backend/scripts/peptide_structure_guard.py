@@ -191,7 +191,8 @@ CHECKS = [
     # 前端高级工具 Tab 必须注册
     (
         "frontend/src/pages/database/tabs/PeptideStructureAnalyzer.tsx",
-        r"key: 'advanced', label: '高级工具'",
+        # 兼容字面中文 label 与 i18n 化 label（t(`${PREFIX}tab.advanced`)）
+        r"key: 'advanced', label: (?:'高级工具'|t\()",
         "前端：高级工具 Tab 必须注册（水解/比对/定量三工具入口）",
     ),
     # 协同 Tab 字段契约（synergy_matrix 而非 synergies）
@@ -266,7 +267,8 @@ CHECKS = [
     ),
     (
         "frontend/src/pages/database/tabs/PeptideStructureAnalyzer.tsx",
-        r"在数据库中查看",
+        # 兼容字面中文与 i18n 化（t(`${PREFIX}source.viewInDb`)）
+        r"在数据库中查看|source\.viewInDb",
         "前端：来源卡片必须提供「在数据库中查看」反向跳转",
     ),
     # 第 1 项：报告导出

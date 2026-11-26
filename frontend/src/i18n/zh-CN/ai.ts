@@ -1580,6 +1580,15 @@ export default {
       removeObjectiveIndicator: '删除指标',
       objectiveIndicatorsHint: '作为辨证上下文参与配方生成参考；为用户提供的体检记录，非医疗诊断。',
 
+      // ===== 舌脉录入（第50批）=====
+      // 选项值（舌淡苔白/脉涩等）为后端 EVIDENCE_CATALOG 真实 sign 证据名，硬编码于组件、不走 i18n，
+      // 以确保与后端 _evidence_by_name 精确匹配；此处仅翻译结构性标签。
+      tonguePulse: '舌象 / 脉象',
+      tongueBody: '舌质（可多选）',
+      tongueCoating: '舌苔（可多选）',
+      pulse: '脉象（单选）',
+      tonguePulseHint: '作为辨证上下文参与配方生成参考；舌脉为客观征象，仅辅助辨证，非医疗诊断。',
+
       // ===== 体质→功效参考建议（选项B）=====
       // 诚实红线：建议功效仅取自平台 EFFECT_OPTIONS 已有标签，绝不编造；全程标注参考非诊断。
       constitutionEffectSuggestionTitle: '参考建议功效',

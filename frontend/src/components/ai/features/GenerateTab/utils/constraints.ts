@@ -34,5 +34,11 @@ export function personalConstraintsToApi(
     (ind) => typeof ind?.name === 'string' && ind.name.trim() && typeof ind?.value === 'string' && ind.value.trim(),
   )
   if (indicators.length) out.objective_indicators = indicators
+  // 舌脉录入（第50批）：结构化舌象/脉象透传后端 induce()（后端 formula_generation_service
+  // 已接线 tongue=constraints.get("tongue"), pulse=constraints.get("pulse")）。仅非空时发送，
+  // 保持向后兼容；tongue 为 string[]（舌质+舌苔合并），pulse 为 string。后端保证舌脉只进
+  // supporting 绝不进 required，前端仅透传不改后端门控逻辑。
+  if (c.tongue?.length) out.tongue = c.tongue
+  if (c.pulse) out.pulse = c.pulse
   return out
 }
