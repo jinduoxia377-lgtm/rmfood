@@ -527,9 +527,10 @@ async def search_peptides(
 ):
     """搜索 DFBP 生物活性肽数据库（数据库优先，内存 fallback）
 
-    溯源分层：库内仅少量为 literature_confirmed（真食源肽，逐条 PMID/DOI 溯源），
-    其余多为 synthetic_unverified（合成/未溯源）。前端传 provenance=literature_confirmed
-    可只看真食源肽；默认 all 保持向后兼容（不破坏既有调用）。
+    溯源分层（provenance）：库内 literature_confirmed=3595（文献确证肽，但其中仅 287 条有
+    逐条 DOI 溯源、3308 条为 APD 数据库级背书无逐条 DOI）、synthetic_unverified=7560（合成/
+    未溯源）、pubmed_audited=505（PubMed 摘要审计）。前端传 provenance=literature_confirmed
+    可只看文献确证肽；默认 all 保持向后兼容（不破坏既有调用）。
 
     新增过滤：
     - chain_length_class：D4 肽链长度分级（查询时派生，不改表）。

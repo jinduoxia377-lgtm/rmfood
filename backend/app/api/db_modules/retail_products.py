@@ -131,9 +131,10 @@ async def _fetch_confirmed_peptides(db: AsyncSession, material_id: int) -> List[
     """取该食材关联的「已确证活性肽」（只 literature_confirmed）。
 
     路径1 数据分层（commit 19a78a4）后：bioactive_peptides.provenance 区分
-    literature_confirmed（5 条真 DOI 文献确证肽）/ synthetic_unverified（7655 条程序合成）。
-    本函数**硬过滤 provenance='literature_confirmed'，绝不返回 synthetic_unverified**
-    （合成肽不可溯源，不端给用户）。食材无关联确证肽时返回空数组 []。
+    literature_confirmed（3595 条文献确证肽，其中仅 287 条有逐条 DOI 溯源、3308 条为
+    APD 数据库级背书无逐条 DOI）/ synthetic_unverified（7560 条程序合成）/ pubmed_audited
+    （505 条 PubMed 摘要审计）。本函数**硬过滤 provenance='literature_confirmed'，绝不返回
+    synthetic_unverified**（合成肽不可溯源，不端给用户）。食材无关联确证肽时返回空数组 []。
 
     ORM 查询（SQLAlchemy 参数化，防注入）；只读。
 
