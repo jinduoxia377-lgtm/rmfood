@@ -1881,7 +1881,7 @@ export default function FormulaDetailPage() {
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                                  {syndromeParsed!.indicators.map((ind, i) => (
+                                  {syndromeParsed?.indicators.map((ind, i) => (
                                     <tr key={i}>
                                       <td className="p-2 align-top font-medium">{ind.name || t('ai.formula.generateTab.notRecorded')}</td>
                                       <td className="p-2 align-top">{ind.value || t('ai.formula.generateTab.notRecorded')}</td>
@@ -1920,7 +1920,7 @@ export default function FormulaDetailPage() {
                               ? t('ai.formula.generateTab.constitutionTendency') + ' ' + syndromeParsed.constitution
                               : t('ai.formula.generateTab.constitutionTendency') + ' ' + t('ai.formula.generateTab.notRecorded')}
                             {(syndromeParsed?.indicators.length ?? 0) > 0 &&
-                              '；' + t('ai.formula.generateTab.objectiveIndicators') + ' ' + syndromeParsed!.indicators.map((ind) => `${ind.name || t('ai.formula.generateTab.notRecorded')}${ind.value || t('ai.formula.generateTab.notRecorded')}`).join('、')}
+                              '；' + t('ai.formula.generateTab.objectiveIndicators') + ' ' + (syndromeParsed?.indicators.map((ind) => `${ind.name || t('ai.formula.generateTab.notRecorded')}${ind.value || t('ai.formula.generateTab.notRecorded')}`).join('、') ?? '')}
                             {(((formula.target_effects || formula.targetEffects) as string[] | undefined)?.length ?? 0) > 0 &&
                               '；' + t('ai.formula.generateTab.targetGoalsTitle') + ' ' + ((formula.target_effects || formula.targetEffects) as string[]).join('、')}
                             。
@@ -2068,7 +2068,7 @@ export default function FormulaDetailPage() {
                           </h3>
                           {(safetyParsed?.contraindications.length ?? 0) > 0 ? (
                             <ul className="list-disc list-inside text-sm text-[var(--text-secondary)] space-y-0.5">
-                              {safetyParsed!.contraindications.map((c, i) => <li key={i}>{c}</li>)}
+                              {safetyParsed?.contraindications.map((c, i) => <li key={i}>{c}</li>)}
                             </ul>
                           ) : mechanismParsed?.explContraindications ? (
                             <p className="text-sm text-[var(--text-secondary)]">{mechanismParsed.explContraindications}</p>
@@ -2083,7 +2083,7 @@ export default function FormulaDetailPage() {
                           </h3>
                           {(safetyParsed?.warnings.length ?? 0) > 0 ? (
                             <ul className="list-disc list-inside text-sm text-[var(--text-secondary)] space-y-0.5">
-                              {safetyParsed!.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                              {safetyParsed?.warnings.map((w, i) => <li key={i}>{w}</li>)}
                             </ul>
                           ) : (
                             <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未记录</p>
@@ -2331,7 +2331,7 @@ export default function FormulaDetailPage() {
                         {nutritionLabelData.label_items && nutritionLabelData.label_items.length > 0 && (
                           <NutritionNRVChart
                             items={nutritionLabelData.label_items
-                              .filter((item: {nutrient: string; nrv_percent: number | null; unit: string}) => item.nrv_percent != null && item.nrv_percent! > 0)
+                              .filter((item: {nutrient: string; nrv_percent: number | null; unit: string}) => (item.nrv_percent ?? 0) > 0)
                               .map((item: {nutrient: string; nrv_percent: number | null; unit: string}) => ({
                                 nutrient: item.nutrient,
                                 nrv_percent: item.nrv_percent,

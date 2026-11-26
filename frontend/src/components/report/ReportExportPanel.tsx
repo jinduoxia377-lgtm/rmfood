@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useReportExport } from '@/api/reportExport';
 import { type ExplainabilityResult } from '@/api/explainability';
 import { logger } from '@/utils/safeLogger';
-import { BarChart3, CheckCircle2, Clock } from 'lucide-react';
+import { BarChart3, CheckCircle2, Clock, FileText, FileDown, FileCode, type LucideIcon } from 'lucide-react';
 
 interface Props {
   report?: ExplainabilityResult;
@@ -22,10 +22,10 @@ interface Props {
 type Format = 'docx' | 'pdf' | 'markdown';
 
 // 图标为静态资源，label/desc 走 i18n key，组件内用 t() 派生
-const FORMAT_CONFIG: Record<Format, { labelKey: string; icon: string; descKey: string }> = {
-  docx: { labelKey: 'ai.report.exportPanel.formatWord', icon: '', descKey: 'ai.report.exportPanel.formatWordDesc' },
-  pdf: { labelKey: 'ai.report.exportPanel.formatPdf', icon: '', descKey: 'ai.report.exportPanel.formatPdfDesc' },
-  markdown: { labelKey: 'ai.report.exportPanel.formatMarkdown', icon: '', descKey: 'ai.report.exportPanel.formatMarkdownDesc' },
+const FORMAT_CONFIG: Record<Format, { labelKey: string; icon: LucideIcon; descKey: string }> = {
+  docx: { labelKey: 'ai.report.exportPanel.formatWord', icon: FileText, descKey: 'ai.report.exportPanel.formatWordDesc' },
+  pdf: { labelKey: 'ai.report.exportPanel.formatPdf', icon: FileDown, descKey: 'ai.report.exportPanel.formatPdfDesc' },
+  markdown: { labelKey: 'ai.report.exportPanel.formatMarkdown', icon: FileCode, descKey: 'ai.report.exportPanel.formatMarkdownDesc' },
 };
 
 export function ReportExportPanel({ formulaName, ingredients, targetEffects }: Props) {
@@ -88,7 +88,7 @@ export function ReportExportPanel({ formulaName, ingredients, targetEffects }: P
                 : 'border-neutral-200 dark:border-neutral-700 hover:border-accent-300'
             }`}
           >
-            <div className="text-2xl mb-1">{FORMAT_CONFIG[fmt].icon}</div>
+            <div className="text-2xl mb-1">{React.createElement(FORMAT_CONFIG[fmt].icon, { size: 24 })}</div>
             <div className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
               {t(FORMAT_CONFIG[fmt].labelKey)}
             </div>
