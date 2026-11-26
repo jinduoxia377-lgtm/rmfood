@@ -248,6 +248,17 @@ EVIDENCE_CATALOG: Dict[str, Evidence] = {e.id: e for e in [
     Evidence("e_jianwang", "健忘", "symptom", 1.1),
     Evidence("e_duo_meng", "多梦", "symptom", 1.0),
     Evidence("e_mian_se_weihuang", "面色萎黄", "sign", 0.9),
+    # 阳虚症状（第47批：据《中医内科学》阳虚证病机——阳气亏虚、温煦失职，主症畏寒肢冷/
+    # 面色苍白/舌淡胖嫩/脉沉迟。理中丸、附子理中丸主之。畏寒肢冷为最特异主症，门控用）
+    Evidence("e_weihan_zhileng", "畏寒肢冷", "symptom", 1.5),
+    Evidence("e_mian_se_cangbai", "面色苍白", "sign", 0.9),
+    Evidence("e_she_dan_pangnen", "舌淡胖嫩", "sign", 1.1),
+    Evidence("e_mai_chenchi", "脉沉迟", "sign", 1.0),
+    # 食积症状（第47批：据《中医内科学》食积/食滞胃脘病机——饮食不节、食滞不化，主症
+    # 嗳腐吞酸/伤食史/大便酸臭。保和丸主之。嗳腐吞酸+伤食史为特异主症，门控用）
+    Evidence("e_ai_fu_tunsuan", "嗳腐吞酸", "symptom", 1.4),
+    Evidence("e_shangshi_shi", "伤食史", "lifestyle", 1.1),
+    Evidence("e_dabian_suanchou", "大便酸臭", "sign", 1.0),
     # 生活方式
     Evidence("e_ao_ye", "长期熬夜", "lifestyle", 0.9),
     Evidence("e_jiu_zuo", "久坐少动", "lifestyle", 0.7),
@@ -276,6 +287,15 @@ _SYMPTOM_SYNONYMS: Dict[str, str] = {
     "记性差": "健忘", "记忆力差": "健忘", "忘性大": "健忘",
     "梦多": "多梦", "睡眠浅": "多梦",
     "脸色黄": "面色萎黄", "面色发黄": "面色萎黄", "气色差": "面色萎黄",
+    # 第47批口语归一：补常见表述（整串精确匹配，键贴合用户单条症状输入，不与既有键重复）
+    "没力气": "神疲乏力",
+    "怕冷": "畏寒肢冷", "畏寒": "畏寒肢冷", "手脚冰凉": "畏寒肢冷", "四肢冰冷": "畏寒肢冷",
+    "口干舌燥": "口干咽燥",
+    "睡不着": "虚烦不眠", "入睡困难": "虚烦不眠",
+    "拉稀": "大便溏薄", "大便不成形": "大便溏薄",
+    "胃胀": "腹胀", "嗳气": "恶心嗳气",
+    "反酸": "嗳腐吞酸",
+    "暴饮暴食": "伤食史", "吃撑了": "伤食史",
 }
 
 
@@ -428,6 +448,41 @@ SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
         exclusion=("e_wu_xin_re", "e_she_hong_shao_tai", "e_shen_zhong"),
         prior=0.13,
     ),
+    SyndromePattern(
+        id="yangxu_hansheng",
+        name="阳虚寒盛",
+        # 主症：畏寒肢冷（《中医内科学》阳虚证病机——阳气亏虚、温煦失职，畏寒肢冷为标志性
+        # 主症）。required 用最特异的畏寒肢冷，不与气虚卫表不固（神疲乏力+自汗）、
+        # 阴虚火旺（五心烦热+潮热）重叠。理中丸/附子理中丸主之。
+        required_evidence=("e_weihan_zhileng",),
+        supporting_evidence=(
+            "e_mian_se_cangbai", "e_she_dan_pangnen", "e_mai_chenchi",
+            "e_dabian_tang", "e_shen_zhong",  # 阳虚不运可见便溏/身重（脾阳虚兼证）
+            "温阳", "散寒", "温中", "健脾", "补火助阳",
+        ),
+        tongue_pulse="舌淡胖嫩有齿痕、苔白滑、脉沉迟无力",
+        constitution_affinity={"阳虚质": 1.5, "气虚质": 0.9},
+        # 排除：五心烦热/潮热/舌红少苔/舌红苔黄腻均提示阴虚火旺或湿热（治法相反，防误判）
+        exclusion=("e_wu_xin_re", "e_chao_re", "e_she_hong_shao_tai", "e_she_hong_tai_huang_ni"),
+        prior=0.12,
+    ),
+    SyndromePattern(
+        id="shizhi_weidan",
+        name="食滞胃脘",
+        # 主症：嗳腐吞酸+伤食史（《中医内科学》食积病机——饮食不节、食滞不化）。
+        # required 用最特异的嗳腐吞酸+伤食史，与脾虚湿盛（食少+便溏）区分。保和丸主之。
+        required_evidence=("e_ai_fu_tunsuan", "e_shangshi_shi"),
+        supporting_evidence=(
+            "e_fuzhang", "e_tai_hou_ni", "e_naimei", "e_e_xiang_he",
+            "e_dabian_suanchou",
+            "消食", "导滞", "和胃", "健胃消食",
+        ),
+        tongue_pulse="舌苔厚腻、脉滑实",
+        constitution_affinity={"痰湿质": 0.8, "湿热质": 0.5},
+        # 排除：便溏/舌淡偏脾虚湿盛（或阳虚）；舌红少苔偏阴虚
+        exclusion=("e_dabian_tang", "e_she_dan_achi", "e_she_hong_shao_tai"),
+        prior=0.11,
+    ),
 ]}
 
 # —— 治法映射（≥6 条）
@@ -487,6 +542,22 @@ TREATMENT_METHOD_MAP: Dict[str, TreatmentMethod] = {m.id: m for m in [
         modern_targets=("HPA轴", "5-HT", "睡眠", "认知", "免疫"),
         efficacy_keys=("补气", "养血", "安神", "健脾", "养心", "助眠"),
         skeleton_ids=("guipitang",),
+    ),
+    TreatmentMethod(
+        id="wenyang_sanhan", name="温阳散寒",
+        target_syndromes=("yangxu_hansheng",),
+        # 温阳药（附子/干姜/肉桂）现代研究涉及产热、能量代谢、微循环改善——保守诚实填，不编造阈值
+        modern_targets=("能量代谢", "微循环", "线粒体功能"),
+        efficacy_keys=("温阳", "散寒", "温中", "健脾"),
+        skeleton_ids=("fuzi_lizhong",),
+    ),
+    TreatmentMethod(
+        id="xiaoshi_daozhi", name="消食导滞",
+        target_syndromes=("shizhi_weidan",),
+        # 消食药（山楂/麦芽/莱菔子）涉及胃肠动力、消化酶分泌、肠道菌群——保守诚实填
+        modern_targets=("胃肠动力", "消化酶", "肠道菌群"),
+        efficacy_keys=("消食", "导滞", "和胃", "健胃消食"),
+        skeleton_ids=("baohe_wan",),
     ),
 ]}
 
@@ -620,6 +691,47 @@ CLASSIC_SKELETONS: Dict[str, ClassicSkeleton] = {s.id: s for s in [
         },
         target_coverage=("HPA轴", "5-HT", "睡眠", "认知"),
     ),
+    ClassicSkeleton(
+        id="fuzi_lizhong", name="附子理中丸", source="《太平惠民和剂局方》",
+        treatment_method="wenyang_sanhan",
+        roles={
+            # 君：干姜 温中散寒（理中/附子理中君药）。干姜不在 106 目录 → L0 换目录内
+            #    「姜」（生姜，温中同源）或「高良姜」（温中散寒同功）
+            "jun": RoleSlot("jun", ("干姜",), (10.0, 18.0), must_include=True,
+                            allow_substitute=True, substitutes=("姜", "高良姜")),
+            # 臣：人参+白术 补气健脾。人参不在目录 → 用「党参」；白术不在目录 → L0 换
+            #    「山药」「白扁豆」（沿 :502 白术先例）
+            "chen": RoleSlot("chen", ("党参", "白术"), (9.0, 15.0),
+                             allow_substitute=True, substitutes=("山药", "白扁豆")),
+            # 佐：附子 温阳散寒（附子理中丸加味）。附子非食药且属乌头类（CHILD_FORBIDDEN）
+            #    → L0 换目录内「肉桂」「高良姜」（温阳散寒同功）
+            "zuo": RoleSlot("zuo", ("附子",), (6.0, 12.0), allow_substitute=True,
+                            substitutes=("肉桂", "高良姜")),
+            # 使：甘草 调和诸药。甘草在 106 目录，无需替换
+            "shi": RoleSlot("shi", ("甘草",), (3.0, 8.0)),
+        },
+        target_coverage=("能量代谢", "微循环", "线粒体功能"),
+    ),
+    ClassicSkeleton(
+        id="baohe_wan", name="保和丸", source="《丹溪心法》",
+        treatment_method="xiaoshi_daozhi",
+        roles={
+            # 君：山楂 消食化积（消肉食油腻之积，保和丸君药）。山楂在 106 目录，无需替换
+            "jun": RoleSlot("jun", ("山楂",), (15.0, 25.0), must_include=True),
+            # 臣：神曲+莱菔子 消食和胃降气。神曲不在目录 → L0 换「麦芽」「鸡内金」；
+            #    莱菔子在目录
+            "chen": RoleSlot("chen", ("神曲", "莱菔子"), (10.0, 18.0),
+                             allow_substitute=True, substitutes=("麦芽", "鸡内金")),
+            # 佐：半夏+橘皮+茯苓 理气化痰、健脾和胃。半夏不在目录（十八反乌头类）→ L0 换
+            #    「化橘红」；橘皮（即陈皮，目录精确键为「橘皮」）/茯苓在目录
+            "zuo": RoleSlot("zuo", ("半夏", "橘皮", "茯苓"), (9.0, 15.0),
+                            allow_substitute=True, substitutes=("化橘红",)),
+            # 使：连翘 清热散结（防食积化热）。连翘不在目录 → L0 换「金银花」「蒲公英」
+            "shi": RoleSlot("shi", ("连翘",), (6.0, 12.0), allow_substitute=True,
+                            substitutes=("金银花", "蒲公英")),
+        },
+        target_coverage=("胃肠动力", "消化酶", "肠道菌群"),
+    ),
 ]}
 
 # —— 复合证型输出阈值与互斥组
@@ -633,6 +745,9 @@ MUTUALLY_EXCLUSIVE_GROUPS: Tuple[Tuple[str, ...], ...] = (
     # 心脾两虚与阴虚火旺共"失眠/多梦"但治法相反（归脾汤温补益气养血 vs 知柏地黄丸
     # 清凉滋阴降火），不应输出复合证型（第42批心脾两虚接线）
     ("xinpi_liangxu", "yinxu_huowang"),
+    # 阳虚与阴虚火旺治法相反（温阳散寒 vs 滋阴清热降火），不应输出复合证型
+    # （第47批阳虚接线；食积与脾虚湿盛可消补兼施、治法不相反，故不入互斥组）
+    ("yangxu_hansheng", "yinxu_huowang"),
 )
 
 # 经典配伍禁忌（简化内置；完整十八反十九畏在 L3 闸门）
