@@ -1085,6 +1085,11 @@ async def run_ga_generation(
                 # C3：客观指标格式适配——前端 objective_indicators 数组→引擎 objective_markers
                 # dict，复用引擎已有方向匹配（不编造指标→药材直连，详见适配器 docstring）。
                 objective_markers=_adapt_objective_indicators_to_markers(constraints),
+                # B-1/B-2 结构化舌脉接线（第49批）：前端 constraints 传 tongue/pulse 时透传
+                # 给引擎，归一为 supporting 的 sign 证据（绝不进 required 门控，守住主症
+                # 缺失归零红线）。默认 None 时零影响，行为与改动前完全一致。
+                tongue=constraints.get("tongue"),
+                pulse=constraints.get("pulse"),
             )
 
             # P0-3 君臣佐使实转：捕获引擎产出的骨架约束（mandatory 君药/剂量界/

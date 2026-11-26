@@ -259,6 +259,17 @@ EVIDENCE_CATALOG: Dict[str, Evidence] = {e.id: e for e in [
     Evidence("e_ai_fu_tunsuan", "嗳腐吞酸", "symptom", 1.4),
     Evidence("e_shangshi_shi", "伤食史", "lifestyle", 1.1),
     Evidence("e_dabian_suanchou", "大便酸臭", "sign", 1.0),
+    # 血瘀症状（第49批：据《中医内科学》血瘀证病机——瘀血内阻、血脉不通，主症刺痛
+    # 固定不移为标志性主症（门控用），余为血瘀特异佐证。桃红四物汤主之）
+    Evidence("e_citong_guding", "刺痛固定不移", "symptom", 1.5),
+    Evidence("e_mian_se_lihei", "面色黧黑", "sign", 0.9),
+    Evidence("e_jifu_jiacuo", "肌肤甲错", "sign", 1.0),
+    Evidence("e_tongchu_ju_an", "痛处拒按", "sign", 1.0),
+    Evidence("e_jingxue_zian", "经血紫暗有块", "sign", 1.2),
+    # 舌脉（第49批：血瘀特异舌脉，只进 supporting，绝不进 required——舌脉是客观征象，
+    # 不能替代主症门控，守住「主症缺失归零」设计红线）
+    Evidence("e_she_zian_yuban", "舌紫暗或有瘀斑", "sign", 1.2),
+    Evidence("e_mai_se", "脉涩", "sign", 1.1),
     # 生活方式
     Evidence("e_ao_ye", "长期熬夜", "lifestyle", 0.9),
     Evidence("e_jiu_zuo", "久坐少动", "lifestyle", 0.7),
@@ -296,6 +307,8 @@ _SYMPTOM_SYNONYMS: Dict[str, str] = {
     "胃胀": "腹胀", "嗳气": "恶心嗳气",
     "反酸": "嗳腐吞酸",
     "暴饮暴食": "伤食史", "吃撑了": "伤食史",
+    # 血瘀（第49批）：刺痛固定不移 口语归一（与肝郁「胀痛走窜」对立，键不重复）
+    "固定刺痛": "刺痛固定不移", "刺痛": "刺痛固定不移", "痛处固定": "刺痛固定不移",
 }
 
 
@@ -483,6 +496,29 @@ SYNDROME_PATTERNS: Dict[str, SyndromePattern] = {s.id: s for s in [
         exclusion=("e_dabian_tang", "e_she_dan_achi", "e_she_hong_shao_tai"),
         prior=0.11,
     ),
+    SyndromePattern(
+        id="xueyu",
+        name="血瘀",
+        # 主症：刺痛固定不移（《中医内科学》血瘀证病机——瘀血内阻、血脉不通，痛如针刺、
+        # 固定不移为标志性主症）。required 用最特异的刺痛固定不移（单主症门控，与
+        # 阳虚寒盛同模式），与肝郁脾虚（情绪抑郁+胁肋胀痛「胀痛走窜」）对立不撞车。
+        # 桃红四物汤主之。
+        required_evidence=("e_citong_guding",),
+        supporting_evidence=(
+            # 血瘀特异佐证（症状/体征）
+            "e_mian_se_lihei", "e_jifu_jiacuo", "e_tongchu_ju_an", "e_jingxue_zian",
+            # 舌脉（★只进 supporting，绝不进 required——舌脉是客观征象，不能替代主症门控，
+            # 守住「主症缺失归零」设计红线。舌紫暗/脉涩单给不足以确诊血瘀）
+            "e_she_zian_yuban", "e_mai_se",
+            "活血", "化瘀", "活血化瘀", "行气活血",
+        ),
+        tongue_pulse="舌紫暗或有瘀斑、脉涩",
+        constitution_affinity={"血瘀质": 1.5, "气郁质": 0.8},
+        # 排除：胀痛走窜偏气滞（治法理气 vs 活血化瘀）；舌淡偏虚寒（血瘀多见舌紫暗，
+        # 舌淡提示气血不足非瘀阻，辨证相反防误判）
+        exclusion=("e_xie_zhang_tong", "e_she_dan_achi"),
+        prior=0.12,
+    ),
 ]}
 
 # —— 治法映射（≥6 条）
@@ -558,6 +594,15 @@ TREATMENT_METHOD_MAP: Dict[str, TreatmentMethod] = {m.id: m for m in [
         modern_targets=("胃肠动力", "消化酶", "肠道菌群"),
         efficacy_keys=("消食", "导滞", "和胃", "健胃消食"),
         skeleton_ids=("baohe_wan",),
+    ),
+    TreatmentMethod(
+        id="huoxue_huayu", name="活血化瘀",
+        target_syndromes=("xueyu",),
+        # 活血药（桃仁/西红花/姜黄/当归）现代研究涉及改善微循环、抗血小板聚集、抗炎——
+        # 保守诚实填，不编造阈值
+        modern_targets=("微循环", "血小板聚集", "炎症"),
+        efficacy_keys=("活血", "化瘀", "活血化瘀", "行气活血"),
+        skeleton_ids=("taohong_siwu_shiyang",),
     ),
 ]}
 
@@ -732,6 +777,33 @@ CLASSIC_SKELETONS: Dict[str, ClassicSkeleton] = {s.id: s for s in [
         },
         target_coverage=("胃肠动力", "消化酶", "肠道菌群"),
     ),
+    ClassicSkeleton(
+        # ★ 诚实降标：原方为「桃红四物汤」6 味（桃仁/红花/当归/川芎/熟地/白芍），
+        # 本骨架为**食养加减版**——白芍无 106 目录内佳替 → 去；红花/川芎/熟地以 106 目录
+        # 近效药替（西红花/姜黄/地黄）。替换 3/6 但君药桃仁、臣当归养血保真，确有真实
+        # 活血化瘀功效。方名/source 必须写明「食养加减版」，不冒充原方。
+        id="taohong_siwu_shiyang",
+        name="桃红四物汤食养加减版",
+        source="桃红四物汤食养加减版（原方6味，白芍去、红花/川芎/熟地以106目录近效药替）",
+        treatment_method="huoxue_huayu",
+        roles={
+            # 君：桃仁 活血化瘀（桃红四物君药）。桃仁真在 106 目录(:33,日限6000)，
+            # 保真无需替换。
+            "jun": RoleSlot("jun", ("桃仁",), (8.0, 15.0), must_include=True),
+            # 臣：当归 养血活血（四物君，活血兼养血）。当归真在 106 目录(:32,日限6000)。
+            # 姜黄 活血行气（替川芎，川芎不在目录）。姜黄真在目录(:31,日限6000)。
+            "chen": RoleSlot("chen", ("当归", "姜黄"), (8.0, 15.0),
+                             allow_substitute=True, substitutes=("山楂", "小蓟")),
+            # 佐：西红花 活血化瘀（替红花，红花不在目录）。西红花真在目录(:40,
+            # 日限500全场最低，注意限量)。地黄 养血清热（替熟地，熟地不在目录）。
+            # 地黄真在目录(:31,日限6000)。
+            "zuo": RoleSlot("zuo", ("西红花", "地黄"), (3.0, 8.0),
+                            allow_substitute=True, substitutes=("山楂", "枸杞子")),
+            # 使：甘草 调和诸药。甘草在 106 目录，无需替换。
+            "shi": RoleSlot("shi", ("甘草",), (3.0, 8.0)),
+        },
+        target_coverage=("微循环", "血小板聚集", "炎症"),
+    ),
 ]}
 
 # —— 复合证型输出阈值与互斥组
@@ -773,6 +845,8 @@ class SyndromeInductionEngine:
         symptoms: Optional[Sequence[str]],
         constitution: Optional[object],
         objective_markers: Optional[object],
+        tongue: Optional[Sequence[str]] = None,
+        pulse: Optional[str] = None,
     ) -> Tuple[List[Evidence], Dict[str, float]]:
         """把多维输入归一为 Evidence 列表；返回 (证据列表, 体质权重)。"""
         evidences: List[Evidence] = []
@@ -822,6 +896,31 @@ class SyndromeInductionEngine:
                 _add(Evidence(id=f"lab_{_normalize_text(str(marker))}", name=name,
                               kind="lab", weight=1.0,
                               lab_mapping={"marker": str(marker), "direction": direction}))
+
+        # 5) 舌脉（B-1/B-2 结构化后端地基，第49批纯增量；默认 None 时本分支零执行，
+        #    行为与改动前完全一致）
+        #    ★ 红线：舌脉只 _add 进 evidences（kind=sign），绝不碰任何证型的
+        #    required_evidence——sign 证据不在 required 名单即永不打零，机制天然守住
+        #    「主症缺失归零」设计。舌紫暗/脉涩单给不足以确诊血瘀（须刺痛固定不移主症）。
+        if tongue or pulse:
+            for item in tongue or []:
+                name = _normalize_text(str(item))
+                if not name:
+                    continue
+                ev = _evidence_by_name(name)
+                if ev is not None and ev.kind == "sign":
+                    _add(ev)  # 命中目录 sign 类（如舌紫暗或有瘀斑），复用 catalog 权重
+                else:
+                    # 未命中目录：作为低权重 sign 证据参与数量归一，不强触发任何证型
+                    _add(Evidence(id=f"she_{name}", name=name, kind="sign", weight=0.6))
+            if pulse:
+                pname = _normalize_text(str(pulse))
+                ev = _evidence_by_name(pname)
+                if ev is not None and ev.kind == "sign":
+                    _add(ev)  # 命中目录 sign 类脉象（如脉涩）
+                else:
+                    _add(Evidence(id=f"mai_{pname}", name=pname, kind="sign", weight=0.6))
+
         return evidences, constitution_weights
 
     @staticmethod
@@ -964,8 +1063,20 @@ class SyndromeInductionEngine:
                 for h in slot.herbs:
                     mandatory[h] = role
             # 剂量区间按 100g 配方换算为 mg（区间下限/上限 × 1000）
-            role_bounds[slot.herbs[0]] = (slot.dose_range_100g[0] * 1000.0,
-                                          slot.dose_range_100g[1] * 1000.0)
+            # 健壮性修复（A-0，第49批）：
+            # ① herbs 为空元组时跳过该 role 的剂量界，避免 slot.herbs[0] IndexError 崩溃；
+            # ② 同 role 键覆盖：role_bounds 以药材名为键，若两 role 槽首味同名药（如两槽
+            #    同属 jun 或重复列出同名药），后者会覆盖前者剂量界致丢失。此处遇已存在的
+            #    键取交集（下限取 max、上限取 min，保安全方向），不互相覆盖。
+            if slot.herbs:
+                low = slot.dose_range_100g[0] * 1000.0
+                high = slot.dose_range_100g[1] * 1000.0
+                first = slot.herbs[0]
+                if first in role_bounds:
+                    prev_low, prev_high = role_bounds[first]
+                    role_bounds[first] = (max(prev_low, low), min(prev_high, high))
+                else:
+                    role_bounds[first] = (low, high)
             role_counts[slot.role] = len(slot.herbs)
         # 合并多治法骨架的君药为协同对
         synergy: List[Tuple[str, str]] = []
@@ -1012,6 +1123,8 @@ class SyndromeInductionEngine:
         symptoms: Optional[Sequence[str]] = None,
         constitution: Optional[object] = None,
         objective_markers: Optional[object] = None,
+        tongue: Optional[Sequence[str]] = None,
+        pulse: Optional[str] = None,
     ) -> TreatmentIntent:
         """辨证归纳主入口。
 
@@ -1019,10 +1132,14 @@ class SyndromeInductionEngine:
         :param symptoms: 症状/体征自由文本，如 ["神疲乏力", "自汗", "易感冒"]
         :param constitution: 体质（"气虚质" 或 {"气虚质": 1.2, "痰湿质": 0.6}）
         :param objective_markers: 客观指标，如 {"CD4": {"value": 480, "direction": "lower"}}
+        :param tongue: 结构化舌象（舌质/舌苔），如 ["舌紫暗或有瘀斑"]；默认 None 纯增量，
+                       只归一为 supporting 的 sign 证据，绝不进 required 门控
+        :param pulse: 结构化脉象，如 "脉涩"；默认 None 纯增量，同上只进 supporting
         :returns: :class:`TreatmentIntent`（L1 → L2 交付物）
         """
         evidences, constitution_weights = self._collect_user_evidence(
-            efficacy_labels, symptoms, constitution, objective_markers)
+            efficacy_labels, symptoms, constitution, objective_markers,
+            tongue=tongue, pulse=pulse)
 
         scores: Dict[str, float] = {}
         for sid, pattern in SYNDROME_PATTERNS.items():

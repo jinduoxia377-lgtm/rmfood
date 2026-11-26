@@ -195,13 +195,18 @@ def test_new_synonym_drives_yangxu(engine):
 # ═══ C. 既有 8 证型回归不受影响（零影响校验）═══
 
 def test_existing_eight_patterns_still_present():
-    """既有 8 证型 id 全部保留，本批仅新增 2 个（总数 10）。"""
+    """既有 8 证型 id 全部保留，本批仅新增 2 个（总数 10）。
+
+    第49批再加血瘀证型（总数 11）：此断言随每次诚实新增证型顺延（非回归，仅计数守卫），
+    既有 8 证型 id 仍全部保留、打分零影响（由 test_existing_*_still_hits 与
+    test_new_evidence_ids_not_referenced_by_existing_patterns 守卫）。
+    """
     expected = {
         "qixu_weibiao_bugu", "pixu_shisheng", "ganyu_pixu", "qiyin_liangxu",
         "yinxu_huowang", "shire_yunzhong", "ganyang_shangkang", "xinpi_liangxu",
     }
     assert expected <= set(SYNDROME_PATTERNS)
-    assert len(SYNDROME_PATTERNS) == 10
+    assert len(SYNDROME_PATTERNS) == 11  # 第49批 +血瘀
 
 
 def test_existing_qixu_still_hits(engine):
