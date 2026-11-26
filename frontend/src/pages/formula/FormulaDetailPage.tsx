@@ -72,6 +72,8 @@ import type { BioactivePeptide } from '@/types';
 import { validateFormulaName } from '@/utils/formulaValidator';
 import { cn } from '@/lib/utils';
 import { logger } from '@/utils/safeLogger';
+// P49 类型收紧：catch(error:unknown) 统一用 getErrorMessage 提取信息
+import { getErrorMessage } from '@/core/errorUtils';
 import { ActivityTimeline, generateMockTimeline } from './components/ActivityTimeline';
 import { CommentItem } from './components/CommentItem';
 import { CompositionChart } from './components/CompositionChart';
@@ -434,7 +436,7 @@ export default function FormulaDetailPage() {
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const ingredientList = useMemo(() => {
     if (!formula?.ingredients || !Array.isArray(formula.ingredients)) return [];
-    return formula.ingredients.map((ing: any) => {
+    return formula.ingredients.map((ing) => {
       // task-36：详情响应已展开关联表剂量/百分比/角色（amount/unit/percentage/role）
       const hasDosage = ing.amount != null;
       const dosage = hasDosage ? `${ing.amount}${ing.unit || 'g'}` : (ing.properties?.dosage || '-');
@@ -493,10 +495,11 @@ export default function FormulaDetailPage() {
       await Promise.all(needHerb.map(async (n) => {
         try {
           const res = await ingredientApi.getIngredients({ search: n, page_size: 5 });
-          const payload = res.data as { success: boolean; data: { items: any[]; total: number } } | undefined;
+          // 仅读取 nameCn/description 两个字段（/ingredients?search= 返回的药材项）
+          const payload = res.data as { success: boolean; data: { items: { nameCn?: string; description?: string }[]; total: number } } | undefined;
           const items = payload?.data?.items;
           if (!Array.isArray(items) || items.length === 0) return;
-          const hit = items.find((it: any) =>
+          const hit = items.find((it) =>
             it?.nameCn === n || it?.nameCn?.includes(n) || n.includes(it?.nameCn ?? '')
           ) ?? items[0];
           if (hit?.description) {
@@ -748,11 +751,14 @@ export default function FormulaDetailPage() {
       addToast({ type: 'success', message: '配方信息已更新' });
       setIsEditing(false);
       setEditErrors({});
-    } catch (error: any) {
-      const msg = error?.message || '保存失败，请稍后重试';
-      if (error?.detail) {
+    } catch (error: unknown) {
+      const msg = getErrorMessage(error) === '发生未知错误' ? '保存失败，请稍后重试' : getErrorMessage(error);
+      // 守卫提取后端 errors 信封 detail（unknown 安全，保留原有解析能力）
+      const hasDetail = typeof error === 'object' && error !== null && 'detail' in error;
+      if (hasDetail) {
         try {
-          const detail = typeof error.detail === 'string' ? JSON.parse(error.detail) : error.detail;
+          const rawDetail = (error as { detail: unknown }).detail;
+          const detail = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail;
           if (typeof detail === 'object' && detail !== null && !Array.isArray(detail)) {
             setEditErrors(
               Object.fromEntries(Object.entries(detail).map(([k, v]) => [k, Array.isArray(v) ? v[0] : String(v)])),
@@ -804,9 +810,10 @@ export default function FormulaDetailPage() {
       logger.info('删除配方成功', { formula_id: formula.id, formula_name: formula.name });
 
       navigate('/formulas');
-    } catch (error: any) {
-      addToast({ type: 'error', message: error?.message || '删除失败，请稍后重试' });
-      logger.error('删除配方失败', { formula_id: formula.id, error: error?.message });
+    } catch (error: unknown) {
+      const message = getErrorMessage(error) === '发生未知错误' ? '删除失败，请稍后重试' : getErrorMessage(error);
+      addToast({ type: 'error', message });
+      logger.error('删除配方失败', { formula_id: formula.id, error: message });
     }
   };
 
@@ -822,8 +829,8 @@ export default function FormulaDetailPage() {
     try {
       const data = await import('@/api/formula').then((m) => m.formulaApi.recommendations(effects));
       setRecommendations(data);
-    } catch (error: any) {
-      addToast({ type: 'error', message: error?.message || '加载推荐失败' });
+    } catch (error: unknown) {
+      addToast({ type: 'error', message: getErrorMessage(error) === '发生未知错误' ? '加载推荐失败' : getErrorMessage(error) });
     } finally {
       setLoadingRecommendations(false);
     }
@@ -2588,9 +2595,10 @@ export default function FormulaDetailPage() {
                                           });
 
                                           logger.info('版本回滚成功', { formula_id: formulaId, version: v.version_number });
-                                        } catch (error: any) {
-                                          addToast({ type: 'error', message: error?.message || '回滚失败' });
-                                          logger.error('版本回滚失败', { formula_id: formulaId, error: error?.message });
+                                        } catch (error: unknown) {
+                                          const message = getErrorMessage(error) === '发生未知错误' ? '回滚失败' : getErrorMessage(error);
+                                          addToast({ type: 'error', message });
+                                          logger.error('版本回滚失败', { formula_id: formulaId, error: message });
                                         }
                                       }}
                                     >
@@ -3174,7 +3182,7 @@ export default function FormulaDetailPage() {
             </div>
           ) : (
             <div className="space-y-[var(--space-apple-sm)]">
-              {experiments.map((exp: any) => (
+              {experiments.map((exp) => (
                 <Link
                   key={exp.id}
                   to={`/experiments/${exp.id}`}
