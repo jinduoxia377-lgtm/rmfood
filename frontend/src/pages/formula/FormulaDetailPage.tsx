@@ -74,7 +74,7 @@ import type {
   FormulaCompatibilityResult,
   FormulaSafetyResult,
 } from '@/api/formula';
-import type { FormulaCreatePayload } from '@/types/formula';
+import type { FormulaCreatePayload, EffectPredictionResponse } from '@/types/formula';
 import { experimentApi } from '@/api/experiment';
 import { ingredientApi, type FoodHomologyItem } from '@/api/ingredient';
 import { databaseApi } from '@/api/database';
@@ -95,6 +95,39 @@ import { usePermission, FormulaPermission } from '@/utils/permissions';
 import { FormulaDetailSkeleton } from './components/FormulaDetailSkeleton';
 import { ReportExportPanel } from '@/components/report/ReportExportPanel';
 import { renderSynergyResult, renderStabilityResult, renderTasteResult, renderEffectResult, renderCompatResult, renderSafetyResult, ComplianceCheckSection, ExplainabilityReportSection, AnalysisCard } from './FormulaDetailSubComponents'
+
+// 批次D 类型收紧：内联编辑态 interface（#2 editedData / #3 editedSteps）。
+// 字段严格对齐 FormulaCreatePayload（types/formula.ts）与 EDITABLE_FIELDS 实际使用的键，
+// 不凭空编造后端字段。
+// 注意：EDITABLE_FIELDS 编辑态用驼峰 targetEffects 承载（见 startEditing），payload 为
+// snake_case target_effects；二者通过 getChangedFields 的索引签名桥接，故此处保留 targetEffects 键。
+interface FormulaEditData {
+  name?: string;
+  description?: string;
+  targetEffects?: string[];
+  category?: string;
+  tags?: string[];
+  notes?: string;
+  dosage?: string;
+  processing_method?: string;
+  storage_conditions?: string;
+  /** 编辑态用 string 承载 number input，保存时经 normalizeShelfLife 归一化为 number|null */
+  shelf_life?: string | number;
+  /** 允许 getChangedFields/isFieldChanged 的动态键访问（值统一 unknown，去掉 any） */
+  [key: string]: unknown;
+}
+
+// 制作步骤编辑态（#3 editedSteps）：对齐 FormulaCreatePayload.process_steps 结构（snake_case），
+// 并保留只读解析路径 processSteps 可能产生的可选字段 notes 与宽松 temperature/duration，
+// 使 displaySteps = editedSteps ?? processSteps 双分支结构兼容、且 addStep 仅需 { step_number, description }。
+interface EditableProcessStep {
+  step_number: number;
+  description: string;
+  temperature?: { min?: number; max?: number; unit?: string };
+  duration?: { value?: number; unit?: string };
+  equipment?: string;
+  notes?: string;
+}
 
 // ─── D2 来源界中文标签（与肽库 PeptidesTab 保持一致）───
 const KINGDOM_LABEL: Record<string, string> = {
@@ -176,11 +209,11 @@ export default function FormulaDetailPage() {
 
   // 内联编辑状态（Tab 1: 基本信息）
   const [isEditing, setIsEditing] = useState(false);
-  const [editedData, setEditedData] = useState<Record<string, any>>({});
+  const [editedData, setEditedData] = useState<FormulaEditData>({});
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   // 制作步骤编辑态（#3）：null = 未进入编辑/不改动；数组 = 编辑中的完整步骤列表。
-  const [editedSteps, setEditedSteps] = useState<Record<string, any>[] | null>(null);
+  const [editedSteps, setEditedSteps] = useState<EditableProcessStep[] | null>(null);
 
   // 删除确认状态
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -203,7 +236,7 @@ export default function FormulaDetailPage() {
   const [analysisSynergy, setAnalysisSynergy] = useState<FormulaSynergyResult | null>(null);
   const [analysisStability, setAnalysisStability] = useState<FormulaStabilityResult | null>(null);
   const [analysisTaste, setAnalysisTaste] = useState<FormulaTasteResult | null>(null);
-  const [analysisEffect, setAnalysisEffect] = useState<any>(null);
+  const [analysisEffect, setAnalysisEffect] = useState<EffectPredictionResponse | null>(null);
   const [analysisCompat, setAnalysisCompat] = useState<FormulaCompatibilityResult | null>(null);
   const [analysisSafety, setAnalysisSafety] = useState<FormulaSafetyResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -676,7 +709,8 @@ export default function FormulaDetailPage() {
         return;
       }
       if (JSON.stringify(editedVal) !== JSON.stringify(originalVal ?? '')) {
-        changed[key] = editedVal;
+        // editedVal 现为 unknown（去掉 any）；动态键经索引签名侧写入，避免联合键交叉写类型冲突。
+        (changed as Record<string, unknown>)[key] = editedVal;
       }
     });
     // 制作步骤（process_steps）内嵌在 composition 中，不能只发 process_steps

@@ -1004,7 +1004,7 @@ export async function checkFormulaCompatibility(formulaId: number): Promise<Form
   return response.data
 }
 
-export async function predictFormulaEffect(formulaId: number, options?: any): Promise<any> {
+export async function predictFormulaEffect(formulaId: number, options?: any): Promise<EffectPredictionResponse> {
   void options;
   const response = await api.post(`${FORMULA_BASE_URL}/${formulaId}/effect/predict`)
   return response.data
