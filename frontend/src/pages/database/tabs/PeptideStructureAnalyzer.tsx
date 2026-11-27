@@ -5,6 +5,8 @@
  */
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { peptideStructureService } from '@/services/professional/peptideStructureService';
 import { Button, Input, Card, Badge, Pagination } from '@/components/ui';
 import { MoleculeViewer3D } from '@/components/molecule';
@@ -60,6 +62,7 @@ function cssColor(varName: string, fallback: string): string {
 }
 
 const ReactECharts = ({ option, style }: { option: any; style?: any }) => {
+  const { t } = useTranslation();
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<any>(null);
   const echartsModuleRef = useRef<any>(null);
@@ -123,7 +126,7 @@ const ReactECharts = ({ option, style }: { option: any; style?: any }) => {
   if (echartsReady === false) {
     return (
       <div style={{ ...style, width: '100%' }} className="w-full h-full flex items-center justify-center bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]">
-        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">图表加载失败，请检查网络连接</span>
+        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}chart.loadFailed`)}</span>
       </div>
     );
   }
@@ -131,7 +134,7 @@ const ReactECharts = ({ option, style }: { option: any; style?: any }) => {
     // 加载占位：与最终图表保持相同尺寸（width:100%），避免加载完成瞬间发生布局偏移（CLS）
     return (
       <div style={{ ...style, width: '100%' }} className="w-full h-full flex items-center justify-center bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]">
-        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">图表加载中…</span>
+        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}chart.loading`)}</span>
       </div>
     );
   }
@@ -303,45 +306,57 @@ type TabType = 'analyze' | 'convert' | 'database' | 'compare' | 'history' | 'bat
 // 只放「活性」维度：食品安全 51/100 是安全性评分，不是活性——把它混进活性雷达/柱状图
 // 会让语义失真；而 DPP-IV 抑制是真实活性维度，之前却被漏掉（与下方「活性预测」列表不一致）。
 // 维度顺序在此唯一定义，雷达/柱状/进度条/热力图都从 ACTIVITY_DIM_SPECS 派生，避免各处口径漂移。
-const ACTIVITY_LEVEL_ZH: Record<string, string> = {
-  none: '无', pass: '无', low: '低', medium: '中', moderate: '中', high: '高', very_high: '极高',
+// 活性等级文案走 i18n：模块级无法调用 t()，这里只存 key，运行时由 levelZh(t, level) 解析
+const ACTIVITY_LEVEL_KEY: Record<string, string> = {
+  none: 'pp.level.none', pass: 'pp.level.none', low: 'pp.level.low', medium: 'pp.level.medium',
+  moderate: 'pp.level.medium', high: 'pp.level.high', very_high: 'pp.level.veryHigh',
 };
 
 type ActivityDimKey = 'ace' | 'antioxidant' | 'antimicrobial' | 'dpp4';
 
+// 活性维度文案同样走 i18n：key 后缀见 PEPTIDE_I18N_PREFIX + dimKey
+const PEPTIDE_I18N_PREFIX = 'pages.database.peptide.';
+const ACT_DIM_LABEL_KEY: Record<ActivityDimKey, string> = {
+  ace: 'pp.dim.ace', antioxidant: 'pp.dim.antioxidant', antimicrobial: 'pp.dim.antimicrobial', dpp4: 'pp.dim.dpp4',
+};
+const ACT_DIM_SHORT_KEY: Record<ActivityDimKey, string> = {
+  ace: 'pp.dimShort.ace', antioxidant: 'pp.dimShort.antioxidant', antimicrobial: 'pp.dimShort.antimicrobial', dpp4: 'pp.dimShort.dpp4',
+};
+const ACT_DIM_PROGRESS_KEY: Record<ActivityDimKey, string> = {
+  ace: 'pp.dimProgress.ace', antioxidant: 'pp.dimProgress.antioxidant', antimicrobial: 'pp.dimProgress.antimicrobial', dpp4: 'pp.dimProgress.dpp4',
+};
+
 interface ActivityDimSpec {
   key: ActivityDimKey;
-  label: string;          // 完整中文名（tooltip / 图下数值条）
-  short: string;          // 雷达轴名 / 柱状图 x 轴 / 热力图 x 轴短名
-  progressLabel: string;  // 进度条标签
 }
 
 const ACTIVITY_DIM_SPECS: ActivityDimSpec[] = [
-  { key: 'ace', label: 'ACE抑制', short: 'ACE抑制', progressLabel: 'ACE抑制活性' },
-  { key: 'antioxidant', label: '抗氧化', short: '抗氧化', progressLabel: '抗氧化活性' },
-  { key: 'antimicrobial', label: '抗菌', short: '抗菌', progressLabel: '抗菌活性' },
+  { key: 'ace' },
+  { key: 'antioxidant' },
+  { key: 'antimicrobial' },
   // 可选维度：后端返回了才出现（缺失 ≠ 0 分）
-  { key: 'dpp4', label: 'DPP-IV抑制', short: 'DPP-IV', progressLabel: 'DPP-IV抑制活性' },
+  { key: 'dpp4' },
 ];
 
 interface ActivityDim {
   key: ActivityDimKey;
-  label: string;          // 完整中文名（tooltip / 图下数值条）
-  short: string;          // 短名（雷达轴名 / x 轴）
-  progressLabel: string;  // 进度条标签
+  label: string;          // i18n key（tooltip / 图下数值条），渲染时经 t() 解析
+  short: string;          // i18n key（雷达轴名 / 柱状图 x 轴 / 热力图 x 轴短名）
+  progressLabel: string;  // i18n key（进度条标签）
   score: number;          // 归一化到 0..1（仅用于画图）
   raw: number;            // 接口原始分值（已保证为有限数）
   level: string;          // low / medium / high…（未知字符串原样保留）
   confidence: number | null; // 0..1，缺省/非法时为 null（不显示，而不是显示 0%）
   motifs: string[];       // 活性基序（可能为空）
-  motifNotes: Record<string, string>; // 基序模式串→中文靶点说明（后端 motif_notes，缺失/非法为 {}）
+  motifNotes: Record<string, string>; // 基序模式串→靶点说明（后端 motif_notes，缺失/非法为 {}）
   isActive: boolean | null; // 后端二元判定「是否为活性」：true/false 忠实反映，缺省/非布尔为 null（省略，不伪装）
   scoreBreakdown: Record<string, number>; // 评分构成：构成项→加权贡献值（后端 score_breakdown，缺失/非法/空为 {}）
 }
 
-function levelZh(level?: string): string {
+function levelZh(t: TFunction, level?: string): string {
   if (!level) return '—';
-  return ACTIVITY_LEVEL_ZH[level.toLowerCase()] || level; // 未知等级原样展示
+  const key = ACTIVITY_LEVEL_KEY[level.toLowerCase()];
+  return key ? t(`${PEPTIDE_I18N_PREFIX}${key}`) : level; // 未知等级原样展示
 }
 
 /** 等级配色：高=绿、中=黄、低=红、无/未知=灰（颜色有语义，不自己定档） */
@@ -353,6 +368,97 @@ function levelColor(level?: string): string {
   if (l === 'none' || l === 'pass') return '#9ca3af';
   // 没有 level / 未知 level → 中性灰：不猜档，也不把「没测」染成红/绿
   return '#9ca3af';
+}
+
+/**
+ * 消化性档位（后端 digestibility：high/medium/low/unknown）→ i18n key。
+ * 前端不臆断档位，未知字符串原样展示（digestLabel 兜底）。
+ */
+const DIGEST_KEY: Record<string, string> = {
+  high: 'safety.digest.high', medium: 'safety.digest.medium',
+  low: 'safety.digest.low', unknown: 'safety.digest.unknown',
+};
+
+/** 综合风险档位（后端 overall_risk：high/medium/low）→ i18n key。 */
+const RISK_KEY: Record<string, string> = {
+  high: 'safety.risk.high', medium: 'safety.risk.medium', low: 'safety.risk.low',
+};
+
+/** 消化性档位本地化：命中映射走 i18n，未命中原样展示（不编造档位）。 */
+function digestLabel(t: TFunction, v?: string | null): string {
+  if (!v) return '—';
+  const k = DIGEST_KEY[v.toLowerCase()];
+  return k ? t(`${PEPTIDE_I18N_PREFIX}${k}`) : v;
+}
+
+/** 综合风险档位本地化：命中映射走 i18n，未命中原样展示。 */
+function riskLabel(t: TFunction, v?: string | null): string {
+  if (!v) return '—';
+  const k = RISK_KEY[v.toLowerCase()];
+  return k ? t(`${PEPTIDE_I18N_PREFIX}${k}`) : v;
+}
+
+/** 溶解度分类档位（后端 _classify_solubility：highly_soluble/soluble/slightly_soluble/poorly_soluble）→ i18n key。 */
+const SOLUBILITY_CLASS_KEY: Record<string, string> = {
+  highly_soluble: 'solubility.classHighlySoluble',
+  soluble: 'solubility.classSoluble',
+  slightly_soluble: 'solubility.classSlightlySoluble',
+  poorly_soluble: 'solubility.classPoorlySoluble',
+};
+
+/** 溶解度分类本地化：命中映射走 i18n，未命中原样展示（不编造档位）。 */
+function solubilityClassLabel(t: TFunction, v?: string | null): string {
+  if (!v) return '—';
+  const k = SOLUBILITY_CLASS_KEY[v.toLowerCase()];
+  return k ? t(`${PEPTIDE_I18N_PREFIX}${k}`) : v;
+}
+
+/** 变体突变类型（后端 variant_type/mutation_type：point/truncation/extension/scramble）→ i18n key。 */
+const MUTATION_TYPE_KEY: Record<string, string> = {
+  point: 'variants.mutPoint',
+  truncation: 'variants.mutTruncation',
+  extension: 'variants.mutExtension',
+  scramble: 'variants.mutScramble',
+};
+
+/** 突变类型本地化：命中映射走 i18n，未命中原样展示。 */
+function mutationTypeLabel(t: TFunction, v?: string | null): string {
+  if (!v) return '—';
+  const k = MUTATION_TYPE_KEY[v.toLowerCase()];
+  return k ? t(`${PEPTIDE_I18N_PREFIX}${k}`) : v;
+}
+
+/** ML 方法枚举（ml/fallback_rule/unavailable）→ 已有的 ml.method* 完整文案；未命中原样展示。 */
+function mlMethodLabel(t: TFunction, v?: string | null): string {
+  if (!v) return '—';
+  const map: Record<string, string> = {
+    ml: 'ml.methodMl',
+    fallback_rule: 'ml.methodFallback',
+    unavailable: 'ml.methodUnavailable',
+  };
+  const k = map[v.toLowerCase()];
+  return k ? t(`${PEPTIDE_I18N_PREFIX}${k}`) : v;
+}
+
+/**
+ * 后端活性维度标识符 → 本地化维度名。深度分析 bioactivity_predictions 与 Pareto 目标列
+ * 用 ACE_inhibitory/antioxidant/DPP_IV_inhibitory 等英文标识符作键，直接 replace+capitalize
+ * 会把英文原样展示。命中的映射到 dim.* 本地化名；无对应活性维度 key 的（permeability/stability/
+ * solubility 等理化属性）诚实回退到清洗后的原始串，不臆造维度名。
+ */
+const DIM_IDENTIFIER_KEY: Record<string, string> = {
+  ace_inhibitory: 'dim.ace',
+  antioxidant: 'dim.antioxidant',
+  antimicrobial: 'dim.antimicrobial',
+  dpp4_inhibitory: 'dim.dpp4',
+  dpp_iv_inhibitory: 'dim.dpp4',
+};
+
+function dimIdentifierLabel(t: TFunction, id?: string | null): string {
+  if (!id) return '—';
+  const k = DIM_IDENTIFIER_KEY[id.toLowerCase()];
+  // 未命中：下划线转空格原样展示（如 permeability→permeability），不编造本地化维度名
+  return k ? t(`${PEPTIDE_I18N_PREFIX}${k}`) : id.replace(/_/g, ' ');
 }
 
 /**
@@ -377,9 +483,9 @@ function riskColor(risk?: string | null): string {
  * 后端返回 true/false 表示「是否具该抗性」；缺省/非布尔返回 null（调用方省略整格）。
  * 忠实搬运后端布尔，绝不前端反推。
  */
-function safetyResistText(v?: boolean | null): string | null {
+function safetyResistText(t: TFunction, v?: boolean | null): string | null {
   if (typeof v !== 'boolean') return null;
-  return v ? '有' : '无';
+  return v ? t(`${PEPTIDE_I18N_PREFIX}common.yes`) : t(`${PEPTIDE_I18N_PREFIX}common.no`);
 }
 
 /** 归一化并夹紧：后端若返回 NaN / >1 / <0，ECharts 会画出 NaN 或越界图形 */
@@ -394,11 +500,11 @@ function confPct(v?: number | null): string | null {
 }
 
 /** 基序摘要：最多列 3 个，超出显示「等 n 个」 */
-function motifText(motifs?: string[] | null): string {
+function motifText(t: TFunction, motifs?: string[] | null): string {
   const list = (motifs || []).filter((m): m is string => typeof m === 'string' && m.trim().length > 0);
   if (list.length === 0) return '';
   if (list.length <= 3) return list.join('、');
-  return `${list.slice(0, 3).join('、')} 等 ${list.length} 个`;
+  return t(`${PEPTIDE_I18N_PREFIX}common.motifMore`, { count: list.length, shown: list.slice(0, 3).join('、') });
 }
 
 /**
@@ -406,14 +512,14 @@ function motifText(motifs?: string[] | null): string {
  * 显式说明「查过但无命中」，与同页「缺此维度」「无活性预测」的诚实口径对齐，
  * 避免用户把「整行省略」误读成「没这数据」。（G1，不依赖 motif_notes，独立生效）
  */
-const MOTIF_EMPTY_TEXT = '无命中基序（未匹配已知活性模式）';
+const MOTIF_EMPTY_KEY = 'pp.motifEmpty';
 
 /**
- * 基序摘要（带靶点语义）：每个模式串旁附 motifNotes 的中文说明，如 PP（Pro-Pro二肽）。
+ * 基序摘要（带靶点语义）：每个模式串旁附 motifNotes 的说明，如 PP（Pro-Pro二肽）。
  * motifNotes 里没有该模式串时只显示模式串本身——绝不前端编造释义。
  * 最多列 3 个，超出显示「等 n 个」；空 motifs 返回 ''（由调用方决定是否显示诚实文案）。
  */
-function motifTextWithNotes(motifs?: string[] | null, notes?: Record<string, string>): string {
+function motifTextWithNotes(t: TFunction, motifs?: string[] | null, notes?: Record<string, string>): string {
   const list = (motifs || []).filter((m): m is string => typeof m === 'string' && m.trim().length > 0);
   if (list.length === 0) return '';
   const safeNotes = notes && typeof notes === 'object' ? notes : {};
@@ -423,14 +529,14 @@ function motifTextWithNotes(motifs?: string[] | null, notes?: Record<string, str
     return typeof note === 'string' && note.trim().length > 0 ? `${m}（${note}）` : m;
   };
   if (list.length <= 3) return list.map(render).join('、');
-  return `${list.slice(0, 3).map(render).join('、')} 等 ${list.length} 个`;
+  return t(`${PEPTIDE_I18N_PREFIX}common.motifMore`, { count: list.length, shown: list.slice(0, 3).map(render).join('、') });
 }
 
 /** 图表无障碍兜底：把活性谱拼成一句话，供 ECharts 容器 role="img" 的 aria-label 使用 */
-function activityAriaText(data: PeptideAnalysisResult): string {
-  const dims = buildActivityDims(data);
-  if (dims.length === 0) return '无活性预测数据';
-  return dims.map((d) => `${d.label} ${Math.round(d.score * 100)}%`).join('、');
+function activityAriaText(t: TFunction, data: PeptideAnalysisResult): string {
+  const dims = buildActivityDims(t, data);
+  if (dims.length === 0) return t(`${PEPTIDE_I18N_PREFIX}chart.noActivityPrediction`);
+  return dims.map((d) => `${t(`${PEPTIDE_I18N_PREFIX}${d.label}`)} ${Math.round(d.score * 100)}%`).join('、');
 }
 
 /** 给十六进制颜色加透明度（热力图用：同一等级色按分值深浅表达强弱） */
@@ -443,13 +549,13 @@ function withAlpha(hex: string, alpha: number): string {
 }
 
 /**
- * 评分构成项中文名：motif_contribution→「基序匹配」、feature_contribution→「理化特征」，
+ * 评分构成项 key→i18n key：motif_contribution→「基序匹配」、feature_contribution→「理化特征」，
  * 其它未知 key 用通用兜底（原样 key）。仅在后端返回构成项时用于展示，绝不前端编造分量。
  */
-const BREAKDOWN_LABEL_ZH: Record<string, string> = {
-  motif_contribution: '基序匹配',
-  feature_contribution: '理化特征',
-  charge_contribution: '电荷特征',
+const BREAKDOWN_LABEL_KEY: Record<string, string> = {
+  motif_contribution: 'pp.breakdown.motif',
+  feature_contribution: 'pp.breakdown.feature',
+  charge_contribution: 'pp.breakdown.charge',
 };
 
 /** 构成项配色：基序=蓝、理化=绿、电荷=琥珀、其它未知项=中性紫（只区分「来自哪」，不含好坏语义） */
@@ -459,8 +565,9 @@ const BREAKDOWN_COLORS: Record<string, string> = {
   charge_contribution: '#f59e0b',
 };
 
-function breakdownLabelZh(key: string): string {
-  return BREAKDOWN_LABEL_ZH[key] || key;
+function breakdownLabelZh(t: TFunction, key: string): string {
+  const k = BREAKDOWN_LABEL_KEY[key];
+  return k ? t(`${PEPTIDE_I18N_PREFIX}${k}`) : key;
 }
 
 function breakdownColor(key: string): string {
@@ -484,7 +591,7 @@ function sanitizeBreakdown(bd?: Record<string, number> | null): Record<string, n
 /** 评分构成拆解段：把各构成项加权贡献值除以总分得整数百分比（总分≈各贡献之和） */
 interface BreakdownSeg { key: string; label: string; color: string; pct: number }
 
-function computeBreakdownSegments(breakdown: Record<string, number>): BreakdownSeg[] {
+function computeBreakdownSegments(t: TFunction, breakdown: Record<string, number>): BreakdownSeg[] {
   const keys = Object.keys(breakdown);
   if (keys.length === 0) return [];
   const total = keys.reduce((s, k) => s + breakdown[k], 0);
@@ -492,15 +599,15 @@ function computeBreakdownSegments(breakdown: Record<string, number>): BreakdownS
   if (!(total > 0)) return [];
   return keys.map((k) => ({
     key: k,
-    label: breakdownLabelZh(k),
+    label: breakdownLabelZh(t, k),
     color: breakdownColor(k),
     pct: Math.round((breakdown[k] / total) * 100),
   }));
 }
 
 /** 面板/tooltip 共用的评分构成一行文本：如「评分构成：基序匹配 60% / 理化特征 40%」；无有效拆解返回 '' */
-function breakdownText(breakdown: Record<string, number>): string {
-  const segs = computeBreakdownSegments(breakdown);
+function breakdownText(t: TFunction, breakdown: Record<string, number>): string {
+  const segs = computeBreakdownSegments(t, breakdown);
   if (segs.length === 0) return '';
   return segs.map((s) => `${s.label} ${s.pct}%`).join(' / ');
 }
@@ -515,7 +622,7 @@ function getActivityScore(data: PeptideAnalysisResult, key: ActivityDimKey): Act
   }
 }
 
-function buildActivityDims(data: PeptideAnalysisResult): ActivityDim[] {
+function buildActivityDims(t: TFunction, data: PeptideAnalysisResult): ActivityDim[] {
   const dims: ActivityDim[] = [];
   for (const spec of ACTIVITY_DIM_SPECS) {
     const scoreObj = getActivityScore(data, spec.key);
@@ -524,9 +631,9 @@ function buildActivityDims(data: PeptideAnalysisResult): ActivityDim[] {
     const raw = scoreObj.score;
     dims.push({
       key: spec.key,
-      label: spec.label,
-      short: spec.short,
-      progressLabel: spec.progressLabel,
+      label: ACT_DIM_LABEL_KEY[spec.key],
+      short: ACT_DIM_SHORT_KEY[spec.key],
+      progressLabel: ACT_DIM_PROGRESS_KEY[spec.key],
       score: normScore(raw),
       raw: Number.isFinite(raw) ? raw : 0,
       level: typeof scoreObj.level === 'string' ? scoreObj.level : '',
@@ -545,11 +652,12 @@ function buildActivityDims(data: PeptideAnalysisResult): ActivityDim[] {
 
 /** 图下数值条：雷达图本身不显示刻度数值，这里把每个维度的百分比与等级写成可读文字 */
 function ActivityValueRow({ dims, allZero = false }: { dims: ActivityDim[]; allZero?: boolean }) {
+  const { t } = useTranslation();
   // 结构转换会产出临时结果（活性全 0）：明确说明「无活性预测」，不把它当真实 0 分展示
   if (allZero) {
     return (
       <div className="mt-1 text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)]">
-        当前结果无活性预测（结构转换结果）
+        {t(`${PEPTIDE_I18N_PREFIX}chart.noActivityConversion`)}
       </div>
     );
   }
@@ -558,11 +666,11 @@ function ActivityValueRow({ dims, allZero = false }: { dims: ActivityDim[]; allZ
       {dims.map((d) => (
         <span key={d.key} className="inline-flex items-center gap-1 text-[var(--text-muted,#9A9A9F)]">
           <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ backgroundColor: levelColor(d.level) }} />
-          <span>{d.label}</span>
+          <span>{t(`${PEPTIDE_I18N_PREFIX}${d.label}`)}</span>
           <span className="font-mono font-medium text-[var(--text-secondary,#374151)] dark:text-[var(--text-secondary-dark,#E5E7EB)]">
             {(d.score * 100).toFixed(0)}%
           </span>
-          <span>{levelZh(d.level)}</span>
+          <span>{levelZh(t, d.level)}</span>
         </span>
       ))}
     </div>
@@ -570,26 +678,27 @@ function ActivityValueRow({ dims, allZero = false }: { dims: ActivityDim[]; allZ
 }
 
 /** 等级图例：高/中/低/无 四个语义色块（全页共用；不在雷达图、柱状图各重复一遍） */
-const ACTIVITY_LEVEL_LEGEND: Array<{ level: string; text: string }> = [
-  { level: 'low', text: '低' },
-  { level: 'medium', text: '中' },
-  { level: 'high', text: '高' },
-  { level: 'none', text: '无' },
+const ACTIVITY_LEVEL_LEGEND: Array<{ level: string; key: string }> = [
+  { level: 'low', key: 'pp.level.low' },
+  { level: 'medium', key: 'pp.level.medium' },
+  { level: 'high', key: 'pp.level.high' },
+  { level: 'none', key: 'pp.level.none' },
 ];
 
 function ActivityLevelLegend({ className = '' }: { className?: string }) {
+  const { t } = useTranslation();
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)] ${className}`}>
-      <span>等级配色</span>
+      <span>{t(`${PEPTIDE_I18N_PREFIX}chart.levelLegend`)}</span>
       {ACTIVITY_LEVEL_LEGEND.map((it) => (
         <span key={it.level} className="inline-flex items-center gap-1">
           <span className="inline-block w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: levelColor(it.level) }} />
-          {it.text}
+          {t(`${PEPTIDE_I18N_PREFIX}${it.key}`)}
         </span>
       ))}
       <span className="inline-flex items-center gap-1">
         <span className="inline-block w-2.5 h-2.5 rounded-[2px] border border-dashed border-[var(--border-color)]" />
-        无数据（—）
+        {t(`${PEPTIDE_I18N_PREFIX}chart.noData`)}
       </span>
     </div>
   );
@@ -605,6 +714,7 @@ function ScoreProgress({ label, score, level, confidence, isActive }: {
   isActive?: boolean | null;
 }) {
   const pct = normScore(score);
+  const { t } = useTranslation();
   // 没有 level → 中性灰；绝不再用前端自造的 0.8/0.5 阈值染色
   const color = level ? levelColor(level) : '#9ca3af';
   const conf = confPct(confidence);
@@ -619,15 +729,15 @@ function ScoreProgress({ label, score, level, confidence, isActive }: {
           {isActive !== null && isActive !== undefined && (
             <span
               className={`text-[11px] ${isActive ? 'text-[var(--color-primary-text,#1D6F42)]' : 'text-[var(--text-muted,#9A9A9F)]'}`}
-              title={isActive ? '后端判定该维度具有活性' : '后端判定该维度无活性'}
+              title={isActive ? t(`${PEPTIDE_I18N_PREFIX}active.yesTitle`) : t(`${PEPTIDE_I18N_PREFIX}active.noTitle`)}
             >
-              · {isActive ? '判定为活性' : '判定为无活性'}
+              · {isActive ? t(`${PEPTIDE_I18N_PREFIX}active.yes`) : t(`${PEPTIDE_I18N_PREFIX}active.no`)}
             </span>
           )}
         </span>
         <span className="inline-flex items-baseline gap-1.5">
-          <span className="text-xs font-medium" style={{ color }}>{level ? levelZh(level) : '无等级'}</span>
-          {conf && <span className="text-[11px] text-[var(--text-muted,#9A9A9F)]">置信度 {conf}</span>}
+          <span className="text-xs font-medium" style={{ color }}>{level ? levelZh(t, level) : t(`${PEPTIDE_I18N_PREFIX}chart.noLevel`)}</span>
+          {conf && <span className="text-[11px] text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}chart.confidence`, { conf })}</span>}
           <span
             className="font-mono text-base font-semibold tabular-nums text-[var(--text-primary,#111827)] dark:text-[var(--text-primary-dark,#F3F4F6)]"
             style={{ color }}
@@ -652,13 +762,14 @@ function ScoreProgress({ label, score, level, confidence, isActive }: {
  * 组件内部对空数据也做诚实退化（不显示假值）。百分比基于真实加权贡献值归一化，标注「构成近似」避免误导精确到小数。
  */
 function ScoreBreakdown({ breakdown }: { breakdown: Record<string, number> }) {
-  const segs = computeBreakdownSegments(breakdown);
+  const { t } = useTranslation();
+  const segs = computeBreakdownSegments(t, breakdown);
   if (segs.length === 0) return null; // 缺失/非法/全 0 → 省略拆解，绝不编造分量
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-x-2 text-[11px] text-[var(--text-muted,#9A9A9F)]">
-        <span>评分构成</span>
-        <span>构成近似</span>
+        <span>{t(`${PEPTIDE_I18N_PREFIX}breakdown.title`)}</span>
+        <span>{t(`${PEPTIDE_I18N_PREFIX}breakdown.approx`)}</span>
       </div>
       <div className="flex w-full h-1.5 rounded-[var(--radius-pill)] overflow-hidden bg-[var(--border-color)] dark:bg-[var(--bg-secondary)]">
         {segs.map((s) => (
@@ -666,6 +777,9 @@ function ScoreBreakdown({ breakdown }: { breakdown: Record<string, number> }) {
             key={s.key}
             className="h-full transition-all duration-500"
             style={{ width: `${s.pct}%`, backgroundColor: s.color }}
+            // s.label 已由 computeBreakdownSegments→breakdownLabelZh 经 t() 解析成目标语言文案，
+            // 这里不能再包 t(PEPTIDE_I18N_PREFIX + s.label)，否则中文被当 key 再查、整串回显成
+            // pages.database.peptide.基序贡献 这类双重前缀。
             title={`${s.label} ${s.pct}%`}
           />
         ))}
@@ -674,6 +788,7 @@ function ScoreBreakdown({ breakdown }: { breakdown: Record<string, number> }) {
         {segs.map((s) => (
           <span key={s.key} className="inline-flex items-center gap-1 text-[var(--text-muted,#9A9A9F)]">
             <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ backgroundColor: s.color }} />
+            {/* s.label 已是 t() 解析后的文案，直接渲染，不再二次包 t() 造成双重前缀 */}
             <span>{s.label}</span>
             <span className="font-mono font-medium text-[var(--text-secondary,#374151)] dark:text-[var(--text-secondary-dark,#E5E7EB)]">
               {s.pct}%
@@ -699,7 +814,8 @@ function ScoreBreakdown({ breakdown }: { breakdown: Record<string, number> }) {
  *  无命中显式写 MOTIF_EMPTY_TEXT，绝不因折叠而静默省略。
  */
 function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult }) {
-  const dims = useMemo(() => buildActivityDims(data), [data]);
+  const { t } = useTranslation();
+  const dims = useMemo(() => buildActivityDims(t, data), [t, data]);
   const allZero = dims.every((d) => d.score === 0);
   // 面板级受控折叠：评分构成 / 活性基序详情各一个开关，分别控制 4 维对应区块
   const [showBreakdown, setShowBreakdown] = useState(false);
@@ -715,7 +831,7 @@ function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult }) {
           aria-expanded={showBreakdown}
           className="inline-flex items-center gap-1 text-[11px] text-primary select-none cursor-pointer"
         >
-          {showBreakdown ? '收起评分构成' : '展开评分构成'}
+          {showBreakdown ? t(`${PEPTIDE_I18N_PREFIX}breakdown.collapse`) : t(`${PEPTIDE_I18N_PREFIX}breakdown.expand`)}
           <ChevronDown
             className={`w-3 h-3 transition-transform ${showBreakdown ? 'rotate-180' : ''}`}
             aria-hidden="true"
@@ -728,7 +844,9 @@ function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult }) {
           className={`space-y-1 ${i > 0 ? 'border-t border-[var(--border-color)] pt-[var(--space-apple-sm)]' : ''}`}
         >
           <ScoreProgress
-            label={d.progressLabel}
+            // d.progressLabel 是 i18n key 后缀（如 'pp.dimProgress.ace'），ScoreProgress 的 label
+            // 语义是「渲染即用文案」，必须在调用方经 t() 解析，否则进度条标签会显示原始 key 字面量。
+            label={t(`${PEPTIDE_I18N_PREFIX}${d.progressLabel}`)}
             score={d.score}
             level={d.level || undefined}
             confidence={d.confidence}
@@ -739,7 +857,7 @@ function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult }) {
         </div>
       ))}
       {allZero && (
-        <p className="text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)]">当前结果无活性预测（结构转换结果）</p>
+        <p className="text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}chart.noActivityConversion`)}</p>
       )}
       {/* 活性基序详情折叠区（P1-5）：聚合 4 维基序，默认折叠；展开后逐维列出，
           有命中显基序+靶点语义，无命中显式 MOTIF_EMPTY_TEXT（诚实空态，不静默省略）。 */}
@@ -750,7 +868,7 @@ function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult }) {
           aria-expanded={showMotifs}
           className="flex w-full items-center justify-between gap-2 text-[11px] text-primary select-none cursor-pointer"
         >
-          <span>活性基序详情（4 维）</span>
+          <span>{t(`${PEPTIDE_I18N_PREFIX}chart.motifDetailTitle`)}</span>
           <ChevronDown
             className={`w-3 h-3 transition-transform ${showMotifs ? 'rotate-180' : ''}`}
             aria-hidden="true"
@@ -761,9 +879,9 @@ function ActivityPredictionPanel({ data }: { data: PeptideAnalysisResult }) {
             {dims.map((d) => (
               <p key={d.key} className="text-[11px] text-[var(--text-muted,#9A9A9F)]">
                 <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
-                  {d.progressLabel}：
+                  {t(`${PEPTIDE_I18N_PREFIX}${d.progressLabel}`)}：
                 </span>
-                {d.motifs.length > 0 ? motifTextWithNotes(d.motifs, d.motifNotes) : MOTIF_EMPTY_TEXT}
+                {d.motifs.length > 0 ? motifTextWithNotes(t, d.motifs, d.motifNotes) : t(`${PEPTIDE_I18N_PREFIX}${MOTIF_EMPTY_KEY}`)}
               </p>
             ))}
           </div>
@@ -782,9 +900,10 @@ const COMPARE_AREAS = [
 
 // ─── 雷达图配置 ───
 function RadarChart({ data }: { data: PeptideAnalysisResult }) {
+  const { t } = useTranslation();
   const axisColor = cssColor('--text-secondary', '#6B7280');
   const mutedColor = cssColor('--text-muted', '#9A9A9F');
-  const dims = useMemo(() => buildActivityDims(data), [data]);
+  const dims = useMemo(() => buildActivityDims(t, data), [t, data]);
   const allZero = dims.every((d) => d.score === 0);
   // 用 useMemo 稳定 option 引用：否则父组件每次输入框按键都会生成新对象，
   // 触发 ReactECharts 的 setOption 全量重绘（雷达图 + 柱状图各一次）。
@@ -795,8 +914,10 @@ function RadarChart({ data }: { data: PeptideAnalysisResult }) {
       // 4 轴雷达在窄卡片（canvas ~540px）下留出四周轴名空间，避免轴名压边被裁
       radius: '58%',
       // 轴名用短名（DPP-IV 而不是 DPP-IV抑制）：窄栏不压线；完整名由图下数值条给出。
+      // d.short 存的是 i18n key 后缀（如 'pp.dimShort.ace'），必须经 t() 解析成目标语言短名，
+      // 否则轴名会把原始 key 字面量（pp.dimShort.ace）直接画到雷达图上。
       // overflow: 'break' 让极窄容器下超长轴名折行而不是溢出裁切。
-      indicator: dims.map((d) => ({ name: d.short, max: 1 })),
+      indicator: dims.map((d) => ({ name: t(`${PEPTIDE_I18N_PREFIX}${d.short}`), max: 1 })),
       shape: 'polygon',
       splitNumber: 4,
       axisName: { color: axisColor, fontSize: 11, overflow: 'break', width: 62 },
@@ -812,7 +933,7 @@ function RadarChart({ data }: { data: PeptideAnalysisResult }) {
       symbolSize: 5,
       data: [{
         value: dims.map((d) => d.score),
-        name: '活性谱',
+        name: t(`${PEPTIDE_I18N_PREFIX}chart.activitySpectrum`),
         areaStyle: { color: 'rgba(59,130,246,0.22)' },
         lineStyle: { color: '#3b82f6', width: 2 },
         itemStyle: { color: '#3b82f6' },
@@ -834,26 +955,26 @@ function RadarChart({ data }: { data: PeptideAnalysisResult }) {
         if (!d) return '';
         const conf = confPct(d.confidence);
         // 有基序显示「模式（靶点说明）」；无命中显式诚实说明，区分「查过无命中」与「没这数据」
-        const motifs = d.motifs.length > 0 ? motifTextWithNotes(d.motifs, d.motifNotes) : MOTIF_EMPTY_TEXT;
+        const motifs = d.motifs.length > 0 ? motifTextWithNotes(t, d.motifs, d.motifNotes) : t(`${PEPTIDE_I18N_PREFIX}${MOTIF_EMPTY_KEY}`);
         // 评分构成：仅有有效 breakdown 时加一行，说明分值主要来自基序匹配还是理化特征（缺失时省略，不编造）
-        const bd = breakdownText(d.scoreBreakdown);
+        const bd = breakdownText(t, d.scoreBreakdown);
         // P2-8 行内层级：分值加粗放大、等级着色为主，置信度/基序/评分构成用 muted 小字弱化——
         // 信息一条不删（保 tooltip 契约），只做视觉主次。
         const detail = `<span style="color:${mutedColor};font-size:11px">`;
         return [
-          `${d.label}`,
-          `<span style="font-size:13px"><b>${(d.score * 100).toFixed(1)}%</b> <span style="color:${levelColor(d.level)}">（${levelZh(d.level)}）</span></span>`,
-          conf ? `${detail}置信度：${conf}</span>` : null,
-          `${detail}基序：${motifs}</span>`,
-          bd ? `${detail}评分构成：${bd}</span>` : null,
+          t(`${PEPTIDE_I18N_PREFIX}${d.label}`),
+          `<span style="font-size:13px"><b>${(d.score * 100).toFixed(1)}%</b> <span style="color:${levelColor(d.level)}">（${levelZh(t, d.level)}）</span></span>`,
+          conf ? `${detail}${t(`${PEPTIDE_I18N_PREFIX}chart.confidenceColon`, { conf })}</span>` : null,
+          `${detail}${t(`${PEPTIDE_I18N_PREFIX}chart.motifsColon`, { motifs })}</span>`,
+          bd ? `${detail}${t(`${PEPTIDE_I18N_PREFIX}chart.breakdownColon`, { bd })}</span>` : null,
         ].filter((s): s is string => !!s).join('<br/>');
       },
     },
     legend: { show: false },
-  }), [dims, axisColor, mutedColor]);
+  }), [dims, axisColor, mutedColor, t]);
   if (dims.length < 3) {
     // 防御：雷达至少需要 3 个轴（正常数据契约不会走到这里）
-    return <p className="text-xs text-[var(--text-muted,#9A9A9F)] py-8 text-center">活性维度不足，无法绘制雷达图</p>;
+    return <p className="text-xs text-[var(--text-muted,#9A9A9F)] py-8 text-center">{t(`${PEPTIDE_I18N_PREFIX}chart.insufficientDims`)}</p>;
   }
   return (
     <div>
@@ -865,9 +986,10 @@ function RadarChart({ data }: { data: PeptideAnalysisResult }) {
 
 // ─── 柱状图配置 ───
 function BarChart({ data }: { data: PeptideAnalysisResult }) {
+  const { t } = useTranslation();
   const axisColor = cssColor('--text-secondary', '#6B7280');
   const mutedColor = cssColor('--text-muted', '#9A9A9F');
-  const dims = useMemo(() => buildActivityDims(data), [data]);
+  const dims = useMemo(() => buildActivityDims(t, data), [t, data]);
   const allZero = dims.every((d) => d.score === 0);
   const option = useMemo(() => ({
     // top:30 给 80% 高柱的柱顶数值标签（fontSize:10）留够呼吸位，不被上边缘裁切；
@@ -881,7 +1003,7 @@ function BarChart({ data }: { data: PeptideAnalysisResult }) {
           left: 'center',
           top: 'middle',
           style: {
-            text: '无活性预测（结构转换结果）',
+            text: t(`${PEPTIDE_I18N_PREFIX}chart.noActivityConversion`),
             fontSize: 12,
             fill: mutedColor,
           },
@@ -889,7 +1011,8 @@ function BarChart({ data }: { data: PeptideAnalysisResult }) {
       : [],
     xAxis: {
       type: 'category',
-      data: dims.map((d) => d.short),
+      // d.short 是 i18n key 后缀，必须经 t() 解析，否则 x 轴会把原始 key 字面量画出来。
+      data: dims.map((d) => t(`${PEPTIDE_I18N_PREFIX}${d.short}`)),
       axisTick: { show: false },
       axisLabel: { color: axisColor, fontSize: 11, interval: 0, overflow: 'break', width: 54 },
       axisLine: { lineStyle: { color: 'rgba(128,128,128,0.3)' } },
@@ -937,19 +1060,19 @@ function BarChart({ data }: { data: PeptideAnalysisResult }) {
         if (!d) return '';
         const conf = confPct(d.confidence);
         // 评分构成：仅有有效 breakdown 时加一行，缺失时省略（不编造）
-        const bd = breakdownText(d.scoreBreakdown);
+        const bd = breakdownText(t, d.scoreBreakdown);
         // P2-8 行内层级：分值加粗放大、等级着色为主；置信度/基序/评分构成 muted 小字弱化——信息一条不删。
         const detail = `<span style="color:${mutedColor};font-size:11px">`;
         return [
-          d.label,
-          `<span style="font-size:13px">活性评分：<b>${(d.score * 100).toFixed(1)}%</b> <span style="color:${levelColor(d.level)}">· ${levelZh(d.level)}</span></span>`,
-          conf ? `${detail}置信度：${conf}</span>` : null,
-          `${detail}基序：${d.motifs.length > 0 ? motifTextWithNotes(d.motifs, d.motifNotes) : MOTIF_EMPTY_TEXT}</span>`,
-          bd ? `${detail}评分构成：${bd}</span>` : null,
+          t(`${PEPTIDE_I18N_PREFIX}${d.label}`),
+          `<span style="font-size:13px">${t(`${PEPTIDE_I18N_PREFIX}chart.activityScoreColon`, { score: (d.score * 100).toFixed(1) })} <span style="color:${levelColor(d.level)}">· ${levelZh(t, d.level)}</span></span>`,
+          conf ? `${detail}${t(`${PEPTIDE_I18N_PREFIX}chart.confidenceColon`, { conf })}</span>` : null,
+          `${detail}${t(`${PEPTIDE_I18N_PREFIX}chart.motifsColon`, { motifs: d.motifs.length > 0 ? motifTextWithNotes(t, d.motifs, d.motifNotes) : t(`${PEPTIDE_I18N_PREFIX}${MOTIF_EMPTY_KEY}`) })}</span>`,
+          bd ? `${detail}${t(`${PEPTIDE_I18N_PREFIX}chart.breakdownColon`, { bd })}</span>` : null,
         ].filter((s): s is string => !!s).join('<br/>');
       },
     },
-  }), [dims, axisColor, mutedColor, allZero]);
+  }), [dims, axisColor, mutedColor, allZero, t]);
   return (
     <div>
       <ReactECharts option={option} style={{ height: 236 }} />
@@ -960,6 +1083,7 @@ function BarChart({ data }: { data: PeptideAnalysisResult }) {
 
 // ─── 活性热力图（多肽 × 活性维度矩阵；与雷达/柱状/进度条共用 ACTIVITY_DIM_SPECS）───
 function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
+  const { t } = useTranslation();
   const axisColor = cssColor('--text-secondary', '#6B7280');
   const cellLabelColor = cssColor('--text-primary', '#111827');
   // 单元格分隔线跟随主题背景色（暗色模式下不再是一条刺眼的白线）
@@ -968,15 +1092,15 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
   // 维度顺序与雷达/柱状/进度条完全一致（ACTIVITY_DIM_SPECS）。
   const dims = useMemo(() => {
     const present = new Set<ActivityDimKey>();
-    results.forEach((r) => buildActivityDims(r).forEach((d) => present.add(d.key)));
+    results.forEach((r) => buildActivityDims(t, r).forEach((d) => present.add(d.key)));
     return ACTIVITY_DIM_SPECS.filter((s) => present.has(s.key));
-  }, [results]);
+  }, [results, t]);
 
   const { points, missingCount } = useMemo(() => {
     const presentPoints: any[] = [];
     const missingPoints: any[] = [];
     results.forEach((r, row) => {
-      const byKey = new Map<ActivityDimKey, ActivityDim>(buildActivityDims(r).map((d) => [d.key, d]));
+      const byKey = new Map<ActivityDimKey, ActivityDim>(buildActivityDims(t, r).map((d) => [d.key, d]));
       dims.forEach((spec, col) => {
         const d = byKey.get(spec.key);
         if (!d) {
@@ -985,7 +1109,7 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
             value: [col, row, 0],
             missing: true,
             sequence: r.sequence,
-            dimLabel: spec.label,
+            dimLabel: t(`${PEPTIDE_I18N_PREFIX}${ACT_DIM_LABEL_KEY[spec.key]}`),
             itemStyle: {
               color: 'transparent',
               borderColor: 'rgba(128,128,128,0.35)',
@@ -1000,7 +1124,7 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
           value: [col, row, d.score],
           level: d.level,
           sequence: r.sequence,
-          dimLabel: spec.label,
+          dimLabel: t(`${PEPTIDE_I18N_PREFIX}${ACT_DIM_LABEL_KEY[spec.key]}`),
           confidence: d.confidence,
           motifs: d.motifs,
           // 语义色（等级） + 透明度（强度）：不再用无含义的蓝色彩虹色阶
@@ -1014,11 +1138,11 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
       });
     });
     return { points: [...presentPoints, ...missingPoints], missingCount: missingPoints.length };
-  }, [results, dims, axisColor, cellBorder]);
+  }, [results, dims, axisColor, cellBorder, t]);
 
   const option = useMemo(() => ({
     title: {
-      text: '多肽 × 活性维度 热力图',
+      text: t(`${PEPTIDE_I18N_PREFIX}chart.heatmapTitle`),
       left: 'center',
       top: 5,
       textStyle: { fontSize: 12, fontWeight: 'normal', color: axisColor },
@@ -1029,21 +1153,21 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
       confine: true,
       formatter: (p: any) => {
         const data = p.data || {};
-        if (data.missing) return `${data.sequence}<br/>${data.dimLabel}：—（无此维度数据）`;
+        if (data.missing) return `${data.sequence}<br/>${data.dimLabel}：${t(`${PEPTIDE_I18N_PREFIX}chart.noDimData`)}`;
         const conf = confPct(data.confidence);
-        const motifs = motifText(data.motifs);
+        const motifs = motifText(t, data.motifs);
         return [
           data.sequence,
-          `${data.dimLabel}：<b>${(Number(data.value?.[2] ?? 0) * 100).toFixed(1)}%</b>（${levelZh(data.level)}）`,
-          conf ? `置信度：${conf}` : null,
-          motifs ? `基序：${motifs}` : null,
+          `${data.dimLabel}：<b>${(Number(data.value?.[2] ?? 0) * 100).toFixed(1)}%</b>（${levelZh(t, data.level)}）`,
+          conf ? t(`${PEPTIDE_I18N_PREFIX}chart.confidenceColon`, { conf }) : null,
+          motifs ? t(`${PEPTIDE_I18N_PREFIX}chart.motifsColon`, { motifs }) : null,
         ].filter((s): s is string => !!s).join('<br/>');
       },
     },
     grid: { left: '8%', right: '8%', top: '20%', bottom: '14%', containLabel: true },
     xAxis: {
       type: 'category',
-      data: dims.map((d) => d.short),
+      data: dims.map((d) => t(`${PEPTIDE_I18N_PREFIX}${ACT_DIM_SHORT_KEY[d.key]}`)),
       splitArea: { show: true },
       axisLabel: { color: axisColor, fontSize: 11, interval: 0, overflow: 'break', width: 54 },
       axisLine: { lineStyle: { color: 'rgba(128,128,128,0.3)' } },
@@ -1065,7 +1189,7 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
       itemStyle: { borderColor: cellBorder, borderWidth: 1 },
       emphasis: { itemStyle: { shadowBlur: 8, shadowColor: 'rgba(0,0,0,0.3)' } },
     }],
-  }), [dims, points, axisColor, cellLabelColor, cellBorder, results]);
+  }), [dims, points, axisColor, cellLabelColor, cellBorder, results, t]);
 
   return (
     <div>
@@ -1073,7 +1197,7 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
       <ReactECharts option={option} style={{ height: Math.max(240, results.length * 36 + 96) }} />
       {missingCount > 0 && (
         <p className="mt-1 text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)]">
-          「—」表示该结果缺此维度（缺数据 ≠ 0 分），未做任何补零。
+          {t(`${PEPTIDE_I18N_PREFIX}chart.heatmapMissingNote`)}
         </p>
       )}
     </div>
@@ -1084,6 +1208,7 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
 function ParetoScatter({ points }: {
   points: Array<{ sequence: string; objectives: Record<string, number>; rank: number }>;
 }) {
+  const { t } = useTranslation();
   // 取前两个目标作为 X/Y 轴
   const data = points.map(p => {
     const keys = Object.keys(p.objectives);
@@ -1097,7 +1222,7 @@ function ParetoScatter({ points }: {
   const k0 = Object.keys(points[0]?.objectives ?? {});
   const option = {
     title: {
-      text: 'Pareto 前沿（前 2 目标）',
+      text: t(`${PEPTIDE_I18N_PREFIX}pareto.chartTitle`),
       left: 'center',
       top: 5,
       textStyle: { fontSize: 12, fontWeight: 'normal', color: 'var(--text-secondary,#6B7280)' },
@@ -1105,11 +1230,11 @@ function ParetoScatter({ points }: {
     tooltip: {
       // 预防：Pareto 散点 tooltip 含序列+双目标+rank 四行，靠边缘时可能溢出，加 confine 限制在容器内
       confine: true,
-      formatter: (p: any) => `${p.data[2]}<br/>${k0[0]}: ${(p.data[0] * 100).toFixed(1)}%<br/>${k0[1] ?? '目标2'}: ${(p.data[1] * 100).toFixed(1)}%<br/>rank: ${p.data[3]}`,
+      formatter: (p: any) => `${p.data[2]}<br/>${k0[0]}: ${(p.data[0] * 100).toFixed(1)}%<br/>${k0[1] ?? t(`${PEPTIDE_I18N_PREFIX}pareto.objective2`)}: ${(p.data[1] * 100).toFixed(1)}%<br/>rank: ${p.data[3]}`,
     },
     grid: { left: '6%', right: '6%', bottom: '18%', top: '20%', containLabel: true },
     xAxis: {
-      name: k0[0] ?? '目标1',
+      name: k0[0] ?? t(`${PEPTIDE_I18N_PREFIX}pareto.objective1`),
       type: 'value',
       min: 0,
       max: 1,
@@ -1118,7 +1243,7 @@ function ParetoScatter({ points }: {
       splitLine: { lineStyle: { color: 'rgba(128,128,128,0.1)', type: 'dashed' } },
     },
     yAxis: {
-      name: k0[1] ?? '目标2',
+      name: k0[1] ?? t(`${PEPTIDE_I18N_PREFIX}pareto.objective2`),
       type: 'value',
       min: 0,
       max: 1,
@@ -1148,6 +1273,7 @@ function ParetoScatter({ points }: {
 
 // ─── 对比分析组件 ───
 function ComparisonView({ sequences }: { sequences: string[] }) {
+  const { t } = useTranslation();
   const [results, setResults] = useState<PeptideAnalysisResult[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -1181,7 +1307,7 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
     return (
       <div className="text-center py-8 text-[var(--text-muted,#9A9A9F)]">
         <Compare className="w-10 h-10 mx-auto mb-2 opacity-30" />
-        <p className="text-sm">请至少输入2条序列进行对比分析</p>
+        <p className="text-sm">{t(`${PEPTIDE_I18N_PREFIX}compare.needTwo`)}</p>
       </div>
     );
   }
@@ -1190,7 +1316,7 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
     <div className="space-y-[var(--space-apple-md)]">
       <div className="flex gap-2">
         <Button onClick={handleCompare} disabled={loading} className="flex-1">
-          {loading ? '分析中...' : '开始对比'}
+          {loading ? t(`${PEPTIDE_I18N_PREFIX}common.analyzing`) : t(`${PEPTIDE_I18N_PREFIX}compare.start`)}
         </Button>
       </div>
 
@@ -1200,7 +1326,7 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
           <Card className="p-[var(--space-apple-md)]">
             <h3 className="text-sm font-medium mb-2 flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-primary" />
-              活性热力图
+              {t(`${PEPTIDE_I18N_PREFIX}compare.heatmapTitle`)}
             </h3>
             <ActivityHeatmap results={results} />
           </Card>
@@ -1209,14 +1335,14 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border-color)]">
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">序列</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">分子量</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">食品评分</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">ACE抑制</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">抗氧化</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">抗菌</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">过敏</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">毒性</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodScore`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.ace`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1241,16 +1367,16 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
                     <td className="px-[var(--space-apple-sm)] py-2 text-right">{(r.antimicrobial.score * 100).toFixed(1)}%</td>
                     <td className="px-[var(--space-apple-sm)] py-2 text-center">
                       {r.safety.is_allergen ? (
-                        <span className="text-[var(--color-error-text)]">是</span>
+                        <span className="text-[var(--color-error-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.yes`)}</span>
                       ) : (
-                        <span className="text-[var(--color-success-text)]">否</span>
+                        <span className="text-[var(--color-success-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.no`)}</span>
                       )}
                     </td>
                     <td className="px-[var(--space-apple-sm)] py-2 text-center">
                       {r.safety.is_toxic ? (
-                        <span className="text-[var(--color-error-text)]">是</span>
+                        <span className="text-[var(--color-error-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.yes`)}</span>
                       ) : (
-                        <span className="text-[var(--color-success-text)]">否</span>
+                        <span className="text-[var(--color-success-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.no`)}</span>
                       )}
                     </td>
                   </tr>
@@ -1261,11 +1387,11 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
 
           {/* 综合评分对比图（与雷达/柱状/进度条/热力图同一份活性维度，食品安全不再混入） */}
           <div className="pt-[var(--space-apple-md)]">
-            <h4 className="text-sm font-medium mb-[var(--space-apple-sm)]">活性对比</h4>
+            <h4 className="text-sm font-medium mb-[var(--space-apple-sm)]">{t(`${PEPTIDE_I18N_PREFIX}compare.activityTitle`)}</h4>
             <ReactECharts
               option={{
                 radar: {
-                  indicator: compareDims.map((d) => ({ name: d.short, max: 1 })),
+                  indicator: compareDims.map((d) => ({ name: t(`${PEPTIDE_I18N_PREFIX}${ACT_DIM_SHORT_KEY[d.key]}`), max: 1 })),
                   shape: 'polygon',
                   splitNumber: 4,
                   splitArea: { areaStyle: { color: ['rgba(148,163,184,0.03)', 'rgba(148,163,184,0.07)'] } },
@@ -1283,7 +1409,7 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
                     return [`<b>${r.sequence}</b>`].concat(compareDims.map((d) => {
                       const s = getActivityScore(r, d.key);
                       const conf = confPct(s?.confidence);
-                      return `${d.label}：<b>${(normScore(s?.score) * 100).toFixed(1)}%</b>（${levelZh(s?.level)}）${conf ? ` 置信度 ${conf}` : ''}`;
+                      return `${t(`${PEPTIDE_I18N_PREFIX}${ACT_DIM_LABEL_KEY[d.key]}`)}：<b>${(normScore(s?.score) * 100).toFixed(1)}%</b>（${levelZh(t, s?.level)}）${conf ? ` ${t(`${PEPTIDE_I18N_PREFIX}chart.confidence`, { conf })}` : ''}`;
                     })).join('<br/>');
                   },
                 },
@@ -1304,7 +1430,7 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
             />
             {omittedDims.length > 0 && (
               <p className="mt-1 text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)]">
-                部分序列缺少 {omittedDims.map((d) => d.label).join('、')} 维度，已从此雷达图省略（不用 0 分填充）。
+                {t(`${PEPTIDE_I18N_PREFIX}compare.omittedDims`, { dims: omittedDims.map((d) => t(`${PEPTIDE_I18N_PREFIX}${ACT_DIM_LABEL_KEY[d.key]}`)).join('、') })}
               </p>
             )}
           </div>
@@ -1316,6 +1442,7 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
 
 // ─── 数据库查询组件 ───
 function DatabaseView({ onAnalyzeSequence, initialQuery }: { onAnalyzeSequence?: (seq: string) => void; initialQuery?: string }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState(initialQuery || '');
   const [results, setResults] = useState<DatabasePeptide[]>([]);
   const [loading, setLoading] = useState(false);
@@ -1402,17 +1529,17 @@ setLoading(true);
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value.toUpperCase())}
-          placeholder="输入序列搜索数据库..."
+          placeholder={t(`${PEPTIDE_I18N_PREFIX}db.searchPlaceholder`)}
           className="flex-1 font-mono"
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
         />
         <Button onClick={() => {  handleSearch(); }} disabled={loading || !query}>
           <Search className="w-4 h-4 mr-1" />
-          搜索
+          {t(`${PEPTIDE_I18N_PREFIX}db.search`)}
         </Button>
 
         <Button variant="outline" onClick={() => doSearch('', 1)} disabled={loading}>
-          显示全部
+          {t(`${PEPTIDE_I18N_PREFIX}db.showAll`)}
         </Button>
 
         <Button
@@ -1421,11 +1548,11 @@ setLoading(true);
           onClick={() => doExternalSearch(query)}
           disabled={extLoading || !query}
         >
-          {extLoading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>检索中...</> : <><Database className="w-4 h-4 mr-1" />外部检索</>}
+          {extLoading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}db.searching`)}</> : <><Database className="w-4 h-4 mr-1" />{t(`${PEPTIDE_I18N_PREFIX}db.externalSearch`)}</>}
         </Button>
         <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted,#9A9A9F)] cursor-pointer select-none">
           <input type="checkbox" checked={useOnline} onChange={e => setUseOnline(e.target.checked)} className="accent-[var(--color-primary)]" />
-          BioPeptideDB 在线
+          {t(`${PEPTIDE_I18N_PREFIX}db.biopeptideOnline`)}
         </label>
       </div>
 
@@ -1435,16 +1562,16 @@ setLoading(true);
           <div className="flex items-center justify-between p-2.5 bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/20 border border-[var(--color-primary-border)] dark:border-[var(--color-primary)] rounded-[var(--radius-Apple-sm)] text-xs">
             <span className="text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] flex items-center gap-1.5">
               <Database className="w-3.5 h-3.5" />
-              外部数据源：{extMeta.dbs.length > 0 ? extMeta.dbs.join(' + ') : '未配置在线源（仅查 DFBP 本地库）'}，命中 {extResults.length} 条
+              {t(`${PEPTIDE_I18N_PREFIX}db.externalSource`, { dbs: extMeta.dbs.length > 0 ? extMeta.dbs.join(' + ') : t(`${PEPTIDE_I18N_PREFIX}db.noOnlineSource`), count: extResults.length })}
             </span>
-            <button onClick={() => { setExtResults([]); setExtMeta(null); }} className="text-[var(--text-muted,#9A9A9F)] hover:text-[var(--text-primary)]">清除</button>
+            <button onClick={() => { setExtResults([]); setExtMeta(null); }} className="text-[var(--text-muted,#9A9A9F)] hover:text-[var(--text-primary)]">{t(`${PEPTIDE_I18N_PREFIX}common.clear`)}</button>
           </div>
           {extResults.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border-color)]">
-                    {['序列', '来源库', '来源蛋白', '活性类型', '活性值', '食物来源', '操作'].map((h, i) => (
+                    {[t(`${PEPTIDE_I18N_PREFIX}col.sequence`), t(`${PEPTIDE_I18N_PREFIX}col.sourceDb`), t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`), t(`${PEPTIDE_I18N_PREFIX}col.activityType`), t(`${PEPTIDE_I18N_PREFIX}col.activityValue`), t(`${PEPTIDE_I18N_PREFIX}col.foodSource`), t(`${PEPTIDE_I18N_PREFIX}col.action`)].map((h, i) => (
                       <th key={i} className={i < 6 ? 'px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]' : 'px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]'}>{h}</th>
                     ))}
                   </tr>
@@ -1469,7 +1596,7 @@ setLoading(true);
                       <td className="px-[var(--space-apple-sm)] py-2 text-center">
                         {onAnalyzeSequence && (
                           <Button size="sm" variant="ghost" className="h-7 text-xs text-[var(--color-primary)]" onClick={() => onAnalyzeSequence(p.sequence)}>
-                            <Beaker className="w-3.5 h-3.5 mr-1" />分析
+                            <Beaker className="w-3.5 h-3.5 mr-1" />{t(`${PEPTIDE_I18N_PREFIX}db.analyze`)}
                           </Button>
                         )}
                       </td>
@@ -1481,7 +1608,7 @@ setLoading(true);
           ) : (
             !extLoading && (
               <div className="text-center py-4 text-xs text-[var(--text-muted,#9A9A9F)]">
-                该序列未在外部数据源中命中（可能为合成序列或库中未收录）
+                {t(`${PEPTIDE_I18N_PREFIX}db.noExternalHit`)}
               </div>
             )
           )}
@@ -1493,34 +1620,34 @@ setLoading(true);
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-center">
             <div className="text-2xl font-bold text-[var(--text-primary)]">{stats.total_peptides}</div>
-            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">总肽数</div>
+            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}db.totalPeptides`)}</div>
           </div>
           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-center">
             <div className="text-2xl font-bold text-[var(--text-primary)]">{Object.keys(stats.activities).length}</div>
-            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">活性类型</div>
+            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}db.activityTypes`)}</div>
           </div>
           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-center">
             <div className="text-2xl font-bold text-[var(--text-primary)]">{Object.keys(stats.food_sources).length}</div>
-            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">食物来源</div>
+            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</div>
           </div>
         </div>
       )}
 
       {/* 搜索结果 */}
-      {loading && <div className="text-center py-8 text-[var(--text-muted)]">加载中...</div>}
+      {loading && <div className="text-center py-8 text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}common.loading`)}</div>}
       {!loading && results.length > 0 && (
         <>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border-color)]">
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">序列</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">来源蛋白</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">活性类型</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">活性值</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">食物来源</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">数据来源</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">操作</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.activityType`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.activityValue`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}db.dataSource`)}</th>
+                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.action`)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1543,10 +1670,10 @@ setLoading(true);
                     </td>
                     <td className="px-[var(--space-apple-sm)] py-2">
                       {p.is_synthetic ? (
-                        <Badge variant="warning" size="sm" title="程序合成（generate_peptides random 生成），非真实 DFBP 文献">合成</Badge>
+                        <Badge variant="warning" size="sm" title={t(`${PEPTIDE_I18N_PREFIX}db.syntheticTitle`)}>{t(`${PEPTIDE_I18N_PREFIX}db.synthetic`)}</Badge>
                       ) : (
-                        <Badge variant="success" size="sm" title={p.provenance === 'hand_expanded' ? '基于文献的手写扩展' : '核心真实 DFBP 文献记录'}>
-                          {p.provenance === 'hand_expanded' ? '扩展' : '真实'}
+                        <Badge variant="success" size="sm" title={p.provenance === 'hand_expanded' ? t(`${PEPTIDE_I18N_PREFIX}db.handExpandedTitle`) : t(`${PEPTIDE_I18N_PREFIX}db.coreRealTitle`)}>
+                          {p.provenance === 'hand_expanded' ? t(`${PEPTIDE_I18N_PREFIX}db.handExpanded`) : t(`${PEPTIDE_I18N_PREFIX}db.real`)}
                         </Badge>
                       )}
                     </td>
@@ -1558,7 +1685,7 @@ setLoading(true);
                           className="h-7 text-xs text-[var(--color-primary)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/20"
                           onClick={() => onAnalyzeSequence(p.sequence)}
                         >
-                          <Beaker className="w-3.5 h-3.5 mr-1" />分析
+                          <Beaker className="w-3.5 h-3.5 mr-1" />{t(`${PEPTIDE_I18N_PREFIX}db.analyze`)}
                         </Button>
                       )}
                     </td>
@@ -1579,7 +1706,7 @@ setLoading(true);
       {!loading && results.length === 0 && query && (
         <div className="text-center py-8 text-[var(--text-muted,#9A9A9F)]">
           <Database className="w-10 h-10 mx-auto mb-2 opacity-30" />
-          <p className="text-sm">未找到匹配记录</p>
+          <p className="text-sm">{t(`${PEPTIDE_I18N_PREFIX}db.noMatch`)}</p>
         </div>
       )}
     </div>
@@ -1588,6 +1715,7 @@ setLoading(true);
 
 // ─── 历史记录组件 ───
 function HistoryView() {
+  const { t } = useTranslation();
   const [records, setRecords] = useState<HistoryRecord[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -1630,23 +1758,23 @@ function HistoryView() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-center">
             <div className="text-xl font-bold text-[var(--text-primary)]">{stats.total_analyses}</div>
-            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">总分析数</div>
+            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}history.totalAnalyses`)}</div>
           </div>
           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-center">
             <div className="text-xl font-bold text-[var(--text-primary)]">{stats.avg_food_score.toFixed(1)}</div>
-            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">平均评分</div>
+            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}history.avgScore`)}</div>
           </div>
           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-center">
             <div className={`text-xl font-bold ${stats.allergen_count > 0 ? 'text-[var(--color-error-text)]' : 'text-[var(--color-success-text)]'}`}>
               {stats.allergen_count}
             </div>
-            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">过敏原</div>
+            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</div>
           </div>
           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-center">
             <div className={`text-xl font-bold ${stats.toxic_count > 0 ? 'text-[var(--color-error-text)]' : 'text-[var(--color-success-text)]'}`}>
               {stats.toxic_count}
             </div>
-            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">毒性</div>
+            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</div>
           </div>
         </div>
       )}
@@ -1654,7 +1782,7 @@ function HistoryView() {
       {/* 评分分布图 */}
       {stats?.score_distribution && stats.score_distribution.length > 0 && (
         <div>
-          <h4 className="text-sm font-medium mb-2">评分分布</h4>
+          <h4 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}history.scoreDistribution`)}</h4>
           <ReactECharts
             option={{
               xAxis: {
@@ -1686,17 +1814,17 @@ function HistoryView() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--border-color)]">
-              <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">序列</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">分子量</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">评分</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodScore`)}</th>
               <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">ACE</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">抗氧化</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">抗菌</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">过敏</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">毒性</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">消化性</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">时间</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">操作</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.digestibility`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.time`)}</th>
+              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.action`)}</th>
             </tr>
           </thead>
           <tbody>
@@ -1715,19 +1843,19 @@ function HistoryView() {
                 <td className="px-[var(--space-apple-sm)] py-2 text-right">{((r.antimicrobial_score ?? 0) * 100).toFixed(1)}%</td>
                 <td className="px-[var(--space-apple-sm)] py-2 text-center">
                   {r.is_allergen ? (
-                    <span className="text-[var(--color-error-text)]">是</span>
+                    <span className="text-[var(--color-error-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.yes`)}</span>
                   ) : (
-                    <span className="text-[var(--color-success-text)]">否</span>
+                    <span className="text-[var(--color-success-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.no`)}</span>
                   )}
                 </td>
                 <td className="px-[var(--space-apple-sm)] py-2 text-center">
                   {r.is_toxic ? (
-                    <span className="text-[var(--color-error-text)]">是</span>
+                    <span className="text-[var(--color-error-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.yes`)}</span>
                   ) : (
-                    <span className="text-[var(--color-success-text)]">否</span>
+                    <span className="text-[var(--color-success-text)]">{t(`${PEPTIDE_I18N_PREFIX}common.no`)}</span>
                   )}
                 </td>
-                <td className="px-[var(--space-apple-sm)] py-2 text-center capitalize">{r.digestibility || '未知'}</td>
+                <td className="px-[var(--space-apple-sm)] py-2 text-center">{digestLabel(t, r.digestibility)}</td>
                 <td className="px-[var(--space-apple-sm)] py-2 text-xs text-[var(--text-muted,#9A9A9F)]">
                   {new Date(r.created_at).toLocaleDateString()}
                 </td>
@@ -1748,7 +1876,7 @@ function HistoryView() {
       </div>
 
       {loading && (
-        <div className="text-center py-4 text-[var(--text-muted,#9A9A9F)]">加载中...</div>
+        <div className="text-center py-4 text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}common.loading`)}</div>
       )}
     </div>
   );
@@ -1756,6 +1884,7 @@ function HistoryView() {
 
 // ─── 批量分析组件 ──────────────────────────────────────────
 function BatchAnalysisView() {
+  const { t } = useTranslation();
   const [input, setInput] = useState('');
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -1789,7 +1918,7 @@ function BatchAnalysisView() {
           // eslint-disable-next-line react-hooks/immutability
           stopPolling();
         } else if (st.status === 'failed') {
-          setError(st.error || '批量任务失败');
+          setError(st.error || t(`${PEPTIDE_I18N_PREFIX}batch.taskFailed`));
           setLoading(false);
            
           stopPolling();
@@ -1809,8 +1938,8 @@ function BatchAnalysisView() {
 
   const handleBatch = useCallback(async () => {
     const seqs = input.split('\n').map(s => s.trim().toUpperCase()).filter(Boolean);
-    if (seqs.length === 0) { setError('请输入至少一条序列'); return; }
-    if (seqs.length > 50) { setError('最多支持50条序列'); return; }
+    if (seqs.length === 0) { setError(t(`${PEPTIDE_I18N_PREFIX}batch.needOne`)); return; }
+    if (seqs.length > 50) { setError(t(`${PEPTIDE_I18N_PREFIX}batch.maxFifty`)); return; }
     setError(null); setResults([]);
 
     // 少量序列走同步批量（快），超过 10 条走异步任务化
@@ -1820,10 +1949,10 @@ function BatchAnalysisView() {
         const res = await peptideStructureService.batchAnalyze(seqs);
         setResults((res.results || []).map(r => {
           const ok = !!r && !!r.sequence && (r.molecular_weight ?? 0) > 0;
-          return { ...r, success: ok, result: ok ? r : null, error: ok ? undefined : '分析失败或序列无法解析' };
+          return { ...r, success: ok, result: ok ? r : null, error: ok ? undefined : t(`${PEPTIDE_I18N_PREFIX}batch.rowFailed`) };
         }));
       } catch (e: any) {
-        setError(e.message || '批量分析失败');
+        setError(e.message || t(`${PEPTIDE_I18N_PREFIX}batch.failed`));
       } finally {
         setLoading(false);
       }
@@ -1837,7 +1966,7 @@ function BatchAnalysisView() {
       setTask({ taskId: submitted.task_id, status: 'processing', total: seqs.length, completed: 0, progress: 0 });
       startPolling(submitted.task_id);
     } catch (e: any) {
-      setError(e.message || '批量任务提交失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}batch.submitFailed`));
       setLoading(false);
     }
   }, [input, startPolling]);
@@ -1845,7 +1974,7 @@ function BatchAnalysisView() {
   return (
     <div className="space-y-[var(--space-apple-md)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
-        <label className="text-xs text-[var(--text-secondary)] block">输入序列（每行一条，最多50条）</label>
+        <label className="text-xs text-[var(--text-secondary)] block">{t(`${PEPTIDE_I18N_PREFIX}batch.inputLabel`)}</label>
         <textarea
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -1854,7 +1983,7 @@ function BatchAnalysisView() {
         />
         <div className="flex gap-2">
           <Button onClick={handleBatch} disabled={loading || !input.trim()} className="flex-1">
-            {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>分析中...</> : <><FlaskConical className="w-4 h-4 mr-1"/>批量分析</>}
+            {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><FlaskConical className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}batch.button`)}</>}
           </Button>
         </div>
       </Card>
@@ -1863,14 +1992,14 @@ function BatchAnalysisView() {
       {task && task.status === 'processing' && (
         <Card className="p-[var(--space-apple-md)] space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">批量任务执行中</span>
+            <span className="text-sm font-medium">{t(`${PEPTIDE_I18N_PREFIX}batch.taskRunning`)}</span>
             <span className="text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{task.completed}/{task.total} · {task.progress}%</span>
           </div>
           <div className="w-full bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded-[var(--radius-pill)] h-2">
             <div className="bg-[var(--color-primary-container)] h-2 rounded-[var(--radius-pill)] transition-all duration-500" style={{ width: `${task.progress}%` }} />
           </div>
           <p className="text-xs text-[var(--text-muted,#9A9A9F)]">
-            任务 {task.taskId.slice(0, 8)}… 已后台并发处理，完成后自动刷新结果表。
+            {t(`${PEPTIDE_I18N_PREFIX}batch.taskNote`, { id: task.taskId.slice(0, 8) })}
           </p>
         </Card>
       )}
@@ -1878,7 +2007,7 @@ function BatchAnalysisView() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-[var(--border-color)]">
-              {['序列', '成功', '分子量', '食品评分', 'ACE抑制', '抗氧化', '抗菌', '过敏', '毒性'].map(h => (
+              {[t(`${PEPTIDE_I18N_PREFIX}col.sequence`), t(`${PEPTIDE_I18N_PREFIX}batch.colSuccess`), t(`${PEPTIDE_I18N_PREFIX}col.molWeight`), t(`${PEPTIDE_I18N_PREFIX}col.foodScore`), t(`${PEPTIDE_I18N_PREFIX}col.ace`), t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`), t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`), t(`${PEPTIDE_I18N_PREFIX}col.allergen`), t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)].map(h => (
                 <th key={h} className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted)]">{h}</th>
               ))}
             </tr></thead>
@@ -1888,7 +2017,7 @@ function BatchAnalysisView() {
                   <td className="px-[var(--space-apple-sm)] py-2 whitespace-nowrap">
                     <span className="inline-block max-w-[120px] truncate align-bottom font-mono text-xs" title={r.sequence}>{r.sequence}</span>
                   </td>
-                  <td className="px-[var(--space-apple-sm)] py-2"><span className={`px-1.5 py-0.5 rounded text-xs ${r.success ? 'bg-[var(--color-success-container)] text-[var(--color-success-text)] dark:bg-[var(--color-success-container)]/25 dark:text-[var(--color-success-text)]' : 'bg-[var(--color-error-container)] text-[var(--color-error-text)] dark:bg-[var(--color-error-container)]/25 dark:text-[var(--color-error-text)]'}`}>{r.success ? '成功' : '失败'}</span></td>
+                  <td className="px-[var(--space-apple-sm)] py-2"><span className={`px-1.5 py-0.5 rounded text-xs ${r.success ? 'bg-[var(--color-success-container)] text-[var(--color-success-text)] dark:bg-[var(--color-success-container)]/25 dark:text-[var(--color-success-text)]' : 'bg-[var(--color-error-container)] text-[var(--color-error-text)] dark:bg-[var(--color-error-container)]/25 dark:text-[var(--color-error-text)]'}`}>{r.success ? t(`${PEPTIDE_I18N_PREFIX}batch.success`) : t(`${PEPTIDE_I18N_PREFIX}batch.failure`)}</span></td>
                   {r.success && r.result ? (
                     <>
                       <td className="px-[var(--space-apple-sm)] py-2 font-mono text-xs">{r.result.molecular_weight?.toFixed(1) ?? '-'}</td>
@@ -1896,8 +2025,8 @@ function BatchAnalysisView() {
                       <td className="px-[var(--space-apple-sm)] py-2 text-xs">{((r.result.ace_inhibition?.score ?? 0) * 100).toFixed(1)}%</td>
                       <td className="px-[var(--space-apple-sm)] py-2 text-xs">{((r.result.antioxidant?.score ?? 0) * 100).toFixed(1)}%</td>
                       <td className="px-[var(--space-apple-sm)] py-2 text-xs">{((r.result.antimicrobial?.score ?? 0) * 100).toFixed(1)}%</td>
-                      <td className="px-[var(--space-apple-sm)] py-2 text-center text-xs">{r.result.safety?.is_allergen ? '是' : '否'}</td>
-                      <td className="px-[var(--space-apple-sm)] py-2 text-center text-xs">{r.result.safety?.is_toxic ? '是' : '否'}</td>
+                      <td className="px-[var(--space-apple-sm)] py-2 text-center text-xs">{r.result.safety?.is_allergen ? t(`${PEPTIDE_I18N_PREFIX}common.yes`) : t(`${PEPTIDE_I18N_PREFIX}common.no`)}</td>
+                      <td className="px-[var(--space-apple-sm)] py-2 text-center text-xs">{r.result.safety?.is_toxic ? t(`${PEPTIDE_I18N_PREFIX}common.yes`) : t(`${PEPTIDE_I18N_PREFIX}common.no`)}</td>
                     </>
                   ) : (
                     <td colSpan={7} className="px-[var(--space-apple-sm)] py-2 text-xs text-[var(--color-error-text)]">{r.error ?? '-'}</td>
@@ -1914,19 +2043,20 @@ function BatchAnalysisView() {
 
 // ─── 高级深度分析组件 ───────────────────────────────────────
 function DeepAnalysisView() {
+  const { t } = useTranslation();
   const [sequence, setSequence] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
 
   const handleDeepAnalyze = useCallback(async () => {
-    if (!sequence || sequence.length < 2) { setError('请输入至少2个氨基酸的序列'); return; }
+    if (!sequence || sequence.length < 2) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needTwoResidues`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.deepAnalyze(sequence.toUpperCase());
       setResult(res.data);
     } catch (e: any) {
-      setError(e.message || '深度分析失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}deep.failed`));
     } finally {
       setLoading(false);
     }
@@ -1935,10 +2065,10 @@ function DeepAnalysisView() {
   if (!result) return (
     <div className="space-y-[var(--space-apple-md)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
-        <label className="text-xs text-[var(--text-secondary)] block">氨基酸序列</label>
-        <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={50} />
+        <label className="text-xs text-[var(--text-secondary)] block">{t(`${PEPTIDE_I18N_PREFIX}label.sequence`)}</label>
+        <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={50} />
         <Button onClick={handleDeepAnalyze} disabled={loading || !sequence} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>分析中...</> : <><Bot className="w-4 h-4 mr-1"/>深度分析</>}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><Bot className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}deep.button`)}</>}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0"/>{error}</div>}
@@ -1956,17 +2086,17 @@ function DeepAnalysisView() {
   return (
     <div className="space-y-[var(--space-apple-md)]">
       <Card className="p-[var(--space-apple-md)]">
-        <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><Dna className="w-4 h-4 text-primary"/>基本性质</h3>
+        <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><Dna className="w-4 h-4 text-primary"/>{t(`${PEPTIDE_I18N_PREFIX}deep.basicProps`)}</h3>
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)] text-xs">
           {[
-            ['分子量 (Da)', bpProps.molecular_weight?.toFixed(2)],
+            [t(`${PEPTIDE_I18N_PREFIX}prop.molWeightDa`), bpProps.molecular_weight?.toFixed(2)],
             ['LogP', bpProps.logp?.toFixed(3)],
             ['GRAVY', bpProps.gravy?.toFixed(3)],
-            ['不稳定指数', bpProps.instability_index?.toFixed(1)],
-            ['代数指数', bpProps.aliphatic_index?.toFixed(1)],
-            ['消光系数', pp.extinction_coefficient?.toFixed(0)],
-            ['等电点', pp.isoelectric_point?.toFixed(2)],
-            ['净电荷(pH7)', pp.net_charge_at_ph7?.toFixed(1)],
+            [t(`${PEPTIDE_I18N_PREFIX}prop.instabilityIndex`), bpProps.instability_index?.toFixed(1)],
+            [t(`${PEPTIDE_I18N_PREFIX}prop.aliphaticIndex`), bpProps.aliphatic_index?.toFixed(1)],
+            [t(`${PEPTIDE_I18N_PREFIX}prop.extinctionCoeff`), pp.extinction_coefficient?.toFixed(0)],
+            [t(`${PEPTIDE_I18N_PREFIX}prop.isoelectricPoint`), pp.isoelectric_point?.toFixed(2)],
+            [t(`${PEPTIDE_I18N_PREFIX}prop.netChargePH7`), pp.net_charge_at_ph7?.toFixed(1)],
           ].map(([label, val]) => (
             <div key={label} className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
               <div className="text-[var(--text-muted)]">{label}</div>
@@ -1977,21 +2107,21 @@ function DeepAnalysisView() {
       </Card>
 
       <Card className="p-[var(--space-apple-md)]">
-        <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><Layers className="w-4 h-4 text-primary"/>二级结构预测 (Chou-Fasman)</h3>
+        <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><Layers className="w-4 h-4 text-primary"/>{t(`${PEPTIDE_I18N_PREFIX}deep.secondaryStructure`)}</h3>
         <div className="flex items-center justify-between mb-[var(--space-apple-sm)] text-xs">
-          <span className="text-[var(--text-muted)]">主导结构： <span className="font-medium text-[var(--text-primary)]">{(() => {
+          <span className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}deep.dominantStructure`)} <span className="font-medium text-[var(--text-primary)]">{(() => {
             const a = ss?.alpha_helix ?? 0, b = ss?.beta_sheet ?? 0, c = ss?.random_coil ?? 0;
-            if (a >= b && a >= c) return 'α-螺旋';
-            if (b >= a && b >= c) return 'β-折叠';
-            return '无规卷曲';
+            if (a >= b && a >= c) return t(`${PEPTIDE_I18N_PREFIX}ss.alphaHelix`);
+            if (b >= a && b >= c) return t(`${PEPTIDE_I18N_PREFIX}ss.betaSheet`);
+            return t(`${PEPTIDE_I18N_PREFIX}ss.randomCoil`);
           })()}</span></span>
-          <span className="text-[var(--text-muted)]">聚集倾向： <span className="font-medium">{ss?.aggregation_potential ?? 'N/A'}</span></span>
+          <span className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}deep.aggregation`)} <span className="font-medium">{ss?.aggregation_potential ?? 'N/A'}</span></span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
           {[
-            ['α-螺旋 (%)', ss?.alpha_helix ?? 0, '#3b82f6'],
-            ['β-折叠 (%)', ss?.beta_sheet ?? 0, 'var(--color-primary-500)'],
-            ['无规卷曲 (%)', ss?.random_coil ?? 0, '#f59e0b'],
+            [t(`${PEPTIDE_I18N_PREFIX}ss.alphaHelixPct`), ss?.alpha_helix ?? 0, '#3b82f6'],
+            [t(`${PEPTIDE_I18N_PREFIX}ss.betaSheetPct`), ss?.beta_sheet ?? 0, 'var(--color-primary-500)'],
+            [t(`${PEPTIDE_I18N_PREFIX}ss.randomCoilPct`), ss?.random_coil ?? 0, '#f59e0b'],
           ].map(([label, val, color]: any) => (
             <div key={label} className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
               <div className="text-2xl font-bold" style={{ color }}>{(val).toFixed(1)}%</div>
@@ -2004,21 +2134,21 @@ function DeepAnalysisView() {
         </div>
         {ss?.predicted_sequence && (
           <div className="mt-[var(--space-apple-sm)] p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-            <div className="text-xs text-[var(--text-muted)] mb-1">结构序列 (H=螺旋 E=折叠 C=卷曲)</div>
+            <div className="text-xs text-[var(--text-muted)] mb-1">{t(`${PEPTIDE_I18N_PREFIX}deep.structSequence`)}</div>
             <div className="font-mono text-xs break-all">{ss.predicted_sequence}</div>
           </div>
         )}
         {ss?.residue_probabilities && ss.residue_probabilities.length > 0 && (
           <div className="mt-[var(--space-apple-sm)]">
-            <div className="text-xs text-[var(--text-muted)] mb-1">逐残基结构概率</div>
+            <div className="text-xs text-[var(--text-muted)] mb-1">{t(`${PEPTIDE_I18N_PREFIX}deep.residueProb`)}</div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead><tr className="border-b border-[var(--border-color)]">
-                  <th className="px-2 py-1 text-left">位置</th>
-                  <th className="px-2 py-1 text-left">氨基酸</th>
-                  <th className="px-2 py-1 text-right">螺旋</th>
-                  <th className="px-2 py-1 text-right">折叠</th>
-                  <th className="px-2 py-1 text-right">卷曲</th>
+                  <th className="px-2 py-1 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.position`)}</th>
+                  <th className="px-2 py-1 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.aminoAcid`)}</th>
+                  <th className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.helix`)}</th>
+                  <th className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.sheet`)}</th>
+                  <th className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.coil`)}</th>
                 </tr></thead>
                 <tbody>
                   {ss.residue_probabilities.map((rp: any) => (
@@ -2039,18 +2169,18 @@ function DeepAnalysisView() {
 
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Card className="p-[var(--space-apple-md)]">
-          <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><Activity className="w-4 h-4 text-primary"/>生物活性预测</h3>
+          <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><Activity className="w-4 h-4 text-primary"/>{t(`${PEPTIDE_I18N_PREFIX}deep.bioactivity`)}</h3>
           <div className="space-y-2">
             {Object.entries(bp).map(([key, val]: any) => (
               <div key={key} className="flex justify-between items-center text-xs">
-                <span className="text-[var(--text-secondary)] capitalize">{key.replace(/_/g, ' ')}</span>
+                <span className="text-[var(--text-secondary)]">{dimIdentifierLabel(t, key)}</span>
                 <span className="font-mono font-medium">
                   {typeof val === 'object' ? (
                     <span className="flex items-center gap-1">
                       {`${(val.score * 100).toFixed(1)}%`}
                       {key === 'ACE_inhibitory' && val.ml_score != null && (
                         <Badge variant={val.ml_method === 'ml' ? 'success' : 'neutral'} size="sm">
-                          ML {val.ml_score != null ? `${(val.ml_score * 100).toFixed(1)}%` : '-'}（{val.ml_method}）
+                          ML {val.ml_score != null ? `${(val.ml_score * 100).toFixed(1)}%` : '-'}（{mlMethodLabel(t, val.ml_method)}）
                         </Badge>
                       )}
                     </span>
@@ -2061,24 +2191,24 @@ function DeepAnalysisView() {
           </div>
           {bp.ACE_inhibitory?.ml_provenance && (
             <div className="mt-2 text-xs text-[var(--text-muted)]">
-              ACE 抑制目标分来源：{bp.ACE_inhibitory.ml_provenance}
+              {t(`${PEPTIDE_I18N_PREFIX}deep.aceProvenance`)}：{bp.ACE_inhibitory.ml_provenance}
             </div>
           )}
           <div className="mt-2 text-xs text-[var(--text-muted)]">
-            注：生物活性分为 <strong>QSAR 规则法预测</strong>（基于文献构效关系 SAR 规则 + motif 匹配，非实验实测量）；ACE 抑制目标分已并入真实 ML 模型分对照。
+            {t(`${PEPTIDE_I18N_PREFIX}deep.bioactivityNote`)}
           </div>
         </Card>
         <Card className="p-[var(--space-apple-md)]">
-          <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary"/>安全性评估</h3>
+          <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary"/>{t(`${PEPTIDE_I18N_PREFIX}deep.safetyAssessment`)}</h3>
           <div className="space-y-2 text-xs">
             {[
-              ['综合得分', (os.composite ?? 0).toFixed(2)],
-              ['稳定性得分', (os.stability ?? 0).toFixed(2)],
-              ['安全得分', (os.safety ?? 0).toFixed(2)],
-              ['类药性得分', (os.druglikeness ?? 0).toFixed(2)],
-              ['风险等级', sa?.risk_level ?? 'N/A'],
-              ['过敏风险', `${((sa?.allergenicity_risk ?? 0) * 100).toFixed(0)}%`],
-              ['免疫原性风险', `${((sa?.immunogenicity_risk ?? 0) * 100).toFixed(0)}%`],
+              [t(`${PEPTIDE_I18N_PREFIX}prop.compositeScore`), (os.composite ?? 0).toFixed(2)],
+              [t(`${PEPTIDE_I18N_PREFIX}prop.stabilityScore`), (os.stability ?? 0).toFixed(2)],
+              [t(`${PEPTIDE_I18N_PREFIX}prop.safetyScore`), (os.safety ?? 0).toFixed(2)],
+              [t(`${PEPTIDE_I18N_PREFIX}prop.druglikenessScore`), (os.druglikeness ?? 0).toFixed(2)],
+              [t(`${PEPTIDE_I18N_PREFIX}prop.riskLevel`), sa?.risk_level ? riskLabel(t, sa.risk_level) : '—'],
+              [t(`${PEPTIDE_I18N_PREFIX}prop.allergenicityRisk`), `${((sa?.allergenicity_risk ?? 0) * 100).toFixed(0)}%`],
+              [t(`${PEPTIDE_I18N_PREFIX}prop.immunogenicityRisk`), `${((sa?.immunogenicity_risk ?? 0) * 100).toFixed(0)}%`],
             ].map(([label, val]: any) => (
               <div key={label} className="flex justify-between">
                 <span className="text-[var(--text-muted)]">{label}</span>
@@ -2087,7 +2217,7 @@ function DeepAnalysisView() {
             ))}
             {sa?.protease_cleavage_sites?.length > 0 && (
               <div className="mt-[var(--space-apple-sm)] p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                <div className="text-xs text-[var(--text-muted)] mb-1">蛋白酶切割位点</div>
+                <div className="text-xs text-[var(--text-muted)] mb-1">{t(`${PEPTIDE_I18N_PREFIX}deep.cleavageSites`)}</div>
                 <div className="flex flex-wrap gap-1">
                   {sa.protease_cleavage_sites.map((site: any, i: number) => (
                     <Badge key={i} variant="outline" size="sm">
@@ -2099,7 +2229,7 @@ function DeepAnalysisView() {
             )}
             {sa?.recommended_storage_conditions && (
               <div className="mt-2 p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-xs">
-                <span className="text-[var(--text-muted)]">推荐储存： </span>
+                <span className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}deep.recommendedStorage`)} </span>
                 <span className="font-medium">{Array.isArray(sa.recommended_storage_conditions) ? sa.recommended_storage_conditions.join(', ') : String(sa.recommended_storage_conditions)}</span>
               </div>
             )}
@@ -2112,6 +2242,7 @@ function DeepAnalysisView() {
 
 // ─── Pareto 优化组件 ────────────────────────────────────────
 function OptimizeView() {
+  const { t } = useTranslation();
   const [sequences, setSequences] = useState('');
   const [objectives, setObjectives] = useState('ACE_inhibitory,antioxidant');
   const [weightsStr, setWeightsStr] = useState('');
@@ -2121,7 +2252,7 @@ function OptimizeView() {
 
   const handleOptimize = useCallback(async () => {
     const seqs = sequences.split('\n').map(s => s.trim().toUpperCase()).filter(Boolean);
-    if (seqs.length < 2) { setError('请输入至少2条候选序列'); return; }
+    if (seqs.length < 2) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needTwoCandidates`)); return; }
     const objs = objectives.split(',').map(s => s.trim()).filter(Boolean);
     setLoading(true); setError(null); setResult(null);
     try {
@@ -2135,7 +2266,7 @@ function OptimizeView() {
       const res = await peptideStructureService.paretoOptimize(seqs, objs, weights);
       setResult(res.data);
     } catch (e: any) {
-      setError(e.message || '优化失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}optimize.failed`));
     } finally {
       setLoading(false);
     }
@@ -2145,29 +2276,29 @@ function OptimizeView() {
     <div className="space-y-[var(--space-apple-md)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">候选序列（每行一条）</label>
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}optimize.candidates`)}</label>
           <textarea value={sequences} onChange={e => setSequences(e.target.value)} placeholder={"VLGYT\nRPYPIP\nLLPGTFVDNQKF"} className="w-full h-20 font-mono text-xs p-2 bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] resize-none" />
         </div>
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">优化目标（逗号分隔）</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}optimize.objectives`)}</label>
             <Input value={objectives} onChange={e => setObjectives(e.target.value)} placeholder="ACE_inhibitory,antioxidant" className="text-xs" />
           </div>
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">权重（可选，格式 key:value）</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}optimize.weights`)}</label>
             <Input value={weightsStr} onChange={e => setWeightsStr(e.target.value)} placeholder="ACE_inhibitory:0.7,antioxidant:0.3" className="text-xs" />
           </div>
         </div>
         <Button onClick={handleOptimize} disabled={loading} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>计算中...</> : <><Target className="w-4 h-4 mr-1"/>计算 Pareto 前沿</>}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.calculating`)}</> : <><Target className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}optimize.button`)}</>}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0"/>{error}</div>}
       {result && (
         <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary"/>Pareto 最优前沿</h3>
-            <span className="text-xs text-[var(--text-muted)]">前沿点数: {result.pareto_frontier_size} / 处理: {result.total_processed}</span>
+            <h3 className="text-sm font-medium flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary"/>{t(`${PEPTIDE_I18N_PREFIX}optimize.resultTitle`)}</h3>
+            <span className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}optimize.frontierStats`, { points: result.pareto_frontier_size, processed: result.total_processed })}</span>
           </div>
           {(result.pareto_points || []).length > 0 && (
             <ParetoScatter points={result.pareto_points} />
@@ -2175,9 +2306,9 @@ function OptimizeView() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">序列</th>
-                <th className="px-2 py-1.5 text-right">等级</th>
-                {objectives.split(',').map(o => <th key={o} className="px-2 py-1.5 text-right capitalize">{o.replace(/_/g, ' ')}</th>)}
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.level`)}</th>
+                {objectives.split(',').map(o => <th key={o} className="px-2 py-1.5 text-right">{dimIdentifierLabel(t, o.trim())}</th>)}
               </tr></thead>
               <tbody>
                 {(result.pareto_points || []).slice(0, 10).map((p: any, i: number) => (
@@ -2207,13 +2338,13 @@ function OptimizeView() {
             <div className="mt-2 p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-xs">
               <div className="flex items-center gap-2 mb-1">
                 <Zap className="w-3 h-3 text-primary" />
-                <span className="font-medium">ACE 抑制目标分溯源</span>
+                <span className="font-medium">{t(`${PEPTIDE_I18N_PREFIX}optimize.aceProvenance`)}</span>
                 <Badge variant={result.ml_model_provenance.available ? 'success' : 'neutral'} size="sm">
                   {result.ml_model_provenance.model}
                 </Badge>
               </div>
               <div className="text-[var(--text-muted)]">
-                训练来源：{result.ml_model_provenance.training_source} · {result.ml_model_provenance.honest_note}
+                {t(`${PEPTIDE_I18N_PREFIX}optimize.trainingSource`, { source: result.ml_model_provenance.training_source, note: result.ml_model_provenance.honest_note })}
               </div>
             </div>
           )}
@@ -2225,6 +2356,7 @@ function OptimizeView() {
 
 // ─── 协同分析组件 ───────────────────────────────────────────
 function SynergyView() {
+  const { t } = useTranslation();
   const [peptideSeq, setPeptideSeq] = useState('');
   const [herbInput, setHerbInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -2232,14 +2364,14 @@ function SynergyView() {
   const [result, setResult] = useState<any>(null);
 
   const handleSynergy = useCallback(async () => {
-    if (!peptideSeq.trim()) { setError('请输入肽序列'); return; }
+    if (!peptideSeq.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needPeptide`)); return; }
     const herbNames = herbInput ? herbInput.split(',').map(s => s.trim()).filter(Boolean) : ['黄芪', '人参', '枸杞子', '山楂'];
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.synergyAnalysis([peptideSeq.trim().toUpperCase()], herbNames);
       setResult(res.data);
     } catch (e: any) {
-      setError(e.message || '协同分析失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}synergy.failed`));
     } finally {
       setLoading(false);
     }
@@ -2249,11 +2381,11 @@ function SynergyView() {
     <div className="space-y-[var(--space-apple-md)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">肽序列</label>
-          <Input value={peptideSeq} onChange={e => setPeptideSeq(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}label.peptide`)}</label>
+          <Input value={peptideSeq} onChange={e => setPeptideSeq(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" />
         </div>
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">药材（逗号分隔，留空使用默认）</label>
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}synergy.herbLabel`)}</label>
           <Input value={herbInput} onChange={e => setHerbInput(e.target.value)} placeholder="黄芪,人参,枸杞子" />
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -2265,24 +2397,24 @@ function SynergyView() {
           ))}
         </div>
         <Button onClick={handleSynergy} disabled={loading || !peptideSeq.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>分析中...</> : <><Zap className="w-4 h-4 mr-1"/>协同效应分析</>}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><Zap className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}synergy.button`)}</>}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0"/>{error}</div>}
       {result && (
         <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium flex items-center gap-2"><Zap className="w-4 h-4 text-primary" />协同效应结果</h3>
-            <span className="text-xs text-[var(--text-muted)]">分析: {result.peptides_analyzed ?? 0} 肽 × {result.herbs_analyzed ?? 0} 药材，综合协同 {(result.overall_synergy_score ?? 0).toFixed(3)}</span>
+            <h3 className="text-sm font-medium flex items-center gap-2"><Zap className="w-4 h-4 text-primary" />{t(`${PEPTIDE_I18N_PREFIX}synergy.resultTitle`)}</h3>
+            <span className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}synergy.stats`, { peptides: result.peptides_analyzed ?? 0, herbs: result.herbs_analyzed ?? 0, score: (result.overall_synergy_score ?? 0).toFixed(3) })}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">肽序列</th>
-                <th className="px-2 py-1.5 text-left">药材</th>
-                <th className="px-2 py-1.5 text-right">协同评分</th>
-                <th className="px-2 py-1.5 text-left">机制</th>
-                <th className="px-2 py-1.5 text-left">建议</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.peptide`)}</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.herb`)}</th>
+                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}synergy.score`)}</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}synergy.mechanism`)}</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}synergy.recommendation`)}</th>
               </tr></thead>
               <tbody>
                 {(result.synergy_matrix || []).flat().map((s: any, i: number) => (
@@ -2299,7 +2431,7 @@ function SynergyView() {
           </div>
           {result.top_combinations && result.top_combinations.length > 0 && (
             <div>
-              <h4 className="text-xs font-medium text-[var(--text-muted)] mb-2">最优组合</h4>
+              <h4 className="text-xs font-medium text-[var(--text-muted)] mb-2">{t(`${PEPTIDE_I18N_PREFIX}synergy.topCombos`)}</h4>
               <div className="space-y-1.5">
                 {result.top_combinations.slice(0, 5).map((c: any, i: number) => (
                   <div key={i} className="flex items-center justify-between text-xs p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
@@ -2315,13 +2447,13 @@ function SynergyView() {
             <div className="mt-2 p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-xs">
               <div className="flex items-center gap-2 mb-1">
                 <Zap className="w-3 h-3 text-primary" />
-                <span className="font-medium">功效匹配 ACE 抑制分溯源</span>
+                <span className="font-medium">{t(`${PEPTIDE_I18N_PREFIX}synergy.aceProvenance`)}</span>
                 <Badge variant={result.ml_model_provenance.available ? 'success' : 'neutral'} size="sm">
                   {result.ml_model_provenance.model}
                 </Badge>
               </div>
               <div className="text-[var(--text-muted)]">
-                训练来源：{result.ml_model_provenance.training_source} · {result.ml_model_provenance.honest_note}
+                {t(`${PEPTIDE_I18N_PREFIX}optimize.trainingSource`, { source: result.ml_model_provenance.training_source, note: result.ml_model_provenance.honest_note })}
               </div>
             </div>
           )}
@@ -2330,10 +2462,10 @@ function SynergyView() {
             <div className="mt-2 p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-xs">
               <div className="flex items-center gap-2 mb-1">
                 <Leaf className="w-3 h-3 text-primary" />
-                <span className="font-medium">药材功效知识来源</span>
+                <span className="font-medium">{t(`${PEPTIDE_I18N_PREFIX}synergy.herbKnowledgeSource`)}</span>
                 <Badge variant="success" size="sm">TCMSP {result.herb_knowledge_source.tcmsp_matched}</Badge>
-                {result.herb_knowledge_source.fallback_8herb > 0 && <Badge variant="neutral" size="sm">回退 {result.herb_knowledge_source.fallback_8herb}</Badge>}
-                {result.herb_knowledge_source.unknown > 0 && <Badge variant="warning" size="sm">未收录 {result.herb_knowledge_source.unknown}</Badge>}
+                {result.herb_knowledge_source.fallback_8herb > 0 && <Badge variant="neutral" size="sm">{t(`${PEPTIDE_I18N_PREFIX}synergy.fallback`, { count: result.herb_knowledge_source.fallback_8herb })}</Badge>}
+                {result.herb_knowledge_source.unknown > 0 && <Badge variant="warning" size="sm">{t(`${PEPTIDE_I18N_PREFIX}synergy.notInKb`, { count: result.herb_knowledge_source.unknown })}</Badge>}
               </div>
               <div className="text-[var(--text-muted)]">
                 {result.herb_knowledge_source.note}
@@ -2342,7 +2474,7 @@ function SynergyView() {
                 <div key={i} className="flex justify-between mt-1">
                   <span className="font-mono">{s.herb}</span>
                   <span className="text-[var(--text-muted)]">
-                    {s.herb_source?.startsWith('TCMSP') ? 'TCMSP 真实库' : s.herb_source === 'not_in_knowledge_base' ? '知识库未收录' : '知识库未收录'}
+                    {s.herb_source?.startsWith('TCMSP') ? t(`${PEPTIDE_I18N_PREFIX}synergy.tcmspReal`) : t(`${PEPTIDE_I18N_PREFIX}synergy.notInKbShort`)}
                   </span>
                 </div>
               ))}
@@ -2353,23 +2485,23 @@ function SynergyView() {
             <div className="mt-2 p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] text-xs">
               <div className="flex items-center gap-2 mb-1">
                 <FlaskConical className="w-3 h-3 text-primary" />
-                <span className="font-medium">药-药配伍关系（HERB_INTERACTIONS）</span>
-                <Badge variant="success" size="sm">库 {result.herb_interactions.total_interactions_in_db} 条</Badge>
-                {result.herb_interactions.synergy_hits > 0 && <Badge variant="success" size="sm">协同 {result.herb_interactions.synergy_hits}</Badge>}
-                {result.herb_interactions.antagonism_hits > 0 && <Badge variant="warning" size="sm">拮抗 {result.herb_interactions.antagonism_hits}</Badge>}
+                <span className="font-medium">{t(`${PEPTIDE_I18N_PREFIX}synergy.herbInteractions`)}</span>
+                <Badge variant="success" size="sm">{t(`${PEPTIDE_I18N_PREFIX}synergy.dbCount`, { count: result.herb_interactions.total_interactions_in_db })}</Badge>
+                {result.herb_interactions.synergy_hits > 0 && <Badge variant="success" size="sm">{t(`${PEPTIDE_I18N_PREFIX}synergy.synergyHits`, { count: result.herb_interactions.synergy_hits })}</Badge>}
+                {result.herb_interactions.antagonism_hits > 0 && <Badge variant="warning" size="sm">{t(`${PEPTIDE_I18N_PREFIX}synergy.antagonismHits`, { count: result.herb_interactions.antagonism_hits })}</Badge>}
               </div>
               <div className="text-[var(--text-muted)]">{result.herb_interactions.note}</div>
               {(result.herb_interactions.matched_pairs || []).map((m: any, i: number) => (
                 <div key={i} className="flex justify-between mt-1">
                   <span className="font-mono">{m.a} + {m.b}</span>
                   <span className="text-[var(--text-muted)]">
-                    {m.type === 'synergy' ? '协同' : '拮抗'} {m.strength} · 修正 {m.adjustment >= 0 ? '+' : ''}{m.adjustment}
+                    {m.type === 'synergy' ? t(`${PEPTIDE_I18N_PREFIX}synergy.synergy`) : t(`${PEPTIDE_I18N_PREFIX}synergy.antagonism`)} {m.strength} · {t(`${PEPTIDE_I18N_PREFIX}synergy.adjustment`, { value: `${m.adjustment >= 0 ? '+' : ''}${m.adjustment}` })}
                   </span>
                 </div>
               ))}
               {result.herb_interactions.net_adjustment !== 0 && (
                 <div className="mt-1 text-[var(--text-muted)]">
-                  配伍修正后总分：{result.herb_interactions.base_overall} → <strong className="text-[var(--text-primary)]">{result.herb_interactions.adjusted_overall}</strong>
+                  {t(`${PEPTIDE_I18N_PREFIX}synergy.adjustedTotal`, { base: result.herb_interactions.base_overall, adjusted: result.herb_interactions.adjusted_overall })}
                 </div>
               )}
             </div>
@@ -2387,17 +2519,18 @@ interface AdvancedToolsViewProps {
 }
 
 function AdvancedToolsView({ initialSequence = '' }: AdvancedToolsViewProps) {
+  const { t } = useTranslation();
   const [tool, setTool] = useState<'hydrolysis' | 'align' | 'quantitative' | 'solubility' | 'variants' | 'customOpt' | 'external' | 'realSource'>('hydrolysis');
 
   const tools = [
-    { key: 'hydrolysis' as const, label: '水解模拟' },
-    { key: 'align' as const, label: '序列比对' },
-    { key: 'quantitative' as const, label: '定量预测' },
-    { key: 'solubility' as const, label: '溶解度' },
-    { key: 'variants' as const, label: '变体生成' },
-    { key: 'customOpt' as const, label: '自定义优化' },
-    { key: 'external' as const, label: '外部数据源' },
-    { key: 'realSource' as const, label: '真实数据源' },
+    { key: 'hydrolysis' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.hydrolysis`) },
+    { key: 'align' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.align`) },
+    { key: 'quantitative' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.quantitative`) },
+    { key: 'solubility' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.solubility`) },
+    { key: 'variants' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.variants`) },
+    { key: 'customOpt' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.customOpt`) },
+    { key: 'external' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.external`) },
+    { key: 'realSource' as const, label: t(`${PEPTIDE_I18N_PREFIX}tool.realSource`) },
   ];
 
   return (
@@ -2429,6 +2562,7 @@ function AdvancedToolsView({ initialSequence = '' }: AdvancedToolsViewProps) {
 
 // ── 水解模拟 ──
 function HydrolysisSimulator() {
+  const { t } = useTranslation();
   const [sequence, setSequence] = useState('');
   const [enzymes, setEnzymes] = useState('Pepsin,Trypsin');
   const [loading, setLoading] = useState(false);
@@ -2436,13 +2570,13 @@ function HydrolysisSimulator() {
   const [result, setResult] = useState<Array<{ sequence: string; position: number; enzyme: string; bond_type: string; cleavage_site: string }> | null>(null);
 
   const handleSimulate = useCallback(async () => {
-    if (!sequence.trim()) { setError('请输入肽序列'); return; }
+    if (!sequence.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needPeptide`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.simulateHydrolysis(sequence.trim().toUpperCase(), enzymes);
       setResult(res);
     } catch (e: any) {
-      setError(e.message || '水解模拟失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}hydrolysis.failed`));
     } finally {
       setLoading(false);
     }
@@ -2452,28 +2586,28 @@ function HydrolysisSimulator() {
     <div className="space-y-[var(--space-apple-sm)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">肽序列</label>
-          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={100} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}label.peptide`)}</label>
+          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={100} />
         </div>
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">酶（逗号分隔）</label>
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}hydrolysis.enzymeLabel`)}</label>
           <Input value={enzymes} onChange={e => setEnzymes(e.target.value)} placeholder="Pepsin,Trypsin" />
         </div>
         <Button onClick={handleSimulate} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>模拟中...</> : '模拟水解'}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.simulating`)}</> : t(`${PEPTIDE_I18N_PREFIX}hydrolysis.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
       {result && (
         <Card className="p-[var(--space-apple-md)]">
-          <h3 className="text-sm font-medium mb-2">水解位点</h3>
-          {result.length === 0 ? <p className="text-xs text-[var(--text-muted)]">无显著水解位点</p> : (
+          <h3 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}hydrolysis.sitesTitle`)}</h3>
+          {result.length === 0 ? <p className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}hydrolysis.noSites`)}</p> : (
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">位置</th>
-                <th className="px-2 py-1.5 text-left">酶</th>
-                <th className="px-2 py-1.5 text-left">键类型</th>
-                <th className="px-2 py-1.5 text-left">切割位点</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.position`)}</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.enzyme`)}</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.bondType`)}</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}hydrolysis.cleavageSite`)}</th>
               </tr></thead>
               <tbody>
                 {result.map((r, i) => (
@@ -2495,6 +2629,7 @@ function HydrolysisSimulator() {
 
 // ── 序列比对 ──
 function SequenceAligner() {
+  const { t } = useTranslation();
   const [seq1, setSeq1] = useState('');
   const [seq2, setSeq2] = useState('');
   const [loading, setLoading] = useState(false);
@@ -2502,13 +2637,13 @@ function SequenceAligner() {
   const [result, setResult] = useState<any>(null);
 
   const handleAlign = useCallback(async () => {
-    if (!seq1.trim() || !seq2.trim()) { setError('请输入两条序列'); return; }
+    if (!seq1.trim() || !seq2.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needTwoSequences`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.alignSequences(seq1.trim().toUpperCase(), seq2.trim().toUpperCase());
       setResult(res);
     } catch (e: any) {
-      setError(e.message || '序列比对失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}align.failed`));
     } finally {
       setLoading(false);
     }
@@ -2518,15 +2653,15 @@ function SequenceAligner() {
     <div className="space-y-[var(--space-apple-sm)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">序列 A</label>
-          <Input value={seq1} onChange={e => setSeq1(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={100} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}align.seqA`)}</label>
+          <Input value={seq1} onChange={e => setSeq1(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={100} />
         </div>
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">序列 B</label>
-          <Input value={seq2} onChange={e => setSeq2(e.target.value.toUpperCase())} placeholder="例如: RPYPIP" className="font-mono" maxLength={100} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}align.seqB`)}</label>
+          <Input value={seq2} onChange={e => setSeq2(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleRPYPIP`)} className="font-mono" maxLength={100} />
         </div>
         <Button onClick={handleAlign} disabled={loading || !seq1.trim() || !seq2.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>比对中...</> : 'Needleman-Wunsch 比对'}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.aligning`)}</> : t(`${PEPTIDE_I18N_PREFIX}align.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -2534,24 +2669,24 @@ function SequenceAligner() {
         <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-              <div className="text-[var(--text-muted)]">相似度</div>
+              <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}align.identity`)}</div>
               <div className="font-mono font-medium">{(result.identity * 100).toFixed(1)}%</div>
             </div>
             <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-              <div className="text-[var(--text-muted)]">比对得分</div>
+              <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}align.score`)}</div>
               <div className="font-mono font-medium">{result.score}</div>
             </div>
             <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-              <div className="text-[var(--text-muted)]">缺失数</div>
+              <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}align.gaps`)}</div>
               <div className="font-mono font-medium">{result.gaps}</div>
             </div>
             <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-              <div className="text-[var(--text-muted)]">相似性</div>
+              <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}align.similarity`)}</div>
               <div className="font-mono font-medium">{(result.similarity * 100).toFixed(1)}%</div>
             </div>
           </div>
           <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-            <div className="text-xs text-[var(--text-muted)] mb-1">比对结果（| = 匹配，- = 缺失）</div>
+            <div className="text-xs text-[var(--text-muted)] mb-1">{t(`${PEPTIDE_I18N_PREFIX}align.resultNote`)}</div>
             <div className="font-mono text-xs space-y-0.5">
               <div>{result.query_sequence}</div>
               <div className="text-[var(--color-success-text)]">{result.match_line}</div>
@@ -2566,6 +2701,7 @@ function SequenceAligner() {
 
 // ── 溶解度预测 ──
 function SolubilityPredictorView() {
+  const { t } = useTranslation();
   const [sequence, setSequence] = useState('');
   const [phMin, setPhMin] = useState(2);
   const [phMax, setPhMax] = useState(10);
@@ -2575,13 +2711,13 @@ function SolubilityPredictorView() {
   const [result, setResult] = useState<any>(null);
 
   const handlePredict = useCallback(async () => {
-    if (!sequence.trim()) { setError('请输入肽序列'); return; }
+    if (!sequence.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needPeptide`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.predictSolubility([sequence.trim().toUpperCase()], phMin, phMax, temp);
       setResult(res.data.predictions?.[0] ?? null);
     } catch (e: any) {
-      setError(e.message || '溶解度预测失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}solubility.failed`));
     } finally {
       setLoading(false);
     }
@@ -2591,25 +2727,25 @@ function SolubilityPredictorView() {
     <div className="space-y-[var(--space-apple-sm)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">肽序列</label>
-          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={100} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}label.peptide`)}</label>
+          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={100} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">pH 下限</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}solubility.phMin`)}</label>
             <Input type="number" value={phMin} onChange={e => setPhMin(Number(e.target.value))} className="text-xs" min={0} max={14} />
           </div>
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">pH 上限</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}solubility.phMax`)}</label>
             <Input type="number" value={phMax} onChange={e => setPhMax(Number(e.target.value))} className="text-xs" min={0} max={14} />
           </div>
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">温度 °C</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}solubility.temp`)}</label>
             <Input type="number" value={temp} onChange={e => setTemp(Number(e.target.value))} className="text-xs" min={0} max={100} />
           </div>
         </div>
         <Button onClick={handlePredict} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>预测中...</> : '预测溶解度曲线'}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.predicting`)}</> : t(`${PEPTIDE_I18N_PREFIX}solubility.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -2618,28 +2754,28 @@ function SolubilityPredictorView() {
           <Card className="p-[var(--space-apple-md)]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                <div className="text-[var(--text-muted)]">基础溶解度</div>
+                <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}solubility.base`)}</div>
                 <div className="font-mono font-medium">{result.base_solubility?.toFixed(3)}</div>
               </div>
               <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                <div className="text-[var(--text-muted)]">最适 pH</div>
+                <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}solubility.optimalPh`)}</div>
                 <div className="font-mono font-medium">{result.optimal_ph?.ph ?? '-'} (max {result.optimal_ph?.max_solubility?.toFixed(3)})</div>
               </div>
               <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                <div className="text-[var(--text-muted)]">等电点</div>
+                <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}prop.isoelectricPoint`)}</div>
                 <div className="font-mono font-medium">{result.isoelectric_point ?? '-'}</div>
               </div>
             </div>
           </Card>
           {result.ph_profiles && result.ph_profiles.length > 0 && (
             <Card className="p-[var(--space-apple-md)]">
-              <h3 className="text-sm font-medium mb-2">pH 溶解度曲线</h3>
+              <h3 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}solubility.curveTitle`)}</h3>
               <table className="w-full text-xs">
                 <thead><tr className="border-b border-[var(--border-color)]">
                   <th className="px-2 py-1.5 text-left">pH</th>
                   <th className="px-2 py-1.5 text-right">mg/mL</th>
-                  <th className="px-2 py-1.5 text-left">电荷态</th>
-                  <th className="px-2 py-1.5 text-left">溶解度等级</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}solubility.chargeState`)}</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}solubility.class`)}</th>
                 </tr></thead>
                 <tbody>
                   {result.ph_profiles.map((p: any, i: number) => (
@@ -2647,7 +2783,7 @@ function SolubilityPredictorView() {
                       <td className="px-2 py-1.5 font-mono">{p.ph?.toFixed(1)}</td>
                       <td className="px-2 py-1.5 text-right font-mono">{p.solubility_mg_ml?.toFixed(3)}</td>
                       <td className="px-2 py-1.5">{p.charge_state || '-'}</td>
-                      <td className="px-2 py-1.5 text-[var(--text-muted)]">{p.solubility_class || '-'}</td>
+                      <td className="px-2 py-1.5 text-[var(--text-muted)]">{p.solubility_class ? solubilityClassLabel(t, p.solubility_class) : '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -2662,6 +2798,7 @@ function SolubilityPredictorView() {
 
 // ── 变体生成 ──
 function VariantGeneratorView() {
+  const { t } = useTranslation();
   const [template, setTemplate] = useState('');
   const [variantType, setVariantType] = useState('point');
   const [numVariants, setNumVariants] = useState(10);
@@ -2670,14 +2807,14 @@ function VariantGeneratorView() {
   const [result, setResult] = useState<any>(null);
 
   const handleGenerate = useCallback(async () => {
-    if (!template.trim()) { setError('请输入模板序列'); return; }
-    if (numVariants < 5) { setError('变体数必须 >= 5（后端约束）'); return; }
+    if (!template.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needPeptide`)); return; }
+    if (numVariants < 5) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.variantCount`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.generateVariants(template.trim().toUpperCase(), variantType, numVariants);
       setResult(res.data);
     } catch (e: any) {
-      setError(e.message || '变体生成失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}variants.failed`));
     } finally {
       setLoading(false);
     }
@@ -2687,49 +2824,49 @@ function VariantGeneratorView() {
     <div className="space-y-[var(--space-apple-sm)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">模板序列</label>
-          <Input value={template} onChange={e => setTemplate(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={100} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}variants.template`)}</label>
+          <Input value={template} onChange={e => setTemplate(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={100} />
         </div>
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">变体类型</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}variants.type`)}</label>
             <select value={variantType} onChange={e => setVariantType(e.target.value)}
               className="w-full text-xs p-2 bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]">
-              <option value="point">点突变（替换）</option>
-              <option value="insertion">插入</option>
-              <option value="deletion">删除</option>
+              <option value="point">{t(`${PEPTIDE_I18N_PREFIX}variants.point`)}</option>
+              <option value="insertion">{t(`${PEPTIDE_I18N_PREFIX}variants.insertion`)}</option>
+              <option value="deletion">{t(`${PEPTIDE_I18N_PREFIX}variants.deletion`)}</option>
             </select>
           </div>
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">变体数（≥5）</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}variants.count`)}</label>
             <Input type="number" value={numVariants} onChange={e => setNumVariants(Number(e.target.value))} className="text-xs" min={5} max={50} />
           </div>
         </div>
         <Button onClick={handleGenerate} disabled={loading || !template.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>生成中...</> : '生成结构变体库'}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.generating`)}</> : t(`${PEPTIDE_I18N_PREFIX}variants.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
       {result && (
         <Card className="p-[var(--space-apple-md)]">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-medium">变体列表</h3>
-            <span className="text-xs text-[var(--text-muted)]">共 {result.total_generated} 个变体</span>
+            <h3 className="text-sm font-medium">{t(`${PEPTIDE_I18N_PREFIX}variants.resultTitle`)}</h3>
+            <span className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}variants.totalGenerated`, { count: result.total_generated })}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">序列</th>
-                <th className="px-2 py-1.5 text-left">突变类型</th>
-                <th className="px-2 py-1.5 text-right">编辑距离</th>
-                <th className="px-2 py-1.5 text-right">相似度</th>
-                <th className="px-2 py-1.5 text-right">分子量</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}variants.mutationType`)}</th>
+                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}variants.editDistance`)}</th>
+                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}variants.similarity`)}</th>
+                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
               </tr></thead>
               <tbody>
                 {(result.variants || []).slice(0, 20).map((v: any, i: number) => (
                   <tr key={i} className="border-b border-[var(--border-color)]">
                     <td className="px-2 py-1.5 font-mono font-medium">{v.sequence}</td>
-                    <td className="px-2 py-1.5">{v.mutation_type || result.variant_type}</td>
+                    <td className="px-2 py-1.5">{mutationTypeLabel(t, v.mutation_type || result.variant_type)}</td>
                     <td className="px-2 py-1.5 text-right font-mono">{v.edit_distance}</td>
                     <td className="px-2 py-1.5 text-right font-mono">{(v.similarity * 100).toFixed(1)}%</td>
                     <td className="px-2 py-1.5 text-right font-mono">{v.molecular_weight?.toFixed(1)}</td>
@@ -2746,6 +2883,7 @@ function VariantGeneratorView() {
 
 // ── 自定义优化（遗传算法）──
 function CustomOptimizerView() {
+  const { t } = useTranslation();
   const [seed, setSeed] = useState('');
   const [aceWeight, setAceWeight] = useState(0.5);
   const [aoxWeight, setAoxWeight] = useState(0.5);
@@ -2756,7 +2894,7 @@ function CustomOptimizerView() {
   const [result, setResult] = useState<any>(null);
 
   const handleOptimize = useCallback(async () => {
-    if (!seed.trim()) { setError('请输入种子序列'); return; }
+    if (!seed.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needSeed`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const weights: Record<string, number> = {};
@@ -2765,7 +2903,7 @@ function CustomOptimizerView() {
       const res = await peptideStructureService.customOptimize(seed.trim().toUpperCase(), weights, iterations, population);
       setResult(res.data);
     } catch (e: any) {
-      setError(e.message || '自定义优化失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}customOpt.failed`));
     } finally {
       setLoading(false);
     }
@@ -2775,33 +2913,33 @@ function CustomOptimizerView() {
     <div className="space-y-[var(--space-apple-sm)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">种子序列</label>
-          <Input value={seed} onChange={e => setSeed(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={50} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}customOpt.seed`)}</label>
+          <Input value={seed} onChange={e => setSeed(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={50} />
         </div>
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">ACE 抑制权重 ({aceWeight})</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}customOpt.aceWeight`, { weight: aceWeight })}</label>
             <input type="range" min={0} max={1} step={0.1} value={aceWeight}
-              onChange={e => setAceWeight(Number(e.target.value))} className="w-full" aria-label="种子序列" />
+              onChange={e => setAceWeight(Number(e.target.value))} className="w-full" aria-label={t(`${PEPTIDE_I18N_PREFIX}customOpt.seed`)} />
           </div>
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">抗氧化权重 ({aoxWeight})</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}customOpt.aoxWeight`, { weight: aoxWeight })}</label>
             <input type="range" min={0} max={1} step={0.1} value={aoxWeight}
-              onChange={e => setAoxWeight(Number(e.target.value))} className="w-full" aria-label="抗氧化权重" />
+              onChange={e => setAoxWeight(Number(e.target.value))} className="w-full" aria-label={t(`${PEPTIDE_I18N_PREFIX}customOpt.aoxWeight`, { weight: aoxWeight })} />
           </div>
         </div>
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">迭代次数（1-100）</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}customOpt.iterations`)}</label>
             <Input type="number" value={iterations} onChange={e => setIterations(Number(e.target.value))} className="text-xs" min={1} max={100} />
           </div>
           <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1">种群大小（3-30）</label>
+            <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}customOpt.population`)}</label>
             <Input type="number" value={population} onChange={e => setPopulation(Number(e.target.value))} className="text-xs" min={3} max={30} />
           </div>
         </div>
         <Button onClick={handleOptimize} disabled={loading || !seed.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>优化中...</> : '遗传算法优化'}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.optimizing`)}</> : t(`${PEPTIDE_I18N_PREFIX}customOpt.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -2810,28 +2948,28 @@ function CustomOptimizerView() {
           <Card className="p-[var(--space-apple-md)]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                <div className="text-[var(--text-muted)]">优化序列</div>
+                <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}customOpt.optimized`)}</div>
                 <div className="font-mono font-medium text-[var(--text-primary)]">{result.optimized_sequence}</div>
               </div>
               <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                <div className="text-[var(--text-muted)]">最优得分</div>
+                <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}customOpt.bestScore`)}</div>
                 <div className="font-mono font-medium">{result.best_score?.toFixed(3)}</div>
               </div>
               <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                <div className="text-[var(--text-muted)]">提升幅度</div>
+                <div className="text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}customOpt.improvement`)}</div>
                 <div className="font-mono font-medium text-[var(--color-success-text)]">+{(result.improvement * 100).toFixed(1)}%</div>
               </div>
             </div>
           </Card>
           {result.optimization_history && result.optimization_history.length > 0 && (
             <Card className="p-[var(--space-apple-md)]">
-              <h3 className="text-sm font-medium mb-2">优化轨迹</h3>
+              <h3 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}customOpt.history`)}</h3>
               <div className="max-h-48 overflow-y-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="border-b border-[var(--border-color)]">
-                    <th className="px-2 py-1.5 text-left">迭代</th>
-                    <th className="px-2 py-1.5 text-left">序列</th>
-                    <th className="px-2 py-1.5 text-right">得分</th>
+                    <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.iteration`)}</th>
+                    <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                    <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.score`)}</th>
                   </tr></thead>
                   <tbody>
                     {result.optimization_history.map((h: any, i: number) => (
@@ -2854,19 +2992,20 @@ function CustomOptimizerView() {
 
 // ── 定量预测 ──
 function QuantitativePredictorView() {
+  const { t } = useTranslation();
   const [sequence, setSequence] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
 
   const handlePredict = useCallback(async () => {
-    if (!sequence.trim()) { setError('请输入肽序列'); return; }
+    if (!sequence.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needPeptide`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.predictQuantitative(sequence.trim().toUpperCase());
       setResult(res);
     } catch (e: any) {
-      setError(e.message || '定量预测失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}quant.failed`));
     } finally {
       setLoading(false);
     }
@@ -2876,31 +3015,30 @@ function QuantitativePredictorView() {
     <div className="space-y-[var(--space-apple-sm)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">肽序列</label>
-          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={100} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}label.peptide`)}</label>
+          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={100} />
         </div>
         <Button onClick={handlePredict} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>预测中...</> : 'QSAR 定量预测'}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.predicting`)}</> : t(`${PEPTIDE_I18N_PREFIX}quant.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
       {result && (
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
           <Card className="p-[var(--space-apple-md)]">
-            <h3 className="text-sm font-medium mb-2">ACE 抑制 IC50</h3>
+            <h3 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}quant.aceIc50`)}</h3>
             <div className="text-2xl font-bold font-mono">
               {result.ace_inhibition.predicted_ic50.toFixed(4)} <span className="text-sm text-[var(--text-muted)]">{result.ace_inhibition.ic50_unit}</span>
             </div>
             <div className="text-xs text-[var(--text-muted)] mt-1">
-              CI: [{(result.ace_inhibition.confidence_interval?.lower ?? 0).toFixed(3)}, {(result.ace_inhibition.confidence_interval?.upper ?? 0).toFixed(3)}]
+              {t(`${PEPTIDE_I18N_PREFIX}quant.ci`)}: [{(result.ace_inhibition.confidence_interval?.lower ?? 0).toFixed(3)}, {(result.ace_inhibition.confidence_interval?.upper ?? 0).toFixed(3)}]
             </div>
             {/* Step D 真实回归标识：方法 + R² + 诚实说明 */}
             {result.ace_inhibition.method && result.ace_inhibition.method !== 'QSAR-rule-fallback' ? (
               <div className="mt-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)]/50 rounded p-1.5 space-y-0.5">
-                <div className="font-medium">方法：真实数据回归（{result.ace_inhibition.method}）</div>
+                <div className="font-medium">{t(`${PEPTIDE_I18N_PREFIX}quant.realRegression`, { method: result.ace_inhibition.method })}</div>
                 <div>
-                  由 DFBP 真实 {result.ace_inhibition.n_train ?? '-'} 条 ACE 抑制肽 IC50 拟合，
-                  训练 R²={(result.ace_inhibition.r2_train ?? 0).toFixed(2)}（解释力有限，指示性估计）
+                  {t(`${PEPTIDE_I18N_PREFIX}quant.aceFit`, { n: result.ace_inhibition.n_train ?? '-', r2: (result.ace_inhibition.r2_train ?? 0).toFixed(2) })}
                 </div>
                 {result.ace_inhibition.honest_note && (
                   <div className="opacity-70">{result.ace_inhibition.honest_note}</div>
@@ -2908,23 +3046,23 @@ function QuantitativePredictorView() {
               </div>
             ) : (
               <div className="mt-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)]/50 rounded p-1.5">
-                方法：QSAR 规则估计（真实回归系数缺失时的诚实回退）
+                {t(`${PEPTIDE_I18N_PREFIX}quant.qsarFallback`)}
                 {result.ace_inhibition.honest_note ? ` — ${result.ace_inhibition.honest_note}` : ''}
               </div>
             )}
           </Card>
           <Card className="p-[var(--space-apple-md)]">
-            <h3 className="text-sm font-medium mb-2">抗氧化活性</h3>
+            <h3 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}quant.antioxidant`)}</h3>
             <div className="text-2xl font-bold font-mono">
               {result.antioxidant.predicted_activity.toFixed(4)} <span className="text-sm text-[var(--text-muted)]">{result.antioxidant.activity_unit}</span>
             </div>
             <div className="text-xs text-[var(--text-muted)] mt-1">
               {result.antioxidant.confidence_interval
-                ? `CI: [${(result.antioxidant.confidence_interval.lower ?? 0).toFixed(3)}, ${(result.antioxidant.confidence_interval.upper ?? 0).toFixed(3)}]`
-                : '（规则估计，无数据回归置信区间）'}
+                ? `${t(`${PEPTIDE_I18N_PREFIX}quant.ci`)}: [${(result.antioxidant.confidence_interval.lower ?? 0).toFixed(3)}, ${(result.antioxidant.confidence_interval.upper ?? 0).toFixed(3)}]`
+                : t(`${PEPTIDE_I18N_PREFIX}quant.noCi`)}
             </div>
             <div className="mt-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)]/50 rounded p-1.5 opacity-80">
-              方法：QSAR 规则估计（DFBP 抗氧化定量值量纲混杂，暂未做真实回归，诚实标注）
+              {t(`${PEPTIDE_I18N_PREFIX}quant.aoxNote`)}
             </div>
           </Card>
         </div>
@@ -2941,6 +3079,7 @@ interface RealSourceStatusPanelProps {
 }
 
 function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelProps) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [refs, setRefs] = useState<any>(null);
@@ -2987,25 +3126,25 @@ function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelPr
             在线数据源实测状态
           </h3>
           <Button size="sm" variant="ghost" className="text-xs h-6" onClick={loadStatus} disabled={loading}>
-            {loading ? '刷新中...' : '重新探测'}
+            {loading ? t(`${PEPTIDE_I18N_PREFIX}realSource.refreshing`) : t(`${PEPTIDE_I18N_PREFIX}realSource.redetect`)}
           </Button>
         </div>
         {status ? (
           <div className="space-y-1">
             {status.sources.map((s: any, i: number) => (
               <div key={i} className="flex items-center gap-2 text-xs">
-                <span className={`w-2 h-2 rounded-[var(--radius-pill)] ${s.reachable ? 'bg-[var(--color-success-container)]' : 'bg-neutral-300 dark:bg-[var(--border-color)]'}`} />
+                <span className={`w-2 h-2 rounded-[var(--radius-pill)] ${s.reachable ? 'bg-[var(--color-success-container)]' : 'bg-[var(--color-neutral-300)] dark:bg-[var(--border-color)]'}`} />
                 <span className="font-medium w-32">{s.name}</span>
-                <Badge variant={s.reachable ? 'success' : 'neutral'} size="sm">{s.reachable ? '可达' : '不可达'}</Badge>
+                <Badge variant={s.reachable ? 'success' : 'neutral'} size="sm">{s.reachable ? t(`${PEPTIDE_I18N_PREFIX}realSource.reachable`) : t(`${PEPTIDE_I18N_PREFIX}realSource.unreachable`)}</Badge>
                 <span className="text-[var(--text-muted,#9A9A9F)] flex-1 truncate">{s.note || s.url}</span>
               </div>
             ))}
             <div className="pt-2 mt-2 border-t border-[var(--border-color)] text-xs text-[var(--text-muted,#9A9A9F)]">
-              在线可达 {status.online_source_count} 个 · 离线 {status.offline_source_count} 个 · {status.note}
+              {t(`${PEPTIDE_I18N_PREFIX}realSource.onlineStatus`, { online: status.online_source_count, offline: status.offline_source_count, note: status.note })}
             </div>
           </div>
         ) : (
-          <div className="text-xs text-[var(--text-muted,#9A9A9F)] py-2">{loading ? '探测中...' : '点击「重新探测」获取各数据源可达性'}</div>
+          <div className="text-xs text-[var(--text-muted,#9A9A9F)] py-2">{loading ? t(`${PEPTIDE_I18N_PREFIX}realSource.probing`) : t(`${PEPTIDE_I18N_PREFIX}realSource.probeHint`)}</div>
         )}
       </Card>
 
@@ -3013,19 +3152,19 @@ function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelPr
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium flex items-center gap-2">
             <Zap className="w-4 h-4 text-primary" />
-            真实在线文献（NCBI PubMed）
+            {t(`${PEPTIDE_I18N_PREFIX}realSource.pubmedTitle`)}
           </h3>
         </div>
         <div className="flex gap-2">
           <Input
             value={sequence}
             onChange={e => setSequence(e.target.value)}
-            placeholder="输入肽序列（可选），如 VPP"
+            placeholder={t(`${PEPTIDE_I18N_PREFIX}realSource.pubmedPlaceholder`)}
             className="font-mono text-sm flex-1"
             maxLength={100}
           />
           <Button size="sm" className="flex-shrink-0" onClick={loadLiterature} disabled={refLoading}>
-            {refLoading ? '检索中...' : '实时检索 PubMed 文献'}
+            {refLoading ? t(`${PEPTIDE_I18N_PREFIX}realSource.searching`) : t(`${PEPTIDE_I18N_PREFIX}realSource.searchPubmed`)}
           </Button>
         </div>
         {refs && (
@@ -3034,17 +3173,17 @@ function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelPr
               <p className="text-xs text-[var(--text-muted,#9A9A9F)]">{refs.note}</p>
             ) : refs.references.length === 0 ? (
               <div>
-                <p className="text-xs text-[var(--text-muted,#9A9A9F)]">在线可达但无匹配文献。</p>
+                <p className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}realSource.reachableNoMatch`)}</p>
                 {refs.note && <p className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5">{refs.note}</p>}
               </div>
             ) : (
               <>
                 <p className="text-xs text-[var(--text-secondary,#6B7280)]">
-                  检索式：{sequence.trim() ? `${sequence.trim()} AND ACE inhibitory peptide` : 'ACE inhibitory peptide'}
+                  {t(`${PEPTIDE_I18N_PREFIX}realSource.query`)}：{sequence.trim() ? `${sequence.trim()} AND ACE inhibitory peptide` : 'ACE inhibitory peptide'}
                 </p>
                 {refs.references.map((r: any, i: number) => (
                   <div key={i} className="text-xs p-2 bg-[var(--bg-tertiary)]/50 rounded">
-                    <div className="font-medium">{r.title || '(无标题)'}</div>
+                    <div className="font-medium">{r.title || t(`${PEPTIDE_I18N_PREFIX}realSource.noTitle`)}</div>
                     <div className="text-[var(--text-muted,#9A9A9F)] mt-0.5">
                       PMID {r.pmid} · {r.journal || '-'} · {r.pubdate || ''} · 作者: {(r.authors || []).join(', ') || '-'}
                       {r.doi ? ` · DOI: ${r.doi}` : ''}
@@ -3056,13 +3195,14 @@ function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelPr
             )}
           </div>
         )}
-        <div className="text-xs text-[var(--text-muted,#9A9A9F)]">诚实降级：PubMed 不可达时不返回伪造文献，仅显示离线说明。</div>
+        <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}realSource.honestDegradation`)}</div>
       </Card>
     </div>
   );
 }
 
 function ExternalSourceView() {
+  const { t } = useTranslation();
   const [sequence, setSequence] = useState('');
   const [useOnline, setUseOnline] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -3070,13 +3210,13 @@ function ExternalSourceView() {
   const [result, setResult] = useState<any>(null);
 
   const handleLookup = useCallback(async () => {
-    if (!sequence.trim()) { setError('请输入肽序列'); return; }
+    if (!sequence.trim()) { setError(t(`${PEPTIDE_I18N_PREFIX}validation.needPeptide`)); return; }
     setLoading(true); setError(null); setResult(null);
     try {
       const res = await peptideStructureService.externalSourceLookup(sequence.trim().toUpperCase(), useOnline);
       setResult(res);
     } catch (e: any) {
-      setError(e.message || '外部检索失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}ext.failed`));
     } finally {
       setLoading(false);
     }
@@ -3086,39 +3226,39 @@ function ExternalSourceView() {
     <div className="space-y-[var(--space-apple-sm)]">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <div>
-          <label className="text-xs text-[var(--text-secondary)] block mb-1">肽序列</label>
-          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder="例如: VLGYT" className="font-mono" maxLength={100} />
+          <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}label.peptide`)}</label>
+          <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={100} />
         </div>
         <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
           <input type="checkbox" checked={useOnline} onChange={e => setUseOnline(e.target.checked)} />
-          同时查询 BioPeptideDB 在线 API（默认关闭，离线可用）
+          {t(`${PEPTIDE_I18N_PREFIX}ext.useOnline`)}
         </label>
         <Button onClick={handleLookup} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>检索中...</> : '外部数据源检索'}
+          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}realSource.searching`)}</> : t(`${PEPTIDE_I18N_PREFIX}ext.button`)}
         </Button>
-        <div className="text-xs text-[var(--text-muted)]">DFBP 本地库 7540 条 + BioPeptideDB 在线（可选）</div>
+        <div className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}ext.sourceNote`)}</div>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
       {result && (
         <Card className="p-[var(--space-apple-md)]">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-medium">检索结果</h3>
+            <h3 className="text-sm font-medium">{t(`${PEPTIDE_I18N_PREFIX}ext.resultTitle`)}</h3>
             <span className="text-xs text-[var(--text-muted)]">
-              {result.databases_queried?.join(' + ')}，命中 {result.match_count} 条
+              {t(`${PEPTIDE_I18N_PREFIX}ext.hitCount`, { dbs: result.databases_queried?.join(' + '), count: result.match_count })}
             </span>
           </div>
           {result.match_count === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">未命中外部数据库记录（该序列为合成序列或库中未收录）</p>
+            <p className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}ext.noMatch`)}</p>
           ) : (
             <div className="overflow-x-auto max-h-72">
               <table className="w-full text-xs">
                 <thead><tr className="border-b border-[var(--border-color)]">
-                  <th className="px-2 py-1.5 text-left">来源库</th>
-                  <th className="px-2 py-1.5 text-left">食物来源</th>
-                  <th className="px-2 py-1.5 text-left">活性类型</th>
-                  <th className="px-2 py-1.5 text-left">活性值</th>
-                  <th className="px-2 py-1.5 text-left">来源蛋白</th>
-                  <th className="px-2 py-1.5 text-left">文献</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sourceDb`)}</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.activityType`)}</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.activityValue`)}</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`)}</th>
+                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}ext.references`)}</th>
                 </tr></thead>
                 <tbody>
                   {result.records.map((r: any, i: number) => (
@@ -3147,77 +3287,83 @@ interface PeptideStructureAnalyzerProps {
 }
 
 // 生成 Markdown 研发报告（含 pI、活性、安全、来源证据链）
-function buildPeptideReport(r: PeptideAnalysisResult): string {
-  const now = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
+// locale 由调用方传入（当前 UI 语言），避免时间戳/标点被硬编码成中文。
+function buildPeptideReport(t: TFunction, r: PeptideAnalysisResult, locale?: string): string {
+  const lang = locale || 'zh-CN';
+  const now = new Date().toLocaleString(lang, { timeZone: 'Asia/Shanghai' });
+  // 标点随语言：中文用全角冒号，其它语言用「: 」（半角+空格）。
+  const colon = lang.toLowerCase().startsWith('zh') ? '：' : ': ';
+  const P = `${PEPTIDE_I18N_PREFIX}report.`;
   const lines: string[] = [];
-  lines.push(`# 食源肽研发报告`);
+  lines.push(`# ${t(`${P}title`)}`);
   lines.push(``);
-  lines.push(`> 生成时间：${now}`);
+  lines.push(`> ${t(`${P}generatedAt`)}${colon}${now}`);
   lines.push(``);
-  lines.push(`## 1. 序列与基本性质`);
+  lines.push(`## 1. ${t(`${P}sec1Title`)}`);
   lines.push(``);
-  lines.push(`| 项目 | 数值 |`);
+  lines.push(`| ${t(`${P}colItem`)} | ${t(`${P}colValue`)} |`);
   lines.push(`| --- | --- |`);
-  lines.push(`| 序列 | \`${r.sequence}\` |`);
-  lines.push(`| 分子量 | ${r.molecular_weight.toFixed(2)} Da |`);
-  lines.push(`| 等电点 (pI) | ${r.isoelectric_point.toFixed(2)} |`);
-  lines.push(`| 疏水性 (Kyte-Doolittle) | ${r.hydrophobicity.toFixed(4)} |`);
+  lines.push(`| ${t(`${P}labelSequence`)} | \`${r.sequence}\` |`);
+  lines.push(`| ${t(`${P}labelMw`)} | ${r.molecular_weight.toFixed(2)} Da |`);
+  lines.push(`| ${t(`${P}labelPi`)} | ${r.isoelectric_point.toFixed(2)} |`);
+  lines.push(`| ${t(`${P}labelHydrophobicity`)} | ${r.hydrophobicity.toFixed(4)} |`);
   if (r.smiles) lines.push(`| SMILES | \`${r.smiles}\` |`);
   lines.push(``);
-  lines.push(`## 2. 活性预测（QSAR 规则模型）`);
+  lines.push(`## 2. ${t(`${P}sec2Title`)}`);
   lines.push(``);
-  lines.push(`| 活性 | 评分 | 等级 |`);
+  lines.push(`| ${t(`${P}colActivity`)} | ${t(`${P}colScore`)} | ${t(`${P}colLevel`)} |`);
   lines.push(`| --- | --- | --- |`);
   const acts: Array<[string, ActivityScore | undefined]> = [
-    ['ACE 抑制', r.ace_inhibition],
-    ['抗氧化', r.antioxidant],
-    ['抗菌', r.antimicrobial],
-    ['DPP-IV 抑制', r.dpp4_inhibition],
+    [t(`${PEPTIDE_I18N_PREFIX}dim.ace`), r.ace_inhibition],
+    [t(`${PEPTIDE_I18N_PREFIX}dim.antioxidant`), r.antioxidant],
+    [t(`${PEPTIDE_I18N_PREFIX}dim.antimicrobial`), r.antimicrobial],
+    [t(`${PEPTIDE_I18N_PREFIX}dim.dpp4`), r.dpp4_inhibition],
   ];
   for (const [label, a] of acts) {
-    if (a) lines.push(`| ${label} | ${a.score.toFixed(3)} | ${a.level} |`);
+    if (a) lines.push(`| ${label} | ${a.score.toFixed(3)} | ${levelZh(t, a.level)} |`);
   }
   lines.push(``);
-  lines.push(`## 3. 安全性评估`);
+  lines.push(`## 3. ${t(`${P}sec3Title`)}`);
   lines.push(``);
-  lines.push(`- 食品安全评分：**${r.safety.food_score.toFixed(0)}/100**`);
-  lines.push(`- 过敏原：${r.safety.is_allergen ? `是（${r.safety.allergen_source || '来源未知'}）` : '否'}`);
-  lines.push(`- 毒性：${r.safety.is_toxic ? `是（${r.safety.toxic_source || '来源未知'}）` : '否'}`);
-  lines.push(`- 消化性：${r.safety.digestibility}`);
-  lines.push(`- 综合风险等级：${r.safety.overall_risk || 'low'}`);
+  lines.push(`- ${t(`${P}foodScore`)}${colon}**${r.safety.food_score.toFixed(0)}/100**`);
+  lines.push(`- ${t(`${P}allergen`)}${colon}${r.safety.is_allergen ? t(`${P}isAllergen`, { source: r.safety.allergen_source || t(`${P}sourceUnknown`) }) : t(`${P}no`)}`);
+  lines.push(`- ${t(`${P}toxicity`)}${colon}${r.safety.is_toxic ? t(`${P}isToxic`, { source: r.safety.toxic_source || t(`${P}sourceUnknown`) }) : t(`${P}no`)}`);
+  lines.push(`- ${t(`${P}digestibility`)}${colon}${digestLabel(t, r.safety.digestibility)}`);
+  lines.push(`- ${t(`${P}overallRisk`)}${colon}${riskLabel(t, r.safety.overall_risk)}`);
   if (r.safety.warnings && r.safety.warnings.length > 0) {
-    lines.push(`- 安全警告：`);
+    lines.push(`- ${t(`${P}safetyWarnings`)}${colon}`);
     for (const w of r.safety.warnings) lines.push(`  - ${w}`);
   }
   lines.push(``);
-  lines.push(`## 4. 口感预测`);
+  lines.push(`## 4. ${t(`${P}sec4Title`)}`);
   lines.push(``);
-  lines.push(`- 苦味指数：${(r.taste.bitterness * 100).toFixed(1)}%`);
-  lines.push(`- 鲜味潜力：${(r.taste.umami * 100).toFixed(1)}%`);
+  lines.push(`- ${t(`${P}bitterness`)}${colon}${(r.taste.bitterness * 100).toFixed(1)}%`);
+  lines.push(`- ${t(`${P}umami`)}${colon}${(r.taste.umami * 100).toFixed(1)}%`);
   lines.push(``);
-  lines.push(`## 5. 来源与证据链`);
+  lines.push(`## 5. ${t(`${P}sec5Title`)}`);
   lines.push(``);
-  if (r.source?.food) lines.push(`- 食物来源：${r.source.food}`);
-  if (r.source?.database) lines.push(`- 数据库：${r.source.database}`);
+  if (r.source?.food) lines.push(`- ${t(`${P}foodSource`)}${colon}${r.source.food}`);
+  if (r.source?.database) lines.push(`- ${t(`${P}database`)}${colon}${r.source.database}`);
   if (r.source?.references && r.source.references.length > 0) {
-    lines.push(`- 文献参考：`);
+    lines.push(`- ${t(`${P}references`)}${colon}`);
     for (const ref of r.source.references) lines.push(`  - ${ref}`);
   }
   if (!r.source?.food && !r.source?.database && (!r.source?.references || r.source.references.length === 0)) {
-    lines.push(`- （该序列未在 DFBP 库中收录，来源证据暂缺）`);
+    lines.push(`- ${t(`${P}noSourceEvidence`)}`);
   }
   lines.push(``);
-  lines.push(`## 6. 方法学说明`);
+  lines.push(`## 6. ${t(`${P}sec6Title`)}`);
   lines.push(``);
-  lines.push(`- 理化性质：RDKit 精确计算分子量，Kyte-Doolittle 疏水标度，pKa 加权近似 pI。`);
-  lines.push(`- 活性预测：基于序列特征工程的规则化 QSAR（非深度学习），评分为相对活性强度 0–1。`);
-  lines.push(`- 安全性：过敏原/毒性白名单 + 消化酶抗性规则评估。`);
+  lines.push(`- ${t(`${P}methodPhyschem`)}`);
+  lines.push(`- ${t(`${P}methodActivity`)}`);
+  lines.push(`- ${t(`${P}methodSafety`)}`);
   lines.push(``);
-  lines.push(`> 本报告由食源肽分析器自动生成，活性评分为预测值，供配方设计参考，不替代实验验证与临床评估。`);
+  lines.push(`> ${t(`${P}disclaimer`)}`);
   return lines.join('\n');
 }
 
 export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: PeptideStructureAnalyzerProps) {
+  const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [sequence, setSequence] = useState('');
   const [compareSequences, setCompareSequences] = useState<string[]>([]);
@@ -3310,13 +3456,13 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
           onMwUpdated(data.molecular_weight);
         }
       } else {
-        setMolecule3DError(data.detail || '3D结构生成失败');
+        setMolecule3DError(data.detail || t(`${PEPTIDE_I18N_PREFIX}error.struct3dFailedDefault`));
         setMolecule3D(null); // 失败时清空，避免继续展示上一个分子的结构
       }
     } catch (e: any) {
       const msg = e?.name === 'AbortError'
-        ? (cancel3DRequestedRef.current ? '已取消 3D 结构生成。' : '3D 结构生成超时（>60s），请稍后重试或改用更短的肽序列')
-        : e?.message || '3D坐标获取失败';
+        ? (cancel3DRequestedRef.current ? t(`${PEPTIDE_I18N_PREFIX}error.struct3dCancelled`) : t(`${PEPTIDE_I18N_PREFIX}error.struct3dTimeout`))
+        : e?.message || t(`${PEPTIDE_I18N_PREFIX}error.struct3dCoordsFailed`);
       setMolecule3DError(msg);
       setMolecule3D(null); // 失败时清空，让下方错误提示可见
       console.error('3D坐标获取失败:', e);
@@ -3325,7 +3471,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
       abort3DRef.current = null;
       setLoading3D(false);
     }
-  }, []);
+  }, [t]);
 
   // 取消进行中的 3D 结构生成（用户主动取消，与超时区分文案）
   const cancel3D = useCallback(() => {
@@ -3336,16 +3482,16 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
   // 完整分析
   const handleAnalyze = useCallback(async () => {
     if (!sequence || sequence.length < 2) {
-      setError('请输入至少2个氨基酸的序列');
+      setError(t(`${PEPTIDE_I18N_PREFIX}validation.needTwoResidues`));
       return;
     }
     if (sequence.length > 100) {
-      setError('序列长度不能超过100个氨基酸');
+      setError(t(`${PEPTIDE_I18N_PREFIX}validation.maxLength`));
       return;
     }
     const validPattern = /^[ACDEFGHIKLMNPQRSTVYW]+$/;
     if (!validPattern.test(sequence.toUpperCase())) {
-      setError('序列包含无效字符，请使用标准单字母氨基酸代码');
+      setError(t(`${PEPTIDE_I18N_PREFIX}validation.invalidChars`));
       return;
     }
 
@@ -3363,11 +3509,11 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
       setResult(res as PeptideAnalysisResult);
       if (res.smiles) fetchMolecule3D(res.smiles);
     } catch (e: any) {
-      setError(e.message || '分析失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}error.analysisFailed`));
     } finally {
       setLoading(false);
     }
-  }, [sequence, nTerminal, cTerminal]);
+  }, [sequence, nTerminal, cTerminal, t]);
 
   // 数据库 Tab → 完整分析 Tab：预填序列并自动执行分析
   const handleAnalyzeFromDatabase = useCallback((seq: string) => {
@@ -3379,10 +3525,10 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
         setResult(res as PeptideAnalysisResult);
         if (res.smiles) fetchMolecule3D(res.smiles);
       } catch (e: any) {
-        setError(e.message || '分析失败');
+        setError(e.message || t(`${PEPTIDE_I18N_PREFIX}error.analysisFailed`));
       }
     }, 0);
-  }, [fetchMolecule3D]);
+  }, [fetchMolecule3D, t]);
 
   // 完整分析 Tab 来源卡片 → 数据库 Tab（预填搜索序列）
   const [dbQuerySeed, setDbQuerySeed] = useState<string>('');
@@ -3412,7 +3558,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
   // 导出研发报告（Markdown）
   const handleExportReport = useCallback(() => {
     if (!result) return;
-    const md = buildPeptideReport(result);
+    const md = buildPeptideReport(t, result, i18n.language);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -3422,12 +3568,12 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, [result]);
+  }, [result, t, i18n]);
 
   // 序列转换
   const handleConvert = useCallback(async () => {
     if (!sequence || sequence.length < 2) {
-      setError('请输入至少2个氨基酸的序列');
+      setError(t(`${PEPTIDE_I18N_PREFIX}validation.needTwoResidues`));
       return;
     }
     setLoading(true);
@@ -3478,11 +3624,11 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
         });
       }
     } catch (e: any) {
-      setError(e.message || '转换失败');
+      setError(e.message || t(`${PEPTIDE_I18N_PREFIX}error.convertFailed`));
     } finally {
       setLoading(false);
     }
-  }, [sequence, nTerminal, cTerminal, fetchMolecule3D]);
+  }, [sequence, nTerminal, cTerminal, fetchMolecule3D, t]);
 
   // 添加对比序列
   const addCompareSequence = useCallback(() => {
@@ -3495,7 +3641,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
 
   // 清空结果
   const handleClear = useCallback(() => {
-    if (!window.confirm('确认清空？将同时清除已生成的 3D 结构与分析结果')) return;
+    if (!window.confirm(t(`${PEPTIDE_I18N_PREFIX}confirm.clear`))) return;
     setSequence('');
     setNTerminal('');
     setCTerminal('');
@@ -3504,21 +3650,21 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
     setMolecule3D(null);
     setMolecule3DError(null);
     setLoading3D(false);
-  }, []);
+  }, [t]);
 
   const quickSequences = ['AC', 'VLGYT', 'LLPGTFVDNQKF', 'RPYPIP'];
 
   const tabs: { key: TabType; label: string; icon: any }[] = [
-    { key: 'analyze', label: '完整分析', icon: Beaker },
-    { key: 'deep', label: '高级分析', icon: Bot },
-    { key: 'batch', label: '批量分析', icon: Layers },
-    { key: 'optimize', label: 'Pareto优化', icon: Target },
-    { key: 'synergy', label: '协同分析', icon: Zap },
-    { key: 'convert', label: '结构转换', icon: ArrowRightLeft },
-    { key: 'database', label: '数据库', icon: Database },
-    { key: 'compare', label: '对比分析', icon: Compare },
-    { key: 'history', label: '历史记录', icon: History },
-    { key: 'advanced', label: '高级工具', icon: FlaskConical },
+    { key: 'analyze', label: t(`${PEPTIDE_I18N_PREFIX}tab.analyze`), icon: Beaker },
+    { key: 'deep', label: t(`${PEPTIDE_I18N_PREFIX}tab.deep`), icon: Bot },
+    { key: 'batch', label: t(`${PEPTIDE_I18N_PREFIX}tab.batch`), icon: Layers },
+    { key: 'optimize', label: t(`${PEPTIDE_I18N_PREFIX}tab.optimize`), icon: Target },
+    { key: 'synergy', label: t(`${PEPTIDE_I18N_PREFIX}tab.synergy`), icon: Zap },
+    { key: 'convert', label: t(`${PEPTIDE_I18N_PREFIX}tab.convert`), icon: ArrowRightLeft },
+    { key: 'database', label: t(`${PEPTIDE_I18N_PREFIX}tab.database`), icon: Database },
+    { key: 'compare', label: t(`${PEPTIDE_I18N_PREFIX}tab.compare`), icon: Compare },
+    { key: 'history', label: t(`${PEPTIDE_I18N_PREFIX}tab.history`), icon: History },
+    { key: 'advanced', label: t(`${PEPTIDE_I18N_PREFIX}tab.advanced`), icon: FlaskConical },
   ];
 
   return (
@@ -3550,19 +3696,19 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
           <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-md)]">
             <div className="space-y-2">
               <label htmlFor="peptide-seq" className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
-                氨基酸序列
+                {t(`${PEPTIDE_I18N_PREFIX}label.sequence`)}
               </label>
               <Input
                 id="peptide-seq"
                 value={sequence}
                 onChange={(e) => setSequence(e.target.value.toUpperCase())}
-                placeholder="例如: ACDEFG 或 VLGYT"
+                placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleACDEFG`)}
                 className="font-mono text-sm"
                 maxLength={100}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !loading && sequence) handleAnalyze(); }}
               />
               <div className="flex gap-2 flex-wrap">
-                <span className="text-xs text-[var(--text-muted,#9A9A9F)]">快速测试:</span>
+                <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}label.quickTest`)}:</span>
                 {quickSequences.map((seq) => (
                   <button
                     key={seq}
@@ -3578,25 +3724,25 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label htmlFor="n-terminal" className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
-                  N端修饰
+                  {t(`${PEPTIDE_I18N_PREFIX}label.nTerminal`)}
                 </label>
                 <Input
                   id="n-terminal"
                   value={nTerminal}
                   onChange={(e) => setNTerminal(e.target.value.toUpperCase())}
-                  placeholder="例如: ACT (乙酰化)"
+                  placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.nTerminal`)}
                   className="font-mono text-sm"
                 />
               </div>
               <div className="space-y-1">
                 <label htmlFor="c-terminal" className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
-                  C端修饰
+                  {t(`${PEPTIDE_I18N_PREFIX}label.cTerminal`)}
                 </label>
                 <Input
                   id="c-terminal"
                   value={cTerminal}
                   onChange={(e) => setCTerminal(e.target.value.toUpperCase())}
-                  placeholder="例如: AMD (酰胺化)"
+                  placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.cTerminal`)}
                   className="font-mono text-sm"
                 />
               </div>
@@ -3611,17 +3757,17 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)]" />
-                    分析中...
+                    {t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}
                   </span>
                 ) : (
                   <>
                     <FlaskConical className="w-4 h-4 mr-1" />
-                    完整分析
+                    {t(`${PEPTIDE_I18N_PREFIX}btn.fullAnalysis`)}
                   </>
                 )}
               </Button>
               <Button variant="outline" onClick={handleClear} disabled={loading}>
-                清空
+                {t(`${PEPTIDE_I18N_PREFIX}btn.clear`)}
               </Button>
             </div>
           </Card>
@@ -3639,34 +3785,34 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
               <div className="flex items-center justify-between p-[var(--space-apple-sm)] bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/20 border border-[var(--color-primary-border)] dark:border-[var(--color-primary)] rounded-[var(--radius-Apple-sm)]">
                 <div className="text-xs text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] flex items-center gap-1.5">
                   <CheckCircle className="w-4 h-4" />
-                  分析完成，可导出研发报告（含 pI、活性、安全、来源证据链）
+                  {t(`${PEPTIDE_I18N_PREFIX}analyze.exportBar`)}
                 </div>
                 <Button size="sm" variant="outline" className="text-xs h-7" onClick={handleExportReport}>
-                  <Download className="w-3.5 h-3.5 mr-1" />导出报告
+                  <Download className="w-3.5 h-3.5 mr-1" />{t(`${PEPTIDE_I18N_PREFIX}btn.exportReport`)}
                 </Button>
               </div>
               {/* 基本信息 */}
               <Card className="p-[var(--space-apple-md)]">
                 <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                   <Dna className="w-4 h-4 text-primary" />
-                  基本信息
+                  {t(`${PEPTIDE_I18N_PREFIX}section.basicInfo`)}
                 </h3>
                 <div className="space-y-[var(--space-apple-sm)]">
                   <div>
-                    <div className="text-xs text-[var(--text-muted,#9A9A9F)]">序列</div>
+                    <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}label.sequence`)}</div>
                     <div className="font-mono text-2xl font-semibold tracking-wide break-all">{result.sequence}</div>
                   </div>
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-4">
                     <div>
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">分子量</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}prop.molWeightDa`)}</div>
                       <div className="text-sm font-medium">{result.molecular_weight.toFixed(2)} Da</div>
                     </div>
                     <div>
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">等电点</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}prop.isoelectricPoint`)}</div>
                       <div className="text-sm font-medium">{result.isoelectric_point.toFixed(2)}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">疏水性</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}prop.hydrophobicity`)}</div>
                       <div className="text-sm font-medium">{result.hydrophobicity.toFixed(4)}</div>
                     </div>
                   </div>
@@ -3676,16 +3822,16 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                     <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
                       <div className="text-xs text-[var(--text-muted,#9A9A9F)] flex items-center gap-1">
                         <Dna className="w-3 h-3" />
-                        分子结构可视化
+                        {t(`${PEPTIDE_I18N_PREFIX}section.molStructure`)}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => navigator.clipboard.writeText(result.smiles!)}
                           className="flex items-center gap-1 px-2 py-1 min-h-[32px] text-xs bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] dark:hover:bg-[var(--bg-secondary)] rounded transition-colors"
-                          title="复制SMILES"
+                          title={t(`${PEPTIDE_I18N_PREFIX}btn.copySmiles`)}
                         >
                           <Copy className="w-3 h-3" />
-                          复制SMILES
+                          {t(`${PEPTIDE_I18N_PREFIX}btn.copySmiles`)}
                         </button>
                       </div>
                     </div>
@@ -3698,14 +3844,14 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-sm font-medium text-[var(--text-secondary,#374151)] dark:text-[var(--text-secondary-dark,#E5E7EB)] flex items-center gap-1.5">
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-[var(--color-secondary-text)]"><circle cx="12" cy="12" r="10"/><path d="M12 2 L12 22 M2 12 L22 12"/></svg>
-                              2D 化学结构
+                              {t(`${PEPTIDE_I18N_PREFIX}section.struct2d`)}
                             </span>
-                            <span className="text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{result.smiles?.length || 0} chars</span>
+                            <span className="text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{t(`${PEPTIDE_I18N_PREFIX}analyze.chars`, { n: result.smiles?.length || 0 })}</span>
                           </div>
                           <div className="p-[var(--space-apple-sm)] bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] flex items-center justify-center min-h-[200px]">
                             <img
                               src={`/api/v1/peptide-structure/smiles-to-image?smiles=${encodeURIComponent(result.smiles)}`}
-                              alt="分子2D结构"
+                              alt={t(`${PEPTIDE_I18N_PREFIX}section.struct2d`)}
                               className="max-w-full max-h-[220px] object-contain rounded"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).style.display = 'none';
@@ -3714,7 +3860,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                             />
                             <div className="hidden text-center text-[var(--text-muted,#9A9A9F)]">
                               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mx-auto mb-2 opacity-30"><circle cx="12" cy="12" r="10"/><path d="M12 2 L12 22 M2 12 L22 12"/></svg>
-                              <p className="text-xs">结构图生成失败</p>
+                              <p className="text-xs">{t(`${PEPTIDE_I18N_PREFIX}error.structImgFailed`)}</p>
                             </div>
                           </div>
                         </div>
@@ -3725,17 +3871,17 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-sm font-medium text-[var(--text-secondary,#374151)] dark:text-[var(--text-secondary-dark,#E5E7EB)] flex items-center gap-1.5">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-[var(--color-success-text)]"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-                                3D 分子结构
+                                {t(`${PEPTIDE_I18N_PREFIX}section.struct3d`)}
                               </span>
                               <select
                                 value={renderingMode}
                                 onChange={(e) => setRenderingMode(e.target.value as 'ball-stick'|'space-filling'|'tube')}
-                                aria-label="分子渲染模式"
+                                aria-label={t(`${PEPTIDE_I18N_PREFIX}section.renderMode`)}
                                 className="text-xs bg-[var(--bg-tertiary)] border border-[var(--border-color)] rounded px-2 py-1 text-[var(--text-secondary)]"
                               >
-                                <option value="ball-stick">球棍模型</option>
-                                <option value="space-filling">空间填充</option>
-                                <option value="tube">管线模型</option>
+                                <option value="ball-stick">{t(`${PEPTIDE_I18N_PREFIX}renderMode.ballStick`)}</option>
+                                <option value="space-filling">{t(`${PEPTIDE_I18N_PREFIX}renderMode.spaceFilling`)}</option>
+                                <option value="tube">{t(`${PEPTIDE_I18N_PREFIX}renderMode.tube`)}</option>
                               </select>
                             </div>
                             <div className="relative">
@@ -3750,35 +3896,35 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[var(--radius-Apple-md)] bg-black/40">
                                   <span className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-pill)] bg-black/70 text-xs text-white">
                                     <span className="animate-spin w-3 h-3 border-2 border-white/70 border-t-transparent rounded-[var(--radius-pill)]" />
-                                    正在生成新的 3D 结构…
+                                    {t(`${PEPTIDE_I18N_PREFIX}loading.generating3d`)}
                                   </span>
                                   <Button variant="outline" size="sm" onClick={cancel3D} className="bg-transparent border-white/60 text-white hover:bg-white/10 hover:text-white">
-                                    取消
+                                    {t(`${PEPTIDE_I18N_PREFIX}btn.cancel`)}
                                   </Button>
                                 </div>
                               )}
                             </div>
                             <div className="mt-2 flex items-center gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted,#9A9A9F)]">
-                              <span className="flex items-center gap-1"><Dna className="w-3 h-3" />拖拽旋转</span>
-                              <span className="flex items-center gap-1"><ZoomIn className="w-3 h-3" />滚轮缩放</span>
-                              <span className="flex items-center gap-1"><Expand className="w-3 h-3" />右键平移</span>
-                              <span className="ml-auto font-mono text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">{molecule3D.atom_count} atoms · {molecule3D.bond_count} bonds · MW {molecule3D.molecular_weight}</span>
+                              <span className="flex items-center gap-1"><Dna className="w-3 h-3" />{t(`${PEPTIDE_I18N_PREFIX}mol3d.dragRotate`)}</span>
+                              <span className="flex items-center gap-1"><ZoomIn className="w-3 h-3" />{t(`${PEPTIDE_I18N_PREFIX}mol3d.scrollZoom`)}</span>
+                              <span className="flex items-center gap-1"><Expand className="w-3 h-3" />{t(`${PEPTIDE_I18N_PREFIX}mol3d.rightPan`)}</span>
+                              <span className="ml-auto font-mono text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">{t(`${PEPTIDE_I18N_PREFIX}mol3d.stats`, { atoms: molecule3D.atom_count, bonds: molecule3D.bond_count, mw: molecule3D.molecular_weight })}</span>
                             </div>
                           </div>
                         ) : loading3D ? (
                           <div className="mb-[var(--space-apple-sm)] p-8 bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] flex flex-col items-center justify-center gap-2">
                             <div className="text-center text-[var(--text-muted,#9A9A9F)]">
                               <div className="animate-spin w-5 h-5 border-2 border-[var(--color-success)] border-t-transparent rounded-[var(--radius-pill)] mx-auto mb-2"></div>
-                              <p className="text-xs">生成3D结构...</p>
+                              <p className="text-xs">{t(`${PEPTIDE_I18N_PREFIX}loading.generating3d`)}</p>
                             </div>
                             <Button variant="outline" size="sm" onClick={cancel3D}>
-                              取消
+                              {t(`${PEPTIDE_I18N_PREFIX}btn.cancel`)}
                             </Button>
                           </div>
                         ) : molecule3DError ? (
                           <div className="mb-[var(--space-apple-sm)] p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-xs text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2">
                             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                            <span>3D结构生成失败：{molecule3DError}</span>
+                            <span>{t(`${PEPTIDE_I18N_PREFIX}error.struct3dFailed`, { error: molecule3DError })}</span>
                           </div>
                         ) : null}
                       </>
@@ -3786,7 +3932,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
 
                     {/* SMILES文本 */}
                     <div className="p-[var(--space-apple-sm)] bg-gradient-to-r from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-800 rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]">
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1">SMILES字符串</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1">{t(`${PEPTIDE_I18N_PREFIX}section.smiles`)}</div>
                       <div className="font-mono text-xs break-all text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)] leading-relaxed">
                         {result.smiles}
                       </div>
@@ -3794,7 +3940,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
 
                     <div className="mt-2 flex items-center gap-2 text-xs text-[var(--text-muted,#9A9A9F)]">
                       <ShieldCheck className="w-3 h-3" />
-                      <span>基于RDKit生成的三维分子结构 | 支持交互旋转和缩放</span>
+                      <span>{t(`${PEPTIDE_I18N_PREFIX}mol3d.rdkitNote`)}</span>
                     </div>
                   </div>
                 )}
@@ -3802,17 +3948,17 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
 
               {/* 可视化图表 */}
               <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
-                <Card className="p-[var(--space-apple-md)]" role="img" aria-label={`活性雷达图：${activityAriaText(result)}`}>
+                <Card className="p-[var(--space-apple-md)]" role="img" aria-label={`${t(`${PEPTIDE_I18N_PREFIX}section.radarChart`)}：${activityAriaText(t, result)}`}>
                   <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                     <TrendingUp className="w-4 h-4 text-primary" />
-                    活性雷达图
+                    {t(`${PEPTIDE_I18N_PREFIX}section.radarChart`)}
                   </h3>
                   <RadarChart data={result} />
                 </Card>
-                <Card className="p-[var(--space-apple-md)]" role="img" aria-label={`活性柱状图：${activityAriaText(result)}`}>
+                <Card className="p-[var(--space-apple-md)]" role="img" aria-label={`${t(`${PEPTIDE_I18N_PREFIX}section.barChart`)}：${activityAriaText(t, result)}`}>
                   <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                     <BarChart3 className="w-4 h-4 text-primary" />
-                    活性柱状图
+                    {t(`${PEPTIDE_I18N_PREFIX}section.barChart`)}
                   </h3>
                   <BarChart data={result} />
                 </Card>
@@ -3822,7 +3968,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
               <Card className="p-[var(--space-apple-md)]">
                 <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                   <Activity className="w-4 h-4 text-primary" />
-                  活性预测
+                  {t(`${PEPTIDE_I18N_PREFIX}section.activityPrediction`)}
                 </h3>
                 <ActivityPredictionPanel data={result} />
               </Card>
@@ -3831,8 +3977,8 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
               <Card className="p-[var(--space-apple-md)]">
                 <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                   <Zap className="w-4 h-4 text-primary" />
-                  真实 ML 模型（PeptideRanker-Mini）
-                  <span className="text-xs font-normal text-[var(--text-muted,#9A9A9F)]">并列于 QSAR 规则分</span>
+                  {t(`${PEPTIDE_I18N_PREFIX}ml.title`)}
+                  <span className="text-xs font-normal text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.subtitle`)}</span>
                 </h3>
                 {result.ml_model ? (
                   <div className="space-y-2">
@@ -3841,9 +3987,9 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                       <div className="flex items-start gap-2 p-2 rounded bg-[var(--color-error-container)] dark:bg-[var(--color-error-container)]/30 text-[var(--color-error-text)] dark:text-[var(--color-error-text)] text-xs">
                         <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                         <div>
-                          <strong>模型未达可信标准</strong>：{result.ml_model.trust_note || '平衡准确率接近随机水平，ML 分数不可作为功效依据。'}
+                          <strong>{t(`${PEPTIDE_I18N_PREFIX}ml.untrustworthyTitle`)}</strong>：{result.ml_model.trust_note || t(`${PEPTIDE_I18N_PREFIX}ml.untrustworthyDefault`)}
                           <div className="mt-0.5 opacity-80">
-                            请以 QSAR 规则分（{result.ace_inhibition ? (result.ace_inhibition.score * 100).toFixed(1) + '%' : '-'}）与下方文献证据为准。
+                            {t(`${PEPTIDE_I18N_PREFIX}ml.trustFallback`, { qsar: result.ace_inhibition ? (result.ace_inhibition.score * 100).toFixed(1) + '%' : '-' })}
                           </div>
                         </div>
                       </div>
@@ -3854,14 +4000,14 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         <div className="flex items-start gap-2">
                           <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                           <div>
-                            <strong>泛化测试（防泄漏）</strong>
+                            <strong>{t(`${PEPTIDE_I18N_PREFIX}ml.generalizationTitle`)}</strong>
                             {result.ml_model.gen_five_fold_balanced != null && (
                               <>
-                                {' · 序列级 5 折交叉验证 F1='}
+                                {' · '}{t(`${PEPTIDE_I18N_PREFIX}ml.fiveFoldF1`)}
                                 <span className="font-mono font-semibold">
                                   {result.ml_model.gen_five_fold_f1 != null ? (result.ml_model.gen_five_fold_f1 * 100).toFixed(1) + '%' : '-'}
                                 </span>
-                                {' / 平衡准确率 '}
+                                {' / '}{t(`${PEPTIDE_I18N_PREFIX}ml.balancedAcc`)}{' '}
                                 <span className="font-mono font-semibold">{(result.ml_model.gen_five_fold_balanced * 100).toFixed(1)}%</span>
                               </>
                             )}
@@ -3869,7 +4015,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         </div>
                         {result.ml_model.gen_loo_long_recall != null && (
                           <div className="pl-5">
-                            长肽（≥8 个氨基酸）召回率 <span className="font-mono font-semibold">{(result.ml_model.gen_loo_long_recall * 100).toFixed(0)}%</span>
+                            {t(`${PEPTIDE_I18N_PREFIX}ml.longPepRecall`, { recall: (result.ml_model.gen_loo_long_recall * 100).toFixed(0) })}
                             {result.ml_model.short_peptide_bias ? ` — ${result.ml_model.short_peptide_bias}` : ''}
                           </div>
                         )}
@@ -3879,13 +4025,13 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                     <div className="flex flex-wrap items-baseline gap-x-6 gap-y-3">
                       <div className="flex items-baseline gap-3 p-[var(--space-apple-sm)] bg-primary/5 rounded-[var(--radius-Apple-sm)]">
                         <span className="text-3xl font-bold text-[var(--text-primary)] tabular-nums">{result.ml_model.ace_score != null ? (result.ml_model.ace_score * 100).toFixed(1) + '%' : '-'}</span>
-                        <span className="text-sm text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">本条序列 ML 分</span>
+                        <span className="text-sm text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">{t(`${PEPTIDE_I18N_PREFIX}ml.sequenceScore`)}</span>
                       </div>
                       <div className="flex items-baseline gap-2">
                         <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                           {result.ace_inhibition ? (result.ace_inhibition.score * 100).toFixed(1) + '%' : '-'}
                         </span>
-                        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">QSAR 规则 ACE 分（对照）</span>
+                        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.qsarCompare`)}</span>
                       </div>
                       {/* 模型对当前序列的判定：忠实展示后端原值，缺省/null 省略，绝不前端阈值反推 */}
                       {result.ml_model.is_predicted_active != null && (
@@ -3895,20 +4041,20 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                             : 'bg-[var(--bg-tertiary)]/60 text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]'
                         }`}>
                           {result.ml_model.is_predicted_active ? <CheckCircle className="w-3.5 h-3.5" /> : <MinusCircle className="w-3.5 h-3.5" />}
-                          {result.ml_model.is_predicted_active ? '预测为活性' : '未预测为活性'}
+                          {result.ml_model.is_predicted_active ? t(`${PEPTIDE_I18N_PREFIX}ml.predictedActive`) : t(`${PEPTIDE_I18N_PREFIX}ml.predictedInactive`)}
                         </span>
                       )}
                       {result.ml_model.decision_threshold != null && (
                         <div className="flex items-baseline gap-1.5">
                           <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{result.ml_model.decision_threshold}</span>
-                          <span className="text-xs text-[var(--text-muted,#9A9A9F)]">判定阈值</span>
+                          <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.decisionThreshold`)}</span>
                         </div>
                       )}
                     </div>
                     {/* 模型级恒定指标 + 方法透明度：整体折叠，避免与逐条序列分争抢视觉权重 */}
                     <details className="rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-tertiary)]/40">
                       <summary className="cursor-pointer text-xs text-primary px-2 py-1.5 select-none">
-                        模型级指标与方法透明度（恒定值，点开展开）
+                        {t(`${PEPTIDE_I18N_PREFIX}ml.metricsToggle`)}
                       </summary>
                       <div className="space-y-2 p-2 pt-0">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[var(--space-apple-sm)]">
@@ -3916,37 +4062,41 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                             <div className="text-lg font-bold text-[var(--text-primary)]">
                               {result.ml_model.validation_f1 != null ? (result.ml_model.validation_f1 * 100).toFixed(1) + '%' : '-'}
                             </div>
-                            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">模型验证 F1（推荐）</div>
+                            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.valF1`)}</div>
                           </div>
                           <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded">
                             <div className="text-lg font-bold">
                               {result.ml_model.validation_balanced_accuracy != null ? (result.ml_model.validation_balanced_accuracy * 100).toFixed(1) + '%' : '-'}
                             </div>
-                            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">模型平衡准确率</div>
+                            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.valBalancedAcc`)}</div>
                           </div>
                           <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded">
                             <div className="text-lg font-bold text-[var(--text-muted,#9A9A9F)]">
                               {result.ml_model.validation_accuracy != null ? (result.ml_model.validation_accuracy * 100).toFixed(1) + '%' : '-'}
                             </div>
                             <div className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                              模型准确率 <span className="text-[var(--text-muted,#9A9A9F)] opacity-70">(基线 {result.ml_model.validation_majority_baseline != null ? (result.ml_model.validation_majority_baseline * 100).toFixed(0) + '%' : '-'})</span>
+                              {t(`${PEPTIDE_I18N_PREFIX}ml.valAcc`)} <span className="text-[var(--text-muted,#9A9A9F)] opacity-70">{t(`${PEPTIDE_I18N_PREFIX}ml.baseline`, { baseline: result.ml_model.validation_majority_baseline != null ? (result.ml_model.validation_majority_baseline * 100).toFixed(0) + '%' : '-' })}</span>
                             </div>
                           </div>
                           <div className="p-2 bg-[var(--bg-tertiary)]/50 rounded">
                             <div className="text-lg font-bold">
                               {result.ml_model.validation_precision != null ? (result.ml_model.validation_precision * 100).toFixed(1) + '%' : '-'}
                             </div>
-                            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">模型精确率（Precision）</div>
+                            <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.valPrecision`)}</div>
                           </div>
                         </div>
                         <div className="text-xs text-[var(--text-muted,#9A9A9F)] bg-[var(--bg-tertiary)]/50 rounded p-1.5 leading-relaxed">
-                          <strong>模型级指标</strong>（验证 F1 / 平衡准确率 / 准确率）：描述<strong>整个模型</strong>在训练时留出验证集上的整体表现，<strong>对所有序列恒定不变</strong>；逐条序列的判定结果请以<strong>上方「本条序列 ML 分」</strong>为准。
+                          {t(`${PEPTIDE_I18N_PREFIX}ml.metricsNote`)}
                         </div>
                         <div className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                          模型 {result.ml_model.name} · 库 {result.ml_model.library_size} 条 = 真实文献 {Math.max(result.ml_model.library_real_count - (result.ml_model.library_pubmed_count || 0), 0)} + PubMed 审计正类 {result.ml_model.library_pubmed_count || 0} + 程序合成 {result.ml_model.library_synth_count}
-                          {` · 训练 ${result.ml_model.training_samples} 条（真实 ${result.ml_model.train_real_count} + 合成 ${result.ml_model.train_synth_count}）`}
-                          {result.ml_model.validation_samples != null ? ` · 验证 ${result.ml_model.validation_samples} 条` : ''}
-                          {result.ml_model.trained_on_real_only != null ? ` · ${result.ml_model.trained_on_real_only ? '仅真实数据训练' : '混合合成数据训练'}` : ''}
+                          {t(`${PEPTIDE_I18N_PREFIX}ml.composition`, {
+                            name: result.ml_model.name, libSize: result.ml_model.library_size,
+                            real: Math.max(result.ml_model.library_real_count - (result.ml_model.library_pubmed_count || 0), 0),
+                            pubmed: result.ml_model.library_pubmed_count || 0, synth: result.ml_model.library_synth_count,
+                            train: result.ml_model.training_samples, trainReal: result.ml_model.train_real_count, trainSynth: result.ml_model.train_synth_count,
+                            val: result.ml_model.validation_samples != null ? ` · ${t(`${PEPTIDE_I18N_PREFIX}ml.validationN`, { n: result.ml_model.validation_samples })}` : '',
+                            training: result.ml_model.trained_on_real_only != null ? ` · ${result.ml_model.trained_on_real_only ? t(`${PEPTIDE_I18N_PREFIX}ml.realOnly`) : t(`${PEPTIDE_I18N_PREFIX}ml.mixedTraining`)}` : '',
+                          })}
                         </div>
                         {/* 数据来源构成条（诚实标注三路：真实文献 / PubMed 审计 / 程序合成） */}
                         {result.ml_model.library_size > 0 && (() => {
@@ -3957,11 +4107,13 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                           return (
                             <div className="space-y-1">
                               <div className="flex items-center gap-2 text-xs">
-                                <span className="text-[var(--text-muted,#9A9A9F)]">库数据来源构成</span>
+                                <span className="text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.compositionBarTitle`)}</span>
                                 <span className="font-mono">
-                                  真实文献 {realLit}（{Math.round(realLit / total * 100)}%）
-                                  {' / '}PubMed 审计 {pubmed}（{Math.round(pubmed / total * 100)}%）
-                                  {' / '}合成 {synth}（{Math.round(synth / total * 100)}%）
+                                  {t(`${PEPTIDE_I18N_PREFIX}ml.compositionBar`, {
+                                    real: realLit, realPct: Math.round(realLit / total * 100),
+                                    pubmed, pubmedPct: Math.round(pubmed / total * 100),
+                                    synth, synthPct: Math.round(synth / total * 100),
+                                  })}
                                 </span>
                               </div>
                               <div className="h-1.5 w-full bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded overflow-hidden flex">
@@ -3970,9 +4122,9 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                                 <div className="h-full bg-[var(--color-warning)]" style={{ width: `${Math.round(synth / total * 100)}%` }} />
                               </div>
                               <div className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                                <span className="text-primary">■</span> 真实文献{' '}
-                                <span className="text-[var(--color-success-text)]">■</span> PubMed 审计正类（带可溯源 pmid，不参与合成训练）{' '}
-                                <span className="text-[var(--color-warning-text)]">■</span> 程序合成（仅库规模展示，不参与训练）
+                                <span className="text-primary">■</span> {t(`${PEPTIDE_I18N_PREFIX}ml.legendRealLit`)}{' '}
+                                <span className="text-[var(--color-success-text)]">■</span> {t(`${PEPTIDE_I18N_PREFIX}ml.legendPubmed`)}{' '}
+                                <span className="text-[var(--color-warning-text)]">■</span> {t(`${PEPTIDE_I18N_PREFIX}ml.legendSynth`)}
                               </div>
                             </div>
                           );
@@ -3980,12 +4132,13 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         {/* 诚实指标说明：不平衡数据集下 accuracy 具欺骗性 */}
                         {result.ml_model.validation_f1 != null && (
                           <div className="text-xs text-[var(--text-muted,#9A9A9F)] leading-relaxed">
-                            <strong>指标解读</strong>：标签不平衡（正类占比低），
-                            验证准确率 {result.ml_model.validation_accuracy != null ? (result.ml_model.validation_accuracy * 100).toFixed(1) + '%' : '-'}
-                            接近全预测负类的多数类基线（{result.ml_model.validation_majority_baseline != null ? (result.ml_model.validation_majority_baseline * 100).toFixed(1) + '%' : '-'}），
-                            本身不具判别力；模型对 ACE 抑制正类的召回仅 {result.ml_model.validation_recall != null ? (result.ml_model.validation_recall * 100).toFixed(1) + '%' : '-'}，
-                            请以 <strong className="text-primary">F1={result.ml_model.validation_f1 != null ? (result.ml_model.validation_f1 * 100).toFixed(1) + '%' : '-'}</strong>（推荐）
-                            与平衡准确率 {result.ml_model.validation_balanced_accuracy != null ? (result.ml_model.validation_balanced_accuracy * 100).toFixed(1) + '%' : '-'} 为准。
+                            {t(`${PEPTIDE_I18N_PREFIX}ml.metricsInterpretation`, {
+                              acc: result.ml_model.validation_accuracy != null ? (result.ml_model.validation_accuracy * 100).toFixed(1) + '%' : '-',
+                              baseline: result.ml_model.validation_majority_baseline != null ? (result.ml_model.validation_majority_baseline * 100).toFixed(1) + '%' : '-',
+                              recall: result.ml_model.validation_recall != null ? (result.ml_model.validation_recall * 100).toFixed(1) + '%' : '-',
+                              f1: result.ml_model.validation_f1 != null ? (result.ml_model.validation_f1 * 100).toFixed(1) + '%' : '-',
+                              balanced: result.ml_model.validation_balanced_accuracy != null ? (result.ml_model.validation_balanced_accuracy * 100).toFixed(1) + '%' : '-',
+                            })}
                             {result.ml_model.metrics_note ? <div className="mt-1 text-xs opacity-80">{result.ml_model.metrics_note}</div> : null}
                           </div>
                         )}
@@ -3997,16 +4150,16 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         }`}>
                           <span className={`w-2 h-2 rounded-[var(--radius-pill)] ${result.ml_model.method === 'ml' ? 'bg-[var(--color-success-container)]' : 'bg-[var(--color-warning-container)]'}`} />
                           {result.ml_model.method === 'ml'
-                            ? '方法：真实 ML 权重（method=ml）— 权重已加载，正在正常运行'
+                            ? t(`${PEPTIDE_I18N_PREFIX}ml.methodMl`)
                             : result.ml_model.method === 'fallback_rule'
-                            ? '方法：QSAR 规则分（method=fallback_rule）— 模型权重未加载，本次回退规则分'
-                            : '方法：不可用（method=unavailable）— 模型不可用'}
+                            ? t(`${PEPTIDE_I18N_PREFIX}ml.methodFallback`)
+                            : t(`${PEPTIDE_I18N_PREFIX}ml.methodUnavailable`)}
                         </div>
                       </div>
                     </details>
                   </div>
                 ) : (
-                  <p className="text-xs text-[var(--text-muted,#9A9A9F)]">ML 模型不可用（本次分析未启用真实模型预测）</p>
+                  <p className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}ml.unavailable`)}</p>
                 )}
               </Card>
 
@@ -4014,42 +4167,42 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
               <Card className="p-[var(--space-apple-md)]">
                 <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-primary" />
-                  安全性评估
+                  {t(`${PEPTIDE_I18N_PREFIX}section.safetyAssessment`)}
                 </h3>
                 <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
                     <div className="text-2xl font-bold text-[var(--text-primary)]">{result.safety.food_score.toFixed(0)}</div>
-                    <div className="text-xs text-[var(--text-muted,#9A9A9F)]">食品安全评分</div>
+                    <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}safety.foodScore`)}</div>
                   </div>
                   <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
                     <div className={`inline-flex items-center px-2 py-0.5 rounded-[var(--radius-pill)] text-sm font-semibold ${result.safety.is_allergen ? 'text-[var(--color-error-text)]' : 'text-[var(--color-success-text)]'}`}>
-                      {result.safety.is_allergen ? '是' : '否'}
+                      {result.safety.is_allergen ? t(`${PEPTIDE_I18N_PREFIX}common.yes`) : t(`${PEPTIDE_I18N_PREFIX}common.no`)}
                     </div>
-                    <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">过敏原</div>
+                    <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</div>
                     {/* 过敏来源 / 证据：后端返回才显示，缺省不编造 */}
                     {result.safety.allergen_source ? (
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5">来源：{result.safety.allergen_source}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5">{t(`${PEPTIDE_I18N_PREFIX}label.source`)}：{result.safety.allergen_source}</div>
                     ) : null}
                     {result.safety.allergen_evidence ? (
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">证据：{result.safety.allergen_evidence}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">{t(`${PEPTIDE_I18N_PREFIX}label.evidence`)}：{result.safety.allergen_evidence}</div>
                     ) : null}
                   </div>
                   <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
                     <div className={`inline-flex items-center px-2 py-0.5 rounded-[var(--radius-pill)] text-sm font-semibold ${result.safety.is_toxic ? 'text-[var(--color-error-text)]' : 'text-[var(--color-success-text)]'}`}>
-                      {result.safety.is_toxic ? '是' : '否'}
+                      {result.safety.is_toxic ? t(`${PEPTIDE_I18N_PREFIX}common.yes`) : t(`${PEPTIDE_I18N_PREFIX}common.no`)}
                     </div>
-                    <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">毒性</div>
+                    <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</div>
                     {/* 毒性来源 / 证据：后端返回才显示，缺省不编造 */}
                     {result.safety.toxic_source ? (
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5">来源：{result.safety.toxic_source}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5">{t(`${PEPTIDE_I18N_PREFIX}label.source`)}：{result.safety.toxic_source}</div>
                     ) : null}
                     {result.safety.toxic_evidence ? (
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">证据：{result.safety.toxic_evidence}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">{t(`${PEPTIDE_I18N_PREFIX}label.evidence`)}：{result.safety.toxic_evidence}</div>
                     ) : null}
                   </div>
                   <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                    <div className="text-2xl font-bold text-[var(--text-primary)] capitalize">{result.safety.digestibility}</div>
-                    <div className="text-xs text-[var(--text-muted,#9A9A9F)]">消化性</div>
+                    <div className="text-2xl font-bold text-[var(--text-primary)]">{digestLabel(t, result.safety.digestibility)}</div>
+                    <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.digestibility`)}</div>
                     {/* 消化性理由：后端返回才显示，缺省不编造 */}
                     {result.safety.digestibility_reason ? (
                       <div className="text-xs text-[var(--text-muted,#9A9A9F)] mt-0.5 opacity-80 leading-relaxed">{result.safety.digestibility_reason}</div>
@@ -4058,24 +4211,24 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                   {/* 综合风险等级（新增）：风险语义配色——高=红/中=黄/低=绿，未知=灰；忠实展示后端档位，不自造 */}
                   {result.safety.overall_risk ? (
                     <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                      <div className="text-2xl font-bold capitalize" style={{ color: riskColor(result.safety.overall_risk) }}>
-                        {result.safety.overall_risk}
+                      <div className="text-2xl font-bold" style={{ color: riskColor(result.safety.overall_risk) }}>
+                        {riskLabel(t, result.safety.overall_risk)}
                       </div>
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">综合风险等级</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}safety.overallRisk`)}</div>
                     </div>
                   ) : null}
                   {/* 胃蛋白酶抗性（新增）：后端布尔，有=有抗性/无=无抗性，缺省省略整格 */}
-                  {safetyResistText(result.safety.peptic_resistance) != null ? (
+                  {safetyResistText(t, result.safety.peptic_resistance) != null ? (
                     <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                      <div className="text-2xl font-bold text-[var(--text-primary)]">{safetyResistText(result.safety.peptic_resistance)}</div>
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">胃蛋白酶抗性</div>
+                      <div className="text-2xl font-bold text-[var(--text-primary)]">{safetyResistText(t, result.safety.peptic_resistance)}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}safety.pepticResist`)}</div>
                     </div>
                   ) : null}
                   {/* 蛋白水解抗性（新增）：后端布尔，有=有抗性/无=无抗性，缺省省略整格 */}
-                  {safetyResistText(result.safety.proteolytic_resistance) != null ? (
+                  {safetyResistText(t, result.safety.proteolytic_resistance) != null ? (
                     <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)]">
-                      <div className="text-2xl font-bold text-[var(--text-primary)]">{safetyResistText(result.safety.proteolytic_resistance)}</div>
-                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">蛋白水解抗性</div>
+                      <div className="text-2xl font-bold text-[var(--text-primary)]">{safetyResistText(t, result.safety.proteolytic_resistance)}</div>
+                      <div className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}safety.proteolyticResist`)}</div>
                     </div>
                   ) : null}
                 </div>
@@ -4085,12 +4238,12 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
               <Card className="p-[var(--space-apple-md)]">
                 <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                   <Utensils className="w-4 h-4 text-primary" />
-                  风味预测
+                  {t(`${PEPTIDE_I18N_PREFIX}section.flavorPrediction`)}
                 </h3>
                 <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">苦味</span>
+                      <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">{t(`${PEPTIDE_I18N_PREFIX}flavor.bitter`)}</span>
                       <span className="font-medium">{(result.taste.bitterness * 100).toFixed(1)}%</span>
                     </div>
                     <div className="w-full bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded-[var(--radius-pill)] h-2">
@@ -4102,7 +4255,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">鲜味</span>
+                      <span className="text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">{t(`${PEPTIDE_I18N_PREFIX}flavor.umami`)}</span>
                       <span className="font-medium">{(result.taste.umami * 100).toFixed(1)}%</span>
                     </div>
                     <div className="w-full bg-[var(--border-color)] dark:bg-[var(--bg-secondary)] rounded-[var(--radius-pill)] h-2">
@@ -4113,7 +4266,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                     </div>
                   </div>
                 </div>
-                <p className="text-[11px] text-[var(--text-muted,#9A9A9F)]">条长表示该味强度，不代表好坏</p>
+                <p className="text-[11px] text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}flavor.barNote`)}</p>
               </Card>
 
               {/* 来源与证据 */}
@@ -4121,24 +4274,24 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                 <Card className="p-[var(--space-apple-md)]">
                   <h3 className="text-sm font-medium mb-[var(--space-apple-sm)] flex items-center gap-2">
                     <Database className="w-4 h-4 text-primary" />
-                    来源与证据
+                    {t(`${PEPTIDE_I18N_PREFIX}section.sourceEvidence`)}
                   </h3>
                   <div className="space-y-2 text-xs">
                     {result.source?.food && (
                       <div className="flex justify-between">
-                        <span className="text-[var(--text-muted,#9A9A9F)]">食物来源</span>
+                        <span className="text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</span>
                         <span className="font-medium">{result.source.food}</span>
                       </div>
                     )}
                     {result.source?.database && (
                       <div className="flex justify-between">
-                        <span className="text-[var(--text-muted,#9A9A9F)]">数据库</span>
+                        <span className="text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}report.database`)}</span>
                         <span className="font-medium">{result.source.database}</span>
                       </div>
                     )}
                     {result.source?.references && result.source.references.length > 0 && (
                       <div>
-                        <div className="text-[var(--text-muted,#9A9A9F)] mb-1">文献参考</div>
+                        <div className="text-[var(--text-muted,#9A9A9F)] mb-1">{t(`${PEPTIDE_I18N_PREFIX}report.references`)}</div>
                         <ul className="list-disc list-inside space-y-0.5">
                           {result.source.references.map((ref: string, i: number) => {
                             const isOnline = ref.includes('PubMed') || ref.includes('PMID');
@@ -4161,7 +4314,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                     {result.safety?.warnings && result.safety.warnings.length > 0 && (
                       <div>
                         <div className="text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] mb-1 flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3" />安全警告
+                          <AlertCircle className="w-3 h-3" />{t(`${PEPTIDE_I18N_PREFIX}safety.warnings`)}
                         </div>
                         <ul className="list-disc list-inside space-y-0.5">
                           {result.safety.warnings.map((w: string, i: number) => (
@@ -4173,27 +4326,27 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                   </div>
                   <div className="mt-[var(--space-apple-sm)] pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                      数据来源：{result.source?.database || 'DFBP'} · 序列 {result.sequence}
+                      {t(`${PEPTIDE_I18N_PREFIX}source.dataSource`, { db: result.source?.database || 'DFBP', seq: result.sequence })}
                     </span>
                     <div className="flex items-center gap-2">
                       <Button size="sm" variant="ghost" className="text-xs text-[var(--color-primary)]" onClick={handleLiveLiterature} disabled={liveRefLoading}>
-                        <Zap className="w-3 h-3 mr-1" />{liveRefLoading ? '检索中...' : '实时检索该肽 PubMed 文献'}
+                        <Zap className="w-3 h-3 mr-1" />{liveRefLoading ? t(`${PEPTIDE_I18N_PREFIX}realSource.searching`) : t(`${PEPTIDE_I18N_PREFIX}source.liveSearch`)}
                       </Button>
                       <Button size="sm" variant="ghost" className="text-xs text-[var(--color-primary)]" onClick={() => handleGoDatabase(result.sequence)}>
-                        <Database className="w-3 h-3 mr-1" />在数据库中查看
+                        <Database className="w-3 h-3 mr-1" />{t(`${PEPTIDE_I18N_PREFIX}source.viewInDb`)}
                       </Button>
                     </div>
                   </div>
                   {liveRefs && (
                     <div className="mt-2 pt-2 border-t border-[var(--border-color)] space-y-1">
                       <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 flex items-center gap-1">
-                        <Zap className="w-3 h-3" />实时 PubMed 检索式：{result.sequence} AND ACE inhibitory peptide
+                        <Zap className="w-3 h-3" />{t(`${PEPTIDE_I18N_PREFIX}realSource.query`)}：{result.sequence} AND ACE inhibitory peptide
                       </div>
                       {!liveRefs.reachable ? (
                         <p className="text-xs text-[var(--text-muted,#9A9A9F)]">{liveRefs.note}</p>
                       ) : liveRefs.references.length === 0 ? (
                         <p className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                          在线可达但无匹配文献。{liveRefs.note ? ` ${liveRefs.note}` : ''}
+                          {t(`${PEPTIDE_I18N_PREFIX}realSource.reachableNoMatch`)}{liveRefs.note ? ` ${liveRefs.note}` : ''}
                         </p>
                       ) : (
                         <>
@@ -4206,7 +4359,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                                   rel="noopener noreferrer"
                                   className="underline decoration-dotted"
                                 >
-                                  {r.title || '(无标题)'} — PMID {r.pmid}
+                                  {r.title || t(`${PEPTIDE_I18N_PREFIX}source.noTitle`)} — PMID {r.pmid}
                                 </a>
                                 <span className="text-[var(--text-muted,#9A9A9F)]"> · {r.journal || '-'} · {r.pubdate || ''}{r.doi ? ` · DOI: ${r.doi}` : ''}</span>
                               </li>
@@ -4221,7 +4374,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
               )}
 
               <div className="text-xs text-[var(--text-muted,#9A9A9F)] text-right">
-                分析时间: {new Date(result.analysis_time).toLocaleString()}
+                {t(`${PEPTIDE_I18N_PREFIX}source.analysisTime`)}: {new Date(result.analysis_time).toLocaleString()}
               </div>
             </div>
           )}
@@ -4229,8 +4382,8 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
           {!result && !error && (
             <div className="text-center py-12 text-[var(--text-muted,#9A9A9F)]">
               <Dna className="w-12 h-12 mx-auto mb-[var(--space-apple-sm)] opacity-30" />
-              <p className="text-sm">输入肽序列进行结构分析与活性预测</p>
-              <p className="text-xs mt-1">支持 420 种非天然氨基酸和 296 种末端修饰</p>
+              <p className="text-sm">{t(`${PEPTIDE_I18N_PREFIX}analyze.emptyTitle`)}</p>
+              <p className="text-xs mt-1">{t(`${PEPTIDE_I18N_PREFIX}analyze.emptySupport`)}</p>
             </div>
           )}
         </div>
@@ -4254,12 +4407,12 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
           <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-md)]">
             <div className="space-y-2">
               <label className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
-                氨基酸序列
+                {t(`${PEPTIDE_I18N_PREFIX}label.sequence`)}
               </label>
               <Input
                 value={sequence}
                 onChange={(e) => setSequence(e.target.value.toUpperCase())}
-                placeholder="例如: ACDEFG"
+                placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleACDEFG`)}
                 className="font-mono text-sm"
                 maxLength={100}
               />
@@ -4267,32 +4420,32 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
-                  N端修饰
+                  {t(`${PEPTIDE_I18N_PREFIX}label.nTerminal`)}
                 </label>
                 <Input
                   value={nTerminal}
                   onChange={(e) => setNTerminal(e.target.value.toUpperCase())}
-                  placeholder="例如: ACT"
+                  placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.nTerminalShort`)}
                   className="font-mono text-sm"
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
-                  C端修饰
+                  {t(`${PEPTIDE_I18N_PREFIX}label.cTerminal`)}
                 </label>
                 <Input
                   value={cTerminal}
                   onChange={(e) => setCTerminal(e.target.value.toUpperCase())}
-                  placeholder="例如: AMD"
+                  placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.cTerminalShort`)}
                   className="font-mono text-sm"
                 />
               </div>
             </div>
             <div className="flex gap-2">
               <Button onClick={handleConvert} disabled={loading || !sequence} className="flex-1">
-                {loading ? '处理中...' : '序列转 SMILES'}
+                {loading ? t(`${PEPTIDE_I18N_PREFIX}common.processing`) : t(`${PEPTIDE_I18N_PREFIX}btn.seqToSmiles`)}
               </Button>
-              <Button variant="outline" onClick={handleClear} disabled={loading}>清空</Button>
+              <Button variant="outline" onClick={handleClear} disabled={loading}>{t(`${PEPTIDE_I18N_PREFIX}btn.clear`)}</Button>
             </div>
           </Card>
           {error && (
@@ -4303,7 +4456,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
           )}
           {result?.smiles && (
             <Card className="p-[var(--space-apple-md)]">
-              <h3 className="text-sm font-medium mb-[var(--space-apple-sm)]">转换结果</h3>
+              <h3 className="text-sm font-medium mb-[var(--space-apple-sm)]">{t(`${PEPTIDE_I18N_PREFIX}convert.resultTitle`)}</h3>
               <div className="space-y-2">
                 <div>
                   <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1">SMILES</div>
@@ -4328,17 +4481,17 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
       {activeTab === 'compare' && (
         <div className="space-y-[var(--space-apple-md)]">
           <Card className="p-[var(--space-apple-md)]">
-            <label htmlFor="compare-seq" className="block text-sm font-medium mb-[var(--space-apple-sm)]">添加对比序列</label>
+            <label htmlFor="compare-seq" className="block text-sm font-medium mb-[var(--space-apple-sm)]">{t(`${PEPTIDE_I18N_PREFIX}compare.addSeq`)}</label>
             <div className="flex gap-2 mb-[var(--space-apple-sm)]">
               <Input
                 id="compare-seq"
                 value={compareInput}
                 onChange={(e) => setCompareInput(e.target.value.toUpperCase())}
-                placeholder="输入序列..."
+                placeholder={t(`${PEPTIDE_I18N_PREFIX}compare.inputSeq`)}
                 className="flex-1 font-mono"
                 onKeyDown={(e) => e.key === 'Enter' && addCompareSequence()}
               />
-              <Button onClick={addCompareSequence} disabled={!compareInput.trim()} aria-label="添加对比序列">
+              <Button onClick={addCompareSequence} disabled={!compareInput.trim()} aria-label={t(`${PEPTIDE_I18N_PREFIX}compare.addSeq`)}>
                 <Plus className="w-4 h-4" />
               </Button>
             </div>
@@ -4349,7 +4502,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                     {seq}
                     <button
                       onClick={() => setCompareSequences(prev => prev.filter((_, j) => j !== i))}
-                      aria-label={`删除对比序列 ${seq}`}
+                      aria-label={t(`${PEPTIDE_I18N_PREFIX}compare.removeSeq`, { seq })}
                       className="h-8 w-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--color-error-text)]"
                     >
                       <X className="w-4 h-4" />
