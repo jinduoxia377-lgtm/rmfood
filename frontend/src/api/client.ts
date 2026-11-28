@@ -42,6 +42,14 @@ function getCookie(name: string): string | null {
   return match ? match[2] : null
 }
 
+// ── CSRF 请求头构造（唯一入口）──
+// Cookie 名与头名的唯一硬编码点：请求拦截器与 refreshToken 的裸 axios 调用都复用它。
+// 无 cookie 时返回空对象，调用方据此「有值才发头」。
+function buildCsrfHeaders(): Record<string, string> {
+  const csrfToken = getCookie('csrf_token')
+  return csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
+}
+
 // ── 静默请求判定 ──
 // _silent 可位于 params(GET)、data(POST/PUT) 或 headers 三个位置，统一探测。
 // 带 _silent 的请求属于「预期态请求」（启动认证检查、后台轮询等），
@@ -69,9 +77,8 @@ function makeSilentResponse(original: unknown, status: number): Record<string, u
 
 // 请求拦截器：自动附加 CSRF token + 请求日志降噪
 api.interceptors.request.use((config) => {
-  const csrfToken = getCookie('csrf_token')
-  if (csrfToken && config.method && ['post', 'put', 'patch', 'delete'].includes(config.method)) {
-    config.headers['X-CSRF-Token'] = csrfToken
+  if (config.method && ['post', 'put', 'patch', 'delete'].includes(config.method)) {
+    Object.assign(config.headers, buildCsrfHeaders())
   }
   // 🔇 请求日志降噪：静默请求不打印，避免启动时 auth/me 等预期失败刷屏
   if (import.meta.env.DEV && !isSilentRequest(config)) {
@@ -129,9 +136,13 @@ const refreshToken = async (): Promise<string> => {
   const timeoutId = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS)
   try {
     // 🔒 刷新请求会自动携带 HttpOnly Cookie
-    // P2-5：补 X-CSRF-Token 头 —— 裸 axios 不带拦截器，此前缺失 CSRF 头，
-    // 后端若强制双提交 CSRF（/auth/refresh 为写请求）会 403，导致刷新失败误登出。
-    const csrfToken = getCookie('csrf_token')
+    // 裸 axios 不经过请求拦截器，故这里显式补 X-CSRF-Token（复用 buildCsrfHeaders，
+    // 避免 cookie 名/头名第二份硬编码）。
+    // 当前后端 /api/v1/auth/refresh 仍在 CsrfProtectMiddleware.skip_paths 中豁免 CSRF，
+    // 本次补头是后端收紧校验后的预埋，运行时行为不变（刷新成败不因此改变）。
+    // P3-3 说明：csrf_token cookie 过期（max_age=86400）后，由 CsrfProtectMiddleware 在
+    // 下一次 GET 响应重新下发（后端即将改为「仅缺失时下发」）；若未来把 refresh 从
+    // skip_paths 移除，则需在 403 时先发一次 GET 播种 cookie 再重试刷新。
     const response = await axios.post<Token>(
       `${API_BASE}/auth/refresh`,
       {},
@@ -139,7 +150,7 @@ const refreshToken = async (): Promise<string> => {
         withCredentials: true,
         timeout: REFRESH_TIMEOUT_MS,
         signal: controller.signal,
-        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+        headers: buildCsrfHeaders(),
       },
     )
 
@@ -165,9 +176,14 @@ const refreshToken = async (): Promise<string> => {
 const clearAuthState = () => {
   if (typeof window !== 'undefined') {
     // 清除 HttpOnly Cookie（后端 set-cookie with empty value）
+    // P3-4：logout 不在 CsrfProtectMiddleware.skip_paths 内，必须带 X-CSRF-Token，
+    // 否则恒 403、HttpOnly 登录 cookie 清不掉。
+    // keepalive 让该请求在随后的整页跳转/卸载后仍能发出（fire-and-forget 不被中断）。
     fetch(`${api.defaults.baseURL}/auth/logout`, {
       method: 'POST',
       credentials: 'include',
+      headers: buildCsrfHeaders(),
+      keepalive: true,
     }).catch(() => { /* 静默失败，不影响用户体验 */ })
     localStorage.removeItem('remember_me')
     localStorage.removeItem('username')
