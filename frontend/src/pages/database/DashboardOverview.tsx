@@ -32,6 +32,8 @@ import {
   ReferenceLine,
   ComposedChart,
   Legend,
+  PieChart,
+  Pie,
 } from 'recharts';
 import {
   RefreshCw,
@@ -58,8 +60,9 @@ import {
 import { databaseApi } from '@/api/database';
 import type { FoodHomologyRankItem, ActivePeptideRankItem } from '@/api/database';
 import { resolveActivity } from '@/services/activityMetrics';
-import { useToast, Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
+import { useToast, Card, CardHeader, CardTitle, CardContent, ErrorBoundary } from '@/components/ui';
 import { useBreakpoint } from '@/hooks/useMobile';
+import { useTranslation } from 'react-i18next';
 
 
 import { logger } from '@/utils/safeLogger';
@@ -173,30 +176,30 @@ type RankingSubTab = 'food-homology' | 'active-peptides';
 
 // ─── 常量配置 ───
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'overview', label: '概览总览' },
-  { key: 'ranking', label: '热门排行' },
-  { key: 'trends', label: '关联分析' },
-  { key: 'quality', label: '数据质量' },
+const TABS: { key: TabKey; labelKey: string }[] = [
+  { key: 'overview', labelKey: 'subTabOverview' },
+  { key: 'ranking', labelKey: 'subTabRanking' },
+  { key: 'trends', labelKey: 'subTabTrends' },
+  { key: 'quality', labelKey: 'subTabQuality' },
 ];
 
 const RANKING_TABS: {
   key: RankingSubTab;
-  label: string;
+  labelKey: string;
   icon: React.ComponentType<any>;
   color: string;
   bgGradient: string;
 }[] = [
   {
     key: 'food-homology',
-    label: '药食同源原料',
+    labelKey: 'rankTabFoodHomology',
     icon: Leaf,
     color: 'text-[var(--color-primary-text)]',
     bgGradient: 'from-success-500/10 to-success-500/5',
   },
   {
     key: 'active-peptides',
-    label: '高活性肽',
+    labelKey: 'rankTabActivePeptides',
     icon: Dna,
     color: 'text-[var(--color-accent-text)]',
     bgGradient: 'from-accent-500/10 to-accent-500/5',
@@ -204,9 +207,12 @@ const RANKING_TABS: {
 ];
 
 const RANK_BADGE_STYLES: Record<number, string> = {
-  1: 'bg-gradient-to-br from-warning-400 to-warning-500 text-white shadow-lg shadow-warning-200',
-  2: 'bg-gradient-to-br from-neutral-300 to-neutral-400 text-white shadow-md shadow-neutral-200',
-  3: 'bg-gradient-to-br from-warning-300 to-warning-400 text-white shadow-md shadow-warning-200',
+  /* A-28 / P1-1：原 warning-400/500、neutral-300/400 配白字实测 1.5~2.3:1（亮暗两态均 <3:1）。
+     金/铜改用不反转的 -surface 令牌配白字（与 STAT_CARD_GRADIENTS 同源）；
+     银（neutral-300/400 浅底）前景改深色，避免白字压浅底。 */
+  1: 'bg-gradient-to-br from-[var(--color-warning-surface)] to-[var(--color-warning-surface-deep)] text-white shadow-sm',
+  2: 'bg-gradient-to-br from-[var(--color-neutral-300)] to-[var(--color-neutral-400)] text-[var(--color-neutral-900)] shadow-sm',
+  3: 'bg-gradient-to-br from-[var(--color-warning-surface)] to-[var(--color-warning-surface)] text-white shadow-sm',
 };
 
 const REFRESH_INTERVAL_MS = 60_000;
@@ -235,12 +241,13 @@ const STAT_CARD_GRADIENTS = [
   'from-[var(--color-accent-surface)] to-[var(--color-accent-surface-deep)]',
 ];
 
-const ACTIVITY_TYPE_CONFIG: Record<string, { color: string; label: string }> = {
-  sync: { color: 'var(--color-secondary, #0A84FF)', label: '同步' },
-  import: { color: 'var(--color-primary, var(--color-primary-400))', label: '导入' },
-  edit: { color: 'var(--color-warning, #FF9F0A)', label: '编辑' },
-  delete: { color: 'var(--color-error, #FF3B30)', label: '删除' },
-  export: { color: 'var(--color-tertiary, var(--color-accent-500))', label: '导出' },
+// 活动类型 → i18n key（label 在组件内用 t() 解析；模块级无法直接调用 t）
+const ACTIVITY_TYPE_CONFIG: Record<string, { color: string; labelKey: string }> = {
+  sync: { color: 'var(--color-secondary, #0A84FF)', labelKey: 'activitySync' },
+  import: { color: 'var(--color-primary, var(--color-primary-400))', labelKey: 'activityImport' },
+  edit: { color: 'var(--color-warning, #FF9F0A)', labelKey: 'activityEdit' },
+  delete: { color: 'var(--color-error, #FF3B30)', labelKey: 'activityDelete' },
+  export: { color: 'var(--color-tertiary, var(--color-accent-500))', labelKey: 'activityExport' },
 };
 
 // ============================================================
@@ -419,6 +426,8 @@ interface QualityMetric {
 }
 
 const DataQualityPanel = React.memo(({ qualityData }: { qualityData: DataQualityReport | null }) => {
+  const { t } = useTranslation();
+  // 注意：useMemo 必须无条件先执行（Rules of Hooks），空态判断放在 hook 之后。
   const metrics: QualityMetric[] = useMemo(
     () => {
       // 时效性从 qualityData.generated_at 计算：越近越新鲜，满分100递减
@@ -429,21 +438,43 @@ const DataQualityPanel = React.memo(({ qualityData }: { qualityData: DataQuality
         freshness = Math.max(0, Math.round(100 - diffH * 2));
       }
       return [
-        { name: '完整性', value: qualityData?.herb_data?.quality_score ?? 85, description: '字段填充率' },
-        { name: '准确性', value: qualityData?.peptide_data?.quality_score ?? 78, description: '校验通过率' },
-        { name: '一致性', value: qualityData?.overall_score ?? 82, description: '关联一致率' },
-        { name: '时效性', value: freshness, description: '更新新鲜度' },
+        { name: t('pages.database.qualityCompleteness'), value: qualityData?.herb_data?.quality_score ?? 0, description: t('pages.database.qualityDescFieldFill') },
+        { name: t('pages.database.qualityAccuracy'), value: qualityData?.peptide_data?.quality_score ?? 0, description: t('pages.database.qualityDescValidation') },
+        { name: t('pages.database.qualityConsistency'), value: qualityData?.overall_score ?? 0, description: t('pages.database.qualityDescRelation') },
+        { name: t('pages.database.qualityFreshness'), value: freshness, description: t('pages.database.qualityDescFreshness') },
       ];
     },
     [qualityData],
   );
+
+  /* 诚实呈现：质量报告接口未返回数据时，不再回落到编造的 85/78/82 假分数与进度环
+     （与 PerformancePanel 的"暂无数据"占位保持同一诚实原则），改为显式空态占位，
+     避免让用户误以为数据质量已被评估。 */
+  if (!qualityData) {
+    return (
+      <Card>
+        <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
+          <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
+            <BadgeCheck size={18} className="text-[var(--text-muted)]" />
+            {t('pages.database.qualityScoreTitle')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-6 pb-6 pt-0">
+          <div className="text-center py-10">
+            <p className="text-sm text-[var(--text-secondary)] font-medium">{t('pages.database.noData')}</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">{t('pages.database.qualityNoDataHint')}</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
       <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
         <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
           <BadgeCheck size={18} className="text-[var(--text-muted)]" />
-          数据质量评分
+          {t('pages.database.qualityScoreTitle')}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
@@ -469,7 +500,7 @@ const DataQualityPanel = React.memo(({ qualityData }: { qualityData: DataQuality
                 : 'bg-[var(--color-error-container)] text-[var(--color-error-text)] border-[var(--color-error-border)]'
           }`}
         >
-          <span className="text-xs font-medium opacity-80">综合评分:</span>
+          <span className="text-xs font-medium opacity-80">{t('pages.database.qualityOverallScore')}:</span>
           <span className="font-bold text-xl ml-1.5 tabular-nums">{qualityData.overall_score}</span>
           <span className="ml-2 text-xs font-semibold px-1.5 py-0.5 rounded bg-black/5">
             Grade {qualityData.herb_data.grade || '-'}
@@ -487,21 +518,23 @@ DataQualityPanel.displayName = 'DataQualityPanel';
 // ============================================================
 
 const ActivityTimeline = React.memo(({ records }: { records: ActivityRecord[] }) => {
+  const { t } = useTranslation();
   if (!records || records.length === 0) {
     return (
       <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5">
-        <h3 className="text-sm font-semibold tracking-tight text-neutral-800 mb-[var(--space-apple-sm)]">最近活动</h3>
-        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center py-[var(--space-apple-lg)] leading-[1.5]">暂无活动记录</p>
+        <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t('pages.database.recentActivity')}</h3>
+        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center py-[var(--space-apple-lg)] leading-[1.5]">{t('pages.database.recentActivityEmpty')}</p>
       </div>
     );
   }
 
   return (
     <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5">
-      <h3 className="text-sm font-semibold tracking-tight text-neutral-800 mb-[var(--space-apple-md)]">最近活动</h3>
+      <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)] mb-[var(--space-apple-md)]">{t('pages.database.recentActivity')}</h3>
       <div className="space-y-[var(--space-apple-sm)] relative before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-[var(--border-color)]">
         {records.map((record) => {
-          const config = ACTIVITY_TYPE_CONFIG[record.type] || { color: 'var(--text-muted, #9A9A9F)', label: record.type };
+          const config = ACTIVITY_TYPE_CONFIG[record.type] || { color: 'var(--text-muted, #9A9A9F)', labelKey: null };
+          const typeLabel = config.labelKey ? t(`pages.database.${config.labelKey}`) : record.type;
           const time = new Date(record.timestamp);
           return (
             <div key={record.id} className="flex items-start gap-[var(--space-apple-sm)] relative">
@@ -513,7 +546,7 @@ const ActivityTimeline = React.memo(({ records }: { records: ActivityRecord[] })
               </div>
               <div className="flex-1 min-w-0 pt-0.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-medium text-neutral-800">{config.label}</span>
+                  <span className="text-xs font-medium text-[var(--text-primary)]">{typeLabel}</span>
                   <span className="text-xs text-[var(--color-secondary-text)] truncate max-w-[140px]" title={record.target}>
                     {record.target}
                   </span>
@@ -522,7 +555,7 @@ const ActivityTimeline = React.memo(({ records }: { records: ActivityRecord[] })
                   </span>
                 </div>
                 {record.detail && <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5 truncate">{record.detail}</p>}
-                <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">操作人: {record.operator || '系统'}</p>
+                <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">{t('pages.database.operator')}: {record.operator || t('pages.database.system')}</p>
               </div>
             </div>
           );
@@ -548,6 +581,7 @@ interface QuickActionsProps {
 const QuickActions = React.memo<QuickActionsProps>(
   ({ onSyncAll, onExportStats, onQualityReport, onClearCache, syncing }) => {
     const toast = useToast();
+    const { t } = useTranslation();
     // 导出子菜单：原为 `hidden group-hover:block`（触屏无 hover 不可达），且父按钮
     // onClick 是空函数 `() => {}`。改为点击展开/收起，父按钮真正负责开关。
     const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -576,13 +610,13 @@ const QuickActions = React.memo<QuickActionsProps>(
     const handleExportJSON = () => {
       setExportMenuOpen(false);
       onExportStats('json');
-      toast.success('统计数据已导出为 JSON 格式');
+      toast.success(t('pages.database.toastExportJson'));
     };
 
     const handleExportCSV = () => {
       setExportMenuOpen(false);
       onExportStats('csv');
-      toast.success('统计数据已导出为 CSV 格式');
+      toast.success(t('pages.database.toastExportCsv'));
     };
 
     return (
@@ -590,7 +624,7 @@ const QuickActions = React.memo<QuickActionsProps>(
         <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
           <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
             <Zap size={18} className="text-[var(--text-muted)]" />
-            快速操作
+            {t('pages.database.quickActionsTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="px-6 pb-6 pt-0">
@@ -598,43 +632,43 @@ const QuickActions = React.memo<QuickActionsProps>(
           <button
             onClick={onSyncAll}
             disabled={syncing}
-            className="group relative flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-3.5 bg-[var(--color-secondary-container)]/80 dark:bg-[var(--color-secondary-container)]0/5 text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] rounded-[var(--radius-Apple-md)] hover:bg-[var(--color-secondary-container)] dark:hover:bg-[var(--color-secondary-container)]0/10 disabled:opacity-40 transition-all duration-200 text-sm font-medium active:scale-[0.98]"
+            className="group relative flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-3.5 bg-[var(--color-secondary-container)]/80 dark:bg-[var(--color-secondary-container)]/5 text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] rounded-[var(--radius-Apple-md)] hover:bg-[var(--color-secondary-container)] dark:hover:bg-[var(--color-secondary-container)]/10 disabled:opacity-40 transition-all duration-200 text-sm font-medium active:scale-[0.98]"
           >
-            <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-[var(--color-secondary-container)]/80 dark:bg-[var(--color-secondary-container)]0/10 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-[var(--color-secondary-container)]/80 dark:bg-[var(--color-secondary-container)]/10 flex items-center justify-center shrink-0">
               <RefreshCw className={`w-4.5 h-4.5 ${syncing ? 'animate-spin' : ''}`} />
             </div>
-            <span className="text-sm font-medium">同步全部数据</span>
+            <span className="text-sm font-medium">{t('pages.database.syncAllData')}</span>
           </button>
           <div className="relative group" ref={exportMenuRef}>
             <button
               onClick={() => setExportMenuOpen((prev) => !prev)}
               aria-haspopup="menu"
               aria-expanded={exportMenuOpen}
-              className="w-full group/button relative flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-3.5 bg-[var(--color-primary-container)]/80 dark:bg-[var(--color-primary-container)]0/5 text-[var(--color-primary-text)] rounded-[var(--radius-Apple-md)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]0/10 transition-all duration-200 text-sm font-medium active:scale-[0.98]"
+              className="w-full group/button relative flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-3.5 bg-[var(--color-primary-container)]/80 dark:bg-[var(--color-primary-container)]/5 text-[var(--color-primary-text)] rounded-[var(--radius-Apple-md)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/10 transition-all duration-200 text-sm font-medium active:scale-[0.98]"
             >
-              <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-[var(--color-primary-container)]/80 dark:bg-[var(--color-primary-container)]0/10 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-[var(--color-primary-container)]/80 dark:bg-[var(--color-primary-container)]/10 flex items-center justify-center shrink-0">
                 <Download className="w-4.5 h-4.5" />
               </div>
-              <span className="text-sm font-medium">导出统计</span>
+              <span className="text-sm font-medium">{t('pages.database.exportStats')}</span>
               <svg className={`w-3.5 h-3.5 opacity-50 ml-auto transition-transform duration-150 ${exportMenuOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
             {exportMenuOpen && (
-              <div role="menu" className="absolute right-0 top-full mt-1.5 bg-[var(--bg-secondary)] shadow-lg rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] py-1 z-20 min-w-[120px] max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-top-1 duration-150">
-                <button role="menuitem" onClick={handleExportJSON} className="w-full text-left px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">导出 JSON</button>
-                <button role="menuitem" onClick={handleExportCSV} className="w-full text-left px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">导出 CSV</button>
+              <div role="menu" className="absolute right-0 top-full mt-1.5 bg-[var(--bg-secondary)] shadow-lg rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] py-1 z-[var(--z-dropdown)] min-w-[120px] max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-top-1 duration-150">
+                <button role="menuitem" onClick={handleExportJSON} className="w-full text-left px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">{t('pages.database.exportJson')}</button>
+                <button role="menuitem" onClick={handleExportCSV} className="w-full text-left px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">{t('pages.database.exportCsv')}</button>
               </div>
             )}
           </div>
           <button
             onClick={onQualityReport}
-            className="group relative flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-3.5 bg-[var(--color-warning-container)]/80 dark:bg-[var(--color-warning-container)]0/5 text-[var(--color-warning-text)] rounded-[var(--radius-Apple-md)] hover:bg-[var(--color-warning-container)] dark:hover:bg-[var(--color-warning-container)]0/10 transition-all duration-200 text-sm font-medium active:scale-[0.98]"
+            className="group relative flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-3.5 bg-[var(--color-warning-container)]/80 dark:bg-[var(--color-warning-container)]/5 text-[var(--color-warning-text)] rounded-[var(--radius-Apple-md)] hover:bg-[var(--color-warning-container)] dark:hover:bg-[var(--color-warning-container)]/10 transition-all duration-200 text-sm font-medium active:scale-[0.98]"
           >
-            <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-[var(--color-warning-container)]/80 dark:bg-[var(--color-warning-container)]0/10 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-[var(--color-warning-container)]/80 dark:bg-[var(--color-warning-container)]/10 flex items-center justify-center shrink-0">
               <BarChart3 className="w-4.5 h-4.5" />
             </div>
-            <span className="text-sm font-medium">质量报告</span>
+            <span className="text-sm font-medium">{t('pages.database.qualityReport')}</span>
           </button>
           <button
             onClick={onClearCache}
@@ -643,7 +677,7 @@ const QuickActions = React.memo<QuickActionsProps>(
             <div className="w-9 h-9 rounded-[var(--radius-Apple-sm)] bg-danger-100/80 dark:bg-danger-500/10 flex items-center justify-center shrink-0">
               <Trash2 className="w-4.5 h-4.5" />
             </div>
-            <span className="text-sm font-medium">缓存清理</span>
+            <span className="text-sm font-medium">{t('pages.database.clearCache')}</span>
           </button>
         </div>
         </CardContent>
@@ -658,6 +692,7 @@ QuickActions.displayName = 'QuickActions';
 // ============================================================
 
 const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics | null }) => {
+  const { t } = useTranslation();
   // 诚实空态：性能监控 API 未接入（performanceMetrics 恒为 null）时，不再回落到
   // 硬编码假数据（42ms / 94.5% / 1287 调用 / 连接池 3+7/10），改为"暂无数据"占位，
   // 避免向用户展示看似真实实则虚构的性能指标（可信呈现·不显示误导性数字）。
@@ -667,13 +702,13 @@ const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics 
         <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
           <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
             <Gauge size={18} className="text-[var(--text-muted)]" />
-            性能指标
+            {t('pages.database.performanceTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="px-6 pb-6 pt-0">
           <div className="text-center py-10">
-            <p className="text-sm text-[var(--text-secondary)] font-medium">暂无数据</p>
-            <p className="text-xs text-[var(--text-muted)] mt-1">性能监控接口尚未接入</p>
+            <p className="text-sm text-[var(--text-secondary)] font-medium">{t('pages.database.noData')}</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">{t('pages.database.performanceNoDataHint')}</p>
           </div>
         </CardContent>
       </Card>
@@ -689,7 +724,7 @@ const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics 
       <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
         <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
           <Gauge size={18} className="text-[var(--text-muted)]" />
-          性能指标
+          {t('pages.database.performanceTitle')}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
@@ -698,7 +733,7 @@ const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics 
           {
             value: displayMetrics.avgQueryTimeMs,
             unit: 'ms',
-            label: '平均查询响应',
+            label: t('pages.database.avgQueryTime'),
             color: 'blue',
             gradient: 'from-secondary-50/70 to-secondary-50/20',
             border: 'border-[var(--color-secondary-border)]/60',
@@ -708,7 +743,7 @@ const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics 
           {
             value: displayMetrics.cacheHitRate,
             unit: '%',
-            label: '缓存命中率',
+            label: t('pages.database.cacheHitRate'),
             color: 'emerald',
             gradient: 'from-success-50/70 to-success-50/20',
             border: 'border-[var(--color-success-border)]/60',
@@ -718,7 +753,7 @@ const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics 
           {
             value: displayMetrics.apiCallsToday.toLocaleString(),
             unit: '',
-            label: '今日 API 调用',
+            label: t('pages.database.apiCallsToday'),
             color: 'violet',
             gradient: 'from-accent-50/70 to-accent-50/20',
             border: 'border-[var(--color-accent-border)]/60',
@@ -728,7 +763,7 @@ const PerformancePanel = React.memo(({ metrics }: { metrics: PerformanceMetrics 
           {
             value: poolUsagePercent,
             unit: '%',
-            label: '连接池使用率',
+            label: t('pages.database.poolUsage'),
             subText: `${displayMetrics.connectionPoolActive}/${displayMetrics.connectionPoolSize}`,
             showBar: true,
             barValue: parseFloat(poolUsagePercent),
@@ -809,6 +844,7 @@ ChartSkeleton.displayName = 'ChartSkeleton';
 // ============================================================
 
 const OBDistributionChart = React.memo(({ data, loading }: { data: Record<string, number>; loading: boolean }) => {
+  const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const chartHeight = isMobile ? 160 : 200;
   const chartData = useMemo(
@@ -828,7 +864,7 @@ const OBDistributionChart = React.memo(({ data, loading }: { data: Record<string
   if (chartData.length === 0)
     return (
       <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5 text-center text-sm text-[var(--text-muted)] py-12">
-        无OB分布数据
+        {t('pages.database.chartObEmpty')}
       </div>
     );
 
@@ -837,16 +873,20 @@ const OBDistributionChart = React.memo(({ data, loading }: { data: Record<string
       <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
         <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
           <HeartPulse size={18} className="text-[var(--text-muted)]" />
-          口服生物利用度(OB)分布
+          {t('pages.database.chartObTitle')}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
-      <ResponsiveContainer width="100%" height={chartHeight}>
+      {/* minWidth 兜底：recharts ResponsiveContainer 在挂载测得 width=0 时（StrictMode +
+          React19 并发布局下首次 getBoundingClientRect 可能为 0）会 return null 整张图不渲染，
+          且不抛错（静默空白）。minWidth 既设容器 CSS min-width，又是 calculatedWidth 下限，
+          保证图至少以 280px 渲染，之后 ResizeObserver 接管响应式。 */}
+      <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
         <BarChart data={chartData} layout="vertical" margin={{ top: 10, right: 40, left: 80, bottom: 10 }}>
           <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} axisLine={false} tickLine={false} />
           <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: 'var(--text-secondary, #6E6E73)' }} axisLine={false} tickLine={false} width={80} />
           <Tooltip
-            formatter={(value: number, _name, props) => [`${value}`, props?.payload?.fullName || '数量']}
+            formatter={(value: number, _name, props) => [`${value}`, props?.payload?.fullName || t('pages.database.chartCount')]}
             contentStyle={{ fontSize: 14, borderRadius: 8 }}
           />
           <Bar dataKey="value" radius={[4, 4, 4, 4]} barSize={24}>
@@ -867,6 +907,7 @@ OBDistributionChart.displayName = 'OBDistributionChart';
 // ============================================================
 
 const DLDistributionChart = React.memo(({ data, loading }: { data: Record<string, number>; loading: boolean }) => {
+  const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const chartHeight = isMobile ? 160 : 200;
   const chartData = useMemo(
@@ -882,7 +923,7 @@ const DLDistributionChart = React.memo(({ data, loading }: { data: Record<string
   if (chartData.length === 0)
     return (
       <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5 text-center text-sm text-[var(--text-muted)] py-10">
-        无DL分布数据
+        {t('pages.database.chartDlEmpty')}
       </div>
     );
 
@@ -891,21 +932,22 @@ const DLDistributionChart = React.memo(({ data, loading }: { data: Record<string
       <CardHeader className="pb-3">
         <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
           <ShieldCheck size={18} className="text-[var(--text-muted)]" />
-          类药性(DL)分布
+          {t('pages.database.chartDlTitle')}
         </CardTitle>
       </CardHeader>
       <CardContent>
-      <ResponsiveContainer width="100%" height={chartHeight}>
+      {/* minWidth 兜底：同 OB 图，防 StrictMode+React19 下测得 width=0 导致整图静默空白 */}
+      <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
         <BarChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 50 }}>
           <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} angle={-35} textAnchor="end" height={50} />
           <YAxis tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} axisLine={false} tickLine={false} />
-          <Tooltip formatter={(v: number) => [`${v}`, '数量']} contentStyle={{ fontSize: 14, borderRadius: 8 }} />
+          <Tooltip formatter={(v: number) => [`${v}`, t('pages.database.chartCount')]} contentStyle={{ fontSize: 14, borderRadius: 8 }} />
           <ReferenceLine y={0} stroke="#e5e7eb" strokeDasharray="3 3" />
           <ReferenceLine
             y={Math.max(...chartData.map((d) => d.value)) * 0.5}
             stroke="#D97706"
             strokeDasharray="6 4"
-            label={{ value: '中位参考', position: 'right', fontSize: 12, fill: 'var(--color-warning, #FF9F0A)', fontWeight: 500 }}
+            label={{ value: t('pages.database.chartMedianRef'), position: 'right', fontSize: 12, fill: 'var(--color-warning, #FF9F0A)', fontWeight: 500 }}
           />
           <Bar dataKey="value" radius={[4, 4, 4, 4]}>
             {chartData.map((_, index) => (
@@ -926,6 +968,7 @@ DLDistributionChart.displayName = 'DLDistributionChart';
 
 const SeqLengthDistributionChart = React.memo(
   ({ data, loading }: { data: Record<string, number>; loading: boolean }) => {
+    const { t } = useTranslation();
     const { isMobile } = useBreakpoint();
     const chartHeight = isMobile ? 160 : 200;
     const processed = useMemo(() => {
@@ -948,7 +991,7 @@ const SeqLengthDistributionChart = React.memo(
     if (processed.length === 0)
       return (
         <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5 text-center text-sm text-[var(--text-muted)] py-10">
-          无序列长度数据
+          {t('pages.database.chartSeqEmpty')}
         </div>
       );
 
@@ -957,11 +1000,12 @@ const SeqLengthDistributionChart = React.memo(
         <CardHeader className="pb-3">
           <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
           <Dna size={18} className="text-[var(--text-muted)]" />
-          序列长度分布
+          {t('pages.database.chartSeqTitle')}
         </CardTitle>
         </CardHeader>
         <CardContent>
-        <ResponsiveContainer width="100%" height={chartHeight}>
+        {/* minWidth 兜底：同 OB/DL 图，防 StrictMode+React19 下测得 width=0 导致整图静默空白 */}
+        <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
           <ComposedChart data={processed} margin={{ top: 10, right: 50, left: 10, bottom: isMobile ? 44 : 50 }}>
             {/* 可读性 P0：15 个类别落在 ~240px 绘图区里，每个类别仅 ~16px，而 12px
                 文字横向排布需 ≥24px → 约 14 处标签重叠。与上方 DL 分布图（:862）对齐：
@@ -982,8 +1026,8 @@ const SeqLengthDistributionChart = React.memo(
             <Tooltip
               contentStyle={{ fontSize: 14, borderRadius: 8 }}
               formatter={(value: number, name: string) => {
-                if (name === '累计') return [`${value.toLocaleString()}`, '累计'];
-                return [`${value}`, '数量'];
+                if (name === t('pages.database.chartCumulative')) return [`${value.toLocaleString()}`, t('pages.database.chartCumulative')];
+                return [`${value}`, t('pages.database.chartCount')];
               }}
             />
             {/* D-62：图例文字原先继承 series 颜色（primary-500 #10b981 白底 2.54:1、
@@ -999,7 +1043,7 @@ const SeqLengthDistributionChart = React.memo(
             <Bar
               yAxisId="left"
               dataKey="value"
-              name="数量"
+              name={t('pages.database.chartCount')}
               radius={[4, 4, 4, 4]}
               fill="var(--color-primary-600, var(--color-primary-500))"
               opacity={0.85}
@@ -1012,7 +1056,7 @@ const SeqLengthDistributionChart = React.memo(
               yAxisId="right"
               type="monotone"
               dataKey="cumulative"
-              name="累计"
+              name={t('pages.database.chartCumulative')}
               stroke="var(--color-accent-700, #6d28d9)"
               strokeWidth={2}
               dot={{ r: 4, fill: 'var(--color-tertiary, var(--color-accent-500))' }}
@@ -1025,6 +1069,150 @@ const SeqLengthDistributionChart = React.memo(
   );
 });
 SeqLengthDistributionChart.displayName = 'SeqLengthDistributionChart';
+
+// ============================================================
+// 子组件 12: 药材分类分布 — 饼图 (recharts PieChart)
+// ============================================================
+
+const HerbCategoryDistributionChart = React.memo(
+  ({ data, loading }: { data: { category: string; count: number }[]; loading: boolean }) => {
+    const { t } = useTranslation();
+    const { isMobile } = useBreakpoint();
+    const chartHeight = isMobile ? 200 : 240;
+    const chartData = useMemo(
+      () =>
+        (data || [])
+          .slice()
+          .sort((a, b) => b.count - a.count)
+          .map((item) => ({ name: item.category, value: item.count })),
+      [data],
+    );
+
+    if (loading) return <ChartSkeleton />;
+    if (chartData.length === 0)
+      return (
+        <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5 text-center text-sm text-[var(--text-muted)] py-12">
+          {t('pages.database.chartHerbCategoryEmpty')}
+        </div>
+      );
+
+    return (
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
+            <Leaf size={18} className="text-[var(--text-muted)]" />
+            {t('pages.database.chartHerbCategoryTitle')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* minWidth 兜底：同 OB/DL/Seq 图，防 StrictMode+React19 下测得 width=0 导致整图静默空白 */}
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
+            <PieChart>
+              <Pie
+                rootTabIndex={-1}
+                data={chartData}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                outerRadius={isMobile ? 60 : 75}
+                label={false}
+              >
+                {chartData.map((_, index) => (
+                  <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip
+                formatter={(value: number, name: string) => [`${value}`, name]}
+                contentStyle={{ fontSize: 14, borderRadius: 8 }}
+              />
+              <Legend
+                wrapperStyle={{ fontSize: 12 }}
+                iconType="circle"
+                iconSize={9}
+                formatter={(value: string) => (
+                  <span style={{ color: 'var(--text-secondary, #475569)' }}>{value}</span>
+                )}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+    );
+  },
+);
+HerbCategoryDistributionChart.displayName = 'HerbCategoryDistributionChart';
+
+// ============================================================
+// 子组件 13: 活性肽类型分布 — 竖向柱状图 (recharts BarChart)
+// ============================================================
+
+const PeptideTypeDistributionChart = React.memo(
+  ({ data, loading }: { data: { type: string; count: number }[]; loading: boolean }) => {
+    const { t } = useTranslation();
+    const { isMobile } = useBreakpoint();
+    const chartHeight = isMobile ? 200 : 240;
+    const chartData = useMemo(
+      () =>
+        (data || [])
+          .slice()
+          .sort((a, b) => b.count - a.count)
+          .map((item) => ({
+            // 长标签截断防重叠，保留完整名用于 tooltip
+            name: item.type.length > 16 ? item.type.slice(0, 16) + '..' : item.type,
+            fullName: item.type,
+            value: item.count,
+          })),
+      [data],
+    );
+
+    if (loading) return <ChartSkeleton />;
+    if (chartData.length === 0)
+      return (
+        <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5 text-center text-sm text-[var(--text-muted)] py-12">
+          {t('pages.database.chartPeptideTypeEmpty')}
+        </div>
+      );
+
+    return (
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
+            <Beaker size={18} className="text-[var(--text-muted)]" />
+            {t('pages.database.chartPeptideTypeTitle')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* minWidth 兜底：同 OB/DL/Seq 图，防 StrictMode+React19 下测得 width=0 导致整图静默空白 */}
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
+            <BarChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 60 }}>
+              {/* 标签较长（如 ACE inhibitory）→ 倾斜 -35°、textAnchor=end 防重叠；移动端 interval 稀疏化 */}
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }}
+                angle={-35}
+                textAnchor="end"
+                height={60}
+                interval={isMobile ? 1 : 0}
+              />
+              <YAxis tick={{ fontSize: 12, fill: 'var(--text-muted, #9A9A9F)' }} axisLine={false} tickLine={false} />
+              <Tooltip
+                formatter={(value: number, _name, props) => [`${value.toLocaleString()}`, props?.payload?.fullName || t('pages.database.chartPeptideTypeCount')]}
+                contentStyle={{ fontSize: 14, borderRadius: 8 }}
+              />
+              <Bar dataKey="value" radius={[4, 4, 4, 4]}>
+                {chartData.map((_, index) => (
+                  <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} opacity={0.88} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+    );
+  },
+);
+PeptideTypeDistributionChart.displayName = 'PeptideTypeDistributionChart';
 
 // ============================================================
 // 主组件
@@ -1051,6 +1239,7 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
   const [syncing, setSyncing] = useState(false);
   const [hoveredRankItem, setHoveredRankItem] = useState<number | null>(null);
   const toast = useToast();
+  const { t } = useTranslation();
 
   // 性能指标 — 从后端实时获取，未提供时展示占位提示
   const performanceMetrics = useMemo((): PerformanceMetrics | null => {
@@ -1071,9 +1260,9 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
         id: 'refresh',
         timestamp: lastRefresh.toISOString(),
         type: 'sync',
-        target: '数据仪表盘刷新',
+        target: t('pages.database.activityDashboardRefresh'),
         operator: 'system',
-        detail: `概览数据已更新`,
+        detail: t('pages.database.activityOverviewUpdated'),
       });
     }
 
@@ -1083,9 +1272,9 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
         id: 'quality',
         timestamp: qualityData.generated_at,
         type: 'sync',
-        target: '数据质量评估',
+        target: t('pages.database.activityQualityEval'),
         operator: 'system',
-        detail: `质量报告已生成 (评分: ${qualityData.overall_score})`,
+        detail: t('pages.database.activityQualityGenerated', { score: qualityData.overall_score }),
       });
     }
 
@@ -1095,15 +1284,15 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
         id: 'trends',
         timestamp: trendData.generated_at,
         type: 'sync',
-        target: '趋势分析',
+        target: t('pages.database.activityTrendAnalysis'),
         operator: 'system',
-        detail: '趋势数据已更新',
+        detail: t('pages.database.activityTrendUpdated'),
       });
     }
 
     // 排序：最近的在前
     return records.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, 5);
-  }, [lastRefresh, qualityData, trendData]);
+  }, [lastRefresh, qualityData, trendData, t]);
 
   // 加载全部数据的统一方法
   const fetchAllData = useCallback(async () => {
@@ -1122,19 +1311,19 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
       if (quality.status === 'fulfilled') setQualityData(quality.value);
 
       const errors: string[] = [];
-      if (overview.status === 'rejected') errors.push(`概览加载失败: ${(overview.reason as Error)?.message}`);
-      if (trends.status === 'rejected') errors.push(`趋势加载失败: ${(trends.reason as Error)?.message}`);
-      if (quality.status === 'rejected') errors.push(`质量报告加载失败: ${(quality.reason as Error)?.message}`);
+      if (overview.status === 'rejected') errors.push(t('pages.database.errOverviewLoad', { msg: (overview.reason as Error)?.message }));
+      if (trends.status === 'rejected') errors.push(t('pages.database.errTrendsLoad', { msg: (trends.reason as Error)?.message }));
+      if (quality.status === 'rejected') errors.push(t('pages.database.errQualityLoad', { msg: (quality.reason as Error)?.message }));
 
       if (errors.length > 0) setError(errors.join('; '));
 
       setLastRefresh(new Date());
     } catch (e) {
-      setError(e instanceof Error ? e.message : '未知错误');
+      setError(e instanceof Error ? e.message : t('pages.database.errUnknown'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // 初始加载
   useEffect(() => {
@@ -1185,7 +1374,7 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
   const handleSyncAll = useCallback(async () => {
     setSyncing(true);
     try {
-      toast.info('正在同步全部数据...');
+      toast.info(t('pages.database.toastSyncingAll'));
       // 调用真实后端同步 API
       const [herbResult, peptideResult] = await Promise.allSettled([
         databaseApi.syncHerbs(),
@@ -1195,28 +1384,59 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
       const peptideDone = peptideResult.status === 'fulfilled';
       if (herbDone) {
         const h = herbResult.value as { status: string; inserted: number; updated: number };
-        toast.success(`药材同步完成: ${h.inserted} 新增, ${h.updated} 更新`);
+        toast.success(t('pages.database.toastHerbSyncDone', { inserted: h.inserted, updated: h.updated }));
       }
       if (peptideDone) {
         const p = peptideResult.value as { status: string; inserted: number; updated: number };
-        toast.success(`肽同步完成: ${p.inserted} 新增, ${p.updated} 更新`);
+        toast.success(t('pages.database.toastPeptideSyncDone', { inserted: p.inserted, updated: p.updated }));
       }
-      if (!herbDone && !peptideDone) throw new Error('同步失败');
+      if (!herbDone && !peptideDone) throw new Error(t('pages.database.syncFailedThrow'));
       fetchAllData();
     } catch {
-      toast.error('同步失败，请稍后重试');
+      toast.error(t('pages.database.toastSyncFailed'));
     } finally {
       setSyncing(false);
     }
-  }, [fetchAllData, toast]);
+  }, [fetchAllData, toast, t]);
 
   const handleExportStats = useCallback(
-    (_format: 'json' | 'csv') => {
-      void _format;
+    (format: 'json' | 'csv') => {
       if (!overviewData) {
-        toast.warning('暂无数据可导出');
+        toast.warning(t('pages.database.toastNoDataToExport'));
         return;
       }
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const download = (blob: Blob, filename: string) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      if (format === 'csv') {
+        // 真实导出 CSV：把 summary 与三类分布展平为 section,key,value 三列。
+        // 此前 _format 被丢弃、恒导出 JSON，却向用户谎报"已导出 CSV"。
+        const esc = (v: unknown) => {
+          const s = String(v ?? '');
+          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const rows: string[] = ['section,key,value'];
+        const summary = (overviewData.summary ?? {}) as Record<string, unknown>;
+        for (const [k, v] of Object.entries(summary)) rows.push(`summary,${esc(k)},${esc(v)}`);
+        const distSections: [string, Record<string, number> | undefined][] = [
+          ['ob_distribution', overviewData.ob_distribution],
+          ['dl_distribution', overviewData.dl_distribution],
+          ['seq_length_distribution', overviewData.seq_length_distribution],
+        ];
+        for (const [section, dist] of distSections) {
+          for (const [k, v] of Object.entries(dist ?? {})) rows.push(`${section},${esc(k)},${esc(v)}`);
+        }
+        download(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' }), `dashboard-stats-${dateStamp}.csv`);
+        return;
+      }
+
       const exportObj = {
         exportTime: new Date().toISOString(),
         summary: overviewData.summary,
@@ -1224,38 +1444,32 @@ export default function DashboardOverview({ onHerbClick, onPeptideClick }: Props
         dlDistribution: overviewData.dl_distribution,
         seqLengthDistribution: overviewData.seq_length_distribution,
       };
-      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `dashboard-stats-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      download(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }), `dashboard-stats-${dateStamp}.json`);
     },
     [overviewData, toast],
   );
 
   const handleQualityReport = useCallback(() => {
     if (!qualityData) {
-      toast.warning('暂无质量报告数据');
+      toast.warning(t('pages.database.toastNoQualityReport'));
       return;
     }
     const reportText = `
-=== RMFOOD 数据质量报告 ===
-生成时间: ${qualityData.generated_at || new Date().toISOString()}
-综合评分: ${qualityData.overall_score}/100
+${t('pages.database.reportHeader')}
+${t('pages.database.reportGeneratedAt', { time: qualityData.generated_at || new Date().toISOString() })}
+${t('pages.database.reportOverallScore', { score: qualityData.overall_score })}
 
-【中药材】
-- 总记录数: ${qualityData.herb_data.total_records}
-- 质量评分: ${qualityData.herb_data.quality_score}
-- 等级: Grade ${qualityData.herb_data.grade}
+${t('pages.database.reportHerbSection')}
+${t('pages.database.reportTotalRecords', { count: qualityData.herb_data.total_records })}
+${t('pages.database.reportQualityScore', { score: qualityData.herb_data.quality_score })}
+${t('pages.database.reportGrade', { grade: qualityData.herb_data.grade })}
 
-【活性肽】
-- 总记录数: ${qualityData.peptide_data.total_records}
-- 质量评分: ${qualityData.peptide_data.quality_score}
-- 等级: Grade ${qualityData.peptide_data.grade}
+${t('pages.database.reportPeptideSection')}
+${t('pages.database.reportTotalRecords', { count: qualityData.peptide_data.total_records })}
+${t('pages.database.reportQualityScore', { score: qualityData.peptide_data.quality_score })}
+${t('pages.database.reportGrade', { grade: qualityData.peptide_data.grade })}
 
-【优化建议】
+${t('pages.database.reportTipsSection')}
 ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')}
     `.trim();
     const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
@@ -1265,19 +1479,19 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
     a.download = `quality-report-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('质量报告已生成');
-  }, [qualityData, toast]);
+    toast.success(t('pages.database.toastQualityReportGenerated'));
+  }, [qualityData, toast, t]);
 
   const handleClearCache = useCallback(() => {
     try {
       localStorage.removeItem('db-dashboard-cache');
       sessionStorage.clear();
-      toast.success('前端缓存已清理');
+      toast.success(t('pages.database.toastCacheCleared'));
       fetchAllData();
     } catch {
-      toast.error('缓存清理失败');
+      toast.error(t('pages.database.toastCacheClearFailed'));
     }
-  }, [fetchAllData, toast]);
+  }, [fetchAllData, toast, t]);
 
   // 渲染各 Tab 内容
   const renderContent = () => {
@@ -1285,8 +1499,8 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
       return (
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="animate-spin w-10 h-10 border-4 border-[var(--color-secondary-border)] border-t-blue-600 rounded-[var(--radius-pill)] mx-auto mb-[var(--space-apple-sm)]" />
-            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">正在加载数据...</p>
+            <div className="animate-spin w-10 h-10 border-4 border-[var(--color-secondary-border)] border-t-[var(--color-primary)] rounded-[var(--radius-pill)] mx-auto mb-[var(--space-apple-sm)]" />
+            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">{t('pages.database.loadingData')}</p>
           </div>
         </div>
       );
@@ -1308,7 +1522,7 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
 
   // ---- Tab 1: 概览总览 (增强版) ----
   const renderOverviewTab = () => {
-    if (!overviewData?.summary) return <div className="p-10 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">无数据</div>;
+    if (!overviewData?.summary) return <div className="p-10 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.noDataAvailable')}</div>;
 
     const summary = overviewData.summary;
 
@@ -1318,51 +1532,67 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
         <StatCardGrid
           cards={[
             {
-              title: '中药材总数',
+              title: t('pages.database.kpiTotalHerbs'),
               value: summary.total_herbs ?? 0,
-              unit: '种',
+              unit: t('pages.database.unitKind'),
               trend: undefined,
             },
             {
-              title: '活性肽总数',
+              title: t('pages.database.kpiTotalPeptides'),
               value: summary.total_peptides ?? 0,
-              unit: '条',
+              unit: t('pages.database.unitItem'),
               trend: undefined,
             },
             {
-              title: '药食同源',
+              title: t('pages.database.statHomology'),
               value: summary.food_homology_count ?? 0,
-              unit: '种',
+              unit: t('pages.database.unitKind'),
               trend: undefined,
             },
             {
-              title: '图谱节点',
+              title: t('pages.database.statGraphNodes'),
               value: summary.total_graph_nodes ?? 0,
-              unit: '个',
+              unit: t('pages.database.unitPiece'),
               trend: undefined,
             },
             {
-              title: '高质量药材',
+              title: t('pages.database.kpiHighQualityHerbs'),
               value: summary.high_quality_herbs ?? 0,
-              unit: '种',
+              unit: t('pages.database.unitKind'),
               trend: undefined,
             },
             {
-              title: '高活性肽',
+              title: t('pages.database.kpiHighActivityPeptides'),
               value: summary.high_activity_peptides ?? 0,
-              unit: '条',
+              unit: t('pages.database.unitItem'),
               trend: undefined,
             },
             {
-              title: '活性类型',
+              title: t('pages.database.kpiActivityTypes'),
               value: summary.activity_type_count ?? 0,
-              unit: '种',
+              unit: t('pages.database.unitKind'),
               trend: undefined,
             },
           ]}
         />
 
-        {/* Row 2: 数据质量评分 + 快速操作 + 性能指标 */}
+        {/* Row 2: 药材分类分布(饼图) + 活性肽类型分布(柱状图) — 紧跟统计卡片，复现原 shell「统计卡+两张分布图同在首屏顶部」设计。
+            独立 ErrorBoundary，防单图抛错连累统计卡；fallback 必须传函数（传 ReactNode 会被忽略、落到全屏 defaultFallback）。 */}
+        <ErrorBoundary
+          moduleName="概览分布图(药材分类/活性肽类型)"
+          fallback={() => (
+            <div className="p-5 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] rounded-[var(--radius-Apple-md)] bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+              {t('pages.database.chartRenderError')}
+            </div>
+          )}
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <HerbCategoryDistributionChart data={overviewData.categories || []} loading={loading} />
+            <PeptideTypeDistributionChart data={overviewData.activity_types || []} loading={loading} />
+          </div>
+        </ErrorBoundary>
+
+        {/* Row 3: 数据质量评分 + 快速操作 + 性能指标 */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <DataQualityPanel qualityData={qualityData} />
           <QuickActions
@@ -1375,21 +1605,31 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
           <PerformancePanel metrics={performanceMetrics} />
         </div>
 
-        {/* Row 3: 增强分布图 (recharts) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <OBDistributionChart data={overviewData.ob_distribution || {}} loading={loading} />
-          <DLDistributionChart data={overviewData.dl_distribution || {}} loading={loading} />
-          <SeqLengthDistributionChart data={overviewData.seq_length_distribution || {}} loading={loading} />
-        </div>
+        {/* Row 4: 增强分布图 (recharts) — 每行套 ErrorBoundary：单图运行时抛错只降级本行，不击穿整个概览（否则连统计卡一起白屏）。
+            注意：ErrorBoundary 的 fallback 必须传函数（传 ReactNode 会被忽略、落到全屏 defaultFallback）。 */}
+        <ErrorBoundary
+          moduleName="概览分布图(OB/DL/序列长度)"
+          fallback={() => (
+            <div className="p-5 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] rounded-[var(--radius-Apple-md)] bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+              {t('pages.database.chartRenderError')}
+            </div>
+          )}
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <OBDistributionChart data={overviewData.ob_distribution || {}} loading={loading} />
+            <DLDistributionChart data={overviewData.dl_distribution || {}} loading={loading} />
+            <SeqLengthDistributionChart data={overviewData.seq_length_distribution || {}} loading={loading} />
+          </div>
+        </ErrorBoundary>
 
-        {/* Row 4: 最近活动时间线 */}
+        {/* Row 5: 最近活动时间线 */}
         <ActivityTimeline records={recentActivities} />
 
         {/* 底部信息栏 */}
         <div className="flex items-center justify-between text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] px-1">
-          <span>共 {summary.category_count ?? 0} 个药材分类</span>
-          <span>共 {summary.activity_type_count ?? 0} 种活性类型</span>
-          <span>更新时间: {overviewData.timestamp || '未知'}</span>
+          <span>{t('pages.database.statHerbCategories', { count: summary.category_count ?? 0 })}</span>
+          <span>{t('pages.database.statActivityTypes', { count: summary.activity_type_count ?? 0 })}</span>
+          <span>{t('pages.database.lastUpdated')}: {overviewData.timestamp || t('pages.database.unknown')}</span>
         </div>
       </div>
     );
@@ -1412,8 +1652,8 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-[var(--space-apple-sm)]">
               <Icon className={`w-5 h-5 ${tabConfig.color}`} />
-              <h3 className="text-[15px] font-bold tracking-tight text-neutral-800">
-                {subTab === 'food-homology' ? '药食同源原料热度排行' : '高活性肽活性排行'}
+              <h3 className="text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
+                {subTab === 'food-homology' ? t('pages.database.rankFoodHomologyTitle') : t('pages.database.rankActivePeptidesTitle')}
               </h3>
               <span className="px-2 py-0.5 text-xs font-semibold uppercase tracking-wider bg-[var(--bg-secondary)]/80 rounded-[var(--radius-Apple-sm)] text-[var(--text-muted)] border border-[var(--border-color)]">
                 TOP {Math.min(totalCount, 20)}
@@ -1421,7 +1661,7 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
             </div>
             <div className="flex items-center gap-1.5 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>实时数据</span>
+              <span>{t('pages.database.realtimeData')}</span>
             </div>
           </div>
         </div>
@@ -1468,12 +1708,12 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                   }}
                   className={`relative flex items-center gap-2 px-[var(--space-apple-md)] py-2.5 text-sm font-semibold rounded-[var(--radius-Apple-sm)] transition-all duration-200 ${
                     isActive
-                      ? `bg-[var(--bg-secondary)] text-${tab.color.split('-')[1]}-600 shadow-sm`
+                      ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)] shadow-sm'
                       : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/50'
                   }`}
                 >
                   <Icon className={`w-[17px] h-[17px] ${isActive ? tab.color : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`} />
-                  {tab.label}
+                  {t(`pages.database.${tab.labelKey}`)}
                   {isActive && (
                     <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-current rounded-[var(--radius-pill)] opacity-60" />
                   )}
@@ -1489,11 +1729,11 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                 className={`flex items-center gap-2 px-[var(--space-apple-md)] py-2 bg-gradient-to-r ${currentTabConfig.bgGradient} rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]/80`}
               >
                 <TrendingUp className={`w-4 h-4 ${currentTabConfig.color}`} />
-                <span className="text-sm font-semibold text-[var(--text-primary)]">共</span>
+                <span className="text-sm font-semibold text-[var(--text-primary)]">{t('pages.database.totalPrefix')}</span>
                 <span className="text-lg font-bold tabular-nums text-[var(--text-primary)]">
                   {currentData.length}
                 </span>
-                <span className="text-sm font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">条记录</span>
+                <span className="text-sm font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.recordsUnit')}</span>
               </div>
               <button
                 onClick={() => fetchRankingData(rankingSubTab)}
@@ -1501,7 +1741,7 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                 className="inline-flex items-center gap-1.5 px-[var(--space-apple-sm)] py-2 text-[12px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-color)] rounded-[var(--radius-Apple-sm)] transition-colors disabled:opacity-40"
               >
                 <Loader2 className={`w-3.5 h-3.5 ${rankingLoading ? 'animate-spin' : ''}`} />
-                刷新
+                {t('pages.database.refresh')}
               </button>
             </div>
           )}
@@ -1520,11 +1760,11 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--bg-tertiary)] mb-[var(--space-apple-md)]">
                 <Trophy className="w-7 h-7 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
               </div>
-              <p className="text-sm font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">暂无排行数据</p>
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">请稍后刷新或检查数据源连接</p>
+              <p className="text-sm font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.noRankingData')}</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('pages.database.noRankingDataHint')}</p>
             </div>
           ) : (
-            <div className="divide-y divide-neutral-50">
+            <div className="divide-y divide-[var(--border-color)]">
               {currentData.map((item, index) => {
                 const rank = index + 1;
                 const isTop3 = rank <= 3;
@@ -1554,18 +1794,18 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                       {/* 名称与分类 */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[14px] text-neutral-800 truncate group-hover:text-[var(--color-secondary-text)] transition-colors">
+                          <span className="font-semibold text-[14px] text-[var(--text-primary)] truncate group-hover:text-[var(--color-secondary-text)] transition-colors">
                             {herb.name_cn}
                           </span>
                           {herb.is_food_homology && (
                             <span className="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs font-semibold bg-[var(--color-primary-container)] text-[var(--color-primary-text)] rounded border border-[var(--color-success-border)]">
                               <Leaf className="w-2.5 h-2.5" />
-                              同源
+                              {t('pages.database.badgeHomology')}
                             </span>
                           )}
                           {isTop3 && (
                             <Crown
-                              className={`w-3.5 h-3.5 shrink-0 ${rank === 1 ? 'text-[var(--color-warning-text)]0' : rank === 2 ? 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]' : 'text-[var(--color-warning-text)]'}`}
+                              className={`w-3.5 h-3.5 shrink-0 ${rank === 1 ? 'text-[var(--color-warning-text)]' : rank === 2 ? 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]' : 'text-[var(--color-warning-text)]'}`}
                             />
                           )}
                         </div>
@@ -1584,13 +1824,13 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                         </div>
                         <div className="w-px h-7 bg-[var(--bg-tertiary)]" />
                         <div className="text-right">
-                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">化合物</p>
+                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">{t('pages.database.colCompound')}</p>
                           <p className="text-[14px] font-semibold text-[var(--color-secondary-text)] tabular-nums">{herb.compound_count}</p>
                         </div>
                         <div className="w-px h-7 bg-[var(--bg-tertiary)]" />
                         <div className="text-right">
-                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">热度分</p>
-                          <p className="text-sm font-medium text-[var(--color-warning-text)]0 tabular-nums">
+                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">{t('pages.database.colHeatScore')}</p>
+                          <p className="text-sm font-medium text-[var(--color-warning-text)] tabular-nums">
                             {Math.round(herb.heat_score)}
                           </p>
                         </div>
@@ -1633,12 +1873,12 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                       {/* 序列与来源 */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-[14px] text-neutral-800 tracking-tight truncate group-hover:text-[var(--color-accent-text)] transition-colors">
+                          <span className="font-mono font-bold text-[14px] text-[var(--text-primary)] tracking-tight truncate group-hover:text-[var(--color-accent-text)] transition-colors">
                             {peptide.sequence}
                           </span>
                           {isTop3 && (
                             <Crown
-                              className={`w-3.5 h-3.5 shrink-0 ${rank === 1 ? 'text-[var(--color-warning-text)]0' : rank === 2 ? 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]' : 'text-[var(--color-warning-text)]'}`}
+                              className={`w-3.5 h-3.5 shrink-0 ${rank === 1 ? 'text-[var(--color-warning-text)]' : rank === 2 ? 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]' : 'text-[var(--color-warning-text)]'}`}
                             />
                           )}
                         </div>
@@ -1673,14 +1913,14 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                         </div>
                         <div className="w-px h-7 bg-[var(--bg-tertiary)]" />
                         <div className="text-right">
-                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">分子量</p>
+                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">{t('pages.database.colMolWeight')}</p>
                           <p className="text-[14px] font-semibold text-[var(--text-secondary)] tabular-nums">
                             {peptide.molecular_weight?.toFixed(0) || '-'}
                           </p>
                         </div>
                         <div className="w-px h-7 bg-[var(--bg-tertiary)]" />
                         <div className="text-right">
-                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">长度</p>
+                          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-none mb-0.5">{t('pages.database.colLength')}</p>
                           <p className="text-[14px] font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] tabular-nums">{peptide.seq_length}aa</p>
                         </div>
                       </div>
@@ -1721,17 +1961,17 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
               <div className="flex items-center gap-4">
                 <span className="flex items-center gap-1">
                   <Flame className="w-3 h-3 text-[var(--color-warning-text)]" />
-                  热度基于多维度综合评分
+                  {t('pages.database.rankHeatNote')}
                 </span>
                 {rankingSubTab === 'food-homology' && (
                   <span className="flex items-center gap-1">
                     <Leaf className="w-3 h-3 text-[var(--color-primary-text)]" />
-                    仅展示药食同源目录内药材
+                    {t('pages.database.rankFoodOnlyNote')}
                   </span>
                 )}
               </div>
               <span className="tabular-nums">
-                更新于 {new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
+                {t('pages.database.updatedAt', { time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) })}
               </span>
             </div>
           )}
@@ -1742,33 +1982,33 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
 
   // ---- Tab 3: 关联分析 ----
   const renderTrendsTab = () => {
-    if (!trendData) return <div className="p-10 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">无数据</div>;
+    if (!trendData) return <div className="p-10 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.noDataAvailable')}</div>;
 
     return (
       <div className="space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-[var(--space-apple-md)]">
-            <h4 className="text-xs font-semibold text-[var(--text-secondary)] mb-2">OB vs DL 散点分布</h4>
+            <h4 className="text-xs font-semibold text-[var(--text-secondary)] mb-2">{t('pages.database.chartObVsDl')}</h4>
             <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-              {(trendData.ob_dl_scatter || []).length} 个数据点，按药食同源着色。 高OB值药材更利于口服吸收。
+              {t('pages.database.trendObDesc', { count: (trendData.ob_dl_scatter || []).length })}
             </p>
           </div>
           <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-[var(--space-apple-md)]">
-            <h4 className="text-xs font-semibold text-[var(--text-secondary)] mb-2">分子量 vs 活性值</h4>
+            <h4 className="text-xs font-semibold text-[var(--text-secondary)] mb-2">{t('pages.database.chartMwVsActivity')}</h4>
             <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-              {(trendData.mw_activity_scatter || []).length} 个数据点。 低分子量+高活性为理想候选区。
+              {t('pages.database.trendMwDesc', { count: (trendData.mw_activity_scatter || []).length })}
             </p>
           </div>
           <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-[var(--space-apple-md)]">
-            <h4 className="text-xs font-semibold text-[var(--text-secondary)] mb-2">分类-功效热力图</h4>
+            <h4 className="text-xs font-semibold text-[var(--text-secondary)] mb-2">{t('pages.database.chartCategoryEffect')}</h4>
             <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-              {(trendData.category_effect_heatmap || []).length} 个分类-功效组合。 展示药材分类与功效的关联强度。
+              {t('pages.database.trendCatDesc', { count: (trendData.category_effect_heatmap || []).length })}
             </p>
           </div>
         </div>
 
         <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5">
-          <h3 className="text-sm font-semibold tracking-tight text-neutral-800 mb-[var(--space-apple-sm)]">关联分析数据说明</h3>
+          <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t('pages.database.trendsTabNote')}</h3>
           <div className="space-y-2 text-sm">
             {Object.entries(trendData.analysis_notes || {}).map(([key, note]) => (
               <div key={key} className="flex items-center gap-2 text-[var(--text-secondary)]">
@@ -1786,7 +2026,7 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
   // ---- Tab 4: 数据质量 ----
   const renderQualityTab = () => {
     if (!qualityData?.herb_data || !qualityData.peptide_data)
-      return <div className="p-10 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">无数据</div>;
+      return <div className="p-10 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.noDataAvailable')}</div>;
 
     const statusColors: Record<string, string> = {
       A: 'bg-[var(--color-success-container)] text-[var(--color-success-text)]',
@@ -1813,14 +2053,14 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                 : 'bg-[var(--color-error-container)] border-2 border-[var(--color-error-border)]'
           }`}
         >
-          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">综合质量评分</p>
+          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('pages.database.overallQualityScore')}</p>
           <p
             className={`text-5xl font-bold ${gradeColor((qualityData.overall_score ?? 0) >= 85 ? 'A' : (qualityData.overall_score ?? 0) >= 70 ? 'B' : 'C')}`}
           >
             {qualityData.overall_score ?? 0}
           </p>
           <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-            药材质量: {qualityData.herb_data.quality_score ?? 0} ({qualityData.herb_data.grade || 'N/A'}) | 肽质量:{' '}
+            {t('pages.database.herbQuality')}: {qualityData.herb_data.quality_score ?? 0} ({qualityData.herb_data.grade || 'N/A'}) | {t('pages.database.peptideQuality')}: {' '}
             {qualityData.peptide_data.quality_score ?? 0} ({qualityData.peptide_data.grade || 'N/A'})
           </p>
         </div>
@@ -1828,31 +2068,31 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5">
             <div className="flex items-center justify-between mb-[var(--space-apple-md)]">
-              <h3 className="text-sm font-semibold tracking-tight text-neutral-800">中药材数据质量</h3>
+              <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">{t('pages.database.herbDataQuality')}</h3>
               <span className={`text-xs px-2 py-1 rounded-[var(--radius-pill)] ${statusColors[qualityData.herb_data.grade || 'D']}`}>
                 Grade {qualityData.herb_data.grade || 'N/A'}
               </span>
             </div>
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">总记录数</span>
+                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.totalRecords')}</span>
                 <span className="font-medium">{qualityData.herb_data.total_records ?? 0}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">完整率</span>
+                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.completenessRate')}</span>
                 <span className="font-medium text-[var(--color-secondary-text)]">{qualityData.herb_data.quality_score ?? 0}%</span>
               </div>
               {qualityData.herb_data.health_indicators && (
                 <>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">有化合物数据</span>
+                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.withCompoundData')}</span>
                     <span className="font-medium">
-                      {qualityData.herb_data.health_indicators.with_compounds || 0} 条
+                      {qualityData.herb_data.health_indicators.with_compounds || 0} {t('pages.database.unitRecord')}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">有靶点数据</span>
-                    <span className="font-medium">{qualityData.herb_data.health_indicators.with_targets || 0} 条</span>
+                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.withTargetData')}</span>
+                    <span className="font-medium">{qualityData.herb_data.health_indicators.with_targets || 0} {t('pages.database.unitRecord')}</span>
                   </div>
                 </>
               )}
@@ -1861,32 +2101,32 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
 
           <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5">
             <div className="flex items-center justify-between mb-[var(--space-apple-md)]">
-              <h3 className="text-sm font-semibold tracking-tight text-neutral-800">活性肽数据质量</h3>
+              <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">{t('pages.database.peptideDataQuality')}</h3>
               <span className={`text-xs px-2 py-1 rounded-[var(--radius-pill)] ${statusColors[qualityData.peptide_data.grade || 'D']}`}>
                 Grade {qualityData.peptide_data.grade || 'N/A'}
               </span>
             </div>
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">总记录数</span>
+                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.totalRecords')}</span>
                 <span className="font-medium">{qualityData.peptide_data.total_records ?? 0}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">完整率</span>
+                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.completenessRate')}</span>
                 <span className="font-medium text-[var(--color-secondary-text)]">{qualityData.peptide_data.quality_score ?? 0}%</span>
               </div>
               {qualityData.peptide_data.health_indicators && (
                 <>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">有活性值</span>
+                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.withActivityValue')}</span>
                     <span className="font-medium">
-                      {qualityData.peptide_data.health_indicators.has_activity_value || 0} 条
+                      {qualityData.peptide_data.health_indicators.has_activity_value || 0} {t('pages.database.unitRecord')}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">ACE抑制肽</span>
+                    <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.database.aceInhibitoryPeptides')}</span>
                     <span className="font-medium">
-                      {qualityData.peptide_data.health_indicators.ace_inhibitory_count || 0} 条
+                      {qualityData.peptide_data.health_indicators.ace_inhibitory_count || 0} {t('pages.database.unitRecord')}
                     </span>
                   </div>
                 </>
@@ -1896,11 +2136,11 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
         </div>
 
         <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-sm border border-[var(--border-color)] p-5">
-          <h3 className="text-sm font-semibold tracking-tight text-neutral-800 mb-[var(--space-apple-sm)]">优化建议</h3>
+          <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t('pages.database.optimizationTips')}</h3>
           <ul className="space-y-2">
             {(qualityData.recommendations || []).map((suggestion, i) => (
               <li key={i} className="flex items-start gap-2 text-sm">
-                <span className="mt-1 w-1.5 h-1.5 rounded-[var(--radius-pill)] flex-shrink-0 bg-[var(--color-secondary-container)]0" />
+                <span className="mt-1 w-1.5 h-1.5 rounded-[var(--radius-pill)] flex-shrink-0 bg-[var(--color-secondary-container)]" />
                 <span className="text-[var(--text-secondary)]">{suggestion}</span>
               </li>
             ))}
@@ -1916,7 +2156,7 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
       {/* A-22：页面唯一 h1 是 DatabasePage 的「数据库检索中心」，而本组件所有卡片标题
           都是 h3 —— 大纲直接从 1 跳到 3。补一个屏幕阅读器可见的 h2 作为本区块标题，
           使层级回到 h1 → h2 → h3（WCAG 1.3.1 / 2.4.6）。 */}
-      <h2 className="sr-only">{`数据库概览 · ${TABS.find((t) => t.key === activeTab)?.label ?? ''}`}</h2>
+      <h2 className="sr-only">{t('pages.database.srOverviewTitle', { tab: (() => { const cur = TABS.find((tb) => tb.key === activeTab); return cur ? t(`pages.database.${cur.labelKey}`) : ''; })() })}</h2>
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-1 bg-[var(--bg-tertiary)]/80 rounded-[var(--radius-Apple-md)] p-1 shadow-inner">
           {TABS.map((tab) => (
@@ -1931,7 +2171,7 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
                   : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/50'
               }`}
             >
-              {tab.label}
+              {t(`pages.database.${tab.labelKey}`)}
             </button>
           ))}
         </div>
@@ -1945,11 +2185,11 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
               onChange={(e) => setAutoRefresh(e.target.checked)}
               /* A-22：原生复选框自身没有文本，屏幕阅读器只能读到「复选框」，
                  补 aria-label 让控件有可读名称（WCAG 4.1.2）。 */
-              aria-label="自动刷新"
-              className="w-[15px] h-[15px] rounded border-[var(--border-color)] dark:border-neutral-700 text-[var(--color-secondary-text)] cursor-pointer accent-secondary-600 mt-px"
+              aria-label={t('pages.database.autoRefreshLabel')}
+              className="w-[15px] h-[15px] rounded border-[var(--border-color)] text-[var(--color-secondary-text)] cursor-pointer accent-secondary-600 mt-px"
             />
-            <span className="text-sm text-[var(--text-secondary)] font-medium group-hover/refresh:text-neutral-800 transition-colors">
-              自动刷新
+            <span className="text-sm text-[var(--text-secondary)] font-medium group-hover/refresh:text-[var(--text-primary)] transition-colors">
+              {t('pages.database.autoRefreshLabel')}
             </span>
           </label>
 
@@ -1967,14 +2207,14 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
             className="inline-flex items-center gap-1.5 px-[var(--space-apple-sm)] py-1.5 min-h-[44px] text-xs font-semibold text-[var(--color-secondary-text)] bg-[var(--color-secondary-container)] hover:bg-[var(--color-secondary-container)] disabled:opacity-40 rounded-[var(--radius-Apple-sm)] transition-colors duration-150 active:bg-[var(--color-secondary-container)]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            {loading ? '刷新中' : '刷新'}
+            {loading ? t('pages.database.refreshing') : t('pages.database.refresh')}
           </button>
 
           {lastRefresh && (
             <span className="text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-normal tabular-nums flex items-center gap-1.5 ml-0.5">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-[var(--radius-pill)] bg-[var(--color-primary)] opacity-75"></span>
-                <span className="relative inline-flex rounded-[var(--radius-pill)] h-1.5 w-1.5 bg-[var(--color-primary-container)]0"></span>
+                <span className="relative inline-flex rounded-[var(--radius-pill)] h-1.5 w-1.5 bg-[var(--color-primary-container)]"></span>
               </span>
               {lastRefresh.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
             </span>

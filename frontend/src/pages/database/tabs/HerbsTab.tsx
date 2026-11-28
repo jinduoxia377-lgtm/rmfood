@@ -10,6 +10,7 @@
  * - 导出 CSV（含收藏标记）
  */
 import { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { databaseApi } from '@/api/database';
 import type { TCMHerb, SymMapHerb } from '@/types';
@@ -42,13 +43,16 @@ type DataSource = 'tcmsp' | 'symmap';
 
 const CHART_PRIMARY = 'var(--color-primary, var(--color-primary-400))';
 
+// HerbsTab i18n 前缀（module 级只存前缀，运行时由组件内 t() 解析）
+const HERBS_I18N_PREFIX = 'pages.database.herbs.';
+
 // 排序图标组件
 function SortIcon({ field, sortField, sortDir }: { field: SortField; sortField: SortField; sortDir: SortDir }) {
   return sortField === field ? (
     sortDir === 'asc' ? (
-      <ChevronUp className="w-3.5 h-3.5 ml-0.5 inline text-[var(--color-primary-text)]0" />
+      <ChevronUp className="w-3.5 h-3.5 ml-0.5 inline text-[var(--color-primary-text)]" />
     ) : (
-      <ChevronDown className="w-3.5 h-3.5 ml-0.5 inline text-[var(--color-primary-text)]0" />
+      <ChevronDown className="w-3.5 h-3.5 ml-0.5 inline text-[var(--color-primary-text)]" />
     )
   ) : (
     <ChevronUp className="w-3.5 h-3.5 ml-0.5 inline opacity-20" />
@@ -66,6 +70,7 @@ export default function HerbsTab({
   initialSelectedHerbName?: string | null;
   onHerbSelectionConsumed?: () => void;
 }) {
+  const { t } = useTranslation();
   const [keyword, setKeyword] = useState(initKeyword || '');
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState<string | null>(null);
@@ -184,17 +189,17 @@ export default function HerbsTab({
   const exportCSV = () => {
     setExportLoading(true);
     const headers = [
-      '药材名称',
-      '拉丁名',
-      '拼音',
-      '分类',
-      '功效',
-      '生物利用度(%)',
-      '类药性(DL)',
-      '药食同源',
-      '化合物数',
-      '靶点数',
-      '收藏',
+      t(`${HERBS_I18N_PREFIX}csv.name`),
+      t(`${HERBS_I18N_PREFIX}csv.latin`),
+      t(`${HERBS_I18N_PREFIX}csv.pinyin`),
+      t(`${HERBS_I18N_PREFIX}csv.category`),
+      t(`${HERBS_I18N_PREFIX}csv.effects`),
+      t(`${HERBS_I18N_PREFIX}csv.ob`),
+      t(`${HERBS_I18N_PREFIX}csv.dl`),
+      t(`${HERBS_I18N_PREFIX}csv.foodHomology`),
+      t(`${HERBS_I18N_PREFIX}csv.compoundCount`),
+      t(`${HERBS_I18N_PREFIX}csv.targetCount`),
+      t(`${HERBS_I18N_PREFIX}csv.favorite`),
     ];
     const rows = items.map((h: any) => [
       h.name_cn || h.nameCn || '',
@@ -204,7 +209,7 @@ export default function HerbsTab({
       h.effects || '',
       h.ob_percent ?? '',
       h.dl_value ?? '',
-      h.is_food_homology ? '是' : '否',
+      h.is_food_homology ? t(`${HERBS_I18N_PREFIX}yes`) : t(`${HERBS_I18N_PREFIX}no`),
       h.compound_count ?? 0,
       h.target_count ?? 0,
       favorites.has(h.id) ? '★' : '',
@@ -227,7 +232,7 @@ export default function HerbsTab({
     <div className="space-y-[var(--space-apple-md)]">
       {/* 数据源切换 */}
       <div className="flex items-center gap-2">
-        <span className="text-xs text-[var(--text-muted,#9A9A9F)] dark:text-[var(--text-secondary,#6E6E73)]">数据源：</span>
+        <span className="text-xs text-[var(--text-muted,#9A9A9F)] dark:text-[var(--text-secondary,#6E6E73)]">{t(`${HERBS_I18N_PREFIX}dataSourceLabel`)}</span>
         <div className="flex items-center gap-1 bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] p-1">
           <button
             onClick={() => { setDataSource('tcmsp'); setPage(1); }}
@@ -254,7 +259,7 @@ export default function HerbsTab({
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && doSearch()}
-            placeholder={dataSource === 'symmap' ? '药材名称、拉丁名、拼音...' : '药材名称、拉丁名、拼音、功效...'}
+            placeholder={dataSource === 'symmap' ? t(`${HERBS_I18N_PREFIX}placeholder.symmap`) : t(`${HERBS_I18N_PREFIX}placeholder.tcmsp`)}
             className="pl-9"
           />
         </div>
@@ -267,7 +272,7 @@ export default function HerbsTab({
             }}
             className="input w-auto min-w-[140px]"
           >
-            <option value="">全部分类</option>
+            <option value="">{t(`${HERBS_I18N_PREFIX}filter.allCategories`)}</option>
             {categoriesQuery.data?.categories.map((c) => (
               <option key={c.category} value={c.category}>
                 {c.category} ({c.count})
@@ -276,7 +281,7 @@ export default function HerbsTab({
           </select>
         )}
         <Button variant="primary" onClick={doSearch}>
-          搜索
+          {t(`${HERBS_I18N_PREFIX}search`)}
         </Button>
         {/* 视图切换 */}
         <div className="flex items-center gap-1 bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] p-1">
@@ -306,18 +311,18 @@ export default function HerbsTab({
             className={`flex items-center gap-1.5 px-[var(--space-apple-sm)] py-1.5 min-h-[44px] rounded-[var(--radius-pill)] text-xs font-medium transition-all border ${foodOnly ? 'bg-primary-container text-[var(--color-primary)] border-[var(--color-success)]' : 'border-[var(--border-subtle,rgba(0,0,0,0.06))] text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] hover:border-[var(--color-success)] hover:text-[var(--color-primary-text)]'}`}
           >
             <Zap className="w-3.5 h-3.5" />
-            仅药食同源
+            {t(`${HERBS_I18N_PREFIX}filter.foodOnly`)}
           </button>
         )}
         <button
           onClick={() => setShowFavOnly(!showFavOnly)}
-          className={`flex items-center gap-1.5 px-[var(--space-apple-sm)] py-1.5 min-h-[44px] rounded-[var(--radius-pill)] text-xs font-medium transition-all border ${showFavOnly ? 'bg-[var(--color-warning-container)]0 text-white border-[var(--color-warning)]' : 'border-[var(--border-subtle,rgba(0,0,0,0.06))] text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] hover:border-[var(--color-warning)] hover:text-[var(--color-warning-text)]'}`}
+          className={`flex items-center gap-1.5 px-[var(--space-apple-sm)] py-1.5 min-h-[44px] rounded-[var(--radius-pill)] text-xs font-medium transition-all border ${showFavOnly ? 'bg-[var(--color-warning-container)] text-white border-[var(--color-warning)]' : 'border-[var(--border-subtle,rgba(0,0,0,0.06))] text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] hover:border-[var(--color-warning)] hover:text-[var(--color-warning-text)]'}`}
         >
           <Star className="w-3.5 h-3.5" />
-          收藏{favorites.size > 0 ? ` (${favorites.size})` : ''}
+          {t(`${HERBS_I18N_PREFIX}favorite`)}{favorites.size > 0 ? ` (${favorites.size})` : ''}
         </button>
         <div className="flex-1" />
-        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">共 {total} 条</span>
+        <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${HERBS_I18N_PREFIX}totalCount`, { count: total })}</span>
         <Button
           variant="secondary"
           size="sm"
@@ -326,7 +331,7 @@ export default function HerbsTab({
           className="gap-1"
         >
           <Download className="w-3.5 h-3.5" />
-          导出 CSV
+          {t(`${HERBS_I18N_PREFIX}exportCsv`)}
         </Button>
       </div>
 
@@ -337,9 +342,9 @@ export default function HerbsTab({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border-subtle,rgba(0,0,0,0.06))] bg-[var(--bg-tertiary)]">
-                  <th className="px-[var(--space-apple-sm)] py-[var(--space-apple-md)] w-8" />
-                  {[{ key: 'name_cn' as SortField, label: '药材名称' }].map(({ key, label }) => (
-                    <th
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-[var(--space-apple-md)] w-8" />
+                  {[{ key: 'name_cn' as SortField, label: t(`${HERBS_I18N_PREFIX}col.name`) }].map(({ key, label }) => (
+                    <th scope="col"
                       key={key}
                       onClick={() => toggleSort(key)}
                       className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--color-primary-text)] transition-colors"
@@ -348,36 +353,36 @@ export default function HerbsTab({
                       <SortIcon field={key} sortField={sortField} sortDir={sortDir} />
                     </th>
                   ))}
-                  <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
-                    拉丁名
+                  <th scope="col" className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                    {t(`${HERBS_I18N_PREFIX}col.latin`)}
                   </th>
-                  <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
-                    分类
+                  <th scope="col" className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                    {t(`${HERBS_I18N_PREFIX}col.category`)}
                   </th>
                   {isSymmap(items[0]) ? (
                     <>
-                      <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden md:table-cell">
-                        性味
+                      <th scope="col" className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden md:table-cell">
+                        {t(`${HERBS_I18N_PREFIX}col.nature`)}
                       </th>
-                      <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden md:table-cell">
-                        归经
+                      <th scope="col" className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden md:table-cell">
+                        {t(`${HERBS_I18N_PREFIX}col.meridian`)}
                       </th>
-                      <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden lg:table-cell">
-                        药用部位
+                      <th scope="col" className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden lg:table-cell">
+                        {t(`${HERBS_I18N_PREFIX}col.usePart`)}
                       </th>
                     </>
                   ) : (
-                    <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden md:table-cell">
-                      功效
+                    <th scope="col" className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider hidden md:table-cell">
+                      {t(`${HERBS_I18N_PREFIX}col.effects`)}
                     </th>
                   )}
                   {!isSymmap(items[0]) && (
                     <>
                       {[
-                        { key: 'ob_percent' as SortField, label: '生物利用度', title: '口服生物利用度 (OB%)' },
-                        { key: 'dl_value' as SortField, label: '类药性', title: '类药性指数 (DL)' },
+                        { key: 'ob_percent' as SortField, label: t(`${HERBS_I18N_PREFIX}col.bioavailability`), title: t(`${HERBS_I18N_PREFIX}col.obTitle`) },
+                        { key: 'dl_value' as SortField, label: t(`${HERBS_I18N_PREFIX}col.druglikeness`), title: t(`${HERBS_I18N_PREFIX}col.dlTitle`) },
                       ].map(({ key, label, title }) => (
-                        <th
+                        <th scope="col"
                           key={key}
                           onClick={() => toggleSort(key)}
                           className="hidden md:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--color-primary-text)] transition-colors"
@@ -387,14 +392,14 @@ export default function HerbsTab({
                           <SortIcon field={key} sortField={sortField} sortDir={sortDir} />
                         </th>
                       ))}
-                      <th className="hidden sm:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
-                        药食同源
+                      <th scope="col" className="hidden sm:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                        {t(`${HERBS_I18N_PREFIX}col.foodHomology`)}
                       </th>
-                      <th
+                      <th scope="col"
                         onClick={() => toggleSort('compound_count')}
                         className="hidden md:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--color-primary-text)] transition-colors"
                       >
-                        化合物
+                        {t(`${HERBS_I18N_PREFIX}col.compounds`)}
                         <SortIcon field="compound_count" sortField={sortField} sortDir={sortDir} />
                       </th>
                     </>
@@ -418,7 +423,7 @@ export default function HerbsTab({
                 ) : herbData.isError ? (
                   <tr>
                     <td colSpan={7} className="px-[var(--space-apple-md)] py-12 text-center">
-                      <div className="text-[var(--color-error-text)]0 text-sm">❌ 数据加载失败，请刷新页面重试</div>
+                      <div className="text-[var(--color-error-text)] text-sm">{t(`${HERBS_I18N_PREFIX}error.loadFailed`)}</div>
                     </td>
                   </tr>
                 ) : (
@@ -486,7 +491,7 @@ export default function HerbsTab({
                           </td>
                           <td className="hidden sm:table-cell px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-center">
                             {item.is_food_homology ? (
-                              <Badge variant="success" size="sm">是</Badge>
+                              <Badge variant="success" size="sm">{t(`${HERBS_I18N_PREFIX}yes`)}</Badge>
                             ) : (
                               <span className="text-[var(--text-muted,#9A9A9F)] text-xs">-</span>
                             )}
@@ -508,7 +513,7 @@ export default function HerbsTab({
             <div className="p-16 text-center">
               <div className="text-5xl mb-[var(--space-apple-sm)] opacity-20">🌿</div>
               <div className="text-[var(--text-muted,#9A9A9F)] text-sm mb-2">
-                {keyword ? `未找到「${keyword}」的结果` : '请输入关键词搜索'}
+                {keyword ? t(`${HERBS_I18N_PREFIX}noResults`, { keyword }) : t(`${HERBS_I18N_PREFIX}enterKeyword`)}
               </div>
               {keyword && (
                 <button
@@ -518,7 +523,7 @@ export default function HerbsTab({
                   }}
                   className="text-xs text-[var(--color-primary-text)] hover:underline"
                 >
-                  清除搜索
+                  {t(`${HERBS_I18N_PREFIX}clearSearch`)}
                 </button>
               )}
             </div>
@@ -567,8 +572,8 @@ export default function HerbsTab({
                   </div>
                   <p className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] line-clamp-2 mb-[var(--space-apple-sm)]">
                     {isSymmap(item)
-                      ? (item.natureCn || item.nature_cn || '暂无性味描述')
-                      : (item.effects || '暂无功效描述')}
+                      ? (item.natureCn || item.nature_cn || t(`${HERBS_I18N_PREFIX}noNature`))
+                      : (item.effects || t(`${HERBS_I18N_PREFIX}noEffects`))}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge variant="info" size="sm">
@@ -576,11 +581,11 @@ export default function HerbsTab({
                     </Badge>
                     {isSymmap(item) && (item.use_part || item.usePart) && (
                       <span className="text-xs font-mono text-[var(--text-muted,#9A9A9F)]">
-                        部位: {item.use_part || item.usePart}
+                        {t(`${HERBS_I18N_PREFIX}card.partLabel`, { value: item.use_part || item.usePart })}
                       </span>
                     )}
                     {!isSymmap(item) && item.is_food_homology && (
-                      <Badge variant="success" size="sm">药食同源</Badge>
+                      <Badge variant="success" size="sm">{t(`${HERBS_I18N_PREFIX}badge.foodHomology`)}</Badge>
                     )}
                     {!isSymmap(item) && item.ob_percent != null && (
                       <span className="text-xs font-mono text-[var(--text-muted,#9A9A9F)]">
@@ -597,10 +602,10 @@ export default function HerbsTab({
                     {!isSymmap(item) && (
                       <>
                         <span>
-                          化合物 <strong className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">{item.compound_count}</strong>
+                          {t(`${HERBS_I18N_PREFIX}card.compounds`)} <strong className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">{item.compound_count}</strong>
                         </span>
                         <span>
-                          靶点 <strong className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">{item.target_count}</strong>
+                          {t(`${HERBS_I18N_PREFIX}card.targets`)} <strong className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">{item.target_count}</strong>
                         </span>
                       </>
                     )}
@@ -613,7 +618,7 @@ export default function HerbsTab({
             <div className="card p-16 text-center">
               <div className="text-5xl mb-[var(--space-apple-sm)] opacity-20">🌿</div>
               <div className="text-[var(--text-muted,#9A9A9F)] text-sm">
-                {keyword ? `未找到「${keyword}」的结果` : '请输入关键词搜索'}
+                {keyword ? t(`${HERBS_I18N_PREFIX}noResults`, { keyword }) : t(`${HERBS_I18N_PREFIX}enterKeyword`)}
               </div>
             </div>
           )}
@@ -651,6 +656,7 @@ export default function HerbsTab({
 
 // ─── TCMSP 药材详情 ───
 function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'overview' | 'compounds' | 'targets' | 'diseases'>('overview');
   const { isMobile } = useBreakpoint();
   const hasExternalData = (herb.compound_count ?? 0) > 0 || (herb.target_count ?? 0) > 0;
@@ -668,10 +674,10 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
   });
 
   const radarData = [
-    { subject: '口服生物利用度', A: Math.min(((herb.ob_percent ?? 0) / 80) * 100, 100), fullMark: 100 },
-    { subject: '类药性', A: Math.min(((herb.dl_value ?? 0) / 0.5) * 100, 100), fullMark: 100 },
-    { subject: '化合物丰富度', A: Math.min(((herb.compounds?.length ?? 0) / 30) * 100, 100), fullMark: 100 },
-    { subject: '靶点覆盖', A: Math.min(((herb.targets?.length ?? 0) / 20) * 100, 100), fullMark: 100 },
+    { subject: t(`${HERBS_I18N_PREFIX}radar.ob`), A: Math.min(((herb.ob_percent ?? 0) / 80) * 100, 100), fullMark: 100 },
+    { subject: t(`${HERBS_I18N_PREFIX}radar.dl`), A: Math.min(((herb.dl_value ?? 0) / 0.5) * 100, 100), fullMark: 100 },
+    { subject: t(`${HERBS_I18N_PREFIX}radar.compoundRichness`), A: Math.min(((herb.compounds?.length ?? 0) / 30) * 100, 100), fullMark: 100 },
+    { subject: t(`${HERBS_I18N_PREFIX}radar.targetCoverage`), A: Math.min(((herb.targets?.length ?? 0) / 20) * 100, 100), fullMark: 100 },
   ];
   // 优先使用外部数据，否则用 TCMSP 内嵌数据
   const compounds = (hasExternalData && compoundsQuery.data) ? compoundsQuery.data : (herb.compounds || []);
@@ -687,15 +693,15 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
         <div className="space-y-[var(--space-apple-md)]">
           <div className="rounded-[var(--radius-Apple-sm)] bg-gradient-to-br from-neutral-50 to-secondary-100 dark:from-neutral-800 dark:to-secondary-950 p-[var(--space-apple-sm)] border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
             <p className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] leading-relaxed">{herb.effects}</p>
-            <p className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">分类：{herb.category}</p>
+            <p className="text-xs text-[var(--text-muted,#9A9A9F)] mt-1">{t(`${HERBS_I18N_PREFIX}overview.category`, { value: herb.category })}</p>
           </div>
 
           {compounds.length > 0 && (
             <div>
               <h4 className="text-xs font-bold text-[var(--color-primary-text)] mb-2 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]0"></span>
-                核心化学成分
-                <span className="font-normal text-xs text-[var(--text-muted,#9A9A9F)] font-mono">共 {compounds.length} 种</span>
+                <span className="w-1.5 h-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]"></span>
+                {t(`${HERBS_I18N_PREFIX}overview.keyConstituents`)}
+                <span className="font-normal text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{t(`${HERBS_I18N_PREFIX}overview.constituentCount`, { count: compounds.length })}</span>
               </h4>
               <div className="flex flex-wrap gap-2">
                 {compounds.slice(0, 8).map((c: any, i: number) => (
@@ -709,7 +715,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
                 ))}
                 {compounds.length > 8 && (
                   <button onClick={() => setActiveTab('compounds')} className="self-center px-[var(--space-apple-sm)] py-1.5 rounded-[var(--radius-Apple-sm)] text-xs font-medium text-[var(--color-primary-text)] bg-[var(--color-primary-container)] hover:bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/30 dark:hover:bg-[var(--color-primary-container)]/40 transition-colors">
-                    查看全部 {compounds.length} 种成分 →
+                    {t(`${HERBS_I18N_PREFIX}overview.viewAllConstituents`, { count: compounds.length })}
                   </button>
                 )}
               </div>
@@ -719,19 +725,19 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
           {targets.length > 0 && (
             <div>
               <h4 className="text-xs font-bold text-[var(--color-warning-text)] mb-2 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-[var(--radius-pill)] bg-[var(--color-warning-container)]0"></span>
-                作用靶点预测
-                <span className="font-normal text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{targets.length} 个唯一靶点</span>
+                <span className="w-1.5 h-1.5 rounded-[var(--radius-pill)] bg-[var(--color-warning-container)]"></span>
+                {t(`${HERBS_I18N_PREFIX}overview.targetPrediction`)}
+                <span className="font-normal text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{t(`${HERBS_I18N_PREFIX}overview.uniqueTargets`, { count: targets.length })}</span>
               </h4>
               <div className="flex flex-wrap gap-1.5">
-                {targets.slice(0, 15).map((t: any, i: number) => (
-                  <Badge key={i} variant="warning" size="sm" className="cursor-default" title={`靶点ID: ${t?.id || '-'}`}>
-                    {tgtName(t)}
+                {targets.slice(0, 15).map((tg: any, i: number) => (
+                  <Badge key={i} variant="warning" size="sm" className="cursor-default" title={t(`${HERBS_I18N_PREFIX}overview.targetId`, { id: tg?.id || '-' })}>
+                    {tgtName(tg)}
                   </Badge>
                 ))}
                 {targets.length > 15 && (
                   <button onClick={() => setActiveTab('targets')} className="px-2 py-0.5 rounded text-xs text-[var(--color-warning-text)] bg-[var(--color-warning-container)] hover:bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/20 transition-colors font-medium">
-                    +{targets.length - 15} 更多
+                    {t(`${HERBS_I18N_PREFIX}overview.moreCount`, { count: targets.length - 15 })}
                   </button>
                 )}
               </div>
@@ -741,19 +747,19 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
           {diseases.length > 0 && (
             <div>
               <h4 className="text-xs font-bold text-[var(--color-error-text)] dark:text-[var(--color-error-text)] mb-2 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-[var(--radius-pill)] bg-[var(--color-error-container)]0"></span>
-                关联疾病谱
-                <span className="font-normal text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{diseases.length} 种相关疾病</span>
+                <span className="w-1.5 h-1.5 rounded-[var(--radius-pill)] bg-[var(--color-error-container)]"></span>
+                {t(`${HERBS_I18N_PREFIX}overview.diseaseSpectrum`)}
+                <span className="font-normal text-xs text-[var(--text-muted,#9A9A9F)] font-mono">{t(`${HERBS_I18N_PREFIX}overview.diseaseCount`, { count: diseases.length })}</span>
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {diseases.slice(0, 12).map((d: any, i: number) => (
-                  <Badge key={i} variant="danger" size="sm" className="cursor-default" title={`疾病ID: ${d?.id || '-'}`}>
+                  <Badge key={i} variant="danger" size="sm" className="cursor-default" title={t(`${HERBS_I18N_PREFIX}overview.diseaseId`, { id: d?.id || '-' })}>
                     {disName(d)}
                   </Badge>
                 ))}
                 {diseases.length > 12 && (
                   <button onClick={() => setActiveTab('diseases')} className="px-2 py-0.5 rounded text-xs text-[var(--color-error-text)] bg-[var(--color-error-container)] hover:bg-[var(--color-error-container)] dark:bg-[var(--color-error-container)]/20 transition-colors font-medium">
-                    +{diseases.length - 12} 更多
+                    {t(`${HERBS_I18N_PREFIX}overview.moreCount`, { count: diseases.length - 12 })}
                   </button>
                 )}
               </div>
@@ -769,10 +775,10 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-[var(--bg-tertiary)] border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-                <th className="px-[var(--space-apple-sm)] py-2.5 text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] rounded-tl-lg">化合物名称</th>
-                <th className="px-[var(--space-apple-sm)] py-2.5 text-right text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">生物利用度 (%)</th>
-                <th className="px-[var(--space-apple-sm)] py-2.5 text-right text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">类药性</th>
-                <th className="px-[var(--space-apple-sm)] py-2.5 text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] rounded-tr-lg">关联靶点</th>
+                <th scope="col" className="px-[var(--space-apple-sm)] py-2.5 text-left text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] rounded-tl-lg">{t(`${HERBS_I18N_PREFIX}table.compoundName`)}</th>
+                <th scope="col" className="px-[var(--space-apple-sm)] py-2.5 text-right text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">{t(`${HERBS_I18N_PREFIX}table.bioavailability`)}</th>
+                <th scope="col" className="px-[var(--space-apple-sm)] py-2.5 text-right text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)]">{t(`${HERBS_I18N_PREFIX}table.druglikeness`)}</th>
+                <th scope="col" className="px-[var(--space-apple-sm)] py-2.5 text-center text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] rounded-tr-lg">{t(`${HERBS_I18N_PREFIX}table.relatedTargets`)}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[rgba(148,163,184,0.08)]">
@@ -796,7 +802,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
           {targets.map((t: any, i: number) => (
             <Badge key={i} variant="warning" size="sm">{tgtName(t)}</Badge>
           ))}
-          {targets.length === 0 && <div className="text-sm text-[var(--text-muted,#9A9A9F)]">暂无靶点数据</div>}
+          {targets.length === 0 && <div className="text-sm text-[var(--text-muted,#9A9A9F)]">{t(`${HERBS_I18N_PREFIX}empty.noTargets`)}</div>}
         </div>
       );
     }
@@ -807,7 +813,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
           {diseases.map((d: any, i: number) => (
             <Badge key={i} variant="danger" size="sm">{disName(d)}</Badge>
           ))}
-          {diseases.length === 0 && <div className="text-sm text-[var(--text-muted,#9A9A9F)]">暂无疾病关联数据</div>}
+          {diseases.length === 0 && <div className="text-sm text-[var(--text-muted,#9A9A9F)]">{t(`${HERBS_I18N_PREFIX}empty.noDiseases`)}</div>}
         </div>
       );
     }
@@ -821,7 +827,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <p className="text-sm text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] italic font-mono">{herb.name_latin}</p>
-              {herb.is_food_homology && <Badge variant="success" size="sm">药食同源</Badge>}
+              {herb.is_food_homology && <Badge variant="success" size="sm">{t(`${HERBS_I18N_PREFIX}badge.foodHomology`)}</Badge>}
               {herb.tcmsp_id && <Badge variant="neutral" size="sm" className="font-mono text-xs">TCMSP:{herb.tcmsp_id}</Badge>}
             </div>
             <p className="text-sm text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] leading-relaxed">{herb.effects}</p>
@@ -832,23 +838,25 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
         <div className="bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
           <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-[var(--space-apple-sm)] flex items-center gap-1.5">
             <span className="w-1 h-3 rounded-[var(--radius-pill)] bg-gradient-to-b from-primary-400 to-primary-600"></span>
-            药理属性雷达图
+            {t(`${HERBS_I18N_PREFIX}radar.title`)}
           </h4>
-          <ResponsiveContainer width="100%" height={isMobile ? 130 : 160}>
-            <RadarChart data={radarData} margin={{ top: 5, right: 20, bottom: 5, left: 20 }}>
-              <PolarGrid stroke="rgba(148,163,184,0.15)" />
-              <PolarAngleAxis dataKey="subject" tick={{ fontSize: 9, fill: 'var(--text-muted, #9A9A9F)' }} />
-              <Radar dataKey="A" stroke={chartColor} fill={chartColor} fillOpacity={0.2} strokeWidth={2} />
-            </RadarChart>
-          </ResponsiveContainer>
+          <div role="img" aria-label={t(`${HERBS_I18N_PREFIX}radar.title`)}>
+            <ResponsiveContainer width="100%" height={isMobile ? 130 : 160} minWidth={280}>
+              <RadarChart data={radarData} margin={{ top: 5, right: 20, bottom: 5, left: 20 }}>
+                <PolarGrid stroke="rgba(148,163,184,0.15)" />
+                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 9, fill: 'var(--text-muted, #9A9A9F)' }} />
+                <Radar dataKey="A" stroke={chartColor} fill={chartColor} fillOpacity={0.2} strokeWidth={2} />
+              </RadarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {[
-            { value: herb.ob_percent != null ? `${Number(herb.ob_percent).toFixed(1)}%` : '-', label: '口服生物利用度', sub: 'OB', color: 'text-[var(--color-primary-text)]', bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-success-container)]/20', border: 'border-[var(--color-success-border)]/50 dark:border-[var(--color-success)]/20' },
-            { value: herb.dl_value != null ? Number(herb.dl_value).toFixed(3) : '-', label: '类药性', sub: 'DL', color: 'text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]', bg: 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20', border: 'border-[var(--color-secondary-border)]/50 dark:border-[var(--color-secondary)]/20' },
-            { value: compounds.length, label: '活性化合物', sub: 'Compounds', color: 'text-[var(--color-primary-text)]', bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/20', border: 'border-[var(--color-primary-border)]/50 dark:border-[var(--color-primary)]/20' },
-            { value: targets.length, label: '作用靶点', sub: 'Targets', color: 'text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]', bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/20', border: 'border-[var(--color-warning-border)]/50 dark:border-[var(--color-warning)]/20' },
+            { value: herb.ob_percent != null ? `${Number(herb.ob_percent).toFixed(1)}%` : '-', label: t(`${HERBS_I18N_PREFIX}statCard.ob`), sub: 'OB', color: 'text-[var(--color-primary-text)]', bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-success-container)]/20', border: 'border-[var(--color-success-border)]/50 dark:border-[var(--color-success)]/20' },
+            { value: herb.dl_value != null ? Number(herb.dl_value).toFixed(3) : '-', label: t(`${HERBS_I18N_PREFIX}statCard.dl`), sub: 'DL', color: 'text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]', bg: 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20', border: 'border-[var(--color-secondary-border)]/50 dark:border-[var(--color-secondary)]/20' },
+            { value: compounds.length, label: t(`${HERBS_I18N_PREFIX}statCard.activeCompounds`), sub: 'Compounds', color: 'text-[var(--color-primary-text)]', bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/20', border: 'border-[var(--color-primary-border)]/50 dark:border-[var(--color-primary)]/20' },
+            { value: targets.length, label: t(`${HERBS_I18N_PREFIX}statCard.targets`), sub: 'Targets', color: 'text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]', bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/20', border: 'border-[var(--color-warning-border)]/50 dark:border-[var(--color-warning)]/20' },
           ].map(({ value, label, sub, color, bg, border }) => (
             <div key={label} className={`p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-md)] text-center ${bg} border ${border} transition-all hover:shadow-sm`}>
               <div className={`text-lg font-bold ${color}`}>{value}</div>
@@ -862,10 +870,10 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
         <div className="lg:hidden">
           <div className="flex gap-1 border-b border-[var(--border-subtle,rgba(0,0,0,0.06))] overflow-x-auto">
             {[
-              { key: 'overview', label: '概览' },
-              { key: 'compounds', label: `化学成分 (${compounds.length})` },
-              { key: 'targets', label: `作用靶点 (${targets.length})` },
-              { key: 'diseases', label: `关联疾病 (${diseases.length})` },
+              { key: 'overview', label: t(`${HERBS_I18N_PREFIX}tab.overview`) },
+              { key: 'compounds', label: t(`${HERBS_I18N_PREFIX}tab.compounds`, { count: compounds.length }) },
+              { key: 'targets', label: t(`${HERBS_I18N_PREFIX}tab.targets`, { count: targets.length }) },
+              { key: 'diseases', label: t(`${HERBS_I18N_PREFIX}tab.diseases`, { count: diseases.length }) },
             ].map(({ key, label }) => (
               <button
                 key={key}
@@ -873,7 +881,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
                 className={`px-[var(--space-apple-md)] py-2.5 text-sm font-medium transition-all relative whitespace-nowrap ${activeTab === key ? 'text-[var(--color-primary-text)]' : 'text-[var(--text-muted,#9A9A9F)] hover:text-[var(--text-secondary,#6E6E73)]'}`}
               >
                 {label}
-                {activeTab === key && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary-container)]0 rounded-[var(--radius-pill)]" />}
+                {activeTab === key && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary-container)] rounded-[var(--radius-pill)]" />}
               </button>
             ))}
           </div>
@@ -885,10 +893,10 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
       <div className="hidden lg:flex flex-col space-y-[var(--space-apple-md)]">
         <div className="flex gap-1 border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
           {[
-            { key: 'overview', label: '概览总览' },
-            { key: 'compounds', label: `化学成分 (${compounds.length})` },
-            { key: 'targets', label: `作用靶点 (${targets.length})` },
-            { key: 'diseases', label: `关联疾病 (${diseases.length})` },
+            { key: 'overview', label: t(`${HERBS_I18N_PREFIX}tab.overviewFull`) },
+            { key: 'compounds', label: t(`${HERBS_I18N_PREFIX}tab.compounds`, { count: compounds.length }) },
+            { key: 'targets', label: t(`${HERBS_I18N_PREFIX}tab.targets`, { count: targets.length }) },
+            { key: 'diseases', label: t(`${HERBS_I18N_PREFIX}tab.diseases`, { count: diseases.length }) },
           ].map(({ key, label }) => (
             <button
               key={key}
@@ -896,7 +904,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
               className={`px-[var(--space-apple-md)] py-2.5 text-sm font-medium transition-all relative ${activeTab === key ? 'text-[var(--color-primary-text)]' : 'text-[var(--text-muted,#9A9A9F)] hover:text-[var(--text-secondary,#6E6E73)]'}`}
             >
               {label}
-              {activeTab === key && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary-container)]0 rounded-[var(--radius-pill)]" />}
+              {activeTab === key && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--color-primary-container)] rounded-[var(--radius-pill)]" />}
             </button>
           ))}
         </div>
@@ -908,6 +916,7 @@ function TcmspHerbDetail({ herb, chartColor }: { herb: any; chartColor: string }
 
 // ─── SymMap 药材详情 ───
 function SymMapHerbDetail({ herb }: { herb: any }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-[var(--space-apple-md)]">
       {/* 基本信息 */}
@@ -935,37 +944,37 @@ function SymMapHerbDetail({ herb }: { herb: any }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)] mt-[var(--space-apple-sm)]">
           {herb.nature_cn || herb.natureCn ? (
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] p-2 border border-[var(--color-accent-border)]/50 dark:border-accent-900/20">
-              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">性味</div>
+              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">{t(`${HERBS_I18N_PREFIX}detail.nature`)}</div>
               <div className="text-sm font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mt-0.5">{herb.nature_cn || herb.natureCn}</div>
             </div>
           ) : null}
           {herb.meridians_cn || herb.meridiansCn ? (
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] p-2 border border-[var(--color-accent-border)]/50 dark:border-accent-900/20">
-              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">归经</div>
+              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">{t(`${HERBS_I18N_PREFIX}detail.meridian`)}</div>
               <div className="text-sm font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mt-0.5">{herb.meridians_cn || herb.meridiansCn}</div>
             </div>
           ) : null}
           {herb.category_cn || herb.categoryCn ? (
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] p-2 border border-[var(--color-accent-border)]/50 dark:border-accent-900/20">
-              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">分类</div>
+              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">{t(`${HERBS_I18N_PREFIX}detail.category`)}</div>
               <div className="text-sm font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mt-0.5">{herb.category_cn || herb.categoryCn}</div>
             </div>
           ) : null}
           {herb.use_part ? (
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] p-2 border border-[var(--color-accent-border)]/50 dark:border-accent-900/20">
-              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">药用部位</div>
+              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">{t(`${HERBS_I18N_PREFIX}detail.usePart`)}</div>
               <div className="text-sm font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mt-0.5">{herb.use_part}</div>
             </div>
           ) : null}
           {herb.category_eng ? (
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] p-2 border border-[var(--color-accent-border)]/50 dark:border-accent-900/20">
-              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">分类(英)</div>
+              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">{t(`${HERBS_I18N_PREFIX}detail.categoryEn`)}</div>
               <div className="text-sm font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mt-0.5">{herb.category_eng}</div>
             </div>
           ) : null}
           {herb.alias ? (
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] p-2 border border-[var(--color-accent-border)]/50 dark:border-accent-900/20 sm:col-span-2">
-              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">别名</div>
+              <div className="text-xs text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">{t(`${HERBS_I18N_PREFIX}detail.alias`)}</div>
               <div className="text-sm font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mt-0.5">{herb.alias}</div>
             </div>
           ) : null}
@@ -974,7 +983,7 @@ function SymMapHerbDetail({ herb }: { herb: any }) {
 
       {(herb.tcmsp_id || herb.tcmid_id || herb.tcmid2_id || herb.herbdb_id) && (
         <div className="rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)] p-[var(--space-apple-sm)] border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-          <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-2">交叉引用</h4>
+          <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-2">{t(`${HERBS_I18N_PREFIX}detail.crossRef`)}</h4>
           <div className="flex flex-wrap gap-2">
             {herb.tcmsp_id && (
               <Badge variant="info" size="sm">TCMSP: {herb.tcmsp_id}</Badge>
@@ -994,16 +1003,16 @@ function SymMapHerbDetail({ herb }: { herb: any }) {
 
       {/* 数据信息 */}
       <div className="rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)] p-[var(--space-apple-sm)] border border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-        <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-2">数据信息</h4>
+        <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-2">{t(`${HERBS_I18N_PREFIX}detail.dataInfo`)}</h4>
         <div className="flex flex-wrap gap-2 text-xs text-[var(--text-muted,#9A9A9F)]">
           {herb.source_version && (
-            <span>版本: {herb.source_version}</span>
+            <span>{t(`${HERBS_I18N_PREFIX}detail.version`, { value: herb.source_version })}</span>
           )}
           {herb.synced_at && (
-            <span>同步: {new Date(herb.synced_at).toLocaleDateString('zh-CN')}</span>
+            <span>{t(`${HERBS_I18N_PREFIX}detail.synced`, { value: new Date(herb.synced_at).toLocaleDateString('zh-CN') })}</span>
           )}
           {herb.created_at && (
-            <span>入库: {new Date(herb.created_at).toLocaleDateString('zh-CN')}</span>
+            <span>{t(`${HERBS_I18N_PREFIX}detail.createdAt`, { value: new Date(herb.created_at).toLocaleDateString('zh-CN') })}</span>
           )}
         </div>
       </div>
@@ -1013,7 +1022,7 @@ function SymMapHerbDetail({ herb }: { herb: any }) {
         <div className="rounded-[var(--radius-Apple-sm)] bg-gradient-to-br from-success-50 to-success-100 dark:from-success-950 dark:to-success-950 p-[var(--space-apple-md)] border border-[var(--color-success-border)]/50 dark:border-[var(--color-success)]/20">
           <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-2 flex items-center gap-1.5">
             <span className="w-1 h-3 rounded-[var(--radius-pill)] bg-gradient-to-b from-success-400 to-success-600"></span>
-            功效
+            {t(`${HERBS_I18N_PREFIX}detail.effects`)}
           </h4>
           <p className="text-sm text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] leading-relaxed">{herb.function_cn || herb.functionCn}</p>
           {herb.function_en || herb.functionEn ? (
@@ -1027,7 +1036,7 @@ function SymMapHerbDetail({ herb }: { herb: any }) {
         <div className="rounded-[var(--radius-Apple-sm)] bg-gradient-to-br from-warning-50 to-warning-100 dark:from-warning-950 dark:to-warning-950 p-[var(--space-apple-md)] border border-[var(--color-warning-border)]/50 dark:border-[var(--color-warning)]/20">
           <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-2 flex items-center gap-1.5">
             <span className="w-1 h-3 rounded-[var(--radius-pill)] bg-gradient-to-b from-warning-400 to-warning-600"></span>
-            四气五味
+            {t(`${HERBS_I18N_PREFIX}detail.natureFlavor`)}
           </h4>
           <p className="text-sm text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] leading-relaxed">{herb.nature_cn || herb.natureCn}</p>
           {herb.nature_eng || herb.natureEng ? (
@@ -1041,7 +1050,7 @@ function SymMapHerbDetail({ herb }: { herb: any }) {
         <div className="rounded-[var(--radius-Apple-sm)] bg-gradient-to-br from-secondary-50 to-accent-100 dark:from-secondary-950 dark:to-accent-950 p-[var(--space-apple-md)] border border-[var(--color-secondary-border)]/50 dark:border-[var(--color-secondary)]/20">
           <h4 className="text-xs font-semibold text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-secondary,#A1A1A6)] mb-2 flex items-center gap-1.5">
             <span className="w-1 h-3 rounded-[var(--radius-pill)] bg-gradient-to-b from-secondary-400 to-secondary-600"></span>
-            归经
+            {t(`${HERBS_I18N_PREFIX}detail.meridian`)}
           </h4>
           <p className="text-sm text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] leading-relaxed">{herb.meridians_cn || herb.meridiansCn}</p>
           {herb.meridians_eng || herb.meridiansEng ? (

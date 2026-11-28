@@ -6,28 +6,15 @@
  * eslint-disable @typescript-eslint/no-explicit-any,@typescript-eslint/no-unsafe-assignment,@typescript-eslint/no-unsafe-call,@typescript-eslint/no-unsafe-member-access,@typescript-eslint/no-unsafe-return,@typescript-eslint/strict-boolean-expressions,@typescript-eslint/prefer-nullish-coalescing,react-hooks/set-state-in-effect
  */
 /* eslint-disable @typescript-eslint/no-explicit-any,react-hooks/set-state-in-effect */
-import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-} from 'recharts';
 import { databaseApi } from '@/api/database';
 import { complianceApi } from '@/api/compliance';
-import { Badge, Tabs, TabsList, TabsTrigger, TabsContent, useToast, StatCard, Button, Card, CardHeader, CardTitle, CardContent } from '@/components/ui';
+import { Badge, Tabs, TabsList, TabsTrigger, TabsContent, useToast, Button } from '@/components/ui';
 import {
   Search,
   BarChart3,
-  TrendingUp,
   Activity,
   Database,
   Zap,
@@ -37,10 +24,7 @@ import {
   Keyboard,
   X,
   ShoppingBag,
-  Eye,
   LayoutDashboard,
-  LayoutList,
-  LayoutGrid,
   ChevronDown,
   Filter,
   History,
@@ -50,7 +34,6 @@ import {
   Leaf,
   Dna,
   GitBranch,
-  LucideIcon,
 } from 'lucide-react';
 
 // ─── 模块化 Tab 组件 ───
@@ -67,174 +50,6 @@ import ExtDatabaseTab from './tabs/ExtDatabaseTab';
 // ─── Phase 4 实时仪表盘 ───
 import DashboardOverview from './DashboardOverview';
 
-// ─── 药材分类饼图组件 ───
-const HerbCategoryChart = lazy(() =>
-  Promise.resolve({
-    default: ({ data, loading, totalFoodHomology }: { data: { name: string; value: number; fill: string; foodHomology?: number }[]; loading?: boolean; totalFoodHomology?: number }) => {
-      if (loading) {
-        return (
-          <div className="card p-[var(--space-apple-lg)] flex items-center justify-center h-[280px]">
-            <div className="text-[var(--text-muted,#64748b)] text-sm font-normal leading-normal">加载中...</div>
-          </div>
-        );
-      }
-      if (!data || data.length === 0) {
-        return (
-          <div className="card p-[var(--space-apple-lg)] flex flex-col items-center justify-center h-[280px] text-center">
-            <BarChart3 aria-hidden="true" className="w-10 h-10 text-[var(--text-muted)] mb-[var(--space-apple-sm)]" />
-            <p className="text-sm font-normal text-[var(--text-secondary,#334155)] dark:text-[var(--text-disabled,#94a3b8)]">暂无药材分类数据</p>
-            <p className="text-xs text-[var(--text-disabled,#94a3b8)] dark:text-[var(--text-muted,#64748b)] mt-1">请先同步数据库获取分类统计</p>
-          </div>
-        );
-      }
-      const total = data.reduce((sum, d) => sum + d.value, 0);
-      return (
-        <Card>
-          <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
-            <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
-              <Leaf aria-hidden="true" size={18} className="text-[var(--text-muted)]" />
-              药材分类分布
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-6 pb-5 pt-0">
-          <div className="flex flex-col md:flex-row items-center gap-5">
-            {/* A-24：recharts 默认给饼图根 <g> 加 tabindex="0"，但它没有任何可访问名称
-                （WCAG 4.1.2）。这里用 rootTabIndex={-1} 把它移出 Tab 序列，
-                并由外层容器以 role="img" + aria-label 向屏幕阅读器整体描述图表。 */}
-            <div role="img" aria-label="药材分类分布饼图" className="w-full min-w-0 md:flex-1">
-            <ResponsiveContainer width="100%" height={320}>
-              <PieChart>
-                <Pie
-                  data={data}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={52}
-                  outerRadius={82}
-                  paddingAngle={4}
-                  dataKey="value"
-                  label={false}
-                  rootTabIndex={-1}
-                >
-                  {data.map((entry, index) => (
-                    <Cell key={'cell-' + index} fill={entry.fill} strokeWidth={0} />
-                  ))}
-                </Pie>
-                <RechartsTooltip
-                  formatter={(value: number, name: string) => [value + ' \u79cd', name]}
-                  contentStyle={{
-                    backgroundColor: 'var(--card-bg-solid, #ffffff)',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-color, #e2e8f0)',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                    padding: '8px 12px',
-                    fontSize: '12px',
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            </div>
-            <div className="flex flex-col gap-1.5 min-w-[150px]">
-              {data.slice(0, 6).map((item, i) => (
-                <div key={i} className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-2.5 h-2.5 rounded-[var(--radius-pill)] shrink-0" style={{ backgroundColor: item.fill }} />
-                    <span className="text-[var(--text-secondary,#334155)] dark:text-[var(--text-muted,#64748b)] truncate">{item.name}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-semibold text-[var(--text-primary)] tabular-nums">{item.value}</span>
-                    <span className="text-[var(--text-disabled,#94a3b8)] dark:text-[var(--text-muted,#64748b)] tabular-nums">({((item.value / total) * 100).toFixed(0)}%)</span>
-                  </div>
-                </div>
-              ))}
-              {data.length > 6 && (
-                <div className="text-xs text-[var(--text-disabled,#94a3b8)] dark:text-[var(--text-muted,#64748b)] pt-1 border-t border-[var(--border-color)] mt-0.5">
-                  +{data.length - 6} 其他分类
-                </div>
-              )}
-              <div className="mt-2 pt-2 border-t border-[var(--border-color)] space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-[var(--text-muted,#64748b)]">总计</span>
-                  <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">{total} 种</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-[var(--text-muted,#64748b)] flex items-center gap-1">药食同源</span>
-                  <span className="text-xs font-semibold text-[var(--color-success-text)] dark:text-[var(--color-success-text)] tabular-nums">{totalFoodHomology ?? 0} 种</span>
-                </div>
-              </div>
-            </div>
-            </div>
-          </CardContent>
-        </Card>
-      );
-    },
-  }),
-);
-
-// ─── 活性肽类型柱状图组件 ───
-const PeptideActivityChart = lazy(() =>
-  Promise.resolve({
-    default: ({ data, loading }: { data: { name: string; count: number; fill: string }[]; loading?: boolean }) => {
-      if (loading) {
-        return (
-          <div className="card p-[var(--space-apple-lg)] flex items-center justify-center h-[280px]">
-            <div className="text-[var(--text-muted,#64748b)] text-sm font-normal leading-normal">加载中...</div>
-          </div>
-        );
-      }
-      if (!data || data.length === 0) {
-        return (
-          <div className="card p-[var(--space-apple-lg)] flex flex-col items-center justify-center h-[280px] text-center">
-            <Activity aria-hidden="true" className="w-10 h-10 text-[var(--text-muted)] mb-[var(--space-apple-sm)]" />
-            <p className="text-sm font-normal text-[var(--text-secondary,#334155)] dark:text-[var(--text-disabled,#94a3b8)]">暂无活性肽类型数据</p>
-            <p className="text-xs text-[var(--text-disabled,#94a3b8)] dark:text-[var(--text-muted,#64748b)] mt-1">请先同步数据库获取类型统计</p>
-          </div>
-        );
-      }
-      return (
-        <Card>
-          <CardHeader className="px-6 pt-6 pb-[var(--space-apple-md)]">
-            <CardTitle as="h3" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-[var(--space-apple-sm)]">
-              <Dna size={18} className="text-[var(--text-muted)]" />
-              活性肽类型分布
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-6 pb-5 pt-0">
-          <ResponsiveContainer width="100%" height={320}>
-            <BarChart data={data} layout="vertical" margin={{ top: 10, right: 50, left: 110, bottom: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" horizontal={false} opacity={0.3} />
-              <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-              <YAxis
-                type="category"
-                dataKey="name"
-                tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
-                axisLine={false}
-                tickLine={false}
-                width={110}
-              />
-              <RechartsTooltip
-                formatter={(value: number) => [value + ' 条', '']}
-                contentStyle={{
-                  backgroundColor: 'var(--card-bg-solid, #ffffff)',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-color, #e2e8f0)',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                  padding: '8px 12px',
-                  fontSize: '12px',
-                }}
-              />
-              <Bar dataKey="count" radius={[4, 4, 4, 4]} barSize={22}>
-                {data.map((entry, index) => (
-                  <Cell key={'cell-' + index} fill={entry.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      );
-    },
-  }),
-);
 
 // ─── 常量配置 ───
 const PIE_COLORS = [
@@ -254,19 +69,18 @@ const NODE_TYPE_BADGE: Record<string, 'primary' | 'info' | 'warning' | 'danger' 
   target: 'warning',
   disease: 'danger',
 };
-const NODE_TYPE_LABEL: Record<string, string> = {
-  herb: '药材',
-  compound: '化合物',
-  target: '靶点',
-  disease: '疾病',
+// 知识图谱节点类型 → i18n key（在组件内用 t() 解析，模块级无法直接调用 t）
+const NODE_TYPE_LABEL_KEY: Record<string, string> = {
+  herb: 'graphNodeHerb',
+  compound: 'graphNodeCompound',
+  target: 'graphNodeTarget',
+  disease: 'graphNodeDisease',
 };
 
 // ─── 类型定义 ───
 type DbTab = 'dashboard' | 'herbs' | 'peptides' | 'graph' | 'homology' | 'food_materials' | 'retail_products' | 'analytics' | 'sync' | 'ext';
-type ViewMode = 'overview' | 'compact' | 'detailed';
 interface SearchHistoryItem { query: string; timestamp: number; }
 interface CategoryData { name: string; value: number; fill: string; foodHomology?: number; }
-const STORAGE_KEY_VIEW_MODE = 'rmfood_db_view_mode';
 const STORAGE_KEY_SEARCH_HISTORY = 'rmfood_search_history';
 const STORAGE_KEY_TODAY_QUERIES = 'rmfood_today_queries';
 const MAX_SEARCH_HISTORY = 10;
@@ -288,13 +102,7 @@ export default function DatabasePage() {
   const [showGlobalResults, setShowGlobalResults] = useState(false);
   const [dataSource, setDataSource] = useState<'database' | 'fallback' | 'error' | 'loading'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
-  const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    try {
-      return (localStorage.getItem(STORAGE_KEY_VIEW_MODE) as ViewMode) || 'overview';
-    } catch {
-      return 'overview';
-    }
-  });
+  const [isAuthError, setIsAuthError] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
@@ -355,14 +163,6 @@ export default function DatabasePage() {
     });
   }, []);
 
-  // 视图模式切换
-  const handleViewModeChange = useCallback((mode: ViewMode) => {
-    setViewMode(mode);
-    try {
-      localStorage.setItem(STORAGE_KEY_VIEW_MODE, mode);
-    } catch { /* 忽略本地存储写入错误 */ }
-  }, []);
-
   const syncStatsQuery = useQuery({
     queryKey: ['db-sync-stats'],
     queryFn: () => databaseApi.getSyncStats(),
@@ -379,16 +179,19 @@ export default function DatabasePage() {
       const status = err?.response?.status;
       if (status === 401 || status === 403) {
         setDataSource('error');
-        setErrorMessage(`认证失败 (HTTP ${status})，请先登录`);
+        setIsAuthError(true);
+        setErrorMessage(t('pages.database.authFailed', { status }));
       } else if (!err?.response || (status >= 500 && status < 600)) {
         setDataSource('fallback');
+        setIsAuthError(false);
         setErrorMessage('');
       } else {
         setDataSource('error');
-        setErrorMessage(err?.message || '数据加载失败');
+        setIsAuthError(false);
+        setErrorMessage(err?.message || t('pages.database.dataLoadFailed'));
       }
     }
-  }, [syncStatsQuery.isSuccess, syncStatsQuery.isError, syncStatsQuery.error]);
+  }, [syncStatsQuery.isSuccess, syncStatsQuery.isError, syncStatsQuery.error, t]);
 
   
 
@@ -480,7 +283,22 @@ export default function DatabasePage() {
         setSuggestionsLoading(true);
         databaseApi
           .getSearchSuggestions(keyword, 5)
-          .then((data) => setSuggestions(data?.herbs?.slice(0, 5) || data?.peptides?.slice(0, 5) || []))
+          .then((data: any) => {
+            /* 归一化：真实后端返回 { herbs:[{label,sublabel,...}], peptides:[...] }，
+               Mock/降级可能返回扁平数组。统一映射为 { label, sublabel }，
+               并合并 herbs+peptides（原先只取 herbs，肽类建议在有药材命中时被丢弃）。 */
+            const raw: any[] = Array.isArray(data)
+              ? data
+              : [...(data?.herbs ?? []), ...(data?.peptides ?? [])];
+            const items = raw
+              .slice(0, 5)
+              .map((it: any) => ({
+                label: it?.label ?? it?.name_cn ?? it?.sequence ?? '',
+                sublabel: it?.sublabel ?? it?.name_latin ?? it?.source_protein,
+              }))
+              .filter((it: { label: string }) => it.label);
+            setSuggestions(items);
+          })
           .catch(() => setSuggestions(null))
           .finally(() => setSuggestionsLoading(false));
       }
@@ -519,7 +337,7 @@ export default function DatabasePage() {
           setShowGlobalResults(true);
           saveToSearchHistory(keyword);
         } catch (err) {
-          const msg = err instanceof Error ? err.message : '搜索失败，请稍后重试';
+          const msg = err instanceof Error ? err.message : t('pages.database.searchFailed');
           toast.error(msg);
           setGlobalResults(null);
           setShowGlobalResults(false);
@@ -527,30 +345,41 @@ export default function DatabasePage() {
       }, SEARCH_DEBOUNCE_MS);
       setSearchTimer(timer);
     },
-    [searchTimer, toast, saveToSearchHistory],
+    [searchTimer, toast, saveToSearchHistory, t],
   );
 
   // Enter 键直接跳转到第一个结果
   const handleSearchKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter' && globalResults) {
+      if (e.key === 'Enter') {
         e.preventDefault();
+        // 防抖窗口内 globalResults 仍为 null：若有关键词则立即触发一次搜索给出反馈，
+        // 避免用户回车后静默无响应（原先直接 return，无 loading、无提示）。
+        if (!globalResults) {
+          if (searchInput.trim()) {
+            handleGlobalSearch(searchInput);
+          }
+          return;
+        }
         const firstHerb = globalResults.herbs?.[0];
         const firstPeptide = globalResults.peptides?.[0];
         const firstGraph = globalResults.graph?.[0];
 
+        // 跳转时把精确关键词/选中项同步给目标 Tab（与点击结果项路径一致），不再清空输入。
         if (firstHerb) {
+          setSearchInput(firstHerb.name_cn);
+          setPendingHerbName(firstHerb.name_cn);
           setTab('herbs');
           setShowGlobalResults(false);
-          setSearchInput('');
         } else if (firstPeptide) {
+          setSearchInput(firstPeptide.sequence);
+          setPendingPeptideSequence(firstPeptide.sequence);
           setTab('peptides');
           setShowGlobalResults(false);
-          setSearchInput('');
         } else if (firstGraph) {
+          setSearchInput(firstGraph.node_label);
           setTab('graph');
           setShowGlobalResults(false);
-          setSearchInput('');
         }
       }
 
@@ -560,7 +389,7 @@ export default function DatabasePage() {
         setShowSearchHistory(false);
       }
     },
-    [globalResults],
+    [globalResults, searchInput, handleGlobalSearch],
   );
 
   // 全局快捷键\uff08Ctrl+K / ? / 1-6 / R / E / /\uff09
@@ -582,8 +411,8 @@ export default function DatabasePage() {
         }
       }
 
-      // 数字键 1-6 切换 Tab
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-6]$/.test(e.key)) {
+      // 数字键 1-9 切换 Tab（与快捷键帮助面板 1-9 一致；ext 官方目录不占数字键）
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
         const target = e.target as HTMLElement;
         if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
           const tabs: DbTab[] = ['dashboard', 'herbs', 'peptides', 'graph', 'homology', 'food_materials', 'retail_products', 'analytics', 'sync'];
@@ -599,7 +428,7 @@ export default function DatabasePage() {
         const target = e.target as HTMLElement;
         if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
           queryClient.invalidateQueries({ queryKey: ['db-sync-stats'] });
-          toast.success('数据已刷新');
+          toast.success(t('pages.database.dataRefreshed'));
         }
       }
 
@@ -674,7 +503,6 @@ export default function DatabasePage() {
         categoryData,
         activityData,
         metadata: {
-          viewMode,
           currentTab: tab,
           generatedBy: 'RMFOOD Database Platform',
           version: '4.0.0',
@@ -691,9 +519,9 @@ export default function DatabasePage() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      toast.success('统计数据已导出为 JSON 文件');
+      toast.success(t('pages.database.exportSuccess'));
     } catch {
-      toast.error('导出失败，请稍后重试');
+      toast.error(t('pages.database.exportFailed'));
     }
   }
 
@@ -703,9 +531,9 @@ export default function DatabasePage() {
       await queryClient.invalidateQueries({ queryKey: ['db-sync-stats'] });
       await queryClient.invalidateQueries({ queryKey: ['db-herbs'] });
       await queryClient.invalidateQueries({ queryKey: ['db-peptides'] });
-      toast.success('所有缓存已刷新');
+      toast.success(t('pages.database.cacheRefreshed'));
     } catch {
-      toast.error('缓存刷新失败');
+      toast.error(t('pages.database.cacheRefreshFailed'));
     }
   }, [queryClient, toast]);
 
@@ -721,19 +549,6 @@ export default function DatabasePage() {
     window.print();
   }, []);
 
-  // 统计卡片配置（6个卡片 + 趋势数据）
-  const statCardsConfig = useMemo<{ label: string; value: number | string; icon: LucideIcon; variant: string; subtitle: string; trend: { direction: 'up' | 'down' | 'stable'; value: string }; tab: DbTab }[]>(
-    () => [
-      { label: t('pages.database.statHerbs'), value: herbCount, icon: Database, variant: 'primary', subtitle: t('pages.database.statHerbsSubtitle'), trend: { direction: 'up' as const, value: '+12.5%' }, tab: 'herbs' },
-      { label: t('pages.database.statPeptides'), value: peptideCount, icon: Activity, variant: 'secondary', subtitle: t('pages.database.statPeptidesSubtitle'), trend: { direction: 'up' as const, value: '+8.3%' }, tab: 'peptides' },
-      { label: t('pages.database.statGraphNodes'), value: graphNodes.total_herbs + graphNodes.total_compounds + graphNodes.total_targets, icon: Layers, variant: 'info', subtitle: t('pages.database.statGraphNodesSubtitle'), trend: { direction: 'up' as const, value: '+5.2%' }, tab: 'graph' },
-      { label: t('pages.database.statHomology'), value: homologyCount, icon: Zap, variant: 'success', subtitle: t('pages.database.statHomologySubtitle'), trend: { direction: 'stable' as const, value: '0%' }, tab: 'homology' },
-      { label: t('pages.database.statCompatibility'), value: stats?.knowledge_graph?.herb_interactions ?? 0, icon: TrendingUp, variant: 'warning', subtitle: t('pages.database.statCompatibilitySubtitle'), trend: { direction: 'up' as const, value: '+15.7%' }, tab: 'graph' },
-      { label: t('pages.database.statTodayQueries'), value: todayQueries, icon: Eye, variant: 'info', subtitle: t('pages.database.statTodayQueriesSubtitle'), trend: { direction: 'up' as const, value: '+23.4%' }, tab: 'dashboard' },
-    ],
-    [herbCount, peptideCount, graphNodes, homologyCount, stats, todayQueries],
-  );
-
   return (
     <div className="min-h-screen">
       <div className="space-y-[var(--space-apple-md)] max-w-[1600px] mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-[var(--space-apple-lg)] animate-page-enter">
@@ -744,9 +559,9 @@ export default function DatabasePage() {
             <h1 className="text-2xl font-semibold leading-snug tracking-tight" style={{ letterSpacing: "-0.015em" }}>{t('pages.database.title')}</h1>
             {/* A-24：补一个屏幕阅读器可见的 h2 作为内容区标题。 */}
             <h2 className="sr-only">{t('pages.database.srSubtitle')}</h2>
-            <p className="text-white/80 text-sm mt-1">{t('pages.database.subtitle')}</p>
+            <p className="text-white text-sm mt-1">{t('pages.database.subtitle')}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" className="bg-black/15 dark:bg-[var(--bg-secondary)]/10 text-white border-white/30 hover:bg-black/25 dark:hover:bg-[var(--bg-secondary)]/20 hover:text-white" onClick={() => window.print()}>
               <Printer className="w-4 h-4 mr-1.5" />
               {t('pages.database.printReport')}
@@ -760,46 +575,9 @@ export default function DatabasePage() {
       </div>
 
       {/* 顶部工具栏 */}
-      <div className="flex items-center justify-between gap-4">
-        {/* 左侧：视图切换 */}
-        <div className="flex items-center gap-1.5 bg-[var(--color-neutral-subtle,#f1f5f9)] dark:bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] p-1">
-          <button
-            onClick={() => handleViewModeChange('overview')}
-            className={`flex items-center gap-2 px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-xs font-semibold rounded-[var(--radius-Apple-sm)] transition-all leading-normal tracking-tight focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none ${
-              viewMode === 'overview'
-                ? 'bg-[var(--bg-secondary)] text-[var(--color-primary-text)] shadow-sm'
-                : 'text-[var(--text-secondary,#334155)] dark:text-[var(--text-disabled,#94a3b8)] hover:text-[var(--text-primary,#0f172a)]'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            {t('pages.database.viewOverview')}
-          </button>
-          <button
-            onClick={() => handleViewModeChange('compact')}
-            className={`flex items-center gap-2 px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-xs font-semibold rounded-[var(--radius-Apple-sm)] transition-all leading-normal tracking-tight focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none ${
-              viewMode === 'compact'
-                ? 'bg-[var(--bg-secondary)] text-[var(--color-primary-text)] shadow-sm'
-                : 'text-[var(--text-secondary,#334155)] dark:text-[var(--text-disabled,#94a3b8)] hover:text-[var(--text-primary,#0f172a)]'
-            }`}
-          >
-            <LayoutList className="w-4 h-4" />
-            {t('pages.database.viewCompact')}
-          </button>
-          <button
-            onClick={() => handleViewModeChange('detailed')}
-            className={`flex items-center gap-2 px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-xs font-semibold rounded-[var(--radius-Apple-sm)] transition-all leading-normal tracking-tight focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none ${
-              viewMode === 'detailed'
-                ? 'bg-[var(--bg-secondary)] text-[var(--color-primary-text)] shadow-sm'
-                : 'text-[var(--text-secondary,#334155)] dark:text-[var(--text-disabled,#94a3b8)] hover:text-[var(--text-primary,#0f172a)]'
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4" />
-            {t('pages.database.viewDetailed')}
-          </button>
-        </div>
-
+      <div className="flex flex-wrap items-center justify-end gap-4">
         {/* 右侧：快速操作 + 快捷键帮助 */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* 快捷键帮助按钮 */}
           <button
             onClick={() => setShowShortcuts(true)}
@@ -814,6 +592,8 @@ export default function DatabasePage() {
           <div ref={quickActionsRef} className="relative">
             <button
               onClick={() => setShowQuickActions(!showQuickActions)}
+              aria-haspopup="menu"
+              aria-expanded={showQuickActions}
               className="flex items-center gap-2 px-[var(--space-apple-md)] py-2.5 min-h-[44px] text-xs font-semibold text-[var(--color-primary)] bg-primary-container hover:bg-primary-container rounded-[var(--radius-Apple-sm)] transition-colors leading-normal tracking-tight"
             >
               {t('pages.database.quickActions')}
@@ -821,9 +601,10 @@ export default function DatabasePage() {
             </button>
 
             {showQuickActions && (
-              <div className="absolute right-0 top-full mt-2 w-56 bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-xl border border-[var(--border-color)] z-50 animate-micro-in overflow-hidden">
+              <div role="menu" className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-xl border border-[var(--border-color)] z-[var(--z-dropdown)] animate-micro-in overflow-hidden">
                 <div className="p-1.5 space-y-0.5">
                   <button
+                    role="menuitem"
                     onClick={() => {
                       handleExportStats();
                       setShowQuickActions(false);
@@ -836,6 +617,7 @@ export default function DatabasePage() {
                   </button>
 
                   <button
+                    role="menuitem"
                     onClick={() => {
                       handleRefreshCache();
                       setShowQuickActions(false);
@@ -848,6 +630,7 @@ export default function DatabasePage() {
                   </button>
 
                   <button
+                    role="menuitem"
                     onClick={() => {
                       handleHealthCheck();
                       setShowQuickActions(false);
@@ -861,6 +644,7 @@ export default function DatabasePage() {
                   <div className="border-t border-[var(--border-color)] my-1.5" />
 
                   <button
+                    role="menuitem"
                     onClick={() => {
                       handlePrintReport();
                       setShowQuickActions(false);
@@ -868,19 +652,20 @@ export default function DatabasePage() {
                     className="w-full flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-2.5 text-left text-sm font-normal text-[var(--text-primary,#0f172a)] dark:text-[var(--text-primary,#0f172a)] hover:bg-[var(--color-accent-container)]/60 dark:hover:bg-[var(--color-accent-container)]/20 transition-colors rounded-[var(--radius-Apple-sm)] leading-normal"
                   >
                     <Printer className="w-4 h-4 text-[var(--color-accent-text)]" />
-                    打印报告
+                    {t('pages.database.printReport')}
                   </button>
 
                   <button
+                    role="menuitem"
                     onClick={() => {
                       navigator.clipboard?.writeText(window.location.href);
-                      toast.success('链接已复制到剪贴板');
+                      toast.success(t('pages.database.linkCopied'));
                       setShowQuickActions(false);
                     }}
                     className="w-full flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-2.5 text-left text-sm font-normal text-[var(--text-primary,#0f172a)] dark:text-[var(--text-primary,#0f172a)] hover:bg-info-50/60 dark:hover:bg-info-950/20 transition-colors rounded-[var(--radius-Apple-sm)] leading-normal"
                   >
                     <Share2 className="w-4 h-4 text-info-600" />
-                    分享此页面
+                    {t('pages.database.shareThisPage')}
                   </button>
                 </div>
               </div>
@@ -891,10 +676,10 @@ export default function DatabasePage() {
 
       {/* 数据源状态指示器 */}
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 text-xs font-normal leading-normal leading-normal">
+        <div className="flex items-center gap-2 text-xs font-normal leading-normal">
           {syncStatsQuery.isLoading && (
             <div className="flex items-center gap-2 px-[var(--space-apple-md)] py-2.5 bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/30 text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] rounded-[var(--radius-Apple-sm)] border border-[var(--color-secondary-border)] dark:border-[var(--color-secondary)]">
-              <div className="w-2 h-2 bg-[var(--color-secondary-container)]0 rounded-[var(--radius-pill)] animate-pulse" />
+              <div className="w-2 h-2 bg-[var(--color-secondary-container)] rounded-[var(--radius-pill)] animate-pulse" />
               <span className="text-xs font-normal leading-normal">{t('pages.database.connectingDb')}</span>
             </div>
           )}
@@ -912,17 +697,17 @@ export default function DatabasePage() {
           )}
           {dataSource === 'error' && (
             <div className="flex items-center gap-2 px-[var(--space-apple-md)] py-2.5 bg-[var(--color-error-container)] dark:bg-[var(--color-error-container)]/30 text-[var(--color-error-text)] dark:text-[var(--color-error-text)] rounded-[var(--radius-Apple-sm)] border border-[var(--color-error-border)] dark:border-[var(--color-error)]">
-              <span className="text-xs font-semibold leading-normal">⚠️ {errorMessage || '数据加载失败'}</span>
+              <span className="text-xs font-semibold leading-normal">⚠️ {errorMessage || t('pages.database.dataLoadFailed')}</span>
             </div>
           )}
         </div>
 
-        {dataSource === 'error' && (errorMessage?.includes('认证') || errorMessage?.includes('登录')) && (
+        {dataSource === 'error' && isAuthError && (
           <button
             onClick={() => (window.location.href = '/login')}
             className="text-xs text-[var(--color-primary-text)] hover:text-[var(--color-primary-text)] font-semibold leading-normal tracking-tight"
           >
-            前往登录 →
+            {t('pages.database.goLogin')} →
           </button>
         )}
       </div>
@@ -935,7 +720,7 @@ export default function DatabasePage() {
             type="text"
             /* A-20：WCAG 2.5.5 —— 搜索框实测 1216×40，补到 44px 高；
                同时补 aria-label（此前仅靠 placeholder，屏幕阅读器无可读名称）。 */
-            aria-label="全局搜索：药材、活性肽、知识图谱"
+            aria-label={t('pages.database.globalSearchAria')}
             value={searchInput}
             onChange={(e) => {
               setSearchInput(e.target.value);
@@ -967,7 +752,7 @@ export default function DatabasePage() {
 
         {/* 搜索历史下拉 */}
         {showSearchHistory && !showGlobalResults && searchHistory.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-2 z-[60]">
+          <div className="absolute top-full left-0 right-0 mt-2 z-[var(--z-dropdown)]">
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl border border-[var(--border-color)] max-h-60 overflow-y-auto animate-micro-in">
               <div className="px-[var(--space-apple-md)] py-2 text-xs font-semibold text-[var(--text-muted,#64748b)] dark:text-[var(--text-disabled,#94a3b8)] uppercase tracking-wider bg-[var(--bg-canvas,#f8fafc)] dark:bg-[var(--bg-tertiary)] flex items-center justify-between leading-normal sticky top-0 z-10">
                 {t('pages.database.searchHistory')}
@@ -1009,13 +794,13 @@ export default function DatabasePage() {
 
         {/* 搜索结果下拉 */}
         {showGlobalResults && globalResults && (
-          <div className="absolute top-full left-0 right-0 mt-2 z-[60]">
+          <div className="absolute top-full left-0 right-0 mt-2 z-[var(--z-dropdown)]">
             <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl border border-[var(--border-color)] max-h-80 overflow-y-auto animate-micro-in">
               {/* 自动补全建议 */}
               {suggestions && suggestions.length > 0 && (
                 <div>
                   <div className="px-[var(--space-apple-md)] py-2 text-xs font-semibold text-[var(--text-muted,#64748b)] dark:text-[var(--text-disabled,#94a3b8)] uppercase tracking-wider bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)] leading-normal">
-                    搜索建议
+                    {t('pages.database.searchSuggestions')}
                   </div>
                   {suggestions.map((s: { label: string; sublabel?: string }, i: number) => (
                     <button
@@ -1047,7 +832,7 @@ export default function DatabasePage() {
                 <div>
                   <div className="px-[var(--space-apple-md)] py-2 text-xs font-semibold text-[var(--text-muted,#64748b)] uppercase tracking-wider bg-[var(--bg-canvas,#f8fafc)] dark:bg-[var(--bg-tertiary)] flex items-center justify-between leading-normal sticky top-0 z-10">
                     <span>
-                      中药材 <span className="tabular-nums">({(globalResults.herbs ?? []).length})</span>
+                      {t('pages.database.tabHerbs')} <span className="tabular-nums">({(globalResults.herbs ?? []).length})</span>
                     </span>
                     <button
                       onClick={() => {
@@ -1058,7 +843,7 @@ export default function DatabasePage() {
                       className="text-xs text-[var(--color-primary-text)] hover:text-[var(--color-primary-text)] font-medium leading-normal flex items-center gap-1"
                     >
                       <Filter className="w-3 h-3" />
-                      在此Tab筛选
+                      {t('pages.database.filterInThisTab')}
                     </button>
                   </div>
                   {(globalResults.herbs ?? [])
@@ -1084,7 +869,7 @@ export default function DatabasePage() {
                           )}
                         </div>
                         <Badge variant="info" size="sm" className="font-medium leading-normal">
-                          {h.category || '未分类'}
+                          {h.category || t('pages.database.uncategorized')}
                         </Badge>
                       </button>
                     ))}
@@ -1094,7 +879,7 @@ export default function DatabasePage() {
                 <div>
                   <div className="px-[var(--space-apple-md)] py-2 text-xs font-semibold text-[var(--text-muted,#64748b)] uppercase tracking-wider bg-[var(--bg-canvas,#f8fafc)] dark:bg-[var(--bg-tertiary)] flex items-center justify-between leading-normal sticky top-0 z-10">
                     <span>
-                      活性肽 <span className="tabular-nums">({(globalResults.peptides ?? []).length})</span>
+                      {t('pages.database.tabPeptides')} <span className="tabular-nums">({(globalResults.peptides ?? []).length})</span>
                     </span>
                     <button
                       onClick={() => {
@@ -1105,7 +890,7 @@ export default function DatabasePage() {
                       className="text-xs text-[var(--color-primary-text)] hover:text-[var(--color-primary-text)] font-medium leading-normal flex items-center gap-1"
                     >
                       <Filter className="w-3 h-3" />
-                      在此Tab筛选
+                      {t('pages.database.filterInThisTab')}
                     </button>
                   </div>
                   {(globalResults.peptides ?? [])
@@ -1146,7 +931,7 @@ export default function DatabasePage() {
                 <div>
                   <div className="px-[var(--space-apple-md)] py-2 text-xs font-semibold text-[var(--text-muted,#64748b)] uppercase tracking-wider bg-[var(--bg-canvas,#f8fafc)] dark:bg-[var(--bg-tertiary)] flex items-center justify-between leading-normal sticky top-0 z-10">
                     <span>
-                      知识图谱 <span className="tabular-nums">({(globalResults.graph ?? []).length})</span>
+                      {t('pages.database.tabGraph')} <span className="tabular-nums">({(globalResults.graph ?? []).length})</span>
                     </span>
                     <button
                       onClick={() => {
@@ -1157,7 +942,7 @@ export default function DatabasePage() {
                       className="text-xs text-[var(--color-primary-text)] hover:text-[var(--color-primary-text)] font-medium leading-normal flex items-center gap-1"
                     >
                       <Filter className="w-3 h-3" />
-                      在此Tab筛选
+                      {t('pages.database.filterInThisTab')}
                     </button>
                   </div>
                   {(globalResults.graph ?? [])
@@ -1181,7 +966,7 @@ export default function DatabasePage() {
                           size="sm"
                           className="font-medium leading-normal"
                         >
-                          {NODE_TYPE_LABEL[g.node_type] || g.node_type}
+                          {NODE_TYPE_LABEL_KEY[g.node_type] ? t(`pages.database.${NODE_TYPE_LABEL_KEY[g.node_type]}`) : g.node_type}
                         </Badge>
                       </button>
                     ))}
@@ -1191,7 +976,7 @@ export default function DatabasePage() {
                 (globalResults.peptides ?? []).length === 0 &&
                 (globalResults.graph ?? []).length === 0 && (
                   <div className="p-8 text-center text-[var(--text-muted,#64748b)] text-sm font-normal leading-normal">
-                    未找到相关结果
+                    {t('pages.database.noResults')}
                   </div>
                 )}
             </div>
@@ -1199,59 +984,13 @@ export default function DatabasePage() {
         )}
       </div>
 
-      {/* 统计概览\uff086个增强卡片 + 趋势 + 动画\uff09 */}
-      <div
-        className={`grid gap-2.5 ${
-          viewMode === 'overview'
-            ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6'
-            : viewMode === 'compact'
-              ? 'grid-cols-3 md:grid-cols-6'
-              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-        }`}
-      >
-        {syncStatsQuery.isLoading
-          ? Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] bg-[var(--bg-secondary)] animate-pulse">
-                <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-[var(--color-neutral-muted,#e2e8f0)] dark:bg-[var(--bg-secondary)] mb-[var(--space-apple-sm)]" />
-                <div className="h-4 w-16 bg-[var(--color-neutral-muted,#e2e8f0)] dark:bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] mb-2" />
-                <div className="h-6 w-12 bg-[var(--color-neutral-muted,#e2e8f0)] dark:bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)]" />
-              </div>
-            ))
-          : statCardsConfig.map((config) => (
-            <button key={config.label} onClick={() => setTab(config.tab as DbTab)} type="button" className="w-full text-left"><StatCard label={config.label} value={config.value} icon={config.icon} variant={config.variant as "primary" | "secondary" | "info" | "success" | "warning" | undefined} subtitle={config.subtitle} trend={config.trend} /></button>
-          ))}
-      </div>
+      {/* 统计概览已下放至「实时概览」Tab，避免与 DashboardOverview 的 KPI 卡重复（信息架构收敛） */}
 
-      {/* 统计图表\uff08重新设计版\uff09 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-        <Suspense
-          fallback={
-            <div className="card p-[var(--space-apple-lg)] flex items-center justify-center h-[280px]">
-              <div className="text-[var(--text-muted,#64748b)] text-sm font-normal leading-normal leading-normal">加载图表中...</div>
-            </div>
-          }
-        >
-          {categoryData.length > 0 && (
-          <HerbCategoryChart data={categoryData} loading={categoryQuery.isLoading} totalFoodHomology={totalFoodHomology} />
-          )}
-        </Suspense>
-
-        <Suspense
-          fallback={
-            <div className="card p-[var(--space-apple-lg)] flex items-center justify-center h-[280px]">
-              <div className="text-[var(--text-muted,#64748b)] text-sm font-normal leading-normal leading-normal">加载图表中...</div>
-            </div>
-          }
-        >
-          {activityData.length > 0 && (
-          <PeptideActivityChart data={activityData} loading={activityQuery.isLoading} />
-          )}
-        </Suspense>
-      </div>
+      {/* 统计图表已下放至「实时概览」Tab（信息架构收敛） */}
 
       {/* 主 Tab 区域\uff08增强版\uff09 */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as DbTab)}>
-        <TabsList className="relative p-1 bg-[var(--color-neutral-subtle,#f1f5f9)]/90 dark:bg-[var(--bg-tertiary)]/90 rounded-2xl shadow-inner">
+        <TabsList className="relative w-full max-w-full overflow-x-auto p-1 bg-[var(--color-neutral-subtle,#f1f5f9)]/90 dark:bg-[var(--bg-tertiary)]/90 rounded-2xl shadow-inner [&>*]:shrink-0">
           {[
             { value: 'dashboard' as DbTab, label: t('pages.database.tabDashboard'), icon: LayoutDashboard },
             { value: 'herbs' as DbTab, label: t('pages.database.tabHerbs'), icon: Database },
@@ -1267,10 +1006,10 @@ export default function DatabasePage() {
             <TabsTrigger
               key={value}
               value={value}
-              className="relative group data-[state=active]:shadow-sm data-[state=active]:bg-[var(--bg-secondary)] dark:data-[state=active]:bg-neutral-700 transition-all duration-200 px-[var(--space-apple-md)] py-2.5 rounded-[var(--radius-Apple-md)] gap-2"
+              className="relative group data-[state=active]:shadow-sm data-[state=active]:bg-[var(--bg-secondary)] dark:data-[state=active]:bg-neutral-700 transition-all duration-200 px-[var(--space-apple-md)] py-2.5 min-h-[44px] rounded-[var(--radius-Apple-md)] gap-2"
             >
               <Icon className="w-[18px] h-[18px] shrink-0" />
-              <span className="text-[13.5px] font-semibold leading-none tracking-tight">{label}</span>
+              <span className="text-sm font-semibold leading-none tracking-tight">{label}</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -1331,40 +1070,44 @@ export default function DatabasePage() {
       {showShortcuts && (
         <div
           ref={shortcutsRef}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shortcuts-modal-title"
+          className="fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in"
         >
           <div className="bg-[var(--bg-secondary)] rounded-2xl shadow-2xl border border-[var(--border-color)] w-full max-w-lg mx-4 overflow-hidden">
             <div className="flex items-center justify-between px-6 py-5 bg-gradient-to-r from-[var(--color-primary-surface)] to-[var(--color-secondary-surface-deep)] text-white">
               <div className="flex items-center gap-[var(--space-apple-sm)]">
                 <Keyboard className="w-6 h-6" />
-                <h1 className="text-xl font-semibold tracking-tight leading-tight">{t('pages.database.keyboardShortcuts')}</h1>
+                <h1 id="shortcuts-modal-title" className="text-xl font-semibold tracking-tight leading-tight">{t('pages.database.keyboardShortcuts')}</h1>
               </div>
               <button
                 onClick={() => setShowShortcuts(false)}
+                aria-label={t('common.close')}
                 className="p-2 hover:bg-[var(--bg-secondary)]/20 rounded-[var(--radius-Apple-sm)] transition-colors"
               >
                 <X className="w-6 h-6" />
               </button>
             </div>
 
-            <div className="p-[var(--space-apple-lg)] space-y-[var(--space-apple-md)] max-h-[60vh] overflow-y-auto">
+            <div className="p-[var(--space-apple-lg)] space-y-[var(--space-apple-md)] max-h-[60dvh] overflow-y-auto">
               <div className="grid grid-cols-1 gap-2">
                 {[
-                  { keys: ['Ctrl', 'K'], description: '聚焦搜索框', icon: Search },
-                  { keys: ['/'], description: '聚焦搜索框\uff08备选\uff09', icon: Search },
-                  { keys: ['1'], description: '切换到「实时概览」Tab', icon: LayoutDashboard },
-                  { keys: ['2'], description: '切换到「中药材」Tab', icon: Database },
-                  { keys: ['3'], description: '切换到「活性肽」Tab', icon: Activity },
-                  { keys: ['4'], description: '切换到「知识图谱」Tab', icon: Layers },
-                  { keys: ['5'], description: '切换到「药食同源」Tab', icon: Zap },
-                  { keys: ['6'], description: '切换到「食品原料」Tab', icon: Database },
-                  { keys: ['7'], description: '切换到「零售产品」Tab', icon: ShoppingBag },
-                  { keys: ['8'], description: '切换到「搜索分析」Tab', icon: BarChart3 },
-                  { keys: ['9'], description: '切换到「数据管理」Tab', icon: RefreshCw },
-                  { keys: ['R'], description: '刷新所有数据缓存', icon: RefreshCw },
-                  { keys: ['E'], description: '导出统计数据为 JSON', icon: Download },
-                  { keys: ['?'], description: '显示/隐藏此快捷键面板', icon: Keyboard },
-                  { keys: ['ESC'], description: '关闭所有弹层/面板', icon: X },
+                  { keys: ['Ctrl', 'K'], description: t('pages.database.shortcutFocusSearch'), icon: Search },
+                  { keys: ['/'], description: t('pages.database.shortcutFocusSearchAlt'), icon: Search },
+                  { keys: ['1'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabDashboard') }), icon: LayoutDashboard },
+                  { keys: ['2'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabHerbs') }), icon: Database },
+                  { keys: ['3'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabPeptides') }), icon: Activity },
+                  { keys: ['4'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabGraph') }), icon: Layers },
+                  { keys: ['5'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabHomology') }), icon: Zap },
+                  { keys: ['6'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabFoodMaterials') }), icon: Database },
+                  { keys: ['7'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabRetailProducts') }), icon: ShoppingBag },
+                  { keys: ['8'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabSearchAnalytics') }), icon: BarChart3 },
+                  { keys: ['9'], description: t('pages.database.shortcutSwitchToTab', { tab: t('pages.database.tabDataManagement') }), icon: RefreshCw },
+                  { keys: ['R'], description: t('pages.database.shortcutRefreshAllDataCaches'), icon: RefreshCw },
+                  { keys: ['E'], description: t('pages.database.shortcutExportStatsJson'), icon: Download },
+                  { keys: ['?'], description: t('pages.database.shortcutTogglePanel'), icon: Keyboard },
+                  { keys: ['ESC'], description: t('pages.database.shortcutCloseAllPanels'), icon: X },
                 ].map(({ keys, description, icon: Icon }, i) => (
                   <div
                     key={i}
@@ -1407,5 +1150,4 @@ export default function DatabasePage() {
 // ═════════════════════════════════════════
 // 导出详情组件供 Tab 组件使用
 // ═════════════════════════════════════════
-export { HerbDetailContent } from './HerbDetailContent';
 export { PeptideDetailContent } from './PeptideDetailContent';

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { databaseApi } from '@/api/database';
 import { Button, Card, Badge, Progress, Modal, Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui';
 import {
@@ -137,7 +138,7 @@ function CircularProgress({
           r={radius}
           fill="none"
           stroke="currentColor"
-          className="text-neutral-200 dark:text-[var(--text-primary)]"
+          className="text-[var(--border-color)] dark:text-[var(--text-primary)]"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -162,28 +163,32 @@ function CircularProgress({
   );
 }
 
+// 数据管理 Tab 的 i18n 前缀。模块级无法调用 t()，常量只存 key，
+// 运行时由组件内 t(`${DM_I18N_PREFIX}${key}`) 解析（参考 GraphTab / PeptideStructureAnalyzer）。
+const DM_I18N_PREFIX = 'pages.database.dataMgmt.';
+
 const TABS_CONFIG = [
-  { value: 'import', label: '数据导入', icon: Upload },
-  { value: 'export', label: '数据导出', icon: Download },
-  { value: 'backup', label: '备份恢复', icon: Archive },
-  { value: 'batch', label: '批量操作', icon: Wrench },
-  { value: 'quality', label: '数据质量', icon: ShieldCheck },
-  { value: 'logs', label: '操作日志', icon: ClipboardList },
-  { value: 'monitor', label: '性能监控', icon: Activity },
+  { value: 'import', label: 'tabs.import', icon: Upload },
+  { value: 'export', label: 'tabs.export', icon: Download },
+  { value: 'backup', label: 'tabs.backup', icon: Archive },
+  { value: 'batch', label: 'tabs.batch', icon: Wrench },
+  { value: 'quality', label: 'tabs.quality', icon: ShieldCheck },
+  { value: 'logs', label: 'tabs.logs', icon: ClipboardList },
+  { value: 'monitor', label: 'tabs.monitor', icon: Activity },
 ];
 
 const IMPORT_MODE_OPTIONS: { value: ImportMode; label: string; desc: string; color: string }[] = [
-  { value: 'overwrite', label: '覆盖导入', desc: '已存在记录将被替换', color: 'text-[var(--color-error-text)] bg-[var(--color-error-container)] border-[var(--color-error-border)]' },
+  { value: 'overwrite', label: 'import.modes.overwrite', desc: 'import.modes.overwriteDesc', color: 'text-[var(--color-error-text)] bg-[var(--color-error-container)] border-[var(--color-error-border)]' },
   {
     value: 'skip',
-    label: '跳过重复',
-    desc: '跳过已存在的重复记录',
+    label: 'import.modes.skip',
+    desc: 'import.modes.skipDesc',
     color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-container)] border-[var(--color-warning-border)]',
   },
   {
     value: 'merge',
-    label: '合并更新',
-    desc: '合并重复记录的字段值',
+    label: 'import.modes.merge',
+    desc: 'import.modes.mergeDesc',
     color: 'text-[var(--color-secondary-text)] bg-[var(--color-secondary-container)] border-[var(--color-secondary-border)]',
   },
 ];
@@ -195,29 +200,45 @@ const EXPORT_FORMAT_OPTIONS: { value: ExportFormat; label: string; icon: React.C
 ];
 
 const EXPORT_SCOPE_OPTIONS: { value: ExportScope; label: string }[] = [
-  { value: 'all', label: '全部数据' },
-  { value: 'filtered', label: '当前筛选结果' },
-  { value: 'selected', label: '选中的数据' },
+  { value: 'all', label: 'export.scopes.all' },
+  { value: 'filtered', label: 'export.scopes.filtered' },
+  { value: 'selected', label: 'export.scopes.selected' },
 ];
 
 const LOG_TYPE_FILTERS: { value: LogType | 'all'; label: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'import', label: '导入' },
-  { value: 'export', label: '导出' },
-  { value: 'backup', label: '备份' },
-  { value: 'restore', label: '恢复' },
-  { value: 'batch_delete', label: '删除' },
-  { value: 'batch_edit', label: '编辑' },
+  { value: 'all', label: 'logs.logFilter.all' },
+  { value: 'import', label: 'logs.logFilter.import' },
+  { value: 'export', label: 'logs.logFilter.export' },
+  { value: 'backup', label: 'logs.logFilter.backup' },
+  { value: 'restore', label: 'logs.logFilter.restore' },
+  { value: 'batch_delete', label: 'logs.logFilter.batchDelete' },
+  { value: 'batch_edit', label: 'logs.logFilter.batchEdit' },
 ];
 
+/**
+ * 操作日志类型 → i18n key（用于日志表格「类型」徽章的显示名）。
+ * 仅做显示映射，不改动存储在 localStorage / 传递的原始 type 值。
+ */
+const LOG_TYPE_LABEL: Record<string, string> = {
+  import: 'logs.logTypes.import',
+  export: 'logs.logTypes.export',
+  backup: 'logs.logTypes.backup',
+  restore: 'logs.logTypes.restore',
+  batch_delete: 'logs.logTypes.batchDelete',
+  batch_edit: 'logs.logTypes.batchEdit',
+  validate: 'logs.logTypes.validate',
+  fix: 'logs.logTypes.fix',
+};
+
 const QUALITY_METRICS = [
-  { key: 'completeness', label: '完整性', desc: '必填字段填充率', color: 'var(--color-primary, var(--color-primary-400))' },
-  { key: 'accuracy', label: '准确性', desc: '数据格式校验通过率', color: 'var(--color-violet-500, #6366F1)' },
-  { key: 'consistency', label: '一致性', desc: '关联数据匹配度', color: 'var(--color-warning, #FF9F0A)' },
-  { key: 'timeliness', label: '时效性', desc: '数据更新频率', color: 'var(--color-error, #FF3B30)' },
+  { key: 'completeness', label: 'quality.metrics.completeness', desc: 'quality.metrics.completenessDesc', color: 'var(--color-primary, var(--color-primary-400))' },
+  { key: 'accuracy', label: 'quality.metrics.accuracy', desc: 'quality.metrics.accuracyDesc', color: 'var(--color-violet-500, #6366F1)' },
+  { key: 'consistency', label: 'quality.metrics.consistency', desc: 'quality.metrics.consistencyDesc', color: 'var(--color-warning, #FF9F0A)' },
+  { key: 'timeliness', label: 'quality.metrics.timeliness', desc: 'quality.metrics.timelinessDesc', color: 'var(--color-error, #FF3B30)' },
 ];
 
 export default function DataManagementTab() {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [activeTab, setActiveTab] = useState('import');
@@ -287,14 +308,14 @@ export default function DataManagementTab() {
       ...log,
       id: generateId(),
       time: new Date().toLocaleString('zh-CN'),
-      operator: '当前用户',
+      operator: t(`${DM_I18N_PREFIX}common.currentUser`),
     };
     setOperationLogs((prev) => {
       const updated = [newLog, ...prev].slice(0, 100);
       localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(updated));
       return updated;
     });
-  }, []);
+  }, [t]);
 
   const handleFileSelect = useCallback((file: File) => {
     const validTypes = [
@@ -304,7 +325,7 @@ export default function DataManagementTab() {
       'application/json',
     ];
     if (!validTypes.includes(file.type) && !/\.(xlsx|xls|csv|json)$/i.exec(file.name)) {
-      alert('请选择 Excel、CSV 或 JSON 文件');
+      alert(t(`${DM_I18N_PREFIX}import.invalidFileAlert`));
       return;
     }
     setSelectedFile(file);
@@ -325,17 +346,17 @@ export default function DataManagementTab() {
             setPreviewData({ headers, rows });
           }
         } catch {
-          alert('JSON 解析失败');
+          alert(t(`${DM_I18N_PREFIX}import.jsonParseFailedAlert`));
         }
       } else {
         setPreviewData({
-          headers: ['列1', '列2', '列3', '列4', '列5'],
+          headers: [1, 2, 3, 4, 5].map((n) => t(`${DM_I18N_PREFIX}import.previewCol`, { n })),
           rows: Array.from({ length: Math.min(10, Math.floor(file.size / 100)) }, (_, i) => [
-            `示例数据 ${i + 1}-1`,
-            `示例数据 ${i + 1}-2`,
-            `示例数据 ${i + 1}-3`,
-            `示例数据 ${i + 1}-4`,
-            `示例数据 ${i + 1}-5`,
+            t(`${DM_I18N_PREFIX}import.previewSample`, { a: i + 1, b: 1 }),
+            t(`${DM_I18N_PREFIX}import.previewSample`, { a: i + 1, b: 2 }),
+            t(`${DM_I18N_PREFIX}import.previewSample`, { a: i + 1, b: 3 }),
+            t(`${DM_I18N_PREFIX}import.previewSample`, { a: i + 1, b: 4 }),
+            t(`${DM_I18N_PREFIX}import.previewSample`, { a: i + 1, b: 5 }),
           ]),
         });
       }
@@ -343,7 +364,7 @@ export default function DataManagementTab() {
     if (file.name.endsWith('.csv')) reader.readAsText(file);
     else if (file.name.endsWith('.json')) reader.readAsText(file);
     else reader.readAsText(file);
-  }, []);
+  }, [t]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -375,9 +396,9 @@ export default function DataManagementTab() {
       type: 'import',
       target: selectedFile.name,
       result: failed > 0 ? 'partial' : 'success',
-      detail: `成功${success}/失败${failed}/跳过${skipped}`,
+      detail: t(`${DM_I18N_PREFIX}common.importDetail`, { success, failed, skipped }),
     });
-  }, [selectedFile, previewData, importMode, addLog]);
+  }, [selectedFile, previewData, importMode, addLog, t]);
 
   const executeExport = useCallback(async () => {
     setIsExporting(true);
@@ -447,9 +468,9 @@ export default function DataManagementTab() {
       type: 'export',
       target: `${exportScope}_${exportFormat}`,
       result: 'success',
-      detail: `${exportRows.length} 条记录`,
+      detail: t(`${DM_I18N_PREFIX}common.recordsCount`, { count: exportRows.length }),
     });
-  }, [exportFormat, exportScope, includeMetadata, addLog]);
+  }, [exportFormat, exportScope, includeMetadata, addLog, t]);
 
   const createBackup = useCallback(() => {
     const backup: BackupRecord = {
@@ -457,7 +478,7 @@ export default function DataManagementTab() {
       timestamp: new Date().toLocaleString('zh-CN'),
       recordCount: 1247 + Math.floor(Math.random() * 500),
       dataSize: formatFileSize(2_000_000 + Math.floor(Math.random() * 3_000_000)),
-      description: `手动备份 - ${new Date().toLocaleDateString('zh-CN')}`,
+      description: t(`${DM_I18N_PREFIX}common.manualBackup`, { date: new Date().toLocaleDateString('zh-CN') }),
     };
     const updated = [backup, ...backups].slice(0, 5);
     setBackups(updated);
@@ -466,39 +487,41 @@ export default function DataManagementTab() {
       type: 'backup',
       target: backup.id.slice(0, 8),
       result: 'success',
-      detail: `${backup.recordCount} 条记录`,
+      detail: t(`${DM_I18N_PREFIX}common.recordsCount`, { count: backup.recordCount }),
     });
-  }, [backups, addLog]);
+  }, [backups, addLog, t]);
 
   const restoreBackup = useCallback(
     (backupId: string) => {
       setShowRestoreConfirm(null);
       setTimeout(() => {
-        addLog({ type: 'restore', target: backupId.slice(0, 8), result: 'success', detail: '数据已恢复' });
+        addLog({ type: 'restore', target: backupId.slice(0, 8), result: 'success', detail: t(`${DM_I18N_PREFIX}common.dataRestored`) });
       }, 300);
     },
-    [addLog],
+    [addLog, t],
   );
 
   const executeBatchDelete = useCallback(() => {
     if (selectedRows.size === 0) return;
     setShowDeleteConfirm(false);
-    addLog({ type: 'batch_delete', target: `${selectedRows.size} 条记录`, result: 'success' });
+    addLog({ type: 'batch_delete', target: t(`${DM_I18N_PREFIX}common.recordsCount`, { count: selectedRows.size }), result: 'success' });
     setSelectedRows(new Set());
-  }, [selectedRows.size, addLog]);
+  }, [selectedRows.size, addLog, t]);
 
   const executeBatchEdit = useCallback(() => {
     if (selectedRows.size === 0) return;
     addLog({
       type: 'batch_edit',
-      target: `${selectedRows.size} 条记录`,
+      target: t(`${DM_I18N_PREFIX}common.recordsCount`, { count: selectedRows.size }),
       result: 'success',
-      detail: batchTagInput ? `标签→${batchTagInput}` : `分类→${batchCategoryInput}`,
+      detail: batchTagInput
+        ? t(`${DM_I18N_PREFIX}common.tagTo`, { value: batchTagInput })
+        : t(`${DM_I18N_PREFIX}common.categoryTo`, { value: batchCategoryInput }),
     });
     setBatchTagInput('');
     setBatchCategoryInput('');
     setSelectedRows(new Set());
-  }, [selectedRows.size, batchTagInput, batchCategoryInput, addLog]);
+  }, [selectedRows.size, batchTagInput, batchCategoryInput, addLog, t]);
 
   const validateData = useCallback(async () => {
     setIsValidating(true);
@@ -509,11 +532,11 @@ export default function DataManagementTab() {
     setIsValidating(false);
     addLog({
       type: 'validate',
-      target: `${total} 条记录`,
+      target: t(`${DM_I18N_PREFIX}common.recordsCount`, { count: total }),
       result: invalid > 0 ? 'partial' : 'success',
-      detail: `${invalid} 条有问题`,
+      detail: t(`${DM_I18N_PREFIX}common.invalidIssues`, { count: invalid }),
     });
-  }, [addLog]);
+  }, [addLog, t]);
 
   const fixIssues = useCallback(async () => {
     setIsFixing(true);
@@ -527,8 +550,8 @@ export default function DataManagementTab() {
       timeliness: prev.timeliness,
     }));
     setIsFixing(false);
-    addLog({ type: 'fix', target: `${fixable.length} 条问题`, result: 'success' });
-  }, [qualityIssues, addLog]);
+    addLog({ type: 'fix', target: t(`${DM_I18N_PREFIX}common.issuesCount`, { count: fixable.length }), result: 'success' });
+  }, [qualityIssues, addLog, t]);
 
   const exportLogs = useCallback(() => {
     // eslint-disable-next-line react-hooks/immutability
@@ -559,7 +582,7 @@ export default function DataManagementTab() {
   const performanceCards: PerformanceMetric[] = useMemo(
     () => [
       {
-        label: '平均查询响应时间',
+        label: t(`${DM_I18N_PREFIX}monitor.perf.avgResponse`),
         value: `${Math.round(perfMetrics.avgResponseTime)}ms`,
         icon: Timer,
         color: 'text-[var(--color-secondary-text)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/40',
@@ -567,7 +590,7 @@ export default function DataManagementTab() {
         trendValue: `${perfMetrics.avgResponseTime > 0 ? '+' : ''}${(perfMetrics.avgResponseTime - 128).toFixed(0)}ms`,
       },
       {
-        label: '今日 API 调用次数',
+        label: t(`${DM_I18N_PREFIX}monitor.perf.apiCalls`),
         value: perfMetrics.apiCallsToday.toLocaleString(),
         icon: Zap,
         color: 'text-[var(--color-primary-text)] bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/40',
@@ -575,21 +598,21 @@ export default function DataManagementTab() {
         trendValue: '+12.5%',
       },
       {
-        label: '缓存命中率',
+        label: t(`${DM_I18N_PREFIX}monitor.perf.cacheHit`),
         value: `${perfMetrics.cacheHitRate.toFixed(1)}%`,
         icon: Cpu,
         color: 'text-[var(--color-primary-text)] bg-[var(--color-primary-container)] dark:bg-[var(--color-success-container)]/40',
         trend: perfMetrics.cacheHitRate > 95 ? 'stable' : 'down',
       },
       {
-        label: '内存使用估算',
+        label: t(`${DM_I18N_PREFIX}monitor.perf.memory`),
         value: `${perfMetrics.memoryUsage.toFixed(1)}%`,
         icon: HardDrive,
         color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40',
         trend: perfMetrics.memoryUsage > 75 ? 'up' : 'stable',
       },
     ],
-    [perfMetrics],
+    [perfMetrics, t],
   );
 
   const renderImportPanel = () => (
@@ -614,11 +637,11 @@ export default function DataManagementTab() {
           accept=".xlsx,.xls,.csv,.json"
           className="hidden"
           onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])} aria-hidden="true" tabIndex={-1} />
-        <UploadCloud className={`w-12 h-12 mx-auto mb-[var(--space-apple-sm)] ${isDragging ? 'text-[var(--color-primary-text)]0' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`} />
+        <UploadCloud className={`w-12 h-12 mx-auto mb-[var(--space-apple-sm)] ${isDragging ? 'text-[var(--color-primary-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`} />
         <p className="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
-          {isDragging ? '释放文件以上传' : '拖拽文件到此处，或点击选择'}
+          {isDragging ? t(`${DM_I18N_PREFIX}import.dropActive`) : t(`${DM_I18N_PREFIX}import.dropHere`)}
         </p>
-        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1 leading-relaxed">支持 .xlsx .xls .csv .json 格式</p>
+        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1 leading-relaxed">{t(`${DM_I18N_PREFIX}import.formatsHint`)}</p>
         {selectedFile && (
           <div className="mt-[var(--space-apple-sm)] inline-flex items-center gap-2 px-[var(--space-apple-sm)] py-1.5 bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/30 rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-primary-text)]">
             <FileSpreadsheet className="w-4 h-4" />
@@ -632,7 +655,7 @@ export default function DataManagementTab() {
           <div className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] border-b border-[var(--border-color)]">
             <h4 className="font-semibold text-sm flex items-center gap-2">
               <Eye className="w-4 h-4" />
-              数据预览（前{previewData.rows.length}行）
+              {t(`${DM_I18N_PREFIX}import.previewTitle`, { count: previewData.rows.length })}
             </h4>
           </div>
           <div className="overflow-x-auto">
@@ -640,7 +663,7 @@ export default function DataManagementTab() {
               <thead>
                 <tr className="bg-[var(--bg-tertiary)]/50">
                   {previewData.headers.map((h) => (
-                    <th
+                    <th scope="col"
                       key={h}
                       className="px-[var(--space-apple-sm)] py-2 text-left font-semibold text-[var(--text-secondary)] whitespace-nowrap leading-[1.375]"
                     >
@@ -649,7 +672,7 @@ export default function DataManagementTab() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+              <tbody className="divide-y divide-[var(--border-color)]">
                 {previewData.rows.map((row, ri) => (
                   <tr key={ri} className="hover:bg-[var(--bg-tertiary)]/50 dark:hover:bg-[var(--bg-tertiary)]/30">
                     {row.map((cell, ci) => (
@@ -669,7 +692,7 @@ export default function DataManagementTab() {
       )}
 
       <div>
-        <h4 className="block text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">导入模式</h4>
+        <h4 className="block text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t(`${DM_I18N_PREFIX}import.mode`)}</h4>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
           {IMPORT_MODE_OPTIONS.map((opt) => (
             <button
@@ -684,9 +707,9 @@ export default function DataManagementTab() {
               <div
                 className={`font-semibold text-sm leading-tight ${importMode === opt.value ? opt.color.split(' ')[0] : 'text-[var(--text-primary)]'}`}
               >
-                {opt.label}
+                {t(`${DM_I18N_PREFIX}${opt.label}`)}
               </div>
-              <div className="text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">{opt.desc}</div>
+              <div className="text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">{t(`${DM_I18N_PREFIX}${opt.desc}`)}</div>
             </button>
           ))}
         </div>
@@ -699,7 +722,7 @@ export default function DataManagementTab() {
               <div className="flex items-center justify-between text-sm leading-relaxed">
                 <span className="flex items-center gap-2 text-[var(--text-secondary)]">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  正在导入...
+                  {t(`${DM_I18N_PREFIX}import.importing`)}
                 </span>
                 <span className="font-mono text-[var(--text-primary)]">{importProgress}%</span>
               </div>
@@ -710,18 +733,18 @@ export default function DataManagementTab() {
             <div className="flex items-center gap-4 text-sm">
               <span className="flex items-center gap-1 text-[var(--color-success-text)]">
                 <CheckCircle2 className="w-4 h-4" />
-                成功 {importResult.success}
+                {t(`${DM_I18N_PREFIX}import.resultSuccess`, { count: importResult.success })}
               </span>
               {importResult.failed > 0 && (
                 <span className="flex items-center gap-1 text-[var(--color-error-text)]">
                   <XCircle className="w-4 h-4" />
-                  失败 {importResult.failed}
+                  {t(`${DM_I18N_PREFIX}import.resultFailed`, { count: importResult.failed })}
                 </span>
               )}
               {importResult.skipped > 0 && (
                 <span className="flex items-center gap-1 text-[var(--color-warning-text)]">
                   <Minus className="w-4 h-4" />
-                  跳过 {importResult.skipped}
+                  {t(`${DM_I18N_PREFIX}import.resultSkipped`, { count: importResult.skipped })}
                 </span>
               )}
             </div>
@@ -738,7 +761,7 @@ export default function DataManagementTab() {
         icon={<Upload className="w-4 h-4" />}
         className="mt-2"
       >
-        开始导入
+        {t(`${DM_I18N_PREFIX}import.start`)}
       </Button>
     </div>
   );
@@ -747,7 +770,7 @@ export default function DataManagementTab() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
         <div>
-          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">导出范围</label>
+          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">{t(`${DM_I18N_PREFIX}export.scope`)}</label>
           <select
             value={exportScope}
             onChange={(e) => setExportScope(e.target.value as ExportScope)}
@@ -755,13 +778,13 @@ export default function DataManagementTab() {
           >
             {EXPORT_SCOPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(`${DM_I18N_PREFIX}${o.label}`)}
               </option>
             ))}
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">导出格式</label>
+          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">{t(`${DM_I18N_PREFIX}export.format`)}</label>
           <select
             value={exportFormat}
             onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
@@ -775,7 +798,7 @@ export default function DataManagementTab() {
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">预估大小</label>
+          <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">{t(`${DM_I18N_PREFIX}export.estimatedSize`)}</label>
           <div className="px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)]/50 text-sm text-[var(--text-muted)] font-mono tabular-nums">
             {/* eslint-disable-next-line react-hooks/purity */}
             ~{formatFileSize(500_000 + Math.floor(Math.random() * 1_500_000))}
@@ -784,17 +807,17 @@ export default function DataManagementTab() {
       </div>
 
       <Card className="p-[var(--space-apple-md)]">
-        <h4 className="font-semibold text-sm mb-[var(--space-apple-sm)]">导出选项</h4>
+        <h4 className="font-semibold text-sm mb-[var(--space-apple-sm)]">{t(`${DM_I18N_PREFIX}export.options`)}</h4>
         <div className="space-y-2">
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={includeMetadata}
               onChange={(e) => setIncludeMetadata(e.target.checked)}
-              className="w-4 h-4 rounded border-[var(--border-color)] dark:border-neutral-700 text-[var(--color-primary-text)] focus:ring-[var(--color-primary)]"
+              className="w-4 h-4 rounded border-[var(--border-color)] text-[var(--color-primary-text)] focus:ring-[var(--color-primary)]"
             />
             <span className="text-sm text-[var(--text-primary)] leading-relaxed">
-              包含元数据（导出时间、版本号等）
+              {t(`${DM_I18N_PREFIX}export.includeMetadata`)}
             </span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
@@ -802,9 +825,9 @@ export default function DataManagementTab() {
               type="checkbox"
               checked={compressExport}
               onChange={(e) => setCompressExport(e.target.checked)}
-              className="w-4 h-4 rounded border-[var(--border-color)] dark:border-neutral-700 text-[var(--color-primary-text)] focus:ring-[var(--color-primary)]"
+              className="w-4 h-4 rounded border-[var(--border-color)] text-[var(--color-primary-text)] focus:ring-[var(--color-primary)]"
             />
-            <span className="text-sm text-[var(--text-primary)] leading-relaxed">压缩输出（减小文件体积）</span>
+            <span className="text-sm text-[var(--text-primary)] leading-relaxed">{t(`${DM_I18N_PREFIX}export.compress`)}</span>
           </label>
         </div>
       </Card>
@@ -814,7 +837,7 @@ export default function DataManagementTab() {
           <div className="flex items-center justify-between text-sm leading-relaxed">
             <span className="flex items-center gap-2 text-[var(--text-secondary)]">
               <Loader2 className="w-4 h-4 animate-spin" />
-              正在生成文件...
+              {t(`${DM_I18N_PREFIX}export.generating`)}
             </span>
             <span className="font-mono tabular-nums">{exportProgress}%</span>
           </div>
@@ -831,7 +854,7 @@ export default function DataManagementTab() {
         icon={<Download className="w-4 h-4" />}
         className="mt-2"
       >
-        导出数据
+        {t(`${DM_I18N_PREFIX}export.button`)}
       </Button>
     </div>
   );
@@ -845,8 +868,8 @@ export default function DataManagementTab() {
               <Save className="w-5 h-5 text-[var(--color-primary-text)]" />
             </div>
             <div className="min-w-0">
-              <h4 className="font-semibold text-sm tracking-tight">创建备份</h4>
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">生成当前数据的完整快照</p>
+              <h4 className="font-semibold text-sm tracking-tight">{t(`${DM_I18N_PREFIX}backup.createTitle`)}</h4>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">{t(`${DM_I18N_PREFIX}backup.createDesc`)}</p>
             </div>
           </div>
           <Button
@@ -856,7 +879,7 @@ export default function DataManagementTab() {
             fullWidth
             icon={<Save className="w-4 h-4" />}
           >
-            立即备份
+            {t(`${DM_I18N_PREFIX}backup.createButton`)}
           </Button>
         </Card>
 
@@ -866,8 +889,8 @@ export default function DataManagementTab() {
               <RotateCcw className="w-5 h-5 text-[var(--color-secondary-text)]" />
             </div>
             <div className="min-w-0">
-              <h4 className="font-semibold text-sm tracking-tight">从文件恢复</h4>
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">上传备份文件恢复数据</p>
+              <h4 className="font-semibold text-sm tracking-tight">{t(`${DM_I18N_PREFIX}backup.restoreFileTitle`)}</h4>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">{t(`${DM_I18N_PREFIX}backup.restoreFileDesc`)}</p>
             </div>
           </div>
           <input
@@ -884,12 +907,12 @@ export default function DataManagementTab() {
                   const data = JSON.parse(evt.target?.result as string);
                   localStorage.setItem('rmfood_backup_data', JSON.stringify(data));
                   addLog({ type: 'restore', target: file.name, result: 'success' });
-                  alert(`✅ 备份恢复成功: ${Array.isArray(data) ? data.length : Object.keys(data).length} 条记录`);
+                  alert(t(`${DM_I18N_PREFIX}backup.restoreSuccessAlert`, { count: Array.isArray(data) ? data.length : Object.keys(data).length }));
                   // Reset the input so the same file can be re-selected
                   e.target.value = '';
                 } catch {
                   addLog({ type: 'restore', target: file.name, result: 'failed' });
-                  alert('❌ 文件格式无效，请选择 JSON 备份文件');
+                  alert(t(`${DM_I18N_PREFIX}backup.invalidFormatAlert`));
                 }
               };
               reader.readAsText(file);
@@ -902,7 +925,7 @@ export default function DataManagementTab() {
             icon={<Upload className="w-4 h-4" />}
             onClick={() => document.getElementById('restore-file')?.click()}
           >
-            选择文件
+            {t(`${DM_I18N_PREFIX}backup.selectFile`)}
           </Button>
         </Card>
       </div>
@@ -910,12 +933,12 @@ export default function DataManagementTab() {
       <div>
         <h4 className="font-semibold text-sm mb-[var(--space-apple-md)] flex items-center gap-2">
           <Clock className="w-4 h-4" />
-          最近备份记录
+          {t(`${DM_I18N_PREFIX}backup.recentTitle`)}
         </h4>
         {backups.length === 0 ? (
           <div className="py-8 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
             <Archive className="w-10 h-10 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">暂无备份记录</p>
+            <p className="text-sm">{t(`${DM_I18N_PREFIX}backup.empty`)}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -935,7 +958,7 @@ export default function DataManagementTab() {
                     {b.description}
                   </p>
                   <div className="flex gap-[var(--space-apple-sm)] mt-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                    <span className="tabular-nums">{b.recordCount.toLocaleString()} 条</span>
+                    <span className="tabular-nums">{t(`${DM_I18N_PREFIX}common.recordsUnit`, { count: b.recordCount.toLocaleString() })}</span>
                     <span className="tabular-nums">{b.dataSize}</span>
                   </div>
                 </div>
@@ -946,7 +969,7 @@ export default function DataManagementTab() {
                   icon={<RotateCcw className="w-3.5 h-3.5" />}
                   className="shrink-0 ml-3"
                 >
-                  恢复
+                  {t(`${DM_I18N_PREFIX}backup.restoreButton`)}
                 </Button>
               </div>
             ))}
@@ -957,16 +980,16 @@ export default function DataManagementTab() {
       <Modal
         open={!!showRestoreConfirm}
         onClose={() => setShowRestoreConfirm(null)}
-        title="确认恢复备份"
-        description="此操作将用备份数据覆盖当前所有数据，且不可撤销。确定要继续吗？"
+        title={t(`${DM_I18N_PREFIX}backup.restoreConfirmTitle`)}
+        description={t(`${DM_I18N_PREFIX}backup.restoreConfirmDesc`)}
         size="sm"
       >
         <div className="mt-[var(--space-apple-md)] flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setShowRestoreConfirm(null)}>
-            取消
+            {t(`${DM_I18N_PREFIX}common.cancel`)}
           </Button>
           <Button variant="danger" onClick={() => showRestoreConfirm && restoreBackup(showRestoreConfirm)}>
-            确认恢复
+            {t(`${DM_I18N_PREFIX}backup.confirmRestore`)}
           </Button>
         </div>
       </Modal>
@@ -977,12 +1000,12 @@ export default function DataManagementTab() {
     <div className="space-y-6">
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <h4 className="font-semibold text-sm tracking-tight flex items-center gap-2">
-          <Trash2 className="w-4 h-4 text-[var(--color-error-text)]0" />
-          批量删除
+          <Trash2 className="w-4 h-4 text-[var(--color-error-text)]" />
+          {t(`${DM_I18N_PREFIX}batch.deleteTitle`)}
         </h4>
         <div className="p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)]/50 text-sm">
           <p>
-            已选择 <strong className="text-[var(--color-primary-text)] tabular-nums font-bold">{selectedRows.size}</strong> 条记录
+            {t(`${DM_I18N_PREFIX}batch.selectedPrefix`)} <strong className="text-[var(--color-primary-text)] tabular-nums font-bold">{selectedRows.size}</strong> {t(`${DM_I18N_PREFIX}batch.selectedSuffix`)}
           </p>
         </div>
         <div className="flex gap-2">
@@ -993,30 +1016,30 @@ export default function DataManagementTab() {
             onClick={() => setShowDeleteConfirm(true)}
             icon={<Trash2 className="w-4 h-4" />}
           >
-            批量删除
+            {t(`${DM_I18N_PREFIX}batch.deleteButton`)}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setSelectedRows(new Set())}>
-            清除选择
+            {t(`${DM_I18N_PREFIX}batch.clearSelection`)}
           </Button>
         </div>
       </Card>
 
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <h4 className="font-semibold text-sm tracking-tight flex items-center gap-2">
-          <Tag className="w-4 h-4 text-[var(--color-secondary-text)]0" />
-          批量修改标签/分类
+          <Tag className="w-4 h-4 text-[var(--color-secondary-text)]" />
+          {t(`${DM_I18N_PREFIX}batch.editTitle`)}
         </h4>
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
           <input
             type="text"
-            placeholder="新标签（逗号分隔）"
+            placeholder={t(`${DM_I18N_PREFIX}batch.newTagPlaceholder`)}
             value={batchTagInput}
             onChange={(e) => setBatchTagInput(e.target.value)}
             className="px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-secondary)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none placeholder:text-[var(--text-muted)]"
           />
           <input
             type="text"
-            placeholder="新分类"
+            placeholder={t(`${DM_I18N_PREFIX}batch.newCategoryPlaceholder`)}
             value={batchCategoryInput}
             onChange={(e) => setBatchCategoryInput(e.target.value)}
             className="px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-secondary)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none placeholder:text-[var(--text-muted)]"
@@ -1029,14 +1052,14 @@ export default function DataManagementTab() {
           onClick={executeBatchEdit}
           icon={<Edit3 className="w-4 h-4" />}
         >
-          应用修改
+          {t(`${DM_I18N_PREFIX}batch.applyEdit`)}
         </Button>
       </Card>
 
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <h4 className="font-semibold text-sm flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[var(--color-warning-text)]0" />
-          数据验证
+          <ShieldCheck className="w-4 h-4 text-[var(--color-warning-text)]" />
+          {t(`${DM_I18N_PREFIX}batch.validateTitle`)}
         </h4>
         <Button
           variant="outline"
@@ -1045,7 +1068,7 @@ export default function DataManagementTab() {
           loading={isValidating}
           icon={<Sparkles className="w-4 h-4" />}
         >
-          检查必填字段完整性
+          {t(`${DM_I18N_PREFIX}batch.validateButton`)}
         </Button>
         {validationResult && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
@@ -1053,15 +1076,15 @@ export default function DataManagementTab() {
               <div className="text-lg font-bold text-[var(--text-primary)] tabular-nums">
                 {validationResult.total}
               </div>
-              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">总计</div>
+              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t(`${DM_I18N_PREFIX}batch.total`)}</div>
             </div>
             <div className="text-center p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/20">
               <div className="text-lg font-bold text-[var(--color-success-text)] tabular-nums">{validationResult.valid}</div>
-              <div className="text-xs text-[var(--color-success-text)]">有效</div>
+              <div className="text-xs text-[var(--color-success-text)]">{t(`${DM_I18N_PREFIX}batch.valid`)}</div>
             </div>
             <div className="text-center p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--color-error-container)] dark:bg-[var(--color-error-container)]/20">
               <div className="text-lg font-bold text-[var(--color-error-text)] tabular-nums">{validationResult.invalid}</div>
-              <div className="text-xs text-[var(--color-error-text)]">无效</div>
+              <div className="text-xs text-[var(--color-error-text)]">{t(`${DM_I18N_PREFIX}batch.invalid`)}</div>
             </div>
           </div>
         )}
@@ -1070,16 +1093,16 @@ export default function DataManagementTab() {
       <Modal
         open={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
-        title="确认批量删除"
-        description={`即将永久删除 ${selectedRows.size} 条选中记录，此操作无法撤销。`}
+        title={t(`${DM_I18N_PREFIX}batch.deleteConfirmTitle`)}
+        description={t(`${DM_I18N_PREFIX}batch.deleteConfirmDesc`, { count: selectedRows.size })}
         size="sm"
       >
         <div className="mt-[var(--space-apple-md)] flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>
-            取消
+            {t(`${DM_I18N_PREFIX}common.cancel`)}
           </Button>
           <Button variant="danger" onClick={executeBatchDelete}>
-            确认删除
+            {t(`${DM_I18N_PREFIX}batch.confirmDelete`)}
           </Button>
         </div>
       </Modal>
@@ -1097,8 +1120,8 @@ export default function DataManagementTab() {
               size={90}
               strokeWidth={7}
             />
-            <h4 className="font-semibold text-sm tracking-tight text-[var(--text-primary)]">{m.label}</h4>
-            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">{m.desc}</p>
+            <h4 className="font-semibold text-sm tracking-tight text-[var(--text-primary)]">{t(`${DM_I18N_PREFIX}${m.label}`)}</h4>
+            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">{t(`${DM_I18N_PREFIX}${m.desc}`)}</p>
           </Card>
         ))}
       </div>
@@ -1106,8 +1129,8 @@ export default function DataManagementTab() {
       <Card className="overflow-hidden">
         <div className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] border-b border-[var(--border-color)] flex items-center justify-between">
           <h4 className="font-semibold text-sm flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-[var(--color-warning-text)]0" />
-            问题数据列表 ({qualityIssues.length})
+            <AlertTriangle className="w-4 h-4 text-[var(--color-warning-text)]" />
+            {t(`${DM_I18N_PREFIX}quality.issuesTitle`, { count: qualityIssues.length })}
           </h4>
           <Button
             variant="warning"
@@ -1117,25 +1140,25 @@ export default function DataManagementTab() {
             onClick={fixIssues}
             icon={<Wrench className="w-4 h-4" />}
           >
-            一键修复
+            {t(`${DM_I18N_PREFIX}quality.fixAll`)}
           </Button>
         </div>
         {qualityIssues.length === 0 ? (
           <div className="py-8 text-center text-[var(--color-success-text)]">
             <CheckCircle2 className="w-10 h-10 mx-auto mb-2" />
-            <p className="text-sm font-medium leading-relaxed">所有数据质量检查通过</p>
+            <p className="text-sm font-medium leading-relaxed">{t(`${DM_I18N_PREFIX}quality.allPassed`)}</p>
           </div>
         ) : (
-          <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+          <div className="divide-y divide-[var(--border-color)]">
             {qualityIssues.map((issue) => (
               <div
                 key={issue.id}
                 className="flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-md)] py-2.5 hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]/30 transition-colors"
               >
                 {issue.severity === 'error' ? (
-                  <XCircle className="w-4 h-4 text-[var(--color-error-text)]0 shrink-0" />
+                  <XCircle className="w-4 h-4 text-[var(--color-error-text)] shrink-0" />
                 ) : (
-                  <AlertCircle className="w-4 h-4 text-[var(--color-warning-text)]0 shrink-0" />
+                  <AlertCircle className="w-4 h-4 text-[var(--color-warning-text)] shrink-0" />
                 )}
                 <code className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] w-20 shrink-0">{issue.recordId}</code>
                 <span className="text-xs font-medium text-[var(--text-secondary)] w-24 shrink-0">
@@ -1146,7 +1169,7 @@ export default function DataManagementTab() {
                 </span>
                 {issue.autoFixable && (
                   <Badge variant="success" size="sm" className="shrink-0">
-                    可修复
+                    {t(`${DM_I18N_PREFIX}quality.fixable`)}
                   </Badge>
                 )}
               </div>
@@ -1164,7 +1187,7 @@ export default function DataManagementTab() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
           <input
             type="text"
-            placeholder="搜索日志..."
+            placeholder={t(`${DM_I18N_PREFIX}logs.searchPlaceholder`)}
             value={logSearch}
             onChange={(e) => setLogSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-2 rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-secondary)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none leading-normal placeholder:text-[var(--text-muted)]"
@@ -1181,7 +1204,7 @@ export default function DataManagementTab() {
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]'
               }`}
             >
-              {f.label}
+              {t(`${DM_I18N_PREFIX}${f.label}`)}
             </button>
           ))}
         </div>
@@ -1192,7 +1215,7 @@ export default function DataManagementTab() {
           icon={<Download className="w-4 h-4" />}
           className="shrink-0"
         >
-          导出
+          {t(`${DM_I18N_PREFIX}logs.export`)}
         </Button>
       </div>
 
@@ -1200,34 +1223,34 @@ export default function DataManagementTab() {
         {filteredLogs.length === 0 ? (
           <div className="py-8 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
             <ClipboardList className="w-10 h-10 mx-auto mb-2 opacity-50" />
-            <p className="text-sm leading-relaxed">暂无操作记录</p>
+            <p className="text-sm leading-relaxed">{t(`${DM_I18N_PREFIX}logs.empty`)}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm leading-[1.375]">
               <thead>
                 <tr className="bg-[var(--bg-tertiary)]/50 text-left">
-                  <th className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
-                    时间
+                  <th scope="col" className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
+                    {t(`${DM_I18N_PREFIX}logs.columns.time`)}
                   </th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
-                    操作者
+                  <th scope="col" className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
+                    {t(`${DM_I18N_PREFIX}logs.columns.operator`)}
                   </th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
-                    类型
+                  <th scope="col" className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
+                    {t(`${DM_I18N_PREFIX}logs.columns.type`)}
                   </th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
-                    对象
+                  <th scope="col" className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
+                    {t(`${DM_I18N_PREFIX}logs.columns.target`)}
                   </th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
-                    结果
+                  <th scope="col" className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
+                    {t(`${DM_I18N_PREFIX}logs.columns.result`)}
                   </th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
-                    详情
+                  <th scope="col" className="px-[var(--space-apple-md)] py-2.5 font-semibold text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider leading-[1.375]">
+                    {t(`${DM_I18N_PREFIX}logs.columns.detail`)}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+              <tbody className="divide-y divide-[var(--border-color)]">
                 {filteredLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-[var(--bg-tertiary)]/50 dark:hover:bg-[var(--bg-tertiary)]/30 transition-colors">
                     <td className="px-[var(--space-apple-md)] py-2.5 text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] whitespace-nowrap leading-[1.375] tabular-nums">
@@ -1249,7 +1272,7 @@ export default function DataManagementTab() {
                         }
                         size="sm"
                       >
-                        {log.type}
+                        {LOG_TYPE_LABEL[log.type] ? t(`${DM_I18N_PREFIX}${LOG_TYPE_LABEL[log.type]}`) : log.type}
                       </Badge>
                     </td>
                     <td className="px-[var(--space-apple-md)] py-2.5 text-sm text-[var(--text-primary)] leading-[1.375]">
@@ -1257,11 +1280,11 @@ export default function DataManagementTab() {
                     </td>
                     <td className="px-[var(--space-apple-md)] py-2.5 leading-[1.375]">
                       {log.result === 'success' ? (
-                        <CheckCircle2 className="w-4 h-4 text-[var(--color-success-text)]0 inline" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--color-success-text)] inline" />
                       ) : log.result === 'failed' ? (
-                        <XCircle className="w-4 h-4 text-[var(--color-error-text)]0 inline" />
+                        <XCircle className="w-4 h-4 text-[var(--color-error-text)] inline" />
                       ) : (
-                        <AlertCircle className="w-4 h-4 text-[var(--color-warning-text)]0 inline" />
+                        <AlertCircle className="w-4 h-4 text-[var(--color-warning-text)] inline" />
                       )}
                     </td>
                     <td className="px-[var(--space-apple-md)] py-2.5 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-[1.375]">
@@ -1290,9 +1313,9 @@ export default function DataManagementTab() {
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="p-[var(--space-apple-md)] sm:col-span-2 lg:col-span-4">
             <div className="text-center py-10">
-              <p className="text-sm text-[var(--text-secondary)] font-medium">暂无数据</p>
+              <p className="text-sm text-[var(--text-secondary)] font-medium">{t(`${DM_I18N_PREFIX}monitor.noData`)}</p>
               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-                性能监控接口尚未接入，接入后此处展示真实查询响应 / API 调用 / 缓存命中率 / 内存指标
+                {t(`${DM_I18N_PREFIX}monitor.noDataHint`)}
               </p>
             </div>
           </Card>
@@ -1308,7 +1331,7 @@ export default function DataManagementTab() {
               {m.trend && (
                 <span
                   className={`flex items-center gap-0.5 text-xs font-medium ${
-                    m.trend === 'up' ? 'text-[var(--color-error-text)]0' : m.trend === 'down' ? 'text-[var(--color-success-text)]0' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'
+                    m.trend === 'up' ? 'text-[var(--color-error-text)]' : m.trend === 'down' ? 'text-[var(--color-success-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'
                   }`}
                 >
                   {m.trend === 'up' ? (
@@ -1332,33 +1355,33 @@ export default function DataManagementTab() {
       <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
         <h4 className="font-semibold text-sm mb-0 flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-[var(--color-primary-text)]" />
-          最近 1 小时查询量趋势
+          {t(`${DM_I18N_PREFIX}monitor.trendTitle`)}
         </h4>
         <div className="h-[80px] flex items-center justify-center text-xs text-[var(--text-muted)] bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]">
-          暂无实时查询趋势数据，后续将接入搜索日志 API
+          {t(`${DM_I18N_PREFIX}monitor.trendEmpty`)}
         </div>
         <div className="flex justify-between text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-          <span>60分钟前</span>
-          <span>现在</span>
+          <span>{t(`${DM_I18N_PREFIX}monitor.minutesAgo`)}</span>
+          <span>{t(`${DM_I18N_PREFIX}monitor.now`)}</span>
         </div>
       </Card>
 
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
           <h4 className="font-semibold text-sm tracking-tight flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-[var(--color-secondary-text)]0" />
-            API 调用分布
+            <BarChart3 className="w-4 h-4 text-[var(--color-secondary-text)]" />
+            {t(`${DM_I18N_PREFIX}monitor.apiDistTitle`)}
           </h4>
           <div className="space-y-2">
             {[
-              { name: 'GET /api/data', pct: 45, color: 'bg-[var(--color-primary-container)]0' },
-              { name: 'POST /api/import', pct: 22, color: 'bg-[var(--color-secondary-container)]0' },
-              { name: 'GET /api/stats', pct: 18, color: 'bg-[var(--color-primary-container)]0' },
-              { name: '其他接口', pct: 15, color: 'bg-neutral-400' },
+              { name: 'GET /api/data', pct: 45, color: 'bg-[var(--color-primary-container)]', key: '' },
+              { name: 'POST /api/import', pct: 22, color: 'bg-[var(--color-secondary-container)]', key: '' },
+              { name: 'GET /api/stats', pct: 18, color: 'bg-[var(--color-primary-container)]', key: '' },
+              { name: '', pct: 15, color: 'bg-[var(--color-neutral-400)] dark:bg-[var(--border-color)]', key: 'monitor.otherEndpoints' },
             ].map((item) => (
-              <div key={item.name}>
+              <div key={item.key || item.name}>
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-[var(--text-secondary)]">{item.name}</span>
+                  <span className="text-[var(--text-secondary)]">{item.key ? t(`${DM_I18N_PREFIX}${item.key}`) : item.name}</span>
                   <span className="font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] tabular-nums">{item.pct}%</span>
                 </div>
                 <div className="h-1.5 bg-[var(--bg-tertiary)] rounded-[var(--radius-pill)] overflow-hidden">
@@ -1374,21 +1397,21 @@ export default function DataManagementTab() {
 
         <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
           <h4 className="font-semibold text-sm tracking-tight flex items-center gap-2">
-            <PieChart className="w-4 h-4 text-[var(--color-warning-text)]0" />
-            资源占用概览
+            <PieChart className="w-4 h-4 text-[var(--color-warning-text)]" />
+            {t(`${DM_I18N_PREFIX}monitor.resourceTitle`)}
           </h4>
           <div className="space-y-[var(--space-apple-sm)]">
             {[
-              { label: 'CPU 使用率', value: 34, color: 'text-[var(--color-secondary-text)]' },
-              { label: '内存使用率', value: perfMetrics.memoryUsage, color: 'text-[var(--color-warning-text)]' },
-              { label: '磁盘 I/O', value: 22, color: 'text-[var(--color-primary-text)]' },
-              { label: '网络带宽', value: 15, color: 'text-[var(--color-accent-text)]' },
+              { label: t(`${DM_I18N_PREFIX}monitor.resources.cpu`), value: 34, color: 'text-[var(--color-secondary-text)]' },
+              { label: t(`${DM_I18N_PREFIX}monitor.resources.memory`), value: perfMetrics.memoryUsage, color: 'text-[var(--color-warning-text)]' },
+              { label: t(`${DM_I18N_PREFIX}monitor.resources.diskIO`), value: 22, color: 'text-[var(--color-primary-text)]' },
+              { label: t(`${DM_I18N_PREFIX}monitor.resources.network`), value: 15, color: 'text-[var(--color-accent-text)]' },
             ].map((r) => (
               <div key={r.label} className="flex items-center gap-[var(--space-apple-sm)]">
                 <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] w-24 shrink-0 leading-[1.375]">{r.label}</span>
                 <div className="flex-1 h-2 bg-[var(--bg-tertiary)] rounded-[var(--radius-pill)] overflow-hidden">
                   <div
-                    className="h-full bg-neutral-400 dark:bg-[var(--border-color)] rounded-[var(--radius-pill)] transition-all"
+                    className="h-full bg-[var(--color-neutral-400)] dark:bg-[var(--border-color)] rounded-[var(--radius-pill)] transition-all"
                     style={{ width: `${r.value}%` }}
                   />
                 </div>
@@ -1417,7 +1440,7 @@ export default function DataManagementTab() {
         <TabsList className="flex flex-wrap gap-1">
           {TABS_CONFIG.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value} icon={<tab.icon className="w-3.5 h-3.5" />}>
-              {tab.label}
+              {t(`${DM_I18N_PREFIX}${tab.label}`)}
             </TabsTrigger>
           ))}
         </TabsList>

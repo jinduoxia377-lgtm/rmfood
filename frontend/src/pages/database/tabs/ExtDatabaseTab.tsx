@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { databaseApi, RMCHMHerb, CFAMHerb, RMCHMStats, CFAMStats } from '@/api/database'
 import { Button, Input, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
 import { Search, Leaf, BookOpen, RefreshCw, Loader2, LayoutList, LayoutGrid, X, CheckCircle2 } from 'lucide-react'
@@ -35,13 +36,14 @@ function HerbImage({ src, alt, className }: { src?: string | null; alt: string; 
 
 /** 图片放大预览弹窗 */
 function Lightbox({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
+  const { t } = useTranslation()
   return (
     <div
       className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`${name} 大图预览`}
+      aria-label={t('pages.database.extDb.lightboxPreview', { name })}
     >
       <div
         className="relative w-full max-w-3xl my-auto bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-lg)] p-4 shadow-2xl border border-[var(--border-color)]"
@@ -50,7 +52,7 @@ function Lightbox({ src, name, onClose }: { src: string; name: string; onClose: 
         <button
           type="button"
           onClick={onClose}
-          aria-label="关闭预览"
+          aria-label={t('pages.database.extDb.closePreview')}
           className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
         >
           <X className="w-4 h-4" />
@@ -78,13 +80,14 @@ function HerbCard({
   badge?: string
   onImageClick: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow">
       <button
         type="button"
         onClick={onImageClick}
         className="w-full aspect-[4/3] bg-[var(--color-neutral-subtle,#f1f5f9)] dark:bg-[var(--bg-tertiary)] flex items-center justify-center overflow-hidden cursor-zoom-in"
-        title={`点击查看 ${name} 大图`}
+        title={t('pages.database.extDb.cardImageTitle', { name })}
       >
         {imageUrl ? (
           <img src={imageUrl} alt={name} loading="lazy" className="w-full h-full object-cover transition-transform hover:scale-105" />
@@ -117,6 +120,7 @@ function HerbCard({
 }
 
 export default function ExtDatabaseTab() {
+  const { t } = useTranslation()
   const [panel, setPanel] = useState<Panel>('rmchm')
   const [viewMode, setViewMode] = useState<ViewMode>('table')
   const [keyword, setKeyword] = useState('')
@@ -192,10 +196,10 @@ export default function ExtDatabaseTab() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant={panel === 'rmchm' ? 'default' : 'outline'} size="sm" onClick={() => switchPanel('rmchm')}>
-            <BookOpen className="w-4 h-4 mr-1" /> RMCHM 中药材库（{rmchmStats?.total_herbs ?? '…'}）
+            <BookOpen className="w-4 h-4 mr-1" /> {t('pages.database.extDb.rmchmPanel', { count: rmchmStats?.total_herbs ?? '…' })}
           </Button>
           <Button variant={panel === 'cfam' ? 'default' : 'outline'} size="sm" onClick={() => switchPanel('cfam')}>
-            <Leaf className="w-4 h-4 mr-1" /> CFAM 官方药食同源（{cfamStats?.total_herbs ?? '…'}）
+            <Leaf className="w-4 h-4 mr-1" /> {t('pages.database.extDb.cfamPanel', { count: cfamStats?.total_herbs ?? '…' })}
           </Button>
         </div>
 
@@ -209,9 +213,9 @@ export default function ExtDatabaseTab() {
                 ? 'bg-[var(--bg-secondary)] text-[var(--color-primary-text)] shadow-sm'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
-            title="表格视图"
+            title={t('pages.database.extDb.viewTableTitle')}
           >
-            <LayoutList className="w-3.5 h-3.5" /> 表格
+            <LayoutList className="w-3.5 h-3.5" /> {t('pages.database.extDb.viewTable')}
           </button>
           <button
             type="button"
@@ -221,9 +225,9 @@ export default function ExtDatabaseTab() {
                 ? 'bg-[var(--bg-secondary)] text-[var(--color-primary-text)] shadow-sm'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
-            title="卡片视图"
+            title={t('pages.database.extDb.viewCardTitle')}
           >
-            <LayoutGrid className="w-3.5 h-3.5" /> 卡片
+            <LayoutGrid className="w-3.5 h-3.5" /> {t('pages.database.extDb.viewCard')}
           </button>
         </div>
       </div>
@@ -234,16 +238,16 @@ export default function ExtDatabaseTab() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && doSearch()}
-          placeholder={panel === 'rmchm' ? '搜索药材（中文名/拼音/拉丁名/功效）…' : '搜索药食同源目录（中文名/拉丁名）…'}
+          placeholder={panel === 'rmchm' ? t('pages.database.extDb.placeholderRmchm') : t('pages.database.extDb.placeholderCfam')}
           className="max-w-md"
         />
-        <Button onClick={doSearch}><Search className="w-4 h-4 mr-1" /> 搜索</Button>
-        <Button variant="ghost" size="icon" onClick={load} title="刷新">
+        <Button onClick={doSearch}><Search className="w-4 h-4 mr-1" /> {t('pages.database.extDb.search')}</Button>
+        <Button variant="ghost" size="icon" onClick={load} title={t('pages.database.extDb.refresh')}>
           <RefreshCw className="w-4 h-4" />
         </Button>
       </div>
 
-      {error && <div className="text-red-500 text-sm">加载失败: {error}</div>}
+      {error && <div className="text-[var(--color-error-text)] text-sm">{t('pages.database.extDb.loadFailed', { error })}</div>}
 
       {/* 数据展示 */}
       {loading ? (
@@ -263,15 +267,15 @@ export default function ExtDatabaseTab() {
       {/* 分页 */}
       <div className="flex items-center justify-between pt-2">
         <span className="text-xs text-[var(--text-muted)]">
-          共 {(panel === 'rmchm' ? rmchmTotal : cfamTotal) || 0} 条记录
+          {t('pages.database.extDb.totalRecords', { count: (panel === 'rmchm' ? rmchmTotal : cfamTotal) || 0 })}
         </span>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-            上一页
+            {t('pages.database.extDb.prevPage')}
           </Button>
-          <span className="text-xs">第 {page} / {totalPages} 页</span>
+          <span className="text-xs">{t('pages.database.extDb.pageInfo', { page, totalPages })}</span>
           <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-            下一页
+            {t('pages.database.extDb.nextPage')}
           </Button>
         </div>
       </div>
@@ -288,35 +292,36 @@ export default function ExtDatabaseTab() {
 /* ───────── 表格视图 ───────── */
 
 function RmchmTable({ items, onImageClick }: { items: RMCHMHerb[]; onImageClick: (src: string | null | undefined, name: string) => void }) {
+  const { t } = useTranslation()
   return (
     <Card>
       <CardHeader className="px-4 py-3">
-        <CardTitle as="h3" className="text-sm font-semibold">RMCHM 中药材</CardTitle>
+        <CardTitle as="h3" className="text-sm font-semibold">{t('pages.database.extDb.rmchmTableTitle')}</CardTitle>
       </CardHeader>
       <CardContent className="px-4 pb-4">
         {items.length === 0 ? (
-          <div className="py-10 text-center text-sm text-[var(--text-muted)]">暂无数据</div>
+          <div className="py-10 text-center text-sm text-[var(--text-muted)]">{t('pages.database.extDb.noData')}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-[var(--text-muted)]">
-                  <th className="py-2 pr-2 font-medium">图片</th>
-                  <th className="py-2 pr-2 font-medium">名称</th>
-                  <th className="py-2 pr-2 font-medium">拼音</th>
-                  <th className="py-2 pr-2 font-medium">拉丁名</th>
-                  <th className="py-2 pr-2 font-medium">分类</th>
-                  <th className="py-2 pr-2 font-medium">性味</th>
-                  <th className="py-2 pr-2 font-medium">归经</th>
-                  <th className="py-2 pr-2 font-medium">药食同源</th>
-                  <th className="py-2 font-medium">化合物</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.image')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.name')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.pinyin')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.latin')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.category')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.nature')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.meridian')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.foodHomology')}</th>
+                  <th scope="col" className="py-2 font-medium">{t('pages.database.extDb.col.compounds')}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((h) => (
                   <tr key={h.id} className="border-b last:border-0 hover:bg-[var(--color-neutral-subtle)]/60">
                     <td className="py-2 pr-2">
-                      <button type="button" onClick={() => onImageClick(h.image_url, h.name_cn)} title="点击查看大图" className="cursor-zoom-in">
+                      <button type="button" onClick={() => onImageClick(h.image_url, h.name_cn)} title={t('pages.database.extDb.viewLargeImage')} className="cursor-zoom-in">
                         <HerbImage src={h.image_url} alt={h.name_cn} />
                       </button>
                     </td>
@@ -326,7 +331,7 @@ function RmchmTable({ items, onImageClick }: { items: RMCHMHerb[]; onImageClick:
                     <td className="py-2 pr-2">{h.category_cn || '-'}</td>
                     <td className="py-2 pr-2 text-[var(--text-muted)]">{h.nature_cn || '-'}</td>
                     <td className="py-2 pr-2 text-[var(--text-muted)]">{h.meridians_cn || '-'}</td>
-                    <td className="py-2 pr-2">{h.is_food_homology ? '是' : '否'}</td>
+                    <td className="py-2 pr-2">{h.is_food_homology ? t('pages.database.extDb.yes') : t('pages.database.extDb.no')}</td>
                     <td className="py-2">{h.compounds_count ?? 0}</td>
                   </tr>
                 ))}
@@ -340,33 +345,34 @@ function RmchmTable({ items, onImageClick }: { items: RMCHMHerb[]; onImageClick:
 }
 
 function CfamTable({ items, onImageClick }: { items: CFAMHerb[]; onImageClick: (src: string | null | undefined, name: string) => void }) {
+  const { t } = useTranslation()
   return (
     <Card>
       <CardHeader className="px-4 py-3">
-        <CardTitle as="h3" className="text-sm font-semibold">CFAM 国家卫健委官方药食同源目录</CardTitle>
+        <CardTitle as="h3" className="text-sm font-semibold">{t('pages.database.extDb.cfamTableTitle')}</CardTitle>
       </CardHeader>
       <CardContent className="px-4 pb-4">
         {items.length === 0 ? (
-          <div className="py-10 text-center text-sm text-[var(--text-muted)]">暂无数据</div>
+          <div className="py-10 text-center text-sm text-[var(--text-muted)]">{t('pages.database.extDb.noData')}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-[var(--text-muted)]">
-                  <th className="py-2 pr-2 font-medium">图片</th>
-                  <th className="py-2 pr-2 font-medium">名称</th>
-                  <th className="py-2 pr-2 font-medium">拉丁名</th>
-                  <th className="py-2 pr-2 font-medium">四气</th>
-                  <th className="py-2 pr-2 font-medium">五味</th>
-                  <th className="py-2 pr-2 font-medium">公告批次</th>
-                  <th className="py-2 font-medium">特殊提示</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.image')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.name')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.latin')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.fourQi')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.fiveFlavor')}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{t('pages.database.extDb.col.announcementBatch')}</th>
+                  <th scope="col" className="py-2 font-medium">{t('pages.database.extDb.col.specialNotice')}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((h) => (
                   <tr key={h.id} className="border-b last:border-0 hover:bg-[var(--color-neutral-subtle)]/60">
                     <td className="py-2 pr-2">
-                      <button type="button" onClick={() => onImageClick(h.image_url, h.name_cn)} title="点击查看大图" className="cursor-zoom-in">
+                      <button type="button" onClick={() => onImageClick(h.image_url, h.name_cn)} title={t('pages.database.extDb.viewLargeImage')} className="cursor-zoom-in">
                         <HerbImage src={h.image_url} alt={h.name_cn} />
                       </button>
                     </td>
@@ -390,10 +396,11 @@ function CfamTable({ items, onImageClick }: { items: CFAMHerb[]; onImageClick: (
 /* ───────── 卡片视图 ───────── */
 
 function RmchmCardGrid({ items, onImageClick }: { items: RMCHMHerb[]; onImageClick: (src: string | null | undefined, name: string) => void }) {
+  const { t } = useTranslation()
   return (
     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
       {items.length === 0 ? (
-        <div className="col-span-full py-10 text-center text-sm text-[var(--text-muted)]">暂无数据</div>
+        <div className="col-span-full py-10 text-center text-sm text-[var(--text-muted)]">{t('pages.database.extDb.noData')}</div>
       ) : (
         items.map((h) => (
           <HerbCard
@@ -402,7 +409,7 @@ function RmchmCardGrid({ items, onImageClick }: { items: RMCHMHerb[]; onImageCli
             latin={h.name_latin}
             imageUrl={h.image_url}
             meta={[h.category_cn, h.nature_cn, h.meridians_cn].filter(Boolean) as string[]}
-            badge={h.is_food_homology ? '药食同源' : undefined}
+            badge={h.is_food_homology ? t('pages.database.extDb.foodHomologyBadge') : undefined}
             onImageClick={() => onImageClick(h.image_url, h.name_cn)}
           />
         ))
@@ -412,10 +419,11 @@ function RmchmCardGrid({ items, onImageClick }: { items: RMCHMHerb[]; onImageCli
 }
 
 function CfamCardGrid({ items, onImageClick }: { items: CFAMHerb[]; onImageClick: (src: string | null | undefined, name: string) => void }) {
+  const { t } = useTranslation()
   return (
     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
       {items.length === 0 ? (
-        <div className="col-span-full py-10 text-center text-sm text-[var(--text-muted)]">暂无数据</div>
+        <div className="col-span-full py-10 text-center text-sm text-[var(--text-muted)]">{t('pages.database.extDb.noData')}</div>
       ) : (
         items.map((h) => (
           <HerbCard
@@ -424,7 +432,7 @@ function CfamCardGrid({ items, onImageClick }: { items: CFAMHerb[]; onImageClick
             latin={h.name_latin}
             imageUrl={h.image_url}
             meta={[h.nature, h.flavor, h.announcement_id].filter(Boolean) as string[]}
-            badge="官方目录"
+            badge={t('pages.database.extDb.officialCatalogBadge')}
             onImageClick={() => onImageClick(h.image_url, h.name_cn)}
           />
         ))

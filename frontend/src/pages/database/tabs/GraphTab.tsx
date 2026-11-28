@@ -22,6 +22,7 @@
  * - 空状态和加载状态全面优化
  */
 import { useState, useEffect, useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { databaseApi } from '@/api/database';
 import { useKgAsyncAnalysis } from '@/components/database/graph/hooks/useKgAsyncAnalysis';
@@ -70,56 +71,61 @@ const NODE_TYPE_BADGE: Record<string, BadgeVariant> = {
   food: 'warning', // 食物   — 橙色
 };
 
+/**
+ * 节点类型 → i18n key。模块级无法调用 t()，这里只存 key，
+ * 运行时由组件内 nodeTypeLabel(t, type) 解析（参考 PeptideStructureAnalyzer 的做法）。
+ */
+const GRAPH_I18N_PREFIX = 'pages.database.graph.';
 const NODE_TYPE_LABEL: Record<string, string> = {
-  herb: '药材',
-  compound: '化合物',
-  target: '靶点',
-  disease: '疾病',
-  peptide: '活性肽',
-  protein: '蛋白质',
-  food: '食物',
+  herb: 'nodes.herb',
+  compound: 'nodes.compound',
+  target: 'nodes.target',
+  disease: 'nodes.disease',
+  peptide: 'nodes.peptide',
+  protein: 'nodes.protein',
+  food: 'nodes.food',
 };
 
 /** 统计卡片的视觉配置 */
 const STAT_CARD_CONFIG: Record<string, { label: string; bg: string; icon: ReactNode; color: string }> = {
   herbs: {
-    label: '药材节点',
+    label: 'stat.herbs',
     bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/40',
     icon: <Leaf className="w-5 h-5" />,
     color: 'var(--color-primary-600, var(--color-primary-500))',
   },
   compounds: {
-    label: '化合物节点',
+    label: 'stat.compounds',
     bg: 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/40',
     icon: <FlaskConical className="w-5 h-5" />,
     color: 'var(--color-info-600, var(--color-secondary-500))',
   },
   targets: {
-    label: '靶点节点',
+    label: 'stat.targets',
     bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40',
     icon: <Crosshair className="w-5 h-5" />,
     color: 'var(--color-warning-600, #B45309)',
   },
   diseases: {
-    label: '疾病节点',
+    label: 'stat.diseases',
     bg: 'bg-danger-50 dark:bg-danger-950/40',
     icon: <HeartPulse className="w-5 h-5" />,
     color: 'var(--color-danger-600, #B91C1C)',
   },
   peptides: {
-    label: '活性肽节点',
+    label: 'stat.peptides',
     bg: 'bg-[var(--color-accent-container)] dark:bg-[var(--color-accent-container)]/40',
     icon: <Dna className="w-5 h-5" />,
     color: 'var(--color-accent-600, var(--color-accent-500))',
   },
   proteins: {
-    label: '蛋白质节点',
+    label: 'stat.proteins',
     bg: 'bg-danger-50 dark:bg-danger-950/40',
     icon: <Microscope className="w-5 h-5" />,
     color: 'var(--color-danger-500, #D946EF)',
   },
   foods: {
-    label: '药食同源',
+    label: 'stat.foods',
     bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40',
     icon: <Apple className="w-5 h-5" />,
     color: 'var(--color-warning-600, #C2410C)',
@@ -149,6 +155,13 @@ type SortField = 'strength' | 'type';
 type SortDir = 'asc' | 'desc';
 
 export default function GraphTab() {
+  const { t } = useTranslation();
+  /** 节点类型显示名（未知类型原样回退到后端字符串） */
+  const nodeTypeLabel = (type: string): string => {
+    const k = NODE_TYPE_LABEL[type];
+    return k ? t(`${GRAPH_I18N_PREFIX}${k}`) : type;
+  };
+
   // ── 核心状态 ──
   const [keyword, setKeyword] = useState('');
   const [nodeType, setNodeType] = useState<string>('');
@@ -432,7 +445,7 @@ export default function GraphTab() {
                   <div className="text-2xl font-bold mt-1" style={{ color: cfg.color }}>
                     {(value ?? 0).toLocaleString()}
                   </div>
-                  <div className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] mt-1">{cfg.label}</div>
+                  <div className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] mt-1">{t(`${GRAPH_I18N_PREFIX}${cfg.label}`)}</div>
                 </div>
               );
             })}
@@ -449,7 +462,7 @@ export default function GraphTab() {
                   key: 'total',
                   // 使用图谱实际渲染节点数（与 /relations 同源），避免与旁边渲染的图口径不符
                   value: statsQuery.data.graph_node_count ?? statsQuery.data.total_nodes,
-                  label: '总节点数',
+                  label: 'stat.total',
                   bg: 'bg-[var(--bg-tertiary)]/60',
                   icon: <BarChart3 className="w-5 h-5" />,
                   color: 'var(--text-secondary, #6E6E73)',
@@ -469,8 +482,13 @@ export default function GraphTab() {
                     {(value ?? 0).toLocaleString()}
                   </div>
                   <div className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] mt-1">
-                    {cfg?.label ??
-                      `${key === 'peptides' ? '活性肽' : key === 'proteins' ? '蛋白质' : '药食同源'}节点`}
+                    {cfg?.label
+                      ? t(`${GRAPH_I18N_PREFIX}${cfg.label}`)
+                      : t(
+                          `${GRAPH_I18N_PREFIX}stat.${
+                            key === 'peptides' ? 'peptides' : key === 'proteins' ? 'proteins' : 'foodsNode'
+                          }`,
+                        )}
                   </div>
                 </div>
               );
@@ -480,16 +498,16 @@ export default function GraphTab() {
           {/* 边统计 + 分类标签 */}
           <div className="flex flex-wrap items-center gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted,#9A9A9F)]">
             <span>
-              配伍关系: <strong className="text-[var(--text-primary,#1D1D1F)]">{statsQuery.data.herb_interactions}</strong>
+              {t('pages.database.graph.stats.interactions')} <strong className="text-[var(--text-primary,#1D1D1F)]">{statsQuery.data.herb_interactions}</strong>
             </span>
             <span>
-              协同: <strong className="text-[var(--color-success-text)]">{statsQuery.data.synergy_count}</strong>
+              {t('pages.database.graph.stats.synergy')} <strong className="text-[var(--color-success-text)]">{statsQuery.data.synergy_count}</strong>
             </span>
             <span>
-              拮抗: <strong className="text-[var(--color-error-text)]">{statsQuery.data.antagonism_count}</strong>
+              {t('pages.database.graph.stats.antagonism')} <strong className="text-[var(--color-error-text)]">{statsQuery.data.antagonism_count}</strong>
             </span>
             <span>
-              化合物-靶点路径:{' '}
+              {t('pages.database.graph.stats.compoundTargetPaths')}{' '}
               <strong className="text-[var(--text-primary,#1D1D1F)]">{statsQuery.data.compound_target_paths}</strong>
             </span>
             {(statsQuery.data.herb_categories ?? []).length > 0 && (
@@ -518,29 +536,29 @@ export default function GraphTab() {
           <Input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索药材、化合物、靶点、疾病、活性肽..."
+            placeholder={t('pages.database.graph.searchPlaceholder')}
             className="pl-9"
           />
         </div>
 
         {/* 类型过滤下拉（7种全覆盖）*/}
         <select value={nodeType} onChange={(e) => setNodeType(e.target.value)} className="input w-auto min-w-[130px]">
-          <option value="">全部类型</option>
-          <option value="herb">药材</option>
-          <option value="compound">化合物</option>
-          <option value="target">靶点</option>
-          <option value="disease">疾病</option>
-          <option value="peptide">活性肽</option>
-          <option value="protein">蛋白质</option>
-          <option value="food">药食同源</option>
+          <option value="">{t('pages.database.graph.filter.allTypes')}</option>
+          <option value="herb">{t('pages.database.graph.nodes.herb')}</option>
+          <option value="compound">{t('pages.database.graph.nodes.compound')}</option>
+          <option value="target">{t('pages.database.graph.nodes.target')}</option>
+          <option value="disease">{t('pages.database.graph.nodes.disease')}</option>
+          <option value="peptide">{t('pages.database.graph.nodes.peptide')}</option>
+          <option value="protein">{t('pages.database.graph.nodes.protein')}</option>
+          <option value="food">{t('pages.database.graph.filter.food')}</option>
         </select>
 
         {/* 视图切换 */}
         <div className="flex items-center gap-1 bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] p-1">
           {(
             [
-              ['graph', '图谱', 'Network'],
-              ['table', '表格', 'BarChart3'],
+              ['graph', t('pages.database.graph.view.graph'), 'Network'],
+              ['table', t('pages.database.graph.view.table'), 'BarChart3'],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -558,9 +576,9 @@ export default function GraphTab() {
         <div className="flex items-center gap-1 bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] p-1">
           {(
             [
-              ['force', '力导向'],
-              ['radial', '放射'],
-              ['tree', '树形'],
+              ['force', t('pages.database.graph.layout.force')],
+              ['radial', t('pages.database.graph.layout.radial')],
+              ['tree', t('pages.database.graph.layout.tree')],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -575,7 +593,7 @@ export default function GraphTab() {
 
         {/* 深度选择 */}
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-[var(--text-muted,#9A9A9F)] hidden sm:inline">深度</span>
+          <span className="text-xs text-[var(--text-muted,#9A9A9F)] hidden sm:inline">{t('pages.database.graph.depth')}</span>
           {[1, 2, 3].map((d) => (
             <button
               key={d}
@@ -596,13 +614,13 @@ export default function GraphTab() {
             if (!compareMode) setCompareNodes([]);
           }}
         >
-          {compareMode ? `退出对比(${compareNodes.length}/4)` : '对比模式'}
+          {compareMode ? t('pages.database.graph.compare.exit', { count: compareNodes.length }) : t('pages.database.graph.compare.mode')}
         </Button>
 
         {/* 路径发现 */}
         <Button variant='secondary' size="sm" onClick={() => setShowPathTool(!showPathTool)}>
           <GitBranch className="w-3.5 h-3.5 mr-1" />
-          {showPathTool ? '收起路径' : '路径发现'}
+          {showPathTool ? t('pages.database.graph.path.collapse') : t('pages.database.graph.path.discover')}
         </Button>
 
         {/* v9.0: 智能分析 */}
@@ -612,13 +630,13 @@ export default function GraphTab() {
           onClick={() => setShowAnalytics(!showAnalytics)}
         >
           <TrendingUp className="w-3.5 h-3.5 mr-1" />
-          {showAnalytics ? '关闭分析' : '智能分析'}
+          {showAnalytics ? t('pages.database.graph.analytics.close') : t('pages.database.graph.analytics.open')}
         </Button>
 
         {/* 重置按钮 */}
         {selectedNode && (
           <Button variant="ghost" size="sm" onClick={() => setSelectedNode(null)}>
-            重置视图
+            {t('pages.database.graph.resetView')}
           </Button>
         )}
       </div>
@@ -628,19 +646,19 @@ export default function GraphTab() {
         <div className="card p-[var(--space-apple-md)] border-2 border-[var(--color-primary)]/30 dark:border-[var(--color-primary)]/40 bg-gradient-to-r from-primary-50/50 via-white to-secondary-50/50 dark:from-primary-950/20 dark:via-neutral-900 dark:to-secondary-950/20">
           {/* 数据状态概览 */}
           {statsQuery.data && (
-            <div className="flex items-center gap-4 mb-[var(--space-apple-sm)] pb-3 border-b border-[var(--border-color)]/60 dark:border-neutral-700/60 text-xs text-[var(--text-secondary,#6E6E73)]">
+            <div className="flex items-center gap-4 mb-[var(--space-apple-sm)] pb-3 border-b border-[var(--border-color)]/60 text-xs text-[var(--text-secondary,#6E6E73)]">
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-success-container)] animate-pulse"></span>
-                图谱已构建
+                {t('pages.database.graph.analytics.built')}
               </span>
               <span>
-                节点:{' '}
+                {t('pages.database.graph.common.nodes')}:{' '}
                 <strong className="text-[var(--text-primary)]">
                   {statsQuery.data?.stats?.nodes ?? statsQuery.data?.graph_node_count ?? statsQuery.data?.total_nodes ?? '-'}
                 </strong>
               </span>
               <span>
-                边:{' '}
+                {t('pages.database.graph.common.edges')}:{' '}
                 <strong className="text-[var(--text-primary)]">
                   {statsQuery.data?.stats?.edges ?? statsQuery.data?.graph_edge_count ?? statsQuery.data?.total_edges ?? '-'}
                 </strong>
@@ -652,11 +670,11 @@ export default function GraphTab() {
           <div className="flex items-center gap-1 mb-[var(--space-apple-md)] flex-wrap">
             {(
               [
-                ['centrality', '中心性', 'BarChart3'],
-                ['communities', '社区检测', 'Network'],
-                ['kcore', 'K-Core', 'Layers'],
-                ['bridges', '桥梁节点', 'GitBranch'],
-                ['recommend', '智能推荐', 'TrendingUp'],
+                ['centrality', t('pages.database.graph.analytics.tab.centrality'), 'BarChart3'],
+                ['communities', t('pages.database.graph.analytics.tab.communities'), 'Network'],
+                ['kcore', t('pages.database.graph.analytics.tab.kcore'), 'Layers'],
+                ['bridges', t('pages.database.graph.analytics.tab.bridges'), 'GitBranch'],
+                ['recommend', t('pages.database.graph.analytics.tab.recommend'), 'TrendingUp'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -696,7 +714,7 @@ export default function GraphTab() {
                       centralityMode === m ? 'bg-secondary-container text-secondary-main' : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary,#6E6E73)]'
                     }`}
                   >
-                    {m === 'pageRank' ? 'PageRank' : m === 'betweenness' ? '介数中心性' : '接近中心性'}
+                    {m === 'pageRank' ? 'PageRank' : m === 'betweenness' ? t('pages.database.graph.analytics.betweenness') : t('pages.database.graph.analytics.closeness')}
                   </button>
                 ))}
               </div>
@@ -705,7 +723,7 @@ export default function GraphTab() {
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="w-5 h-5 animate-spin text-[var(--color-primary-text)]" />
                     <span className="ml-2 text-xs">
-                      {betweennessAsync.running ? '介数中心性计算中（全谱约2-4分钟，后台运行）...' : '提交计算任务...'}
+                      {betweennessAsync.running ? t('pages.database.graph.analytics.betweennessRunning') : t('pages.database.graph.analytics.taskSubmitted')}
                     </span>
                   </div>
                 ) : betweennessAsync.isError ? (
@@ -715,10 +733,10 @@ export default function GraphTab() {
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-[var(--border-color)]">
-                          <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">#</th>
-                          <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">节点</th>
-                          <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">类型</th>
-                          <th className="text-right py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">介数</th>
+                          <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">#</th>
+                          <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.table.node')}</th>
+                          <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.common.type')}</th>
+                          <th scope="col" className="text-right py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.table.betweenness')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -736,7 +754,7 @@ export default function GraphTab() {
                             </td>
                             <td className="py-1.5 px-[var(--space-apple-sm)]">
                               <Badge variant={NODE_TYPE_BADGE[r.node_type as keyof typeof NODE_TYPE_BADGE] || 'neutral'} size="sm">
-                                {NODE_TYPE_LABEL[r.node_type] || r.node_type}
+                                {nodeTypeLabel(r.node_type)}
                               </Badge>
                             </td>
                             <td className="text-right py-1.5 px-[var(--space-apple-sm)] font-mono">
@@ -748,25 +766,25 @@ export default function GraphTab() {
                     </table>
                   </div>
                 ) : (
-                  <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">暂无数据，请先构建知识图谱</p>
+                  <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">{t('pages.database.graph.empty.noData')}</p>
                 )
               ) : centralityQuery.isLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-[var(--color-primary-text)]" />
-                  <span className="ml-2 text-xs">计算中...</span>
+                  <span className="ml-2 text-xs">{t('pages.database.graph.analytics.calculating')}</span>
                 </div>
               ) : centralityQuery.isError ? (
-                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">分析请求失败，请重试</p>
+                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.requestFailed')}</p>
               ) : centralityQuery.data?.results?.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-[var(--border-color)]">
-                        <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">#</th>
-                        <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">节点</th>
-                        <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">类型</th>
-                        <th className="text-right py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">
-                          {centralityMode === 'pageRank' ? 'PR值' : '接近度'}
+                        <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">#</th>
+                        <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.table.node')}</th>
+                        <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.common.type')}</th>
+                        <th scope="col" className="text-right py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">
+                          {centralityMode === 'pageRank' ? t('pages.database.graph.analytics.prValue') : t('pages.database.graph.analytics.closenessScore')}
                         </th>
                       </tr>
                     </thead>
@@ -785,7 +803,7 @@ export default function GraphTab() {
                           </td>
                           <td className="py-1.5 px-[var(--space-apple-sm)]">
                             <Badge variant={NODE_TYPE_BADGE[r.node_type as keyof typeof NODE_TYPE_BADGE] || 'neutral'} size="sm">
-                              {NODE_TYPE_LABEL[r.node_type] || r.node_type}
+                              {nodeTypeLabel(r.node_type)}
                             </Badge>
                           </td>
                           <td className="text-right py-1.5 px-[var(--space-apple-sm)] font-mono">
@@ -797,7 +815,7 @@ export default function GraphTab() {
                   </table>
                 </div>
               ) : (
-                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">暂无数据，请先构建知识图谱</p>
+                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">{t('pages.database.graph.empty.noData')}</p>
               )}
             </div>
           )}
@@ -808,10 +826,10 @@ export default function GraphTab() {
               {communitiesAsync.isLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-[var(--color-primary-text)]" />
-                  <span className="ml-2 text-xs">{communitiesAsync.running ? '社区检测计算中（全谱较慢，后台运行）...' : '提交计算任务...'}</span>
+                  <span className="ml-2 text-xs">{communitiesAsync.running ? t('pages.database.graph.analytics.communitiesRunning') : t('pages.database.graph.analytics.taskSubmitted')}</span>
                 </div>
               ) : communitiesAsync.isError ? (
-                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">社区检测失败：{communitiesAsync.error}</p>
+                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.communitiesFailed', { error: communitiesAsync.error })}</p>
               ) : communitiesAsync.data?.total_communities > 0 ? (
                 <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-[var(--space-apple-sm)]">
                   {((communitiesAsync.data?.communities ?? []) as GraphCommunity[]).slice(0, 12).map((c, i) => (
@@ -821,10 +839,10 @@ export default function GraphTab() {
                     >
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-bold" style={{ color: `hsl(${(i * 47) % 360}, 65%, 45%)` }}>
-                          社区 #{c.community_id ?? i + 1}
+                          {t('pages.database.graph.analytics.community', { id: c.community_id ?? i + 1 })}
                         </span>
                         <Badge variant="neutral" size="sm">
-                          {c.size || c.members?.length || 0} 节点
+                          {t('pages.database.graph.analytics.nodesCount', { count: c.size || c.members?.length || 0 })}
                         </Badge>
                       </div>
                       <div className="flex flex-wrap gap-1">
@@ -845,7 +863,7 @@ export default function GraphTab() {
                   ))}
                 </div>
               ) : (
-                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">暂无社区数据</p>
+                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.noCommunities')}</p>
               )}
             </div>
           )}
@@ -854,7 +872,7 @@ export default function GraphTab() {
           {analyticsTab === 'kcore' && (
             <div>
               <div className="flex items-center gap-[var(--space-apple-sm)] mb-[var(--space-apple-sm)]">
-                <span className="text-xs text-[var(--text-secondary,#6E6E73)]">K 值:</span>
+                <span className="text-xs text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.analytics.kValue')}</span>
                 {[1, 2, 3, 4, 5].map((k) => (
                   <button
                     key={k}
@@ -868,14 +886,14 @@ export default function GraphTab() {
               {kcoreAsync.isLoading ? (
                 <div className="flex items-center justify-center my-4">
                   <Loader2 className="w-5 h-5 animate-spin text-[var(--color-primary-text)]" />
-                  <span className="ml-2 text-xs">{kcoreAsync.running ? 'K-Core 计算中（后台运行）...' : '提交计算任务...'}</span>
+                  <span className="ml-2 text-xs">{kcoreAsync.running ? t('pages.database.graph.analytics.kcoreRunning') : t('pages.database.graph.analytics.taskSubmitted')}</span>
                 </div>
               ) : kcoreAsync.isError ? (
-                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">K-Core分析失败：{kcoreAsync.error}</p>
+                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.kcoreFailed', { error: kcoreAsync.error })}</p>
               ) : ((kcoreFiltered?.results ?? []) as unknown[])?.length > 0 ? (
                 <div className="max-h-60 overflow-y-auto space-y-1">
                   <p className="text-xs text-[var(--text-secondary,#6E6E73)] mb-2">
-                    {kcoreFiltered.results.length} 个节点属于 {kCoreValue}-Core（连接度 ≥ {kCoreValue}）
+                    {t('pages.database.graph.analytics.kcoreSummary', { count: kcoreFiltered.results.length, k: kCoreValue })}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {kcoreFiltered.results.map((n: GraphKCoreNode, i: number) => (
@@ -890,7 +908,7 @@ export default function GraphTab() {
                   </div>
                 </div>
               ) : (
-                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">当前 K 值下无核心子图</p>
+                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.noKcore')}</p>
               )}
             </div>
           )}
@@ -901,16 +919,16 @@ export default function GraphTab() {
               {bridgesQuery.isLoading ? (
                 <Loader2 className="w-5 h-5 animate-spin mx-auto my-4" />
               ) : bridgesQuery.isError ? (
-                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">桥梁分析请求失败，请重试</p>
+                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.bridgesFailed')}</p>
               ) : ((bridgesQuery.data?.bridges ?? []) as unknown[])?.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-[var(--border-color)]">
-                        <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">节点</th>
-                        <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">类型</th>
-                        <th className="text-right py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">综合评分</th>
-                        <th className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">角色</th>
+                        <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.table.node')}</th>
+                        <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.common.type')}</th>
+                        <th scope="col" className="text-right py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.table.bridgeScore')}</th>
+                        <th scope="col" className="text-left py-2 px-[var(--space-apple-sm)] font-medium text-[var(--text-secondary,#6E6E73)]">{t('pages.database.graph.table.role')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -927,14 +945,14 @@ export default function GraphTab() {
                           </td>
                           <td className="py-1.5 px-[var(--space-apple-sm)]">
                             <Badge variant={NODE_TYPE_BADGE[b.node_type as keyof typeof NODE_TYPE_BADGE] || 'warning'} size="sm">
-                              {NODE_TYPE_LABEL[b.node_type] || b.node_type}
+                              {nodeTypeLabel(b.node_type)}
                             </Badge>
                           </td>
                           <td className="text-right py-1.5 px-[var(--space-apple-sm)] font-mono text-[var(--color-warning-text)] font-semibold">
                             {(b.bridge_score ?? b.score ?? 0).toFixed(4)}
                           </td>
                           <td className="py-1.5 px-[var(--space-apple-sm)] text-xs text-[var(--text-muted,#9A9A9F)]">
-                            <span className="inline-block max-w-[140px] truncate align-bottom">跨社区关键枢纽 (介数+度数综合)</span>
+                            <span className="inline-block max-w-[140px] truncate align-bottom">{t('pages.database.graph.analytics.bridgeRole')}</span>
                           </td>
                         </tr>
                       ))}
@@ -942,7 +960,7 @@ export default function GraphTab() {
                   </table>
                 </div>
               ) : (
-                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">暂无桥梁节点数据</p>
+                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.noBridges')}</p>
               )}
             </div>
           )}
@@ -954,19 +972,19 @@ export default function GraphTab() {
                 <Input
                   value={recommendHerbName}
                   onChange={(e) => setRecommendHerbName(e.target.value)}
-                  placeholder="输入药材名称获取相似推荐..."
+                  placeholder={t('pages.database.graph.analytics.recommendPlaceholder')}
                   className="flex-1 text-sm"
                 />
               </div>
               {recommendQuery.isLoading ? (
                 <Loader2 className="w-5 h-5 animate-spin mx-auto my-4" />
               ) : recommendQuery.isError ? (
-                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">推荐请求失败，请重试</p>
+                <p className="text-center text-xs text-[var(--color-error-text)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.recommendFailed')}</p>
               ) : recommendHerbName.length >= 1 && ((recommendQuery.data?.recommendations ?? []) as unknown[])?.length > 0 ? (
                 <div className="space-y-2">
                   <p className="text-xs text-[var(--text-secondary,#6E6E73)]">
-                    与 "<strong>{recommendQuery.data.target_herb || recommendHerbName}</strong>"
-                    最相似的药材（基于化合物重叠、靶点覆盖、图谱拓扑）：
+                    {t('pages.database.graph.analytics.similarLead')} "<strong>{recommendQuery.data.target_herb || recommendHerbName}</strong>"
+                    {t('pages.database.graph.analytics.similarTail')}
                   </p>
                   {((recommendQuery.data?.recommendations ?? []) as GraphRecommendNode[]).map((rec, i) => (
                     <div
@@ -985,16 +1003,16 @@ export default function GraphTab() {
                         </span>
                         <div className="flex gap-2 mt-0.5">
                           <span className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                            综合评分:{' '}
+                            {t('pages.database.graph.analytics.combinedScore')}{' '}
                             <strong className="text-[var(--color-success-text)]">
                               {(rec.combined_score ?? rec.similarity_score ?? rec.score ?? 0).toFixed(3)}
                             </strong>
                           </span>
                           {rec.shared_compounds != null && (
-                            <span className="text-xs text-[var(--text-muted,#9A9A9F)]">共{rec.shared_compounds}化合物</span>
+                            <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t('pages.database.graph.analytics.sharedCompounds', { count: rec.shared_compounds })}</span>
                           )}
                           {rec.shared_targets != null && (
-                            <span className="text-xs text-[var(--color-info-text)]">共{rec.shared_targets}靶点</span>
+                            <span className="text-xs text-[var(--color-info-text)]">{t('pages.database.graph.analytics.sharedTargets', { count: rec.shared_targets })}</span>
                           )}
                         </div>
                       </div>
@@ -1004,15 +1022,15 @@ export default function GraphTab() {
                         className="shrink-0"
                         onClick={() => setSelectedNode(rec.herb_name)}
                       >
-                        查看
+                        {t('pages.database.graph.actions.view')}
                       </Button>
                     </div>
                   ))}
                 </div>
               ) : recommendHerbName.length >= 1 ? (
-                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">未找到相似药材</p>
+                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.noSimilar')}</p>
               ) : (
-                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">输入药材名称开始推荐</p>
+                <p className="text-center text-xs text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)]">{t('pages.database.graph.analytics.recommendStart')}</p>
               )}
             </div>
           )}
@@ -1022,10 +1040,9 @@ export default function GraphTab() {
       {/* ═════ 图谱内类型过滤栏 ═════ */}
       {graphData && activeView === 'graph' && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-[var(--text-muted,#9A9A9F)] mr-1">筛选:</span>
+          <span className="text-xs text-[var(--text-muted,#9A9A9F)] mr-1">{t('pages.database.graph.filter.label')}</span>
           {Object.keys(NODE_TYPE_BADGE).map((type) => {
             const isActive = filteredTypes.has(type);
-            const cfg = NODE_TYPE_LABEL[type];
             return (
               <button
                 key={type}
@@ -1033,20 +1050,20 @@ export default function GraphTab() {
                 className={`flex items-center gap-1 px-2 py-1 min-h-[44px] rounded-[var(--radius-pill)] text-xs font-medium transition-all border ${
                   isActive
                     ? 'border-[var(--color-primary)]/40 bg-[var(--color-primary-container)] text-[var(--color-primary-text)] dark:border-[var(--color-primary)] dark:bg-[var(--color-primary-container)] dark:text-[var(--color-primary-text)]'
-                    : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-muted,#9A9A9F)] hover:border-[var(--border-color)] dark:border-neutral-700 dark:bg-[var(--bg-tertiary)] dark:hover:border-neutral-600'
+                    : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-muted,#9A9A9F)] hover:border-[var(--border-color)] dark:bg-[var(--bg-tertiary)]'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-[var(--radius-pill)] ${isActive ? 'bg-current opacity-100' : 'opacity-50'}`}
                   style={{ background: isActive ? undefined : undefined }}
                 />
-                {cfg}
+                {nodeTypeLabel(type)}
               </button>
             );
           })}
           {filteredTypes.size > 0 && (
             <button onClick={clearFilters} className="text-xs text-[var(--color-primary-text)] hover:text-[var(--color-primary-text)] ml-1">
-              清除全部
+              {t('pages.database.graph.filter.clearAll')}
             </button>
           )}
         </div>
@@ -1057,9 +1074,9 @@ export default function GraphTab() {
         <Card className="p-[var(--space-apple-md)] animate-fade-in">
           <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
             <h3 className="text-sm font-medium text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">
-              搜索结果 ({searchQuery.data.total})
+              {t('pages.database.graph.searchResults', { count: searchQuery.data.total })}
             </h3>
-            {compareMode && <span className="text-xs text-[var(--text-muted,#9A9A9F)]">已选 {compareNodes.length}/4</span>}
+            {compareMode && <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t('pages.database.graph.compare.selected', { count: compareNodes.length })}</span>}
           </div>
           <div className="flex flex-wrap gap-2">
             {searchQuery.data.items.slice(0, 50).map((node: any, idx: number) => (
@@ -1075,7 +1092,7 @@ export default function GraphTab() {
                 >
                   {node.node_label}
                   <span className="ml-1.5 opacity-60 text-xs">
-                    {NODE_TYPE_LABEL[node.node_type as string] || node.node_type}
+                    {nodeTypeLabel(node.node_type as string)}
                   </span>
                 </Badge>
               </button>
@@ -1092,13 +1109,13 @@ export default function GraphTab() {
             <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-lg text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{selectedNode}</h3>
-                <span className="text-[var(--text-muted,#9A9A9F)] text-sm">— 关系网络</span>
+                <span className="text-[var(--text-muted,#9A9A9F)] text-sm">— {t('pages.database.graph.relationNetwork')}</span>
                 <Badge variant="neutral" size="sm">
-                  深度 {nodeDepth}
+                  {t('pages.database.graph.depthBadge', { depth: nodeDepth })}
                 </Badge>
                 {graphData?.stats?.nodes && (
                   <span className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                    {graphData.stats.nodes} 节点 / {graphData.stats.edges} 边
+                    {t('pages.database.graph.nodesEdges', { nodes: graphData.stats.nodes, edges: graphData.stats.edges })}
                   </span>
                 )}
               </div>
@@ -1109,20 +1126,20 @@ export default function GraphTab() {
                   onClick={() => handleAddCompare(selectedNode)}
                   disabled={compareNodes.length >= 4}
                 >
-                  加入对比
+                  {t('pages.database.graph.compare.add')}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setSelectedNode(null)}>
-                  关闭
+                  {t('pages.database.graph.actions.close')}
                 </Button>
               </div>
             </div>
           ) : (
             <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-lg text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">全局知识图谱</h3>
+                <h3 className="font-bold text-lg text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{t('pages.database.graph.globalGraph')}</h3>
                 {fullGraphQuery.data?.mode === 'full' && (
                   <Badge variant="success" size="sm">
-                    全量模式
+                    {t('pages.database.graph.fullMode')}
                   </Badge>
                 )}
               </div>
@@ -1130,16 +1147,16 @@ export default function GraphTab() {
                 {graphData?.stats?.nodes && (
                   <>
                     <span>
-                      节点: <strong className="text-[var(--text-primary,#1D1D1F)]">{graphData.stats.nodes}</strong>
+                      {t('pages.database.graph.common.nodes')}: <strong className="text-[var(--text-primary,#1D1D1F)]">{graphData.stats.nodes}</strong>
                     </span>
                     <span>
-                      边: <strong className="text-[var(--text-primary,#1D1D1F)]">{graphData.stats.edges}</strong>
+                      {t('pages.database.graph.common.edges')}: <strong className="text-[var(--text-primary,#1D1D1F)]">{graphData.stats.edges}</strong>
                     </span>
                     {/* 类型分布 */}
                     {graphData.stats.type_breakdown &&
                       Object.entries(graphData.stats.type_breakdown).map(([type, count]) => (
                         <span key={type}>
-                          {NODE_TYPE_LABEL[type] || type}: <strong>{count}</strong>
+                          {nodeTypeLabel(type)}: <strong>{count}</strong>
                         </span>
                       ))}
                   </>
@@ -1152,8 +1169,8 @@ export default function GraphTab() {
           {isLoadingGlobal && !graphData ? (
             <div className="flex flex-col items-center justify-center h-80 text-[var(--text-muted,#9A9A9F)]">
               <Loader2 className="w-8 h-8 animate-spin text-[var(--color-primary-text)] mb-[var(--space-apple-sm)]" />
-              <p className="text-sm">正在构建知识图谱...</p>
-              <p className="text-xs mt-1 opacity-60">首次加载可能需要几秒钟</p>
+              <p className="text-sm">{t('pages.database.graph.loading.building')}</p>
+              <p className="text-xs mt-1 opacity-60">{t('pages.database.graph.loading.firstLoad')}</p>
             </div>
           ) : graphData?.nodes && graphData.nodes.length > 0 ? (
             /* 图谱或表格视图 */
@@ -1178,20 +1195,20 @@ export default function GraphTab() {
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-[var(--bg-secondary)]/90 dark:bg-[var(--bg-secondary)]/90 backdrop-blur-sm z-10">
                     <tr className="border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-                      <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
-                        源节点
+                      <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                        {t('pages.database.graph.table.source')}
                       </th>
-                      <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
-                        关系
+                      <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                        {t('pages.database.graph.table.relation')}
                       </th>
-                      <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
-                        目标节点
+                      <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                        {t('pages.database.graph.table.target')}
                       </th>
-                      <th
+                      <th scope="col"
                         className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider cursor-pointer hover:text-[var(--text-primary,#1D1D1F)] select-none"
                         onClick={() => toggleRelSort('strength')}
                       >
-                        强度
+                        {t('pages.database.graph.table.strength')}
                         {relSortField === 'strength' &&
                           (relSortDir === 'asc' ? (
                             <ChevronUp className="w-3 h-3 inline ml-1" />
@@ -1199,8 +1216,8 @@ export default function GraphTab() {
                             <ChevronDown className="w-3 h-3 inline ml-1" />
                           ))}
                       </th>
-                      <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
-                        依据
+                      <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-semibold text-[var(--text-muted,#9A9A9F)] uppercase tracking-wider">
+                        {t('pages.database.graph.table.basis')}
                       </th>
                     </tr>
                   </thead>
@@ -1276,8 +1293,8 @@ export default function GraphTab() {
             /* 空状态 */
             <div className="flex flex-col items-center justify-center h-64 text-[var(--text-muted,#9A9A9F)]">
               <Network className="w-12 h-12 mb-[var(--space-apple-sm)] opacity-20" />
-              <p className="text-sm font-medium">暂无图谱数据</p>
-              <p className="text-xs mt-1 opacity-60">尝试调整搜索关键词或降低深度设置</p>
+              <p className="text-sm font-medium">{t('pages.database.graph.empty.noGraph')}</p>
+              <p className="text-xs mt-1 opacity-60">{t('pages.database.graph.empty.noGraphHint')}</p>
               {(keyword || filteredTypes.size > 0) && (
                 <Button
                   variant="ghost"
@@ -1288,7 +1305,7 @@ export default function GraphTab() {
                     clearFilters();
                   }}
                 >
-                  显示全量图谱
+                  {t('pages.database.graph.empty.showFull')}
                 </Button>
               )}
             </div>
@@ -1302,7 +1319,7 @@ export default function GraphTab() {
           <div className="flex items-center justify-between mb-[var(--space-apple-md)]">
             <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] flex items-center gap-2">
               <ArrowLeftRight className="w-4 h-4 text-[var(--color-primary-text)]" />
-              节点对比 ({compareNodes.length}/4)
+              {t('pages.database.graph.compare.panelTitle', { count: compareNodes.length })}
             </h3>
             <Button
               variant="ghost"
@@ -1313,7 +1330,7 @@ export default function GraphTab() {
               }}
             >
               <X className="w-3.5 h-3.5 mr-1" />
-              关闭对比
+              {t('pages.database.graph.compare.close')}
             </Button>
           </div>
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1343,11 +1360,11 @@ export default function GraphTab() {
                   {node ? (
                     <div className="space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-[var(--text-muted,#9A9A9F)]">类型</span>
-                        <span className="font-medium">{NODE_TYPE_LABEL[node.type] || node.type}</span>
+                        <span className="text-[var(--text-muted,#9A9A9F)]">{t('pages.database.graph.common.type')}</span>
+                        <span className="font-medium">{nodeTypeLabel(node.type)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[var(--text-muted,#9A9A9F)]">关联数</span>
+                        <span className="text-[var(--text-muted,#9A9A9F)]">{t('pages.database.graph.compare.relatedCount')}</span>
                         <span className="font-mono font-bold text-[var(--color-primary-text)]">{relatedEdges.length}</span>
                       </div>
 
@@ -1369,7 +1386,7 @@ export default function GraphTab() {
                       {/* 关联关系摘要 */}
                       {relatedEdges.length > 0 && (
                         <div className="pt-2 border-t border-[var(--border-color)]">
-                          <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-semibold">关联节点</div>
+                          <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-semibold">{t('pages.database.graph.compare.relatedNodes')}</div>
                           <div className="flex flex-wrap gap-1">
                             {relatedEdges.slice(0, 8).map((e: any, ei: number) => (
                               <Badge key={ei} variant="neutral" size="sm" className="text-xs">
@@ -1385,13 +1402,13 @@ export default function GraphTab() {
                       )}
                     </div>
                   ) : (
-                    <p className="text-xs text-[var(--text-muted,#9A9A9F)]">该节点不在当前视图中</p>
+                    <p className="text-xs text-[var(--text-muted,#9A9A9F)]">{t('pages.database.graph.compare.notInView')}</p>
                   )}
 
                   {/* 快捷操作 */}
                   <div className="mt-[var(--space-apple-sm)] pt-3 border-t border-[var(--border-color)]">
                     <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setSelectedNode(label)}>
-                      查看详情
+                      {t('pages.database.graph.compare.viewDetail')}
                     </Button>
                   </div>
                 </div>
@@ -1403,7 +1420,7 @@ export default function GraphTab() {
           {compareNodes.length < 4 && (
             <div className="mt-[var(--space-apple-sm)] text-center">
               <p className="text-xs text-[var(--text-muted,#9A9A9F)]">
-                在图谱中点击节点或搜索结果中添加到对比（还可添加 {4 - compareNodes.length} 个）
+                {t('pages.database.graph.compare.addMore', { count: 4 - compareNodes.length })}
               </p>
             </div>
           )}
@@ -1415,21 +1432,21 @@ export default function GraphTab() {
         <Card className="p-5 animate-fade-in">
           <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mb-[var(--space-apple-sm)] flex items-center gap-2">
             <GitBranch className="w-4 h-4 text-[var(--color-primary-text)]" />
-            路径发现 — 查找两节点间的关联链路
+            {t('pages.database.graph.path.heading')}
           </h3>
-          <p className="text-xs text-[var(--text-muted,#9A9A9F)] mb-[var(--space-apple-sm)]">使用 BFS 算法在知识图谱中搜索两个节点之间的最短关联路径</p>
+          <p className="text-xs text-[var(--text-muted,#9A9A9F)] mb-[var(--space-apple-sm)]">{t('pages.database.graph.path.description')}</p>
 
           <div className="flex flex-wrap items-end gap-[var(--space-apple-sm)]">
             <div className="flex-1 min-w-[160px]">
-              <label className="block text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-medium">起始节点</label>
-              <Input value={pathSource} onChange={(e) => setPathSource(e.target.value)} placeholder="例如: 人参" />
+              <label className="block text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-medium">{t('pages.database.graph.path.source')}</label>
+              <Input value={pathSource} onChange={(e) => setPathSource(e.target.value)} placeholder={t('pages.database.graph.path.sourcePlaceholder')} />
             </div>
 
             <ArrowLeftRight className="w-5 h-5 text-[var(--text-muted,#9A9A9F)] mb-2 shrink-0" />
 
             <div className="flex-1 min-w-[160px]">
-              <label className="block text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-medium">目标节点</label>
-              <Input value={pathTarget} onChange={(e) => setPathTarget(e.target.value)} placeholder="例如: 糖尿病" />
+              <label className="block text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-medium">{t('pages.database.graph.path.target')}</label>
+              <Input value={pathTarget} onChange={(e) => setPathTarget(e.target.value)} placeholder={t('pages.database.graph.path.targetPlaceholder')} />
             </div>
 
             <Button
@@ -1439,14 +1456,14 @@ export default function GraphTab() {
                 if (pathSource && pathTarget) pathQuery.refetch();
               }}
             >
-              {pathQuery.isFetching ? '搜索中...' : '搜索路径'}
+              {pathQuery.isFetching ? t('pages.database.graph.path.searching') : t('pages.database.graph.path.search')}
             </Button>
           </div>
 
           {/* 路径结果 */}
           {pathQuery.isLoading && (
             <div className="flex items-center gap-2 mt-[var(--space-apple-md)] text-sm text-[var(--text-muted,#9A9A9F)]">
-              <Loader2 className="w-4 h-4 animate-spin" /> 正在搜索路径...
+              <Loader2 className="w-4 h-4 animate-spin" /> {t('pages.database.graph.path.searchingPath')}
             </div>
           )}
 
@@ -1455,7 +1472,7 @@ export default function GraphTab() {
               {pathQuery.data.found ? (
                 <div>
                   <p className="text-sm text-[var(--color-success-text)] dark:text-[var(--color-success-text)] mb-[var(--space-apple-sm)] font-medium">
-                    找到路径！共 {pathQuery.data.length} 步：
+                    {t('pages.database.graph.path.found', { count: pathQuery.data.length })}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="primary" size="md">
@@ -1495,8 +1512,8 @@ export default function GraphTab() {
                 </div>
               ) : (
                 <div className="text-center py-4 text-sm text-[var(--text-muted,#9A9A9F)]">
-                  <p>{pathQuery.data.message || '未找到关联路径'}</p>
-                  <p className="text-xs mt-1">尝试使用更接近的节点名称，或增加最大深度</p>
+                  <p>{pathQuery.data.message || t('pages.database.graph.path.notFound')}</p>
+                  <p className="text-xs mt-1">{t('pages.database.graph.path.notFoundHint')}</p>
                 </div>
               )}
             </div>
@@ -1512,7 +1529,7 @@ export default function GraphTab() {
           <Card className="p-5 animate-fade-in">
             <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mb-[var(--space-apple-md)] flex items-center gap-2">
               <ChevronRight className="w-4 h-4 text-[var(--color-primary-text)]" />
-              {selectedNode} — 化合物-靶点-疾病 完整路径
+              {selectedNode} — {t('pages.database.graph.herbPath.heading')}
             </h3>
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
               {herbPathQuery.data.compounds.map((comp: any, i: number) => (
@@ -1530,7 +1547,7 @@ export default function GraphTab() {
                   {comp.related_targets?.length > 0 && (
                     <div className="mt-2">
                       <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-semibold uppercase tracking-wider">
-                        作用靶点
+                        {t('pages.database.graph.herbPath.targets')}
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {comp.related_targets.map((t: string) => (
@@ -1544,7 +1561,7 @@ export default function GraphTab() {
                   {comp.related_diseases?.length > 0 && (
                     <div className="mt-2">
                       <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-semibold uppercase tracking-wider">
-                        相关疾病
+                        {t('pages.database.graph.herbPath.diseases')}
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {comp.related_diseases.map((d: string) => (
@@ -1556,7 +1573,7 @@ export default function GraphTab() {
                     </div>
                   )}
                   {comp.target_count != null && (
-                    <div className="mt-1 text-xs text-[var(--text-muted,#9A9A9F)]">共 {comp.target_count} 个预测靶点</div>
+                    <div className="mt-1 text-xs text-[var(--text-muted,#9A9A9F)]">{t('pages.database.graph.herbPath.targetCount', { count: comp.target_count })}</div>
                   )}
                 </div>
               ))}
@@ -1567,7 +1584,7 @@ export default function GraphTab() {
               {herbPathQuery.data.all_targets?.length > 0 && (
                 <div>
                   <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-semibold uppercase tracking-wider">
-                    全部靶点 ({herbPathQuery.data.all_targets.length})
+                    {t('pages.database.graph.herbPath.allTargets', { count: herbPathQuery.data.all_targets.length })}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {herbPathQuery.data.all_targets.map((t: string) => (
@@ -1581,7 +1598,7 @@ export default function GraphTab() {
               {herbPathQuery.data.all_diseases?.length > 0 && (
                 <div>
                   <div className="text-xs text-[var(--text-muted,#9A9A9F)] mb-1 font-semibold uppercase tracking-wider">
-                    全部疾病 ({herbPathQuery.data.all_diseases.length})
+                    {t('pages.database.graph.herbPath.allDiseases', { count: herbPathQuery.data.all_diseases.length })}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {herbPathQuery.data.all_diseases.map((d: string) => (
@@ -1598,21 +1615,21 @@ export default function GraphTab() {
               <div className="mt-[var(--space-apple-md)] pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
                 <h4 className="text-sm font-medium text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] mb-2 flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5" />
-                  配伍协同关系
+                  {t('pages.database.graph.herbPath.interactionTitle')}
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {herbPathQuery.data.interaction_summary.map((inter: any, i: number) => (
                     <Badge key={i} variant={inter.type === 'synergy' ? 'success' : 'danger'} size="md">
                       {inter.partner}
                       <span className="ml-1 text-xs opacity-80">
-                        ({inter.type === 'synergy' ? '协同' : '拮抗'} {(inter.strength * 100).toFixed(0)}%)
+                        ({inter.type === 'synergy' ? t('pages.database.graph.common.synergy') : t('pages.database.graph.common.antagonism')} {(inter.strength * 100).toFixed(0)}%)
                       </span>
                     </Badge>
                   ))}
                 </div>
                 {herbPathQuery.data.category && (
                   <p className="text-xs text-[var(--text-muted,#9A9A9F)] mt-2">
-                    归类: {herbPathQuery.data.category} | 功效: {herbPathQuery.data.effects}
+                    {t('pages.database.graph.herbPath.categoryEffects', { category: herbPathQuery.data.category, effects: herbPathQuery.data.effects })}
                   </p>
                 )}
               </div>
@@ -1624,17 +1641,17 @@ export default function GraphTab() {
       <Card className="p-5">
         <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mb-2 flex items-center gap-2">
           <Layers className="w-4 h-4 text-[var(--color-primary-text)]" />
-          药材配伍关系查询
+          {t('pages.database.graph.interaction.heading')}
         </h3>
-        <p className="text-xs text-[var(--text-muted,#9A9A9F)] mb-[var(--space-apple-sm)]">输入多味药材名称（逗号分隔），查询协同/拮抗关系</p>
+        <p className="text-xs text-[var(--text-muted,#9A9A9F)] mb-[var(--space-apple-sm)]">{t('pages.database.graph.interaction.description')}</p>
         <Input
           value={interactionHerbs}
           onChange={(e) => setInteractionHerbs(e.target.value)}
-          placeholder="例如: 人参,黄芪,当归,丹参"
+          placeholder={t('pages.database.graph.interaction.placeholder')}
         />
         {interactionsQuery.isLoading && (
           <div className="flex items-center gap-2 mt-[var(--space-apple-sm)] text-sm text-[var(--text-muted,#9A9A9F)]">
-            <Loader2 className="w-4 h-4 animate-spin" /> 查询中...
+            <Loader2 className="w-4 h-4 animate-spin" /> {t('pages.database.graph.interaction.querying')}
           </div>
         )}
         {interactionsQuery.data?.edges?.length > 0 && (
@@ -1650,7 +1667,7 @@ export default function GraphTab() {
               >
                 <span className="font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{edge.source}</span>
                 <Badge variant={edge.type === 'synergy' ? 'success' : 'danger'} size="sm">
-                  {edge.type === 'synergy' ? '协同' : '拮抗'} ({(edge.strength * 100).toFixed(0)}%)
+                  {edge.type === 'synergy' ? t('pages.database.graph.common.synergy') : t('pages.database.graph.common.antagonism')} ({(edge.strength * 100).toFixed(0)}%)
                 </Badge>
                 <span className="font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{edge.target}</span>
                 {edge.basis && <span className="text-xs text-[var(--text-muted,#9A9A9F)] ml-auto hidden lg:inline">{edge.basis}</span>}
@@ -1660,7 +1677,7 @@ export default function GraphTab() {
                   onClick={() => setSelectedNode(edge.source)}
                   className="ml-auto text-xs text-[var(--color-primary-text)] hover:text-[var(--color-primary-text)] shrink-0"
                 >
-                  查看
+                  {t('pages.database.graph.actions.view')}
                 </button>
               </div>
             ))}
@@ -1671,17 +1688,17 @@ export default function GraphTab() {
           interactionHerbs.includes(',') && (
             <div className="text-center text-[var(--text-muted,#9A9A9F)] py-[var(--space-apple-lg)] text-sm mt-[var(--space-apple-sm)]">
               <Network className="w-8 h-8 mx-auto mb-2 opacity-20" />
-              未发现已知的配伍关系
-              <p className="text-xs mt-1">这些药材之间可能尚未建立关联记录</p>
+              {t('pages.database.graph.interaction.none')}
+              <p className="text-xs mt-1">{t('pages.database.graph.interaction.noneHint')}</p>
             </div>
           )}
 
         {/* 配伍统计 */}
         {statsQuery.data && (
           <div className="mt-[var(--space-apple-sm)] pt-3 border-t border-[var(--border-color)] flex flex-wrap gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted,#9A9A9F)]">
-            <span>数据库共有 {statsQuery.data.herb_interactions} 条配伍记录</span>
-            <span className="text-[var(--color-success-text)]">协同 {statsQuery.data.synergy_count} 条</span>
-            <span className="text-[var(--color-error-text)]">拮抗 {statsQuery.data.antagonism_count} 条</span>
+            <span>{t('pages.database.graph.interaction.dbTotal', { count: statsQuery.data.herb_interactions })}</span>
+            <span className="text-[var(--color-success-text)]">{t('pages.database.graph.interaction.synergyCount', { count: statsQuery.data.synergy_count })}</span>
+            <span className="text-[var(--color-error-text)]">{t('pages.database.graph.interaction.antagonismCount', { count: statsQuery.data.antagonism_count })}</span>
           </div>
         )}
       </Card>

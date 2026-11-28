@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * 数据管理 Tab — Phase 3 深度完善版
  * - 分类进度条兼容字典格式（与categoryData同样修复）
@@ -7,6 +7,7 @@
  * - 同步进度动画
  */
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { databaseApi } from '@/api/database'
 import {
   Button, Badge, Card,
@@ -16,11 +17,14 @@ import {
   BarChart2,
 } from 'lucide-react'
 
+// 知识图谱概览节点类型 label 的 i18n key 后缀（运行时由 t() 解析）
+const SYNC_NODES_PREFIX = 'pages.database.sync.nodes.'
+
 // ─── 兼容字典/数组格式的进度条渲染 ───
 function CategoryProgressBar({
   raw,
   total,
-  color = 'bg-[var(--color-primary-container)]0',
+  color = 'bg-[var(--color-primary-container)]',
 }: {
   raw: any
   total: number
@@ -64,6 +68,7 @@ export default function SyncTab({
   lastHerbSync: any
   lastPeptideSync: any
 }) {
+  const { t } = useTranslation();
   const snapshotsQuery = useQuery({
     queryKey: ['db-snapshots'],
     queryFn: () => databaseApi.listSnapshots(),
@@ -83,17 +88,17 @@ export default function SyncTab({
           <div className="flex items-center gap-[var(--space-apple-sm)]">
             <RefreshCw className="w-5 h-5 text-[var(--color-primary-text)] animate-spin" />
             <span className="text-sm text-[var(--color-primary-text)] font-medium">
-              {isSyncingHerbs ? '正在同步药材数据...' : '正在同步肽数据...'}
+              {isSyncingHerbs ? t('pages.database.sync.syncingHerbs') : t('pages.database.sync.syncingPeptides')}
             </span>
           </div>
           <div className="mt-2 h-1.5 bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/30 rounded-[var(--radius-pill)] overflow-hidden">
-            <div className="h-full bg-[var(--color-primary-container)]0 rounded-[var(--radius-pill)] animate-pulse" style={{ width: '60%' }} />
+            <div className="h-full bg-[var(--color-primary-container)] rounded-[var(--radius-pill)] animate-pulse" style={{ width: '60%' }} />
           </div>
         </div>
       )}
 
       {/* 数据源状态 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
         {/* TCMSP */}
         <Card className="p-5">
           <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
@@ -101,40 +106,40 @@ export default function SyncTab({
               <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/30 flex items-center justify-center">
                 <Database className="w-4 h-4 text-[var(--color-primary-text)]" />
               </div>
-              <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">TCMSP 中药材</h3>
+              <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{t('pages.database.sync.tcmspTitle')}</h3>
             </div>
-            <Badge variant="primary" size="sm">{stats?.tcmsp?.kb_total ?? 0} 知识库</Badge>
+            <Badge variant="primary" size="sm">{stats?.tcmsp?.kb_total ?? 0} {t('pages.database.sync.kbUnit')}</Badge>
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">本地数据库</span>
-              <strong className="text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] font-mono">{tcmspTotal} 条</strong>
+              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">{t('pages.database.sync.localDb')}</span>
+              <strong className="text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] font-mono">{tcmspTotal} {t('pages.database.sync.unitRecords')}</strong>
             </div>
             <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">药食同源</span>
-              <strong className="text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] font-mono">{stats?.tcmsp?.food_homology_count ?? 0} 种</strong>
+              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">{t('pages.database.sync.foodHomology')}</span>
+              <strong className="text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] font-mono">{stats?.tcmsp?.food_homology_count ?? 0} {t('pages.database.sync.unitKind')}</strong>
             </div>
             <div className="flex justify-between py-1.5">
-              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">最后同步</span>
+              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">{t('pages.database.sync.lastSync')}</span>
               <span className="text-xs font-mono text-[var(--text-muted,#9A9A9F)]">
                 {stats?.tcmsp?.last_sync
                   ? new Date(stats.tcmsp.last_sync).toLocaleString('zh-CN')
-                  : '未同步'}
+                  : t('pages.database.sync.notSynced')}
               </span>
             </div>
           </div>
-          <CategoryProgressBar raw={stats?.tcmsp?.categories} total={tcmspTotal} color="bg-[var(--color-primary-container)]0" />
+          <CategoryProgressBar raw={stats?.tcmsp?.categories} total={tcmspTotal} color="bg-[var(--color-primary-container)]" />
           <Button variant="primary" className="mt-[var(--space-apple-md)] w-full gap-1.5" onClick={onSyncHerbs} disabled={isSyncingHerbs}>
             <RefreshCw className={`w-4 h-4 ${isSyncingHerbs ? 'animate-spin' : ''}`} />
-            {isSyncingHerbs ? '同步中...' : '同步药材数据'}
+            {isSyncingHerbs ? t('pages.database.sync.syncing') : t('pages.database.sync.syncHerbs')}
           </Button>
           {lastHerbSync && (
             <div className="mt-2 p-[var(--space-apple-sm)] bg-[var(--color-primary-container)]/60 dark:bg-[var(--color-primary-container)]/20 rounded-[var(--radius-Apple-sm)] text-xs text-[var(--color-primary-text)] border border-[var(--color-primary-border)] dark:border-primary-900/30">
-              <div className="font-semibold mb-1">同步完成</div>
+              <div className="font-semibold mb-1">{t('pages.database.sync.syncComplete')}</div>
               <div className="flex gap-4">
-                <span>新增 <strong>{lastHerbSync.inserted}</strong></span>
-                <span>更新 <strong>{lastHerbSync.updated}</strong></span>
-                <span>知识库 <strong>{lastHerbSync.total_kb}</strong></span>
+                <span>{t('pages.database.sync.added')} <strong>{lastHerbSync.inserted}</strong></span>
+                <span>{t('pages.database.sync.updated')} <strong>{lastHerbSync.updated}</strong></span>
+                <span>{t('pages.database.sync.kbUnit')} <strong>{lastHerbSync.total_kb}</strong></span>
               </div>
             </div>
           )}
@@ -147,42 +152,42 @@ export default function SyncTab({
               <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/30 flex items-center justify-center">
                 <Activity className="w-4 h-4 text-[var(--color-secondary-text)]" />
               </div>
-              <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">DFBP 活性肽</h3>
+              <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{t('pages.database.sync.dfbpTitle')}</h3>
             </div>
-            <Badge variant="info" size="sm">{stats?.dfbp?.kb_total ?? 0} 知识库</Badge>
+            <Badge variant="info" size="sm">{stats?.dfbp?.kb_total ?? 0} {t('pages.database.sync.kbUnit')}</Badge>
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">本地数据库</span>
-              <strong className="text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] font-mono">{dfbpTotal} 条</strong>
+              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">{t('pages.database.sync.localDb')}</span>
+              <strong className="text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] font-mono">{dfbpTotal} {t('pages.database.sync.unitRecords')}</strong>
             </div>
             <div className="flex justify-between py-1.5 border-b border-[var(--border-subtle,rgba(0,0,0,0.06))]">
-              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">活性类型</span>
+              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">{t('pages.database.sync.activityTypes')}</span>
               <strong className="text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] font-mono">
-                {Object.keys(stats?.dfbp?.activity_types ?? {}).length} 种
+                {Object.keys(stats?.dfbp?.activity_types ?? {}).length} {t('pages.database.sync.unitKind')}
               </strong>
             </div>
             <div className="flex justify-between py-1.5">
-              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">最后同步</span>
+              <span className="text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]">{t('pages.database.sync.lastSync')}</span>
               <span className="text-xs font-mono text-[var(--text-muted,#9A9A9F)]">
                 {stats?.dfbp?.last_sync
                   ? new Date(stats.dfbp.last_sync).toLocaleString('zh-CN')
-                  : '未同步'}
+                  : t('pages.database.sync.notSynced')}
               </span>
             </div>
           </div>
-          <CategoryProgressBar raw={stats?.dfbp?.activity_types} total={dfbpTotal} color="bg-[var(--color-secondary-container)]0" />
+          <CategoryProgressBar raw={stats?.dfbp?.activity_types} total={dfbpTotal} color="bg-[var(--color-secondary-container)]" />
           <Button variant="secondary" className="mt-[var(--space-apple-md)] w-full gap-1.5" onClick={onSyncPeptides} disabled={isSyncingPeptides}>
             <RefreshCw className={`w-4 h-4 ${isSyncingPeptides ? 'animate-spin' : ''}`} />
-            {isSyncingPeptides ? '同步中...' : '同步肽数据'}
+            {isSyncingPeptides ? t('pages.database.sync.syncing') : t('pages.database.sync.syncPeptides')}
           </Button>
           {lastPeptideSync && (
             <div className="mt-2 p-[var(--space-apple-sm)] bg-[var(--color-secondary-container)]/60 dark:bg-[var(--color-secondary-container)]/20 rounded-[var(--radius-Apple-sm)] text-xs text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] border border-[var(--color-secondary-border)] dark:border-secondary-900/30">
-              <div className="font-semibold mb-1">同步完成</div>
+              <div className="font-semibold mb-1">{t('pages.database.sync.syncComplete')}</div>
               <div className="flex gap-4">
-                <span>新增 <strong>{lastPeptideSync.inserted}</strong></span>
-                <span>更新 <strong>{lastPeptideSync.updated}</strong></span>
-                <span>知识库 <strong>{lastPeptideSync.total_kb}</strong></span>
+                <span>{t('pages.database.sync.added')} <strong>{lastPeptideSync.inserted}</strong></span>
+                <span>{t('pages.database.sync.updated')} <strong>{lastPeptideSync.updated}</strong></span>
+                <span>{t('pages.database.sync.kbUnit')} <strong>{lastPeptideSync.total_kb}</strong></span>
               </div>
             </div>
           )}
@@ -193,23 +198,23 @@ export default function SyncTab({
       {stats?.knowledge_graph && (
         <Card className="p-5">
           <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mb-[var(--space-apple-md)] flex items-center gap-2">
-            <Layers className="w-4 h-4 text-[var(--color-primary-text)]" />知识图谱概览
+            <Layers className="w-4 h-4 text-[var(--color-primary-text)]" />{t('pages.database.sync.kgOverview')}
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
             {[
-              { label: '药材节点', value: stats.knowledge_graph.total_herbs, icon: Database, bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/40' },
-              { label: '化合物节点', value: stats.knowledge_graph.total_compounds, icon: BarChart2, bg: 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/40' },
-              { label: '靶点节点', value: stats.knowledge_graph.total_targets, icon: TrendingUp, bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40' },
-              { label: '疾病节点', value: stats.knowledge_graph.total_diseases, icon: Layers, bg: 'bg-danger-50 dark:bg-danger-950/40' },
-              { label: '活性肽数据', value: stats.knowledge_graph.total_peptides, icon: Activity, bg: 'bg-[var(--color-accent-container)] dark:bg-[var(--color-accent-container)]/40' },
-              { label: '配伍关系', value: stats.knowledge_graph.herb_interactions, icon: TrendingUp, bg: 'bg-info-50 dark:bg-info-950/40' },
-              { label: '化合物-靶点路径', value: stats.knowledge_graph.compound_target_paths, icon: Layers, bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-success-container)]/40' },
-              { label: '药食同源药材', value: stats.knowledge_graph.food_homology_herbs, icon: Database, bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40' },
+              { label: 'herb', value: stats.knowledge_graph.total_herbs, icon: Database, bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/40' },
+              { label: 'compound', value: stats.knowledge_graph.total_compounds, icon: BarChart2, bg: 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/40' },
+              { label: 'target', value: stats.knowledge_graph.total_targets, icon: TrendingUp, bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40' },
+              { label: 'disease', value: stats.knowledge_graph.total_diseases, icon: Layers, bg: 'bg-danger-50 dark:bg-danger-950/40' },
+              { label: 'peptide', value: stats.knowledge_graph.total_peptides, icon: Activity, bg: 'bg-[var(--color-accent-container)] dark:bg-[var(--color-accent-container)]/40' },
+              { label: 'interaction', value: stats.knowledge_graph.herb_interactions, icon: TrendingUp, bg: 'bg-info-50 dark:bg-info-950/40' },
+              { label: 'compoundTargetPath', value: stats.knowledge_graph.compound_target_paths, icon: Layers, bg: 'bg-[var(--color-primary-container)] dark:bg-[var(--color-success-container)]/40' },
+              { label: 'foodHomologyHerb', value: stats.knowledge_graph.food_homology_herbs, icon: Database, bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40' },
             ].map(({ label, value, icon: Icon, bg }) => (
               <div key={label} className={`p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-md)] text-center ${bg}`}>
                 <Icon className="w-4 h-4 mx-auto mb-1 text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)]" />
                 <div className="text-xl font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{value}</div>
-                <div className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] mt-1">{label}</div>
+                <div className="text-xs text-[var(--text-secondary,#6E6E73)] dark:text-[var(--text-muted,#9A9A9F)] mt-1">{t(`${SYNC_NODES_PREFIX}${label}`)}</div>
               </div>
             ))}
           </div>
@@ -220,7 +225,7 @@ export default function SyncTab({
       {snapshotsQuery.data?.snapshots && Array.isArray(snapshotsQuery.data.snapshots) && snapshotsQuery.data.snapshots.length > 0 && (
         <Card className="p-5">
           <h3 className="font-bold text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))] mb-[var(--space-apple-md)] flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[var(--color-secondary-text)]" />同步快照记录
+            <Clock className="w-4 h-4 text-[var(--color-secondary-text)]" />{t('pages.database.sync.snapshotTitle')}
           </h3>
           <div className="relative">
             {/* 时间线 */}
@@ -235,20 +240,20 @@ export default function SyncTab({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
                       <span className="text-sm font-medium text-[var(--text-primary,#1D1D1F)] dark:text-[var(--text-primary,var(--bg-canvas))]">{s.source_db}</span>
-                      {s.is_active && <Badge variant="success" size="sm">当前</Badge>}
+                      {s.is_active && <Badge variant="success" size="sm">{t('pages.database.sync.current')}</Badge>}
                     </div>
                     <div className="flex items-center gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted,#9A9A9F)]">
-                      <span className="font-mono">{s.total_records} 条记录</span>
+                      <span className="font-mono">{s.total_records} {t('pages.database.sync.unitRecordsFull')}</span>
                       <span>·</span>
                       <span className="font-mono">{new Date(s.created_at).toLocaleString('zh-CN')}</span>
                     </div>
                     {s.metadata && (
                       <div className="flex gap-[var(--space-apple-sm)] mt-1 text-xs">
                         <span className="text-[var(--color-primary-text)]">
-                          +{s.metadata?.inserted ?? 0} 新增
+                          +{s.metadata?.inserted ?? 0} {t('pages.database.sync.added')}
                         </span>
                         <span className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]">
-                          ~{s.metadata?.updated ?? 0} 更新
+                          ~{s.metadata?.updated ?? 0} {t('pages.database.sync.updated')}
                         </span>
                       </div>
                     )}

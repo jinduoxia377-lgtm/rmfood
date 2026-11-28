@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { databaseApi } from "@/api/database";
 import { activityLevel, ACTIVITY_LEVEL_TEXT_CLASS } from "@/services/activityMetrics";
 
@@ -36,10 +37,29 @@ const ACTIVITY_COLORS: Record<string, string> = {
   "Antimicrobial": "bg-[var(--color-accent-container)] text-[var(--color-accent-text)]",
 };
 
-const RELEVANCE_BADGES: Record<string, { color: string; label: string }> = {
-  high: { color: "bg-[var(--color-success-container)] text-[var(--color-success-text)] border-[var(--color-success-border)]", label: "高相关" },
-  medium: { color: "bg-[var(--color-warning-container)] text-[var(--color-warning-text)] border-[var(--color-warning-border)]", label: "中相关" },
-  low: { color: "bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--border-color)]", label: "弱相关" },
+// 活性类型 → i18n key（映射键保持后端原文，label 运行时由 t() 解析）
+const CROSS_I18N_PREFIX = "pages.database.crossSearch.";
+const ACTIVITY_LABEL_KEY: Record<string, string> = {
+  "ACE抑制": "activity.ace",
+  "抗菌": "activity.antibacterial",
+  "抗氧化": "activity.antioxidant",
+  "抗炎": "activity.antiInflammatory",
+  "降血糖": "activity.glucoseLowering",
+  "降血脂": "activity.lipidLowering",
+  "免疫调节": "activity.immuneRegulating",
+  "抗癌": "activity.anticancer",
+  "抗凝血": "activity.anticoagulant",
+  "阿片样活性": "activity.opioid",
+  "金属离子螯合": "activity.metalChelating",
+  "DPP-IV抑制": "activity.dppIv",
+  "α-葡萄糖苷酶抑制": "activity.alphaGlucosidase",
+  "血管紧张素转化酶抑制": "activity.aceFull",
+};
+
+const RELEVANCE_BADGES: Record<string, { color: string; labelKey: string }> = {
+  high: { color: "bg-[var(--color-success-container)] text-[var(--color-success-text)] border-[var(--color-success-border)]", labelKey: "relevance.high" },
+  medium: { color: "bg-[var(--color-warning-container)] text-[var(--color-warning-text)] border-[var(--color-warning-border)]", labelKey: "relevance.medium" },
+  low: { color: "bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--border-color)]", labelKey: "relevance.low" },
 };
 
 function getRelevanceTier(score: number): string {
@@ -96,6 +116,15 @@ interface Props {
 }
 
 export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }: Props) {
+  const { t } = useTranslation();
+  /** 活性类型显示名（未知类型原样回退到后端字符串） */
+  const activityLabel = (act: string): string => {
+    const k = ACTIVITY_LABEL_KEY[act];
+    return k ? t(`${CROSS_I18N_PREFIX}${k}`) : act;
+  };
+  /** 相关性等级显示名 */
+  const relevanceLabel = (labelKey: string): string => t(`${CROSS_I18N_PREFIX}${labelKey}`);
+
   const [query, setQuery] = useState(initialHerbName);
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -162,7 +191,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
 
       onHerbSelect?.(term);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "检索失败");
+      setError(e instanceof Error ? e.message : t("pages.database.crossSearch.searchFailed"));
       setResult(null);
     } finally {
       setLoading(false);
@@ -199,8 +228,8 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
         {/* 结果摘要 */}
         <div className="flex items-center gap-4 text-sm">
           <span className="text-[var(--text-secondary)]">
-            "<strong>{result.herb.name_cn}</strong>" 共找到{" "}
-            <strong className="text-[var(--color-secondary-text)]">{result.match_summary.matched_peptides}</strong> 条关联活性肽
+            "<strong>{result.herb.name_cn}</strong>" {t("pages.database.crossSearch.summaryPrefix")}{" "}
+            <strong className="text-[var(--color-secondary-text)]">{result.match_summary.matched_peptides}</strong> {t("pages.database.crossSearch.summarySuffix")}
           </span>
         </div>
 
@@ -208,28 +237,28 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
         <div className="bg-gradient-to-r from-secondary-50 to-success-50 rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[var(--color-secondary-border)]">
           <div className="flex items-start justify-between">
             <div>
-              <h4 className="font-bold text-lg text-neutral-800">{result.herb.name_cn}</h4>
+              <h4 className="font-bold text-lg text-[var(--text-primary)]">{result.herb.name_cn}</h4>
               {result.herb.name_latin && (
                 <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic font-mono">{result.herb.name_latin}</p>
               )}
               <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2">{result.herb.effects}</p>
             </div>
             <span className="text-xs px-2 py-1 bg-[var(--bg-secondary)] rounded-[var(--radius-pill)] text-[var(--text-secondary)] border border-[var(--border-color)]">
-              {result.herb.category || "未分类"}
+              {result.herb.category || t("pages.database.crossSearch.uncategorized")}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-[var(--space-apple-sm)] pt-3 border-t border-[var(--color-secondary-border)]">
             <div className="text-center">
               <div className="text-lg font-bold text-[var(--color-secondary-text)]">{result.match_summary.total_compounds}</div>
-              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">化合物</div>
+              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.statCompounds")}</div>
             </div>
             <div className="text-center">
               <div className="text-lg font-bold text-[var(--color-warning-text)]">{result.match_summary.matched_peptides}</div>
-              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">关联肽</div>
+              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.statRelatedPeptides")}</div>
             </div>
             <div className="text-center">
               <div className="text-lg font-bold text-[var(--color-primary-text)]">{result.match_summary.high_relevance_peptides}</div>
-              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">高相关性</div>
+              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.statHighRelevance")}</div>
             </div>
           </div>
         </div>
@@ -237,13 +266,13 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
         {/* 相关活性标签云 */}
         {result.related_peptides.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">相关活性:</span>
+            <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.relatedActivities")}</span>
             {Array.from(new Set(result.related_peptides.map((p) => p.activity_type))).map((act) => (
               <span
                 key={act}
                 className={`text-xs px-2 py-0.5 rounded-[var(--radius-pill)] ${ACTIVITY_COLORS[act] || "bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"}`}
               >
-                {act}
+                {activityLabel(act)}
               </span>
             ))}
           </div>
@@ -255,13 +284,13 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-[var(--bg-tertiary)] z-10">
                 <tr className="text-left border-b border-[var(--border-color)]">
-                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">相关性</th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">序列</th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">来源</th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">活性</th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-right">活性值</th>
+                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.col.relevance")}</th>
+                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.col.sequence")}</th>
+                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.col.source")}</th>
+                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.col.activity")}</th>
+                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-right">{t("pages.database.crossSearch.col.activityValue")}</th>
                   <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-right">MW(Da)</th>
-                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">水解酶</th>
+                  <th className="px-[var(--space-apple-md)] py-2.5 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.col.hydrolase")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -271,15 +300,15 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
                   return (
                     <tr
                       key={`${idx}-${item.sequence}`}
-                      className="border-b border-neutral-50 hover:bg-[var(--color-secondary-container)]/20 transition-colors"
+                      className="border-b border-[var(--border-color)] hover:bg-[var(--color-secondary-container)]/20 transition-colors"
                     >
                       <td className="px-[var(--space-apple-md)] py-2">
                         <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-[var(--radius-pill)] border ${badge.color}`}>
-                          {item.relevance_score} {badge.label}
+                          {item.relevance_score} {relevanceLabel(badge.labelKey)}
                         </span>
                       </td>
                       <td className="px-[var(--space-apple-md)] py-2 whitespace-nowrap">
-                        <span className="inline-block max-w-[140px] truncate align-bottom font-mono font-semibold text-neutral-800" title={item.sequence}>
+                        <span className="inline-block max-w-[140px] truncate align-bottom font-mono font-semibold text-[var(--text-primary)]" title={item.sequence}>
                           {item.sequence}
                         </span>
                       </td>
@@ -293,7 +322,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
                       </td>
                       <td className="px-[var(--space-apple-md)] py-2">
                         <span className={`text-xs px-2 py-0.5 rounded-[var(--radius-pill)] ${ACTIVITY_COLORS[item.activity_type] || "bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"}`}>
-                          {item.activity_type}
+                          {activityLabel(item.activity_type)}
                         </span>
                       </td>
                       <td className="px-[var(--space-apple-md)] py-2 text-right font-mono text-sm">
@@ -318,7 +347,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
         {/* 代表性化合物 */}
         {result.compounds.length > 0 && (
           <div className="bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
-            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1.5">代表性化合物:</p>
+            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1.5">{t("pages.database.crossSearch.representativeCompounds")}</p>
             <div className="flex gap-2 flex-wrap">
               {result.compounds.slice(0, 10).map((c, i) => (
                 <span
@@ -345,7 +374,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-          placeholder="输入药材或食物名称，如：黄芪、牛奶、三文鱼..."
+          placeholder={t("pages.database.crossSearch.placeholder")}
           className="w-full px-[var(--space-apple-md)] py-[var(--space-apple-md)] pl-11 text-sm bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[var(--radius-Apple-md)] focus:outline-none focus:ring-2 focus:ring-[var(--color-secondary-container)] focus:border-transparent shadow-sm"
         />
         {/* 搜索图标 */}
@@ -365,7 +394,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
           disabled={loading || !query.trim()}
           className="absolute right-2 top-1/2 -translate-y-1/2 px-[var(--space-apple-md)] py-1.5 bg-secondary-container text-secondary-main text-sm font-medium rounded-[var(--radius-Apple-sm)] hover:bg-secondary-container disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? "搜索中..." : "关联检索"}
+          {loading ? t("pages.database.crossSearch.searching") : t("pages.database.crossSearch.searchButton")}
         </button>
 
         {/* 下拉建议 */}
@@ -376,15 +405,15 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
                 key={i}
                 type="button"
                 onMouseDown={() => handleSuggestionClick(item)}
-                className="w-full px-[var(--space-apple-md)] py-2.5 text-left hover:bg-[var(--color-secondary-container)] flex items-center gap-[var(--space-apple-sm)] text-sm border-b border-neutral-50 last:border-0"
+                className="w-full px-[var(--space-apple-md)] py-2.5 text-left hover:bg-[var(--color-secondary-container)] flex items-center gap-[var(--space-apple-sm)] text-sm border-b border-[var(--border-color)] last:border-0"
               >
                 <span className={`w-16 text-xs font-medium px-1.5 py-0.5 rounded ${
                   item.type === "source" ? "bg-[var(--color-secondary-container)] text-[var(--color-secondary-text)]" :
                   item.type === "sequence" ? "bg-[var(--color-accent-container)] text-[var(--color-accent-text)]" :
                   "bg-[var(--bg-tertiary)] text-[var(--text-secondary)]"
                 }`}>
-                  {item.type === "source" ? "来源" :
-                   item.type === "sequence" ? "序列" : item.type}
+                  {item.type === "source" ? t("pages.database.crossSearch.suggestionTypeSource") :
+                   item.type === "sequence" ? t("pages.database.crossSearch.suggestionTypeSequence") : item.type}
                 </span>
                 <span className="text-[var(--text-primary)] font-medium">{item.label}</span>
                 {item.sublabel && (
@@ -407,14 +436,14 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
       {loading && !result && (
         <div className="flex items-center justify-center py-12">
           <div className="animate-spin w-8 h-8 border-3 border-[var(--color-secondary-border)] border-t-blue-600 rounded-[var(--radius-pill)] mr-3" />
-          <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">正在执行交叉检索...</span>
+          <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">{t("pages.database.crossSearch.executing")}</span>
         </div>
       )}
 
       {/* 搜索历史 */}
       {!result && searchHistory.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">最近搜索:</span>
+          <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t("pages.database.crossSearch.recentSearches")}</span>
           {searchHistory.map((term) => (
             <button
               key={term}

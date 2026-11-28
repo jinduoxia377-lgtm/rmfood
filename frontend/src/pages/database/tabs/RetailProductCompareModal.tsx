@@ -183,7 +183,7 @@ const RetailProductCompareModal: React.FC<RetailProductCompareModalProps> = ({
               description={rp('emptyDescription')}
             />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[720px] caption-bottom text-sm">
                 <TableHeader>
                   <tr className="border-b transition-colors">

@@ -5,6 +5,7 @@
  * 展示搜索热词、趋势、行为统计、转化率等数据。
  */
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Card, CardHeader, CardContent,
   Button, Badge,
@@ -29,9 +30,14 @@ import {
 } from 'recharts';
 import { databaseApi } from '@/api/database';
 import { logger } from '@/utils/safeLogger';
+import { useBreakpoint } from '@/hooks/useMobile';
 
 // ── 颜色常量 ──
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
+
+// 检索分析 Tab 的 i18n 前缀。模块级无法调用 t()，常量只存 key，
+// 运行时由组件内 t(`${SA_I18N_PREFIX}${key}`) 解析（参考 GraphTab / DataManagementTab）。
+const SA_I18N_PREFIX = 'pages.database.searchAnalytics.';
 
 // ── 类型定义 ──
 interface HotSearchItem {
@@ -62,6 +68,7 @@ interface PopularCategory {
 
 // ── 搜索分析仪表盘主组件 ──
 const SearchAnalyticsDashboard: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'trends' | 'categories'>('overview');
 
@@ -72,6 +79,11 @@ const SearchAnalyticsDashboard: React.FC = () => {
   const [popularCategories, setPopularCategories] = useState<PopularCategory[]>([]);
   const [trendData, setTrendData] = useState<any[]>([]);
   const [selectedKeyword, setSelectedKeyword] = useState<string>('');
+
+  // 移动端响应式图表高度
+  const { isMobile } = useBreakpoint();
+  const chartHeight = isMobile ? 200 : 300;        // 300px 图表
+  const sourceChartHeight = isMobile ? 160 : 200;  // 200px 图表
 
   // 加载概览数据
   const loadOverview = useCallback(async () => {
@@ -115,27 +127,27 @@ const SearchAnalyticsDashboard: React.FC = () => {
 
   // ── 概览卡片 ──
   const OverviewCards = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <StatCard
-        label="总搜索次数"
+        label={t(`${SA_I18N_PREFIX}overview.totalSearches`)}
         value={behaviorStats?.total_searches || 0}
         icon={Search}
         variant="primary"
       />
       <StatCard
-        label="独立用户数"
+        label={t(`${SA_I18N_PREFIX}overview.uniqueUsers`)}
         value={behaviorStats?.unique_users || 0}
         icon={Eye}
         variant="success"
       />
       <StatCard
-        label="平均结果数"
+        label={t(`${SA_I18N_PREFIX}overview.avgResults`)}
         value={behaviorStats?.avg_result_count?.toFixed(1) || 0}
         icon={BarChart3}
         variant="warning"
       />
       <StatCard
-        label="转化率"
+        label={t(`${SA_I18N_PREFIX}overview.conversionRate`)}
         value={`${conversionRate?.conversion_rate || 0}%`}
         icon={CheckCircle}
         variant="info"
@@ -154,7 +166,7 @@ const SearchAnalyticsDashboard: React.FC = () => {
     return (
       <Card className="mb-6">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle>🔥 热门搜索词</CardTitle>
+          <CardTitle>{t(`${SA_I18N_PREFIX}hotSearches.title`)}</CardTitle>
           <div className="flex gap-1">
             {(['overview', 'trends', 'categories'] as const).map((tab) => (
               <Button
@@ -164,7 +176,7 @@ const SearchAnalyticsDashboard: React.FC = () => {
                 onClick={() => setActiveTab(tab)}
                 className="text-xs h-7"
               >
-                {{ overview: '概览', trends: '趋势', categories: '分类' }[tab]}
+                {t(`${SA_I18N_PREFIX}tabs.${tab}`)}
               </Button>
             ))}
           </div>
@@ -174,7 +186,7 @@ const SearchAnalyticsDashboard: React.FC = () => {
             columns={[
               {
                 accessorKey: 'rank',
-                header: '排名',
+                header: t(`${SA_I18N_PREFIX}columns.rank`),
                 size: 60,
                 cell: ({ row }: { row: { index: number } }) => (
                   <span className="font-bold">{row.index + 1}</span>
@@ -182,7 +194,7 @@ const SearchAnalyticsDashboard: React.FC = () => {
               },
               {
                 accessorKey: 'keyword',
-                header: '搜索词',
+                header: t(`${SA_I18N_PREFIX}columns.keyword`),
                 cell: ({ row }: { row: { original: HotSearchItem } }) => (
                   <a
                     onClick={() => handleRowClick(row.original)}
@@ -194,27 +206,29 @@ const SearchAnalyticsDashboard: React.FC = () => {
               },
               {
                 accessorKey: 'search_count',
-                header: '搜索次数',
+                header: t(`${SA_I18N_PREFIX}columns.searchCount`),
                 size: 120,
                 cell: ({ row }: { row: { original: HotSearchItem } }) => row.original.search_count,
               },
               {
                 accessorKey: 'trend',
-                header: '趋势',
+                header: t(`${SA_I18N_PREFIX}columns.trend`),
                 size: 100,
                 cell: ({ row }: { row: { original: HotSearchItem } }) => (
                   <Badge variant={row.original.trend === 'rising' ? 'destructive' : 'success'}>
-                    {row.original.trend === 'rising' ? '🔥 上升' : '➡️ 稳定'}
+                    {row.original.trend === 'rising'
+                      ? t(`${SA_I18N_PREFIX}trend.rising`)
+                      : t(`${SA_I18N_PREFIX}trend.stable`)}
                   </Badge>
                 ),
               },
               {
                 accessorKey: 'last_searched',
-                header: '最后搜索',
+                header: t(`${SA_I18N_PREFIX}columns.lastSearched`),
                 size: 120,
                 cell: ({ row }: { row: { original: HotSearchItem } }) =>
                   row.original.last_searched
-                    ? new Date(row.original.last_searched).toLocaleDateString('zh-CN')
+                    ? new Date(row.original.last_searched).toLocaleDateString(i18n.language)
                     : '-',
               },
             ]}
@@ -230,16 +244,16 @@ const SearchAnalyticsDashboard: React.FC = () => {
   // ── 趋势图表 ──
   const TrendChart = () => {
     if (!selectedKeyword) {
-      return <EmptyState title="请选择一个搜索词查看趋势" description="点击热门搜索词可在此查看其搜索趋势变化" />;
+      return <EmptyState title={t(`${SA_I18N_PREFIX}trend.emptyTitle`)} description={t(`${SA_I18N_PREFIX}trend.emptyDesc`)} />;
     }
 
     return (
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>{`📈 ${selectedKeyword} 搜索趋势`}</CardTitle>
+          <CardTitle>{t(`${SA_I18N_PREFIX}trend.title`, { keyword: selectedKeyword })}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
             <AreaChart data={trendData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="date" />
@@ -251,7 +265,7 @@ const SearchAnalyticsDashboard: React.FC = () => {
                 stroke="#8884d8"
                 fill="#8884d8"
                 fillOpacity={0.3}
-                name="搜索次数"
+                name={t(`${SA_I18N_PREFIX}chart.searchCount`)}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -268,17 +282,17 @@ const SearchAnalyticsDashboard: React.FC = () => {
     }));
 
     if (pieData.length === 0) {
-      return <EmptyState title="暂无分类数据" description="暂无热门分类统计信息" />;
+      return <EmptyState title={t(`${SA_I18N_PREFIX}categories.emptyTitle`)} description={t(`${SA_I18N_PREFIX}categories.emptyDesc`)} />;
     }
 
     return (
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>📊 热门分类分布</CardTitle>
+          <CardTitle>{t(`${SA_I18N_PREFIX}categories.title`)}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ResponsiveContainer width="100%" height={300}>
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
+            <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
               <RePieChart>
                 <Pie rootTabIndex={-1}
                   data={pieData}
@@ -296,12 +310,12 @@ const SearchAnalyticsDashboard: React.FC = () => {
                 </Pie>
               </RePieChart>
             </ResponsiveContainer>
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
               <ReBarChart data={pieData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} />
                 <YAxis />
-                <Bar dataKey="value" fill="#82ca9d" name="数量" />
+                <Bar dataKey="value" fill="#82ca9d" name={t(`${SA_I18N_PREFIX}chart.count`)} />
               </ReBarChart>
             </ResponsiveContainer>
           </div>
@@ -316,8 +330,8 @@ const SearchAnalyticsDashboard: React.FC = () => {
     return (
       <Alert
         variant="warning"
-        title="零结果率偏高"
-        description={`当前零结果率为 ${behaviorStats.zero_result_rate}%，建议优化搜索算法或扩充词库。`}
+        title={t(`${SA_I18N_PREFIX}zeroResult.title`)}
+        description={t(`${SA_I18N_PREFIX}zeroResult.description`, { rate: behaviorStats.zero_result_rate })}
       />
     );
   };
@@ -334,15 +348,15 @@ const SearchAnalyticsDashboard: React.FC = () => {
     return (
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>🔍 搜索来源分布</CardTitle>
+          <CardTitle>{t(`${SA_I18N_PREFIX}source.title`)}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height={sourceChartHeight} minWidth={280}>
             <ReBarChart data={sourceData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" />
               <YAxis />
-              <Bar dataKey="value" fill="#8884d8" name="搜索次数" />
+              <Bar dataKey="value" fill="#8884d8" name={t(`${SA_I18N_PREFIX}chart.searchCount`)} />
             </ReBarChart>
           </ResponsiveContainer>
         </CardContent>
@@ -355,7 +369,7 @@ const SearchAnalyticsDashboard: React.FC = () => {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 gap-[var(--space-apple-sm)]">
           <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-[var(--radius-pill)]" />
-          <span className="text-sm text-muted-foreground">加载分析数据...</span>
+          <span className="text-sm text-muted-foreground">{t(`${SA_I18N_PREFIX}loading`)}</span>
         </div>
       ) : (
         <>

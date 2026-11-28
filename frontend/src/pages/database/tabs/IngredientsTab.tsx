@@ -69,8 +69,8 @@ export default function IngredientsTab() {
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <Minus className="w-3 h-3 ml-0.5 opacity-20" />;
     return sortDir === 'asc'
-      ? <ArrowUp className="w-3 h-3 ml-0.5 text-[var(--color-primary-text)]0" />
-      : <ArrowDown className="w-3 h-3 ml-0.5 text-[var(--color-primary-text)]0" />;
+      ? <ArrowUp className="w-3 h-3 ml-0.5 text-[var(--color-primary-text)]" />
+      : <ArrowDown className="w-3 h-3 ml-0.5 text-[var(--color-primary-text)]" />;
   };
 
   const obColor = (ob: number | null) => {

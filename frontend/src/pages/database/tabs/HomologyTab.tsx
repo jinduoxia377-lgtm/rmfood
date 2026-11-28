@@ -380,7 +380,7 @@ export default function HomologyTab() {
 
       {listQuery.isError && (
         <div className="text-center py-12">
-          <div className="text-[var(--color-error-text)]0 text-sm">❌ 数据加载失败，请刷新页面重试</div>
+          <div className="text-[var(--color-error-text)] text-sm">❌ 数据加载失败，请刷新页面重试</div>
         </div>
       )}
       {!listQuery.isError && items.length === 0 && !listQuery.isLoading && (
