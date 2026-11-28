@@ -11,6 +11,7 @@
  */
 
 import { logger } from '@/utils/safeLogger'
+import { recordExternalMetric } from '@/utils/performance'
 import {
   onLCP,
   onCLS,
@@ -20,6 +21,10 @@ import {
   type Metric,
   type ReportCallback,
 } from 'web-vitals'
+
+// web-vitals 的 INP 会随交互多次回调；只把更大的值转发给自研上报管线，
+// 避免同一批次里堆重复 INP 条目（此文件内维护，模块级即单例状态）
+let lastForwardedINP = 0
 
 export interface WebVitalsMetrics {
   lcp?: Metric
@@ -87,6 +92,17 @@ class WebVitalsMonitor {
         case 'TTFB':
           this.metrics.ttfb = metric
           break
+      }
+      // 只转发 INP：LCP/CLS/FCP/TTFB 已由 performance.ts 自己的 observer 采集，转发会双记。
+      if (metric.name === 'INP' && metric.value > lastForwardedINP) {
+        lastForwardedINP = metric.value
+        recordExternalMetric({
+          name: 'INP',
+          value: metric.value,
+          id: metric.id,
+          delta: metric.delta,
+          rating: metric.rating,
+        })
       }
       this.notifyListeners()
     }
@@ -253,11 +269,8 @@ class WebVitalsMonitor {
 export const webVitalsMonitor = new WebVitalsMonitor()
 
 export function initWebVitals(): void {
-  if (process.env.NODE_ENV === 'production') {
-    setInterval(() => {
-      webVitalsMonitor.logReport()
-    }, 30000)
-  }
+  // 生产环境不再自动每 30s 打一次 📊 Web Vitals Report（纯控制台噪音，且 interval 永不清除）。
+  // 需要时显式调用 webVitalsMonitor.logReport()；开发期由 main.tsx 在 3s 时打印一次。
 }
 
 export function sendToAnalytics(report: PerformanceReport): void {

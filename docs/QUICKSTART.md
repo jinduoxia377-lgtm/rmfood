@@ -66,7 +66,8 @@ pip install -r requirements.txt
 python migrate.py init
 
 # 启动开发服务器
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# 不要加 --reload：本机 venv 未装 watchfiles，会退化为 StatReload 空转 CPU；改代码后手动重启
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 > **提示**: 首次启动会自动生成管理员密码，请查看控制台输出。

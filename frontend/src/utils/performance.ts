@@ -60,6 +60,8 @@ const pageLoadStart: number = Date.now();
 let isInitialized = false;
 let reportTimer: number | null = null;
 let pendingReports: any[] = [];
+// 采样按“页面”一次性决定（首次求值后固定），避免逐条随机导致同一页面指标集残缺
+let sampledForPage: boolean | null = null;
 
 // 简单的匿名 ID（用于关联同一用户的多次会话）
 function getOrCreateSessionId(): string {
@@ -88,6 +90,7 @@ function rateMetric(name: string, value: number): VitalMetric['rating'] {
     TTFB: [800, 1800],
     INP: [200, 500],
     FCP: [1800, 3000],
+    PAGE_LOAD: [3000, 6000],
     'TTFB-request': [500, 1500],
   };
 
@@ -99,34 +102,90 @@ function rateMetric(name: string, value: number): VitalMetric['rating'] {
 
 /**
  * 🔒 P3-4: 采集 LCP (Largest Contentful Paint)
+ *
+ * 口径修正（2026-11-29）：
+ * 原实现每收到一个候选就立即上报，且 observer 永不 disconnect。SPA 在首次导航后
+ * 数分钟仍会因路由切换/异步渲染产生新的「更大内容」，实测出现 `LCP: 464620ms`
+ * 这种把 7.7 分钟后的重绘当成首屏 LCP 的假值，并造成逐候选日志刷屏。
+ *
+ * 现按 web-vitals 语义：只记录最佳候选，在「首次用户输入 / 页面隐藏 / load 后宽限期」
+ * 三者最先发生时冻结 observer，并只回调一次。冻结后的候选（如后续路由切换）不再计入。
  */
+const LCP_GRACE_AFTER_LOAD_MS = 15000
+
 function observeLCP(callback: (metric: VitalMetric) => void) {
   try {
     if (typeof PerformanceObserver === 'undefined') return;
 
+    let bestValue = 0
+    let bestEntry: PerformanceEntry | null = null
+    let frozen = false
+    let graceTimer: number | null = null
+
     const observer = new PerformanceObserver((entryList) => {
-      const entries = entryList.getEntries();
-      const lastEntry = entries[entries.length - 1];
-
-      if (lastEntry) {
-        const value = Math.max(lastEntry.startTime, 0);
-        callback({
-          name: 'LCP',
-          value: value,
-          id: 'v3-' + value,
-          delta: value,
-          rating: rateMetric('LCP', value),
-          attribution: {
-            element: (lastEntry as PerformanceEntry & { element?: Element })?.element?.tagName || 'unknown',
-            url: (lastEntry as PerformanceNavigationTiming)?.name || 'n/a',
-            renderTime: 0,
-            loadTime: 0,
-          },
-        });
+      if (frozen) return
+      const entries = entryList.getEntries()
+      const lastEntry = entries[entries.length - 1]
+      if (!lastEntry) return
+      if (lastEntry.startTime >= bestValue) {
+        bestValue = lastEntry.startTime
+        bestEntry = lastEntry
       }
-    });
+    })
+    observer.observe({ type: 'largest-contentful-paint', buffered: true })
 
-    observer.observe({ type: 'largest-contentful-paint', buffered: true });
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') freeze()
+    }
+
+    function freeze() {
+      if (frozen) return
+      frozen = true
+      if (graceTimer !== null) {
+        clearTimeout(graceTimer)
+        graceTimer = null
+      }
+      window.removeEventListener('pointerdown', freeze, true)
+      window.removeEventListener('keydown', freeze, true)
+      window.removeEventListener('touchstart', freeze, true)
+      document.removeEventListener('visibilitychange', onVisibility)
+      try {
+        observer.disconnect()
+      } catch { /* 忽略：部分环境不支持 disconnect */ }
+
+      if (!bestEntry || bestValue <= 0) return
+      const entry = bestEntry as PerformanceEntry & { element?: Element }
+      callback({
+        name: 'LCP',
+        value: bestValue,
+        id: 'v3-' + bestValue,
+        delta: bestValue,
+        rating: rateMetric('LCP', bestValue),
+        attribution: {
+          element: entry?.element?.tagName || 'unknown',
+          url: (entry as PerformanceNavigationTiming)?.name || 'n/a',
+          renderTime: 0,
+          loadTime: 0,
+        },
+      })
+    }
+
+    const scheduleGraceTimer = () => {
+      if (frozen || graceTimer !== null) return
+      graceTimer = window.setTimeout(freeze, LCP_GRACE_AFTER_LOAD_MS)
+    }
+
+    if (document.readyState === 'complete') {
+      scheduleGraceTimer()
+    } else {
+      window.addEventListener('load', scheduleGraceTimer, { once: true })
+    }
+
+    // 首次用户输入即冻结（capture+passive，不干扰页面行为）
+    window.addEventListener('pointerdown', freeze, { capture: true, passive: true })
+    window.addEventListener('keydown', freeze, { capture: true })
+    window.addEventListener('touchstart', freeze, { capture: true, passive: true })
+    document.addEventListener('visibilitychange', onVisibility)
   } catch {
     if (config.debug) logger.warn('[Perf] LCP observer not supported');
   }
@@ -143,41 +202,48 @@ function observeCLS(callback: (metric: VitalMetric) => void) {
     let clsEntries: PerformanceEntry[] = [];
     let sessionValue = 0;
     let sessionEntries: PerformanceEntry[] = [];
+    let sessionStartTime = 0;
+    let lastShiftTime = 0;
 
     const observer = new PerformanceObserver((entryList) => {
       for (const entry of entryList.getEntries()) {
         // 只记录非用户输入的布局偏移
-        if (!((entry as PerformanceEntry & { hadRecentInput?: boolean })?.hadRecentInput)) {
-          const shiftValue = ((entry as PerformanceEntry & { value?: number })?.value ?? 0);
-          sessionValue += shiftValue;
-          sessionEntries.push(entry);
+        if ((entry as PerformanceEntry & { hadRecentInput?: boolean })?.hadRecentInput) continue;
 
-          // 每隔一段时间计算一次 session
-          const currentSession = Math.max(sessionValue);
-          if (currentSession > clsValue) {
-            clsValue = currentSession;
-            clsEntries = [...sessionEntries];
+        const shiftValue = ((entry as PerformanceEntry & { value?: number })?.value ?? 0);
 
-            callback({
-              name: 'CLS',
-              value: clsValue,
-              id: 'v3-' + clsValue.toFixed(4),
-              delta: shiftValue,
-              rating: rateMetric('CLS', clsValue),
-              attribution: {
-                shiftCount: clsEntries.length,
-                lastShiftTime: entry.startTime,
-              },
-            });
-          }
+        // CLS 会话窗口（web-vitals 口径）：相邻偏移间隔 >1s 或窗口累计时长 >5s 即开新窗口。
+        // 原实现用 Date.now() 与 entry.startTime（相对 time origin）比较，差值恒 >1000，
+        // 导致每个 entry 1s 后无条件清零，会话被腰斩；且缺少 5s 上限、Math.max(单值) 为空操作。
+        if (
+          sessionEntries.length === 0 ||
+          entry.startTime - lastShiftTime > 1000 ||
+          entry.startTime - sessionStartTime > 5000
+        ) {
+          sessionValue = 0;
+          sessionEntries = [];
+          sessionStartTime = entry.startTime;
+        }
 
-          // 1 秒后重置 session
-          setTimeout(() => {
-            if (Date.now() - (entry.startTime || 0) > 1000) {
-              sessionValue = 0;
-              sessionEntries = [];
-            }
-          }, 1000);
+        lastShiftTime = entry.startTime;
+        sessionValue += shiftValue;
+        sessionEntries.push(entry);
+
+        if (sessionValue > clsValue) {
+          clsValue = sessionValue;
+          clsEntries = [...sessionEntries];
+
+          callback({
+            name: 'CLS',
+            value: clsValue,
+            id: 'v3-' + clsValue.toFixed(4),
+            delta: shiftValue,
+            rating: rateMetric('CLS', clsValue),
+            attribution: {
+              shiftCount: clsEntries.length,
+              lastShiftTime: entry.startTime,
+            },
+          });
         }
       }
     });
@@ -197,7 +263,11 @@ function observeFID(callback: (metric: VitalMetric) => void) {
 
     const observer = new PerformanceObserver((entryList) => {
       for (const entry of entryList.getEntries()) {
-        const delay = (((entry as PerformanceEntry & { processingStart?: number })?.processingStart ?? entry.startTime) - entry.startTime || 0);
+        // FID = processingStart - startTime。`??` 已兜住 undefined，但兜不住 processingStart === 0
+        // （?? 只对 null/undefined 回退），此时会算出负值并以 good 上报；用 Math.max(0, …) 兜底。
+        const processingStart =
+          (entry as PerformanceEntry & { processingStart?: number })?.processingStart ?? entry.startTime;
+        const delay = Math.max(0, processingStart - entry.startTime);
         callback({
           name: 'FID',
           value: delay,
@@ -227,6 +297,9 @@ function observeFCP(callback: (metric: VitalMetric) => void) {
 
     const observer = new PerformanceObserver((entryList) => {
       for (const entry of entryList.getEntries()) {
+        // type:'paint' 会同时返回 first-paint 与 first-contentful-paint 两条 entry，
+        // 不过滤会把 first-paint 也当成 FCP 上报（控制台出现两条 FCP、且首条数值偏小/含义错误）。
+        if (entry.name !== 'first-contentful-paint') continue;
         const value = entry.startTime;
         callback({
           name: 'FCP',
@@ -314,7 +387,7 @@ export function startPerfTimer(name: string): () => number {
       logger.info(`[Perf] ${name}: ${elapsed.toFixed(2)}ms`);
     }
 
-    // 自动上报自定义指标
+    // 自动上报自定义指标：与 observer 指标走同一入口，采样/上报一致
     const metric: VitalMetric = {
       name: name.toUpperCase(),
       value: elapsed,
@@ -322,8 +395,7 @@ export function startPerfTimer(name: string): () => number {
       delta: elapsed,
       rating: rateMetric(name, elapsed),
     };
-    metrics.push(metric);
-    scheduleReport();
+    handleMetric(metric);
 
     return elapsed;
   };
@@ -346,13 +418,26 @@ export function markPerfTiming(name: string): void {
 }
 
 /**
- * 🔒 P3-4: 处理并存储指标
+ * 🔒 P3-4: 精确到“页面”的采样决策（幂等）
+ *
+ * 原实现每条指标独立 Math.random()，prod 0.3 时同一页面可能只上报部分指标，
+ * 出现 LCP 有、CLS 无的残缺报告。这里首次调用时一次性掷骰并固定，整页同进同出。
+ */
+function isSampled(): boolean {
+  if (sampledForPage === null) {
+    sampledForPage = !config.sampleRate || Math.random() <= config.sampleRate;
+  }
+  return sampledForPage;
+}
+
+/**
+ * 🔒 P3-4: 处理并存储指标（所有指标的唯一入口：采样、debug 日志、批量调度都在此收口）
  */
 function handleMetric(metric: VitalMetric) {
   if (!config.enabled) return;
 
-  // 采样率检查
-  if (config.sampleRate && Math.random() > config.sampleRate) return;
+  // 采样率检查：按页面一次性决定（首次求值后固定），不再逐条 random
+  if (!isSampled()) return;
 
   metrics.push(metric);
 
@@ -373,9 +458,24 @@ function handleMetric(metric: VitalMetric) {
 }
 
 /**
- * 🔒 P3-4: 构建上报数据
+ * 🔒 P3-4: 外部指标入口
+ *
+ * 供其它采集器（目前是 webVitals.ts 转发 web-vitals 库的 INP）复用同一条
+ * 采样 → debug 日志 → 批量上报管线，避免两套上报逻辑分叉。
  */
-function buildReportPayload(): any {
+export function recordExternalMetric(metric: VitalMetric): void {
+  handleMetric(metric);
+}
+
+/**
+ * 🔒 P3-4: 构建上报数据
+ *
+ * batch 默认在调用时快照「待上报 + 尚未归档」的指标：
+ * scheduleReport 会先把 metrics 搬进 pendingReports 并清空 metrics，随后才构造 payload，
+ * 因此默认参数恰好取到本批；unloadHandler 没有“搬运”动作，默认参数同时涵盖 pendingReports 与 metrics。
+ * 注意：默认参数在**函数调用时**求值，调用方必须在清空 pendingReports/metrics 之前构造 payload。
+ */
+function buildReportPayload(batch: VitalMetric[] = [...pendingReports, ...metrics]): any {
   const deviceInfo = {
     userAgent: navigator.userAgent,
     language: navigator.language,
@@ -402,7 +502,7 @@ function buildReportPayload(): any {
     pageUrl: window.location.href,
     pagePath: window.location.pathname,
     pageLoadTime: Date.now() - pageLoadStart,
-    metrics: metrics,
+    metrics: batch,
     customMetrics: customMetrics,
     device: deviceInfo,
     performance: {
@@ -510,8 +610,15 @@ function scheduleReport(immediate: boolean = false) {
     immediate || pendingReports.length >= (config.batchSize || 10) || pendingReports.some((m) => m.rating === 'poor');
 
   if (shouldReportNow) {
+    // 即时上报后取消已排队的延迟批次，避免定时器稍后发出一个空的“心跳”请求
+    if (reportTimer) {
+      clearTimeout(reportTimer)
+      reportTimer = null
+    }
+    // 先构造 payload（默认参数快照 pendingReports + metrics），再清空，保证本批只出站一次
     const payload = buildReportPayload();
     pendingReports = [];
+    metrics = [];
     sendReport(payload);
     return;
   }
@@ -519,8 +626,11 @@ function scheduleReport(immediate: boolean = false) {
   // 延迟批量上报
   if (reportTimer) clearTimeout(reportTimer);
   reportTimer = window.setTimeout(() => {
+    reportTimer = null
+    // 同即时分支：先快照后清空，避免同一批指标被下一次上报重复携带
     const payload = buildReportPayload();
     pendingReports = [];
+    metrics = [];
     sendReport(payload);
   }, config.batchInterval || 5000);
 }
@@ -552,6 +662,8 @@ export function initPerformanceMonitoring(userConfig: Partial<PerformanceConfig>
   isInitialized = true;
 
   config = { ...DEFAULT_CONFIG, ...userConfig };
+  // 配置落地后重新决定采样（若此前有指标提前触达，按最终 sampleRate 重新掷骰）
+  sampledForPage = null;
 
   if (!config.enabled) {
     if (config.debug) logger.info('[Perf] Monitoring disabled');
@@ -578,7 +690,11 @@ export function initPerformanceMonitoring(userConfig: Partial<PerformanceConfig>
   if (config.reportOnUnload) {
     const unloadHandler = () => {
       if (pendingReports.length > 0 || metrics.length > 0) {
+        // 先快照后清空：visibilitychange/pagehide/beforeunload 可能连续触发，
+        // 清空后后续事件不再重复发送同一批（beacon 重复上报）
         const payload = buildReportPayload();
+        pendingReports = [];
+        metrics = [];
         sendReport(payload);
       }
     };
@@ -597,9 +713,12 @@ export function initPerformanceMonitoring(userConfig: Partial<PerformanceConfig>
   if (config.batchInterval) {
     setInterval(
       () => {
-        if (pendingReports.length > 0) {
+        // 定期兜底：pendingReports 或未归档的 metrics（如 __RMFOOD_PERF__.record）任一非空即上报
+        if (pendingReports.length > 0 || metrics.length > 0) {
+          // 先快照后清空，防止同一批指标被后续上报重复携带
           const payload = buildReportPayload();
           pendingReports = [];
+          metrics = [];
           sendReport(payload);
         }
       },
@@ -630,7 +749,8 @@ if (typeof window !== 'undefined') {
     mark: markPerfTiming,
     record: (name: string, value: number) => {
       customMetrics[name] = value;
-      metrics.push({
+      // 手工指标也走统一入口，避免绕过采样、debug 日志与批量调度
+      handleMetric({
         name: name.toUpperCase(),
         value: value,
         id: 'manual-' + name + '-' + Date.now(),

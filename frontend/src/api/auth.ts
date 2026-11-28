@@ -18,13 +18,21 @@ export const authApi = {
   refresh: (refreshToken: string) =>
     api.post<Token>('/auth/refresh', { refresh_token: refreshToken }).then((r) => r.data),
 
-  getMe: (opts?: { silent?: boolean }) =>
+  /**
+   * 获取当前用户信息。
+   * opts.silent：静默请求（401 由拦截器降级，不触发刷新/重定向）。
+   * opts.timeout：按请求超时（毫秒），供「非关键后台认证检查」使用；
+   *   未传时沿用 axios 实例的全局 timeout（envConfig.api.timeout）。
+   */
+  getMe: (opts?: { silent?: boolean; timeout?: number }) =>
     api.get<User>('/auth/me', {
       params: {
         _t: Date.now(),
         // 🔇 静默请求：401 时由拦截器完全静默降级（不触发 token 刷新/重定向）
         ...(opts?.silent ? { _silent: true } : {}),
       },
+      // 仅在显式传入时覆盖超时，避免把 0/undefined 之类误传给 axios
+      ...(opts?.timeout ? { timeout: opts.timeout } : {}),
     }).then((r) => r.data),
 
   // 🔒 P0 安全修复: 登出 API

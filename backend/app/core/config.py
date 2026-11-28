@@ -35,6 +35,7 @@ from __future__ import annotations
 import logging
 import os
 import secrets
+import time
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
@@ -46,6 +47,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.version import __version__ as platform_version
 
 logger = logging.getLogger(__name__)
+
+# Redis 可用性探测的短期缓存（秒）：(探测时刻 monotonic, 是否可用)
+# 背景：`redis_available` 会在请求路径被同步调用
+# （TenantMiddleware → decode_access_token → is_token_blacklisted）。
+# Redis 不可达且不设超时时，redis-py 的 TCP connect 会阻塞到操作系统超时
+# （Windows 单次实测可达 ~4s、负载下 ~21s），直接卡死整个 asyncio 事件循环，
+# 表现为所有接口（含 /health、/docs）间歇性 20~140s 卡顿。
+# 这里用「fail-fast 超时 + 负结果缓存」保证最坏只阻塞 ~200ms 且每 30s 至多一次。
+_REDIS_AVAIL_CACHE_TTL_SECONDS = 30.0
+_redis_avail_cache: Optional[tuple[float, bool]] = None
 
 
 # ═════════════════════════════════════════════
@@ -752,17 +763,45 @@ class Settings(BaseSettings):
 
     @property
     def redis_available(self) -> bool:
-        """检测 Redis 是否可用"""
+        """检测 Redis 是否可用（fail-fast + 30s 结果缓存）。
+
+        ⚠ 本属性在异步请求路径中同步求值，绝不允许长时间阻塞：
+        - socket_connect_timeout/socket_timeout=0.2s，避免 TCP connect 使用系统默认超时；
+        - 结果缓存 30s（含不可用），避免每个请求都去 ping 一个挂掉的 Redis。
+        """
+        global _redis_avail_cache
         if not self.redis_url:
             return False
+        now = time.monotonic()
+        if (
+            _redis_avail_cache is not None
+            and (now - _redis_avail_cache[0]) < _REDIS_AVAIL_CACHE_TTL_SECONDS
+        ):
+            return _redis_avail_cache[1]
+        client = None
         try:
             import redis
-            client = redis.from_url(self.redis_url, decode_responses=True, db=1)
+            client = redis.from_url(
+                self.redis_url,
+                decode_responses=True,
+                db=1,
+                socket_connect_timeout=0.2,
+                socket_timeout=0.2,
+                socket_keepalive=False,
+            )
             client.ping()
-            return True
+            available = True
         except Exception as e:
             logger.debug("Redis 连接验证失败: %s", e)
-            return False
+            available = False
+        finally:
+            if client is not None:
+                try:
+                    client.close()
+                except Exception:
+                    pass
+        _redis_avail_cache = (now, available)
+        return available
 
     @property
     def database_url(self) -> str:

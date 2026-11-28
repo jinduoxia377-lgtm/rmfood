@@ -19,7 +19,9 @@ python start_all.py frontend
 ```bash
 cd backend
 # 使用 backend\venv（实际依赖环境；.venv 为过期空壳无 fastapi）
-venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+# 不要加 --reload：本机 venv 未装 watchfiles 时会退化为 StatReload，持续空转约半个 CPU 核；
+# 改后端 Python 代码后请手动重启（约 60s 就绪）。
+venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 ### 前端

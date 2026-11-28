@@ -48,6 +48,10 @@ def _get_redis_blacklist():
                 settings.redis_url,
                 decode_responses=True,
                 db=1,  # 使用独立的 Redis DB 避免与缓存冲突
+                # fail-fast：本客户端在请求路径被同步调用，绝不允许因 Redis 不可达
+                # 而按系统默认超时阻塞事件循环（见 config.redis_available 注释）
+                socket_connect_timeout=0.2,
+                socket_timeout=0.2,
             )
             _redis_blacklist_client.ping()
             logger.info("✅ Token 黑名单已连接 Redis (db=1)")

@@ -93,6 +93,21 @@ export interface NotificationPreferencesResponse {
   updated_at: string | null
 }
 
+/**
+ * 通知「读取」类请求的按请求超时（毫秒），覆盖列表 / 未读数 / 偏好读取。
+ *
+ * 通知中心是顶栏的非关键后台数据：读不到不影响主业务，没必要占用全局 30s
+ * 超时把组件 loading 挂满。取 8000ms 的依据：
+ * - 单表分页 / COUNT 的正常耗时应在数百毫秒内；后端治理期实测 20~80s 属故障态，
+ *   等满 30s 最终也只能拿到「空数据」，不如尽早软失败并保留现有 UI 数据；
+ * - 8s 高于常见慢查询首包（跨区 RTT + PG 冷连接），避免正常慢请求被误杀；
+ * - 未读角标 60s 轮询一次，短超时可避免慢请求在轮询周期内堆积。
+ *
+ * 仅用于 GET 读取。标记已读 / 删除 / 更新偏好等写请求仍走全局 timeout，
+ * 保持写操作的错误语义不变（失败必须让调用方感知并提示用户）。
+ */
+const NOTIFICATION_READ_TIMEOUT_MS = 8000
+
 export const notificationApi = {
   /**
    * 通知列表。对齐后端 v1 契约：GET /notifications → { notifications, total, unread_count, ... }。
@@ -106,6 +121,8 @@ export const notificationApi = {
         // 兼容旧调用：status('read'|'unread') → 后端 is_read
         is_read: params?.is_read !== undefined ? params.is_read : params?.status ? params.status === 'read' : undefined,
       },
+      // 按请求超时：后台小部件读取，失败可降级，不占用全局 30s
+      timeout: NOTIFICATION_READ_TIMEOUT_MS,
     }).then((r) => {
       const raw = r.data as unknown as NotificationListResponse & { items?: NotificationItem[] }
       const items = raw.notifications ?? raw.items ?? []
@@ -157,11 +174,17 @@ export const notificationApi = {
     api.delete(`/notifications/${notificationId}`).then((r) => r.data),
 
   unreadCount: () =>
-    api.get<UnreadCountResponse>('/notifications/unread-count').then((r) => r.data),
+    api.get<UnreadCountResponse>('/notifications/unread-count', {
+      // 按请求超时：60s 轮询的角标读取，慢请求不应悬挂到全局 30s
+      timeout: NOTIFICATION_READ_TIMEOUT_MS,
+    }).then((r) => r.data),
 
   /** 获取当前用户通知偏好 */
   getPreferences: () =>
-    api.get<NotificationPreferencesResponse>('/notifications/preferences')
+    api.get<NotificationPreferencesResponse>('/notifications/preferences', {
+      // 按请求超时：偏好读取失败时组件回退本地 localStorage，属可降级读取
+      timeout: NOTIFICATION_READ_TIMEOUT_MS,
+    })
       .then((r) => r.data?.preferences ?? null),
 
   /** 更新当前用户通知偏好 */

@@ -919,7 +919,8 @@ cp ../.env.example .env
 # 编辑 .env：SECRET_KEY 和 ADMIN_PASSWORD 为必填项
 
 alembic upgrade head            # 75 个迁移版本
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+# 不要加 --reload（Windows 本机 StatReload 会持续占用 CPU；改代码后手动重启）
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 </details>

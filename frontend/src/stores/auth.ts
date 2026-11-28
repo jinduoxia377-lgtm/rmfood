@@ -33,6 +33,14 @@ import api from '@/api/client'
 const AUTH_CACHE_KEY = 'rmfood_auth_cache_v1'
 const AUTH_CACHE_TTL_MS = 5 * 60 * 1000
 
+// /auth/me 后台认证检查的按请求超时（毫秒），覆盖启动静默检查与 fetchUser。
+// 15000 = 全局默认 30000（env.ts getApiTimeout）的一半：既给冷启动
+// （后端预热 / PG 建连 / 首次导入）留出余量，又避免后端病态延迟
+// （治理期实测 20~80s）把首屏加载拖满 30s。
+// 语义不变：超时仍按「瞬态故障」处理 —— 保留现有登录态、仅 logger.warn、
+// isLoading 置 false，绝不因超时清缓存或重定向。
+const AUTH_ME_TIMEOUT_MS = 15000
+
 interface AuthCacheEntry {
   user: Record<string, unknown>
   ts: number
@@ -123,7 +131,11 @@ export const useAuthStore = create<AuthState>()((set, _get) => {
       }
 
       // 2. 静默网络请求（_silent → 401 时由拦截器完全静默降级）
-      const response = await api.get('/auth/me', { params: { _silent: true } })
+      // 按请求超时：后台认证检查不应占用全局 30s（超时走下方 warn + 保留登录态分支）
+      const response = await api.get('/auth/me', {
+        params: { _silent: true },
+        timeout: AUTH_ME_TIMEOUT_MS,
+      })
       const user = response.data
       const status = (response as { status?: number })?.status
       if (user) {
@@ -274,7 +286,10 @@ export const useAuthStore = create<AuthState>()((set, _get) => {
         try {
           // 🔇 _silent=true：401 属预期态（未登录），由拦截器静默降级，
           // 不触发 token 刷新/重定向，仅保留现有 auth state。
-          const user = await authApi.getMe({ silent: true })
+          // ⏱ 按请求超时：后台认证检查与启动静默检查统一 15s；
+          // 超时（ECONNABORTED）/网络错误落到下方 catch 的 WARN 分支，
+          // 只置 isLoading:false、保留登录态，不误解为登出。
+          const user = await authApi.getMe({ silent: true, timeout: AUTH_ME_TIMEOUT_MS })
 
           // 401 静默降级时 data 为 null → 保留现有 auth state，不清除登录态
           if (!user) {
@@ -299,6 +314,8 @@ export const useAuthStore = create<AuthState>()((set, _get) => {
           if ((error as { response?: { status?: number } })?.response?.status === 401) {
             logger.debug('fetchUser 未认证（预期态），保留现有 auth state')
           } else {
+            // 超时（code=ECONNABORTED）/后端 5xx/网络错误都属于瞬态故障：
+            // 仅 WARN，不视为登出，不触发重定向。
             logger.warn('fetchUser failed, keeping existing auth state:', error)
           }
           // 不清除 isAuthenticated — 登录态仍然有效，只是用户信息获取失败

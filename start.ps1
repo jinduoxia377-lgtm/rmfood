@@ -183,8 +183,14 @@ Write-Host "[3/4] Starting services..." -ForegroundColor Yellow
 $backendLog = Join-Path $ProjectRoot "logs\backend-start.log"
 $backendErr = Join-Path $ProjectRoot "logs\backend-start.err.log"
 New-Item -ItemType Directory -Force -Path (Split-Path $backendLog) | Out-Null
+# ⚠ 不要加 --reload（2026-11-29 实测结论）：
+# 1) backend/venv 未安装 watchfiles，uvicorn --reload 会退化为 StatReload（每 250ms 全量 stat）。
+#    未给 --reload-dir 时递归 stat backend/ 整棵树（含 venv 数万文件）→ reloader 常年烧 ~54% 单核；
+#    即使收敛到 --reload-dir app，本机实测重启后仍出现整机不可用（/docs 超时、PG 连接全部 ClientRead）。
+# 2) 本机为 4 逻辑核、系统常年高负载，热重载收益远小于其 CPU/稳定性代价。
+# 如需热重载，先 `pip install watchfiles`，再手动加 `--reload --reload-dir app`，并单独评估稳定性。
 $bproc = Start-Process -FilePath $PythonExe `
-    -ArgumentList "-m","uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--reload" `
+    -ArgumentList "-m","uvicorn","app.main:app","--host","0.0.0.0","--port","8000" `
     -WorkingDirectory $BackendDir -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput $backendLog -RedirectStandardError $backendErr
 $fproc = Start-Process -FilePath "npx.cmd" `

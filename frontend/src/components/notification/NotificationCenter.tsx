@@ -90,6 +90,21 @@ const DEFAULT_PREFS: NotificationPrefs = {
   quiet_hours_end: '08:00',
 }
 
+/**
+ * 是否为「请求超时」—— 通知中心属非关键后台数据，超时应按软失败处理：
+ * 只记 WARN、保留现有数据，不弹 toast、不重试。
+ * 判定与 axios 的两种超时形态对齐：code=ECONNABORTED（浏览器 XHR 适配器）
+ * 或 ETIMEDOUT；部分环境仅 message 形如 "timeout of 8000ms exceeded"，故加兜底匹配。
+ */
+function isTimeoutError(error: unknown): boolean {
+  const err = error as { code?: string; message?: string } | null | undefined
+  return (
+    err?.code === 'ECONNABORTED' ||
+    err?.code === 'ETIMEDOUT' ||
+    /timeout/i.test(err?.message ?? '')
+  )
+}
+
 export function NotificationCenter() {
   const navigate = useNavigate()
   const { addToast } = useToast()
@@ -137,6 +152,12 @@ export function NotificationCenter() {
       }
       if (error.message === 'canceled' || error.code === 'ERR_CANCELED') {
         logger.info('⏳ [NotificationCenter] 请求被取消（页面导航）')
+        return
+      }
+      // 超时 = 软失败：后端慢/治理期属暂态，保留已经渲染的列表、角标与页码，
+      // 清空反而让用户误判「没有通知」；只降级为 WARN，不弹 toast、不重试。
+      if (isTimeoutError(error)) {
+        logger.warn('⚠️ [NotificationCenter] 通知加载超时（软失败），保留现有数据:', error?.message || error)
         return
       }
       if (error?.response?.status === 500) {
