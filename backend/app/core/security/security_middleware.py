@@ -857,6 +857,25 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
             return env.lower() in ("1", "true", "yes")
         return request.url.scheme == "https"
 
+    def _set_csrf_cookie(self, request: Request, response) -> None:
+        """生成新的 csrf_token 并写入响应 cookie（参数与 GET 播种分支一致）。
+
+        用于首次播种（GET）与登录成功后的显式轮换（防会话固定）。
+        """
+        token = secrets.token_hex(32)
+        response.set_cookie(
+            key=self.CSRF_COOKIE_NAME,
+            value=token,
+            httponly=False,  # 🔓 需要 JS 可读，用于 CSRF 双提交保护
+            samesite="strict",
+            secure=self._csrf_cookie_secure(request),
+            max_age=86400,  # 24 hours
+        )
+
+    def _clear_csrf_cookie(self, response) -> None:
+        """使客户端 csrf_token cookie 立即失效（登出成功时调用）。"""
+        response.delete_cookie(self.CSRF_COOKIE_NAME, path="/")
+
     async def dispatch(self, request: Request, call_next):
         # 只保护状态改变的方法
         if request.method in ("GET", "HEAD", "OPTIONS"):
@@ -873,15 +892,7 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
                 # 请求」之间轮换 token，导致 cookie 认证的写接口间歇性 403。
                 # cookie 过期或被清除（浏览器不再回传）时，下一次 GET 会重新播种。
                 if not request.cookies.get(self.CSRF_COOKIE_NAME):
-                    token = secrets.token_hex(32)
-                    response.set_cookie(
-                        key=self.CSRF_COOKIE_NAME,
-                        value=token,
-                        httponly=False,  # 🔓 需要 JS 可读，用于 CSRF 双提交保护
-                        samesite="strict",
-                        secure=self._csrf_cookie_secure(request),
-                        max_age=86400,  # 24 hours
-                    )
+                    self._set_csrf_cookie(request, response)
             return response
 
         # POST/PUT/DELETE/PATCH — 验证 CSRF token
@@ -1013,7 +1024,17 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
         if request.url.path.startswith("/api/v1/workflows"):
             return await call_next(request)
         if request.url.path in skip_paths:
-            return await call_next(request)
+            response = await call_next(request)
+            # 登录成功（2xx/3xx）时显式轮换 csrf_token：登录是认证状态转换点，
+            # 轮换可防止攻击者预置 csrf_token 的会话固定（session fixation）。
+            # 失败响应（>=400）保持原 token 不变；refresh/register/forgot/reset 等
+            # 其余 skip_paths 端点不轮换。
+            if (
+                request.url.path in {"/api/v1/auth/login", "/api/v1/auth/oauth2/login"}
+                and 200 <= response.status_code < 400
+            ):
+                self._set_csrf_cookie(request, response)
+            return response
 
         cookie_token = request.cookies.get(self.CSRF_COOKIE_NAME)
         header_token = request.headers.get(self.CSRF_HEADER_NAME)
@@ -1030,5 +1051,13 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
                 content={"detail": "CSRF token mismatch"},
             )
 
-        return await call_next(request)
+        response = await call_next(request)
+        # 登出成功（2xx/3xx）时清除 csrf_token，避免残留 token 在后续会话复用；
+        # 校验未通过（403）不会走到这里，后端返回 >=400 时也不清除。
+        if (
+            request.url.path in {"/api/v1/auth/logout", "/api/v1/auth/oauth2/logout"}
+            and 200 <= response.status_code < 400
+        ):
+            self._clear_csrf_cookie(response)
+        return response
 

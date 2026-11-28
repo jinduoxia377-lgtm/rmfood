@@ -21,15 +21,18 @@ e. 删除 cookie 后的 GET → 重新下发（缺失可恢复）。
 """
 import pytest
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
 from app.core.security.security_middleware import CsrfProtectMiddleware
 
 PROBE_PATH = "/api/v1/csrf-probe"
+LOGIN_PATH = "/api/v1/auth/login"
+LOGOUT_PATH = "/api/v1/auth/logout"
 
 
 def _build_app() -> FastAPI:
-    """最小 FastAPI app：仅一个 GET + 一个 POST 探针端点。"""
+    """最小 FastAPI app：GET/POST 探针 + 登录/登出端点（认证状态转换）。"""
     app = FastAPI()
     app.add_middleware(CsrfProtectMiddleware)
 
@@ -39,6 +42,16 @@ def _build_app() -> FastAPI:
 
     @app.post(PROBE_PATH)
     async def _probe_post():
+        return {"ok": True}
+
+    @app.post(LOGIN_PATH)
+    async def _auth_login(fail: int = 0):
+        if fail:
+            return JSONResponse(status_code=401, content={"detail": "invalid credentials"})
+        return {"ok": True}
+
+    @app.post(LOGOUT_PATH)
+    async def _auth_logout():
         return {"ok": True}
 
     return app
@@ -70,6 +83,12 @@ def _session_csrf_token(client: TestClient) -> str:
     token = client.cookies.get(CsrfProtectMiddleware.CSRF_COOKIE_NAME)
     assert token, "客户端 cookie jar 中未保存 csrf_token"
     return token
+
+
+def _csrf_set_cookie_headers(response) -> list:
+    """取出响应中所有以 csrf_token= 开头的原始 Set-Cookie 头（含清除用的空值头）。"""
+    prefix = CsrfProtectMiddleware.CSRF_COOKIE_NAME + "="
+    return [raw for raw in response.headers.get_list("set-cookie") if raw.startswith(prefix)]
 
 
 # ── a. 首次 GET 无 cookie → 下发 ──────────────────────────────
@@ -172,3 +191,74 @@ def test_agent_csrf_token_path_still_exempt_from_seeding(client):
         response = test_client.get("/api/v1/agent/csrf-token")
         assert response.status_code == 200
         assert _csrf_cookie_values(response) == [], "中间件不应覆盖该端点的 csrf_token"
+
+
+# ── f. 登录成功 → 显式轮换 csrf_token（防会话固定） ──────────
+def test_login_success_rotates_csrf_token(client):
+    assert client.get(PROBE_PATH).status_code == 200
+    token_a = _session_csrf_token(client)
+
+    response = client.post(LOGIN_PATH, json={"username": "u", "password": "p"})
+    assert response.status_code == 200, response.text
+    values = _csrf_cookie_values(response)
+    assert len(values) == 1, f"登录成功应轮换一次 csrf_token: {values}"
+    token_b = values[0]
+    assert token_b != token_a, "登录成功后必须轮换 csrf_token"
+    assert _session_csrf_token(client) == token_b
+
+    # 轮换后回到稳定语义：GET 不再下发，token 固定为 B
+    again = client.get(PROBE_PATH)
+    assert _csrf_cookie_values(again) == []
+    assert _session_csrf_token(client) == token_b
+
+
+# ── g. 登录失败（401）→ 不轮换 ───────────────────────────────
+def test_login_failure_does_not_rotate(client):
+    assert client.get(PROBE_PATH).status_code == 200
+    token_a = _session_csrf_token(client)
+
+    response = client.post(LOGIN_PATH + "?fail=1", json={"username": "u", "password": "bad"})
+    assert response.status_code == 401
+    assert _csrf_cookie_values(response) == [], "登录失败不应下发/轮换 csrf_token"
+    assert _session_csrf_token(client) == token_a
+
+
+# ── h. 登出成功 → 清除 csrf_token，后续 GET 重新播种 ─────────
+def test_logout_success_clears_csrf_token(client):
+    assert client.get(PROBE_PATH).status_code == 200
+    token = _session_csrf_token(client)
+
+    response = client.post(
+        LOGOUT_PATH,
+        json={},
+        headers={CsrfProtectMiddleware.CSRF_HEADER_NAME: token},
+    )
+    assert response.status_code == 200, response.text
+    raw_headers = _csrf_set_cookie_headers(response)
+    assert len(raw_headers) == 1, f"登出成功应清除 csrf_token: {raw_headers}"
+    lowered = raw_headers[0].lower()
+    assert "max-age=0" in lowered or "expires=thu, 01 jan 1970" in lowered, (
+        f"清除 cookie 应带 Max-Age=0 或过去时间: {raw_headers[0]}"
+    )
+    assert client.cookies.get(CsrfProtectMiddleware.CSRF_COOKIE_NAME) is None, (
+        "客户端 jar 中的 csrf_token 应被删除"
+    )
+
+    # 清除后由下一次 GET 重新播种新 token
+    response = client.get(PROBE_PATH)
+    values = _csrf_cookie_values(response)
+    assert len(values) == 1, "登出清除后应由 GET 重新播种"
+    assert values[0] != token
+    assert _session_csrf_token(client) == values[0]
+
+
+# ── i. 登出无 X-CSRF-Token → 403 且保留 cookie ──────────────
+def test_logout_without_csrf_header_is_forbidden_and_keeps_cookie(client):
+    assert client.get(PROBE_PATH).status_code == 200
+    token = _session_csrf_token(client)
+
+    response = client.post(LOGOUT_PATH, json={})
+    assert response.status_code == 403
+    assert response.json().get("detail") == "CSRF token missing"
+    assert _csrf_set_cookie_headers(response) == [], "403 响应不应清除 csrf_token"
+    assert _session_csrf_token(client) == token
