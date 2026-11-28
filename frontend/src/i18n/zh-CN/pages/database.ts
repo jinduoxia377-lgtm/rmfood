@@ -502,6 +502,9 @@ export default {
         synergyHits: '协同 {{count}}', antagonismHits: '拮抗 {{count}}',
         synergy: '协同', antagonism: '拮抗', adjustment: '（调整 {{value}}）',
         adjustedTotal: '基础 {{base}} → 调整后 {{adjusted}}',
+        herbPlaceholder: '黄芪,人参,枸杞子',
+        // 药材快捷按钮显示文案（传后端的查询值恒为中文药材名，仅显示标签本地化）
+        herb: { huangqi: '黄芪', renshen: '人参', gouqizi: '枸杞子', shanzha: '山楂', juhua: '菊花', gegen: '葛根', suanzaoren: '酸枣仁', lingzhi: '灵芝' },
       },
       tool: {
         hydrolysis: '水解模拟', align: '序列比对', quantitative: '定量预测',
@@ -551,6 +554,7 @@ export default {
         pubmedTitle: '实时 PubMed 文献检索', pubmedPlaceholder: '输入检索式（如 ACE inhibitory peptide）',
         searching: '检索中…', searchPubmed: '检索 PubMed', reachableNoMatch: '在线可达但无匹配文献。',
         query: '实时 PubMed 检索式：', noTitle: '（无标题）', honestDegradation: '网络不可用时诚实降级，不编造文献。',
+        statusTitle: '在线数据源实测状态', searchFailed: '检索失败', authors: '作者:',
       },
       ext: {
         failed: '外部检索失败', useOnline: '使用在线库', button: '检索外部来源',

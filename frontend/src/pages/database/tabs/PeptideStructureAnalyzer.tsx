@@ -61,8 +61,13 @@ function cssColor(varName: string, fallback: string): string {
   }
 }
 
-const ReactECharts = ({ option, style }: { option: any; style?: any }) => {
+// ariaLabel：图表替代文本（供屏幕阅读器）；role 默认 img。缺省 ariaLabel 时退化为 role=presentation
+// （装饰性/已有相邻文案说明），避免空的 role="img" 反而干扰辅助技术。
+const ReactECharts = ({ option, style, ariaLabel, role = 'img' }: { option: any; style?: any; ariaLabel?: string; role?: string }) => {
   const { t } = useTranslation();
+  // 有效 role：仅当提供了 ariaLabel 时才应用（默认 img）；否则不设 role，
+  // 避免产生「有 img 角色却无替代文本」的空 img，反而干扰辅助技术。
+  const effectiveRole = ariaLabel ? role : undefined;
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<any>(null);
   const echartsModuleRef = useRef<any>(null);
@@ -125,7 +130,7 @@ const ReactECharts = ({ option, style }: { option: any; style?: any }) => {
 
   if (echartsReady === false) {
     return (
-      <div style={{ ...style, width: '100%' }} className="w-full h-full flex items-center justify-center bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]">
+      <div style={{ ...style, width: '100%' }} className="w-full h-full flex items-center justify-center bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]" role={effectiveRole} aria-label={ariaLabel}>
         <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}chart.loadFailed`)}</span>
       </div>
     );
@@ -133,13 +138,14 @@ const ReactECharts = ({ option, style }: { option: any; style?: any }) => {
   if (echartsReady === null) {
     // 加载占位：与最终图表保持相同尺寸（width:100%），避免加载完成瞬间发生布局偏移（CLS）
     return (
-      <div style={{ ...style, width: '100%' }} className="w-full h-full flex items-center justify-center bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]">
+      <div style={{ ...style, width: '100%' }} className="w-full h-full flex items-center justify-center bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)]" role={effectiveRole} aria-label={ariaLabel}>
         <span className="text-xs text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}chart.loading`)}</span>
       </div>
     );
   }
 
-  return <div ref={chartRef} style={{ ...style, width: '100%' }} className="w-full h-full" />;
+  // 就绪分支：容器承载 role + aria-label，让 ECharts 渲染的 SVG/Canvas 对屏幕阅读器有可读的替代文本
+  return <div ref={chartRef} style={{ ...style, width: '100%' }} className="w-full h-full" role={effectiveRole} aria-label={ariaLabel} />;
 };
 
 // ─── 类型定义 ───
@@ -513,6 +519,36 @@ function motifText(t: TFunction, motifs?: string[] | null): string {
  * 避免用户把「整行省略」误读成「没这数据」。（G1，不依赖 motif_notes，独立生效）
  */
 const MOTIF_EMPTY_KEY = 'pp.motifEmpty';
+
+/**
+ * 协同分析药材快捷按钮：value 是传后端/写入 input 的中文药材名（后端按中文名查 TCMSP），
+ * key 是显示标签的 i18n 后缀（synergy.herb.*）。显示与查询值分离——按钮文案本地化，
+ * 但实际查询参数恒为中文，保证后端检索正确。
+ */
+const SYNERGY_HERB_OPTIONS: { value: string; key: string }[] = [
+  { value: '黄芪', key: 'huangqi' },
+  { value: '人参', key: 'renshen' },
+  { value: '枸杞子', key: 'gouqizi' },
+  { value: '山楂', key: 'shanzha' },
+  { value: '菊花', key: 'juhua' },
+  { value: '葛根', key: 'gegen' },
+  { value: '酸枣仁', key: 'suanzaoren' },
+  { value: '灵芝', key: 'lingzhi' },
+];
+
+/**
+ * 切换药材快捷按钮：把 herbInput 按逗号切分为 token，已含 herb 则剔除、否则追加，再拼回字符串。
+ * 用 split/filter/join 而非正则删逗号，避免中/后段药材名被粘连成一个无效 token
+ * （原实现 prev.replace(/,,?/, '') 非全局，删「人参」会把「黄芪,人参,枸杞子」变成「黄芪枸杞子」，
+ *  提交时被当成单个无效药材传后端）。查询值恒为中文药材名，保证后端 TCMSP 检索正确。
+ */
+function toggleHerbToken(input: string, herb: string): string {
+  const tokens = input.split(',').map(s => s.trim()).filter(Boolean);
+  const next = tokens.includes(herb)
+    ? tokens.filter(t => t !== herb)
+    : [...tokens, herb];
+  return next.join(',');
+}
 
 /**
  * 基序摘要（带靶点语义）：每个模式串旁附 motifNotes 的说明，如 PP（Pro-Pro二肽）。
@@ -1194,7 +1230,7 @@ function ActivityHeatmap({ results }: { results: PeptideAnalysisResult[] }) {
   return (
     <div>
       <ActivityLevelLegend className="mb-1" />
-      <ReactECharts option={option} style={{ height: Math.max(240, results.length * 36 + 96) }} />
+      <ReactECharts option={option} style={{ height: Math.max(240, results.length * 36 + 96) }} ariaLabel={t(`${PEPTIDE_I18N_PREFIX}chart.heatmapTitle`)} />
       {missingCount > 0 && (
         <p className="mt-1 text-[11px] leading-4 text-[var(--text-muted,#9A9A9F)]">
           {t(`${PEPTIDE_I18N_PREFIX}chart.heatmapMissingNote`)}
@@ -1230,11 +1266,12 @@ function ParetoScatter({ points }: {
     tooltip: {
       // 预防：Pareto 散点 tooltip 含序列+双目标+rank 四行，靠边缘时可能溢出，加 confine 限制在容器内
       confine: true,
-      formatter: (p: any) => `${p.data[2]}<br/>${k0[0]}: ${(p.data[0] * 100).toFixed(1)}%<br/>${k0[1] ?? t(`${PEPTIDE_I18N_PREFIX}pareto.objective2`)}: ${(p.data[1] * 100).toFixed(1)}%<br/>rank: ${p.data[3]}`,
+      // k0[0]/k0[1] 是后端目标标识符（如 ACE_inhibitory），须经 dimIdentifierLabel 本地化后再展示
+      formatter: (p: any) => `${p.data[2]}<br/>${dimIdentifierLabel(t, k0[0])}: ${(p.data[0] * 100).toFixed(1)}%<br/>${k0[1] ? dimIdentifierLabel(t, k0[1]) : t(`${PEPTIDE_I18N_PREFIX}pareto.objective2`)}: ${(p.data[1] * 100).toFixed(1)}%<br/>rank: ${p.data[3]}`,
     },
     grid: { left: '6%', right: '6%', bottom: '18%', top: '20%', containLabel: true },
     xAxis: {
-      name: k0[0] ?? t(`${PEPTIDE_I18N_PREFIX}pareto.objective1`),
+      name: k0[0] ? dimIdentifierLabel(t, k0[0]) : t(`${PEPTIDE_I18N_PREFIX}pareto.objective1`),
       type: 'value',
       min: 0,
       max: 1,
@@ -1243,7 +1280,7 @@ function ParetoScatter({ points }: {
       splitLine: { lineStyle: { color: 'rgba(128,128,128,0.1)', type: 'dashed' } },
     },
     yAxis: {
-      name: k0[1] ?? t(`${PEPTIDE_I18N_PREFIX}pareto.objective2`),
+      name: k0[1] ? dimIdentifierLabel(t, k0[1]) : t(`${PEPTIDE_I18N_PREFIX}pareto.objective2`),
       type: 'value',
       min: 0,
       max: 1,
@@ -1268,7 +1305,7 @@ function ParetoScatter({ points }: {
       },
     }],
   };
-  return <ReactECharts option={option} style={{ height: 280 }} />;
+  return <ReactECharts option={option} style={{ height: 280 }} ariaLabel={t(`${PEPTIDE_I18N_PREFIX}pareto.chartTitle`)} />;
 }
 
 // ─── 对比分析组件 ───
@@ -1335,14 +1372,14 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border-color)]">
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodScore`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.ace`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodScore`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.ace`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1389,6 +1426,7 @@ function ComparisonView({ sequences }: { sequences: string[] }) {
           <div className="pt-[var(--space-apple-md)]">
             <h4 className="text-sm font-medium mb-[var(--space-apple-sm)]">{t(`${PEPTIDE_I18N_PREFIX}compare.activityTitle`)}</h4>
             <ReactECharts
+              ariaLabel={t(`${PEPTIDE_I18N_PREFIX}compare.activityTitle`)}
               option={{
                 radar: {
                   indicator: compareDims.map((d) => ({ name: t(`${PEPTIDE_I18N_PREFIX}${ACT_DIM_SHORT_KEY[d.key]}`), max: 1 })),
@@ -1572,7 +1610,7 @@ setLoading(true);
                 <thead>
                   <tr className="border-b border-[var(--border-color)]">
                     {[t(`${PEPTIDE_I18N_PREFIX}col.sequence`), t(`${PEPTIDE_I18N_PREFIX}col.sourceDb`), t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`), t(`${PEPTIDE_I18N_PREFIX}col.activityType`), t(`${PEPTIDE_I18N_PREFIX}col.activityValue`), t(`${PEPTIDE_I18N_PREFIX}col.foodSource`), t(`${PEPTIDE_I18N_PREFIX}col.action`)].map((h, i) => (
-                      <th key={i} className={i < 6 ? 'px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]' : 'px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]'}>{h}</th>
+                      <th key={i} scope="col" className={i < 6 ? 'px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]' : 'px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]'}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -1641,13 +1679,13 @@ setLoading(true);
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border-color)]">
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.activityType`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.activityValue`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}db.dataSource`)}</th>
-                  <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.action`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.activityType`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.activityValue`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}db.dataSource`)}</th>
+                  <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.action`)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1784,6 +1822,7 @@ function HistoryView() {
         <div>
           <h4 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}history.scoreDistribution`)}</h4>
           <ReactECharts
+            ariaLabel={t(`${PEPTIDE_I18N_PREFIX}history.scoreDistribution`)}
             option={{
               xAxis: {
                 type: 'category',
@@ -1814,17 +1853,17 @@ function HistoryView() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--border-color)]">
-              <th className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodScore`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">ACE</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.digestibility`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.time`)}</th>
-              <th className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.action`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.foodScore`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.ace`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-right text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.allergen`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.digestibility`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.time`)}</th>
+              <th scope="col" className="px-[var(--space-apple-sm)] py-2 text-center text-xs font-medium text-[var(--text-muted,#9A9A9F)]">{t(`${PEPTIDE_I18N_PREFIX}col.action`)}</th>
             </tr>
           </thead>
           <tbody>
@@ -1969,7 +2008,7 @@ function BatchAnalysisView() {
       setError(e.message || t(`${PEPTIDE_I18N_PREFIX}batch.submitFailed`));
       setLoading(false);
     }
-  }, [input, startPolling]);
+  }, [input, startPolling, t]);
 
   return (
     <div className="space-y-[var(--space-apple-md)]">
@@ -2008,7 +2047,7 @@ function BatchAnalysisView() {
           <table className="w-full text-sm">
             <thead><tr className="border-b border-[var(--border-color)]">
               {[t(`${PEPTIDE_I18N_PREFIX}col.sequence`), t(`${PEPTIDE_I18N_PREFIX}batch.colSuccess`), t(`${PEPTIDE_I18N_PREFIX}col.molWeight`), t(`${PEPTIDE_I18N_PREFIX}col.foodScore`), t(`${PEPTIDE_I18N_PREFIX}col.ace`), t(`${PEPTIDE_I18N_PREFIX}col.antioxidant`), t(`${PEPTIDE_I18N_PREFIX}col.antimicrobial`), t(`${PEPTIDE_I18N_PREFIX}col.allergen`), t(`${PEPTIDE_I18N_PREFIX}col.toxicity`)].map(h => (
-                <th key={h} className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted)]">{h}</th>
+                <th key={h} scope="col" className="px-[var(--space-apple-sm)] py-2 text-left text-xs font-medium text-[var(--text-muted)]">{h}</th>
               ))}
             </tr></thead>
             <tbody>
@@ -2060,7 +2099,7 @@ function DeepAnalysisView() {
     } finally {
       setLoading(false);
     }
-  }, [sequence]);
+  }, [sequence, t]);
 
   if (!result) return (
     <div className="space-y-[var(--space-apple-md)]">
@@ -2144,11 +2183,11 @@ function DeepAnalysisView() {
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead><tr className="border-b border-[var(--border-color)]">
-                  <th className="px-2 py-1 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.position`)}</th>
-                  <th className="px-2 py-1 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.aminoAcid`)}</th>
-                  <th className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.helix`)}</th>
-                  <th className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.sheet`)}</th>
-                  <th className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.coil`)}</th>
+                  <th scope="col" className="px-2 py-1 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.position`)}</th>
+                  <th scope="col" className="px-2 py-1 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.aminoAcid`)}</th>
+                  <th scope="col" className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.helix`)}</th>
+                  <th scope="col" className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.sheet`)}</th>
+                  <th scope="col" className="px-2 py-1 text-right">{t(`${PEPTIDE_I18N_PREFIX}ss.coil`)}</th>
                 </tr></thead>
                 <tbody>
                   {ss.residue_probabilities.map((rp: any) => (
@@ -2270,7 +2309,7 @@ function OptimizeView() {
     } finally {
       setLoading(false);
     }
-  }, [sequences, objectives, weightsStr]);
+  }, [sequences, objectives, weightsStr, t]);
 
   return (
     <div className="space-y-[var(--space-apple-md)]">
@@ -2306,9 +2345,9 @@ function OptimizeView() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
-                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.level`)}</th>
-                {objectives.split(',').map(o => <th key={o} className="px-2 py-1.5 text-right">{dimIdentifierLabel(t, o.trim())}</th>)}
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.level`)}</th>
+                {objectives.split(',').map(o => <th key={o} scope="col" className="px-2 py-1.5 text-right">{dimIdentifierLabel(t, o.trim())}</th>)}
               </tr></thead>
               <tbody>
                 {(result.pareto_points || []).slice(0, 10).map((p: any, i: number) => (
@@ -2375,7 +2414,7 @@ function SynergyView() {
     } finally {
       setLoading(false);
     }
-  }, [peptideSeq, herbInput]);
+  }, [peptideSeq, herbInput, t]);
 
   return (
     <div className="space-y-[var(--space-apple-md)]">
@@ -2386,13 +2425,15 @@ function SynergyView() {
         </div>
         <div>
           <label className="text-xs text-[var(--text-secondary)] block mb-1">{t(`${PEPTIDE_I18N_PREFIX}synergy.herbLabel`)}</label>
-          <Input value={herbInput} onChange={e => setHerbInput(e.target.value)} placeholder="黄芪,人参,枸杞子" />
+          <Input value={herbInput} onChange={e => setHerbInput(e.target.value)} placeholder={t(`${PEPTIDE_I18N_PREFIX}synergy.herbPlaceholder`)} />
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {['黄芪', '人参', '枸杞子', '山楂', '菊花', '葛根', '酸枣仁', '灵芝'].map(h => (
-            <button key={h} onClick={() => setHerbInput(prev => prev.includes(h) ? prev.replace(h, '').replace(/,,?/, '').replace(/,$/, '') : (prev ? prev + ',' + h : h))}
+          {/* 药材快捷按钮：显示标签走 i18n（synergy.herb.*），但写入 input / 传后端的查询值恒为中文药材名。
+              增删用 toggleHerbToken（split/filter/join 重建），规避非全局正则删逗号把药材名粘连成无效 token。 */}
+          {SYNERGY_HERB_OPTIONS.map(h => (
+            <button key={h.value} onClick={() => setHerbInput(prev => toggleHerbToken(prev, h.value))}
               className="px-2 py-1 min-h-[32px] inline-flex items-center text-xs bg-[var(--bg-tertiary)] rounded hover:bg-[var(--border-color)] dark:hover:bg-[var(--bg-secondary)] transition-colors">
-              {h}
+              {t(`${PEPTIDE_I18N_PREFIX}synergy.herb.${h.key}`)}
             </button>
           ))}
         </div>
@@ -2410,11 +2451,11 @@ function SynergyView() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.peptide`)}</th>
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.herb`)}</th>
-                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}synergy.score`)}</th>
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}synergy.mechanism`)}</th>
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}synergy.recommendation`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.peptide`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.herb`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}synergy.score`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}synergy.mechanism`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}synergy.recommendation`)}</th>
               </tr></thead>
               <tbody>
                 {(result.synergy_matrix || []).flat().map((s: any, i: number) => (
@@ -2536,15 +2577,16 @@ function AdvancedToolsView({ initialSequence = '' }: AdvancedToolsViewProps) {
   return (
     <div className="space-y-[var(--space-apple-md)]">
       <div className="flex flex-wrap gap-1 bg-[var(--bg-tertiary)] p-1 rounded-[var(--radius-Apple-sm)]">
-        {tools.map(t => (
+        {/* 回调参数用 opt 而非 t（避免遮蔽翻译函数 t）也非 tool（避免遮蔽外层选中态 state tool） */}
+        {tools.map(opt => (
           <button
-            key={t.key}
-            onClick={() => setTool(t.key)}
+            key={opt.key}
+            onClick={() => setTool(opt.key)}
             className={`px-[var(--space-apple-sm)] py-1.5 text-xs font-medium rounded-[var(--radius-Apple-sm)] transition-colors ${
-              tool === t.key ? 'bg-[var(--bg-secondary)] shadow-sm text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              tool === opt.key ? 'bg-[var(--bg-secondary)] shadow-sm text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            {t.label}
+            {opt.label}
           </button>
         ))}
       </div>
@@ -2580,7 +2622,7 @@ function HydrolysisSimulator() {
     } finally {
       setLoading(false);
     }
-  }, [sequence, enzymes]);
+  }, [sequence, enzymes, t]);
 
   return (
     <div className="space-y-[var(--space-apple-sm)]">
@@ -2604,10 +2646,10 @@ function HydrolysisSimulator() {
           {result.length === 0 ? <p className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}hydrolysis.noSites`)}</p> : (
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.position`)}</th>
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.enzyme`)}</th>
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.bondType`)}</th>
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}hydrolysis.cleavageSite`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.position`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.enzyme`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.bondType`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}hydrolysis.cleavageSite`)}</th>
               </tr></thead>
               <tbody>
                 {result.map((r, i) => (
@@ -2647,7 +2689,7 @@ function SequenceAligner() {
     } finally {
       setLoading(false);
     }
-  }, [seq1, seq2]);
+  }, [seq1, seq2, t]);
 
   return (
     <div className="space-y-[var(--space-apple-sm)]">
@@ -2721,7 +2763,7 @@ function SolubilityPredictorView() {
     } finally {
       setLoading(false);
     }
-  }, [sequence, phMin, phMax, temp]);
+  }, [sequence, phMin, phMax, temp, t]);
 
   return (
     <div className="space-y-[var(--space-apple-sm)]">
@@ -2772,10 +2814,10 @@ function SolubilityPredictorView() {
               <h3 className="text-sm font-medium mb-2">{t(`${PEPTIDE_I18N_PREFIX}solubility.curveTitle`)}</h3>
               <table className="w-full text-xs">
                 <thead><tr className="border-b border-[var(--border-color)]">
-                  <th className="px-2 py-1.5 text-left">pH</th>
-                  <th className="px-2 py-1.5 text-right">mg/mL</th>
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}solubility.chargeState`)}</th>
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}solubility.class`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">pH</th>
+                  <th scope="col" className="px-2 py-1.5 text-right">mg/mL</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}solubility.chargeState`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}solubility.class`)}</th>
                 </tr></thead>
                 <tbody>
                   {result.ph_profiles.map((p: any, i: number) => (
@@ -2818,7 +2860,7 @@ function VariantGeneratorView() {
     } finally {
       setLoading(false);
     }
-  }, [template, variantType, numVariants]);
+  }, [template, variantType, numVariants, t]);
 
   return (
     <div className="space-y-[var(--space-apple-sm)]">
@@ -2856,11 +2898,11 @@ function VariantGeneratorView() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="border-b border-[var(--border-color)]">
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
-                <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}variants.mutationType`)}</th>
-                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}variants.editDistance`)}</th>
-                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}variants.similarity`)}</th>
-                <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}variants.mutationType`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}variants.editDistance`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}variants.similarity`)}</th>
+                <th scope="col" className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.molWeight`)}</th>
               </tr></thead>
               <tbody>
                 {(result.variants || []).slice(0, 20).map((v: any, i: number) => (
@@ -2907,7 +2949,7 @@ function CustomOptimizerView() {
     } finally {
       setLoading(false);
     }
-  }, [seed, aceWeight, aoxWeight, iterations, population]);
+  }, [seed, aceWeight, aoxWeight, iterations, population, t]);
 
   return (
     <div className="space-y-[var(--space-apple-sm)]">
@@ -2967,9 +3009,9 @@ function CustomOptimizerView() {
               <div className="max-h-48 overflow-y-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="border-b border-[var(--border-color)]">
-                    <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.iteration`)}</th>
-                    <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
-                    <th className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.score`)}</th>
+                    <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.iteration`)}</th>
+                    <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sequence`)}</th>
+                    <th scope="col" className="px-2 py-1.5 text-right">{t(`${PEPTIDE_I18N_PREFIX}col.score`)}</th>
                   </tr></thead>
                   <tbody>
                     {result.optimization_history.map((h: any, i: number) => (
@@ -3009,7 +3051,7 @@ function QuantitativePredictorView() {
     } finally {
       setLoading(false);
     }
-  }, [sequence]);
+  }, [sequence, t]);
 
   return (
     <div className="space-y-[var(--space-apple-sm)]">
@@ -3106,7 +3148,7 @@ function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelPr
       setRefs(r);
     } catch (e: any) {
       console.error('文献检索失败:', e);
-      setRefs({ reachable: false, references: [], note: e?.message || '检索失败' });
+      setRefs({ reachable: false, references: [], note: e?.message || t(`${PEPTIDE_I18N_PREFIX}realSource.searchFailed`) });
     } finally {
       setRefLoading(false);
     }
@@ -3123,7 +3165,7 @@ function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelPr
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium flex items-center gap-2">
             <Database className="w-4 h-4 text-primary" />
-            在线数据源实测状态
+            {t(`${PEPTIDE_I18N_PREFIX}realSource.statusTitle`)}
           </h3>
           <Button size="sm" variant="ghost" className="text-xs h-6" onClick={loadStatus} disabled={loading}>
             {loading ? t(`${PEPTIDE_I18N_PREFIX}realSource.refreshing`) : t(`${PEPTIDE_I18N_PREFIX}realSource.redetect`)}
@@ -3185,7 +3227,7 @@ function RealSourceStatusPanel({ initialSequence = '' }: RealSourceStatusPanelPr
                   <div key={i} className="text-xs p-2 bg-[var(--bg-tertiary)]/50 rounded">
                     <div className="font-medium">{r.title || t(`${PEPTIDE_I18N_PREFIX}realSource.noTitle`)}</div>
                     <div className="text-[var(--text-muted,#9A9A9F)] mt-0.5">
-                      PMID {r.pmid} · {r.journal || '-'} · {r.pubdate || ''} · 作者: {(r.authors || []).join(', ') || '-'}
+                      PMID {r.pmid} · {r.journal || '-'} · {r.pubdate || ''} · {t(`${PEPTIDE_I18N_PREFIX}realSource.authors`)} {(r.authors || []).join(', ') || '-'}
                       {r.doi ? ` · DOI: ${r.doi}` : ''}
                     </div>
                   </div>
@@ -3220,7 +3262,7 @@ function ExternalSourceView() {
     } finally {
       setLoading(false);
     }
-  }, [sequence, useOnline]);
+  }, [sequence, useOnline, t]);
 
   return (
     <div className="space-y-[var(--space-apple-sm)]">
@@ -3253,12 +3295,12 @@ function ExternalSourceView() {
             <div className="overflow-x-auto max-h-72">
               <table className="w-full text-xs">
                 <thead><tr className="border-b border-[var(--border-color)]">
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sourceDb`)}</th>
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</th>
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.activityType`)}</th>
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.activityValue`)}</th>
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`)}</th>
-                  <th className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}ext.references`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sourceDb`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.foodSource`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.activityType`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.activityValue`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}col.sourceProtein`)}</th>
+                  <th scope="col" className="px-2 py-1.5 text-left">{t(`${PEPTIDE_I18N_PREFIX}ext.references`)}</th>
                 </tr></thead>
                 <tbody>
                   {result.records.map((r: any, i: number) => (
@@ -3549,7 +3591,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
       setLiveRefs(r);
     } catch (e: any) {
       console.error('实时文献检索失败:', e);
-      setLiveRefs({ reachable: false, references: [], note: e?.message || '检索失败' });
+      setLiveRefs({ reachable: false, references: [], note: e?.message || t(`${PEPTIDE_I18N_PREFIX}realSource.searchFailed`) });
     } finally {
       setLiveRefLoading(false);
     }

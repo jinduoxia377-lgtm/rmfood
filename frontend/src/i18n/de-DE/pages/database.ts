@@ -364,7 +364,7 @@ export default {
         struct3dCoordsFailed: '3D-Koordinaten konnten nicht abgerufen werden',
         structImgFailed: 'Strukturbild konnte nicht erzeugt werden',
       },
-      confirm: { clear: 'Wirklich löschen? Dadurch werden auch das erzeugte 3D-Modell und die Analyseergebnisse entfernt' },
+      confirm: { clear: 'Wirklich löschen? Dadurch werden auch die erzeugte 3D-Struktur und die Analyseergebnisse entfernt' },
       label: {
         sequence: 'Aminosäuresequenz', peptide: 'Peptidsequenz', nTerminal: 'N-terminale Modifikation', cTerminal: 'C-terminale Modifikation',
         quickTest: 'Schnelltest', source: 'Quelle', evidence: 'Beleg',
@@ -378,7 +378,7 @@ export default {
         fullAnalysis: 'Vollständige Analyse', clear: 'Löschen', cancel: 'Abbrechen', exportReport: 'Bericht exportieren',
         copySmiles: 'SMILES kopieren', seqToSmiles: 'Sequenz zu SMILES',
       },
-      loading: { generating3d: 'Neues 3D-Modell wird erzeugt…' },
+      loading: { generating3d: 'Neue 3D-Struktur wird erzeugt…' },
       tab: {
         analyze: 'Vollständige Analyse', deep: 'Tiefenanalyse', batch: 'Stapelanalyse', optimize: 'Pareto-Optimierung',
         synergy: 'Synergieanalyse', convert: 'Strukturkonvertierung', database: 'Datenbank', compare: 'Vergleich',
@@ -401,8 +401,8 @@ export default {
       prop: {
         molWeightDa: 'Molekülmasse (Da)', instabilityIndex: 'Instabilitätsindex', aliphaticIndex: 'Aliphatischer Index',
         extinctionCoeff: 'Extinktionskoeffizient', isoelectricPoint: 'Isoelektrischer Punkt', netChargePH7: 'Nettoladung (pH 7)',
-        hydrophobicity: 'Hydrophobizität', compositeScore: 'Gesamtbewertung', stabilityScore: 'Stabilitätsbewertung',
-        safetyScore: 'Sicherheitsbewertung', druglikenessScore: 'Arzneimittelähnlichkeits-Bewertung', riskLevel: 'Risikostufe',
+        hydrophobicity: 'Hydrophobizität', compositeScore: 'Gesamtwert', stabilityScore: 'Stabilitätswert',
+        safetyScore: 'Sicherheitswert', druglikenessScore: 'Arzneimittelähnlichkeitswert', riskLevel: 'Risikostufe',
         allergenicityRisk: 'Allergenes Risiko', immunogenicityRisk: 'Immunogenes Risiko',
       },
       pp: {
@@ -454,7 +454,7 @@ export default {
       db: {
         searchPlaceholder: 'Peptidsequenz oder Quellprotein suchen…', search: 'Suchen', showAll: 'Alle anzeigen',
         searching: 'Suche…', externalSearch: 'Externe Suche', biopeptideOnline: '(Biopeptide-Onlinebibliothek)',
-        externalSource: 'Quelle: {{dbs}} · {{count}} Einträge', noOnlineSource: 'Keine Online-Quelle',
+        externalSource_one: 'Quelle: {{dbs}} · {{count}} Eintrag', externalSource_other: 'Quelle: {{dbs}} · {{count}} Einträge', noOnlineSource: 'Keine Online-Quelle',
         analyze: 'Analysieren', noExternalHit: 'Keine externen Treffer', totalPeptides: 'Peptide insgesamt in der Bibliothek',
         activityTypes: 'Aktivitätstypen', dataSource: 'Datenquelle',
         synthetic: 'Synthetisch', syntheticTitle: 'Programmsynthetisch (nur Bibliotheksgröße, nicht im Training verwendet)',
@@ -498,6 +498,9 @@ export default {
         synergyHits: 'Synergie {{count}}', antagonismHits: 'Antagonismus {{count}}',
         synergy: 'Synergie', antagonism: 'Antagonismus', adjustment: '(Korrektur {{value}})',
         adjustedTotal: 'Basis {{base}} → korrigiert {{adjusted}}',
+        herbPlaceholder: 'Huangqi, Renshen, Gouqizi',
+        // Anzeigetexte der Heilpflanzen-Schnellbuttons (der an das Backend gesendete Wert bleibt der chinesische Name; nur das Label ist lokalisiert)
+        herb: { huangqi: 'Astragalus', renshen: 'Ginseng', gouqizi: 'Goji', shanzha: 'Weißdorn', juhua: 'Chrysantheme', gegen: 'Kudzu', suanzaoren: 'Jujubensamen', lingzhi: 'Reishi' },
       },
       tool: {
         hydrolysis: 'Hydrolysesimulation', align: 'Sequenzausrichtung', quantitative: 'Quantitative Vorhersage',
@@ -545,11 +548,12 @@ export default {
         pubmedTitle: 'Live-PubMed-Literatursuche', pubmedPlaceholder: 'Suchanfrage eingeben (z. B. ACE inhibitory peptide)',
         searching: 'Suche…', searchPubmed: 'PubMed durchsuchen', reachableNoMatch: 'Online erreichbar, aber keine passende Literatur.',
         query: 'Live-PubMed-Suchanfrage: ', noTitle: '(Kein Titel)', honestDegradation: 'Bei fehlendem Netzwerk wird ehrlich degradiert und niemals Literatur erfunden.',
+        statusTitle: 'Status der Online-Datenquellen', searchFailed: 'Suche fehlgeschlagen', authors: 'Autoren:',
       },
       ext: {
         failed: 'Externe Suche fehlgeschlagen', useOnline: 'Online-Bibliothek verwenden', button: 'Externe Quellen suchen',
         sourceNote: 'Durchsucht die Biopeptide-Onlinebibliothek und die lokale DFBP-Bibliothek.', resultTitle: 'Ergebnisse der externen Suche',
-        hitCount: 'Quelle: {{dbs}} · {{count}} Einträge', noMatch: 'Keine Treffer aus externen Quellen',
+        hitCount_one: 'Quelle: {{dbs}} · {{count}} Eintrag', hitCount_other: 'Quelle: {{dbs}} · {{count}} Einträge', noMatch: 'Keine Treffer aus externen Quellen',
         references: 'Referenzen',
       },
       safety: {

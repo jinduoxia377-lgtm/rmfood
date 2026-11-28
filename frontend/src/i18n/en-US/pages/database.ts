@@ -454,7 +454,7 @@ export default {
       db: {
         searchPlaceholder: 'Search peptide sequence or source protein…', search: 'Search', showAll: 'Show all',
         searching: 'Searching…', externalSearch: 'External search', biopeptideOnline: '(Biopeptide online library)',
-        externalSource: 'Source: {{dbs}} · {{count}} records', noOnlineSource: 'No online source',
+        externalSource_one: 'Source: {{dbs}} · {{count}} record', externalSource_other: 'Source: {{dbs}} · {{count}} records', noOnlineSource: 'No online source',
         analyze: 'Analyze', noExternalHit: 'No external matches', totalPeptides: 'Total peptides in library',
         activityTypes: 'Activity types', dataSource: 'Data source',
         synthetic: 'Synthetic', syntheticTitle: 'Program-synthesized (library size only, not used in training)',
@@ -498,6 +498,9 @@ export default {
         synergyHits: 'Synergy {{count}}', antagonismHits: 'Antagonism {{count}}',
         synergy: 'Synergy', antagonism: 'Antagonism', adjustment: '(adjustment {{value}})',
         adjustedTotal: 'Base {{base}} → adjusted {{adjusted}}',
+        herbPlaceholder: 'Huangqi, Renshen, Gouqizi',
+        // Herb quick-button display labels (the value sent to the backend stays the Chinese herb name; only the display label is localized)
+        herb: { huangqi: 'Astragalus', renshen: 'Ginseng', gouqizi: 'Goji', shanzha: 'Hawthorn', juhua: 'Chrysanthemum', gegen: 'Kudzu', suanzaoren: 'Sour jujube seed', lingzhi: 'Reishi' },
       },
       tool: {
         hydrolysis: 'Hydrolysis simulation', align: 'Sequence alignment', quantitative: 'Quantitative prediction',
@@ -545,11 +548,12 @@ export default {
         pubmedTitle: 'Live PubMed literature search', pubmedPlaceholder: 'Enter a query (e.g. ACE inhibitory peptide)',
         searching: 'Searching…', searchPubmed: 'Search PubMed', reachableNoMatch: 'Online but no matching literature.',
         query: 'Live PubMed query: ', noTitle: '(No title)', honestDegradation: 'When the network is unavailable it degrades honestly and never fabricates literature.',
+        statusTitle: 'Live data source status', searchFailed: 'Search failed', authors: 'Authors:',
       },
       ext: {
         failed: 'External search failed', useOnline: 'Use online library', button: 'Search external sources',
         sourceNote: 'Searches the Biopeptide online library and the local DFBP library.', resultTitle: 'External search results',
-        hitCount: 'Source: {{dbs}} · {{count}} records', noMatch: 'No matches from external sources',
+        hitCount_one: 'Source: {{dbs}} · {{count}} record', hitCount_other: 'Source: {{dbs}} · {{count}} records', noMatch: 'No matches from external sources',
         references: 'References',
       },
       safety: {
