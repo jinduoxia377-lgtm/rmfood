@@ -3415,6 +3415,8 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
   const [result, setResult] = useState<PeptideAnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Tab 键盘巡航（WAI-ARIA Tabs 模式）：tablist 容器 ref + roving tabindex 焦点管理
+  const tablistRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     const urlTab = searchParams.get('tab') as TabType | null;
     if (urlTab && ['analyze', 'convert', 'database', 'compare', 'history', 'batch', 'deep', 'optimize', 'synergy', 'advanced'].includes(urlTab)) {
@@ -3423,6 +3425,27 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
     return initialTab;
   });
   const [, setInitialized] = useState(false);
+
+  /**
+   * Tab 键盘导航：←/→ 在 tab 间移动并激活，Home/End 跳到首/末。
+   * 配合 roving tabindex（激活项 tabIndex=0、其余 -1），Tab 键只进入整个 tablist 一次，
+   * 在其中用方向键巡航，符合 WAI-ARIA Tabs 模式，避免 10 个 tab 都进 Tab 序列。
+   */
+  const handleTablistKeyDown = (e: React.KeyboardEvent<HTMLDivElement>, tabKeys: TabType[]) => {
+    const idx = tabKeys.indexOf(activeTab);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (idx + 1) % tabKeys.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabKeys.length) % tabKeys.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabKeys.length - 1;
+    if (next === -1) return;
+    e.preventDefault();
+    const nextKey = tabKeys[next];
+    setActiveTab(nextKey);
+    // 焦点跟随激活项移动到对应 tab 按钮
+    const btn = tablistRef.current?.querySelector<HTMLButtonElement>(`[data-tab-key="${nextKey}"]`);
+    btn?.focus();
+  };
 
   // 3D分子数据状态
   const [molecule3D, setMolecule3D] = useState<Molecule3DData | null>(null);
@@ -3711,19 +3734,31 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
 
   return (
     <div className="space-y-[var(--space-apple-md)]">
-      {/* Tab 导航 */}
-      <div role="tablist" className="flex gap-1 bg-[var(--bg-tertiary)] p-1 rounded-[var(--radius-Apple-sm)] overflow-x-auto max-w-full">
+      {/* Tab 导航 —— WAI-ARIA Tabs：roving tabindex + ←/→/Home/End 键盘巡航 */}
+      <div
+        ref={tablistRef}
+        role="tablist"
+        aria-label={t(`${PEPTIDE_I18N_PREFIX}tabNavLabel`)}
+        onKeyDown={(e) => handleTablistKeyDown(e, tabs.map(tb => tb.key))}
+        className="flex gap-1 bg-[var(--bg-tertiary)] p-1 rounded-[var(--radius-Apple-sm)] overflow-x-auto max-w-full"
+      >
         {tabs.map(tab => {
           const Icon = tab.icon;
+          const selected = activeTab === tab.key;
           return (
             <Button
               key={tab.key}
               size="sm"
               role="tab"
-              aria-selected={activeTab === tab.key}
+              data-tab-key={tab.key}
+              id={`peptide-tab-${tab.key}`}
+              aria-selected={selected}
+              aria-controls={`peptide-panel-${tab.key}`}
+              // roving tabindex：仅激活项可经 Tab 键进入，其余 -1，用方向键在 tablist 内巡航
+              tabIndex={selected ? 0 : -1}
               variant="ghost"
               onClick={() => setActiveTab(tab.key)}
-              className={`flex-none justify-center whitespace-nowrap ${activeTab === tab.key ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)] shadow-sm' : ''}`}
+              className={`flex-none justify-center whitespace-nowrap ${selected ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)] shadow-sm' : ''}`}
             >
               <Icon className="w-3.5 h-3.5 mr-1" />
               {tab.label}
@@ -3734,7 +3769,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
 
       {/* 完整分析 */}
       {activeTab === 'analyze' && (
-        <div className="space-y-[var(--space-apple-md)]">
+        <div role="tabpanel" id="peptide-panel-analyze" aria-labelledby="peptide-tab-analyze" className="space-y-[var(--space-apple-md)]">
           <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-md)]">
             <div className="space-y-2">
               <label htmlFor="peptide-seq" className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
@@ -4432,20 +4467,28 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
       )}
 
       {/* 高级深度分析 */}
-      {activeTab === 'deep' && <DeepAnalysisView />}
+      {activeTab === 'deep' && (
+        <div role="tabpanel" id="peptide-panel-deep" aria-labelledby="peptide-tab-deep"><DeepAnalysisView /></div>
+      )}
 
       {/* 批量分析 */}
-      {activeTab === 'batch' && <BatchAnalysisView />}
+      {activeTab === 'batch' && (
+        <div role="tabpanel" id="peptide-panel-batch" aria-labelledby="peptide-tab-batch"><BatchAnalysisView /></div>
+      )}
 
       {/* Pareto 优化 */}
-      {activeTab === 'optimize' && <OptimizeView />}
+      {activeTab === 'optimize' && (
+        <div role="tabpanel" id="peptide-panel-optimize" aria-labelledby="peptide-tab-optimize"><OptimizeView /></div>
+      )}
 
       {/* 协同分析 */}
-      {activeTab === 'synergy' && <SynergyView />}
+      {activeTab === 'synergy' && (
+        <div role="tabpanel" id="peptide-panel-synergy" aria-labelledby="peptide-tab-synergy"><SynergyView /></div>
+      )}
 
       {/* 结构转换 */}
       {activeTab === 'convert' && (
-        <div className="space-y-[var(--space-apple-md)]">
+        <div role="tabpanel" id="peptide-panel-convert" aria-labelledby="peptide-tab-convert" className="space-y-[var(--space-apple-md)]">
           <Card className="p-[var(--space-apple-md)] space-y-[var(--space-apple-md)]">
             <div className="space-y-2">
               <label className="text-xs text-[var(--text-secondary,#6B7280)] dark:text-[var(--text-secondary-dark,#9CA3AF)]">
@@ -4517,11 +4560,15 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
       )}
 
       {/* 数据库 */}
-      {activeTab === 'database' && <DatabaseView onAnalyzeSequence={handleAnalyzeFromDatabase} initialQuery={dbQuerySeed} />}
+      {activeTab === 'database' && (
+        <div role="tabpanel" id="peptide-panel-database" aria-labelledby="peptide-tab-database">
+          <DatabaseView onAnalyzeSequence={handleAnalyzeFromDatabase} initialQuery={dbQuerySeed} />
+        </div>
+      )}
 
       {/* 对比分析 */}
       {activeTab === 'compare' && (
-        <div className="space-y-[var(--space-apple-md)]">
+        <div role="tabpanel" id="peptide-panel-compare" aria-labelledby="peptide-tab-compare" className="space-y-[var(--space-apple-md)]">
           <Card className="p-[var(--space-apple-md)]">
             <label htmlFor="compare-seq" className="block text-sm font-medium mb-[var(--space-apple-sm)]">{t(`${PEPTIDE_I18N_PREFIX}compare.addSeq`)}</label>
             <div className="flex gap-2 mb-[var(--space-apple-sm)]">
@@ -4559,10 +4606,14 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
       )}
 
       {/* 历史记录 */}
-      {activeTab === 'history' && <HistoryView />}
+      {activeTab === 'history' && (
+        <div role="tabpanel" id="peptide-panel-history" aria-labelledby="peptide-tab-history"><HistoryView /></div>
+      )}
 
       {/* 高级工具 */}
-      {activeTab === 'advanced' && <AdvancedToolsView initialSequence={result?.sequence || ''} />}
+      {activeTab === 'advanced' && (
+        <div role="tabpanel" id="peptide-panel-advanced" aria-labelledby="peptide-tab-advanced"><AdvancedToolsView initialSequence={result?.sequence || ''} /></div>
+      )}
     </div>
   );
 }

@@ -385,6 +385,7 @@ export default {
         history: 'History', advanced: 'Advanced tools',
       },
       analyze: { exportBar: 'Analysis complete. Export an R&D report (pI, activity, safety, source evidence chain)', emptyTitle: 'Enter a peptide sequence for structure analysis and activity prediction', emptySupport: 'Supports 420 non-natural amino acids and 296 terminal modifications', chars: '{{n}} chars' },
+      tabNavLabel: 'Peptide analysis tools',
       section: {
         basicInfo: 'Basic information', molStructure: 'Molecular structure visualization', struct2d: '2D chemical structure',
         struct3d: '3D molecular structure', renderMode: 'Molecular rendering mode', smiles: 'SMILES string',

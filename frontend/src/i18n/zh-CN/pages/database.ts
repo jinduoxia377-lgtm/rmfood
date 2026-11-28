@@ -387,6 +387,7 @@ export default {
         history: '历史记录', advanced: '高级工具',
       },
       analyze: { exportBar: '分析完成，可导出研发报告（含 pI、活性、安全、来源证据链）', emptyTitle: '输入肽序列进行结构分析与活性预测', emptySupport: '支持 420 种非天然氨基酸和 296 种末端修饰', chars: '{{n}} 个字符' },
+      tabNavLabel: '肽分析工具',
       section: {
         basicInfo: '基本信息', molStructure: '分子结构可视化', struct2d: '2D 化学结构',
         struct3d: '3D 分子结构', renderMode: '分子渲染模式', smiles: 'SMILES字符串',

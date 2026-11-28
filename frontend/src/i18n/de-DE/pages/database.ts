@@ -385,6 +385,7 @@ export default {
         history: 'Verlauf', advanced: 'Erweiterte Werkzeuge',
       },
       analyze: { exportBar: 'Analyse abgeschlossen. F&E-Bericht exportieren (pI, Aktivität, Sicherheit, Quellennachweiskette)', emptyTitle: 'Peptidsequenz für Strukturanalyse und Aktivitätsvorhersage eingeben', emptySupport: 'Unterstützt 420 nicht-natürliche Aminosäuren und 296 terminale Modifikationen', chars: '{{n}} Zeichen' },
+      tabNavLabel: 'Peptid-Analysetools',
       section: {
         basicInfo: 'Grundinformationen', molStructure: 'Molekülstruktur-Visualisierung', struct2d: '2D-Chemische Struktur',
         struct3d: '3D-Molekülstruktur', renderMode: 'Moleküldarstellungsmodus', smiles: 'SMILES-Zeichenkette',
