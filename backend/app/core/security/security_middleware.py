@@ -868,15 +868,20 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
                 # 中间件在此不再覆盖其 cookie。
                 if request.url.path == "/api/v1/agent/csrf-token":
                     return response
-                token = secrets.token_hex(32)
-                response.set_cookie(
-                    key=self.CSRF_COOKIE_NAME,
-                    value=token,
-                    httponly=False,  # 🔓 需要 JS 可读，用于 CSRF 双提交保护
-                    samesite="strict",
-                    secure=self._csrf_cookie_secure(request),
-                    max_age=86400,  # 24 hours
-                )
+                # P3-5：仅在缺失 csrf_token cookie 时播种，保证 token 在会话/有效期内稳定。
+                # 旧实现每个 GET 都重新生成 token，会在前端「读 document.cookie」与「发出写
+                # 请求」之间轮换 token，导致 cookie 认证的写接口间歇性 403。
+                # cookie 过期或被清除（浏览器不再回传）时，下一次 GET 会重新播种。
+                if not request.cookies.get(self.CSRF_COOKIE_NAME):
+                    token = secrets.token_hex(32)
+                    response.set_cookie(
+                        key=self.CSRF_COOKIE_NAME,
+                        value=token,
+                        httponly=False,  # 🔓 需要 JS 可读，用于 CSRF 双提交保护
+                        samesite="strict",
+                        secure=self._csrf_cookie_secure(request),
+                        max_age=86400,  # 24 hours
+                    )
             return response
 
         # POST/PUT/DELETE/PATCH — 验证 CSRF token
