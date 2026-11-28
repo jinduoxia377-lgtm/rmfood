@@ -7,7 +7,7 @@
  * - 流式执行（SSE）
  */
 
-import api from '@/api/client';
+import api, { getCsrfToken } from '@/api/client';
 
 export interface AgentTool {
   name: string;
@@ -50,47 +50,33 @@ const BASE_URL = '/api/v1/agent';
 // 与 security_middleware.py 的 CsrfProtectMiddleware 保持一致：
 // 1. 先发 GET 请求触发中间件设置 csrf_token cookie
 // 2. 从 document.cookie 读取（中间件生成的 token），不要用 /csrf-token 端点的返回值（会不一致）
-function getCookieValue(name: string): string | null {
-  const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-  return match ? match[2] : null;
-}
-
-let _csrfToken: string | null = null;
-let _csrfLoading = false;
+//
+// ⚠️ 后端登录成功会轮换 csrf_token、登出会清除，所以这里**不缓存 token**：
+// 每次调用都先现读 cookie，仅当 cookie 缺失时才 GET 播种，播种完再读一次。
+// 并发调用共享同一个 in-flight Promise，避免重复 GET。
+let _seedingPromise: Promise<string | null> | null = null;
 
 async function ensureCsrfToken(): Promise<string | null> {
-  // 优先从已有缓存读取
-  if (_csrfToken) return _csrfToken;
-  // 其次尝试从 cookie 读取（如果之前已有请求设置了 cookie）
-  const cookieToken = getCookieValue('csrf_token');
-  if (cookieToken) {
-    _csrfToken = cookieToken;
-    return _csrfToken;
-  }
-  if (_csrfLoading) {
-    return new Promise((resolve) => {
-      const check = () => {
-        const t = getCookieValue('csrf_token') || _csrfToken;
-        if (t || !_csrfLoading) resolve(t);
-        else setTimeout(check, 50);
-      };
-      check();
-    });
-  }
-  _csrfLoading = true;
+  const existing = getCsrfToken();
+  if (existing) return existing;
+  if (_seedingPromise) return _seedingPromise;
+  _seedingPromise = (async () => {
+    try {
+      // 发一个 GET 请求触发 CsrfProtectMiddleware 设置 csrf_token cookie
+      await fetch(`${BASE_URL}/tools`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+    } catch {
+      // 忽略：拿不到 token 时 SSE 会 403，由调用方 onError 处理
+    }
+    return getCsrfToken();
+  })();
   try {
-    // 发一个 GET 请求触发 CsrfProtectMiddleware 设置 csrf_token cookie
-    await fetch(`${BASE_URL}/tools`, {
-      method: 'GET',
-      credentials: 'include',
-    });
-    _csrfToken = getCookieValue('csrf_token');
-  } catch {
-    // 忽略错误
+    return await _seedingPromise;
   } finally {
-    _csrfLoading = false;
+    _seedingPromise = null;
   }
-  return _csrfToken;
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {

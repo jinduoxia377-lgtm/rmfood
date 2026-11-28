@@ -42,11 +42,18 @@ function getCookie(name: string): string | null {
   return match ? match[2] : null
 }
 
+// ── CSRF token 读取（唯一入口）──
+// 全前端只此一处读取 csrf_token cookie，且每次都现读、不做模块级缓存：
+// 后端登录成功会轮换 token、登出会清除，任何长期缓存都会让后续请求带旧 token → 403。
+export function getCsrfToken(): string | null {
+  return getCookie('csrf_token')
+}
+
 // ── CSRF 请求头构造（唯一入口）──
 // Cookie 名与头名的唯一硬编码点：请求拦截器与 refreshToken 的裸 axios 调用都复用它。
 // 无 cookie 时返回空对象，调用方据此「有值才发头」。
 function buildCsrfHeaders(): Record<string, string> {
-  const csrfToken = getCookie('csrf_token')
+  const csrfToken = getCsrfToken()
   return csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
 }
 
