@@ -129,6 +129,9 @@ const refreshToken = async (): Promise<string> => {
   const timeoutId = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS)
   try {
     // 🔒 刷新请求会自动携带 HttpOnly Cookie
+    // P2-5：补 X-CSRF-Token 头 —— 裸 axios 不带拦截器，此前缺失 CSRF 头，
+    // 后端若强制双提交 CSRF（/auth/refresh 为写请求）会 403，导致刷新失败误登出。
+    const csrfToken = getCookie('csrf_token')
     const response = await axios.post<Token>(
       `${API_BASE}/auth/refresh`,
       {},
@@ -136,6 +139,7 @@ const refreshToken = async (): Promise<string> => {
         withCredentials: true,
         timeout: REFRESH_TIMEOUT_MS,
         signal: controller.signal,
+        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
       },
     )
 
@@ -145,9 +149,9 @@ const refreshToken = async (): Promise<string> => {
     return data.accessToken ?? data.access_token ?? ''
   } catch (error) {
     // 🔒 刷新失败时，Cookie 会被后端清除或过期
-    // 重定向到登录页（确保不会静默失败）
+    // P2-4：重定向到登录页（避免推入新历史记录，防止回退按钮死循环）
     if (typeof window !== 'undefined') {
-      window.location.href = '/login'
+      window.location.replace('/login')
     }
     throw error
   } finally {
@@ -214,7 +218,8 @@ api.interceptors.response.use(
       if (original?._retryCount) {
         clearAuthState()
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-          window.location.href = '/login'
+          // P2-4：location.replace 避免推入历史记录，防止回退按钮回到失效页
+          window.location.replace('/login')
         }
         return Promise.reject(error)
       }
@@ -261,9 +266,9 @@ api.interceptors.response.use(
           rejectTokenRefresh(refreshError)
           if (import.meta.env.DEV) logger.warn('[API] Token 刷新失败，用户将被登出')
           clearAuthState()
-          // 重定向到登录页（确保不会静默失败）
+          // P2-4：重定向到登录页（location.replace，避免历史记录污染）
           if (typeof window !== 'undefined') {
-            window.location.href = '/login'
+            window.location.replace('/login')
           }
           return Promise.reject(error)
         }
