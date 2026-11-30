@@ -97,7 +97,15 @@ class SystemHealthMonitor:
                 "REDIS_URL",
                 "redis://localhost:6379/0",
             )
-            client = redis.Redis.from_url(redis_url, decode_responses=True)
+            # P2-1 残留治理：与 config.py / auth.py 同模式，给同步 Redis client 加
+            # 0.2s socket 超时，防 Redis 挂时同步 connect 阻塞 async 事件循环。
+            # /api/v1/analytics/* 请求路径经 analytics_engine._get_system_health 走到这里。
+            client = redis.Redis.from_url(
+                redis_url,
+                decode_responses=True,
+                socket_connect_timeout=0.2,
+                socket_timeout=0.2,
+            )
             stats = client.info("stats")
             hits = int(stats.get("keyspace_hits") or 0)
             misses = int(stats.get("keyspace_misses") or 0)
