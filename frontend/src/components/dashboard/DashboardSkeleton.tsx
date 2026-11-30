@@ -4,14 +4,18 @@
  */
 import { cn } from '@/lib/utils'
 
-export function DashboardSkeleton({ className }: { className?: string }) {
+export function DashboardSkeleton({ className, columns = 4 }: { className?: string; columns?: number }) {
   return (
     <div className={cn('space-y-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8', className)}>
       {/* 欢迎横幅骨架 */}
       <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800 h-20 animate-pulse" />
 
-      {/* 统计卡片行 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 统计卡片行 —— 列数跟随用户实际布局（2–6），避免刷新时先见固定 4 列再跳变。
+          小屏仍单列堆叠；≥sm 用用户列数（内联 style，覆盖 lg:grid-cols-4 的硬编码）。 */}
+      <div
+        className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      >
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="card p-5 space-y-3">
             <div className="flex items-center justify-between">

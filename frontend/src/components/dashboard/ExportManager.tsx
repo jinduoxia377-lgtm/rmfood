@@ -51,14 +51,9 @@ export function ExportManager({ data, className }: ExportManagerProps) {
     },
   })
 
-  // 模拟数据（如果没有提供）
-  const mockData = data || [
-    { id: 1, name: '配方A', status: 'draft', created_at: '2024-01-01' },
-    { id: 2, name: '配方B', status: 'approved', created_at: '2024-01-02' },
-    { id: 3, name: '配方C', status: 'pending_review', created_at: '2024-01-03' },
-    { id: 4, name: '配方D', status: 'rejected', created_at: '2024-01-04' },
-    { id: 5, name: '配方E', status: 'approved', created_at: '2024-01-05' },
-  ]
+  // 诚实空态：无数据时不兜底虚构配方。exportData 为空则禁用导出。
+  const exportData = data ?? []
+  const hasExportData = exportData.length > 0
 
   // 列配置
   const columns = [
@@ -77,6 +72,11 @@ export function ExportManager({ data, className }: ExportManagerProps) {
   }, [])
 
   const handleExport = async () => {
+    // 诚实守卫：无真实数据不导出，避免把虚构占位数据当真实记录导出
+    if (exportData.length === 0) {
+      logger.warn('导出取消：没有可导出的数据')
+      return
+    }
     const options = {
       format: exportFormat as ExportFormat,
       filename: `${exportFilename}.${exportFormat}`,
@@ -85,7 +85,7 @@ export function ExportManager({ data, className }: ExportManagerProps) {
     } as ExportOptions
 
     try {
-      await exportService.export(mockData, options)
+      await exportService.export(exportData, options)
       setIsExportDialogOpen(false)
       // 重置表单
       setExportFormat('csv')
@@ -439,7 +439,7 @@ export function ExportManager({ data, className }: ExportManagerProps) {
                         {exportFilename}.{exportFormat}
                       </p>
                       <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                        包含 {mockData.length} 条记录
+                        {hasExportData ? `包含 ${exportData.length} 条记录` : '暂无可导出数据'}
                       </p>
                     </div>
                   </div>
@@ -452,8 +452,12 @@ export function ExportManager({ data, className }: ExportManagerProps) {
                 <Button variant="secondary" onClick={() => setIsExportDialogOpen(false)}>
                   取消
                 </Button>
-                <Button variant="primary" onClick={handleExport}>
-                  确认导出
+                <Button
+                  variant="primary"
+                  onClick={handleExport}
+                  disabled={!hasExportData}
+                >
+                  {hasExportData ? '确认导出' : '无数据可导出'}
                 </Button>
               </div>
             </div>

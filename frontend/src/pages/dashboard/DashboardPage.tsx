@@ -2,7 +2,7 @@
  * RMFOOD 仪表盘 - 深度增强版
  * 新增：个性化配置、可拖拽布局、AI智能洞察、KPI监控
  */
-import { useState, useCallback, useEffect, lazy, Suspense } from 'react'
+import { useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -486,7 +486,7 @@ export default function DashboardPage() {
       const moved = arrayMove(currentLayout.cards, activeIndex, overIndex)
       const newCards = moved.map((card, index) => ({
         ...card,
-        position: { x: index, y: Math.floor(index / layoutColumns) },
+        position: { x: index % layoutColumns, y: Math.floor(index / layoutColumns) },
       }))
       const newLayout = { ...currentLayout, cards: newCards, updatedAt: new Date().toISOString() }
       setCurrentLayout(newLayout)
@@ -603,24 +603,33 @@ export default function DashboardPage() {
   }, [currentLayout.id, currentLayout.gridColumns, currentLayout.gridGap])
 
   // L-06：共享 ownerId/ownerName 注入真实用户（占位值 current-user 在登录态下自动升级一次）
+  // 修复死循环：旧实现依赖整个 currentLayout 对象，守卫比较 ownerName===uname 在 uname==='' 时恒 false，
+  // 每轮新建对象（lastModifiedAt 变）→ setCurrentLayout + saveLayout 无限循环。
+  // 现改为：守卫只判 ownerId===uid；依赖收敛到 currentLayout.id，用函数式 setState 读最新布局，
+  // 已升级过的布局 id 记入 ref，彻底避免重复升级与无限写盘。
+  const ownerUpgradedForLayout = useRef<string | null>(null)
   useEffect(() => {
     const currentUser = user
     if (!currentUser) return
-    if (currentLayout.ownerId !== 'current-user' && currentLayout.ownerId) return
+    if (ownerUpgradedForLayout.current === currentLayout.id) return
     const uid = String(currentUser.id ?? 'current-user')
     const uname = currentUser.fullName || currentUser.username || ''
-    if (currentLayout.ownerId === uid && currentLayout.ownerName === uname) return
-    const upgraded: DashboardLayout = {
-      ...currentLayout,
-      ownerId: uid,
-      ownerName: uname || currentLayout.ownerName,
-      lastModifiedBy: uid,
-      lastModifiedAt: new Date().toISOString(),
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 登录态下将布局 owner 升级为真实用户（一次性同步）
-    setCurrentLayout(upgraded)
-    DashboardConfigManager.saveLayout(upgraded)
-  }, [user, currentLayout, setCurrentLayout])
+    setCurrentLayout(prev => {
+      if (prev.id !== currentLayout.id) return prev
+      if (prev.ownerId === uid) return prev
+      const upgraded: DashboardLayout = {
+        ...prev,
+        ownerId: uid,
+        ownerName: uname || prev.ownerName,
+        lastModifiedBy: uid,
+        lastModifiedAt: new Date().toISOString(),
+      }
+      DashboardConfigManager.saveLayout(upgraded)
+      return upgraded
+    })
+    ownerUpgradedForLayout.current = currentLayout.id
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅随布局 id 与用户变化触发，避免整对象依赖导致的无限升级
+  }, [user?.id, currentLayout.id, setCurrentLayout])
 
   const handleExportDashboard = () => {
     const statusLabel = (status: string) =>
@@ -937,7 +946,7 @@ export default function DashboardPage() {
 
       {/* 主要内容区域 — 全局骨架或真实内容 */}
       {isInitialLoading ? (
-        <DashboardSkeleton />
+        <DashboardSkeleton columns={layoutColumns} />
       ) : (
         <DndContext
         sensors={sensors}

@@ -205,6 +205,9 @@ export function AIInsights({ className, loading, error, onRetry }: AIInsightsPro
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-[var(--space-apple-sm)]">
                       <div className="flex items-center gap-1">
+                        {/* confidence 为可选字段，undefined 时跳过置信度块，避免渲染 NaN% */}
+                        {typeof insight.confidence === 'number' && (
+                        <>
                         <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">置信度:</span>
                         <div
                           className="w-20 h-1.5 bg-[var(--border-color)] rounded-[var(--radius-pill)] overflow-hidden"
@@ -220,6 +223,8 @@ export function AIInsights({ className, loading, error, onRetry }: AIInsightsPro
                           />
                         </div>
                         <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{Math.round(insight.confidence * 100)}%</span>
+                        </>
+                        )}
                       </div>
                     </div>
                     {insight.actionUrl && (

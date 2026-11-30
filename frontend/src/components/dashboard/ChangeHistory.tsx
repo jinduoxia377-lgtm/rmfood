@@ -27,92 +27,14 @@ interface ChangeHistoryProps {
 }
 
 export function ChangeHistory({ dashboardId, className }: ChangeHistoryProps) {
-  const [events, setEvents] = useState<ChangeEvent[]>([])
+  const [events] = useState<ChangeEvent[]>([])
   const [filterAction, setFilterAction] = useState<string>('all')
   const [filterUser, setFilterUser] = useState<string>('all')
   const [searchTerm, setSearchTerm] = useState('')
 
   useEffect(() => {
-    // 模拟变更历史数据
-    const mockEvents: ChangeEvent[] = [
-      {
-        id: '1',
-        userId: 'user1',
-        userName: '张三',
-        timestamp: new Date(Date.now() - 1000 * 60 * 5).toISOString(), // 5分钟前
-        action: 'update',
-        entityType: 'layout',
-        entityId: 'layout1',
-        entityName: '默认视图',
-        description: '调整了仪表板布局',
-        details: {
-          changes: ['移动了配方总数卡片', '调整了研发趋势图表大小'],
-        },
-      },
-      {
-        id: '2',
-        userId: 'user2',
-        userName: '李四',
-        timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString(), // 15分钟前
-        action: 'share',
-        entityType: 'dashboard',
-        entityId: 'dashboard1',
-        entityName: '默认仪表板',
-        description: '邀请王五加入仪表板',
-        details: {
-          userId: 'user3',
-          userName: '王五',
-          accessLevel: 'edit',
-        },
-      },
-      {
-        id: '3',
-        userId: 'user1',
-        userName: '张三',
-        timestamp: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30分钟前
-        action: 'create',
-        entityType: 'card',
-        entityId: 'card14',
-        entityName: 'WebSocket状态',
-        description: '添加了WebSocket状态卡片',
-        details: {
-          cardType: 'websocket-status',
-          position: { x: 2, y: 1 },
-          size: { w: 1, h: 1 },
-        },
-      },
-      {
-        id: '4',
-        userId: 'user1',
-        userName: '张三',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60).toISOString(), // 1小时前
-        action: 'update',
-        entityType: 'card',
-        entityId: 'card5',
-        entityName: '研发趋势',
-        description: '更新了研发趋势图表设置',
-        details: {
-          changes: ['修改了时间范围为30天', '添加了数据标签'],
-        },
-      },
-      {
-        id: '5',
-        userId: 'user1',
-        userName: '张三',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2小时前
-        action: 'create',
-        entityType: 'dashboard',
-        entityId: 'dashboard1',
-        entityName: '默认仪表板',
-        description: '创建了新仪表板',
-        details: {
-          template: 'default',
-          initialCards: 13,
-        },
-      },
-    ]
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setEvents(mockEvents)
+    // 诚实空态：无真实后端接口（组织审计接口属管理员/组织级，卡片无权限），不渲染虚构数据。
+    // 无数据时 events 保持空数组，走下方既有"暂无变更记录"空态。
   }, [dashboardId])
 
   const getActionIcon = (action: string) => {

@@ -5,7 +5,7 @@
  * - 设置访问权限
  * - 查看共享状态
  */
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Users, Share2, UserPlus, Shield, Edit, Eye, Lock } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Select, Badge } from '@/components/ui'
 import type { DashboardLayout, AccessLevel } from '@/config/dashboard'
@@ -23,12 +23,6 @@ export function TeamDashboardShare({ dashboard, onUpdate, className }: TeamDashb
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false)
   const [newUserEmail, setNewUserEmail] = useState('')
   const [newUserAccess, setNewUserAccess] = useState<AccessLevel>('view')
-  const [users, setUsers] = useState<{
-    id: string
-    name: string
-    email: string
-    avatar: string
-  }[]>([])
 
   // 获取当前用户信息
   const currentUserId = useAuthStore.getState().user?.id?.toString() || 'current-user'
@@ -43,38 +37,28 @@ export function TeamDashboardShare({ dashboard, onUpdate, className }: TeamDashb
   // 检查权限
   const canShare = RBAC.canShare(currentUserAccessLevel)
 
-  useEffect(() => {
-    // 模拟获取团队成员列表
-    const mockUsers = [
-      { id: 'user1', name: '张三', email: 'zhangsan@example.com', avatar: 'https://ui-avatars.com/api/?name=张三&background=random' },
-      { id: 'user2', name: '李四', email: 'lisi@example.com', avatar: 'https://ui-avatars.com/api/?name=李四&background=random' },
-      { id: 'user3', name: '王五', email: 'wangwu@example.com', avatar: 'https://ui-avatars.com/api/?name=王五&background=random' },
-      { id: 'user4', name: '赵六', email: 'zhaoliu@example.com', avatar: 'https://ui-avatars.com/api/?name=赵六&background=random' },
-    ]
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUsers(mockUsers)
-  }, [])
+  // 诚实空态：无可用成员列表接口在卡片作用域内（组织成员接口属组织级，此处不拉取），
+  // 不再渲染虚构成员。handleShare 改为基于用户输入的邮箱邀请，不依赖虚构 user.id。
 
   const handleShare = () => {
     if (!newUserEmail) return
 
-    const user = users.find(u => u.email === newUserEmail)
-    if (user) {
-      DashboardConfigManager.shareDashboard(
-        dashboard.id,
-        user.id,
-        user.email,
-        user.name,
-        newUserAccess,
-      )
+    // 用输入邮箱构造共享记录：不使用虚构成员 id，以邮箱为唯一标识
+    const emailName = newUserEmail.split('@')[0]
+    DashboardConfigManager.shareDashboard(
+      dashboard.id,
+      newUserEmail,
+      newUserEmail,
+      emailName,
+      newUserAccess,
+    )
 
-      // 刷新仪表板数据
-      const updatedDashboard = DashboardConfigManager.getCurrentLayout()
-      onUpdate(updatedDashboard)
-      setIsShareDialogOpen(false)
-      setNewUserEmail('')
-      setNewUserAccess('view')
-    }
+    // 刷新仪表板数据
+    const updatedDashboard = DashboardConfigManager.getCurrentLayout()
+    onUpdate(updatedDashboard)
+    setIsShareDialogOpen(false)
+    setNewUserEmail('')
+    setNewUserAccess('view')
   }
 
   const getAccessIcon = (accessLevel: AccessLevel) => {
