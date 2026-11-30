@@ -51,78 +51,75 @@ async def get_statistics(
             detail="缺少组织租户上下文，禁止全平台数据聚合",
         )
 
-    # ── 配方统计（text 查询避免 ORM 枚举类型问题）──
-    formula_total_result = await db.execute(
-        text("SELECT count(*) FROM formulas WHERE organization_id = :org_id"),
-        {"org_id": org_id},
-    )
-    formula_total = formula_total_result.scalar() or 0
-
-    formula_status_result = await db.execute(text(
-        "SELECT status, count(*) FROM formulas WHERE organization_id = :org_id GROUP BY status"
-    ), {"org_id": org_id})
-    formula_status_map = {s: 0 for s in FORMULA_STATUS_DEFAULTS}
-    for status_val, count in formula_status_result.all():
-        formula_status_map[str(status_val)] = count
-
-    # ── 实验统计 ──
-    experiment_total_result = await db.execute(
-        text("SELECT count(*) FROM experiments WHERE organization_id = :org_id"),
-        {"org_id": org_id},
-    )
-    experiment_total = experiment_total_result.scalar() or 0
-
-    experiment_status_result = await db.execute(text(
-        "SELECT status, count(*) FROM experiments WHERE organization_id = :org_id GROUP BY status"
-    ), {"org_id": org_id})
-    experiment_status_map = {s: 0 for s in EXPERIMENT_STATUS_DEFAULTS}
-    for status_val, count in experiment_status_result.all():
-        experiment_status_map[str(status_val)] = count
-
-    # ── 用户统计 ──
-    user_total_result = await db.execute(
-        text("SELECT count(*) FROM users WHERE organization_id = :org_id"),
-        {"org_id": org_id},
-    )
-    user_total = user_total_result.scalar() or 0
-
-    user_role_result = await db.execute(text(
-        "SELECT role, count(*) FROM users WHERE organization_id = :org_id GROUP BY role"
-    ), {"org_id": org_id})
-    user_role_map = {r: 0 for r in USER_ROLE_DEFAULTS}
-    for role_val, count in user_role_result.all():
-        user_role_map[str(role_val)] = count
-
-    # ── 最近30天每日活动数据（P1-12：GROUP BY 聚合，2 条 SQL 替代 60 次逐日往返）──
-    # PostgreSQL：date(created_at) 按日统计后在 Python 侧补全缺失日期为 0
+    # P2-3：原实现为 8 条独立 await（串行 8 次数据库往返），延迟线性累加
+    # （实测登录态 cold ~1.1s，稳态 0.13-0.29s）。合并为单条 UNION ALL，
+    # 一次往返取回全部 8 个标量/分布，响应结构与旧实现完全一致。
+    # 每个子查询带 entity 列区分来源；同 entity 内先 total 行（status 为 NULL）
+    # 再分布行（status 为具体值），Python 侧按出现顺序拆分。
     today = datetime.now().date()
     start_date = today - timedelta(days=29)
+    stats_sql = text("""
+        SELECT 'formula_total' AS entity, NULL::varchar AS status, count(*) AS c
+            FROM formulas WHERE organization_id = :org
+        UNION ALL
+        SELECT 'formula_status', status::varchar, count(*) FROM formulas WHERE organization_id = :org GROUP BY status
+        UNION ALL
+        SELECT 'experiment_total', NULL::varchar, count(*) FROM experiments WHERE organization_id = :org
+        UNION ALL
+        SELECT 'experiment_status', status::varchar, count(*) FROM experiments WHERE organization_id = :org GROUP BY status
+        UNION ALL
+        SELECT 'user_total', NULL::varchar, count(*) FROM users WHERE organization_id = :org
+        UNION ALL
+        SELECT 'user_role', role::varchar, count(*) FROM users WHERE organization_id = :org GROUP BY role
+        UNION ALL
+        SELECT 'formula_daily', date(created_at)::varchar, count(*)
+            FROM formulas
+            WHERE created_at >= :start AND organization_id = :org
+            GROUP BY date(created_at)
+        UNION ALL
+        SELECT 'experiment_daily', date(created_at)::varchar, count(*)
+            FROM experiments
+            WHERE created_at >= :start AND organization_id = :org
+            GROUP BY date(created_at)
+    """)
+    stats_result = await db.execute(stats_sql, {"org": org_id, "start": start_date})
 
-    formula_daily = await db.execute(text("""
-        SELECT date(created_at) AS d, count(*) AS c
-        FROM formulas
-        WHERE created_at >= :start AND organization_id = :org_id
-        GROUP BY date(created_at)
-        ORDER BY d
-    """), {"start": start_date, "org_id": org_id})
-    experiment_daily = await db.execute(text("""
-        SELECT date(created_at) AS d, count(*) AS c
-        FROM experiments
-        WHERE created_at >= :start AND organization_id = :org_id
-        GROUP BY date(created_at)
-        ORDER BY d
-    """), {"start": start_date, "org_id": org_id})
+    formula_total = 0
+    experiment_total = 0
+    user_total = 0
+    formula_status_map = {s: 0 for s in FORMULA_STATUS_DEFAULTS}
+    experiment_status_map = {s: 0 for s in EXPERIMENT_STATUS_DEFAULTS}
+    user_role_map = {r: 0 for r in USER_ROLE_DEFAULTS}
+    formula_by_day: dict = {}
+    experiment_by_day: dict = {}
 
-    formula_by_day = {row[0]: row[1] for row in formula_daily.all()}
-    experiment_by_day = {row[0]: row[1] for row in experiment_daily.all()}
+    for entity, status_val, count in stats_result.all():
+        if entity == "formula_total":
+            formula_total = count or 0
+        elif entity == "experiment_total":
+            experiment_total = count or 0
+        elif entity == "user_total":
+            user_total = count or 0
+        elif entity == "formula_status":
+            formula_status_map[str(status_val)] = count
+        elif entity == "experiment_status":
+            experiment_status_map[str(status_val)] = count
+        elif entity == "user_role":
+            user_role_map[str(status_val)] = count
+        elif entity == "formula_daily":
+            formula_by_day[status_val] = count
+        elif entity == "experiment_daily":
+            experiment_by_day[status_val] = count
 
     recent_activity = []
     for i in range(30):
         day = start_date + timedelta(days=i)
+        # SQL 侧 date(created_at)::varchar 存的是 ISO 字符串键，故用 isoformat() 查找
+        day_key = day.isoformat()
         recent_activity.append({
-            "date": day.isoformat(),
-            "formulas": formula_by_day.get(day, 0),
-            "experiments": experiment_by_day.get(day, 0),
+            "date": day_key,
+            "formulas": formula_by_day.get(day_key, 0),
+            "experiments": experiment_by_day.get(day_key, 0),
         })
 
     return {
