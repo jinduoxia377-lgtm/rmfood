@@ -340,24 +340,25 @@ export default function DashboardPage() {
   const { data: formulasData, isLoading: formulasLoading, error: formulasError, refetch: refetchFormulas } = useFormulas({ page: 1, page_size: 5 })
   const { data: experimentsData, isLoading: experimentsLoading, error: experimentsError, refetch: refetchExperiments } = useExperiments({ page: 1, page_size: 5 })
 
-  // 活动数据 — 延迟加载（staleTime 5 分钟，不阻塞首屏）
+  // 活动数据 — 挂载即与 stats/trends 并行启动（独立端点，不依赖 stats/trends 返回值）；
+  // 仅以登录态作窄门控，避免未登录时的无效请求；骨架仍只门关键四查（不把 activity 计入）
   const { data: timelineData, isLoading: timelineLoading, error: timelineError, refetch: refetchTimeline } = useQuery({
     queryKey: ['activity-timeline'],
     queryFn: ({ signal }) => activityApi.timeline(7, signal),
     staleTime: 5 * 60_000,
-    enabled: !statsLoading && !trendsLoading,
+    enabled: !!user,
   })
   const { data: todosData, isLoading: todosLoading, error: todosError, refetch: refetchTodos } = useQuery({
     queryKey: ['activity-todos'],
     queryFn: ({ signal }) => activityApi.todos(signal),
     staleTime: 5 * 60_000,
-    enabled: !statsLoading && !trendsLoading,
+    enabled: !!user,
   })
   const { data: reviewQueueData, isLoading: reviewQueueLoading, error: reviewQueueError, refetch: refetchReviewQueue } = useQuery({
     queryKey: ['activity-review-queue'],
     queryFn: ({ signal }) => activityApi.reviewQueue(signal),
     staleTime: 5 * 60_000,
-    enabled: !statsLoading && !trendsLoading,
+    enabled: !!user,
   })
 
   const todos = todosData?.items ?? []
