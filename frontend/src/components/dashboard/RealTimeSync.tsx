@@ -45,7 +45,7 @@ export function RealTimeSync({ className }: RealTimeSyncProps) {
   const handleDataUpdate = (message: any) => {
     const { entity_type, action, data } = message.data
     const newSync = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       type: action,
       entity: entity_type,
       timestamp: new Date().toLocaleTimeString(),

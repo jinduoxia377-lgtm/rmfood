@@ -92,7 +92,6 @@ export const DEFAULT_CARDS: CardConfig[] = [
   { id: 'c11', type: 'todos', title: '待办事项', position: { x: 0, y: 4 }, size: { w: 1, h: 1 }, isVisible: true },
   { id: 'c12', type: 'review-queue', title: '待审核配方', position: { x: 1, y: 4 }, size: { w: 1, h: 1 }, isVisible: true },
   { id: 'c13', type: 'activity-timeline', title: '最近动态', position: { x: 2, y: 4 }, size: { w: 1, h: 1 }, isVisible: true },
-  { id: 'c14', type: 'ai-analysis', title: 'AI分析面板', position: { x: 0, y: 2 }, size: { w: 2, h: 1 }, isVisible: false },
 ]
 
 export const DEFAULT_LAYOUT: DashboardLayout = {
