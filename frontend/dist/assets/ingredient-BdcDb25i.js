@@ -1,0 +1,1 @@
+import{t as e}from"./client-hW5DpFQK.js";var t={analyze:t=>e.post(`/ingredients/analyze`,t),batchAnalyze:t=>e.post(`/ingredients/batch-analyze`,t),getAdditives:()=>e.get(`/ingredients/additives`),getFoodHomology:()=>e.get(`/ingredients/food-homology`),getHealthScore:t=>e.get(`/ingredients/health-score/${t}`),getIngredients:t=>e.get(`/ingredients`,{params:t})};export{t};
