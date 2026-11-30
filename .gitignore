@@ -454,3 +454,19 @@ _archive/
 
 # ---- Peptide evidence raw data (real asset; decide archive before committing) ----
 peptide_evidence_*.json
+
+# ---- Workspace hygiene: root-level temp/cache/audit dirs (physical keep, never commit) ----
+# 体积大、纯临时产物、与源码无关；物理保留可回滚，仅阻止污染 git status / 误 add
+_npmcache/
+_npmcache_warm/
+e2e-evidence/
+.mobile-audit/
+.tmp-audit/
+_clean_export_backend/
+
+# ---- Backend scripts: data-backfill backups + one-off diag/cleanup scripts ----
+# 备份 JSON / 一次性诊断脚本不入库；.quarantined 数据地雷隔离记录【保留可追溯】
+backend/scripts/*_backup.json
+backend/scripts/_audit_*.py
+backend/scripts/_cleanup_*.py
+backend/scripts/_bk.py
