@@ -8,7 +8,7 @@
  * 4. 统一使用 RMFOOD 设计令牌（text-display-lg / text-body-sm / surface-default）
  * 5. 零装饰渐变背景 — 卡片 hover 仅边框变色
  */
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -203,7 +203,8 @@ function CaseCard({ item, onEdit }: { item: FormulaCase; onEdit?: (item: Formula
         <button
           type="button"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(item) }}
-          className="absolute right-3 top-3 z-10 px-2 py-0.5 rounded-[var(--radius-Apple-sm)] text-xs font-medium bg-[var(--bg-secondary)]/90 text-[var(--text-secondary)] backdrop-blur-sm border border-white/40 hover:text-[var(--color-primary-text)] opacity-0 group-hover:opacity-100 transition-all"
+          className="absolute right-3 top-3 z-10 px-2 py-0.5 rounded-[var(--radius-Apple-sm)] text-xs font-medium bg-[var(--bg-secondary)]/90 text-[var(--text-secondary)] backdrop-blur-sm border border-white/40 hover:text-[var(--color-primary-text)] transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100"
+          aria-label="编辑案例"
           title="编辑案例"
         >
           编辑
@@ -259,7 +260,8 @@ function CaseListItem({ item, onEdit }: { item: FormulaCase; onEdit?: (item: For
       <button
         type="button"
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(item) }}
-        className="absolute right-11 top-1/2 -translate-y-1/2 px-2 py-1 rounded-[var(--radius-Apple-sm)] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--color-primary-text)] hover:bg-[var(--bg-canvas)] dark:hover:bg-[var(--bg-tertiary)] opacity-0 group-hover:opacity-100 transition-all"
+        className="absolute right-11 top-1/2 -translate-y-1/2 px-2 py-1 rounded-[var(--radius-Apple-sm)] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--color-primary-text)] hover:bg-[var(--bg-canvas)] dark:hover:bg-[var(--bg-tertiary)] transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100"
+        aria-label="编辑案例"
         title="编辑案例"
       >
         编辑
@@ -276,7 +278,17 @@ function Pagination({
   page: number; total: number; pageSize: number; onPageChange: (p: number) => void
 }) {
   const totalPages = Math.ceil(total / pageSize)
-  if (totalPages <= 1) return null
+  if (totalPages <= 1) {
+    // 只有一页时不渲染页码控件，但仍要给出总条数：
+    // 旧实现直接 return null，分页区整个消失，用户既看不到总数，
+    // 也无法确认筛选是否生效（尤其筛选后只剩 1 条时）。
+    if (total <= 0) return null
+    return (
+      <div className="flex items-center justify-center py-[var(--space-apple-lg)] text-sm text-[var(--text-muted)]">
+        共 {total} 条
+      </div>
+    )
+  }
 
   const pages: (number | string)[] = []
   const maxVisible = 5
@@ -367,6 +379,9 @@ function CreateCaseModal({ open, onClose }: { open: boolean; onClose: () => void
     onError: (err) => addToast({ type: 'error', message: toErrorMessage(err, '创建失败，请重试') }),
   })
 
+  // Esc 关闭 + 背景滚动锁定。必须放在 early return 之前，保证每次渲染 hook 数量一致。
+  useModalA11y(open, onClose)
+
   if (!open) return null
 
   const canSubmit =
@@ -378,12 +393,17 @@ function CreateCaseModal({ open, onClose }: { open: boolean; onClose: () => void
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-[var(--space-apple-md)]">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" role="button" tabIndex={0} onClick={onClose} />
-      <Card className="relative w-full max-w-lg rounded-2xl shadow-2xl border-[var(--border-color)] max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden="true" onClick={onClose} />
+      <Card
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-case-title"
+        className="relative w-full max-w-lg rounded-2xl shadow-2xl border-[var(--border-color)] max-h-[90vh] overflow-y-auto"
+      >
         <CardContent className="p-5">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="font-semibold text-[var(--text-primary)]">创建案例</h3>
-            <button onClick={onClose} className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors">
+            <h3 id="create-case-title" className="font-semibold text-[var(--text-primary)]">创建案例</h3>
+            <button type="button" onClick={onClose} aria-label="关闭" className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors">
               <X size={14} />
             </button>
           </div>
@@ -398,6 +418,19 @@ function CreateCaseModal({ open, onClose }: { open: boolean; onClose: () => void
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
               </Select>
+              {/* 配方列表拉取失败时必须说清楚，否则下拉只有一个「请选择配方」，
+                  提交按钮恒被禁用，用户不知道是自己的问题还是页面的问题。 */}
+              {formulasError ? (
+                <p className="text-xs mt-1 text-[var(--color-error-text)]">
+                  配方列表加载失败，暂时无法创建案例。请关闭后重试。
+                </p>
+              ) : formulasLoading ? (
+                <p className="text-xs mt-1 text-[var(--text-muted)]">正在加载配方…</p>
+              ) : formulaOptions.length === 0 ? (
+                <p className="text-xs mt-1 text-[var(--text-muted)]">
+                  暂无可关联的配方，请先<Link to="/formulas/new" className="underline">新建配方</Link>。
+                </p>
+              ) : null}
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">案例标题 <span className="text-[var(--color-error-text)]">*</span></label>
@@ -442,6 +475,31 @@ function normalizeSortBy(raw: string | null): SortableColumn {
 
 function normalizeSortDir(raw: string | null): 'asc' | 'desc' {
   return raw === 'asc' ? 'asc' : 'desc'
+}
+
+/** 模态框通用可访问性：Esc 关闭 + 锁定背景滚动。
+ *  不接管焦点管理，避免与原生焦点行为冲突；仅补上「键盘能关」和
+ *  「滚动不穿透」这两条当前缺失的能力。
+ *  onClose 用 ref 传递，避免父组件内联箭头函数导致每次渲染重挂监听。 */
+function useModalA11y(open: boolean, onClose: () => void) {
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        closeRef.current()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [open])
 }
 
 /** 把后端错误体翻译成一句人话。
@@ -506,6 +564,9 @@ function EditCaseModal({
     onError: (err) => addToast({ type: 'error', message: toErrorMessage(err, '更新失败，请重试') }),
   })
 
+  // Esc 关闭 + 背景滚动锁定。放在 early return 之前，保证 hook 调用顺序稳定。
+  useModalA11y(open && item !== null, onClose)
+
   if (!open || !item) return null
 
   const canSubmit =
@@ -517,12 +578,17 @@ function EditCaseModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-[var(--space-apple-md)]">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" role="button" tabIndex={0} onClick={onClose} />
-      <Card className="relative w-full max-w-lg rounded-2xl shadow-2xl border-[var(--border-color)] max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden="true" onClick={onClose} />
+      <Card
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-case-title"
+        className="relative w-full max-w-lg rounded-2xl shadow-2xl border-[var(--border-color)] max-h-[90vh] overflow-y-auto"
+      >
         <CardContent className="p-5">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="font-semibold text-[var(--text-primary)]">编辑案例</h3>
-            <button onClick={onClose} className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors">
+            <h3 id="edit-case-title" className="font-semibold text-[var(--text-primary)]">编辑案例</h3>
+            <button type="button" onClick={onClose} aria-label="关闭" className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors">
               <X size={14} />
             </button>
           </div>
@@ -600,10 +666,19 @@ export function FormulaCasesPage() {
     queryFn: () => getFormulaCases({ ...params, keyword: debouncedKeyword || undefined }),
   })
 
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading: statsLoading, isError: statsError } = useQuery({
     queryKey: ['formula-case-stats'],
     queryFn: getCaseStats,
   })
+
+  // 统计接口的三种状态要能区分：加载中显示 …，失败显示 —，成功才显示数字。
+  // 旧实现用 `?? 0` 兜底，接口挂了会显示「0 个推荐 / 0 次浏览」，
+  // 等于向用户播报一个假的「本库没有数据」。
+  const statsFallback = statsLoading ? '…' : statsError ? '—' : '-'
+  // 字段级兜底：stats 存在但某个字段缺失（后端改字段/部分响应）时也不能崩，
+  // 更不能调用 undefined.toLocaleString()。
+  const fmtStat = (v: number | undefined, localize = false): string | number =>
+    v == null ? statsFallback : localize ? v.toLocaleString() : v
 
   const { data: categories } = useQuery({
     queryKey: ['formula-case-categories'],
@@ -627,6 +702,14 @@ export function FormulaCasesPage() {
 
   const total = casesData?.total ?? 0
   const cases = casesData?.cases ?? []
+  // 是否存在任何筛选条件：决定空态该说「库是空的」还是「这个筛选没结果」。
+  // 否则用户筛出一个不存在的分类，会被告知「暂无案例，来创建第一个」，
+  // 把「筛选无结果」误报成「案例库为空」。
+  const hasActiveFilter = Boolean(params.category || debouncedKeyword || params.featured_only)
+  const resetFilters = useCallback(() => {
+    setSearchKeyword('')
+    setParams(prev => ({ ...prev, category: undefined, keyword: undefined, featured_only: undefined, page: 1 }))
+  }, [])
   const visibleCategories = showAllCategories ? (categories || []) : (categories || []).slice(0, 8)
   const hasMoreCategories = (categories?.length || 0) > 8
 
@@ -643,8 +726,8 @@ export function FormulaCasesPage() {
             </div>
             <p className="text-white/90 text-body-sm">
               浏览成功的配方设计方案，获取灵感与参考 · 共{' '}
-              <strong className="text-white">{stats?.total ?? '-'}</strong> 个案例，
-              {stats?.featured ?? 0} 个推荐
+              <strong className="text-white">{stats?.total ?? statsFallback}</strong> 个案例，
+              {stats?.featured ?? statsFallback} 个推荐
             </p>
           </div>
 
@@ -652,19 +735,25 @@ export function FormulaCasesPage() {
             {/* View toggle */}
             <div className="flex items-center border border-white/30 rounded-[var(--radius-Apple-sm)] overflow-hidden bg-[var(--bg-secondary)]/10">
               <button
+                type="button"
                 onClick={() => setViewMode('grid')}
+                aria-pressed={viewMode === 'grid'}
                 className={cn(
                   'px-[var(--space-apple-sm)] py-2 min-h-[44px] text-sm font-medium transition-colors',
-                  viewMode === 'grid' ? 'bg-[var(--bg-secondary)]/20 text-[var(--color-primary-text)] dark:text-white' : 'text-[var(--color-primary-text)]/70 dark:text-white/70 hover:text-[var(--color-primary-text)] dark:hover:text-white',
+                  // 底是 primary-surface(#047857) 深绿，前景必须用白：
+                  // primary-text(#059669) 是绿字，绿底绿字对比度不足 AA。
+                  viewMode === 'grid' ? 'bg-[var(--bg-secondary)]/20 text-white' : 'text-white/80 hover:text-white',
                 )}
               >
                 <Grid size={14} className="inline mr-1" />网格
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode('list')}
+                aria-pressed={viewMode === 'list'}
                 className={cn(
                   'px-[var(--space-apple-sm)] py-2 min-h-[44px] text-sm font-medium transition-colors border-l border-white/20',
-                  viewMode === 'list' ? 'bg-[var(--bg-secondary)]/20 text-[var(--color-primary-text)] dark:text-white' : 'text-[var(--color-primary-text)]/70 dark:text-white/70 hover:text-[var(--color-primary-text)] dark:hover:text-white',
+                  viewMode === 'list' ? 'bg-[var(--bg-secondary)]/20 text-white' : 'text-white/80 hover:text-white',
                 )}
               >
                 <ListIcon size={14} className="inline mr-1" />列表
@@ -673,7 +762,7 @@ export function FormulaCasesPage() {
 
             {/* CTA */}
             <Link to="/formulas/new">
-              <button className="px-[var(--space-apple-sm)] py-2 min-h-[44px] rounded-[var(--radius-Apple-sm)] text-sm font-medium bg-[var(--bg-secondary)]/10 text-[var(--color-primary-text)]/80 dark:text-white/80 hover:bg-[var(--bg-secondary)]/20 border border-white/30 transition-all active:scale-95">
+              <button className="px-[var(--space-apple-sm)] py-2 min-h-[44px] rounded-[var(--radius-Apple-sm)] text-sm font-medium bg-[var(--bg-secondary)]/10 text-white hover:bg-[var(--bg-secondary)]/20 border border-white/30 transition-all active:scale-95">
                 <Plus size={14} className="inline mr-1" />新建配方
               </button>
             </Link>
@@ -692,10 +781,10 @@ export function FormulaCasesPage() {
 
       {/* ── 统计卡片（对齐 FormulaListPage 4 卡片布局）──────── */}
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
-        <StatCard label="案例总数" value={stats?.total ?? '-'} icon={FileText} variant="primary" />
-        <StatCard label="推荐案例" value={stats?.featured ?? 0} icon={Award} variant="warning" />
-        <StatCard label="总浏览数" value={(stats?.total_views ?? 0).toLocaleString()} icon={TrendingUp} variant="info" />
-        <StatCard label="总点赞数" value={(stats?.total_likes ?? 0).toLocaleString()} icon={Heart} variant="success" />
+        <StatCard label="案例总数" value={fmtStat(stats?.total)} icon={FileText} variant="primary" />
+        <StatCard label="推荐案例" value={fmtStat(stats?.featured)} icon={Award} variant="warning" />
+        <StatCard label="总浏览数" value={fmtStat(stats?.total_views, true)} icon={TrendingUp} variant="info" />
+        <StatCard label="总点赞数" value={fmtStat(stats?.total_likes, true)} icon={Heart} variant="success" />
       </div>
 
       {/* ── 分类标签云 ── */}
@@ -869,20 +958,37 @@ export function FormulaCasesPage() {
           </CardContent>
         </Card>
       ) : cases.length === 0 ? (
-        <Card className="rounded-[var(--radius-Apple-md)] border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)]">
-          <CardContent className="py-16 text-center">
-            <EmptyState
-              icon={<FileText size={48} className="text-neutral-default/40 dark:text-neutral-default/60" />}
-              title="暂无案例"
-              description="分享你的配方设计经验，帮助用户获取灵感"
-              action={
-                <Button variant="primary" icon={<Plus size={15} />} onClick={() => setShowCreate(true)}>
-                  创建第一个案例
-                </Button>
-              }
-            />
-          </CardContent>
-        </Card>
+        hasActiveFilter ? (
+          <Card className="rounded-[var(--radius-Apple-md)] border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)]">
+            <CardContent className="py-16 text-center">
+              <EmptyState
+                icon={<Search size={48} className="text-neutral-default/40 dark:text-neutral-default/60" />}
+                title="当前筛选下没有案例"
+                description="换个分类、清空关键词，或取消「仅推荐」再试"
+                action={
+                  <Button variant="secondary" onClick={resetFilters}>
+                    清除筛选
+                  </Button>
+                }
+              />
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="rounded-[var(--radius-Apple-md)] border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)]">
+            <CardContent className="py-16 text-center">
+              <EmptyState
+                icon={<FileText size={48} className="text-neutral-default/40 dark:text-neutral-default/60" />}
+                title="暂无案例"
+                description="分享你的配方设计经验，帮助用户获取灵感"
+                action={
+                  <Button variant="primary" icon={<Plus size={15} />} onClick={() => setShowCreate(true)}>
+                    创建第一个案例
+                  </Button>
+                }
+              />
+            </CardContent>
+          </Card>
+        )
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           {cases.map((c) => (
