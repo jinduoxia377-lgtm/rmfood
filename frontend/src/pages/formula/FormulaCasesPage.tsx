@@ -9,8 +9,8 @@
  * 5. 零装饰渐变背景 — 卡片 hover 仅边框变色
  */
 import { useState, useEffect, useCallback } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Search,
   Grid,
@@ -25,25 +25,33 @@ import {
   FileText,
   Award,
   X,
+  AlertTriangle,
 } from 'lucide-react'
 import {
   getFormulaCases,
   getCaseStats,
   getCaseCategories,
   getTrendingCases,
+  createFormulaCase,
+  updateFormulaCase,
+  listFormulas,
   type FormulaCase,
   type CaseListParams,
 } from '@/api/formula'
+import type { Formula } from '@/types/formula'
 import {
   Card,
   CardContent,
   Button,
   Input,
   Select,
+  Textarea,
   StatCard,
 } from '@/components/ui'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/Common'
+import { useToastStore } from '@/stores/toastStore'
+import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 
 // ── 分类色块映射 — 每类别独占色系，饱和度统一，柔和不抢视觉重心 ──
@@ -94,12 +102,13 @@ function CategoryChip({
 }
 
 // ── 案例卡片（网格视图）───────────────────────────────────────
-function CaseCard({ item }: { item: FormulaCase }) {
+function CaseCard({ item, onEdit }: { item: FormulaCase; onEdit?: (item: FormulaCase) => void }) {
   const [imgError, setImgError] = useState(false)
   const grad = getCatGradient(item.category ?? undefined)
 
   return (
-    <Link to={`/formulas/cases/${item.id}`} className="group block">
+    <div className="group relative">
+      <Link to={`/formulas/cases/${item.id}`} className="block">
       <div className={cn(
         'card-hover relative rounded-[var(--radius-Apple-md)] overflow-hidden border border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)] transition-all duration-200',
       )}>
@@ -112,11 +121,13 @@ function CaseCard({ item }: { item: FormulaCase }) {
               className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
               onError={() => setImgError(true)}
             />
-            {/* 类别色调叠加 — 用固定背景色层，避免动态字符串拼接 */}
-            <div className={cn('absolute inset-0 pointer-events-none', `bg-${grad.from.replace('from-', '')}/20`)} />
+            {/* 类别色调叠加：grad.from 本身就是完整类名（from-*），
+                这里不能二次拼成 bg-${...}/20 —— Tailwind JIT 只扫描源码里的静态字面量，
+                运行期拼出来的类名在产物 CSS 中不存在，等于永远不渲染。 */}
+            <div className={cn('absolute inset-0 pointer-events-none bg-black/10 opacity-60', grad.from)} />
             {item.is_featured && (
               <div className="absolute top-[var(--space-apple-sm)] right-3">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] text-xs font-semibold bg-[var(--color-warning-container)]0/90 text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] text-xs font-semibold bg-[var(--color-warning-container)]/90 text-white backdrop-blur-sm">
                   <Star size={10} className="fill-white" />推荐
                 </span>
               </div>
@@ -130,7 +141,7 @@ function CaseCard({ item }: { item: FormulaCase }) {
                 AI
               </span>
             )}
-            <span className={`text-5xl font-semibold select-none tracking-tight opacity-25 ${grad.text} dark:${grad.darkText}`}>
+            <span className={`text-5xl font-semibold select-none tracking-tight opacity-25 ${grad.text} ${grad.darkText}`}>
               {item.category?.slice(0, 2) ?? '方'}
             </span>
           </div>
@@ -186,17 +197,30 @@ function CaseCard({ item }: { item: FormulaCase }) {
           </div>
         </div>
       </div>
-    </Link>
+      </Link>
+
+      {onEdit && (
+        <button
+          type="button"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(item) }}
+          className="absolute right-3 top-3 z-10 px-2 py-0.5 rounded-[var(--radius-Apple-sm)] text-xs font-medium bg-[var(--bg-secondary)]/90 text-[var(--text-secondary)] backdrop-blur-sm border border-white/40 hover:text-[var(--color-primary-text)] opacity-0 group-hover:opacity-100 transition-all"
+          title="编辑案例"
+        >
+          编辑
+        </button>
+      )}
+    </div>
   )
 }
 
 // ── 列表项（列表视图）─────────────────────────────────────────
-function CaseListItem({ item }: { item: FormulaCase }) {
+function CaseListItem({ item, onEdit }: { item: FormulaCase; onEdit?: (item: FormulaCase) => void }) {
   return (
-    <Link to={`/formulas/cases/${item.id}`} className="group block">
-      <div className={cn(
-        'card-hover flex items-center gap-4 px-5 py-3.5 rounded-[var(--radius-Apple-md)] border border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)] transition-all duration-200 cursor-pointer',
-      )}>
+    <div className="relative group">
+      <Link to={`/formulas/cases/${item.id}`} className="group block">
+        <div className={cn(
+          'card-hover flex items-center gap-4 px-5 py-3.5 rounded-[var(--radius-Apple-md)] border border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)] transition-all duration-200 cursor-pointer',
+        )}>
         {/* Category label */}
         <div className="w-10 h-10 rounded-[var(--radius-Apple-sm)] bg-[var(--bg-canvas)] dark:bg-[var(--bg-tertiary)] flex items-center justify-center shrink-0 text-[var(--text-muted)] text-xs font-semibold">
           {item.category?.slice(0, 2) ?? '方'}
@@ -208,7 +232,7 @@ function CaseListItem({ item }: { item: FormulaCase }) {
             <h3 className="font-semibold text-[15px] text-[var(--text-primary)] truncate group-hover:text-[var(--color-primary-text)] dark:group-hover:text-[var(--color-primary-text)] transition-colors">
               {item.title}
             </h3>
-            {item.is_featured && <Star size={13} className="text-[var(--color-warning-text)]0 shrink-0 fill-warning-500" />}
+            {item.is_featured && <Star size={13} className="text-[var(--color-warning-text)] shrink-0 fill-warning-500" />}
             {item.generated_by_ai && (
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--radius-Apple-sm)] text-xs font-medium bg-[var(--bg-canvas)] dark:bg-[var(--bg-tertiary)] text-[var(--text-muted)]">AI</span>
             )}
@@ -229,6 +253,19 @@ function CaseListItem({ item }: { item: FormulaCase }) {
         <ChevronRight size={16} className="text-neutral-default/50 dark:text-neutral-default/60 shrink-0 opacity-0 group-hover:opacity-100 group-hover:text-[var(--color-primary-text)] transition-all duration-150 group-hover:translate-x-0.5" />
       </div>
     </Link>
+
+    {/* 编辑入口：放在 Link 之外，避免点击被导航吞掉 */}
+    {onEdit && (
+      <button
+        type="button"
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(item) }}
+        className="absolute right-11 top-1/2 -translate-y-1/2 px-2 py-1 rounded-[var(--radius-Apple-sm)] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--color-primary-text)] hover:bg-[var(--bg-canvas)] dark:hover:bg-[var(--bg-tertiary)] opacity-0 group-hover:opacity-100 transition-all"
+        title="编辑案例"
+      >
+        编辑
+      </button>
+    )}
+    </div>
   )
 }
 
@@ -264,10 +301,10 @@ function Pagination({
       </Button>
       {pages.map((p, i) =>
         typeof p === 'string' ? (
-          <span key={i} className="px-2 text-[var(--text-muted)] text-[14px]">…</span>
+          <span key={`ellipsis-${i}`} className="px-2 text-[var(--text-muted)] text-[14px]">…</span>
         ) : (
           <button
-            key={i}
+            key={p}
             onClick={() => onPageChange(p)}
             className={cn(
               'w-8 h-8 rounded-[var(--radius-Apple-sm)] text-[14px] font-medium transition-all duration-150 active:scale-95',
@@ -293,13 +330,263 @@ function Pagination({
   )
 }
 
+// ── 创建案例弹窗 ─────────────────────────────────────────────
+// 后端 POST /formulas/cases 要求案例必须挂在一个已存在的配方上（formula_id 必填），
+// 故表单需先选定一个配方，再填 title/summary/content。
+function CreateCaseModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const addToast = useToastStore(s => s.addToast)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const [formulaId, setFormulaId] = useState<string>('')
+  const [title, setTitle] = useState('')
+  const [summary, setSummary] = useState('')
+  const [content, setContent] = useState('')
+
+  // 拉取可选配方（仅取前 100 条供选择）
+  const { data: formulasData, isError: formulasError, isLoading: formulasLoading } = useQuery({
+    queryKey: ['formulas-for-case-create'],
+    queryFn: () => listFormulas({ page: 1, page_size: 100 }),
+    enabled: open,
+  })
+  const formulaOptions = formulasData?.items ?? []
+
+  const createMutation = useMutation({
+    mutationFn: () => createFormulaCase({
+      title: title.trim(),
+      formula_id: Number(formulaId),
+      summary: summary.trim(),
+      content: content.trim(),
+    }),
+    onSuccess: (created) => {
+      addToast({ type: 'success', message: '案例已创建' })
+      queryClient.invalidateQueries({ queryKey: ['formula-cases'] })
+      onClose()
+      navigate(`/formulas/cases/${created.id}`)
+    },
+    onError: (err) => addToast({ type: 'error', message: toErrorMessage(err, '创建失败，请重试') }),
+  })
+
+  if (!open) return null
+
+  const canSubmit =
+    formulaId !== '' &&
+    title.trim().length >= 1 &&
+    summary.trim().length >= 10 &&
+    content.trim().length >= 1 &&
+    !createMutation.isPending
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-[var(--space-apple-md)]">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" role="button" tabIndex={0} onClick={onClose} />
+      <Card className="relative w-full max-w-lg rounded-2xl shadow-2xl border-[var(--border-color)] max-h-[90vh] overflow-y-auto">
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between mb-1">
+            <h3 className="font-semibold text-[var(--text-primary)]">创建案例</h3>
+            <button onClick={onClose} className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors">
+              <X size={14} />
+            </button>
+          </div>
+          <p className="text-xs text-[var(--text-muted)] mb-[var(--space-apple-md)]">为已有配方撰写一篇文章式案例</p>
+
+          <div className="space-y-[var(--space-apple-sm)]">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">关联配方 <span className="text-[var(--color-error-text)]">*</span></label>
+              <Select value={formulaId} onChange={(v) => setFormulaId(v)} className="w-full">
+                <option value="">请选择配方</option>
+                {formulaOptions.map((f: Formula) => (
+                  <option key={f.id} value={f.id}>{f.name}</option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">案例标题 <span className="text-[var(--color-error-text)]">*</span></label>
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="案例标题（最多 200 字）" maxLength={200} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">简介 <span className="text-[var(--color-error-text)]">*</span></label>
+              <Textarea value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="一句话简介（至少 10 字）" rows={2} maxLength={500} />
+              <p className="text-xs text-[var(--text-muted)] mt-1">{summary.length}/500</p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">案例正文 <span className="text-[var(--color-error-text)]">*</span></label>
+              <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="分享你的配方设计思路与经验..." rows={6} />
+            </div>
+          </div>
+
+          <div className="flex gap-2 mt-[var(--space-apple-md)]">
+            <Button variant="secondary" size="sm" onClick={onClose} className="flex-1 rounded-[var(--radius-Apple-md)]">取消</Button>
+            <Button
+              size="sm"
+              onClick={() => createMutation.mutate()}
+              disabled={!canSubmit}
+              className="flex-1 rounded-[var(--radius-Apple-md)]"
+            >
+              {createMutation.isPending ? '创建中...' : '创建案例'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 // ── 主页面 ────────────────────────────────────────────────────
+const SORTABLE_COLUMNS = ['created_at', 'updated_at', 'views', 'likes', 'bookmarks', 'title'] as const
+type SortableColumn = (typeof SORTABLE_COLUMNS)[number]
+
+/** 只接受白名单内的排序字段：URL 参数可被任意改写，不能让脏值直接进查询。 */
+function normalizeSortBy(raw: string | null): SortableColumn {
+  return raw && (SORTABLE_COLUMNS as readonly string[]).includes(raw) ? (raw as SortableColumn) : 'created_at'
+}
+
+function normalizeSortDir(raw: string | null): 'asc' | 'desc' {
+  return raw === 'asc' ? 'asc' : 'desc'
+}
+
+/** 把后端错误体翻译成一句人话。
+ *  FastAPI 的 422 让 detail 是 [{loc,msg,type}] 数组，403/404/409 则是字符串。
+ *  直接渲染数组会炸，所以统一归一化成 string；取不到就回落到调用方给的兜底文案。 */
+function toErrorMessage(err: unknown, fallback: string): string {
+  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
+  if (typeof detail === 'string' && detail.trim()) return detail
+  if (Array.isArray(detail)) {
+    const first = detail.find(
+      (d) => d && typeof d === 'object' && typeof (d as { msg?: unknown }).msg === 'string',
+    )
+    const msg = (first as { msg?: string } | undefined)?.msg
+    if (msg) return msg
+  }
+  return fallback
+}
+
+// ── 编辑案例弹窗 ───────────────────────────────────────────────
+// 对应后端 PUT /formulas/cases/{case_id}（CaseUpdate 只含可改字段，formula_id 不可改）。
+// 仅案例作者可进入：后端 created_by 不匹配会 403，这里由调用方先做作者判定。
+function EditCaseModal({
+  item, open, onClose,
+}: {
+  item: FormulaCase | null; open: boolean; onClose: () => void
+}) {
+  const addToast = useToastStore(s => s.addToast)
+  const queryClient = useQueryClient()
+
+  const [title, setTitle] = useState('')
+  const [summary, setSummary] = useState('')
+  const [content, setContent] = useState('')
+
+  // 打开时用当前案例值回填；item 变化（切换案例）也要重置。
+  useEffect(() => {
+    if (open && item) {
+      setTitle(item.title ?? '')
+      setSummary(item.summary ?? '')
+      setContent(item.content ?? '')
+    }
+  }, [open, item])
+
+  const updateMutation = useMutation({
+    mutationFn: () => {
+      // 兜底：item 为空时 Number(undefined) === NaN，会向 /formulas/cases/NaN 发请求。
+      // 渲染层的 !item 早返回挡住正常路径，但 mutationFn 自身不能依赖调用方的假设。
+      if (!item) throw new Error('缺少待编辑案例')
+      const id = Number(item.id)
+      if (!Number.isFinite(id)) throw new Error('案例 id 非法')
+      return updateFormulaCase(id, {
+        title: title.trim(),
+        summary: summary.trim(),
+        content: content.trim(),
+      })
+    },
+    onSuccess: () => {
+      addToast({ type: 'success', message: '案例已更新' })
+      queryClient.invalidateQueries({ queryKey: ['formula-cases'] })
+      queryClient.invalidateQueries({ queryKey: ['formula-case', item?.id] })
+      onClose()
+    },
+    onError: (err) => addToast({ type: 'error', message: toErrorMessage(err, '更新失败，请重试') }),
+  })
+
+  if (!open || !item) return null
+
+  const canSubmit =
+    title.trim().length >= 1 &&
+    summary.trim().length >= 10 &&
+    summary.trim().length <= 500 &&
+    content.trim().length >= 1 &&
+    !updateMutation.isPending
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-[var(--space-apple-md)]">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" role="button" tabIndex={0} onClick={onClose} />
+      <Card className="relative w-full max-w-lg rounded-2xl shadow-2xl border-[var(--border-color)] max-h-[90vh] overflow-y-auto">
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between mb-1">
+            <h3 className="font-semibold text-[var(--text-primary)]">编辑案例</h3>
+            <button onClick={onClose} className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-colors">
+              <X size={14} />
+            </button>
+          </div>
+          <p className="text-xs text-[var(--text-muted)] mb-[var(--space-apple-md)]">
+            关联配方不可更改；仅可修改标题、简介与正文
+          </p>
+
+          <div className="space-y-[var(--space-apple-sm)]">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">案例标题 <span className="text-[var(--color-error-text)]">*</span></label>
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="案例标题（最多 200 字）" maxLength={200} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">简介 <span className="text-[var(--color-error-text)]">*</span></label>
+              <Textarea value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="一句话简介（10-500 字）" rows={2} maxLength={500} />
+              <p className="text-xs text-[var(--text-muted)] mt-1">{summary.length}/500</p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">案例正文 <span className="text-[var(--color-error-text)]">*</span></label>
+              <Textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="分享你的配方设计思路与经验..." rows={6} />
+            </div>
+          </div>
+
+          <div className="flex gap-2 mt-[var(--space-apple-md)]">
+            <Button variant="secondary" size="sm" onClick={onClose} className="flex-1 rounded-[var(--radius-Apple-md)]">取消</Button>
+            <Button
+              size="sm"
+              onClick={() => updateMutation.mutate()}
+              disabled={!canSubmit}
+              className="flex-1 rounded-[var(--radius-Apple-md)]"
+            >
+              {updateMutation.isPending ? '保存中...' : '保存修改'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 export function FormulaCasesPage() {
-  const [params, setParams] = useState<CaseListParams>({ page: 1, page_size: 20, sort_by: 'created_at', sort_dir: 'desc' })
+  const [searchParams] = useSearchParams()
+
+  // 从 URL 读初始筛选条件：案例列表的「查看全部热门」等入口用查询串传排序，
+  // 详情页「查看同配方案例」也用 ?category= / ?formula_id= 回跳，此处需消费，
+  // 否则这些链接形同虚设（点了只是回到默认列表）。
+  const [params, setParams] = useState<CaseListParams>(() => {
+    const category = searchParams.get('category') || undefined
+    const featuredOnlyRaw = searchParams.get('featured_only')
+    return {
+      page: 1,
+      page_size: 20,
+      sort_by: normalizeSortBy(searchParams.get('sort_by')),
+      sort_dir: normalizeSortDir(searchParams.get('sort_dir')),
+      category,
+      featured_only: featuredOnlyRaw === 'true' ? true : undefined,
+    }
+  })
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [searchKeyword, setSearchKeyword] = useState('')
-  const [activeCategory, setActiveCategory] = useState<string>('')
   const [showAllCategories, setShowAllCategories] = useState(false)
+  const [showCreate, setShowCreate] = useState(false)
+  const [editingCase, setEditingCase] = useState<FormulaCase | null>(null)
+  const { user } = useAuthStore()
 
   // Debounce search
   const [debouncedKeyword, setDebouncedKeyword] = useState('')
@@ -308,7 +595,7 @@ export function FormulaCasesPage() {
     return () => clearTimeout(timer)
   }, [searchKeyword])
 
-  const { data: casesData, isLoading } = useQuery({
+  const { data: casesData, isLoading, isError, refetch } = useQuery({
     queryKey: ['formula-cases', { ...params, keyword: debouncedKeyword }],
     queryFn: () => getFormulaCases({ ...params, keyword: debouncedKeyword || undefined }),
   })
@@ -328,13 +615,13 @@ export function FormulaCasesPage() {
     queryFn: () => getTrendingCases(5),
   })
 
-  const handleSearch = useCallback((e: React.FormEvent) => {
-    e.preventDefault()
-    setParams(prev => ({ ...prev, keyword: searchKeyword, page: 1 }))
-  }, [searchKeyword])
-
   const handleCategoryClick = useCallback((cat: string) => {
-    setActiveCategory(prev => prev === cat ? '' : cat)
+    // 空串 = 「全部」：无条件清空分类筛选，不参与 toggle。
+    // 否则 prev.category!=='' 时会被写成 category:''，令后端按空分类过滤导致列表归零。
+    if (cat === '') {
+      setParams(prev => ({ ...prev, category: undefined, page: 1 }))
+      return
+    }
     setParams(prev => ({ ...prev, category: prev.category === cat ? undefined : cat, page: 1 }))
   }, [])
 
@@ -352,7 +639,7 @@ export function FormulaCasesPage() {
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
               <Award size={18} className="text-white/80" />
-              <h1 className="text-display-lg font-semibold leading-snug">配方案例库</h1>
+              <h1 className="text-h1 font-semibold leading-snug">配方案例库</h1>
             </div>
             <p className="text-white/90 text-body-sm">
               浏览成功的配方设计方案，获取灵感与参考 · 共{' '}
@@ -390,18 +677,22 @@ export function FormulaCasesPage() {
                 <Plus size={14} className="inline mr-1" />新建配方
               </button>
             </Link>
-            <Link to="/formulas/cases/new">
-              <Button variant="primary" icon={<Plus size={16} />} className="bg-[var(--bg-secondary)] text-[var(--color-primary-text)] hover:bg-[var(--bg-secondary)]/90 shadow-sm font-semibold">
-                创建案例
-              </Button>
-            </Link>
+            {/* 创建案例 — 打开模态框直接创建，不再跳转已被重定向的假入口 /formulas/cases/new */}
+            <Button
+              variant="primary"
+              icon={<Plus size={16} />}
+              onClick={() => setShowCreate(true)}
+              className="bg-[var(--bg-secondary)] text-[var(--color-primary-text)] hover:bg-[var(--bg-secondary)]/90 shadow-sm font-semibold"
+            >
+              创建案例
+            </Button>
           </div>
         </div>
       </div>
 
       {/* ── 统计卡片（对齐 FormulaListPage 4 卡片布局）──────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
-        <StatCard label="案例总数" value={stats?.total ?? cases.length} icon={FileText} variant="primary" />
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
+        <StatCard label="案例总数" value={stats?.total ?? '-'} icon={FileText} variant="primary" />
         <StatCard label="推荐案例" value={stats?.featured ?? 0} icon={Award} variant="warning" />
         <StatCard label="总浏览数" value={(stats?.total_views ?? 0).toLocaleString()} icon={TrendingUp} variant="info" />
         <StatCard label="总点赞数" value={(stats?.total_likes ?? 0).toLocaleString()} icon={Heart} variant="success" />
@@ -410,13 +701,13 @@ export function FormulaCasesPage() {
       {/* ── 分类标签云 ── */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-caption font-medium text-[var(--text-muted)] shrink-0">分类</span>
-        <CategoryChip name="全部" count={total} active={!activeCategory} onClick={() => handleCategoryClick('')} />
-        {(visibleCategories ?? []).map((c: string) => (
+        <CategoryChip name="全部" count={total} active={!params.category} onClick={() => handleCategoryClick('')} />
+        {(visibleCategories ?? []).map((c) => (
           <CategoryChip
-            key={c}
-            name={c} count={0}
-            active={activeCategory === c}
-            onClick={() => handleCategoryClick(c)}
+            key={c.category}
+            name={c.category} count={c.count}
+            active={params.category === c.category}
+            onClick={() => handleCategoryClick(c.category)}
           />
         ))}
         {hasMoreCategories && (
@@ -434,15 +725,15 @@ export function FormulaCasesPage() {
         <section aria-label="热门案例">
           <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
             <h2 className="text-body font-semibold text-[var(--text-primary)] flex items-center gap-2">
-              <TrendingUp size={16} className="text-[var(--color-primary-text)]0" />
+              <TrendingUp size={16} className="text-[var(--color-primary-text)]" />
               热门案例
             </h2>
-            <Link to="/formulas/cases?sort_by=views&sort_dir=desc" className="text-sm text-[var(--color-primary-text)]0 hover:text-[var(--color-primary-text)] flex items-center gap-1 transition-colors">
+            <Link to="/formulas/cases?sort_by=views&sort_dir=desc" className="text-sm text-[var(--color-primary-text)] hover:text-[var(--color-primary-text)] flex items-center gap-1 transition-colors">
               查看全部 <ChevronRight size={13} />
             </Link>
           </div>
           <div className="flex gap-[var(--space-apple-sm)] overflow-x-auto pb-1 scrollbar-hide">
-            {trending.slice(0, 5).map((c: any) => {
+            {trending.slice(0, 5).map((c) => {
               const cg = getCatGradient(c.category ?? undefined)
               return (
                 <Link key={c.id} to={`/formulas/cases/${c.id}`} className="shrink-0 w-44 group">
@@ -450,11 +741,11 @@ export function FormulaCasesPage() {
                     {c.cover_image ? (
                       <div className="relative h-24 overflow-hidden">
                         <img src={c.cover_image} alt={c.title} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-400" />
-                        <div className={cn('absolute inset-0 pointer-events-none', `bg-${cg.from.replace('from-', '')}/15`)} />
+                        <div className={cn('absolute inset-0 pointer-events-none bg-black/10 opacity-60', cg.from)} />
                       </div>
                     ) : (
                       <div className={cn('w-full h-24 bg-gradient-to-br flex items-center justify-center', cg.from, cg.to)}>
-                        <span className={`text-lg font-semibold select-none opacity-30 ${cg.text} dark:${cg.darkText}`}>{c.category?.slice(0, 2) ?? '方'}</span>
+                        <span className={`text-lg font-semibold select-none opacity-30 ${cg.text} ${cg.darkText}`}>{c.category?.slice(0, 2) ?? '方'}</span>
                       </div>
                     )}
                     <div className="p-2.5">
@@ -476,7 +767,7 @@ export function FormulaCasesPage() {
       {/* ── 搜索与筛选栏 ── */}
       <Card className="rounded-[var(--radius-Apple-md)] border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)]">
         <CardContent className="p-[var(--space-apple-md)]">
-          <form onSubmit={handleSearch} className="flex gap-[var(--space-apple-sm)] mb-[var(--space-apple-sm)]">
+          <div className="flex gap-[var(--space-apple-sm)] mb-[var(--space-apple-sm)]">
             <Input
               placeholder="搜索案例标题、简介..."
               value={searchKeyword}
@@ -485,14 +776,13 @@ export function FormulaCasesPage() {
               prefix={<Search size={15} className="text-[var(--text-muted)]" />}
               suffix={
                 searchKeyword ? (
-                  <button onClick={() => setSearchKeyword('')} className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
+                  <button type="button" onClick={() => setSearchKeyword('')} className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
                     <X size={14} />
                   </button>
                 ) : null
               }
             />
-            <Button type="submit" variant="primary" className="rounded-[var(--radius-Apple-sm)]">搜索</Button>
-          </form>
+          </div>
 
           <div className="flex items-center gap-[var(--space-apple-sm)] flex-wrap">
             <Select
@@ -503,8 +793,8 @@ export function FormulaCasesPage() {
               className="min-w-[140px]"
             >
               <option value="">全部分类</option>
-              {(categories ?? []).map((c: string) => (
-                <option key={c} value={c}>{c}</option>
+              {(categories ?? []).map((c) => (
+                <option key={c.category} value={c.category}>{c.category}</option>
               ))}
             </Select>
 
@@ -540,7 +830,7 @@ export function FormulaCasesPage() {
                 onChange={(e) => setParams(prev => ({ ...prev, featured_only: e.target.checked, page: 1 }))}
                 className="rounded border-neutral-default/50 dark:border-neutral-default/60 accent-[var(--color-primary)] w-4 h-4"
               />
-              <Star size={13} className="text-[var(--color-warning-text)]0 shrink-0" />仅推荐
+              <Star size={13} className="text-[var(--color-warning-text)] shrink-0" />仅推荐
             </label>
           </div>
         </CardContent>
@@ -548,7 +838,7 @@ export function FormulaCasesPage() {
 
       {/* ── 案例列表 ── */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="rounded-[var(--radius-Apple-md)] overflow-hidden border border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)]">
               <div className="h-44 bg-[var(--bg-canvas)] dark:bg-[var(--bg-tertiary)] animate-pulse" />
@@ -565,6 +855,19 @@ export function FormulaCasesPage() {
             </div>
           ))}
         </div>
+      ) : isError ? (
+        <Card className="rounded-[var(--radius-Apple-md)] border-[var(--color-danger-border)] bg-[var(--bg-secondary)]">
+          <CardContent className="py-16 text-center">
+            <AlertTriangle size={48} className="mx-auto mb-3 text-[var(--color-danger-text)]" />
+            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-1.5">案例列表加载失败</h3>
+            <p className="text-sm text-[var(--text-muted)] mb-4">
+              请检查网络连接后重试。这与案例库为空无关。
+            </p>
+            <Button variant="primary" onClick={() => refetch()}>
+              重新加载
+            </Button>
+          </CardContent>
+        </Card>
       ) : cases.length === 0 ? (
         <Card className="rounded-[var(--radius-Apple-md)] border-neutral-default/50 dark:border-neutral-default/80 bg-[var(--bg-secondary)]">
           <CardContent className="py-16 text-center">
@@ -573,22 +876,43 @@ export function FormulaCasesPage() {
               title="暂无案例"
               description="分享你的配方设计经验，帮助用户获取灵感"
               action={
-                <Link to="/formulas/cases/new">
-                  <Button variant="primary" icon={<Plus size={15} />}>
-                    创建第一个案例
-                  </Button>
-                </Link>
+                <Button variant="primary" icon={<Plus size={15} />} onClick={() => setShowCreate(true)}>
+                  创建第一个案例
+                </Button>
               }
             />
           </CardContent>
         </Card>
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cases.map((c) => <CaseCard key={c.id} item={c} />)}
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
+          {cases.map((c) => (
+            <CaseCard
+              key={c.id}
+              item={c}
+              onEdit={
+                user?.id != null && c.created_by != null && String(c.created_by) === String(user.id)
+                  ? setEditingCase
+                  : undefined
+              }
+            />
+          ))}
         </div>
       ) : (
         <div className="space-y-2">
-          {cases.map((c) => <CaseListItem key={c.id} item={c} />)}
+          {cases.map((c) => {
+            // 与详情页同一套作者判定：两边都 String() 归一后比较。
+            // 虽然 User.id 声明为 number、created_by 后端也是 int，但 normalizeUser
+            // 对 id 是原样透传不转型，运行期可能拿到字符串，故不依赖静态类型直接 ===。
+            const isAuthor =
+              user?.id != null && c.created_by != null && String(c.created_by) === String(user.id)
+            return (
+              <CaseListItem
+                key={c.id}
+                item={c}
+                onEdit={isAuthor ? setEditingCase : undefined}
+              />
+            )
+          })}
         </div>
       )}
 
@@ -598,6 +922,16 @@ export function FormulaCasesPage() {
         total={total}
         pageSize={params.page_size ?? 20}
         onPageChange={(p) => setParams(prev => ({ ...prev, page: p }))}
+      />
+
+      {/* ── 创建案例弹窗 ── */}
+      <CreateCaseModal open={showCreate} onClose={() => setShowCreate(false)} />
+
+      {/* ── 编辑案例弹窗 ── */}
+      <EditCaseModal
+        item={editingCase}
+        open={editingCase !== null}
+        onClose={() => setEditingCase(null)}
       />
     </div>
   )

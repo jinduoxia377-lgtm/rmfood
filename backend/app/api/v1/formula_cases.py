@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...api.deps import get_db_session
+from ...api.deps import get_current_user, get_db_session
 from ...core.multi_tenant.tenant_security import current_tenant_id
 from ...models.formula import Formula
 from ...models.formula_case import CaseComment, CaseLike, FormulaCase
@@ -17,6 +17,20 @@ from ...models.user_model import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/formulas/cases", tags=["配方案例"])
+
+
+async def require_current_user(
+    current_user: Optional[User] = Depends(get_current_user),
+) -> User:
+    """强制登录依赖：未认证（token 缺失/无效）时返回 401。
+
+    get_current_user 返回 Optional[User]（None=匿名），供公开端点做可选认证。
+    写操作（create/update/delete/like/bookmark/report/my-bookmarks）必须登录，
+    不能复用可选语义，否则 current_user 为 None 时 .id 会 AttributeError 或越权。
+    """
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="需要登录")
+    return current_user
 
 
 class CaseCreate(BaseModel):
@@ -32,11 +46,13 @@ class CaseCreate(BaseModel):
 
 
 class CaseUpdate(BaseModel):
-    title: Optional[str] = Field(None, max_length=200)
-    category: Optional[str] = None
+    # 与 CaseCreate 对齐的必填语义校验：CaseCreate 有 min_length，CaseUpdate 原本没有，
+    # 导致 PUT {"title":""} 返回 200 并把空标题写进库（实测过），案例在列表里变成空标题。
+    title: Optional[str] = Field(None, min_length=1, max_length=200)
+    category: Optional[str] = Field(None, max_length=100)
     tags: Optional[List[str]] = None
-    summary: Optional[str] = None
-    content: Optional[str] = None
+    summary: Optional[str] = Field(None, min_length=10, max_length=500)
+    content: Optional[str] = Field(None, min_length=1)
     cover_image: Optional[str] = None
     is_featured: Optional[bool] = None
 
@@ -70,6 +86,19 @@ class BookmarkResponse(BaseModel):
     is_bookmarked: bool
 
 
+class CaseListResponse(BaseModel):
+    """案例列表分页信封。
+
+    前端需要 total 才能算出总页数并渲染分页器；此前直接返回裸数组，
+    total 无处可取，分页组件永远拿不到真实总数。
+    featured 是同一筛选条件下的推荐案例总数（非当前页条数）。
+    """
+
+    cases: List["CaseResponse"]
+    total: int
+    featured: int
+
+
 class TrendingCase(BaseModel):
     id: int
     title: str
@@ -84,7 +113,14 @@ class TrendingCase(BaseModel):
     created_at: str
 
 
-def _build_base_query(org_id):
+# 允许用于列表排序的列。禁止把任意属性名喂给 getattr + desc()：
+# 关系属性（如 formula）会让 desc() 抛 ArgumentError，直接变成 500。
+_SORTABLE_COLUMNS = frozenset(
+    {"created_at", "updated_at", "views", "likes", "bookmarks", "title"}
+)
+
+
+def _build_base_query(org_id=None):
     q = select(FormulaCase).join(Formula, FormulaCase.formula_id == Formula.id)
     if org_id:
         q = q.where(
@@ -93,8 +129,12 @@ def _build_base_query(org_id):
                 FormulaCase.organization_id.is_(None),
             )
         )
-    else:
-        q = q.where(FormulaCase.organization_id.is_(None))
+    # 匿名 / 无租户上下文（org_id 为 None）时不做 organization_id 过滤：
+    # 案例库面向公开访客展示。旧逻辑强制 organization_id IS NULL，
+    # 而真实案例全部挂在具体 org 下，导致匿名列表恒为空。
+    # 排除测试夹具：formula.name 以 'audit-' 开头的案例（单味 0g 等草稿），
+    # 不对外展示，避免访客把测试数据当成真实参考。
+    q = q.where(~Formula.name.like("audit-%"))
     return q
 
 
@@ -123,7 +163,7 @@ async def _enrich_case(db, case):
     )
 
 
-@router.get("", response_model=List[CaseResponse], summary="案例列表")
+@router.get("", response_model=CaseListResponse, summary="案例列表")
 async def list_cases(
     category: Optional[str] = Query(None),
     tag: Optional[str] = Query(None),
@@ -151,41 +191,55 @@ async def list_cases(
         )
     if featured_only:
         q = q.where(FormulaCase.is_featured.is_(True))
-    order_col = getattr(FormulaCase, sort_by, FormulaCase.created_at)
+    if sort_by not in _SORTABLE_COLUMNS:
+        sort_by = "created_at"
+    order_col = getattr(FormulaCase, sort_by)
     q = q.order_by(desc(order_col) if sort_dir == "desc" else order_col)
+    # total 必须在套用 offset/limit 之前、基于同一个筛选查询计数，
+    # 否则统计到的是当前页条数而非筛选后的总数。
     total_q = select(func.count()).select_from(q.subquery())
-    (await db.execute(total_q)).scalar_one()
+    total = (await db.execute(total_q)).scalar_one()
+    # featured 取「同筛选条件下的推荐案例总数」，不能数当前页内的条数：
+    # page_size=20 而总推荐数=35 时会谎报成 20。
+    featured_q = select(func.count()).select_from(
+        q.where(FormulaCase.is_featured.is_(True)).subquery()
+    )
+    featured = (await db.execute(featured_q)).scalar_one()
     q = q.offset((page - 1) * page_size).limit(page_size)
     result = await db.execute(q)
     cases = result.scalars().all()
-    return [await _enrich_case(db, c) for c in cases]
+    enriched = [await _enrich_case(db, c) for c in cases]
+    return CaseListResponse(cases=enriched, total=total, featured=featured)
 
 
 @router.get("/stats", summary="案例统计")
 async def case_stats(db: AsyncSession = Depends(get_db_session)):
     org_id = current_tenant_id()
-    q = _build_base_query(org_id)
-    total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
-    featured = (await db.execute(
-        select(func.count()).select_from(q.subquery()).where(text("is_featured = true"))
-    )).scalar_one()
-    total_views = (await db.execute(
-        select(func.sum(func.coalesce(FormulaCase.views, 0)))
-    )).scalar_one() or 0
-    total_likes = (await db.execute(
-        select(func.sum(func.coalesce(FormulaCase.likes, 0)))
-    )).scalar_one() or 0
-    total_bookmarks = (await db.execute(
-        select(func.sum(func.coalesce(FormulaCase.bookmarks, 0)))
-    )).scalar_one() or 0
-    cat_q = select(FormulaCase.category, func.count().label("cnt")).group_by(FormulaCase.category).where(FormulaCase.category.isnot(None))
-    if org_id:
-        cat_q = cat_q.where(
-            or_(
-                FormulaCase.organization_id == org_id,
-                FormulaCase.organization_id.is_(None),
-            )
+    # 所有统计都基于与列表完全相同的可见集合（_build_base_query）。
+    # 旧实现里 total/featured 走可见集合，但 total_views/likes/bookmarks
+    # 的三条 SELECT 没有 FROM 过滤、categories 也没排除 audit 夹具，
+    # 导致同一响应体内 total=2 而 total_views 把测试数据一起累加。
+    visible = _build_base_query(org_id).subquery()
+    total = (await db.execute(select(func.count()).select_from(visible))).scalar_one()
+    featured = (
+        await db.execute(
+            select(func.count()).select_from(visible).where(visible.c.is_featured.is_(True))
         )
+    ).scalar_one()
+
+    def _visible_sum(column_name):
+        # 必须取别名上的列（visible.c.views），直接引用 FormulaCase.views
+        # 会让语句隐式再 JOIN 一次基表，行数被放大。
+        return select(func.sum(func.coalesce(visible.c[column_name], 0))).select_from(visible)
+
+    total_views = (await db.execute(_visible_sum("views"))).scalar_one() or 0
+    total_likes = (await db.execute(_visible_sum("likes"))).scalar_one() or 0
+    total_bookmarks = (await db.execute(_visible_sum("bookmarks"))).scalar_one() or 0
+    cat_q = (
+        select(visible.c.category, func.count().label("cnt"))
+        .where(visible.c.category.isnot(None))
+        .group_by(visible.c.category)
+    )
     cats = [(r[0], r[1]) for r in (await db.execute(cat_q)).all() if r[0]]
     return {
         "total": total,
@@ -200,14 +254,14 @@ async def case_stats(db: AsyncSession = Depends(get_db_session)):
 @router.get("/categories", summary="分类列表")
 async def list_categories(db: AsyncSession = Depends(get_db_session)):
     org_id = current_tenant_id()
-    q = select(FormulaCase.category, func.count().label("count")).group_by(FormulaCase.category)
-    if org_id:
-        q = q.where(
-            or_(
-                FormulaCase.organization_id == org_id,
-                FormulaCase.organization_id.is_(None),
-            )
-        )
+    # 分类统计必须与列表同口径，否则 chips 合计与 total 对不上：
+    # 旧实现手抄了一份租户过滤、且漏掉 audit- 排除。
+    visible = _build_base_query(org_id).subquery()
+    q = (
+        select(visible.c.category, func.count().label("count"))
+        .where(visible.c.category.isnot(None))
+        .group_by(visible.c.category)
+    )
     result = await db.execute(q)
     return [{"category": row[0], "count": row[1]} for row in result.all() if row[0]]
 
@@ -319,7 +373,7 @@ async def create_case_comment(
     case_id: int,
     req: CaseCommentCreate,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     case = await db.get(FormulaCase, case_id)
     if not case:
@@ -338,7 +392,7 @@ async def create_case_comment(
 async def create_case(
     req: CaseCreate,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     formula = await db.get(Formula, req.formula_id)
     if not formula:
@@ -365,14 +419,20 @@ async def update_case(
     case_id: int,
     req: CaseUpdate,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     case = await db.get(FormulaCase, case_id)
     if not case:
         raise HTTPException(status_code=404, detail="案例不存在")
     if case.created_by != current_user.id:
         raise HTTPException(status_code=403, detail="无权修改此案例")
-    for field, value in req.dict(exclude_unset=True).items():
+    # title/summary/content 在模型里是 nullable=False：
+    # 显式传 null 会把列写成 None，触发数据库约束错误（500）。
+    # 这三列只接受真实字符串，null 视为「本次不修改」。
+    non_nullable = {"title", "summary", "content"}
+    for field, value in req.model_dump(exclude_unset=True).items():
+        if value is None and field in non_nullable:
+            continue
         setattr(case, field, value)
     await db.commit()
     await db.refresh(case)
@@ -383,7 +443,7 @@ async def update_case(
 async def delete_case(
     case_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     case = await db.get(FormulaCase, case_id)
     if not case:
@@ -399,7 +459,7 @@ async def delete_case(
 async def like_case(
     case_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     case = await db.get(FormulaCase, case_id)
     if not case:
@@ -423,7 +483,7 @@ async def like_case(
 async def bookmark_case(
     case_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     case = await db.get(FormulaCase, case_id)
     if not case:
@@ -452,7 +512,7 @@ async def bookmark_case(
 @router.get("/my-bookmarks", response_model=List[CaseResponse], summary="我的收藏")
 async def my_bookmarks(
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     org_id = current_tenant_id()
     q = _build_base_query(org_id)
@@ -470,7 +530,7 @@ async def report_case(
     reason: str = Query(..., min_length=5, max_length=500),
     report_type: str = Query(..., pattern="^(spam|inappropriate|wrong_content|copyright)$"),
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(lambda: __import__('fastapi', fromlist=['Depends']).Depends(__import__('..api.deps', fromlist=['get_current_user']).get_current_user)),
+    current_user: User = Depends(require_current_user),
 ):
     case = await db.get(FormulaCase, case_id)
     if not case:

@@ -1174,7 +1174,36 @@ export interface CaseStats {
   total_likes: number
 }
 
-export async function getFormulaCases(params?: CaseListParams): Promise<{ cases: FormulaCase[]; total: number; featured: FormulaCase[] }> {
+/** 配方案例分类及其数量，对应 GET /formulas/cases/categories 返回项 */
+export interface CaseCategoryCount {
+  category: string
+  count: number
+}
+
+/** 创建配方案例请求体，字段与后端 formula_cases.py::CaseCreate 一一对应 */
+export interface CreateFormulaCasePayload {
+  title: string
+  formula_id: number
+  summary: string
+  content: string
+  category?: string
+  tags?: string[]
+  cover_image?: string | null
+  is_featured?: boolean
+  generated_by_ai?: boolean
+}
+
+/** 案例列表分页信封，对应后端 GET /formulas/cases 的 CaseListResponse。
+ *  total = 当前筛选条件下的总条数（后端在 offset/limit 之前计数），
+ *  featured = 当前返回页中推荐案例的数量（后端对已富化结果求和），
+ *  cases = 当前页案例数组。 */
+export interface CaseListResponse {
+  cases: FormulaCase[]
+  total: number
+  featured: number
+}
+
+export async function getFormulaCases(params?: CaseListParams): Promise<CaseListResponse> {
   const response = await api.get('/formulas/cases', { params })
   return response.data
 }
@@ -1184,13 +1213,41 @@ export async function getCaseStats(): Promise<CaseStats> {
   return response.data
 }
 
-export async function getCaseCategories(): Promise<string[]> {
+export async function getCaseCategories(): Promise<CaseCategoryCount[]> {
   const response = await api.get('/formulas/cases/categories')
   return response.data
 }
 
 export async function getTrendingCases(limit: number = 5): Promise<FormulaCase[]> {
   const response = await api.get('/formulas/cases/trending', { params: { limit } })
+  return response.data
+}
+
+/** 创建配方案例，对应 POST /formulas/cases（后端要求案例必须挂靠已存在的配方） */
+export async function createFormulaCase(payload: CreateFormulaCasePayload): Promise<FormulaCase> {
+  const response = await api.post('/formulas/cases', payload)
+  return response.data
+}
+
+/** 更新配方案例的字段，对应后端 formula_cases.py::CaseUpdate。
+ *  与创建不同：formula_id 不可改（案例始终挂靠原配方），字段全部可选，只提交要改的。 */
+export interface UpdateFormulaCasePayload {
+  title?: string
+  category?: string
+  tags?: string[]
+  summary?: string
+  content?: string
+  cover_image?: string | null
+  is_featured?: boolean
+}
+
+/** 部分更新配方案例，对应 PUT /formulas/cases/{case_id}。
+ *  仅案例作者可改；跨租户由后端返回 403。 */
+export async function updateFormulaCase(
+  id: string | number,
+  payload: UpdateFormulaCasePayload,
+): Promise<FormulaCase> {
+  const response = await api.put(`/formulas/cases/${id}`, payload)
   return response.data
 }
 

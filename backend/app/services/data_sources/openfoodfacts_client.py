@@ -1,4 +1,4 @@
-﻿"""
+"""
 OpenFoodFacts 实时数据服务
 
 对标 TCMSP/DFBP 的三级数据源架构：
@@ -34,6 +34,17 @@ logger = logging.getLogger(__name__)
 # 就整体 error_network、实时搜索形同虚设。
 _OFF_503_RETRIES = 3
 _OFF_503_BACKOFF_S = 0.4
+
+# ── 零售占位/测试行过滤正则（单一规范来源）──
+# 与 services/search/bm25_searcher.py 的 RETAIL_PLACEHOLDER_FILTER 语义一致：
+# 匹配 product_name 以占位词开头（test/测试/sample/demo/… 后跟空白、行尾或连字符）。
+# retail_products 列表端点通过 PostgreSQL `~*`（大小写不敏感正则）使用本常量，
+# 使列表端点与 sync-status total_products 始终同口径、不各自漂移。
+# 锚定行首，故 "Ritter Sport Test Schokolade" 这类真实商品不受影响。
+RETAIL_PLACEHOLDER_NAME_RE = (
+    r"^(test|测试|sample|demo|placeholder|tmp|temp|asdf|aaa|unknown|na|n/a|none|null)"
+    r"([[:space:]]|$|[-–—])"
+)
 
 
 def _is_off_503(e: BaseException) -> bool:
