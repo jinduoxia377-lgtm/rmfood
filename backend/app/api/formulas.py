@@ -14,6 +14,7 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
+    Request,
     Response,
     UploadFile,
     status,
@@ -46,6 +47,7 @@ from ..schemas.formula import (
 from ..services.ai.formula_intelligence import _match_food_material
 from ..services.auth import get_current_user as _required_get_current_user
 from ..services.formula import FormulaService
+from ..services.formula.content_localization import apply_translations, load_translations
 
 
 async def _enrich_ingredients_with_food_material(
@@ -123,14 +125,13 @@ def _serialize_formula_response(result, links: Optional[dict] = None) -> dict:
     FormulaResponse 兼容 dict。与 get_formula 一致：Pydantic 无法直接转换 Ingredient/Peptide
     ORM 对象为 dict，须逐列提取，否则触发 ResponseValidationError / 懒加载 MissingGreenlet。
 
-    task-36：links 为 {ingredient_id: 关联行dict}，用于展开 formula_ingredients 的
-    amount/unit/percentage/sort_order/notes(=role) 到每个成分项；缺省时不填充（向后兼容）。
+    links 为 {ingredient_id: formula_ingredients 关联行 dict}，用于展开逐味
+    amount/unit/percentage/role(=notes) 到每个成分项；缺省时不填充（向后兼容）。
     """
-    links = links or {}
-
     def _to_dict(obj):
         return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
 
+    links = links or {}
     ingredients = []
     for i in (result.ingredients or []):
         d = _to_dict(i)
@@ -139,7 +140,7 @@ def _serialize_formula_response(result, links: Optional[dict] = None) -> dict:
             d["amount"] = link.get("amount")
             d["unit"] = link.get("unit")
             d["percentage"] = link.get("percentage")
-            # 关联表无 role 列：task-31 起 role 写入 notes 列
+            # 关联表无 role 列：role 写入 notes 列
             d["role"] = link.get("notes")
             d["sort_order"] = link.get("sort_order", 0)
         ingredients.append(d)
@@ -172,6 +173,25 @@ def _serialize_formula_response(result, links: Optional[dict] = None) -> dict:
         "storage_conditions": result.storage_conditions,
         "shelf_life": result.shelf_life,
     }
+
+
+def _normalize_locale(request: "Request") -> str:
+    """从请求 Accept-Language 头解析目标 locale，用于内容富化。
+
+    zh* 统一归 zh-CN（源语言，跳过富化诚实降级中文）；en*/de* 等映射后返回。
+    缺失头时回退 zh-CN（默认源语言，行为与无富化一致）。
+    """
+    raw = request.headers.get("accept-language", "").strip()
+    if not raw:
+        return "zh-CN"
+    lang = raw.split(",")[0].strip().split(";")[0].strip().lower()
+    if lang.startswith("zh"):
+        return "zh-CN"
+    if lang.startswith("en"):
+        return "en-US"
+    if lang.startswith("de"):
+        return "de-DE"
+    return lang or "zh-CN"
 
 
 async def _resolve_effective_org_id(
@@ -403,6 +423,7 @@ async def get_formula_statistics(
 @router.get("/{formula_id:int}", response_model=FormulaResponse, summary="获取配方详情")
 async def get_formula(
     formula_id: int,
+    request: Request,
     tenant: TenantContext = Depends(require_tenant),
     current_user: Optional[User] = Depends(_optional_get_current_user),
     db: AsyncSession = Depends(get_db_session),
@@ -422,13 +443,21 @@ async def get_formula(
             detail="配方不存在",
         )
     # 将 ORM 对象序列化为 dict（复用共享序列化助手，避免 Pydantic 无法转换 ORM 对象）
-    # task-36：查询 formula_ingredients 关联数据，展开成分的剂量/百分比/角色
+    # task-36：查询 formula_ingredients 关联数据，展开逐味剂量/百分比/角色
     from ..models.formula import formula_ingredients as _fi
     link_rows = (
         await db.execute(select(_fi).where(_fi.c.formula_id == result.id))
     ).mappings().all()
     links = {row["ingredient_id"]: row for row in link_rows}
-    return _serialize_formula_response(result, links)
+    serialized = _serialize_formula_response(result, links)
+    # 内容本地化富化：非中文 locale 按翻译表覆写机理/描述/制备/逐味 role 等字段。
+    # 中文为源语言跳过（诚实降级中文）；译文缺失字段由 apply_translations 按路径诚实降级。
+    locale = _normalize_locale(request)
+    if locale != "zh-CN":
+        field_map = await load_translations(db, "formulas", result.id, locale)
+        if field_map:
+            serialized = apply_translations(serialized, field_map)
+    return serialized
 
 
 @router.post("", response_model=FormulaResponse, status_code=201, summary="创建配方")
@@ -1331,27 +1360,16 @@ async def copy_formula(
     db.add(new_formula)
     await db.flush()
 
-    # 复制成分关联（task-37：SELECT 全列，按原值插入，保留剂量/百分比/角色）
+    # 复制成分关联
     ing_result = await db.execute(
-        sa_select(formula_ingredients)
+        sa_select(formula_ingredients.c.ingredient_id)
         .where(formula_ingredients.c.formula_id == formula_id)
     )
-    ing_rows = ing_result.mappings().all()
-    if ing_rows:
+    ingredient_ids = [row[0] for row in ing_result.all()]
+    if ingredient_ids:
         await db.execute(
             formula_ingredients.insert(),
-            [
-                {
-                    "formula_id": new_formula.id,
-                    "ingredient_id": row["ingredient_id"],
-                    "amount": row["amount"],
-                    "unit": row["unit"],
-                    "percentage": row["percentage"],
-                    "sort_order": row["sort_order"],
-                    "notes": row["notes"],
-                }
-                for row in ing_rows
-            ]
+            [{"formula_id": new_formula.id, "ingredient_id": iid} for iid in ingredient_ids]
         )
 
     # 复制肽段关联
@@ -1370,15 +1388,7 @@ async def copy_formula(
     # 重新加载副本（FormulaService.get_formula eager-loads ingredients/peptides/creator/reviewer），
     # 经共享助手序列化为 FormulaResponse 兼容 dict（避免裸 ORM 对象触发 ResponseValidationError）。
     fresh = await FormulaService(db).get_formula(new_formula.id)
-    # task-36：复制响应也展开关联表剂量/百分比/角色（与详情一致）
-    link_rows = (
-        await db.execute(
-            sa_select(formula_ingredients)
-            .where(formula_ingredients.c.formula_id == new_formula.id)
-        )
-    ).mappings().all()
-    links = {row["ingredient_id"]: row for row in link_rows}
-    return _serialize_formula_response(fresh, links)
+    return _serialize_formula_response(fresh)
 
 
 
