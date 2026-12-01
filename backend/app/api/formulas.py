@@ -456,7 +456,18 @@ async def get_formula(
     if locale != "zh-CN":
         field_map = await load_translations(db, "formulas", result.id, locale)
         if field_map:
+            # 译文逐味 role 寻址路径为 composition.ingredients[N].role，而序列化 dict
+            # 成分在顶层 ingredients 键（composition 是另一 text 字段）。富化前临时把
+            # ingredients 挂到 composition.ingredients 对齐寻址，富化后还原，避免静默跳过。
+            _orig_composition = serialized.get("composition")
+            _ingredients = serialized.get("ingredients")
+            if isinstance(_ingredients, list):
+                serialized["composition"] = {"ingredients": _ingredients}
             serialized = apply_translations(serialized, field_map)
+            # 还原：成分取回顶层 ingredients，composition 还原为原 text 字段
+            if isinstance(_ingredients, list) and isinstance(serialized.get("composition"), dict):
+                serialized["ingredients"] = serialized["composition"].get("ingredients", _ingredients)
+                serialized["composition"] = _orig_composition
     return serialized
 
 
