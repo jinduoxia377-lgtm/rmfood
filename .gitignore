@@ -514,3 +514,6 @@ docs/reviews/e2e_chat_response.txt
 # ---- Repo root transient scratch (cleanup: delete from tracking) ----
 /err.txt
 /temp_herbs_check.json
+
+# ---- Tools one-off commit/build helper scripts (never commit) ----
+tools/_*.bat

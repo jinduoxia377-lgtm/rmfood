@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 
 os.environ.setdefault("P0_1_ISOLATION", "on")
 
-from app.main import app  # noqa: E402
 from app.api.router_registry import registry  # noqa: E402
+from app.main import app  # noqa: E402
 
 # 手动注册 v1 路由（batches/samples/coa/databases-sync），跳过 heavy lifespan
 registry.register_all(app, prefix="/api/v1")

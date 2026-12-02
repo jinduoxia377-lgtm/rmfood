@@ -97,10 +97,10 @@ class TestUrgentRefusalEndpoints:
     """急症问题 → 主回答含就医提示、不含克重配方（非流式 + 流式）"""
 
     def _setup_common(self, app, monkeypatch):
-        from app.api.deps import get_db_session
-        from app.core.multi_tenant.tenant_security import require_tenant
         import app.core.multi_tenant.multi_tenant_service as mts
         import app.services.ai.dialectics_service as ds
+        from app.api.deps import get_db_session
+        from app.core.multi_tenant.tenant_security import require_tenant
 
         async def _mock_db():
             yield AsyncMock()
@@ -139,10 +139,10 @@ class TestUrgentRefusalEndpoints:
         assert data.get("formulas") == []
 
     def test_stream_urgent_emits_jiuyi_content_and_done(self, app, monkeypatch):
+        import app.core.multi_tenant.multi_tenant_service as mts
+        from app.api.ai_modules import chat as chat_module
         from app.api.deps import get_db_session
         from app.core.multi_tenant.tenant_security import require_tenant
-        from app.api.ai_modules import chat as chat_module
-        import app.core.multi_tenant.multi_tenant_service as mts
 
         async def _mock_db():
             yield AsyncMock()
@@ -224,8 +224,8 @@ class TestRagEmptyMarker:
 
     @pytest.mark.asyncio
     async def test_retrieval_exception_injects_unavailable_marker(self, monkeypatch):
-        from app.api.ai_modules.chat import _build_system_prompt
         import app.services.ai.formula_intelligence as fi
+        from app.api.ai_modules.chat import _build_system_prompt
 
         async def _boom(question, top_k=5, db=None):
             raise RuntimeError("db down")
@@ -334,10 +334,10 @@ class TestStreamFallbackUrgentBypass:
     """
 
     def _setup_fallback(self, app, monkeypatch):
+        import app.core.multi_tenant.multi_tenant_service as mts
+        from app.api.ai_modules import chat as chat_module
         from app.api.deps import get_db_session
         from app.core.multi_tenant.tenant_security import require_tenant
-        from app.api.ai_modules import chat as chat_module
-        import app.core.multi_tenant.multi_tenant_service as mts
 
         async def _mock_db():
             yield AsyncMock()

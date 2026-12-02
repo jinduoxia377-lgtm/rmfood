@@ -5,11 +5,10 @@
 本测试锁定：降级 evidence 每条显式 authoritative=False，供前端进一步视觉降权。
 LLM 路径真实证据不设该字段（视为 authoritative），保持区分。
 """
-import pytest
 
 from app.services.ai.dialectics_service import (
-    _rule_based_analyze,
     _build_rule_result,
+    _rule_based_analyze,
 )
 
 

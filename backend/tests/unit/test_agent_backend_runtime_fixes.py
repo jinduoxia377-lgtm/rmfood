@@ -49,8 +49,8 @@ async def test_rag_stage_degraded_flag(monkeypatch):
 
 async def test_compliance_stage_degraded_flag(monkeypatch):
     """合规检查失败：保留 success=True，显式写入 degraded/error。"""
-    from app.services.ai.agent import workflow_engine as we
     import app.services.compliance.formula_compliance as fc
+    from app.services.ai.agent import workflow_engine as we
 
     class _BoomCompliance:
         def check_compliance(self, *a, **k):
@@ -68,8 +68,8 @@ async def test_compliance_stage_degraded_flag(monkeypatch):
 
 async def test_experiment_stage_degraded_flag(monkeypatch):
     """实验方案失败：保留 success=True，显式写入 degraded/error。"""
-    from app.services.ai.agent import workflow_engine as we
     import app.services.ai.agent.tools.experiment_tool as et
+    from app.services.ai.agent import workflow_engine as we
 
     class _BoomTool:
         def __init__(self):
@@ -137,8 +137,8 @@ def _sql(stmt) -> str:
 
 
 async def test_usage_recent_user_filter_and_pagination():
-    from app.models.usage import AiBotUsage
     from app.api.v1 import usage_router
+    from app.models.usage import AiBotUsage
 
     now = datetime.now(timezone.utc)
     rec = AiBotUsage(tenant_id=1, user_id=5, bot_id=None, model="agent",
@@ -163,8 +163,8 @@ async def test_usage_recent_user_filter_and_pagination():
 
 
 async def test_usage_recent_page2_has_more():
-    from app.models.usage import AiBotUsage
     from app.api.v1 import usage_router
+    from app.models.usage import AiBotUsage
 
     now = datetime.now(timezone.utc)
     rec = AiBotUsage(tenant_id=1, user_id=7, bot_id=None, model="agent",

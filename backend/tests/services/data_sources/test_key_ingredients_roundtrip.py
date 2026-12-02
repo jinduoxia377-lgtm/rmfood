@@ -282,7 +282,6 @@ class TestLoaderSyncParamRoundTrip:
         return rows
 
     def test_key_ingredients_param_is_complete_json(self, mapped_dict):
-        ki = mapped_dict["key_ingredients"]
         product = {**mapped_dict}
         rows = self._build_row_values([product])
 

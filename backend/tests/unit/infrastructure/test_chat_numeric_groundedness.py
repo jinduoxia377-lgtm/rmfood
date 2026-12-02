@@ -11,7 +11,6 @@ P0-5 最小确定性校验层单元测试（2026-11-08）
 """
 import pytest
 
-
 # ═══════════ 克重加和守恒 ═══════════
 
 
@@ -128,7 +127,7 @@ class TestGroundednessWarnings:
 
     def test_strong_mechanism_empty_basis_warns(self):
         """空依据（检索成功但无命中）+ 强机理断言 → 无依据警示"""
-        from app.api.ai_modules.chat import _append_groundedness_warnings, _KB_STATE_EMPTY
+        from app.api.ai_modules.chat import _KB_STATE_EMPTY, _append_groundedness_warnings
 
         warnings = _append_groundedness_warnings(self._MECHANISM_ANSWER, _KB_STATE_EMPTY)
         assert warnings, "空依据下的机理断言应警示"
@@ -138,7 +137,8 @@ class TestGroundednessWarnings:
     def test_strong_mechanism_unavailable_basis_warns(self):
         """检索异常（依据不可用）+ 强机理断言 → 无依据警示"""
         from app.api.ai_modules.chat import (
-            _append_groundedness_warnings, _KB_STATE_UNAVAILABLE,
+            _KB_STATE_UNAVAILABLE,
+            _append_groundedness_warnings,
         )
 
         warnings = _append_groundedness_warnings(
@@ -149,7 +149,7 @@ class TestGroundednessWarnings:
 
     def test_strong_mechanism_weak_basis_flags_weak(self):
         """弱依据（前端 RAG 非空）+ 强机理断言 → 弱依据提示"""
-        from app.api.ai_modules.chat import _append_groundedness_warnings, _KB_STATE_WEAK_USER
+        from app.api.ai_modules.chat import _KB_STATE_WEAK_USER, _append_groundedness_warnings
 
         warnings = _append_groundedness_warnings(
             self._MECHANISM_ANSWER, _KB_STATE_WEAK_USER
@@ -160,7 +160,7 @@ class TestGroundednessWarnings:
 
     def test_platform_basis_no_false_positive(self):
         """平台知识库有命中（权威依据）→ 不误报"""
-        from app.api.ai_modules.chat import _append_groundedness_warnings, _KB_STATE_PLATFORM
+        from app.api.ai_modules.chat import _KB_STATE_PLATFORM, _append_groundedness_warnings
 
         warnings = _append_groundedness_warnings(
             self._MECHANISM_ANSWER, _KB_STATE_PLATFORM
@@ -169,14 +169,14 @@ class TestGroundednessWarnings:
 
     def test_unknown_state_no_warning(self):
         """bot 上下文/未检索（判不准）→ 宁保守不提示"""
-        from app.api.ai_modules.chat import _append_groundedness_warnings, _KB_STATE_NONE
+        from app.api.ai_modules.chat import _KB_STATE_NONE, _append_groundedness_warnings
 
         assert _append_groundedness_warnings(self._MECHANISM_ANSWER, _KB_STATE_NONE) == []
         assert _append_groundedness_warnings(self._MECHANISM_ANSWER, None) == []
 
     def test_no_mechanism_assertion_no_warning(self):
         """无强机理断言 → 不提示（即便依据为空）"""
-        from app.api.ai_modules.chat import _append_groundedness_warnings, _KB_STATE_EMPTY
+        from app.api.ai_modules.chat import _KB_STATE_EMPTY, _append_groundedness_warnings
 
         plain = "推荐配方：黄芪 10g、茯苓 10g，煎煮代茶饮，每日一剂。"
         assert _append_groundedness_warnings(plain, _KB_STATE_EMPTY) == []
@@ -185,7 +185,7 @@ class TestGroundednessWarnings:
     async def test_resolve_kb_state_empty(self, monkeypatch):
         """_resolve_kb_state：平台检索成功但空 → empty"""
         import app.services.ai.formula_intelligence as fi
-        from app.api.ai_modules.chat import _resolve_kb_state, _KB_STATE_EMPTY
+        from app.api.ai_modules.chat import _KB_STATE_EMPTY, _resolve_kb_state
 
         async def _fake_retrieve(question, top_k=5, db=None):
             return []
@@ -197,7 +197,7 @@ class TestGroundednessWarnings:
     @pytest.mark.asyncio
     async def test_resolve_kb_state_weak_user_rag(self, monkeypatch):
         """前端 RAG 非空 → weak_user"""
-        from app.api.ai_modules.chat import _resolve_kb_state, _KB_STATE_WEAK_USER
+        from app.api.ai_modules.chat import _KB_STATE_WEAK_USER, _resolve_kb_state
 
         state = await _resolve_kb_state(
             "formula_design", "失眠", ["用户上传的低质片段"], db=None
@@ -208,7 +208,7 @@ class TestGroundednessWarnings:
     async def test_resolve_kb_state_platform_hit(self, monkeypatch):
         """平台检索有命中 → platform"""
         import app.services.ai.formula_intelligence as fi
-        from app.api.ai_modules.chat import _resolve_kb_state, _KB_STATE_PLATFORM
+        from app.api.ai_modules.chat import _KB_STATE_PLATFORM, _resolve_kb_state
 
         async def _fake_retrieve(question, top_k=5, db=None):
             return ["茯苓三萜研究"]

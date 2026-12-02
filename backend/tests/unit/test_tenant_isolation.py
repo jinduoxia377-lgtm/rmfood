@@ -18,15 +18,16 @@ import asyncio
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_db_session
 from app.main import app
 from app.models import User
-from app.api.deps import get_db_session
 from app.utils.auth import create_access_token
 from tests._clean_test_users import create_test_user as _shared_create_test_user
 
 client = TestClient(app)
 
 from app.api import register_lazy_routers  # noqa: E402
+
 register_lazy_routers()
 
 client.cookies.set("csrf_token", "test_csrf_token_for_tenant_isolation")
@@ -152,7 +153,7 @@ class TestTenantIsolation:
         OAuth2 登录用户解析为 global。修复后与主登录（services/auth.py）一致：
         仅当 user.organization_id 非空时写入 org_id（无 org 用户不写，保持单租户）。
         """
-        from app.utils.auth import get_password_hash, decode_token
+        from app.utils.auth import decode_token, get_password_hash
 
         async def _run():
             async for db in get_db_session():

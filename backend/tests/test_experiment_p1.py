@@ -16,7 +16,6 @@ from app.api.experiments import ensure_experiment_tenant_access
 from app.schemas.experiment import CompleteExperimentRequest, ExperimentCreate
 from app.services.experiment_service import ExperimentService
 
-
 # ── 基础构造 ──────────────────────────────────────────────
 
 def _mk_user(uid=1, role="researcher", org=1):
@@ -117,7 +116,6 @@ class _CreateFakeDb:
 
 def test_create_experiment_sets_organization_id(monkeypatch):
     """P0-2：create_experiment 写入 organization_id，否则列表按租户过滤后不可见。"""
-    from app.models.experiment import Experiment
 
     db = _CreateFakeDb()
     svc = ExperimentService(db)
@@ -232,7 +230,6 @@ class _FakeScalars:
 
 def test_list_experiments_applies_org_filter():
     """P1：list_experiments(organization_id=X) 将租户条件前置到 SQL WHERE（分页前）。"""
-    from app.models.experiment import Experiment
 
     exp = _mk_exp(org=5, researcher=3)
     db = _ListFakeDb([exp], total=1)

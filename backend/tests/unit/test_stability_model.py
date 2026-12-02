@@ -13,12 +13,12 @@
 import pytest
 
 from app.services.ai_models.stability_model import (
+    INGREDIENT_STABILITY,
     ArrheniusStabilityEngine,
     ArrheniusStabilityModelService,
-    INGREDIENT_STABILITY,
+    arrhenius_factor,
     calculate_shelf_life,
     integrate_degradation,
-    arrhenius_factor,
 )
 
 

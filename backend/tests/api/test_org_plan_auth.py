@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 
 os.environ.setdefault("P0_1_ISOLATION", "on")
 
-from app.main import app  # noqa: E402
 from app.api.router_registry import registry  # noqa: E402
+from app.main import app  # noqa: E402
 
 registry.register_all(app, prefix="/api/v1")
 

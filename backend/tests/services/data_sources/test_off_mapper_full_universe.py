@@ -30,8 +30,7 @@ import re
 
 import pytest
 
-from app.services.data_sources.openfoodfacts.mapper import OFFMapper
-from app.services.data_sources.openfoodfacts.mapper import _tags_or_string
+from app.services.data_sources.openfoodfacts.mapper import OFFMapper, _tags_or_string
 from app.services.openfoodfacts.mapper import OFFMapper as SvcOFFMapper
 
 

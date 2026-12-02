@@ -8,12 +8,11 @@
 import pytest
 from sqlalchemy import select
 
+from app.api.formulas import _serialize_formula_response
 from app.models.enums import UserRole
 from app.models.formula import Ingredient, formula_ingredients
 from app.schemas.formula import FormulaCreate, FormulaIngredientDetail, FormulaIngredientItem
 from app.services.formula.formula_module import FormulaService
-from app.api.formulas import _serialize_formula_response
-
 
 # ---- 1. schema（无 DB）----
 
@@ -115,6 +114,7 @@ async def test_detail_response_includes_dosage_from_db():
     （删除 _TEST_USERNAMES 用户前未先删除其组织，共享库有残留导致 FK 违规）。
     全程不 commit，结束 rollback 撤销，不污染共享库。"""
     import uuid
+
     from app.core.database.session import get_db
     from app.models.user_model import User
     from app.utils.auth import get_password_hash

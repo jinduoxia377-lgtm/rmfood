@@ -17,14 +17,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.main import app
 from app.api.deps import get_db_session
+from app.main import app
 from app.utils.auth import create_access_token
 from tests._clean_test_users import create_test_user as _shared_create_test_user
 
 client = TestClient(app)
 
 from app.api import register_lazy_routers  # noqa: E402
+
 register_lazy_routers()
 
 client.cookies.set("csrf_token", "test_csrf_token_for_analytics_sync")

@@ -16,10 +16,10 @@ import asyncio
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_db_session
 from app.main import app
 from app.models import User
 from app.models.ai_model_config import AIModelConfig
-from app.api.deps import get_db_session
 from app.utils.auth import create_access_token
 from tests._clean_test_users import create_test_user as _shared_create_test_user
 
@@ -27,6 +27,7 @@ client = TestClient(app)
 
 # 注册延迟路由（TestClient 不启动 lifespan）
 from app.api import register_lazy_routers  # noqa: E402
+
 register_lazy_routers()
 
 # CSRF：/bots 写端点对携带 Bearer 头请求豁免；此处仍显式带上以保证兼容。
