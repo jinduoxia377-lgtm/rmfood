@@ -9,8 +9,10 @@ from fastapi import APIRouter
 
 # ── 阶段1: 关键路由立即注册 ──
 from .auth import router as auth_router
+from .collaboration import router as collaboration_router  # 研究合作询价 intake（公开·限流）
 from .databases import router as databases_router  # 数据库检索（立即加载，确保路由注册）
 from .formulas import router as formulas_router
+from .homepage import router as homepage_router  # 首页数据资产 KPI（公开·缓存）
 from .knowledge_graph import (
     router as knowledge_graph_router,  # 知识图谱分析（立即加载，智能分析核心功能）
 )
@@ -29,6 +31,8 @@ api_router.include_router(users_router)
 api_router.include_router(formulas_router)
 api_router.include_router(databases_router)
 api_router.include_router(knowledge_graph_router)
+api_router.include_router(homepage_router)  # /api/v1/homepage/kpis
+api_router.include_router(collaboration_router)  # /api/v1/collaboration/inquiries
 
 # ── 阶段2: 非关键路由延迟注册 ──
 _LAZY_ROUTER_MODULES = [

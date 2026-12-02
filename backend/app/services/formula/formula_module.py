@@ -93,19 +93,15 @@ class FormulaService:
             organization_id=organization_id,
             safety_check=data.safety_check,
             synergy_analysis=data.synergy_analysis,
-            # AI 生成配方的循证溯源快照（GA 多目标评分 + RAG 引用 + 生成引擎），
-            # 落库让详情页可回看"当初为何这样配"。仅存真实已算出的值，不编造。
-            ai_recommendations=data.ai_recommendations,
         )
         self.db.add(formula)
 
         try:
             await self.db.flush()
 
-            # 关联成分（P1-1：优先结构化 ingredients，兼容旧 ingredient_ids/内联假对象）
-            bind_entries = getattr(data, "ingredients", None) or getattr(data, "ingredient_ids", None)
-            if bind_entries:
-                await self._bind_ingredients(formula, bind_entries)
+            # 关联成分
+            if data.ingredient_ids:
+                await self._bind_ingredients(formula, data.ingredient_ids)
 
             # 关联肽段
             if data.peptide_ids:
@@ -291,17 +287,14 @@ class FormulaService:
 
         update_data = data.model_dump(exclude_unset=True)
 
-        # 处理成分和肽段关联（P1-1：优先结构化 ingredients，兼容旧 ingredient_ids）
+        # 处理成分和肽段关联
         ingredient_ids = update_data.pop("ingredient_ids", None)
-        ingredients = update_data.pop("ingredients", None)
         peptide_ids = update_data.pop("peptide_ids", None)
 
         for field, value in update_data.items():
             setattr(formula, field, value)
 
-        if ingredients is not None:
-            await self._bind_ingredients(formula, ingredients)
-        elif ingredient_ids is not None:
+        if ingredient_ids is not None:
             await self._bind_ingredients(formula, ingredient_ids)
         if peptide_ids is not None:
             await self._bind_peptides(formula, peptide_ids)
@@ -664,94 +657,23 @@ class FormulaService:
 
     # ── 私有方法 ──
 
-    async def _bind_ingredients(self, formula: Formula, entries: list):
-        """绑定配方成分（批量插入）。
-
-        兼容平台参考库：前端成分选择器数据源为 /api/v1/ingredients（TCMHerb 表），
-        其 id 与本地 ingredients 表的自增 id 不一致。对请求中不存在的本地 id，
-        自动从 TCMHerb 复制为本地 Ingredient（全局共享 organization_id=None），
-        保证 formula_ingredients 外键一致性，避免含成分的配方创建/编辑返回 500/503。
-
-        P1-1 修复：entries 支持结构化条目（含 ingredient_id/amount/unit/percentage/
-        role/sort_order），将剂量/百分比/角色落库到 formula_ingredients；
-        同时兼容旧调用方传入的 ingredient_ids（list[int]）。
-        """
+    async def _bind_ingredients(self, formula: Formula, ingredient_ids: list[int]):
+        """绑定配方成分（批量插入）"""
         # 先清除旧关联
         await self.db.execute(
             formula_ingredients.delete().where(
                 formula_ingredients.c.formula_id == formula.id
             )
         )
-
-        # 归一化为条目 dict（兼容 list[int] 与 list[FormulaIngredientItem/dict]）
-        normed = []
-        for e in entries:
-            if isinstance(e, int):
-                normed.append({"ingredient_id": e})
-            elif hasattr(e, "model_dump"):
-                normed.append(e.model_dump())
-            elif isinstance(e, dict):
-                normed.append(e)
-        raw_ids = [n["ingredient_id"] for n in normed if n.get("ingredient_id") is not None]
-        if not raw_ids:
-            return
-
-        from app.models import Ingredient
-        from app.models.external_data import TCMHerb
-
-        # 已存在于本地 ingredients 表的成分 id -> 直接使用
-        existing_rows = (
+        # 批量插入新关联
+        if ingredient_ids:
             await self.db.execute(
-                select(Ingredient.id).where(Ingredient.id.in_(raw_ids))
+                formula_ingredients.insert(),
+                [
+                    {"formula_id": formula.id, "ingredient_id": ing_id}
+                    for ing_id in ingredient_ids
+                ],
             )
-        ).scalars().all()
-        id_map = {eid: eid for eid in existing_rows}
-
-        # 缺失的 id：从 TCMHerb 参考库复制到本地（全局共享），获得真实本地 id
-        missing = [iid for iid in raw_ids if iid not in id_map]
-        if missing:
-            herbs = (
-                await self.db.execute(
-                    select(TCMHerb).where(TCMHerb.id.in_(missing))
-                )
-            ).scalars().all()
-            for herb in herbs:
-                name = (
-                    herb.name_cn
-                    or herb.name_latin
-                    or herb.name_pinyin
-                    or f"herb-{herb.id}"
-                )
-                new_ing = Ingredient(
-                    name=name,
-                    name_cn=herb.name_cn,
-                    category=herb.category,
-                    source="tcmherb",
-                    is_food_homology=bool(getattr(herb, "is_food_homology", False)),
-                    properties={"source": "tcmherb", "tcm_herb_id": herb.id},
-                    organization_id=None,
-                )
-                self.db.add(new_ing)
-                await self.db.flush()
-                id_map[herb.id] = new_ing.id
-
-        rows = []
-        for n in normed:
-            iid = n.get("ingredient_id")
-            if iid is None or iid not in id_map:
-                continue
-            rows.append({
-                "formula_id": formula.id,
-                "ingredient_id": id_map[iid],
-                "amount": n.get("amount") or 0.0,
-                "unit": n.get("unit") or "g",
-                "percentage": n.get("percentage") or 0.0,
-                "sort_order": n.get("sort_order") or 0,
-                # 关联表无 role 列：role 写入 notes 列
-                "notes": n.get("role") or n.get("notes"),
-            })
-        if rows:
-            await self.db.execute(formula_ingredients.insert(), rows)
 
     async def _calculate_nutrition_summary(self, formula: Formula) -> None:
         """自动计算配方营养成分摘要"""

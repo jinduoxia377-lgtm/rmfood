@@ -985,6 +985,11 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
         # 预注册申请端点豁免 CSRF（SPA 场景，未登录访客提交 + 跨端口代理下 CSRF cookie 不可靠）
         if request.url.path.startswith("/api/v1/auth/pre-register"):
             return await call_next(request)
+        # 研究合作询价端点豁免 CSRF（企业首页公开访客表单，未登录提交 + 跨端口代理下
+        # CSRF cookie 不可靠，与 pre-register 对称）。安全性由 IP 限流 + 邮箱冷却 + 幂等
+        # 唯一索引保障，且仅入库联系方式、无副作用、无医学解读。
+        if request.url.path.startswith("/api/v1/collaboration/inquiries"):
+            return await call_next(request)
         # 白名单申请流程端点豁免 CSRF（未登录访客提交，与 pre-register 对称）
         if request.url.path.startswith("/api/v1/auth/whitelist"):
             return await call_next(request)

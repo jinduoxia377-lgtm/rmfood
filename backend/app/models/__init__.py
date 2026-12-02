@@ -18,6 +18,9 @@ from .change_event import ChangeAction, ChangeEvent
 # 对话记录模块
 from .chat import ChatMessage, ChatSession
 
+# 研究合作/数据协作询价（首页合作表单 intake）
+from .collaboration_inquiry import CollaborationInquiry, CollaborationInquiryStatus
+
 # 数据源健康监控模块
 from .data_source_health import DataSourceHealth, DataSourceStatus, DataSourceType
 
@@ -325,6 +328,8 @@ __all__ = [
     # 账号申请（预注册）模块
     "PreRegisterRequest",
     "PreRegisterStatus",
+    "CollaborationInquiry",
+    "CollaborationInquiryStatus",
     # 药材 PK/PD/稳定性 真实参数表
     "TCMHerbPK",
     "TCMHerbPD",

@@ -29,23 +29,23 @@ def _format_tcm_herb_for_frontend(herb) -> Dict[str, Any]:
 
     # 化合物数量
     compound_count = len(herb.compounds) if herb.compounds else 0
-    properties_list.append({"name": "化合物数", "value": str(compound_count), "unit": "种"})
+    properties_list.append({"name": "compound_count", "value": str(compound_count), "unit": "kind"})
 
     # 靶点数量
     target_count = len(herb.targets) if herb.targets else 0
-    properties_list.append({"name": "靶点数", "value": str(target_count), "unit": "个"})
+    properties_list.append({"name": "target_count", "value": str(target_count), "unit": "item"})
 
     # 口服生物利用度
     if herb.ob_percent is not None:
-        properties_list.append({"name": "口服生物利用度", "value": f"{herb.ob_percent:.1f}", "unit": "%"})
+        properties_list.append({"name": "oral_bioavailability", "value": f"{herb.ob_percent:.1f}", "unit": "%"})
 
     # 类药性值
     if herb.dl_value is not None:
-        properties_list.append({"name": "类药性", "value": f"{herb.dl_value:.2f}", "unit": ""})
+        properties_list.append({"name": "drug_likeness", "value": f"{herb.dl_value:.2f}", "unit": ""})
 
-    # 药食同源
+    # 药食同源 (frontend renders yes/no from the boolean is_food_homology field)
     if herb.is_food_homology:
-        properties_list.append({"name": "药食同源", "value": "是", "unit": ""})
+        properties_list.append({"name": "food_homology", "value": "", "unit": ""})
 
     return {
         "id": str(herb.id),
@@ -63,6 +63,8 @@ def _format_tcm_herb_for_frontend(herb) -> Dict[str, Any]:
         "compounds": herb.compounds or [],
         "targets": herb.targets or [],
         "diseases": herb.diseases or [],
+        # 中性结构化标志：TCMSP 源是否覆盖该成分的药学数据（化合物/靶点/疾病任一非空）
+        "has_pharmacology": bool((herb.compounds or []) or (herb.targets or []) or (herb.diseases or [])),
     }
 
 
@@ -150,7 +152,7 @@ async def get_ingredient_stats(
             .group_by(TCMHerb.category)
             .order_by(func.count().desc())
         )
-        categories = [{"category": row[0] or "未分类", "count": row[1]} for row in cat_result.all()]
+        categories = [{"category": row[0] or "", "count": row[1]} for row in cat_result.all()]
 
         return {
             "data": {
