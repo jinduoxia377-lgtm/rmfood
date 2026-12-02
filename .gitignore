@@ -505,3 +505,12 @@ frontend/src/components/ai/features/components/structured/__tests__/_*.json
 backend/scripts/m24_browser.py
 backend/scripts/*.quarantined
 backend/scripts/_cleanup_backup/
+
+# ---- Docs release-doc generation scratch + e2e raw capture (never commit) ----
+docs/release/_gen_release_*.py
+docs/release/_release.html
+docs/reviews/e2e_chat_response.txt
+
+# ---- Repo root transient scratch (cleanup: delete from tracking) ----
+/err.txt
+/temp_herbs_check.json
