@@ -151,7 +151,7 @@ export interface StreamChunk {
     constitution_tendency?: string;
     syndrome_points?: string;
     regulation_goals?: string[];
-    evidence?: Array<{ claim: string; level: string; source: string }>;
+    evidence?: Array<{ claim: string; level: string; source: string; authoritative?: boolean }>;
     cautions?: string[];
     referral_message?: string;
   };
