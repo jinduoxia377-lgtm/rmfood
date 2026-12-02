@@ -517,3 +517,9 @@ docs/reviews/e2e_chat_response.txt
 
 # ---- Tools one-off commit/build helper scripts (never commit) ----
 tools/_*.bat
+
+# ---- Frontend local visual-QA harness pages + tsc output (never commit) ----
+frontend/charts-harness.html
+frontend/charts-harness.js
+frontend/landing.html
+frontend/tsc_out.txt
