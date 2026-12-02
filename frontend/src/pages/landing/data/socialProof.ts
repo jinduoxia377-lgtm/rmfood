@@ -27,7 +27,7 @@ export interface TrustMetric {
  * 本文件全部「合规口径（已定，非待办）」条目依据 docs/marketing/05 D2/D3/D6 与 03 审计矩阵落地；如需改变对外宣称须经法务书面复核。
  */
 export const trustMetrics: TrustMetric[] = [
-  { icon: 'Clock',          value: '7',     label: '优化算法引擎',    sub: '已实现',            color: 'var(--color-warning-700, #b45309)' },
+  { icon: 'Clock',          value: '7',     label: '优化算法引擎',    sub: '已实现',            color: 'var(--color-primary-700, #047857)' },
 ];
 
 // ── 合作机构 ──────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ export const testimonials: Testimonial[] = [
     quote: 'AI 配方对话提供原料筛选与知识图谱关联推理能力，帮助梳理配伍规律、辅助研究思路。',
     /* P0 对比度修复：白字落点色改为 800/900 级，保证 #fff 对比 ≥4.5:1
    （原 500/400 级中点 var(--color-success-500, #10b981)/var(--color-secondary-400, #60a5fa)/var(--color-accent-400, #a78bfa) 对白字仅 2.2–2.9:1） */
-gradient: 'linear-gradient(135deg, var(--color-primary-800, #065f46), var(--color-primary-700, #047857))',
+gradient: 'var(--color-neutral-800, #1e293b)',
   },
   {
     name: '李工程师',
@@ -84,14 +84,14 @@ gradient: 'linear-gradient(135deg, var(--color-primary-800, #065f46), var(--colo
     org: '某保健食品企业',
     // 合规口径（已定，非待办）：降级为能力描述，已移除"一次通过率明显提升""周期显著缩短"未验证绩效承诺。
     quote: '合规引擎提供配伍禁忌检测与合规校验能力，辅助团队在研发阶段自查、复核配方。',
-    gradient: 'linear-gradient(135deg, var(--color-secondary-800, #1e40af), var(--color-secondary-700, #1d4ed8))',
+    gradient: 'var(--color-neutral-800, #1e293b)',
   },
   {
     name: '王博士',
     role: '博士后',
     org: '某科研院所',
     quote: '肽序列 ADME 预测为候选肽初筛提供参考，NSGA-III 多目标优化可辅助完成配方的协同效应排序。',
-    gradient: 'linear-gradient(135deg, var(--color-accent-800, #5b21b6), var(--color-accent-700, #6d28d9))',
+    gradient: 'var(--color-neutral-800, #1e293b)',
   },
   {
     name: '陈医师',
@@ -99,7 +99,7 @@ gradient: 'linear-gradient(135deg, var(--color-primary-800, #065f46), var(--colo
     org: '某医院营养科',
     // 合规口径（已定，非待办）：已移除疗效/临床效果暗示（"患者接受度明显提高"），改为纯功能性描述。
     quote: '平台提供配伍禁忌检测与剂量参考功能，辅助我在制定食疗方案时核对配伍与用量。',
-    gradient: 'linear-gradient(135deg, var(--color-danger-800, #991b1b), var(--color-danger-700, #b91c1c))',
+    gradient: 'var(--color-neutral-800, #1e293b)',
   },
   {
     name: '刘工',
@@ -107,7 +107,7 @@ gradient: 'linear-gradient(135deg, var(--color-primary-800, #065f46), var(--colo
     org: '某初创企业',
     // 合规口径（已定，非待办）：降级为能力描述，已移除"大幅缩短了知识积累阶段"未验证绩效承诺。
     quote: '平台的 AI 对话提供药食同源知识检索与梳理能力，可作为小团队研发起步阶段的辅助参考。',
-    gradient: 'linear-gradient(135deg, var(--color-warning-800, #92400e), var(--color-warning-700, #b45309))',
+    gradient: 'var(--color-neutral-800, #1e293b)',
   },
 ];
 
@@ -119,10 +119,10 @@ export const TESTIMONIALS_DISCLAIMER_KEY = 'pages.landing.disclaimers.testimonia
 
 // ── 合作机构分类标签样式 ──────────────────────────────────────────
 export const categoryStyle: Record<string, { bg: string; text: string; border: string }> = {
-  university:  { bg: 'var(--color-success-50, #ecfdf5)', text: 'var(--color-primary-700, #047857)', border: 'var(--color-success-200, #a7f3d0)' },
-  hospital:    { bg: 'var(--color-danger-50, #fef2f2)', text: 'var(--color-danger-700, #b91c1c)', border: 'var(--color-danger-200, #fecaca)'  },
-  enterprise:  { bg: 'var(--color-secondary-50, #eff6ff)', text: 'var(--color-secondary-700, #1d4ed8)', border: 'var(--color-secondary-200, #bfdbfe)' },
-  government:  { bg: 'var(--color-accent-50, #f5f3ff)', text: 'var(--color-accent-700, #6d28d9)', border: 'var(--color-accent-200, #ddd6fe)' },
+  university:  { bg: 'var(--color-neutral-50, #f8fafc)', text: 'var(--color-neutral-700, #334155)', border: 'var(--color-neutral-200, #e2e8f0)' },
+  hospital:    { bg: 'var(--color-neutral-50, #f8fafc)', text: 'var(--color-neutral-700, #334155)', border: 'var(--color-neutral-200, #e2e8f0)' },
+  enterprise:  { bg: 'var(--color-neutral-50, #f8fafc)', text: 'var(--color-neutral-700, #334155)', border: 'var(--color-neutral-200, #e2e8f0)' },
+  government:  { bg: 'var(--color-neutral-50, #f8fafc)', text: 'var(--color-neutral-700, #334155)', border: 'var(--color-neutral-200, #e2e8f0)' },
 };
 
 export const categoryLabel: Record<string, string> = {

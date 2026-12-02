@@ -30,22 +30,26 @@ function TrustMetrics() {
         <div className="lp-section-tag mb-[var(--space-apple-md)]">
           平台数据 · {new Date().getFullYear()}
         </div>
-        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-[var(--space-apple-sm)]">
+        <div className="grid grid-cols-1 gap-[var(--space-apple-sm)]">
           {trustMetrics.map((m) => {
             const IconComp = iconMap[m.icon];
             return (
               <div key={m.label} className="lp-metric-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <div
-                    className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center shrink-0"
-                    style={{ background: m.color + '18', color: m.color, boxShadow: `0 0 0 1px ${m.color}20` }}
-                  >
-                    {IconComp ? <IconComp size={14} strokeWidth={1.8} /> : null}
+                <div className="flex items-center gap-5">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-9 h-9 rounded-[var(--radius-Apple-sm)] flex items-center justify-center shrink-0"
+                      style={{ background: m.color + '18', color: m.color, boxShadow: `0 0 0 1px ${m.color}20` }}
+                    >
+                      {IconComp ? <IconComp size={16} strokeWidth={1.8} /> : null}
+                    </div>
+                    <div className="text-3xl font-bold font-mono text-neutral-900">{m.value}</div>
                   </div>
-                  <span className="lp-caption" style={{ color: m.color }}>{m.sub}</span>
+                  <div className="flex flex-col">
+                    <span className="lp-label text-neutral-900">{m.label}</span>
+                    <span className="lp-caption" style={{ color: m.color }}>{m.sub}</span>
+                  </div>
                 </div>
-                <div className="text-xl font-bold font-mono text-neutral-900">{m.value}</div>
-                <div className="lp-caption mt-0.5" style={{ color: 'var(--text-secondary)' }}>{m.label}</div>
               </div>
             );
           })}
@@ -65,7 +69,7 @@ function PartnerLogos() {
         <div className="lp-section-tag mb-[var(--space-apple-md)]">
           合作机构
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2">
           {partnerOrgs.map((org) => {
             const s = categoryStyle[org.category];
             const label = categoryLabel[org.category];
@@ -167,7 +171,7 @@ function Testimonials() {
 
 export default function SocialProof() {
   return (
-    <section id="social-proof" aria-label="信任证明与合作机构" className="py-16 lg:py-20" style={{ background: 'var(--bg-canvas)', borderTop: '1px solid var(--color-neutral-200, #e2e8f0)' }}>
+    <section id="social-proof" aria-label="信任证明与合作机构" className="lp-section--md" style={{ background: 'var(--bg-canvas)', borderTop: '1px solid var(--color-neutral-200, #e2e8f0)' }}>
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
 
         {/* 标题 */}
@@ -177,10 +181,10 @@ export default function SocialProof() {
               信任证明
             </span>
             <h2 className="lp-h2">
-              200+ 研发团队信赖
+              面向研发团队的数据与算法基础
             </h2>
             <p className="text-[15px] leading-relaxed max-w-lg text-[var(--text-secondary)] mt-2">
-              从高校实验室到大型企业研发中心，覆盖全国 6 所重点中医药院校及 Top 50 药企。
+              数据源覆盖 612 味中药材、11,660 条活性肽记录与 106 种法定条目；优化侧提供 7 种已实现算法引擎。合作机构与用户评价以匿名示例呈现。
             </p>
           </div>
         </Reveal>

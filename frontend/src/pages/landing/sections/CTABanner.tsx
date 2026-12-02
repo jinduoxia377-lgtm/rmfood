@@ -141,7 +141,7 @@ export default function CTABanner() {
   };
 
   return (
-    <section id="cta" aria-label={t('pages.landing.cta.ariaSection')} className="py-16 relative bg-neutral-900">
+    <section id="cta" aria-label={t('pages.landing.cta.ariaSection')} className="lp-section--lg relative bg-neutral-900">
       <style>{`
         @keyframes lp-fade-in-up {
           from { opacity: 0; transform: translateY(8px); }

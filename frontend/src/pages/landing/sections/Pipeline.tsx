@@ -71,8 +71,8 @@ function Connector() {
       className="flex items-center justify-center py-2 lg:py-0 lg:px-1 shrink-0"
       aria-hidden="true"
     >
-      <ArrowDown className="lg:hidden" size={20} strokeWidth={1.8} style={{ color: 'var(--color-neutral-300, #d1d5db)' }} />
-      <ArrowRight className="hidden lg:block" size={20} strokeWidth={1.8} style={{ color: 'var(--color-neutral-300, #d1d5db)' }} />
+      <ArrowDown className="md:hidden" size={20} strokeWidth={1.8} style={{ color: 'var(--color-neutral-300, #d1d5db)' }} />
+      <ArrowRight className="hidden md:block" size={20} strokeWidth={1.8} style={{ color: 'var(--color-neutral-300, #d1d5db)' }} />
     </div>
   );
 }
@@ -84,7 +84,7 @@ export default function Pipeline() {
     <section
       id="pipeline"
       aria-label={t(ariaLabelKey)}
-      className="py-16 lg:py-20 bg-neutral-default border-t border-t-neutral-200"
+      className="lp-section--sm bg-neutral-default border-t border-t-neutral-200"
     >
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
 
@@ -104,7 +104,7 @@ export default function Pipeline() {
         </Reveal>
 
         {/* 流程：移动纵向 / 桌面横向 */}
-        <div className="flex flex-col lg:flex-row lg:items-stretch gap-2 lg:gap-0">
+        <div className="flex flex-col md:flex-row md:items-stretch gap-2 md:gap-0">
           {pipelineSteps.map((step, i) => (
             <Fragment key={step.id}>
               <PipelineNode step={step} index={i} />

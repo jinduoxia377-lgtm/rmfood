@@ -22,8 +22,8 @@ export interface UseCaseItem {
 }
 
 export const sectionLabel = '应用场景';
-export const sectionTitle = '为真实研发场景而生';
-export const sectionDesc = '覆盖药食同源配方研发、生物活性肽设计、实验数据管理三大核心场景，AI 赋能全流程。';
+export const sectionTitle = '三个典型研发场景';
+export const sectionDesc = '覆盖药食同源配方研发、生物活性肽设计、实验数据管理三类研发流程，配套对应数据源与导出模板。';
 
 /** 各场景品牌配置
  * P0 修复：primary 用于 12px+ 文本与图标色，需 WCAG AA 4.5:1 → 700 级深色。
@@ -49,22 +49,22 @@ export const scenarioConfig: Record<Scenario, {
     metricBg: 'var(--color-success-50, #ecfdf5)',
   },
   peptide: {
-    primary: 'var(--color-secondary-700, #1d4ed8)',
-    primaryText: 'var(--color-secondary-700, #1d4ed8)',
-    primaryLight: 'var(--color-secondary-50, #eff6ff)',
-    primaryBorder: 'var(--color-secondary-200, #bfdbfe)',
-    primaryRGB: '37,99,235',
-    gradient: 'linear-gradient(135deg, var(--color-secondary-700, #1d4ed8), var(--color-secondary-500, #3b82f6), var(--color-secondary-400, #60a5fa))',
-    metricBg: 'var(--color-secondary-50, #eff6ff)',
+    primary: 'var(--color-primary-700, #047857)',
+    primaryText: 'var(--color-primary-700, #047857)',
+    primaryLight: 'var(--color-success-50, #ecfdf5)',
+    primaryBorder: 'var(--color-success-200, #a7f3d0)',
+    primaryRGB: '5,150,105',
+    gradient: 'linear-gradient(135deg, var(--color-primary-700, #047857), var(--color-success-500, #10b981), var(--color-success-500, #34d399))',
+    metricBg: 'var(--color-success-50, #ecfdf5)',
   },
   eln: {
-    primary: 'var(--color-warning-700, #b45309)',
-    primaryText: 'var(--color-warning-700, #b45309)',
-    primaryLight: 'var(--color-warning-50, #fffbeb)',
-    primaryBorder: 'var(--color-warning-200, #fde68a)',
-    primaryRGB: '217,119,6',
-    gradient: 'linear-gradient(135deg, var(--color-warning-700, #b45309), var(--color-warning-500, #f59e0b), var(--color-warning-400, #fbbf24))',
-    metricBg: 'var(--color-warning-50, #fffbeb)',
+    primary: 'var(--color-primary-700, #047857)',
+    primaryText: 'var(--color-primary-700, #047857)',
+    primaryLight: 'var(--color-success-50, #ecfdf5)',
+    primaryBorder: 'var(--color-success-200, #a7f3d0)',
+    primaryRGB: '5,150,105',
+    gradient: 'linear-gradient(135deg, var(--color-primary-700, #047857), var(--color-success-500, #10b981), var(--color-success-500, #34d399))',
+    metricBg: 'var(--color-success-50, #ecfdf5)',
   },
 };
 
@@ -93,7 +93,7 @@ export const useCases: (UseCaseItem & { scenario: Scenario })[] = [
     scenario: 'peptide',
     icon: 'Bot',
     title: '生物活性肽设计',
-    desc: '从食物蛋白序列预测活性肽片段，RDKit + PyTorch 管线完成 ADMET 评估、毒性致敏性分析及理性突变设计，加速功能性肽产品研发周期。',
+    desc: '从食物蛋白序列预测活性肽片段，RDKit + PyTorch 管线完成 ADMET 评估、毒性致敏性分析及理性突变设计，可检索 11,660 条活性肽记录（截至 2026-12-01）。',
     workflow: [
       { label: '序列预测', detail: 'PepINVENT 引擎 · RDKit' },
       { label: '结构分析', detail: '二级结构 · 理化性质' },
@@ -102,7 +102,8 @@ export const useCases: (UseCaseItem & { scenario: Scenario })[] = [
     ],
     // 合规口径（已定，非待办）：「≈77%」限定为神经配方网络 balanced_accuracy（5 折验证），不得泛化为肽 ADMET 整体准确率；「3-5 轮」为经验值限定。依据 docs/marketing/05 D4；如需改变对外宣称须经法务书面复核。
     metrics: [
-      { label: '活性肽库', value: '7,660+', unit: '结构' },
+      // 合规口径（已定，非待办）：11,660 条 bioactive_peptides 记录（literature_confirmed 4,100 / pubmed_audited 505 / synthetic_unverified 7,560），截至 2026-12-01；旧基线 7,660+/8,451 已废弃。此为全库口径，与「食源性多肽原料供应目录」区块仅引的 283（15 类原料挂载的 literature_confirmed 子集）为两个不同口径，勿混淆。
+      { label: '活性肽库', value: '11,660', unit: '条记录' },
       { label: '神经网络判别力 (balanced_accuracy)', value: '≈77', unit: '% · 5 折验证' },
       { label: '优化迭代', value: '3-5', unit: '轮/项目 · 经验值' },
     ],

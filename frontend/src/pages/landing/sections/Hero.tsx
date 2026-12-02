@@ -42,12 +42,11 @@ export default function Hero() {
               <h1 className="lp-h1 mb-5">
                 对话式配方研发
                 <br />
-                <span className="text-[var(--color-primary-text)]">从想法到配方，一气呵成</span>
+                <span className="text-[var(--color-primary-text)]">从原料筛选到合规审查，每一步可追溯</span>
               </h1>
 
               <p className="lp-body mb-8 max-w-lg">
-                AI 驱动的配方研发引擎，整合 TCMSP、DFBP 等权威数据源，
-                从原料筛选到合规审查全程护航，研发团队研发周期显著缩短。
+                配方研发工作台，直连 TCMSP、DFBP 等数据源。输入研发需求，系统基于 612 味中药材与 Neo4j 知识图谱（约 14.7K 实体节点）给出候选配比，并在设计阶段完成 61 类安全阈值与配伍禁忌校验。
               </p>
 
               <Reveal delay="lp-reveal-delay-1">
@@ -72,7 +71,7 @@ export default function Hero() {
                       </div>
                     ))}
                   </div>
-                  <span>已服务多家研发机构</span>
+                  <span>研发辅助工具 · 不构成医疗建议</span>
                 </div>
               </Reveal>
             </Reveal>

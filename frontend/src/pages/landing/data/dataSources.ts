@@ -40,8 +40,9 @@ export const dataSources: DataSource[] = [
     name: 'DFBP',
     subtitle: '活性肽数据库',
     desc: '系统性收录食源性活性肽序列、理化性质及生物活性数据，PepINVENT 引擎集成',
-    stat: '7,660+',
-    statLabel: '活性肽结构',
+    // 合规口径：11,660 条 bioactive_peptides 记录（全库口径，与目录区块 283 子集为两个口径），截至 2026-12-01；旧基线 7,660+/8,451 已废弃。
+    stat: '11,660',
+    statLabel: '条记录',
     color: 'var(--color-secondary-600, #2563eb)',
     colorText: 'var(--color-secondary-700, #1d4ed8)',
     colorLight: 'var(--color-secondary-50, #eff6ff)',

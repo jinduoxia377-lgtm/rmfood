@@ -29,10 +29,10 @@ export interface DemoState {
 
 // ── 预设问题 ────────────────────────────────────────────────────
 const PRESET_QUESTIONS = [
-  '设计一款增强免疫的配方',
+  '给出一个代茶饮的候选配比',
   '黄芪和枸杞可以搭配吗？',
   '检测配方的安全性',
-  '推荐抗氧化药材组合',
+  '推荐含黄酮类成分的药材组合',
 ];
 
 // ── 思考步骤 ────────────────────────────────────────────────────
@@ -439,7 +439,7 @@ export default function ChatPreview({ onStateChange }: ChatPreviewProps) {
             <div className="w-10 h-10 rounded-[var(--radius-Apple-md)] flex items-center justify-center mb-[var(--space-apple-md)] lp-welcome-icon" style={{ background: 'linear-gradient(135deg, var(--color-success-50, #ecfdf5) 0%, var(--color-success-100, #d1fae5) 100%)', border: '1px solid var(--color-success-200, #a7f3d0)' }}>
               <Sparkles size={16} style={{ color: 'var(--color-primary-600, #059669)' }} />
             </div>
-            <p className="lp-label font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>与配方顾问对话</p>
+            <p className="lp-label font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>配方研发对话（演示）</p>
             <p className="text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center leading-relaxed mb-6 max-w-[220px]">输入您的研发需求，获取专业配方设计与安全评估</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-[280px]">
               {PRESET_QUESTIONS.map((q, i) => (

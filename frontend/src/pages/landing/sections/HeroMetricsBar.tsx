@@ -10,7 +10,7 @@ export default function HeroMetricsBar() {
     <div className="flex flex-wrap items-center justify-center gap-[var(--space-apple-sm)] mt-8 pt-6 border-t" style={{ borderColor: 'var(--color-neutral-200, #e2e8f0)' }}>
       <span className="lp-hero-metric">
         <span aria-hidden="true" style={{ color: 'var(--color-primary-700, #047857)' }}>●</span>
-        <strong>9</strong> 研发机构
+        <strong>106</strong> 种法定条目
       </span>
       <span className="lp-hero-metric">
         <span aria-hidden="true" style={{ color: 'var(--color-accent-700, #6d28d9)' }}>●</span>

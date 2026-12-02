@@ -31,8 +31,8 @@ export interface FeatureItem {
 }
 
 export const sectionLabel = '核心能力';
-export const sectionTitle = '从想法到配方\n一气呵成';
-export const sectionDesc = '六大核心模块覆盖研发全流程，AI 驱动、数据支撑、团队协作。';
+export const sectionTitle = '从设计到合规校验的六个模块';
+export const sectionDesc = '六个模块对应研发链条上的实际环节：对话式设计、多目标优化、合规校验、图谱检索、肽序列分析、团队协作。';
 
 export const features: FeatureItem[] = [
   {
@@ -86,7 +86,8 @@ export const features: FeatureItem[] = [
     desc: 'PepINVENT 引擎集成，RDKit + PyTorch 管线：理化性质 → 二级结构 → ADMET → 毒性致敏性全流程评估。',
     tag: '科研工具',
     dimension: 'data',
-    keyMetric: '7,660+ 结构',
+    // 合规口径：11,660 条 bioactive_peptides 记录（全库口径，与目录区块 283 子集为两个口径），截至 2026-12-01；旧基线 7,660+/8,451 已废弃。
+    keyMetric: '11,660 条记录',
     techLabel: 'RDKit · PyTorch',
     steps: [{ label: '序列提取', detail: '从文献中提取化合物序列' }, { label: '理化性质计算', detail: '预测分子理化特性' }, { label: 'ADMET 预测', detail: '吸收、分布、代谢、排泄、毒性预测' }],
   },
@@ -138,19 +139,19 @@ export const dimensionConfig: Record<Dimension, {
     stepActive: 'var(--color-primary-700, #047857)',
   },
   data: {
-    primary: 'var(--color-secondary-700, #1d4ed8)',
-    primaryLight: 'var(--color-secondary-50, #eff6ff)',
-    primaryBorder: 'var(--color-secondary-200, #bfdbfe)',
-    primaryRGB: '37,99,235',
-    iconBg: 'linear-gradient(135deg, var(--color-secondary-700, #1d4ed8), var(--color-secondary-400, #60a5fa))',
-    stepActive: 'var(--color-secondary-700, #1d4ed8)',
+    primary: 'var(--color-primary-700, #047857)',
+    primaryLight: 'var(--color-success-50, #ecfdf5)',
+    primaryBorder: 'var(--color-success-200, #a7f3d0)',
+    primaryRGB: '5,150,105',
+    iconBg: 'linear-gradient(135deg, var(--color-primary-700, #047857), var(--color-success-500, #34d399))',
+    stepActive: 'var(--color-primary-700, #047857)',
   },
   team: {
-    primary: 'var(--color-warning-700, #b45309)',
-    primaryLight: 'var(--color-warning-50, #fffbeb)',
-    primaryBorder: 'var(--color-warning-200, #fde68a)',
-    primaryRGB: '217,119,6',
-    iconBg: 'linear-gradient(135deg, var(--color-warning-700, #b45309), var(--color-warning-400, #fbbf24))',
-    stepActive: 'var(--color-warning-700, #b45309)',
+    primary: 'var(--color-primary-700, #047857)',
+    primaryLight: 'var(--color-success-50, #ecfdf5)',
+    primaryBorder: 'var(--color-success-200, #a7f3d0)',
+    primaryRGB: '5,150,105',
+    iconBg: 'linear-gradient(135deg, var(--color-primary-700, #047857), var(--color-success-500, #34d399))',
+    stepActive: 'var(--color-primary-700, #047857)',
   },
 };

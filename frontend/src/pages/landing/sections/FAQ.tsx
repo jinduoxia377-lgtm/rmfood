@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 export default function FAQ() {
   const { t } = useTranslation();
   return (
-    <section id="faq" aria-label={t('pages.landing.faq.ariaLabel')} className="py-16 lg:py-20 border-t" style={{ background: 'var(--bg-canvas, #f8fafc)', borderColor: 'var(--color-neutral-200, #e2e8f0)' }}>
+    <section id="faq" aria-label={t('pages.landing.faq.ariaLabel')} className="lp-section--sm border-t" style={{ background: 'var(--bg-surface-container)', borderColor: 'var(--color-neutral-200, #e2e8f0)' }}>
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
         <Reveal>
           <div className="text-center mb-8">

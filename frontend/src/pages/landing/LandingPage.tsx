@@ -34,6 +34,7 @@ const Pipeline = lazy(() => import('./sections/Pipeline'));
 const Algorithms = lazy(() => import('./sections/Algorithms'));
 const SocialProof = lazy(() => import('./sections/SocialProof'));
 const UseCases = lazy(() => import('./sections/UseCases'));
+const PeptideMaterials = lazy(() => import('./sections/PeptideMaterials'));
 const DataSources = lazy(() => import('./sections/DataSources'));
 const Pricing = lazy(() => import('./sections/Pricing'));
 const FAQ = lazy(() => import('./sections/FAQ'));
@@ -61,6 +62,7 @@ export default function LandingPage() {
         <LazySection><Algorithms /></LazySection>
         <LazySection><SocialProof /></LazySection>
         <LazySection><UseCases /></LazySection>
+        <LazySection minHeight={720}><PeptideMaterials /></LazySection>
         <LazySection><DataSources /></LazySection>
         <LazySection><Pricing /></LazySection>
         <LazySection><FAQ /></LazySection>

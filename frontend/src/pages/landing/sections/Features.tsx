@@ -17,13 +17,11 @@ import {
 import type { Dimension } from '../data/features';
 
 const dimensionOrder: Dimension[] = ['ai', 'data', 'team'];
-const coreFeatureIds = new Set(['ai-chat', 'multi-opt', 'safety']);
 
 function FeatureCard({ feature, index }: { feature: typeof features[0]; index: number }) {
   const [hovered, setHovered] = useState(false);
   const cfg = dimensionConfig[feature.dimension];
   const IconComp = getFeatureIcon(feature.icon);
-  const isCore = coreFeatureIds.has(feature.id);
 
   return (
     <Reveal delay={`lp-reveal-delay-${(index % 3) + 1}`}>
@@ -35,15 +33,6 @@ function FeatureCard({ feature, index }: { feature: typeof features[0]; index: n
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
-        {/* 核心能力角标 */}
-        {isCore && (
-          <div
-            className="absolute top-0 right-0 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wider surface-primary"
-          >
-            核心
-          </div>
-        )}
-
         <div className="p-[var(--space-apple-lg)]">
           {/* 头部：图标 + 标题行 */}
           <div className="flex items-start gap-[var(--space-apple-sm)] mb-[var(--space-apple-sm)]">
@@ -107,7 +96,7 @@ export default function Features() {
   const titleLines = sectionTitle.split('\n');
 
   return (
-    <section id="features" aria-label="平台核心功能展示" className="py-16 lg:py-20 bg-neutral-default border-t border-t-neutral-200">
+    <section id="features" aria-label="平台核心功能展示" className="lp-section--md bg-neutral-default border-t border-t-neutral-200">
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
 
         {/* 标题区 */}
@@ -131,9 +120,9 @@ export default function Features() {
           return (
             <div key={dim} className="mb-10 last:mb-0">
               <DimensionHeader dimension={dim} />
-              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-2 gap-5">
                 {dimFeatures.map((f, i) => (
-                  <FeatureCard key={f.id} feature={f} index={dimIdx * 3 + i} />
+                  <FeatureCard key={f.id} feature={f} index={dimIdx * 2 + i} />
                 ))}
               </div>
             </div>

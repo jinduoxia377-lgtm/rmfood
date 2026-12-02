@@ -20,7 +20,7 @@ interface ComplianceResult {
 
 // ── 合规规则表 ──────────────────────────────────────────────────
 const COMPLIANCE_RULES: Record<string, { hazards?: { label: string; severity: 'safe' | 'warn' | 'error'; detail: string }[]; compat?: { label: string; result: 'pass' | 'warn'; detail: string }[] }> = {
-  '黄芪': { hazards: [{ label: '安全性', severity: 'safe', detail: '无已知配伍禁忌，孕期慎用' }], compat: [{ label: '黄芪+枸杞', result: 'pass', detail: '经典补益组合，协同增效' }, { label: '黄芪+甘草', result: 'pass', detail: '补气调和，剂量合理' }] },
+  '黄芪': { hazards: [{ label: '安全性', severity: 'safe', detail: '无已知配伍禁忌，孕期慎用' }], compat: [{ label: '黄芪+枸杞', result: 'pass', detail: '经典补益组合，文献常见配伍' }, { label: '黄芪+甘草', result: 'pass', detail: '补气调和，剂量合理' }] },
   '枸杞': { hazards: [{ label: '安全性', severity: 'safe', detail: '药食同源，常规用量安全' }], compat: [{ label: '枸杞+菊花', result: 'pass', detail: '清肝明目经典配伍' }] },
   '甘草': { hazards: [{ label: '甘草酸累积', severity: 'warn', detail: '长期大剂量（>6g/日）可能引起血压升高' }], compat: [{ label: '甘草+黄芪', result: 'pass', detail: '调和诸药，剂量在安全范围' }, { label: '甘草+海藻', result: 'warn', detail: '十八反禁忌，避免同用' }] },
   '当归': { hazards: [{ label: '活血作用', severity: 'warn', detail: '经期及孕妇慎用，可能增加出血风险' }], compat: [{ label: '当归+黄芪', result: 'pass', detail: '气血双补经典配伍' }] },
@@ -69,7 +69,7 @@ export default function ComplianceTab() {
 
     // 自动配对未匹配的组合
     if (lines.length >= 2) {
-      allAnalysis.push({ label: '整体配伍评估', result: score >= 90 ? 'pass' : 'warn', detail: score >= 90 ? '配方整体安全，无严重禁忌' : '存在部分风险项，建议调整剂量' });
+      allAnalysis.push({ label: '整体配伍评估', result: score >= 90 ? 'pass' : 'warn', detail: score >= 90 ? '未检出高风险项' : '存在部分风险项，建议调整剂量' });
     }
 
     setResult({ status: 'done', score: Math.max(0, score), hazards: allHazards, analysis: allAnalysis });
@@ -130,11 +130,11 @@ export default function ComplianceTab() {
             <div className="rounded-[var(--radius-Apple-sm)] p-2.5 flex items-center gap-[var(--space-apple-sm)]" style={{ background: result.score >= 90 ? 'var(--color-success-50, #ecfdf5)' : result.score >= 70 ? 'var(--color-warning-50, #fffbeb)' : 'var(--color-danger-50, #fef2f2)', border: `1px solid ${result.score >= 90 ? 'var(--color-success-200, #a7f3d0)' : result.score >= 70 ? 'var(--color-warning-200, #fde68a)' : 'var(--color-danger-200, #fecaca)'}` }}>
               <div className="text-center">
                 <div className="text-xl font-bold font-mono leading-none" style={{ color: result.score >= 90 ? 'var(--color-primary-700, #047857)' : result.score >= 70 ? 'var(--color-warning-700, #b45309)' : 'var(--color-danger-700, #dc2626)' }}>{result.score}</div>
-                <div className="text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">安全评分</div>
+                <div className="text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">配伍风险评分（演示）</div>
               </div>
               <div className="flex-1">
                 <div className="lp-tiny font-semibold" style={{ color: result.score >= 90 ? 'var(--color-primary-800, #065f46)' : result.score >= 70 ? 'var(--color-warning-800, #92400e)' : 'var(--color-danger-800, #991b1b)' }}>
-                  {result.score >= 90 ? '✅ 配方整体安全' : result.score >= 70 ? '⚠️ 存在部分风险项' : '❌ 存在严重禁忌'}
+                  {result.score >= 90 ? '✅ 未检出高风险项' : result.score >= 70 ? '⚠️ 存在部分风险项' : '❌ 存在严重禁忌'}
                 </div>
                 <div className="text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">
                   {result.hazards.filter(h => h.severity === 'warn').length} 个警告 · {result.analysis.filter(a => a.result === 'pass').length} 项通过

@@ -117,6 +117,19 @@ function ScenarioCard({ item, index }: { item: (typeof useCases)[0]; index: numb
             </div>
           </div>
 
+          {/* 反向锚点（仅肽卡片）：互链回同页「食源性多肽原料供应目录」区块，与 Footer /#peptide-materials 互为反向。
+              同页（UseCases 与 PeptideMaterials 同在 LandingPage）→ 用纯 hash 平滑滚动。次级 ghost 链接，用场景色，不抢主 CTA。 */}
+          {item.scenario === 'peptide' && (
+            <a
+              href="#peptide-materials"
+              className="inline-flex items-center gap-1 mb-5 min-h-[44px] text-[13px] font-medium transition-colors hover:underline underline-offset-2"
+              style={{ color: cfg.primary }}
+            >
+              浏览食源性多肽原料供应目录
+              <ChevronRight size={13} />
+            </a>
+          )}
+
           {/* CTA */}
           <Dialog>
             <DialogTrigger asChild>
@@ -155,7 +168,7 @@ export default function UseCases() {
   const titleLines = sectionTitle.split('\n');
 
   return (
-    <section id="use-cases" aria-label="应用场景案例" className="py-16 lg:py-20" style={{ background: 'var(--bg-canvas, #f8fafc)', borderTop: '1px solid var(--color-neutral-200, #e2e8f0)' }}>
+    <section id="use-cases" aria-label="应用场景案例" className="lp-section--md" style={{ background: 'var(--bg-surface-container)', borderTop: '1px solid var(--color-neutral-200, #e2e8f0)' }}>
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
 
         {/* 标题区 */}

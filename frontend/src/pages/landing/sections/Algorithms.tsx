@@ -189,11 +189,11 @@ function PerformanceTable() {
         className="rounded-[var(--radius-Apple-sm)] overflow-x-auto max-w-full"
         style={{ background: 'var(--bg-surface-container)', border: '1px solid var(--color-neutral-200, #e2e8f0)' }}
       >
-        <table className="w-full text-[12px] border-collapse">
+        <table className="w-full text-[13px] md:text-[12px] border-collapse">
           <thead>
             <tr style={{ background: 'var(--bg-surface-raised)' }}>
               {['操作类型', 'P50', 'P95', 'P99', 'SLA 目标'].map((h) => (
-                <th key={h} className="px-[var(--space-apple-sm)] py-2 text-left font-medium text-[var(--text-secondary)] whitespace-nowrap">
+                <th key={h} className="px-[var(--space-apple-sm)] py-2 text-left font-medium text-[var(--text-secondary)] whitespace-nowrap max-md:first:whitespace-normal">
                   {h}
                 </th>
               ))}
@@ -202,7 +202,7 @@ function PerformanceTable() {
           <tbody>
             {performanceMetrics.map((m, i) => (
               <tr key={i} style={{ borderBottom: i < performanceMetrics.length - 1 ? '1px solid var(--color-neutral-100, #f1f5f9)' : 'none' }}>
-                <td className="px-[var(--space-apple-sm)] py-2 text-[var(--text-primary)] font-medium">{m.operation}</td>
+                <td className="px-[var(--space-apple-sm)] py-2 text-[var(--text-primary)] font-medium max-md:whitespace-normal">{m.operation}</td>
                 <td className="px-[var(--space-apple-sm)] py-2 font-mono" style={{ color: 'var(--color-primary-700, #047857)' }}>{m.p50}</td>
                 <td className="px-[var(--space-apple-sm)] py-2 font-mono" style={{ color: 'var(--color-secondary-700, #1d4ed8)' }}>{m.p95}</td>
                 <td className="px-[var(--space-apple-sm)] py-2 font-mono" style={{ color: 'var(--color-warning-700, #b45309)' }}>{m.p99}</td>
@@ -221,7 +221,7 @@ export default function Algorithms() {
   const optimizerAlgos = algorithms.filter((a) => a.category === 'optimizer');
 
   return (
-    <section id="algorithms" aria-label="算法引擎与性能基准" className="py-16 lg:py-20" style={{ background: 'var(--bg-surface-container)', borderTop: '1px solid var(--color-neutral-200, #e2e8f0)' }}>
+    <section id="algorithms" aria-label="算法引擎与性能基准" className="lp-section--sm" style={{ background: 'var(--bg-surface-container)', borderTop: '1px solid var(--color-neutral-200, #e2e8f0)' }}>
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
 
         {/* 标题区 */}
@@ -230,10 +230,10 @@ export default function Algorithms() {
             <span className="lp-section-tag block mb-[var(--space-apple-sm)]">算法引擎</span>
             <h2 className="lp-h2 mb-[var(--space-apple-sm)]">
               7 种优化算法 · 5 种协同机制 ·<br className="hidden sm:block" />
-              高效推理
+              统一调度器
             </h2>
             <p className="lp-body-sm max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
-              基于统一优化调度器（UnifiedOptimizer）的智能策略选择系统，内置 Bandit 在线学习自动匹配最优算法引擎。
+              基于统一优化调度器（UnifiedOptimizer），UCB1 Bandit 在线选择策略并匹配算法引擎。
               5 种协同作用机制量化成分间交互，NSGA-III 支持 8 维目标 Pareto 优化，完整管线 P95 &lt; 3.2s（实验室内部压测示例）。
             </p>
           </div>

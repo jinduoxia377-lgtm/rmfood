@@ -167,7 +167,7 @@ export default function GraphTab() {
               return (
                 <div key={i} role="button" tabIndex={0} onClick={() => setSelectedNode(other)}
                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedNode(other); } }}
-                   className="flex items-center gap-1 text-[12px] text-[var(--text-secondary)] cursor-pointer hover:text-[var(--color-primary-text)] transition-colors min-h-[22px]"
+                   className="flex items-center gap-1 text-[12px] text-[var(--text-secondary)] cursor-pointer hover:text-[var(--color-primary-text)] transition-colors min-h-[32px]"
                 >
                   <span className="w-1 h-1 rounded-[var(--radius-pill)] flex-shrink-0" style={{ background: KG_TYPE_STYLE[other.type].color }} />
                   {other.name}

@@ -56,11 +56,7 @@ export const trustSignals: TrustSignal[] = [
 
 /**
  * ICP 备案号配置
- * 真实备案号已由业务确认（2026-11-15）：闽ICP备2025096032号，页脚正常渲染。
+ * 单一数据源已上移至 @/config（app.config.ts），此处 re-export 供 landing Footer 就近引用。
+ * 真实备案号已由业务确认：闽ICP备2025096032号-2。
  */
-export const ICP_CONFIG = {
-  /** ICP 备案号（业务确认真实值，页脚渲染） */
-  icp: '闽ICP备2025096032号',
-  /** 网络经营备案信息 */
-  businessLicense: '公安备案信息以官网公示为准',
-} as const;
+export { ICP_CONFIG } from '@/config';

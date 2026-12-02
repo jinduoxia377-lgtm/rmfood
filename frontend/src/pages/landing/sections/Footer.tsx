@@ -20,6 +20,7 @@ const navSections = [
       { label: '核心功能', href: '/landing#features' },
       { label: '算法引擎', href: '/landing#algorithms' },
       { label: '应用场景', href: '/landing#use-cases' },
+      { label: '原料供应', href: '/#peptide-materials' },
       { label: '数据底座', href: '/landing#data-sources' },
       { label: '定价方案', href: '/landing#pricing' },
       { label: '常见问题', href: '/landing#faq' },
@@ -108,7 +109,7 @@ export default function Footer() {
             <ul className="space-y-0.5">
               {[
                 { icon: Mail, text: 'contact@rmfood.cn' },
-                { icon: Globe, text: 'www.rmfood.cn' },
+                { icon: Globe, text: 'rmfood.cn' },
                 { icon: MapPin, text: '厦门市思明区' },
               ].map(({ icon: Icon, text }, i) => (
                 <li key={i} className="flex items-center gap-2 text-[15px] min-h-[44px] text-neutral-400!">
@@ -156,14 +157,13 @@ export default function Footer() {
       <div className="border-t lp-footer-bottom">
         <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-            <p className="text-[12px] text-neutral-400!">
+            <p className="text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               &copy; {new Date().getFullYear()} {RHINE_BRAND_CONFIG.fullName}
+              <span className="lp-mono text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] ml-2 whitespace-nowrap">
+                {ICP_CONFIG.icp}
+              </span>
             </p>
-            <div className="flex items-center gap-4">
-              <span className="lp-mono text-[12px] text-neutral-400!">{ICP_CONFIG.icp}</span>
-              <span className="text-[12px] text-neutral-400!">·</span>
-              <span className="lp-mono text-[12px] text-neutral-400!">{ICP_CONFIG.businessLicense}</span>
-            </div>
+            <span className="text-[12px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{ICP_CONFIG.businessLicense}</span>
           </div>
         </div>
       </div>

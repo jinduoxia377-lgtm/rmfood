@@ -85,7 +85,7 @@ export default function PainPoints() {
     <section
       id="pain-points"
       aria-label={t(ariaLabelKey)}
-      className="py-16 lg:py-20 bg-neutral-default border-t border-t-neutral-200"
+      className="lp-section--lg bg-neutral-default border-t border-t-neutral-200"
     >
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
 

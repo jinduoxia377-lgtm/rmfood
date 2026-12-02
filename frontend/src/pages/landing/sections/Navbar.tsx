@@ -85,7 +85,8 @@ export default function Navbar() {
         borderBottom: scrolled ? '1px solid var(--color-neutral-200, #e2e8f0)' : '1px solid color-mix(in srgb, var(--color-neutral-200, #e2e8f0) 30%, transparent)',
         backdropFilter: 'blur(12px) saturate(180%)',
         WebkitBackdropFilter: 'blur(12px) saturate(180%)',
-        height: '64px',
+        height: 'calc(64px + var(--safe-area-inset-top, 0px))',
+        paddingTop: 'var(--safe-area-inset-top, 0px)',
         boxShadow: scrolled ? '0 1px 0 var(--hover-bg, rgba(0,0,0,0.04)), 0 2px 8px var(--hover-bg, rgba(0,0,0,0.04))' : 'none',
       }}
       aria-label="主导航"

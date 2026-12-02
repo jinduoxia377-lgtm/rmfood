@@ -228,7 +228,7 @@ export default function Pricing() {
   };
 
   return (
-    <section id="pricing" aria-label={t('pages.landing.pricing.ariaLabel')} className="py-16 lg:py-20 lp-grid-bg bg-card">
+    <section id="pricing" aria-label={t('pages.landing.pricing.ariaLabel')} className="lp-section--lg" style={{ background: 'var(--bg-canvas)' }}>
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8">
         <Reveal>
           <div className="text-center mb-10">
