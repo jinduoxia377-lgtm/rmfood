@@ -1,0 +1,39 @@
+=== RMFOOD 生产运行指纹 @ 2026-12-02T12:23:08Z ===
+
+--- 运行容器（含镜像） ---
+NAMES             IMAGE                   STATUS                 PORTS
+rmfood_web        rmfood-web:latest       Up 2 hours (healthy)   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+rmfood_backend    rmfood-backend:latest   Up 2 weeks (healthy)   127.0.0.1:8000->8000/tcp
+rmfood_postgres   postgres:16-alpine      Up 2 weeks (healthy)   127.0.0.1:5432->5432/tcp
+rmfood_redis      redis:7-alpine          Up 2 weeks (healthy)   127.0.0.1:6379->6379/tcp
+
+--- 容器镜像 ID（精确到 sha） ---
+rmfood_web -> sha256:f2f671f5c88498e3730deaf04d57eb4b26da64d96ec05cb46ae365e24389bf8c rmfood-web:latest
+rmfood_backend -> sha256:6b04406e7d11582f7406ad68061e18f0362f5f327dc8e60267420a04ac8a8302 rmfood-backend:latest
+rmfood_postgres -> sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea postgres:16-alpine
+rmfood_redis -> sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 redis:7-alpine
+
+--- 部署关键文件 md5（检测与 Git 的漂移） ---
+fadda62ad73a5ba5acc598a29b409934  deploy/Dockerfile.deploy
+c76853f651b05602a6ef5d575ca92a30  deploy/nginx/nginx.conf
+ba2852b3ff8515c28a44ca0be8af239a  deploy/docker-compose.deploy.yml
+
+--- nginx server_name 行（确认重定向修复在位） ---
+12:    server_name www.rmfood.cn;
+18:    # 必须写真实主机名而非 "_"：server_name_in_redirect 默认 on，
+20:    # server_name（www.rmfood.cn）拼绝对 Location，导致 / 与 /landing 全部
+22:    server_name rmfood.cn;
+
+--- Dockerfile landing-static COPY 行 ---
+81:COPY frontend/landing-static/ /usr/share/nginx/html/landing-static/
+
+--- 前端 dist bundle ---
+index-DdkiY0zm.js
+
+--- 磁盘/Docker 概览 ---
+/dev/vda2        40G   27G   12G  70% /
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          17        4         13.19GB   9.505GB (72%)
+Containers      4         4         9.552MB   0B (0%)
+Local Volumes   5         5         600.2MB   0B (0%)
+Build Cache     42        0         2.344GB   363.6MB
