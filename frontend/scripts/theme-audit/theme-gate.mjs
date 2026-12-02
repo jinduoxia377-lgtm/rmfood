@@ -15,6 +15,9 @@
  *   GATE-07 [M2] 无障碍 DOM 属性刷新后保留                        ← CHK-25 / D-39
  *   GATE-08 [M2] src 无回退引用的 var(--x) 全部解析非空            ← CHK-18 / D-22 / D-4
  *   GATE-09 [M1] 无自引用令牌声明 --x:var(--x)（循环引用）        ← CHK-26 / D-51
+ *   GATE-19 [M2] 语义色后缀工具类令牌已在 @theme 登记             ← D-66 / D-68
+ *   GATE-20 [M2] 字号工具类令牌已在 @theme 登记                   ← D-67
+ *   GATE-21 [M2] 无非标准品牌色数字档（笔误档位）                 ← D-51
  *
  * 用法：
  *   node scripts/theme-audit/theme-gate.mjs                 # 静态 + 渲染（服务不可达则跳过渲染）
@@ -262,14 +265,22 @@ function g09() {
   }
 
   if (harmful.size === 0) {
-    return rec('GATE-09', 'M1', '无自引用令牌（循环引用）', 'warn',
-      `无「循环引用」（失效）令牌；另有 ${registered.size} 个**登记声明**（\`@theme\` 中的 --x: var(--x)）：\n` +
-      '  ' + [...registered.keys()].slice(0, 15).join(', ') +
-      (registered.size > 15 ? ` …（共 ${registered.size}）` : '') +
-      '\n说明（v1.1.5 更正口径）：**这些声明不得删除** —— 它们是 Tailwind v4 生成工具类的' +
-      '\n登记机制（有声明才生成 bg-<族>-<档> 等）。实证：D-55 中 secondary 族因缺条目，' +
-      '\n产物里 .bg-secondary-500 等为 0 个；补上后变为 5 个。' +
-      '\n真正的隐患是取值依赖层叠顺序，根治方向为改用 @theme inline（不输出自引用、仍登记令牌）。');
+    // v1.2.0 口径校准（2026-11-13，基于 @theme inline 实证尽调）：登记声明 --x:var(--x)
+    // 是 Tailwind v4 CSS-first 下让 :root/.dark 驱动暗色反转的【合法惯用法】，判 pass 而非 warn。
+    // 实证依据（真实 vite build 对照实验）：
+    //   ① @theme inline 并【不能】消除这些自引用 —— inline 后产物自引用仍为 144 条（零收益）；
+    //   ② inline 也【不破坏】暗色 —— inline 内联的是 RHS 值 var(--color-X) 本身（非解析字面量），
+    //      工具类仍输出 var(--color-X)，:root/.dark 两层字面量定义（未分层）覆盖 @layer theme 的
+    //      自引用，运行时无真实循环解析、暗色反转照常。
+    // 故这些自引用运行时无害，属 GATE-09 的误报形态；真正的 fail 只留给 harmful（同名无真实定义
+    // → guaranteed-invalid 令牌彻底失效）。@theme inline 迁移既零收益又不必要，已否决。
+    return rec('GATE-09', 'M1', '无自引用令牌（循环引用）', 'pass',
+      `无「循环引用」（失效）令牌。${registered.size} 个 \`@theme\` 自引用为【登记声明】（Tailwind v4 生成工具类的合法机制），运行时被未分层 base.css/dark.css 覆盖、无害 —— 判 pass。`,
+      `登记声明示例：${[...registered.keys()].slice(0, 12).join(', ')}` +
+      (registered.size > 12 ? ` …（共 ${registered.size}）` : '') +
+      '\n口径（v1.2.0）：@theme inline 经实证【不能】消除这些自引用（inline 后产物仍 144 条，零收益），' +
+      '\n且【不破坏】暗色（inline 内联 RHS 的 var() 本身，非字面量）—— 故「改 inline 根治」的原建议作废，本形态判 pass。' +
+      '\n保留 fail 判定：仅当出现「同名且 base.css/dark.css 也无真实定义」的令牌（harmful，彻底失效）时才 fail。');
   }
 
   const detail = [...harmful.entries()].slice(0, 12)
@@ -772,6 +783,11 @@ async function main() {
   const g1518 = await import('./g1518.mjs');
   g1518.setGateRec(rec);
   g1518.g16(); g1518.g17(); g1518.g18();
+  // GATE-19/20/21（M2）：令牌桥接完整性（静态源码级，不依赖渲染环境/dist）
+  // 防回归 D-66/D-67/D-68/D-69：语义色后缀、字号族、非标准数字档笔误
+  const g19tb = await import('./g19-token-bridge.mjs');
+  g19tb.setGateRec(rec);
+  g19tb.run();
 
   log('');
   log('── 渲染断言 ──');
