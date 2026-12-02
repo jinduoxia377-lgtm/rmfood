@@ -77,6 +77,7 @@ export {
   RHINE_RESET_CONFIG,
   DASHBOARD_CONFIG,
   STATUS_CONFIG,
+  ICP_CONFIG,
 } from './app.config';
 
 // 主题配置已迁移到 @/theme (Zustand 系统)
