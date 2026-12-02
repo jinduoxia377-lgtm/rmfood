@@ -269,7 +269,12 @@ function WhitelistPreload() {
  * 而非促销落地页（LandingPage 已移至 /landing，canonical http://rmfood.cn/landing）。
  */
 function RootRoute() {
-  const { isAuthenticated } = useAuthStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // ✅ 补 isLoading 守卫：persist 异步恢复/启动静默校验完成前 isAuthenticated 尚为 false，
+  // 已登录用户访问 / 会先渲染企业首页再 <Navigate> 到 dashboard，产生可见闪烁。
+  // 与 AuthGuard/GuestGuard 保持同一竞态处理（加载中返回 Loading，不闪现）。
+  const isLoading = useAuthStore((s) => s.isLoading);
+  if (isLoading) return <LoadingComponent />;
   if (!isAuthenticated) return <HomePage />;
   return <Navigate to="/dashboard" replace />;
 }
