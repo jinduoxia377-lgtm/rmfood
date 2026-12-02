@@ -516,6 +516,14 @@ export const RHINE_RESET_CONFIG = {
   },
 };
 
+// ========== ICP 备案号配置（单一数据源，login / landing 页脚共用） ==========
+export const ICP_CONFIG = {
+  /** ICP 备案号（业务确认真实值，页脚渲染，紧跟版权文案之后） */
+  icp: '闽ICP备2025096032号-2',
+  /** 网络经营备案信息 */
+  businessLicense: '公安备案信息以官网公示为准',
+} as const;
+
 export default {
   BRAND_CONFIG,
   LOGIN_PAGE_CONFIG,
@@ -530,4 +538,5 @@ export default {
   UTILS_CONFIG,
   CHART_CONFIG,
   THEME_CONFIG,
+  ICP_CONFIG,
 };

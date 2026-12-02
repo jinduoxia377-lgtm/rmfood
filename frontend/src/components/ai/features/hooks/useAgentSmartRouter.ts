@@ -35,6 +35,57 @@ const CHAT_KEYWORDS = [
 ];
 
 /**
+ * 纯函数版智能路由（模块级导出，供 Hook 与 useUnifiedAgent.execute 复用）。
+ *
+ * 行为与 Hook 的 route 完全一致：userMode !== 'auto' 时直接采纳用户模式；
+ * 否则按工作流关键词 → 对话关键词 → 默认工作流的顺序判定。
+ */
+export function routeAgentInput(input: string, userMode: AgentMode): AgentRouteResult {
+  if (userMode !== 'auto') {
+    return {
+      mode: userMode,
+      workflowType: userMode === 'workflow' ? 'formula_design' : undefined,
+      confidence: 1.0,
+      reason: userMode === 'workflow' ? '用户选择工作流模式' : '用户选择对话模式',
+    };
+  }
+
+  const lowerInput = input.toLowerCase();
+
+  // 检查是否匹配工作流关键词
+  for (const [type, keywords] of Object.entries(WORKFLOW_KEYWORDS)) {
+    const matchCount = keywords.filter((kw) => lowerInput.includes(kw)).length;
+    if (matchCount > 0) {
+      return {
+        mode: 'workflow',
+        workflowType: type as keyof typeof WORKFLOW_KEYWORDS,
+        confidence: Math.min(0.95, 0.6 + matchCount * 0.1),
+        reason: `匹配到工作流关键词: ${keywords.find((kw) => lowerInput.includes(kw))}`,
+      };
+    }
+  }
+
+  // 检查是否匹配对话关键词
+  const chatMatch = CHAT_KEYWORDS.some((kw) => lowerInput.includes(kw));
+  if (chatMatch) {
+    return {
+      mode: 'chat',
+      workflowType: undefined,
+      confidence: 0.8,
+      reason: '匹配到对话关键词',
+    };
+  }
+
+  // 默认走工作流
+  return {
+    mode: 'workflow',
+    workflowType: 'formula_design',
+    confidence: 0.5,
+    reason: '默认工作流模式',
+  };
+}
+
+/**
  * 根据用户输入判断应该使用的模式
  */
 export function useAgentSmartRouter() {
