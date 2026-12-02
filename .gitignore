@@ -500,3 +500,8 @@ docs/reviews/e2e_chat_response_raw.json
 # ---- Frontend structured-output test fixture generators (local DSN + raw dumps, never commit) ----
 frontend/src/components/ai/features/components/structured/__tests__/_*.py
 frontend/src/components/ai/features/components/structured/__tests__/_*.json
+
+# ---- Backend one-off browser automation + quarantined data-landmines + cleanup backups ----
+backend/scripts/m24_browser.py
+backend/scripts/*.quarantined
+backend/scripts/_cleanup_backup/

@@ -1,0 +1,69 @@
+{
+  "batch_tag": "pep_honesty_f1",
+  "backed_up_rows": [
+    {
+      "id": 662,
+      "sequence": "LLF",
+      "food_material_id": 169,
+      "old_activity_value": "78.5",
+      "old_activity_unit": "μg/mL",
+      "old_evidence_note": "来源 PMC11505114 (PMID 39452081) 表格抽取+全文核验+主题匹配"
+    },
+    {
+      "id": 685,
+      "sequence": "APN",
+      "food_material_id": 165,
+      "old_activity_value": "58.9",
+      "old_activity_unit": "% activity",
+      "old_evidence_note": "来源 PMC10969619 (PMID 38540877) 表格抽取+全文核验+主题匹配"
+    },
+    {
+      "id": 127,
+      "sequence": "Gly-Pro-Hyp",
+      "food_material_id": 162,
+      "old_activity_value": "3.5",
+      "old_activity_unit": "mM",
+      "old_evidence_note": "胶原三肽 Gly-Pro-Hyp (GPH)，促胶原合成。来源: PMID 31905705 (Food-Derived Collagen Peptides, Pro-Hyp/Hyp-Gly, 2020)；品类综述 PMC10538231。"
+    },
+    {
+      "id": 715,
+      "sequence": "TVLYEH",
+      "food_material_id": 174,
+      "old_activity_value": "IC50=2.88 uM",
+      "old_activity_unit": null,
+      "old_evidence_note": "螺旋藻蛋白酶 K 酶解物中分离鉴定，ACE 抑制 IC50=2.88 uM，体内显示显著降压活性。来源: PMID 35946851; DOI 10.1039/D2FO01207C (Food Funct 2022,13(17):9108-9118)。"
+    },
+    {
+      "id": 716,
+      "sequence": "LQAGGLF",
+      "food_material_id": 174,
+      "old_activity_value": "IC50=66.83 uM",
+      "old_activity_unit": null,
+      "old_evidence_note": "螺旋藻蛋白酶 K 酶解物中分离鉴定，ACE 抑制 IC50=66.83 uM。来源: PMID 35946851; DOI 10.1039/D2FO01207C (Food Funct 2022,13(17):9108-9118)。"
+    },
+    {
+      "id": 129,
+      "sequence": "YLVN",
+      "food_material_id": 163,
+      "old_activity_value": "0.002",
+      "old_activity_unit": "mg/mL ABTS IC50",
+      "old_evidence_note": "豌豆抗氧化新肽 YLVN，ABTS IC50=0.002 mg/mL，ORAC 1.120 μmol TE/μmol。PMID 37049715。"
+    },
+    {
+      "id": 130,
+      "sequence": "EEHLCFR",
+      "food_material_id": 163,
+      "old_activity_value": "0.027",
+      "old_activity_unit": "mg/mL DPPH IC50",
+      "old_evidence_note": "豌豆抗氧化新肽 EEHLCFR，DPPH IC50=0.027 mg/mL。PMID 37049715。"
+    },
+    {
+      "id": 1251,
+      "sequence": "ALGPVM",
+      "food_material_id": 172,
+      "old_activity_value": null,
+      "old_activity_unit": null,
+      "old_evidence_note": "来源 PMC10056053 (PMID 36985395) 正文/Table 1 序列抽取+主题匹配：Tawalbeh 2023 扁豆蛋白胃蛋白酶+胰蛋白酶水解物抗氧化肽，Ala-Leu-Gly-Pro-Val-Met(587.31 Da)=ALGPVM，DPPH·清除最高(63%)、β-胡萝卜素-亚油酸体系抑制最强(73%)、HRSA 40%；单同质量和校验 587.32 Da(文献 587.31，舍入一致)"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "batch_tag": "pep_potency_b1",
+  "backed_up_rows": [
+    {
+      "id": 1242,
+      "sequence": "ITAPHW",
+      "food_material_id": 171,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1243,
+      "sequence": "SLPNYHPSPR",
+      "food_material_id": 171,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1244,
+      "sequence": "QYLPR",
+      "food_material_id": 171,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1245,
+      "sequence": "IRPNGL",
+      "food_material_id": 171,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1246,
+      "sequence": "YHNAPIL",
+      "food_material_id": 171,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1247,
+      "sequence": "LSYPR",
+      "food_material_id": 171,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1248,
+      "sequence": "LDPNPRSF",
+      "food_material_id": 171,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1250,
+      "sequence": "ILLYR",
+      "food_material_id": 174,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1252,
+      "sequence": "SPSPN",
+      "food_material_id": 174,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1253,
+      "sequence": "VPSV",
+      "food_material_id": 174,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1254,
+      "sequence": "IPIGG",
+      "food_material_id": 174,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1231,
+      "sequence": "CTN",
+      "food_material_id": 175,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1232,
+      "sequence": "HC",
+      "food_material_id": 175,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1233,
+      "sequence": "CGN",
+      "food_material_id": 175,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1234,
+      "sequence": "CSGD",
+      "food_material_id": 175,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1238,
+      "sequence": "PAIDL",
+      "food_material_id": 175,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1240,
+      "sequence": "LLGIL",
+      "food_material_id": 175,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    },
+    {
+      "id": 1241,
+      "sequence": "AIVIL",
+      "food_material_id": 175,
+      "old_activity_value": null,
+      "old_activity_unit": null
+    }
+  ]
+}

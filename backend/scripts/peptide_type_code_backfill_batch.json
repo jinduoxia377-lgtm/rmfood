@@ -1,0 +1,1745 @@
+{
+  "provenance": "literature_confirmed",
+  "applied": [
+    {
+      "id": 126,
+      "source_protein": "Soybean 2S albumin (Gm2S1)",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 127,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 128,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 129,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 130,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 131,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 132,
+      "source_protein": "Beta-lactoglobulin (f142-148)",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 470,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 471,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 472,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 473,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 474,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 475,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 476,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 477,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 478,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 479,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 480,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 481,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 482,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 483,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 484,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 485,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 486,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 487,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 488,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 489,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 490,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 491,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 492,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 493,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 494,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 495,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 496,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 497,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 498,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 499,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 500,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 501,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 502,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 503,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 504,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 505,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 506,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 507,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 508,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 509,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 510,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 511,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 512,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 513,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 514,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 515,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 516,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 517,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 518,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 519,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 520,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 521,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 522,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 523,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 524,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 525,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 526,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 527,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 528,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 529,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 530,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 531,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 532,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 533,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 534,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 535,
+      "source_protein": "Zein",
+      "code": "ZEIN",
+      "previous": null
+    },
+    {
+      "id": 536,
+      "source_protein": "Zein",
+      "code": "ZEIN",
+      "previous": null
+    },
+    {
+      "id": 537,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 538,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 539,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 540,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 541,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 542,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 543,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 544,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 545,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 546,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 547,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 548,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 549,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 550,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 551,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 552,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 553,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 554,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 555,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 556,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 557,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 558,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 559,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 560,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 561,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 562,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 563,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 564,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 565,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 566,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 567,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 568,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 569,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 570,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 571,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 572,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 573,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 574,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 575,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 576,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 577,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 578,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 579,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 580,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 581,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 582,
+      "source_protein": "Whey protein",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 583,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 584,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 585,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 586,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 587,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 588,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 589,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 590,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 591,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 592,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 593,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 594,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 595,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 596,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 597,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 598,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 599,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 600,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 601,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 602,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 603,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 604,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 605,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 606,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 607,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 608,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 609,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 610,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 611,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 612,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 613,
+      "source_protein": "Gelatin",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 614,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 615,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 616,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 617,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 618,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 619,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 620,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 621,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 622,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 623,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 624,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 625,
+      "source_protein": "Collagen",
+      "code": "COL",
+      "previous": null
+    },
+    {
+      "id": 626,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 627,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 628,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 629,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 630,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 631,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 632,
+      "source_protein": "Soy protein",
+      "code": "SOY",
+      "previous": null
+    },
+    {
+      "id": 633,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 634,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 635,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 636,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 637,
+      "source_protein": "Pea protein",
+      "code": "PEA",
+      "previous": null
+    },
+    {
+      "id": 638,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 639,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 640,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 641,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 642,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 643,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 644,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 645,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 646,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 647,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 648,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 649,
+      "source_protein": "Wheat protein",
+      "code": "WHT",
+      "previous": null
+    },
+    {
+      "id": 650,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 651,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 652,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 653,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 654,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 655,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 656,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 657,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 658,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 659,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 660,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 661,
+      "source_protein": "Zein",
+      "code": "ZEIN",
+      "previous": null
+    },
+    {
+      "id": 662,
+      "source_protein": "Corn protein",
+      "code": "CORN",
+      "previous": null
+    },
+    {
+      "id": 663,
+      "source_protein": "Zein",
+      "code": "ZEIN",
+      "previous": null
+    },
+    {
+      "id": 664,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 665,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 666,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 667,
+      "source_protein": "Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 668,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 669,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 670,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 671,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 672,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 673,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 674,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 675,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 676,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 677,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 678,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 679,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 680,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 681,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 682,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 683,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 684,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 685,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 686,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 687,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 688,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 689,
+      "source_protein": "Egg white protein",
+      "code": "EGG-W",
+      "previous": null
+    },
+    {
+      "id": 692,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 693,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 694,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 695,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 696,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 697,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 698,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 699,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 700,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 701,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 702,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 703,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 704,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 705,
+      "source_protein": "Rice protein",
+      "code": "RICE",
+      "previous": null
+    },
+    {
+      "id": 706,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 707,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 708,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 709,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 710,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 711,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 712,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 713,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 714,
+      "source_protein": "Oat",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 715,
+      "source_protein": "Spirulina protein",
+      "code": "ALG",
+      "previous": null
+    },
+    {
+      "id": 716,
+      "source_protein": "Spirulina protein",
+      "code": "ALG",
+      "previous": null
+    },
+    {
+      "id": 718,
+      "source_protein": "Mung bean protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 719,
+      "source_protein": "β-Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 720,
+      "source_protein": "Lactoferrin",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 1226,
+      "source_protein": "Sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1227,
+      "source_protein": "Sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1228,
+      "source_protein": "Red lentil protein isolate",
+      "code": "LENTIL",
+      "previous": null
+    },
+    {
+      "id": 1229,
+      "source_protein": "Red lentil protein isolate",
+      "code": "LENTIL",
+      "previous": null
+    },
+    {
+      "id": 1230,
+      "source_protein": "Red lentil protein isolate",
+      "code": "LENTIL",
+      "previous": null
+    },
+    {
+      "id": 1231,
+      "source_protein": "Mung bean meal protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1232,
+      "source_protein": "Mung bean meal protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1233,
+      "source_protein": "Mung bean meal protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1234,
+      "source_protein": "Mung bean meal protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1235,
+      "source_protein": "Mung bean meal protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1236,
+      "source_protein": "Mung bean meal protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1237,
+      "source_protein": "Mung bean meal protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1238,
+      "source_protein": "Mung bean protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1239,
+      "source_protein": "Mung bean protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1240,
+      "source_protein": "Mung bean protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1241,
+      "source_protein": "Mung bean protein",
+      "code": "MUNG",
+      "previous": null
+    },
+    {
+      "id": 1242,
+      "source_protein": "Black sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1243,
+      "source_protein": "Black sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1244,
+      "source_protein": "Black sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1245,
+      "source_protein": "Black sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1246,
+      "source_protein": "Black sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1247,
+      "source_protein": "Black sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1248,
+      "source_protein": "Black sesame protein",
+      "code": "SES",
+      "previous": null
+    },
+    {
+      "id": 1249,
+      "source_protein": "Arthrospira platensis protein",
+      "code": "ALG",
+      "previous": null
+    },
+    {
+      "id": 1250,
+      "source_protein": "Arthrospira platensis protein",
+      "code": "ALG",
+      "previous": null
+    },
+    {
+      "id": 1251,
+      "source_protein": "Lentil protein hydrolysate",
+      "code": "LENTIL",
+      "previous": null
+    },
+    {
+      "id": 1252,
+      "source_protein": "Limnospira (Arthrospira) platensis protein",
+      "code": "ALG",
+      "previous": null
+    },
+    {
+      "id": 1253,
+      "source_protein": "Limnospira (Arthrospira) platensis protein",
+      "code": "ALG",
+      "previous": null
+    },
+    {
+      "id": 1254,
+      "source_protein": "Limnospira (Arthrospira) platensis protein",
+      "code": "ALG",
+      "previous": null
+    },
+    {
+      "id": 1255,
+      "source_protein": "Oat kernel protein",
+      "code": "OAT",
+      "previous": null
+    },
+    {
+      "id": 7941,
+      "source_protein": "β-Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 7942,
+      "source_protein": "β-Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    },
+    {
+      "id": 7953,
+      "source_protein": "Zein",
+      "code": "ZEIN",
+      "previous": null
+    },
+    {
+      "id": 7961,
+      "source_protein": "Lactoferrin",
+      "code": "MILK-WHEY",
+      "previous": null
+    },
+    {
+      "id": 7966,
+      "source_protein": "β-Casein",
+      "code": "MILK-CAS",
+      "previous": null
+    }
+  ]
+}
