@@ -39,6 +39,10 @@ COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 # 复制构建产物
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+# 复制静态落地页（GEO/SEO：让 / 直接返回含完整 meta+JSON-LD+正文的静态 HTML）
+# 由 docker/nginx.conf 的 location = / 精确匹配直接服务，不依赖 JS 执行
+COPY landing-static/ /usr/share/nginx/html/landing-static/
+
 # 健康检查
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://localhost/health || exit 1

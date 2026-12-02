@@ -17,6 +17,7 @@ import { useEffect, Suspense, type ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { usePlan, type PlanFeature } from '@/utils/plan';
 import LandingPage from '@/pages/landing/LandingPage';
+import HomePage from '@/pages/home/HomePage';
 import InvitationAcceptPage from '@/pages/invitations/InvitationAcceptPage';
 import { UserRole } from '@/types/index';
 import { ThemeProvider } from '@/stores/ThemeProvider';
@@ -88,6 +89,7 @@ const LabelGeneratorPage = lazyWithPreload(() => import('@/pages/labels/LabelGen
 
 // 🔒 P3-1: 批记录管理 - Phase 1 数据底座
 const BatchListPage = lazyWithPreload(() => import('@/pages/batch/BatchListPage'));
+const BatchCreatePage = lazyWithPreload(() => import('@/pages/batch/BatchCreatePage'));
 const BatchDetailPage = lazyWithPreload(() => import('@/pages/batch/BatchDetailPage'));
 const TracePage = lazyWithPreload(() => import('@/pages/batch/TracePage'));
 
@@ -163,9 +165,17 @@ function AuthGuard({ children }: { children: ReactNode }) {
 
 /**
  * 已登录守卫：登录后跳转到仪表盘
+ * P2-2：补 isLoading 检查 —— persist 异步恢复/启动静默检查完成前，
+ * 已登录用户刷新 /login 会闪现登录页（isAuthenticated 尚为 false）。
+ * 加载中返回 LoadingComponent，避免闪现。
  */
 function GuestGuard({ children }: { children: ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isLoading = useAuthStore((s) => s.isLoading);
+
+  if (isLoading) {
+    return <LoadingComponent />;
+  }
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -252,11 +262,15 @@ function WhitelistPreload() {
 }
 
 /**
- * 根路径组件 — 未登录展示着陆页，已登录跳转仪表盘
+ * 根路径组件 — 未登录展示企业官网首页（HomePage），已登录跳转仪表盘
+ *
+ * v8：企业官网首页独立于促销落地页。/ 是站点根入口，未登录访客看到的是
+ * 企业门户首页（HomePage，含 SEO canonical http://rmfood.cn/），
+ * 而非促销落地页（LandingPage 已移至 /landing，canonical http://rmfood.cn/landing）。
  */
 function RootRoute() {
   const { isAuthenticated } = useAuthStore();
-  if (!isAuthenticated) return <LandingPage />;
+  if (!isAuthenticated) return <HomePage />;
   return <Navigate to="/dashboard" replace />;
 }
 
@@ -323,9 +337,17 @@ const router = createBrowserRouter([
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/terms',   element: <TermsPage /> },
 
-  // 受保护路由 — 带 MainLayout 布局
+  // 公开路由 — 企业官网首页（未登录访客的站点根入口）
+  // / 不再被 AuthGuard 包裹：AuthGuard 会把未登录访客弹到 /login，
+  // 而企业首页必须对游客可见。RootRoute 内部自行分流（游客→HomePage，已登录→/dashboard）。
   {
     path: '/',
+    element: <RootRoute />,
+  },
+
+  // 受保护路由 — 无 path 的布局路由，仅提供 AuthGuard + MainLayout 外壳
+  // 子路由均使用绝对路径（/dashboard、/formulas …），布局本身不占用路径段。
+  {
     element: (
       <AuthGuard>
         <MainLayout />
@@ -333,7 +355,6 @@ const router = createBrowserRouter([
     ),
     children: [
       { path: 'formula', element: <Navigate to="/formulas" replace /> },
-      { index: true, element: <RootRoute /> },
       {
         path: 'dashboard',
         element: <DashboardPage />,
@@ -365,6 +386,12 @@ const router = createBrowserRouter([
             <FormulaNewPage />
           </Suspense>
         ),
+      },
+      {
+        // 案例创建依赖已存在的配方，无独立创建页；将死链重定向到案例库，
+        // 避免命中下方 :id 路由按 id="new" 拉详情 → NaN/404。
+        path: 'formulas/cases/new',
+        element: <Navigate to="/formulas/cases" replace />,
       },
       {
         path: 'formulas/cases',
@@ -447,6 +474,17 @@ const router = createBrowserRouter([
           <Suspense fallback={<LoadingComponent />}>
             <ModuleErrorBoundary moduleName="批记录列表">
               <BatchListPage />
+            </ModuleErrorBoundary>
+          </Suspense>
+        ),
+      },
+      // task-33: 注册在 /batches/:id 之前，避免被 :id 捕获（batchId=NaN）
+      {
+        path: 'batches/new',
+        element: (
+          <Suspense fallback={<LoadingComponent />}>
+            <ModuleErrorBoundary moduleName="新建批记录">
+              <BatchCreatePage />
             </ModuleErrorBoundary>
           </Suspense>
         ),
