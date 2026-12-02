@@ -1,1 +1,0 @@
-var e={env:`development`,api:{baseUrl:`/api/v1`,timeout:3e4,maxRetries:3,retryDelay:1e3},ws:{url:`ws://localhost:8000/api/v1/ws`,reconnectInterval:5e3,maxReconnectAttempts:5},app:{name:`RMFOOD配方设计平台`,version:`2.1.0`},features:{enableCache:!0,enableWebSocket:!0,enableRealTimeSync:!0,cacheTTL:3e5}};export{e as t};
