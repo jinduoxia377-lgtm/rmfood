@@ -470,3 +470,29 @@ backend/scripts/*_backup.json
 backend/scripts/_audit_*.py
 backend/scripts/_cleanup_*.py
 backend/scripts/_bk.py
+
+# ---- Deployment one-off sync scripts (SSH push/build/verify helpers, never commit) ----
+deploy/_sync_*.sh
+
+# ---- Backend transient backups + zero-byte tmp files (physical keep, never commit) ----
+backend/tmp_backup_*/
+backend/tmp[tx][a-z0-9]*/
+backend/tmpt[a-z0-9]*
+backend/tmpx[a-z0-9]*
+backend/title13_orig.txt
+
+# ---- Frontend one-off debug / audit scratch (never commit) ----
+frontend/_gw.mjs
+frontend/_vt.txt
+frontend/i18n-audit-tmp.mjs
+frontend/__*.png
+frontend/scripts/tmp-*
+
+# ---- Tools one-off commit/build output capture (never commit) ----
+tools/_*_out.txt
+tools/_*_err.txt
+
+# ---- Docs review scratch notes (underscore-prefixed working notes, never commit) ----
+docs/reviews/_*.txt
+docs/reviews/_*.js
+docs/reviews/e2e_chat_response_raw.json
