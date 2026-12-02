@@ -19,6 +19,17 @@ import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { Star, TrendingUp, Download, RefreshCw, BarChart3 } from 'lucide-react'
 import { Button, Badge } from '@/components/ui'
 import { logger } from '@/utils/safeLogger'
+import { useTranslation } from 'react-i18next'
+
+/** matchDimensions 中文维度名 → ai.preference.dim.* key（阶段6-C 已建） */
+const DIMENSION_KEY_MAP: Record<string, string> = {
+  甜度: 'sweet',
+  酸度: 'sour',
+  苦味: 'bitter',
+  辣度: 'spicy',
+  鲜味: 'umami',
+  涩感: 'astringent',
+}
 
 // ===== 类型定义 =====
 
@@ -59,12 +70,12 @@ interface PreferenceLearnerProps {
 // ===== 常量配置 =====
 
 const DIMENSION_CONFIG = [
-  { id: 'sour', label: '酸度', emoji: '🍋' },
-  { id: 'sweet', label: '甜度', emoji: '🍯' },
-  { id: 'bitter', label: '苦味', emoji: '☕' },
-  { id: 'spicy', label: '辣度', emoji: '🌶️' },
-  { id: 'umami', label: '鲜味', emoji: '🍲' },
-  { id: 'astringent', label: '涩感', emoji: '🫒' },
+  { id: 'sour', label: 'ai.preference.dim.sour', emoji: '🍋' },
+  { id: 'sweet', label: 'ai.preference.dim.sweet', emoji: '🍯' },
+  { id: 'bitter', label: 'ai.preference.dim.bitter', emoji: '☕' },
+  { id: 'spicy', label: 'ai.preference.dim.spicy', emoji: '🌶️' },
+  { id: 'umami', label: 'ai.preference.dim.umami', emoji: '🍲' },
+  { id: 'astringent', label: 'ai.preference.dim.astringent', emoji: '🫒' },
 ]
 
 // ===== 主组件实现 =====
@@ -77,6 +88,7 @@ function PreferenceLearner({
   maxHistoryItems = 10,
   className = '',
 }: PreferenceLearnerProps) {
+  const { t } = useTranslation()
   const [ratings, setRatings] = useState<PreferenceRating[]>(
     initialRatings.length > 0
       ? initialRatings
@@ -129,35 +141,35 @@ function PreferenceLearner({
     const mockProducts: RecommendedProduct[] = [
       {
         id: 'prod_001',
-        name: '清爽柠檬茶配方',
-        category: '饮料',
+        name: 'prod_001',
+        category: 'prod_001',
         similarityScore: 92,
         matchDimensions: ['甜度', '酸度'],
-        description: '酸甜平衡，清爽可口，适合夏季饮用。',
+        description: 'prod_001',
       },
       {
         id: 'prod_002',
-        name: '麻辣火锅底料',
-        category: '调味品',
+        name: 'prod_002',
+        category: 'prod_002',
         similarityScore: 87,
         matchDimensions: ['辣度', '鲜味'],
-        description: '醇厚麻辣，鲜香浓郁，层次丰富。',
+        description: 'prod_002',
       },
       {
         id: 'prod_003',
-        name: '抹茶拿铁奶盖',
-        category: '饮品',
+        name: 'prod_003',
+        category: 'prod_003',
         similarityScore: 83,
         matchDimensions: ['苦味', '甜度'],
-        description: '微苦回甘，奶香浓郁，口感丝滑。',
+        description: 'prod_003',
       },
       {
         id: 'prod_004',
-        name: '陈皮梅子酱',
-        category: '果酱',
+        name: 'prod_004',
+        category: 'prod_004',
         similarityScore: 78,
         matchDimensions: ['酸度', '涩感', '甜度'],
-        description: '酸甜适中，陈香悠长，开胃消食。',
+        description: 'prod_004',
       },
     ]
 
@@ -236,28 +248,28 @@ function PreferenceLearner({
         <div>
           <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
             <Star className="w-5 h-5 text-warning-500" />
-            口味偏好设置
+            {t('ai.preference.title')}
           </h3>
           <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            调整各维度的偏好强度，系统将为您推荐匹配的产品
+            {t('ai.preference.subtitle')}
           </p>
         </div>
 
         <div className="flex gap-2">
           <Button variant="outline" size="sm" icon={<RefreshCw className="w-4 h-4" />} onClick={handleReset}>
-            重置
+            {t('ai.preference.reset')}
           </Button>
           <Button variant="outline" size="sm" icon={<Download className="w-4 h-4" />} onClick={handleExport}>
-            导出
+            {t('ai.preference.export')}
           </Button>
           <Button size="sm" icon={<TrendingUp className="w-4 h-4" />} onClick={handleSaveToHistory}>
-            保存偏好
+            {t('ai.preference.save')}
           </Button>
         </div>
       </div>
 
       {/* 评分滑块区域 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
         {dimensions.map(dim => {
           const rating = ratings.find(r => r.dimensionId === dim.id)?.rating ?? 3
           const config = DIMENSION_CONFIG.find(c => c.id === dim.id)
@@ -271,7 +283,7 @@ function PreferenceLearner({
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">{config?.emoji || '🎯'}</span>
                   <span className="font-medium text-neutral-900 dark:text-neutral-100">
-                    {dim.label}
+                    {dim.label ? t(dim.label) : ''}
                   </span>
                 </div>
                 <Badge
@@ -279,7 +291,7 @@ function PreferenceLearner({
                     rating <= 2 ? 'danger' : rating <= 3 ? 'warning' : rating <= 4 ? 'info' : 'success'
                   }
                 >
-                  {rating.toFixed(1)} 分
+                  {rating.toFixed(1)} {t('ai.preference.score')}
                 </Badge>
               </div>
 
@@ -310,14 +322,14 @@ function PreferenceLearner({
               {/* 描述文字 */}
               <p className="text-xs text-neutral-500 dark:text-neutral-400 text-center">
                 {rating <= 1.5
-                  ? '极低偏好'
+                  ? t('ai.preference.level.veryLow')
                   : rating <= 2.5
-                  ? '较低偏好'
+                  ? t('ai.preference.level.low')
                   : rating <= 3.5
-                  ? '中等偏好'
+                  ? t('ai.preference.level.medium')
                   : rating <= 4.5
-                  ? '较高偏好'
-                  : '极高偏好'}
+                  ? t('ai.preference.level.high')
+                  : t('ai.preference.level.veryHigh')}
               </p>
             </div>
           )
@@ -328,7 +340,7 @@ function PreferenceLearner({
       <div className="border-t border-neutral-200 dark:border-neutral-700 pt-6">
         <h4 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-4 flex items-center gap-2">
           <BarChart3 className="w-5 h-5 text-primary-500" />
-          偏好分布图
+          {t('ai.preference.distribution')}
         </h4>
         <div className="relative h-48 bg-neutral-50 dark:bg-neutral-700/30 rounded-lg p-4">
           <svg ref={svgRef} width="100%" height="100%" viewBox="0 0 600 150">
@@ -359,7 +371,7 @@ function PreferenceLearner({
                     fontSize={12}
                     fill="#6b7280"
                   >
-                    {r.dimensionLabel}
+                    {t(r.dimensionLabel)}
                   </text>
                   <text
                     x={x + barWidth / 2}
@@ -382,7 +394,7 @@ function PreferenceLearner({
       {showRecommendations && recommendations.length > 0 && (
         <div className="border-t border-neutral-200 dark:border-neutral-700 pt-6">
           <h4 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-4">
-            为您推荐的产品
+            {t('ai.preference.recommendedProducts')}
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {recommendations.map(product => (
@@ -392,16 +404,16 @@ function PreferenceLearner({
               >
                 <div className="flex items-start justify-between mb-2">
                   <h5 className="font-semibold text-neutral-900 dark:text-neutral-100 text-sm">
-                    {product.name}
+                    {t(`ai.preference.mockProducts.${product.id}.name`, product.name)}
                   </h5>
-                  <Badge variant="success">{product.similarityScore.toFixed(0)}% 匹配</Badge>
+                  <Badge variant="success">{product.similarityScore.toFixed(0)}% {t('ai.preference.match')}</Badge>
                 </div>
 
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-2">{product.category}</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-2">{t(`ai.preference.mockProducts.${product.id}.category`, product.category)}</p>
 
                 {product.description && (
                   <p className="text-xs text-neutral-600 dark:text-neutral-400 line-clamp-2 mb-3">
-                    {product.description}
+                    {t(`ai.preference.mockProducts.${product.id}.description`, product.description)}
                   </p>
                 )}
 
@@ -411,7 +423,7 @@ function PreferenceLearner({
                       key={dim}
                       className="px-2 py-0.5 text-xs font-medium bg-white dark:bg-neutral-700 rounded-full text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-600"
                     >
-                      {dim}
+                      {t(`ai.preference.dim.${DIMENSION_KEY_MAP[dim] || 'sweet'}`, dim)}
                     </span>
                   ))}
                 </div>
@@ -426,7 +438,7 @@ function PreferenceLearner({
         <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4">
           <details className="group">
             <summary className="cursor-pointer text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 list-none flex items-center gap-2">
-              <span>历史记录 ({history.length})</span>
+              <span>{t('ai.preference.history')} ({history.length})</span>
               <span className="transition-transform group-open:rotate-180">▼</span>
             </summary>
             <div className="mt-3 space-y-2 max-h-48 overflow-y-auto">
@@ -439,7 +451,7 @@ function PreferenceLearner({
                     #{idx + 1} · {new Date(profile.createdAt).toLocaleString('zh-CN')}
                   </span>
                   <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                    {profile.ratings.length} 维度评分
+                    {profile.ratings.length} {t('ai.preference.dimensionsRated')}
                   </span>
                 </div>
               ))}

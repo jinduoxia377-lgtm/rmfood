@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Skeleton } from '@/components/ui'
 import { StatusBadge } from '@/components/ui/Common'
+import { useBreakpoint } from '@/hooks/useMobile'
 
 interface FormulaItem {
   id: number
@@ -22,8 +23,12 @@ interface Props {
 
 export const RecentFormulas: FC<Props> = ({ items, loading }) => {
   const { t } = useTranslation()
+  // UX-08：移动端单列下 5 行会把卡片拉得过长（整页 ~5500px 滚动的推手之一），
+  //   手机收敛到 3 行（已有「查看全部」承接），桌面保留 5 行。
+  const { isMobile } = useBreakpoint()
+  const maxRows = isMobile ? 3 : 5
   // C-06: 骨架行数自适应实际条数（加载态未知时默认 3）
-  const skeletonRows = items?.length ? Math.min(5, Math.max(2, items.length)) : 3
+  const skeletonRows = items?.length ? Math.min(maxRows, Math.max(2, items.length)) : 3
 
   if (loading) {
     return (
@@ -43,7 +48,7 @@ export const RecentFormulas: FC<Props> = ({ items, loading }) => {
     )
   }
 
-  const list = items?.length ? items.slice(0, 5) : []
+  const list = items?.length ? items.slice(0, maxRows) : []
 
   return (
     <Card className="overflow-hidden">
@@ -64,7 +69,7 @@ export const RecentFormulas: FC<Props> = ({ items, loading }) => {
               <Link key={f.id} to={`/formulas/${f.id}`} className="block px-6 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors duration-200 cursor-pointer">
                 <div className="flex items-center justify-between">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate">{f.name}</p>
+                    <p className="text-sm font-semibold text-neutral-900 dark:text-white truncate">{f.name}</p>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">{f.code}</p>
                   </div>
                   <StatusBadge status={f.status} />

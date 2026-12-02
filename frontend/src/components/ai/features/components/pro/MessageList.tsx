@@ -247,7 +247,7 @@ export function MessageList({
 				<div className="min-h-full flex flex-col items-center justify-center space-y-6">
 					<div className="text-center space-y-3">
 						<div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-primary-400 via-primary-500 to-primary-600 shadow-lg shadow-primary-300/40 dark:shadow-primary-900/30 flex items-center justify-center animate-pulse-slow">
-							<Sparkles className="w-10 h-10 text-white drop-shadow-sm" />
+							<Sparkles className="w-10 h-10 text-[color:var(--color-primary-contrast-text)] drop-shadow-sm" />
 						</div>
 						<h3 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">{t('ai.chat.chatTab.startNewChat')}</h3>
 						<p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] max-w-md">{t('ai.chat.chatTab.chatDescription')}</p>
@@ -255,7 +255,7 @@ export function MessageList({
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg">
 						{QUICK_ACTIONS.map((action, i) => (
 							<button key={i} className="group relative flex items-start gap-3 p-4 rounded-xl border border-neutral-200 hover:border-primary-300 dark:hover:border-primary-600 hover:bg-gradient-to-br hover:from-primary-50/60 hover:to-transparent dark:hover:from-primary-900/15 dark:hover:to-transparent transition-all duration-200 ease-out text-left hover:scale-[1.02] hover:shadow-md hover:shadow-primary-100/50 dark:hover:shadow-primary-900/20 active:scale-[0.98]">
-								<div className={`w-8 h-8 rounded-lg flex items-center justify-center ${action.color} bg-white dark:bg-neutral-800 shadow-sm`}>
+								<div className={`w-8 h-8 rounded-lg flex items-center justify-center ${action.color} bg-card dark:bg-neutral-800 shadow-sm`}>
 									<action.Icon className="w-4 h-4" />
 								</div>
 								<div>
@@ -337,7 +337,7 @@ export function MessageList({
 			{/* 跳到底部按钮 */}
 			{showScrollBtn && (
 				<button onClick={scrollToBottom}
-					className="sticky bottom-3 left-1/2 -translate-x-1/2 min-h-[36px] px-4 py-2 rounded-full surface-overlay80 backdrop-blur-md border border-neutral-200/60/60 shadow-lg shadow-neutral-200/50 dark:shadow-black/20 text-xs font-medium text-neutral-600 flex items-center gap-2 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl hover:bg-white hover:border-primary-300/60 dark:hover:border-primary-600/40 active:translate-y-0 animate-fade-in"
+					className="sticky bottom-3 left-1/2 -translate-x-1/2 min-h-[36px] px-4 py-2 rounded-full surface-overlay80 backdrop-blur-md border border-neutral-200/60 shadow-lg shadow-neutral-200/50 dark:shadow-black/20 text-xs font-medium text-neutral-600 flex items-center gap-2 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl hover:bg-card hover:border-primary-300/60 dark:hover:border-primary-600/40 active:translate-y-0 animate-fade-in"
 				>
 					<ChevronDown className="w-4 h-4" />
 					<span>{t('ai.chat.backToLatest')}</span>

@@ -706,4 +706,29 @@ describe('FormulaCard - 配方卡片组件', () => {
       expect(passedTag).not.toBe('ai.chat.formulaCard.tagCategory_antioxidant')
     })
   })
+
+  // v8.6 防御性兜底回归：导入 JSON 使 parsedAt 变字符串时卡片不得崩溃整面板。
+  describe('15. parsedAt 非法值防御（导入路径回归）', () => {
+    it('parsedAt 为字符串时渲染不抛错（曾经 toLocaleString is not a function 崩溃）', () => {
+      const stringParsedFormula = {
+        ...mockFormula,
+        parsedAt: '2026-05-20T10:00:00.000Z' as unknown as Date,
+      }
+      // 修复前：FormulaCard 直接调 parsedAt.toLocaleString() → TypeError → ErrorBoundary 击穿面板
+      expect(() =>
+        render(<FormulaCard {...defaultProps} formula={stringParsedFormula} />),
+      ).not.toThrow()
+      expect(screen.getByText('气血双补配方')).toBeInTheDocument()
+    })
+
+    it('parsedAt 为无效串时渲染不抛错（不产生 Invalid Date 崩溃）', () => {
+      const badParsedFormula = {
+        ...mockFormula,
+        parsedAt: 'not-a-date' as unknown as Date,
+      }
+      expect(() =>
+        render(<FormulaCard {...defaultProps} formula={badParsedFormula} />),
+      ).not.toThrow()
+    })
+  })
 })

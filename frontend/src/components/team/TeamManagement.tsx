@@ -523,7 +523,7 @@ export function TeamManagement({ className }: { className?: string }) {
                             {/* 操作按钮 */}
                             {(currentUserRole === 'owner' || currentUserRole === 'admin') &&
                               member.user_id !== teamDetail.owner_id && (
-                                <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                                <div className="transition-opacity flex items-center gap-1">
                                   <select
                                     value={member.role}
                                     onChange={(e) => handleUpdateRole(member.id, member.user_id, e.target.value)}
@@ -583,7 +583,7 @@ export function TeamManagement({ className }: { className?: string }) {
 
                   <div>
                     <h3 className="text-base font-semibold text-neutral-900 dark:text-white mb-4">邀请方式</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                       <Card
                         className="cursor-pointer hover:border-secondary-300 transition-colors"
                         onClick={() => setShowInviteModal(true)}

@@ -254,7 +254,7 @@ function ChapterItem({
         </span>
 
         {!showBatchToolbar && (
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1 transition-opacity">
             <button
               type="button"
               onClick={(e) => {

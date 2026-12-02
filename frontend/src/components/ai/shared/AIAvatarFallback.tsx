@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /** 会话级缓存：同一页面会话内 AI 降级头像保持不变 */
 let cachedFallbackUrl: string | null = null;
@@ -135,6 +136,7 @@ export interface AIAvatarFallbackProps {
 }
 
 export function AIAvatarFallback({ size = 'sm', className = '' }: AIAvatarFallbackProps) {
+  const { t } = useTranslation();
   // 直接用模块级缓存初始化（缓存稳定，无需 effect 同步，避免 effect 内 setState 级联渲染）
   const [url, setUrl] = useState<string | null>(() => cachedFallbackUrl);
   const [failed, setFailed] = useState(false);
@@ -163,7 +165,7 @@ export function AIAvatarFallback({ size = 'sm', className = '' }: AIAvatarFallba
     return (
       <img
         src={url}
-        alt="AI 研发助手"
+        alt={t('ai.avatar.assistant')}
         data-testid="ai-avatar-fallback"
         className={`${sizeClass} flex-shrink-0 rounded-full object-cover ring-1 ring-border ${className}`}
       />
@@ -175,7 +177,7 @@ export function AIAvatarFallback({ size = 'sm', className = '' }: AIAvatarFallba
     <span
       className={`${sizeClass} flex-shrink-0 flex items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-[#10b981] text-white ${className}`}
       role="img"
-      aria-label="AI 研发助手"
+      aria-label={t('ai.avatar.assistant')}
     >
       <LeafIcon />
     </span>

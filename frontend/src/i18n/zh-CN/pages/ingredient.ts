@@ -43,7 +43,7 @@ export default {
     riskHighShort: '高',
     riskMediumShort: '中',
     riskLowShort: '低',
-    homologyCatalog: '药食同源目录（2025版）',
+    homologyCatalog: '药食同源目录（2024版）',
     maxDosage: '最大 {{value}}',
     radarDimensions: {
       nutrition: '营养评分',

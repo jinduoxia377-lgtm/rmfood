@@ -3,6 +3,7 @@
  * 基于用户历史行为展示推荐配方
  */
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui'
 import { Brain, ThumbsUp, ThumbsDown, Sparkles, Clock, Star } from 'lucide-react'
 import { useUserPreferenceStore } from '@/stores/userPreferenceStore'
@@ -17,6 +18,7 @@ export function PersonalizedRecommendations({
   onSelectRecommendation,
   maxDisplay = 3,
 }: PersonalizedRecommendationsProps) {
+  const { t } = useTranslation()
   const { getPersonalizedRecommendations, toggleHistoryLike: _toggleHistoryLike, addRecommendationFeedback, preferences } =
     useUserPreferenceStore()
 
@@ -35,14 +37,14 @@ export function PersonalizedRecommendations({
           </div>
           <div className="flex-1">
             <h3 className="font-semibold text-primary-700 dark:text-primary-700 mb-1">
-              个性化推荐
+              {t('ai.personalRec.title')}
             </h3>
             <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-3">
-              系统将学习您的偏好，为您推荐更符合需求的配方
+              {t('ai.personalRec.subtitle')}
             </p>
             {frequentEffects.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">常用功效：</span>
+                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.personalRec.frequentEffects')}</span>
                 {frequentEffects.map((effect) => (
                   <span
                     key={effect}
@@ -67,9 +69,9 @@ export function PersonalizedRecommendations({
         </div>
         <div>
           <h3 className="font-semibold text-accent-700 dark:text-accent-700">
-            为您推荐
+            {t('ai.personalRec.forYou')}
           </h3>
-          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">基于您的历史偏好</p>
+          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.personalRec.basedOnHistory')}</p>
         </div>
       </div>
 
@@ -108,7 +110,7 @@ export function PersonalizedRecommendations({
                     <Star className="w-3 h-3 text-warning-500" />
                     <span>{rec.scores.overall.toFixed(2)}</span>
                   </div>
-                  <span>{rec.ingredients.length}种原料</span>
+                  <span>{rec.ingredients.length} {t('ai.personalRec.ingredients')}</span>
                   <span className="capitalize">{rec.generator}</span>
                 </div>
               </div>
@@ -128,7 +130,7 @@ export function PersonalizedRecommendations({
                       ? 'bg-accent-100 text-accent-600 dark:bg-accent-300/30'
                       : 'hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-400'
                   }`}
-                  title="喜欢"
+                  title={t('ai.personalRec.like')}
                 >
                   <ThumbsUp className="w-3.5 h-3.5" />
                 </button>
@@ -142,7 +144,7 @@ export function PersonalizedRecommendations({
                     })
                   }}
                   className="p-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-400 transition-colors"
-                  title="不喜欢"
+                  title={t('ai.personalRec.dislike')}
                 >
                   <ThumbsDown className="w-3.5 h-3.5" />
                 </button>
@@ -154,7 +156,7 @@ export function PersonalizedRecommendations({
 
       {recommendations.length > maxDisplay && (
         <button className="w-full mt-3 text-xs text-accent-600 dark:text-accent-700 hover:text-accent-700 dark:hover:text-accent-300 transition-colors">
-          查看更多推荐 ({recommendations.length - maxDisplay})
+          {t('ai.personalRec.viewMore', { count: recommendations.length - maxDisplay })}
         </button>
       )}
     </Card>

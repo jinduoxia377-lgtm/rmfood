@@ -9,20 +9,15 @@ import type { Bot as BotType } from './types';
 
 interface BotCardProps {
   bot: BotType;
-  active?: boolean;
   onOpen: (bot: BotType) => void;
   onDelete?: (bot: BotType) => void;
 }
 
-export function BotCard({ bot, active, onOpen, onDelete }: BotCardProps) {
+export function BotCard({ bot, onOpen, onDelete }: BotCardProps) {
   const { t } = useTranslation();
   return (
     <div
-      className={`group relative cursor-pointer rounded-[var(--radius-Apple-md)] border bg-card p-4 transition-all hover:shadow-md ${
-        active
-          ? 'border-primary-500 ring-2 ring-primary-500/20'
-          : 'border-border hover:border-primary-300'
-      }`}
+      className="group relative cursor-pointer rounded-[var(--radius-Apple-md)] border border-border bg-card p-4 transition-all hover:border-primary-300 hover:shadow-md"
       onClick={() => onOpen(bot)}
       role="button"
       tabIndex={0}
@@ -39,7 +34,7 @@ export function BotCard({ bot, active, onOpen, onDelete }: BotCardProps) {
               <span className="text-sm font-semibold text-foreground">{bot.name}</span>
               {bot.is_chief && (
                 <Badge variant="default" className="gap-1 bg-primary-600 text-xs">
-                  <Sparkles className="h-3 w-3" /> Chief
+                  <Sparkles className="h-3 w-3" /> {t('pages.agent.botChief')}
                 </Badge>
               )}
               {bot.is_system && !bot.is_chief && (
@@ -87,7 +82,7 @@ export function BotCard({ bot, active, onOpen, onDelete }: BotCardProps) {
 
       {onDelete && !bot.is_system && (
         <button
-          className="absolute right-2 top-2 hidden h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive group-hover:flex"
+          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:pointer-events-auto"
           onClick={(e) => {
             e.stopPropagation();
             onDelete(bot);

@@ -14,6 +14,7 @@
 import React, { useState, useEffect, useCallback } from'react';
 import { CheckCircle, AlertCircle, AlertTriangle, Info, RefreshCw, X } from'lucide-react';
 import { getUserMessage, getSolution } from'@/constants/errorCodes';
+import { useTranslation } from'react-i18next';
 
 export type FeedbackType ='success' |'error' |'warning' |'info';
 
@@ -82,9 +83,10 @@ export function OperationFeedback({
 }: OperationFeedbackProps) {
  const [isVisible, setIsVisible] = useState(false);
  const [isExiting, setIsExiting] = useState(false);
+ const { i18n } = useTranslation();
 
- const userMessage = message || (code ? getUserMessage(code) :'');
- const solution = customSolution || (code ? getSolution(code) :'');
+ const userMessage = message || (code ? getUserMessage(code, i18n.language) :'');
+ const solution = customSolution || (code ? getSolution(code, i18n.language) :'');
 
  const colors = colorMap[type];
 

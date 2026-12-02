@@ -8,6 +8,7 @@ import { Activity, FlaskConical, TestTubes, ArrowRight } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
 import { StatusBadge } from '@/components/ui/Common'
 import { cn } from '@/lib/utils'
+import { useBreakpoint } from '@/hooks/useMobile'
 
 interface TimelineEvent {
   type: string
@@ -25,6 +26,10 @@ interface Props {
 
 export const ActivityTimeline: FC<Props> = ({ items, loading }) => {
   const { t } = useTranslation()
+  // UX-08：时间线是整页最高的卡（单列下 8 行可撑到 ~900px）。移动端收敛到 4 行
+  //   （桌面 8 行），显著压缩首屏之外的滚动长度；「查看全部」承接完整动态。
+  const { isMobile } = useBreakpoint()
+  const maxRows = isMobile ? 4 : 8
   if (loading) {
     return (
       <Card className="overflow-hidden">
@@ -36,7 +41,7 @@ export const ActivityTimeline: FC<Props> = ({ items, loading }) => {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
-            {Array.from({ length: 4 }).map((_, i) => (
+            {Array.from({ length: maxRows }).map((_, i) => (
               <div key={i} className="px-6 py-3 flex items-start gap-3">
                 <div className="skeleton w-6 h-6 rounded-full shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0 space-y-1.5">
@@ -71,7 +76,7 @@ export const ActivityTimeline: FC<Props> = ({ items, loading }) => {
           {items.length === 0 ? (
             <div className="px-6 py-10 text-center text-neutral-500 dark:text-neutral-400 text-sm">{t('pages.dashboard.cards.noActivity')}</div>
           ) : (
-            items.slice(0, 8).map((event) => (
+            items.slice(0, maxRows).map((event) => (
               <Link
                 key={`${event.type}-${event.id}-${event.created_at}`}
                 to={event.type === 'formula' ? `/formulas/${event.id}` : `/experiments/${event.id}`}
@@ -89,7 +94,7 @@ export const ActivityTimeline: FC<Props> = ({ items, loading }) => {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-neutral-700 dark:text-neutral-400">
+                    <p className="text-sm text-neutral-700 dark:text-neutral-400">
                       <span className="font-semibold">{event.event}</span>: {event.title}
                     </p>
                     <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">

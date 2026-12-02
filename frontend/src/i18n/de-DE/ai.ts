@@ -412,6 +412,7 @@ export default {
         safety_first: 'Sicherheit zuerst',
         synergy_focused: 'Synergieorientiert',
         comprehensive: 'Umfassend',
+        custom: 'Benutzerdefiniert',
       },
       mode: {
         pareto: 'Pareto-optimal (NSGA-II)',
@@ -530,6 +531,7 @@ export default {
   // ===== AI-Chat-Modul =====
   chat: {
     title: 'KI-Assistent',
+    close: 'Schließen',
     placeholder: 'Geben Sie Ihre Frage ein...',
     send: 'Senden',
     stopGenerating: 'Generierung stoppen',
@@ -1461,6 +1463,7 @@ export default {
       indicatorHeader: 'Indikator',
       valueHeader: 'Wert',
       constitutionHintShort: 'TCM-Konstitution dient als Wellness-Referenz, keine medizinische Diagnose',
+      constitutionTendency: 'Konstitutionstendenz: ',
 
       // ===== Fehler- / Erfolgshinweise =====
       operationNotice: 'Hinweis',
@@ -3327,6 +3330,7 @@ export default {
     modelTasteDesc: 'Geschmacksvorhersagemodell',
     modelStabilityDesc: 'Stabilitätsvorhersagemodell',
     advancedConfigDesc: 'API-Schlüssel, Verbindungsparameter und technische Kennzahlen',
+    notSyncedBackend: '(Nicht mit dem Backend synchronisiert, nur lokaler Cache)',
     descFormulaRule: 'Formelempfehlungen basierend auf Medizin-Lebensmittel-Homologie-Regeln',
     descSynergy: 'Analyse synergistischer Wirkungen von Kräutern',
     descSafetyAuto: 'Automatische Formel-Sicherheitsprüfung',
@@ -3447,6 +3451,8 @@ export default {
       copyFullKey: 'Kopieren Sie den vollständigen API-Key (beginnt mit sk-)',
       pasteAndSave: 'Fügen Sie ihn oben in das Eingabefeld ein und klicken Sie auf Speichern',
       balanceWarning: '⚠️ Bitte stellen Sie sicher, dass Ihr Konto ausreichend gedeckt ist; API-Aufrufe können Kosten verursachen',
+      testConnection: 'Verbindung testen',
+      delete: 'Schlüssel löschen',
     },
     diag: {
       noKeyFound: 'Keine API-Key-Konfiguration gefunden',

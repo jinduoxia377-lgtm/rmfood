@@ -10,6 +10,7 @@
  * 没有数据；实际是搜索根本没执行。
  */
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react';
 import type { SearchResult } from '@/types/ai.api';
 
@@ -42,6 +43,7 @@ function normalizeSearchItems(data: unknown): SearchResult[] {
 }
 
 export function SearchModal({ isOpen, onClose }: SearchModalProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -100,7 +102,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
       className="fixed inset-0 z-[500] flex items-start justify-center pt-24 px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="全局搜索"
+      aria-label={t('ai.search.label')}
     >
       {/* 背景遮罩 */}
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm"  role="button" tabIndex={0} onClick={handleClose} />
@@ -115,14 +117,14 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索配方、药材、分析工具..."
+            placeholder={t('ai.search.placeholder')}
             className="flex-1 ml-3 bg-transparent text-base focus:outline-none text-neutral-900 dark:text-white placeholder:text-[color:var(--text-muted)] dark:placeholder:text-[color:var(--text-secondary)]"
-            aria-label="搜索内容"
+            aria-label={t('ai.search.contentAria')}
           />
           <button
             onClick={handleClose}
             className="ml-2 p-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]"
-            aria-label="关闭搜索"
+            aria-label={t('ai.search.close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -134,7 +136,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         {/* 结果区 */}
         <div className="max-h-96 overflow-y-auto p-2">
           {isSearching ? (
-            <div className="px-4 py-8 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">搜索中...</div>
+            <div className="px-4 py-8 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.search.searching')}</div>
           ) : results.length > 0 ? (
             <div className="space-y-1">
               {results.map((r) => (
@@ -164,9 +166,9 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           ) : searchError ? (
             <div className="px-4 py-8 text-center text-sm text-error-500">{searchError}</div>
           ) : query.trim() ? (
-            <div className="px-4 py-8 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">未找到匹配 "{query}" 的结果</div>
+            <div className="px-4 py-8 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.search.noResults', { query })}</div>
           ) : (
-            <div className="px-4 py-8 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">输入关键词开始搜索</div>
+            <div className="px-4 py-8 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.search.startHint')}</div>
           )}
         </div>
       </div>

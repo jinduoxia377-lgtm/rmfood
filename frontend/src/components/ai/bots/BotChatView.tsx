@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { Sparkles, Maximize2, Minimize2 } from 'lucide-react';
 import { Button, Badge } from '@/components/ui';
 import { BotAvatar } from './BotAvatar';
@@ -22,6 +23,7 @@ interface BotChatViewProps {
 }
 
 export function BotChatView({ bot, onOpenDetail }: BotChatViewProps) {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<BotChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -29,6 +31,11 @@ export function BotChatView({ bot, onOpenDetail }: BotChatViewProps) {
   // 放大/全屏状态：内容较多时铺满视口，减少上下翻动
   const [expanded, setExpanded] = useState(false);
   const abortRef = useRef<(() => void) | null>(null);
+  // 复制反馈（P2-19）：成功/失败可见，2s 后自动消失
+  const [copyState, setCopyState] = useState<'idle' | 'ok' | 'err'>('idle');
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // P1-9：历史加载失败可见（含重试）
+  const [historyError, setHistoryError] = useState(false);
 
   // 切换 Bot 时清空会话（React 推荐：render 期间调整状态，避免 effect 同步 setState）
   const [prevBotId, setPrevBotId] = useState<number | null>(null);
@@ -39,14 +46,33 @@ export function BotChatView({ bot, onOpenDetail }: BotChatViewProps) {
   }
 
   // 加载该 Bot 的持续会话历史（待完善项 4）
-  useEffect(() => {
-    let cancelled = false;
+  const loadHistory = useCallback(async () => {
+    // 不在入口同步 setState（避免 effect 调用触发 react-hooks/set-state-in-effect）
+    try {
+      const items = await botApi.getHistory(bot.id);
+      // P1-F1 修复：后端 ChatMessage.to_dict() 返回 role/timestamp（ISO 字符串），
+      // 此前误用 sender_type/created_at（恒 undefined）→ 历史全渲染为 AI 侧、时间戳回退。
+      const history: BotChatMessage[] = items.map((m) => ({
+        id: `h-${m.id}`,
+        role: m.role,
+        content: m.content,
+        timestamp: new Date(m.timestamp).getTime(),
+        model: undefined,
+      }));
+      setMessages(history);
+      setHistoryError(false);
+    } catch {
+      // P1-9：历史加载失败不伪装成空历史，显示可重试错误提示
+      setHistoryError(true);
+    }
+  }, [bot.id]);
 
+  useEffect(() => {
+    // P1-9：初始历史加载用内联 async .then（避免 set-state-in-effect；重试走 loadHistory）
+    let cancelled = false;
     botApi.getHistory(bot.id)
       .then((items) => {
         if (cancelled) return;
-        // P1-F1 修复：后端 ChatMessage.to_dict() 返回 role/timestamp（ISO 字符串），
-        // 此前误用 sender_type/created_at（恒 undefined）→ 历史全渲染为 AI 侧、时间戳回退。
         const history: BotChatMessage[] = items.map((m) => ({
           id: `h-${m.id}`,
           role: m.role,
@@ -55,16 +81,36 @@ export function BotChatView({ bot, onOpenDetail }: BotChatViewProps) {
           model: undefined,
         }));
         setMessages(history);
+        setHistoryError(false);
       })
-      .catch(() => { /* 历史加载失败不阻塞 */ });
-
+      .catch(() => {
+        if (cancelled) return;
+        setHistoryError(true);
+      });
     return () => {
       cancelled = true;
     };
   }, [bot.id]);
 
   useEffect(() => {
-    return () => abortRef.current?.();
+    return () => {
+      abortRef.current?.();
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  // 复制消息（P2-19）：成功/失败反馈可见
+  const handleCopy = useCallback((content: string) => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(content).then(
+        () => setCopyState('ok'),
+        () => setCopyState('err'),
+      );
+    } else {
+      setCopyState('err');
+    }
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopyState('idle'), 2000);
   }, []);
 
   const buildHistory = useCallback((): Array<{ role: string; content: string }> => {
@@ -123,14 +169,14 @@ export function BotChatView({ bot, onOpenDetail }: BotChatViewProps) {
           setMessages((prev) =>
             prev.map((msg) =>
               msg.id === assistantMsg.id
-                ? { ...msg, content: msg.content || '（生成失败）', isLoading: false, error: err.message }
+                ? { ...msg, content: msg.content || t('pages.agent.botChatGenFailed'), isLoading: false, error: err.message }
                 : msg,
             ),
           );
         },
       },
     );
-  }, [input, isStreaming, bot.id, buildHistory]);
+  }, [input, isStreaming, bot.id, buildHistory, t]);
 
   // 会话主体（头部 + 消息区 + 输入区），普通态与全屏态共用
   const chatBody = (
@@ -144,45 +190,66 @@ export function BotChatView({ bot, onOpenDetail }: BotChatViewProps) {
               {bot.name}
               {bot.is_chief && (
                 <Badge className="gap-1 bg-primary-600 text-xs">
-                  <Sparkles className="h-3 w-3" /> Chief
+                  <Sparkles className="h-3 w-3" /> {t('pages.agent.botChief')}
                 </Badge>
               )}
             </div>
             <div className="text-xs text-muted-foreground">
-              {model || '跟随全局模型'}
+              {model || t('pages.agent.botDetailFollowGlobal')}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-1">
+          {/* 复制反馈（P2-19）：aria-live 区域 */}
+          {copyState !== 'idle' && (
+            <span
+              className="mr-1 text-xs text-muted-foreground"
+              role="status"
+              aria-live="polite"
+              data-testid="copy-feedback"
+            >
+              {copyState === 'ok' ? t('pages.agent.botChatCopySuccess') : t('pages.agent.botChatCopyFailed')}
+            </span>
+          )}
           <Button variant="ghost" size="sm" onClick={onOpenDetail}>
-            详情 / 记忆
+            {t('pages.agent.botChatDetailMem')}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setExpanded((v) => !v)}
             data-testid="bot-chat-expand"
-            aria-label={expanded ? '退出全屏' : '放大对话框'}
-            title={expanded ? '退出全屏' : '放大对话框'}
+            aria-label={expanded ? t('pages.agent.groupExitFullscreen') : t('pages.agent.groupExpandTitle')}
+            title={expanded ? t('pages.agent.groupExitFullscreen') : t('pages.agent.groupExpandTitle')}
           >
             {expanded ? (
               <Minimize2 className="mr-1 h-4 w-4" aria-hidden="true" />
             ) : (
               <Maximize2 className="mr-1 h-4 w-4" aria-hidden="true" />
             )}
-            {expanded ? '退出全屏' : '放大'}
+            {expanded ? t('pages.agent.groupExitFullscreen') : t('pages.agent.groupExpand')}
           </Button>
         </div>
       </div>
 
       {/* 消息区 */}
-      <div className="flex min-h-[120px] flex-1">
-        <BotChatMessageList
-          bot={bot}
-          messages={messages}
-          isStreaming={isStreaming}
-          onCopyMessage={(content) => navigator.clipboard?.writeText(content)}
-        />
+      <div className="flex min-h-[120px] flex-1 flex-col">
+        {historyError && (
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive" role="alert">
+            <span>{t('pages.agent.botChatHistoryLoadFailed')}</span>
+            <Button variant="ghost" size="sm" onClick={() => void loadHistory()} aria-label={t('pages.agent.botChatHistoryRetry')}>
+              {t('pages.agent.botChatHistoryRetry')}
+            </Button>
+          </div>
+        )}
+        <div className="min-h-0 flex-1">
+          <BotChatMessageList
+            bot={bot}
+            messages={messages}
+            isStreaming={isStreaming}
+            onCopyMessage={handleCopy}
+          />
+        </div>
       </div>
 
       {/* 输入区 */}
@@ -193,7 +260,7 @@ export function BotChatView({ bot, onOpenDetail }: BotChatViewProps) {
           onSend={() => void handleSend()}
           onStop={() => abortRef.current?.()}
           isStreaming={isStreaming}
-          placeholder={`向 ${bot.name} 提问…`}
+          placeholder={t('pages.agent.botChatAskPlaceholder', { name: bot.name })}
           maxLength={2000}
         />
       </div>

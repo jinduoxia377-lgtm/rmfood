@@ -10,6 +10,7 @@ import {
 } from 'recharts'
 import { Card, CardHeader, CardTitle, CardContent, ChartSkeleton } from '@/components/ui'
 import { EmptyState } from '@/components/ui/Common'
+import { useBreakpoint } from '@/hooks/useMobile'
 import { Link } from 'react-router-dom'
 
 interface TrendPoint {
@@ -42,6 +43,10 @@ const tooltipStyle = {
 
 export const TrendChart: FC<Props> = ({ data, loading }) => {
   const { t } = useTranslation()
+  // R-04/UX-09：图表高度随视口流式变化，不再固定 200px。移动端(<768px)收紧到 176px，
+  //   释放纵向空间给首屏数据；桌面保留 200px。趋势图比饼/柱图更依赖高度展示走势，故移动端取 176 而非 160。
+  const { isMobile } = useBreakpoint()
+  const chartHeight = isMobile ? 176 : 200
 
   if (loading) {
     return (
@@ -94,7 +99,7 @@ export const TrendChart: FC<Props> = ({ data, loading }) => {
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
         {trendChartData.length > 0 ? (
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
             <AreaChart data={trendChartData} margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
               <defs>
                 <linearGradient id="colorFormula" x1="0" y1="0" x2="0" y2="1">
@@ -126,7 +131,7 @@ export const TrendChart: FC<Props> = ({ data, loading }) => {
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="h-[200px] flex items-center justify-center">
+          <div className="h-[176px] sm:h-[200px] flex items-center justify-center">
             <EmptyState
               icon={<BarChart3 size={28} className="text-neutral-600 dark:text-neutral-400" />}
               title={t('pages.dashboard.cards.noTrendData')}

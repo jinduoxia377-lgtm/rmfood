@@ -59,6 +59,7 @@ export default {
     standardSummary: '标准摘要',
     detailedContent: '详细内容',
     applicableFoodCategories: '适用食品类别',
+    status: '状态',
     statusLatest: '最新',
     priorityCore: '核心',
     priorityImportant: '重要',

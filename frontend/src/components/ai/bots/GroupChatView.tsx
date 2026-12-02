@@ -422,7 +422,7 @@ export function GroupChatView({ group, bots, taskStatus, onBackToTasks, onDelete
       className={
         expanded
           ? 'fixed inset-0 z-[2000] flex flex-col bg-[var(--bg-canvas)]'
-          : 'flex h-full w-full min-w-0 flex-col'
+          : 'flex h-full min-h-0 w-full min-w-0 flex-1 flex-col'
       }
       data-testid={expanded ? 'group-chat-expanded' : 'group-chat'}
     >

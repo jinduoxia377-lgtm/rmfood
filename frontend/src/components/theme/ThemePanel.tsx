@@ -446,7 +446,7 @@ export const ThemePanel: React.FC = () => {
             {A11Y_MODES.find((m) => m.key === accessibilityMode)?.label ?? '标准'}
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" role="radiogroup" aria-label="无障碍模式">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3" role="radiogroup" aria-label="无障碍模式">
           {A11Y_MODES.map((m) => {
             const active = accessibilityMode === m.key;
             return (
@@ -730,7 +730,7 @@ export const ThemePanel: React.FC = () => {
         <p className="text-sm text-neutral-700 dark:text-neutral-300 mb-4">
           把当前配色 / 字号 / 圆角 / 明暗 / 无障碍设置导出为 JSON，可在另一台设备上导入还原。
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
           <div className="space-y-2">
             <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300">导出</p>
             <button

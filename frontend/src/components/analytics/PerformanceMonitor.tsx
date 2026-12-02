@@ -196,7 +196,7 @@ export default function PerformanceMonitor() {
         <span className="ml-auto text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{new Date(report.timestamp).toLocaleTimeString('zh-CN')}</span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <FPSIndicator fps={currentFPS} />
         <ResourceTiming loadTime={report.resourceLoadTime} />
       </div>
@@ -206,7 +206,7 @@ export default function PerformanceMonitor() {
           <TrendingUp className="w-4 h-4" />
           Core Web Vitals
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           <PerformanceCard
             title="LCP"
             value={report.lcp.label}

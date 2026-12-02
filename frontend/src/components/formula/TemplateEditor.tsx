@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 模板编辑器 - 创建/编辑配方模板
  */
 import { useState } from 'react';
@@ -61,7 +61,7 @@ export function TemplateEditor({ open, onClose, template, onSuccess }: TemplateE
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-neutral-900 rounded-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-neutral-900 rounded-2xl w-full max-w-lg mx-4 max-h-[90dvh] overflow-y-auto">
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">

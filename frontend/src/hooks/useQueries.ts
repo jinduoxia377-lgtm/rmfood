@@ -3,6 +3,7 @@
  * 数据获取与缓存
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { authApi } from '@/api/auth';
 import { formulaApi } from '@/api/formula';
 import type { FormulaListQueryParams } from '@/types/formula';
@@ -36,8 +37,13 @@ export function useFormulas(params?: {
 
 // ── 配方详情 ──
 export function useFormula(id: number) {
+  // locale 纳入 queryKey：后端按 Accept-Language 返回本地化正文（机理/描述/制备），
+  // 若 key 只含 id，切 locale 时缓存命中旧语言正文 → 穿帮"新标签+旧正文"。
+  // key 含 i18n.language → locale 变化自动重取、按 locale 分别缓存。
+  // useTranslation 订阅 languageChanged，locale 变化触发重渲染使 i18n.language 为新值。
+  const { i18n } = useTranslation();
   return useQuery({
-    queryKey: ['formula', id],
+    queryKey: ['formula', id, i18n.language],
     queryFn: () => formulaApi.get(id),
     enabled: !!id,
     throwOnError: false,

@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Badge, Button } from '@/components/ui';
 import { useToast } from '@/components/ui/Toast';
 import { AvatarUpload } from './AvatarUpload';
@@ -15,6 +16,7 @@ type ViewMode = 'view' | 'edit';
 
 export const PersonalInfoSection: React.FC = () => {
   const { addToast } = useToast();
+  const { t } = useTranslation();
   const [mode, setMode] = useState<ViewMode>('view');
   const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>('gradient');
   const [aiGenerating, setAiGenerating] = useState(false);
@@ -50,7 +52,7 @@ export const PersonalInfoSection: React.FC = () => {
 
   const handleCancel = useCallback(() => {
     if (isDirty || avatarChanged) {
-      if (confirm('您有未保存的更改，确定要放弃吗？')) {
+      if (confirm(t('pages.settings.profileSec.discardConfirm'))) {
         resetForm();
         resetAvatar();
         setMode('view');
@@ -58,7 +60,7 @@ export const PersonalInfoSection: React.FC = () => {
     } else {
       setMode('view');
     }
-  }, [isDirty, avatarChanged, resetForm, resetAvatar]);
+  }, [isDirty, avatarChanged, resetForm, resetAvatar, t]);
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const handleGenerate = useCallback(async (style?: AvatarStyle) => {
@@ -67,11 +69,11 @@ export const PersonalInfoSection: React.FC = () => {
     try {
       const blob = await generateAvatar(randomizeSeed(profile?.username || 'user'), { style: targetStyle });
       setGeneratedAvatar(blob);
-      addToast({ type: 'success', message: '新头像已生成，点击「保存修改」生效' });
+      addToast({ type: 'success', message: t('pages.settings.profileSec.avatarGenerated') });
     } catch (err) {
-      addToast({ type: 'error', message: err instanceof Error ? err.message : '头像生成失败' });
+      addToast({ type: 'error', message: err instanceof Error ? err.message : t('pages.settings.profileSec.avatarGenFail') });
     }
-  }, [avatarStyle, profile?.username, setGeneratedAvatar, addToast]);
+  }, [avatarStyle, profile?.username, setGeneratedAvatar, addToast, t]);
 
   const handleGenerateReal = useCallback(async () => {
     // 请求后端生成真实 AI 人物头像（StyleGAN2 在线服务），返回图片 Blob，
@@ -81,14 +83,14 @@ export const PersonalInfoSection: React.FC = () => {
       const result = await userService.generateRealAvatar();
       if (result.success && result.data) {
         setGeneratedAvatar(result.data);
-        addToast({ type: 'success', message: 'AI 真实头像已生成，点击「保存修改」生效' });
+        addToast({ type: 'success', message: t('pages.settings.profileSec.aiAvatarGenerated') });
       } else {
-        addToast({ type: 'error', message: result.error || 'AI 头像生成失败' });
+        addToast({ type: 'error', message: result.error || t('pages.settings.profileSec.aiAvatarFail') });
       }
     } finally {
       setAiGenerating(false);
     }
-  }, [setGeneratedAvatar, addToast]);
+  }, [setGeneratedAvatar, addToast, t]);
 
   const handleAvatarSelect = useCallback((file: File) => {
     selectImage(file);
@@ -104,7 +106,7 @@ export const PersonalInfoSection: React.FC = () => {
       if (avatarUrl && !avatarUrl.startsWith('http') && !avatarUrl.startsWith('/')) {
         const serverUrl = await uploadAvatar();
         if (!serverUrl) {
-          addToast({ type: 'error', message: '头像上传失败' });
+          addToast({ type: 'error', message: t('pages.settings.profileSec.avatarUploadFail') });
           return;
         }
         finalAvatar = serverUrl;
@@ -115,12 +117,12 @@ export const PersonalInfoSection: React.FC = () => {
 
     const success = await saveProfile(finalAvatar);
     if (success) {
-      addToast({ type: 'success', message: '个人资料已更新' });
+      addToast({ type: 'success', message: t('pages.settings.profileSec.saved') });
       setMode('view');
     } else {
-      addToast({ type: 'error', message: '保存失败，请稍后重试' });
+      addToast({ type: 'error', message: t('pages.settings.profileSec.saveFail') });
     }
-  }, [avatarChanged, avatarUrl, uploadAvatar, saveProfile, addToast]);
+  }, [avatarChanged, avatarUrl, uploadAvatar, saveProfile, addToast, t]);
 
   if (loading) {
     return (
@@ -142,7 +144,7 @@ export const PersonalInfoSection: React.FC = () => {
         <div className="flex items-center gap-[var(--space-apple-sm)] flex-wrap">
           <div className="w-12 h-12 rounded-[var(--radius-pill)] bg-gradient-to-br from-[var(--color-primary-surface)] to-[var(--color-accent-surface)] flex items-center justify-center text-white text-lg font-bold shadow-sm overflow-hidden">
             {resolvedAvatar ? (
-              <img src={resolvedAvatar} alt="我的头像" className="w-full h-full object-cover" />
+              <img src={resolvedAvatar} alt={t('pages.settings.profileSec.myAvatarAlt')} className="w-full h-full object-cover" />
             ) : (
               formData.fullName?.[0] || profile?.username?.[0]?.toUpperCase() || 'U'
             )}
@@ -190,13 +192,13 @@ export const PersonalInfoSection: React.FC = () => {
                   )}
                 >
                   <Bot className="w-3.5 h-3.5" />
-                  {aiGenerating ? 'AI 生成中...' : 'AI 真实头像'}
+                  {aiGenerating ? t('pages.settings.profileSec.aiGenerating') : t('pages.settings.profileSec.aiAvatar')}
                 </button>
 
                 <div>
                   <p className="flex items-center gap-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1.5">
                     <Sparkles className="w-3 h-3" />
-                    生成风格
+                    {t('pages.settings.profileSec.style')}
                   </p>
                   <div className="flex flex-wrap items-center justify-center lg:justify-start gap-1.5">
                     {AVATAR_STYLE_OPTIONS.map(opt => (
@@ -231,7 +233,7 @@ export const PersonalInfoSection: React.FC = () => {
                   icon={<Edit3 className="w-4 h-4" />}
                   className="w-full"
                 >
-                  编辑资料
+                  {t('pages.settings.profileSec.edit')}
                 </Button>
               </div>
             )}
@@ -252,17 +254,17 @@ export const PersonalInfoSection: React.FC = () => {
             {saving || saveStatus === 'saving' ? (
               <>
                 <div className="animate-spin rounded-[var(--radius-pill)] h-4 w-4 border-b-2 border-[var(--color-primary)]" />
-                保存中...
+                {t('pages.settings.profileSec.saving')}
               </>
             ) : saveStatus === 'saved' ? (
               <>
                 <CheckCircle2 className="w-4 h-4 text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
-                已保存
+                {t('pages.settings.profileSec.savedStatus')}
               </>
             ) : (
               <>
                 <AlertCircle className="w-4 h-4 text-danger-500" />
-                保存失败，请检查输入后重试
+                {t('pages.settings.profileSec.saveFailCheck')}
               </>
             )}
           </div>
@@ -277,7 +279,7 @@ export const PersonalInfoSection: React.FC = () => {
             icon={<X className="w-4 h-4" />}
             disabled={saving}
           >
-            取消
+            {t('pages.settings.profileSec.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -286,7 +288,7 @@ export const PersonalInfoSection: React.FC = () => {
             icon={<Save className="w-4 h-4" />}
             disabled={!isDirty && !avatarChanged}
           >
-            保存修改
+            {t('pages.settings.profileSec.save')}
           </Button>
         </CardFooter>
       )}

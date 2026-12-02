@@ -14,9 +14,123 @@ import { chatStorageService } from '../capabilities/storage/ChatStorageService'
 import { offlineManager } from '../utils/offlineManager'
 import { userPreferencesService } from '../services/userPreferencesService'
 import { MAX_MESSAGES } from '@/config/ai/constants'
-import { detectStructuredContent } from '../components/structured/utils'
-import { extractFormulaFromContent } from '../services/formulaExtractorService'
+import { resolveStructuredContent } from '../components/structured/utils'
+import { extractFormulaFromContent, toAIRecognizedFormula } from '../services/formulaExtractorService'
+import type { ExtractedFormula } from '../services/formulaExtractorService'
+import { extractAllFormulas } from '@/utils/formulaParser'
+import type { AIRecognizedFormula } from '@/types/ai.types'
 export type { ChatMessage } from '../types'
+
+/**
+ * 把 AI 回复中识别到的配方，转换为「已识别的配方」面板所需的 AIRecognizedFormula 形状。
+ *
+ * 两条来源路径（互斥，避免重复计数）：
+ * 1. 结构化(JSON blocks)路径：detectStructuredContent → extractFormulaFromContent
+ *    产出 ExtractedFormula[]（即入参 structuredFormulas），经 toAIRecognizedFormula 转换。
+ * 2. markdown 兜底路径：detectStructuredContent 只认 JSON，markdown(标题+表格+列表)
+ *    回复会提取失败，此时回退到 extractAllFormulas 的多格式解析引擎。
+ */
+function buildRecognizedFormulas(
+  fullContent: string,
+  structuredFormulas: unknown[],
+  messageId: string,
+): AIRecognizedFormula[] {
+  // 1) 结构化路径
+  if (Array.isArray(structuredFormulas) && structuredFormulas.length > 0) {
+    const fromStructured = structuredFormulas
+      .filter(Boolean)
+      .map((f) => {
+        const recognized = toAIRecognizedFormula(f as ExtractedFormula)
+        return {
+          ...recognized,
+          // 确定性 id（messageId+名称）：同一条消息重复解析/重试时按 id 去重，避免面板重复条目
+          id: `formula_${messageId}_${(recognized.name || '未命名').slice(0, 30)}`,
+          sourceMessageId: messageId,
+        }
+      })
+    // 守卫：若结构化提取出的配方全部无成分（data-table 列 key 漂移会静默丢成分），
+    // 则回退到 markdown 解析引擎，避免向面板写入空配方。
+    if (fromStructured.some((f) => (f.ingredients?.length ?? 0) > 0)) {
+      return fromStructured
+    }
+  }
+
+  // 2) markdown 兜底路径
+  const parsed = extractAllFormulas(fullContent, messageId)
+  return parsed.map((pf, idx) => ({
+    id: `formula_${messageId}_${(pf.name || '未命名').slice(0, 30)}_${idx}`,
+    name: pf.name || '',
+    ingredientCount: pf.ingredientCount || (pf.ingredients?.length ?? 0),
+    confidence: typeof pf.confidence === 'number' ? pf.confidence : 0.5,
+    sourceMessageId: messageId,
+    parsedAt: pf.parsedAt instanceof Date ? pf.parsedAt : new Date(),
+    rawData: (pf.rawData || {}) as AIRecognizedFormula['rawData'],
+    ingredients: (pf.ingredients || []).map((i) => ({
+      name: i.name,
+      dosage: i.amount != null ? `${i.amount}${i.unit ?? ''}` : '',
+      unit: i.unit,
+    })),
+  }))
+}
+
+/**
+ * 从 AI 回复中捕获配方并发布到「已识别的配方」面板（formulaIndex）。
+ *
+ * 统一收口「解析 → 提取 → 转换 → 发布」整条链，供 sendMessage 与 retryMessage
+ * 两条路径复用，消除「retry 不 emit」的漏网。
+ *
+ * 解析用 resolveStructuredContent（与消息渲染同一五级链，保证「渲染得到=捕获得到」）；
+ * 提取用 extractFormulaFromContent（复用已解析 blocks 对象，对措辞免疫）；
+ * buildRecognizedFormulas 在 blocks 缺失/无成分时回退 markdown 兜底。
+ *
+ * @param fullContent AI 回复完整文本
+ * @param messageId   助手消息 id（用于确定性 id 去重）
+ * @param precomputedStructured 可选：调用方已解析好的 ExtractedFormula（避免重复解析）
+ * @returns 发布到面板的 AIRecognizedFormula[]
+ */
+function captureFormulasFromReply(
+  fullContent: string,
+  messageId: string,
+  precomputedStructured?: ExtractedFormula[],
+): AIRecognizedFormula[] {
+  let structuredFormulas: ExtractedFormula[] = []
+
+  if (Array.isArray(precomputedStructured) && precomputedStructured.length > 0) {
+    structuredFormulas = precomputedStructured
+  } else {
+    try {
+      const structured = resolveStructuredContent(fullContent)
+      if (structured) {
+        const extracted = extractFormulaFromContent(structured)
+        if (extracted) structuredFormulas = [extracted]
+      }
+    } catch (parseError) {
+      logger.warn('[useChatMessages] 捕获配方：结构化解析失败:', parseError)
+    }
+  }
+
+  let recognized: AIRecognizedFormula[] = []
+  try {
+    recognized = buildRecognizedFormulas(fullContent, structuredFormulas, messageId)
+  } catch (buildError) {
+    logger.warn('[useChatMessages] 捕获配方：转换失败:', buildError)
+    return []
+  }
+
+  if (recognized.length > 0) {
+    try {
+      eventBus.emit('formulas:detected', { formulas: recognized })
+      logger.info('[useChatMessages] 📡 已发布 formulas:detected', {
+        count: recognized.length,
+        messageId,
+      })
+    } catch (emitError) {
+      logger.warn('[useChatMessages] 配方识别事件发布失败:', emitError)
+    }
+  }
+
+  return recognized
+}
 
 interface UseChatMessagesReturn {
   messages: ChatMessage[]
@@ -589,10 +703,11 @@ export function useChatMessages(): UseChatMessagesReturn {
 
       // 统一处理结果
       if (!hasError) {
-        // 流式结束后用「完整结构化解析」生成最终配方，与 handleStructureSave 保存链路一致
+        // 流式结束后用「统一五级解析」生成最终配方（与消息渲染同一口径），供消息内卡片显示
+        // 注：message.formulas 声明为旧内联形状，此处沿用 any[] 以兼容既有赋值（既有类型不一致，不在本次范围）
         let finalFormulas: any[] = []
         try {
-          const structured = detectStructuredContent(fullContent)
+          const structured = resolveStructuredContent(fullContent)
           if (structured) {
             const extracted = extractFormulaFromContent(structured)
             if (extracted) finalFormulas = [extracted]
@@ -604,6 +719,12 @@ export function useChatMessages(): UseChatMessagesReturn {
           isLoading: false,
           formulas: finalFormulas.length > 0 ? finalFormulas : undefined,
         })
+
+        // ── 把识别到的配方回填到「已识别的配方」面板（formulaIndex） ──
+        // 复用统一捕获函数（解析→提取→转换→发布），传入已解析的 finalFormulas 避免重复解析。
+        // 由 useFormulaManager 的既有订阅写入面板。
+        captureFormulasFromReply(fullContent, assistantMessageId, finalFormulas)
+
         clearTimeout(sendStatusTimerId)
         updateMessage(userMessage.id, { sendStatus: 'sent' })
 
@@ -799,6 +920,9 @@ export function useChatMessages(): UseChatMessagesReturn {
       }
       addMessage(assistantMessage)
       setChatError(null)
+
+      // ── 重试路径同样把配方回填到「已识别的配方」面板（此前 retry 不 emit，导致漏网） ──
+      captureFormulasFromReply(response.content, assistantMessage.id)
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err))
       logger.error('[useChatMessages] ❌ 重试发送失败:', {

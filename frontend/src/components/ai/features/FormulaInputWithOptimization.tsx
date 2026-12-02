@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge, type BadgeVariant } from '@/components/ui/Badge';
@@ -33,6 +34,7 @@ interface FormulaInputWithOptimizationProps {
 export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimizationProps> = ({
   className,
 }) => {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('input');
   const [ingredients, setIngredients] = useState<FormulaIngredient[]>([]);
   const [totalWeight, setTotalWeight] = useState(100);
@@ -72,9 +74,9 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
     setProgress(0);
 
     try {
-      addLog('🧬 初始化 NSGA-II 多目标优化引擎...');
-      addLog(`📊 种群大小=${populationSize}, 代数=${generations}, 精英保留=${eliteRate}%`);
-      addLog(`🔧 变异率=${mutationRate}%, 交叉率=${crossoverRate}%`);
+      addLog(t('ai.generate.inputOpt.log.init'));
+      addLog(t('ai.generate.inputOpt.log.params', { populationSize, generations, eliteRate }));
+      addLog(t('ai.generate.inputOpt.log.rates', { mutationRate, crossoverRate }));
 
       const nsga2Ingredients = data.ingredients.map((ing) => {
         const params: Record<string, number> = {};
@@ -102,20 +104,25 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
       const optimizer = new NSGAIIOptimizer(params, nsga2Ingredients, data.total_weight);
       optimizerRef.current = optimizer;
 
-      addLog('🚀 开始多目标优化...');
+      addLog(t('ai.generate.inputOpt.log.start'));
 
       const optimizationResult = await optimizer.optimize((prog: NSGAIIProgress) => {
         setCurrentGeneration(prog.generation);
         setProgress(Math.round((prog.generation / generations) * 100));
         if (prog.generation % 5 === 0 || prog.generation === generations) {
-          addLog(`📈 第 ${prog.generation} 代：最佳适应度=${prog.best_fitness.toFixed(4)}, 平均=${prog.avg_fitness.toFixed(4)}, 多样性=${prog.diversity.toFixed(4)}`);
+          addLog(t('ai.generate.inputOpt.log.generation', {
+            gen: prog.generation,
+            best: prog.best_fitness.toFixed(4),
+            avg: prog.avg_fitness.toFixed(4),
+            diversity: prog.diversity.toFixed(4),
+          }));
         }
       });
 
-      addLog('✅ 多目标优化完成！');
-      addLog(`🎉 生成 ${optimizationResult.candidates.length} 个候选方案`);
-      addLog(`⏱️ 执行时间: ${optimizationResult.execution_time_ms}ms`);
-      addLog(`🏆 Pareto前沿个体数: ${optimizationResult.pareto_front.length}`);
+      addLog(t('ai.generate.inputOpt.log.done'));
+      addLog(t('ai.generate.inputOpt.log.candidates', { count: optimizationResult.candidates.length }));
+      addLog(t('ai.generate.inputOpt.log.execTime', { ms: optimizationResult.execution_time_ms }));
+      addLog(t('ai.generate.inputOpt.log.pareto', { count: optimizationResult.pareto_front.length }));
 
       const formattedResult = {
         ...optimizationResult,
@@ -138,20 +145,20 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
       setResult(formattedResult as unknown as NSGAIIResult);
       setActiveTab('results');
     } catch (error) {
-      addLog(`❌ 优化失败：${(error as Error).message}`);
+      addLog(t('ai.generate.inputOpt.log.failed', { message: (error as Error).message }));
     } finally {
       optimizerRef.current = null;
       setIsLoading(false);
     }
-  }, [addLog, populationSize, generations, mutationRate, crossoverRate, eliteRate, candidateCount]);
+  }, [addLog, t, populationSize, generations, mutationRate, crossoverRate, eliteRate, candidateCount]);
 
   const handleLoadTemplate = useCallback((template: FormulaTemplate) => {
     setSelectedTemplate(template);
     const calculated = calculateDosages(template.ingredients, template.totalWeight);
     setIngredients(calculated);
     setTotalWeight(template.totalWeight);
-    addLog(`📋 已加载模板: ${template.name}`);
-  }, [addLog]);
+    addLog(t('ai.generate.inputOpt.log.templateLoaded', { name: template.name }));
+  }, [addLog, t]);
 
   const handleClearAll = useCallback(() => {
     setIngredients([]);
@@ -161,14 +168,14 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
     setLogs([]);
     setCurrentGeneration(0);
     setProgress(0);
-    addLog('🗑️ 已清空所有数据');
-  }, [addLog]);
+    addLog(t('ai.generate.inputOpt.log.cleared'));
+  }, [addLog, t]);
 
   const handleStopOptimization = useCallback(() => {
     optimizerRef.current?.stop();
     setIsLoading(false);
-    addLog('⏹️ 优化已手动停止');
-  }, [addLog]);
+    addLog(t('ai.generate.inputOpt.log.stopped'));
+  }, [addLog, t]);
 
   const handleResetParams = useCallback(() => {
     setPopulationSize(60);
@@ -177,8 +184,8 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
     setCrossoverRate(85);
     setEliteRate(10);
     setCandidateCount(10);
-    addLog('🔄 参数已重置为默认值');
-  }, [addLog]);
+    addLog(t('ai.generate.inputOpt.log.paramsReset'));
+  }, [addLog, t]);
 
   const handleSaveResult = useCallback(() => {
     if (!result) return;
@@ -190,8 +197,8 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
     a.download = `nsga2-result-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    addLog('💾 优化结果已保存');
-  }, [result, addLog]);
+    addLog(t('ai.generate.inputOpt.log.saved'));
+  }, [result, addLog, t]);
 
   const getCategoryBadgeVariant = (category: string): BadgeVariant => {
     const variants: Record<string, BadgeVariant> = {
@@ -204,8 +211,7 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
     return variants[category] || 'neutral';
   };
 
-  const getRankBadgeVariant = (rank: number): BadgeVariant => {
-    if (rank === 1) return 'warning';
+  const getRankBadgeVariant = (rank: number): BadgeVariant => {    if (rank === 1) return 'warning';
     if (rank === 2) return 'neutral';
     if (rank === 3) return 'danger';
     return 'neutral';
@@ -236,6 +242,10 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
     setCandidateCount(Math.min(30, Math.max(1, parseInt(value) || 10)));
   };
 
+  // 分类显示映射：category 原值供 getCategoryBadgeVariant 内部查找，仅显示文本走 i18n
+  const categoryLabel = (value: string) =>
+    t(`ai.generate.inputOpt.category.${value}`, { defaultValue: value });
+
   return (
     <div className={`formula-optimization-container ${className || ''}`}>
       <div className="main-header">
@@ -246,17 +256,17 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
             </div>
           </div>
           <div className="header-text">
-            <h1 className="title">多目标优化 (NSGA-II)</h1>
-            <p className="subtitle">基于Pareto最优前沿的中药配方优化系统</p>
+            <h1 className="title">{t('ai.generate.inputOpt.title')}</h1>
+            <p className="subtitle">{t('ai.generate.inputOpt.subtitle')}</p>
           </div>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="tabs-wrapper">
         <TabsList className="tabs-header">
-          <TabsTrigger value="input">配方输入</TabsTrigger>
-          <TabsTrigger value="params">参数设置</TabsTrigger>
-          <TabsTrigger value="results">运行结果</TabsTrigger>
+          <TabsTrigger value="input">{t('ai.generate.inputOpt.tabInput')}</TabsTrigger>
+          <TabsTrigger value="params">{t('ai.generate.inputOpt.tabParams')}</TabsTrigger>
+          <TabsTrigger value="results">{t('ai.generate.inputOpt.tabResults')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="input">
@@ -265,7 +275,7 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
               <CardContent>
                 <h3 className="section-title">
                   <FileText className="section-icon" />
-                  预设配方模板
+                  {t('ai.generate.inputOpt.presetTitle')}
                 </h3>
                 <div className="template-grid">
                   {PRESET_TEMPLATES.map((template) => (
@@ -276,15 +286,15 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                     >
                       <div className="template-header">
                         <Badge variant={getCategoryBadgeVariant(template.category)}>
-                          {template.category}
+                          {categoryLabel(template.category)}
                         </Badge>
                       </div>
                       <h4 className="template-name">{template.name}</h4>
                       <p className="template-desc">{template.description}</p>
                       <div className="template-meta">
-                        <span>{template.ingredients.length}种成分</span>
+                        <span>{t('ai.generate.inputOpt.ingredientsCount', { count: template.ingredients.length })}</span>
                         <span className="divider">|</span>
-                        <span>总重{template.totalWeight}g</span>
+                        <span>{t('ai.generate.inputOpt.totalWeight', { weight: template.totalWeight })}</span>
                       </div>
                     </div>
                   ))}
@@ -312,91 +322,91 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
             <CardContent>
               <h3 className="section-title">
                 <Settings2 className="section-icon" />
-                算法参数配置
+                {t('ai.generate.inputOpt.paramsTitle')}
               </h3>
               
               <div className="params-grid">
                 <div className="param-item">
-                  <label>种群大小</label>
+                  <label>{t('ai.generate.inputOpt.paramPopulation')}</label>
                   <input
                     type="number"
                     value={populationSize}
                     onChange={(e) => handlePopulationChange(e.target.value)}
                     min="10"
                     max="300"
-        aria-label="种群大小"
+        aria-label={t('ai.generate.inputOpt.paramPopulation')}
       />
-                  <span className="param-desc">每代个体数量，建议50-100</span>
+                  <span className="param-desc">{t('ai.generate.inputOpt.paramPopulationDesc')}</span>
                 </div>
                 <div className="param-item">
-                  <label>进化代数</label>
+                  <label>{t('ai.generate.inputOpt.paramGenerations')}</label>
                   <input
                     type="number"
                     value={generations}
                     onChange={(e) => handleGenerationsChange(e.target.value)}
                     min="5"
                     max="200"
-        aria-label="进化代数"
+        aria-label={t('ai.generate.inputOpt.paramGenerations')}
       />
-                  <span className="param-desc">最大迭代次数，建议30-100</span>
+                  <span className="param-desc">{t('ai.generate.inputOpt.paramGenerationsDesc')}</span>
                 </div>
                 <div className="param-item">
-                  <label>变异率</label>
+                  <label>{t('ai.generate.inputOpt.paramMutation')}</label>
                   <input
                     type="range"
                     value={mutationRate}
                     onChange={(e) => setMutationRate(parseInt(e.target.value))}
                     min={1}
                     max={50}
-                    aria-label="变异率"
+                    aria-label={t('ai.generate.inputOpt.paramMutation')}
                   />
                   <span className="param-value">{mutationRate}%</span>
-                  <span className="param-desc">基因变异概率，建议5-20%</span>
+                  <span className="param-desc">{t('ai.generate.inputOpt.paramMutationDesc')}</span>
                 </div>
                 <div className="param-item">
-                  <label>交叉率</label>
+                  <label>{t('ai.generate.inputOpt.paramCrossover')}</label>
                   <input
                     type="range"
                     value={crossoverRate}
                     onChange={(e) => setCrossoverRate(parseInt(e.target.value))}
                     min={10}
                     max={100}
-                    aria-label="交叉率"
+                    aria-label={t('ai.generate.inputOpt.paramCrossover')}
                   />
                   <span className="param-value">{crossoverRate}%</span>
-                  <span className="param-desc">个体交叉概率，建议70-90%</span>
+                  <span className="param-desc">{t('ai.generate.inputOpt.paramCrossoverDesc')}</span>
                 </div>
                 <div className="param-item">
-                  <label>精英保留</label>
+                  <label>{t('ai.generate.inputOpt.paramElite')}</label>
                   <input
                     type="range"
                     value={eliteRate}
                     onChange={(e) => setEliteRate(parseInt(e.target.value))}
                     min={5}
                     max={40}
-                    aria-label="精英保留"
+                    aria-label={t('ai.generate.inputOpt.paramElite')}
                   />
                   <span className="param-value">{eliteRate}%</span>
-                  <span className="param-desc">最优个体保留比例</span>
+                  <span className="param-desc">{t('ai.generate.inputOpt.paramEliteDesc')}</span>
                 </div>
                 <div className="param-item">
-                  <label>候选数量</label>
+                  <label>{t('ai.generate.inputOpt.paramCandidates')}</label>
                   <input
                     type="number"
                     value={candidateCount}
                     onChange={(e) => handleCandidateCountChange(e.target.value)}
                     min="1"
                     max="30"
-        aria-label="候选数量"
+        aria-label={t('ai.generate.inputOpt.paramCandidates')}
       />
-                  <span className="param-desc">输出的Top-N方案数</span>
+                  <span className="param-desc">{t('ai.generate.inputOpt.paramCandidatesDesc')}</span>
                 </div>
               </div>
 
               <div className="params-actions">
                 <Button variant="secondary" onClick={handleResetParams}>
                   <RotateCcw className="w-4 h-4 mr-2" />
-                  重置参数
+                  {t('ai.generate.inputOpt.resetParams')}
                 </Button>
               </div>
             </CardContent>
@@ -406,7 +416,7 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
             <CardContent>
               <h3 className="section-title">
                 <Info className="section-icon" />
-                NSGA-II算法说明
+                {t('ai.generate.inputOpt.nsgaTitle')}
               </h3>
               <div className="algorithm-info">
                 <div className="info-item">
@@ -414,8 +424,8 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                     <Dna className="w-5 h-5 text-primary-700" />
                   </div>
                   <div className="info-content">
-                    <h4>非支配排序</h4>
-                    <p>基于Pareto支配关系对种群进行分层排序，识别最优前沿</p>
+                    <h4>{t('ai.generate.inputOpt.nsgaNondominated')}</h4>
+                    <p>{t('ai.generate.inputOpt.nsgaNondominatedDesc')}</p>
                   </div>
                 </div>
                 <div className="info-item">
@@ -423,8 +433,8 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                     <BarChart3 className="w-5 h-5 text-info-600" />
                   </div>
                   <div className="info-content">
-                    <h4>拥挤度计算</h4>
-                    <p>衡量个体在目标空间中的密度，保持种群多样性</p>
+                    <h4>{t('ai.generate.inputOpt.nsgaCrowding')}</h4>
+                    <p>{t('ai.generate.inputOpt.nsgaCrowdingDesc')}</p>
                   </div>
                 </div>
                 <div className="info-item">
@@ -432,8 +442,8 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                     <Target className="w-5 h-5 text-primary-700" />
                   </div>
                   <div className="info-content">
-                    <h4>精英保留</h4>
-                    <p>保留最优个体直接进入下一代，加速收敛</p>
+                    <h4>{t('ai.generate.inputOpt.nsgaElite')}</h4>
+                    <p>{t('ai.generate.inputOpt.nsgaEliteDesc')}</p>
                   </div>
                 </div>
                 <div className="info-item">
@@ -441,8 +451,8 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                     <TrendingUp className="w-5 h-5 text-warning-600" />
                   </div>
                   <div className="info-content">
-                    <h4>多目标优化</h4>
-                    <p>同时优化功效、安全、成本、协同、稳定五个目标</p>
+                    <h4>{t('ai.generate.inputOpt.nsgaMulti')}</h4>
+                    <p>{t('ai.generate.inputOpt.nsgaMultiDesc')}</p>
                   </div>
                 </div>
               </div>
@@ -457,33 +467,33 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                 <div className="result-actions">
                   <Button onClick={handleSaveResult}>
                     <Save className="w-4 h-4 mr-2" />
-                    保存结果
+                    {t('ai.generate.inputOpt.saveResult')}
                   </Button>
                   <Button variant="secondary" onClick={handleClearAll}>
                     <RotateCcw className="w-4 h-4 mr-2" />
-                    重新优化
+                    {t('ai.generate.inputOpt.reoptimize')}
                   </Button>
                 </div>
 
                 <Card className="result-summary">
                   <CardContent>
-                    <h3 className="section-title">优化结果摘要</h3>
+                    <h3 className="section-title">{t('ai.generate.inputOpt.summaryTitle')}</h3>
                     <div className="summary-stats">
                       <div className="stat-item">
                         <span className="stat-value">{result.candidates.length}</span>
-                        <span className="stat-label">候选方案</span>
+                        <span className="stat-label">{t('ai.generate.inputOpt.statCandidates')}</span>
                       </div>
                       <div className="stat-item">
                         <span className="stat-value">{result.total_generations}</span>
-                        <span className="stat-label">总代数</span>
+                        <span className="stat-label">{t('ai.generate.inputOpt.statGenerations')}</span>
                       </div>
                       <div className="stat-item">
                         <span className="stat-value">{result.execution_time_ms}ms</span>
-                        <span className="stat-label">执行时间</span>
+                        <span className="stat-label">{t('ai.generate.inputOpt.statExecTime')}</span>
                       </div>
                       <div className="stat-item">
                         <span className="stat-value">{result.pareto_front.length}</span>
-                        <span className="stat-label">Pareto前沿</span>
+                        <span className="stat-label">{t('ai.generate.inputOpt.statPareto')}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -491,15 +501,15 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
 
                 <Card className="result-details">
                   <CardContent>
-                    <h3 className="section-title">候选配方列表</h3>
+                    <h3 className="section-title">{t('ai.generate.inputOpt.candidateListTitle')}</h3>
                     <div className="candidates-list">
                       {result.candidates.map((candidate: any, index: number) => (
                         <div key={index} className="candidate-item">
                           <div className="candidate-header"  role="button" tabIndex={0} onClick={() => setExpandedCandidate(expandedCandidate === index ? null : index)}>
                             <div className="candidate-info">
-                              <span className="candidate-rank">方案 {index + 1}</span>
+                              <span className="candidate-rank">{t('ai.generate.inputOpt.planN', { n: index + 1 })}</span>
                               <Badge variant={getRankBadgeVariant(candidate.rank)}>
-                                Pareto 排名 {candidate.rank}
+                                {t('ai.generate.inputOpt.paretoRank', { rank: candidate.rank })}
                               </Badge>
                             </div>
                             <button className="expand-btn">
@@ -523,7 +533,7 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                             {Object.entries(candidate.objective_scores || {}).map(
                               ([key, value]: [string, unknown]) => (
                                 <div key={key} className="score-item">
-                                  <span className="score-label">{getScoreLabel(key)}</span>
+                                  <span className="score-label">{t(getScoreLabelKey(key))}</span>
                                   <span className={`score-value ${getScoreColor(key)}`}>
                                     {typeof value === 'number' ? value.toFixed(4) : String(value)}
                                   </span>
@@ -535,15 +545,15 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                           {expandedCandidate === index && (
                             <div className="candidate-details">
                               <div className="detail-row">
-                                <span className="detail-label">拥挤度:</span>
+                                <span className="detail-label">{t('ai.generate.inputOpt.detailCrowding')}</span>
                                 <span className="detail-value">{candidate.crowding_distance?.toFixed(4) || 'N/A'}</span>
                               </div>
                               <div className="detail-row">
-                                <span className="detail-label">成分总数:</span>
-                                <span className="detail-value">{candidate.ingredients?.length || 0}种</span>
+                                <span className="detail-label">{t('ai.generate.inputOpt.detailIngredients')}</span>
+                                <span className="detail-value">{t('ai.generate.inputOpt.countUnit', { count: candidate.ingredients?.length || 0 })}</span>
                               </div>
                               <div className="detail-row">
-                                <span className="detail-label">总剂量:</span>
+                                <span className="detail-label">{t('ai.generate.inputOpt.detailDosage')}</span>
                                 <span className="detail-value">
                                   {candidate.ingredients?.reduce((sum: number, ing: any) => sum + (ing.dosage || 0), 0).toFixed(2)}g
                                 </span>
@@ -561,7 +571,7 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                     <CardContent>
                       <h3 className="section-title">
                         <TrendingUp className="section-icon" />
-                        收敛曲线
+                        {t('ai.generate.inputOpt.convergenceTitle')}
                       </h3>
                       <div className="convergence-chart">
                         <div className="chart-container">
@@ -611,7 +621,7 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                         <div className="convergence-legend">
                           <div className="legend-item">
                             <div className="legend-color" style={{ backgroundColor: 'var(--color-primary-600)' }} />
-                            <span>最佳适应度</span>
+                            <span>{t('ai.generate.inputOpt.bestFitness')}</span>
                           </div>
                         </div>
                       </div>
@@ -622,21 +632,21 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
             ) : logs.length > 0 ? (
               <Card className="logs-card">
                 <CardContent>
-                  <h3 className="section-title">运行日志</h3>
+                  <h3 className="section-title">{t('ai.generate.inputOpt.logTitle')}</h3>
                   {isLoading && (
                     <div className="progress-bar-container">
                       <div className="progress-bar">
                         <div className="progress-fill" style={{ width: `${progress}%` }} />
                       </div>
                       <span className="progress-text">
-                        第 {currentGeneration}/{generations} 代 ({progress}%)
+                        {t('ai.generate.inputOpt.genProgress', { current: currentGeneration, total: generations, progress })}
                       </span>
                       <button
                         onClick={handleStopOptimization}
                         className="ml-auto px-3 py-1 rounded-lg text-xs font-medium bg-error-500/10 text-error-600 dark:text-error-600 border border-error-200 dark:border-error-800 hover:bg-error-500/20 transition-colors flex items-center gap-1"
                       >
                         <Square className="w-3 h-3" />
-                        停止
+                        {t('ai.generate.inputOpt.stop')}
                       </button>
                     </div>
                   )}
@@ -649,7 +659,7 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                     {isLoading && (
                       <div className="loading-indicator">
                         <LoadingSpinner size="sm" />
-                        <span>优化中...</span>
+                        <span>{t('ai.generate.inputOpt.optimizing')}</span>
                       </div>
                     )}
                   </div>
@@ -660,8 +670,8 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
                 <CardContent>
                   <div className="empty-content">
                     <GitBranch className="empty-icon" />
-                    <h3>暂无运行结果</h3>
-                    <p>请先在"配方输入"标签页中输入配方，然后点击"提交优化"按钮</p>
+                    <h3>{t('ai.generate.inputOpt.emptyTitle')}</h3>
+                    <p>{t('ai.generate.inputOpt.emptyHint')}</p>
                   </div>
                 </CardContent>
               </Card>
@@ -673,15 +683,15 @@ export const FormulaInputWithOptimization: React.FC<FormulaInputWithOptimization
   );
 };
 
-function getScoreLabel(key: string): string {
-  const labels: Record<string, string> = {
-    efficacy: '功效',
-    safety: '安全',
-    taste: '口感',
-    cost: '成本',
-    synergy: '协同',
-    stability: '稳定',
-    overall_fitness: '综合适应度',
+function getScoreLabelKey(key: string): string {
+  const labelKeys: Record<string, string> = {
+    efficacy: 'ai.generate.inputOpt.objEfficacy',
+    safety: 'ai.generate.inputOpt.objSafety',
+    taste: 'ai.generate.inputOpt.objTaste',
+    cost: 'ai.generate.inputOpt.objCost',
+    synergy: 'ai.generate.inputOpt.objSynergy',
+    stability: 'ai.generate.inputOpt.objStability',
+    overall_fitness: 'ai.generate.inputOpt.objOverall',
   };
-  return labels[key] || key;
+  return labelKeys[key] || key;
 }

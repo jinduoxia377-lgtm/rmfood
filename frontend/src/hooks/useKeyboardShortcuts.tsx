@@ -1,4 +1,4 @@
-/**
+﻿/**
  * RMFOOD — 全局键盘快捷键系统
  * useKeyboardShortcuts hook + KeyboardShortcutsHelp 帮助面板
  *
@@ -257,7 +257,7 @@ function KeyboardShortcutsHelp({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* 快捷键列表 */}
-        <div className="px-6 py-4 space-y-5 max-h-[60vh] overflow-y-auto">
+        <div className="px-6 py-4 space-y-5 max-h-[60dvh] overflow-y-auto">
           {Object.entries(groups).map(([group, shortcuts]) => (
             <div key={group}>
               <p className="text-xs font-semibold text-neutral-400 dark:text-neutral-400 uppercase tracking-wider mb-2.5">

@@ -79,6 +79,7 @@ export default {
       labelCompany: '公司',
       labelDesc: '需求描述',
       phName: '请输入您的姓名',
+      phEmail: '请输入您的邮箱',
       phCompany: '请输入公司名称',
       phDesc: '请描述您的需求（团队规模、使用场景等）',
       errNameEmail: '请填写姓名和邮箱',

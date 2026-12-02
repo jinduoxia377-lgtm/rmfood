@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FormulaValidationModal - 成分级配方校验报告弹窗
  *
  * 输入 validateAiFormula 返回的校验结果，展示：
@@ -51,7 +51,7 @@ export function FormulaValidationModal({
       data-testid="formula-validation-modal"
     >
       <div
-        className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+        className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden"
         role="button"
         tabIndex={0}
         onClick={(e) => e.stopPropagation()}
@@ -108,7 +108,7 @@ export function FormulaValidationModal({
           {ingredients.length > 0 && (
             <section>
               <h4 className="text-sm font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>成分明细</h4>
-              <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
+              <div className="w-full overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
                 <table className="w-full text-xs min-w-[560px]">
                   <thead>
                     <tr className="bg-neutral-50 dark:bg-neutral-800/60 text-left" style={{ color: 'var(--text-muted)' }}>
@@ -192,8 +192,11 @@ export function FormulaValidationModal({
                           : 'bg-warning-50 dark:bg-warning-300/15 border-warning-200 dark:border-warning-800 text-warning-700 dark:text-warning-700'
                       }`}
                     >
-                      <div className="font-medium">
-                        {isError ? '🔴' : '⚠️'} {issue.description}
+                      <div className="font-medium flex items-start gap-1">
+                        {isError
+                          ? <ShieldAlert size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+                          : <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />}
+                        <span>{issue.description}</span>
                       </div>
                       {issue.suggestion && <div className="mt-0.5 opacity-90">建议：{issue.suggestion}</div>}
                     </div>
@@ -208,8 +211,11 @@ export function FormulaValidationModal({
                         : 'bg-warning-50 dark:bg-warning-300/15 border-warning-200 dark:border-warning-800 text-warning-700 dark:text-warning-700'
                     }`}
                   >
-                    <div className="font-medium">
-                      {alert.level === 'critical' ? '🔴' : '⚠️'} {alert.message}
+                    <div className="font-medium flex items-start gap-1">
+                      {alert.level === 'critical'
+                        ? <ShieldAlert size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+                        : <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />}
+                      <span>{alert.message}</span>
                     </div>
                     {alert.recommendation && <div className="mt-0.5 opacity-90">建议：{alert.recommendation}</div>}
                   </div>

@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import type { AICandidate as APIAICandidate } from '@/api/ai';
 import type { AICandidate as TypesAICandidate } from '@/types';
 import type { ModuleConfig, ModuleData, ReportMetadata } from '@/types/academicReportModules';
@@ -37,15 +38,16 @@ interface AcademicReportEnhancedProps {
   onClose?: () => void;
 }
 
-// 导出选项（中文文案，无 emoji）
+// 导出选项（label 存 key，渲染时 t()）
 const EXPORT_OPTIONS: { value: ExportFormat; label: string; icon: React.ReactNode }[] = [
-  { value: 'markdown', label: 'Markdown 文档', icon: <FileDown className="w-4 h-4" /> },
-  { value: 'html', label: 'HTML 文档', icon: <FileDown className="w-4 h-4" /> },
-  { value: 'word', label: 'Word 文档', icon: <FileDown className="w-4 h-4" /> },
-  { value: 'pdf', label: 'PDF 文档', icon: <FileDown className="w-4 h-4" /> },
+  { value: 'markdown', label: 'ai.academic.export.markdown', icon: <FileDown className="w-4 h-4" /> },
+  { value: 'html', label: 'ai.academic.export.html', icon: <FileDown className="w-4 h-4" /> },
+  { value: 'word', label: 'ai.academic.export.word', icon: <FileDown className="w-4 h-4" /> },
+  { value: 'pdf', label: 'ai.academic.export.pdf', icon: <FileDown className="w-4 h-4" /> },
 ];
 
 export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ candidate, effects, onClose }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const reportRef = useRef<AcademicReportV2 | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -74,7 +76,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
   const initializeReport = useCallback(() => {
     try {
       if (!candidate) {
-        errorHandler.validationError('配方数据无效');
+        errorHandler.validationError(t('ai.academic.invalidFormulaData'));
         return undefined;
       }
 
@@ -137,18 +139,18 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
 
       const success = await report.generateReport();
       if (success) {
-        feedbackService.showSuccess('报告生成成功', '学术报告已成功生成');
+        feedbackService.showSuccess(t('ai.academic.toast.generateSuccessTitle'), t('ai.academic.toast.generateSuccessMessage'));
       }
     } catch (error: any) {
       errorHandler.handleError(error as Error, {
         category: ErrorCategory.RUNTIME,
         context: { operation: 'generateReport' },
-        userFriendlyMessage: '报告生成失败，请重试',
+        userFriendlyMessage: t('ai.academic.toast.generateFailedMessage'),
       });
     } finally {
       setIsGenerating(false);
     }
-  }, [isGenerating, metadata, moduleConfigs]);
+  }, [isGenerating, metadata, moduleConfigs, t]);
 
   // 导出报告
   const handleExport = useCallback(
@@ -159,13 +161,13 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
       try {
         const success = await reportRef.current.exportReport(format);
         if (!success) {
-          feedbackService.showError('导出失败', '报告导出失败，请重试');
+          feedbackService.showError(t('ai.academic.toast.exportFailedTitle'), t('ai.academic.toast.exportFailedMessage'));
         }
       } catch (error: any) {
         errorHandler.handleError(error as Error, {
           category: ErrorCategory.RUNTIME,
           context: { operation: 'exportReport', format },
-          userFriendlyMessage: '报告导出失败，请重试',
+          userFriendlyMessage: t('ai.academic.toast.exportFailedMessage'),
         });
       } finally {
         setIsExporting(false);
@@ -190,10 +192,10 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
         setMetadata({ ...config.metadata });
         setModuleConfigs({ ...config.modules });
         setEnabledModules(reportRef.current.getEnabledModules());
-        feedbackService.showInfo('模板已切换', `已切换到 ${REPORT_TEMPLATES[templateType]?.name}`);
+        feedbackService.showInfo(t('ai.academic.toast.templateSwitchedTitle'), t('ai.academic.toast.templateSwitchedMessage', { name: REPORT_TEMPLATES[templateType]?.name }));
       }
     },
-    [currentTemplate],
+    [currentTemplate, t],
   );
 
   // 切换模块启用状态
@@ -241,9 +243,9 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
       });
     }
     setShowSettings(false);
-    feedbackService.showInfo('设置已保存', '设置已保存，报告已重新生成');
+    feedbackService.showInfo(t('ai.academic.toast.settingsSavedTitle'), t('ai.academic.toast.settingsSavedMessage'));
     void handleGenerateReport();
-  }, [metadata, moduleConfigs, handleGenerateReport]);
+  }, [metadata, moduleConfigs, handleGenerateReport, t]);
 
   // 联动：将报告写入学术报告库并跳转 /academic-report 编辑
   const handleLinkToAcademicReport = useCallback(async () => {
@@ -252,7 +254,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
     const report = reportRef.current;
     const modules = report.getGeneratedModules();
     if (modules.length === 0) {
-      feedbackService.showError('无法联动', '报告尚未生成有效内容，请先生成报告');
+      feedbackService.showError(t('ai.academic.toast.linkUnavailableTitle'), t('ai.academic.toast.linkUnavailableMessage'));
       return;
     }
 
@@ -271,22 +273,22 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
       errorHandler.handleError(error as Error, {
         category: ErrorCategory.RUNTIME,
         context: { operation: 'linkToAcademicReport' },
-        userFriendlyMessage: '联动到学术报告失败，请重试',
+        userFriendlyMessage: t('ai.academic.toast.linkFailedMessage'),
       });
-      feedbackService.showError('联动失败', '写入学术报告库失败，请重试');
+      feedbackService.showError(t('ai.academic.toast.linkFailedTitle'), t('ai.academic.toast.linkFailedMessage'));
     } finally {
       setIsLinking(false);
     }
-  }, [candidate, currentTemplate, navigate, onClose, reportGenerated, isLinking]);
+  }, [candidate, currentTemplate, navigate, onClose, reportGenerated, isLinking, t]);
 
   // 渲染设置面板
   const renderSettingsPanel = () => (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90dvh] overflow-hidden flex flex-col">
         <div className="p-6 border-b border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
           <h2 className="text-xl font-bold flex items-center gap-2">
             <Settings className="w-6 h-6 text-primary-700" />
-            报告设置
+            {t('ai.academic.settingsTitle')}
           </h2>
           <button
             onClick={() => setShowSettings(false)}
@@ -299,46 +301,46 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
         <div className="flex-1 overflow-y-auto p-6 space-y-8">
           {/* 元数据设置 */}
           <section>
-            <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">报告信息</h3>
+            <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">{t('ai.academic.reportInfo')}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1">报告标题</label>
+                <label className="block text-sm font-medium mb-1">{t('ai.academic.titleLabel')}</label>
                 <input
                   type="text"
                   value={metadata.title || ''}
                   onChange={(e) => updateMetadataField('title', e.target.value)}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 dark:bg-neutral-700 dark:border-neutral-600"
-                  aria-label="报告标题"
+                  aria-label={t('ai.academic.titleLabel')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">作者</label>
+                <label className="block text-sm font-medium mb-1">{t('ai.academic.authorLabel')}</label>
                 <input
                   type="text"
                   value={Array.isArray(metadata.authors) ? metadata.authors.join('、') : metadata.authors || ''}
                   onChange={(e) => updateMetadataField('authors', e.target.value.split('、'))}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 dark:bg-neutral-700 dark:border-neutral-600"
-                  aria-label="作者"
+                  aria-label={t('ai.academic.authorLabel')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">单位</label>
+                <label className="block text-sm font-medium mb-1">{t('ai.academic.institutionLabel')}</label>
                 <input
                   type="text"
                   value={metadata.institution || ''}
                   onChange={(e) => updateMetadataField('institution', e.target.value)}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 dark:bg-neutral-700 dark:border-neutral-600"
-                  aria-label="单位"
+                  aria-label={t('ai.academic.institutionLabel')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">关键词</label>
+                <label className="block text-sm font-medium mb-1">{t('ai.academic.keywordsLabel')}</label>
                 <input
                   type="text"
                   value={Array.isArray(metadata.keywords) ? metadata.keywords.join('、') : metadata.keywords || ''}
                   onChange={(e) => updateMetadataField('keywords', e.target.value.split('、'))}
                   className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-500 dark:bg-neutral-700 dark:border-neutral-600"
-                  aria-label="关键词"
+                  aria-label={t('ai.academic.keywordsLabel')}
                 />
               </div>
             </div>
@@ -346,7 +348,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
 
           {/* 模板选择 */}
           <section>
-            <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">报告模板</h3>
+            <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">{t('ai.academic.reportTemplate')}</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {Object.entries(REPORT_TEMPLATES).map(([key, template]) => (
                 <button
@@ -360,7 +362,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
                 >
                   <div className="font-semibold mb-1">{template.name}</div>
                   <div className="text-sm text-neutral-600 dark:text-neutral-400">{template.description}</div>
-                  <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">{template.modules.length} 个章节</div>
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">{t('ai.academic.sectionCount', { count: template.modules.length })}</div>
                 </button>
               ))}
             </div>
@@ -368,10 +370,10 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
 
           {/* 模块设置：仅展示当前模板启用的模块 */}
           <section>
-            <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">章节管理</h3>
+            <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">{t('ai.academic.sectionManagement')}</h3>
             <div className="space-y-2">
               {enabledModules.length === 0 ? (
-                <p className="text-sm text-neutral-500 dark:text-neutral-400">当前模板没有启用的章节</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">{t('ai.academic.noEnabledSections')}</p>
               ) : (
                 enabledModules.map((type) => {
                   const config = moduleConfigs[type];
@@ -404,13 +406,13 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
             onClick={() => setShowSettings(false)}
             className="px-4 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-700 rounded-lg transition-colors"
           >
-            关闭
+            {t('ai.academic.close')}
           </button>
           <button
             onClick={handleSaveSettings}
             className="px-4 py-2 bg-primary-container text-primary-main rounded-lg hover:bg-primary-container transition-colors"
           >
-            保存设置
+            {t('ai.academic.saveSettings')}
           </button>
         </div>
       </div>
@@ -423,7 +425,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-primary-700" />
-          正在生成报告...
+          {t('ai.academic.generatingReport')}
         </h3>
         <span className="text-2xl font-bold text-primary-700">{progress}%</span>
       </div>
@@ -436,7 +438,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
       {currentStage && (
         <div className="flex items-center gap-2 text-primary-700">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>当前：{currentStage}</span>
+          <span>{t('ai.academic.currentStage', { stage: currentStage })}</span>
         </div>
       )}
     </div>
@@ -445,11 +447,11 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
   // 渲染报告正文（Markdown 预览）
   const renderReportBody = () => (
     <div className="bg-neutral-50 dark:bg-neutral-700 rounded-xl p-6">
-      <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">报告预览</h3>
+      <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-neutral-200">{t('ai.academic.reportPreview')}</h3>
       {generatedModules.length === 0 ? (
         <div className="text-center py-8 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
           <FileDown className="w-12 h-12 mx-auto mb-4 opacity-50" />
-          <p>报告内容为空，请重新生成</p>
+          <p>{t('ai.academic.emptyContent')}</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -503,8 +505,8 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
       <div className="bg-gradient-to-r from-[var(--color-primary-surface)] via-[var(--color-primary-surface)] to-[var(--color-accent-surface-deep)] p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold mb-1">学术报告生成器</h1>
-            <p className="text-primary-100">配方：{candidate?.name || 'AI智能配方'}</p>
+            <h1 className="text-2xl font-bold mb-1">{t('ai.academic.generatorTitle')}</h1>
+            <p className="text-primary-100">{t('ai.academic.formulaLabel', { name: candidate?.name || t('ai.academic.aiFormulaFallback') })}</p>
           </div>
           <div className="flex gap-2">
             <button
@@ -512,7 +514,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
               className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-neutral-900/20 hover:bg-white dark:bg-neutral-900/30 rounded-lg transition-colors"
             >
               <Settings className="w-5 h-5" />
-              设置
+              {t('ai.academic.settings')}
             </button>
             {onClose && (
               <button onClick={onClose} className="p-2 bg-white dark:bg-neutral-900/20 hover:bg-white dark:bg-neutral-900/30 rounded-lg transition-colors">
@@ -536,12 +538,12 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
               {isGenerating ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  正在生成...
+                  {t('ai.academic.generating')}
                 </>
               ) : (
                 <>
                   <RefreshCw className="w-5 h-5" />
-                  {reportGenerated ? '重新生成' : '生成报告'}
+                  {reportGenerated ? t('ai.academic.regenerate') : t('ai.academic.generateReport')}
                 </>
               )}
             </button>
@@ -559,12 +561,12 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
                 {isExporting ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
-                    正在导出...
+                    {t('ai.academic.exporting')}
                   </>
                 ) : (
                   <>
                     <FileDown className="w-5 h-5" />
-                    导出报告
+                    {t('ai.academic.exportReport')}
                   </>
                 )}
               </button>
@@ -581,7 +583,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-600 transition-colors first:rounded-t-xl last:rounded-b-xl"
                     >
                       {option.icon}
-                      <span>{option.label}</span>
+                      <span>{t(option.label)}</span>
                     </button>
                   ))}
                 </div>
@@ -592,18 +594,18 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
             <button
               onClick={handleLinkToAcademicReport}
               disabled={!reportGenerated || isGenerating || isExporting || isLinking}
-              className="flex items-center gap-2 px-4 py-3 bg-secondary-600 text-white rounded-xl hover:bg-secondary-700 disabled:opacity-50 transition-all"
-              title="将报告写入学术报告库，并在编辑器中继续修改完善"
+              className="flex items-center gap-2 px-4 py-3 surface-secondary rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              title={t('ai.academic.linkTooltip')}
             >
               {isLinking ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  正在联动...
+                  {t('ai.academic.linking')}
                 </>
               ) : (
                 <>
                   <ExternalLink className="w-5 h-5" />
-                  在学术报告中修改完善
+                  {t('ai.academic.refineInReport')}
                 </>
               )}
             </button>
@@ -614,7 +616,7 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
             {reportGenerated && (
               <span className="flex items-center gap-1 text-success-600 bg-success-50 px-3 py-1 rounded-full text-sm font-medium">
                 <CheckCircle2 className="w-4 h-4" />
-                已生成
+                {t('ai.academic.generated')}
               </span>
             )}
           </div>
@@ -638,13 +640,13 @@ export const AcademicReportEnhanced: React.FC<AcademicReportEnhancedProps> = ({ 
         {!reportGenerated ? (
           <div className="text-center py-16 bg-neutral-50 dark:bg-neutral-700 rounded-xl">
             <AlertCircle className="w-16 h-16 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-neutral-700 dark:text-neutral-300 mb-2">报告未生成</h3>
-            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-4">点击"生成报告"开始生成学术报告</p>
+            <h3 className="text-xl font-semibold text-neutral-700 dark:text-neutral-300 mb-2">{t('ai.academic.emptyTitle')}</h3>
+            <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-4">{t('ai.academic.emptyDesc')}</p>
             <button
               onClick={handleGenerateReport}
               className="px-6 py-3 bg-primary-container text-primary-main rounded-lg hover:bg-primary-container transition-colors"
             >
-              立即生成
+              {t('ai.academic.generateNow')}
             </button>
           </div>
         ) : (

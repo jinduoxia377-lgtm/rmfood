@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Microscope,
   Shield,
@@ -68,62 +69,62 @@ export interface RecommendedIngredient {
 const DIMENSION_CONFIG: AnalysisDimension[] = [
   {
     id: 'efficacy',
-    label: '功效强度',
+    label: 'ai.ingredient.dim.efficacy.label',
     icon: React.createElement(Zap, { className: "w-4 h-4" }),
     score: 0,
     maxScore: 10,
     color: 'var(--color-secondary-500)',
-    description: '基于功效标签的综合评分',
+    description: 'ai.ingredient.dim.efficacy.desc',
     details: []
   },
   {
     id: 'safety',
-    label: '安全系数',
+    label: 'ai.ingredient.dim.safety.label',
     icon: React.createElement(Shield, { className: "w-4 h-4" }),
     score: 0,
     maxScore: 10,
     color: 'var(--color-primary-400)',
-    description: '基于注意事项和用量的安全评估',
+    description: 'ai.ingredient.dim.safety.desc',
     details: []
   },
   {
     id: 'bioavailability',
-    label: '生物利用度',
+    label: 'ai.ingredient.dim.bioavailability.label',
     icon: React.createElement(Activity, { className: "w-4 h-4" }),
     score: 0,
     maxScore: 10,
     color: 'var(--color-accent-500)',
-    description: '成分在体内的吸收效率预估',
+    description: 'ai.ingredient.dim.bioavailability.desc',
     details: []
   },
   {
     id: 'stability',
-    label: '稳定性',
+    label: 'ai.ingredient.dim.stability.label',
     icon: React.createElement(Thermometer, { className: "w-4 h-4" }),
     score: 0,
     maxScore: 10,
     color: '#D97706',
-    description: '储存和使用过程中的稳定表现',
+    description: 'ai.ingredient.dim.stability.desc',
     details: []
   },
   {
     id: 'versatility',
-    label: '适用广度',
+    label: 'ai.ingredient.dim.versatility.label',
     icon: React.createElement(Layers, { className: "w-4 h-4" }),
     score: 0,
     maxScore: 10,
     color: '#D946EF',
-    description: '可应用的场景和人群范围',
+    description: 'ai.ingredient.dim.versatility.desc',
     details: []
   },
   {
     id: 'researchDepth',
-    label: '研究深度',
+    label: 'ai.ingredient.dim.researchDepth.label',
     icon: React.createElement(Microscope, { className: "w-4 h-4" }),
     score: 0,
     maxScore: 10,
     color: 'var(--color-info-600)',
-    description: '现代科学研究支持程度',
+    description: 'ai.ingredient.dim.researchDepth.desc',
     details: []
   }
 ]
@@ -234,12 +235,14 @@ const EFFICACY_TAG_DETAILS: Record<EfficacyTag, {
 
 // ==================== 核心分析函数 ====================
 
-export function generateIngredientProfile(ingredient: Ingredient): IngredientProfile {
+export function generateIngredientProfile(ingredient: Ingredient, t: (k: string) => string): IngredientProfile {
   const dimensions = DIMENSION_CONFIG.map(config => ({
     ...config,
+    label: t(config.label),
+    description: t(config.description),
     score: calculateDimensionScore(ingredient, config.id),
     maxScore: 10,
-    details: generateDimensionDetails(ingredient, config.id)
+    details: generateDimensionDetails(ingredient, config.id, t)
   }))
 
   const overallScore = dimensions.reduce((sum, dim) => sum + dim.score, 0) / dimensions.length
@@ -266,7 +269,7 @@ export function generateIngredientProfile(ingredient: Ingredient): IngredientPro
     riskLevel = 'medium'
   }
 
-  const recommendations = generateRecommendations(ingredient, dimensions)
+  const recommendations = generateRecommendations(ingredient, dimensions, t)
 
   return {
     ingredient,
@@ -394,40 +397,40 @@ function calculateResearchDepthDimension(ingredient: Ingredient): number {
   return Math.min(10, Math.round(score * 10) / 10)
 }
 
-function generateDimensionDetails(ingredient: Ingredient, dimensionId: string): string[] {
+function generateDimensionDetails(ingredient: Ingredient, dimensionId: string, t: (k: string) => string): string[] {
   const details: string[] = []
 
   switch (dimensionId) {
     case 'efficacy':
-      details.push(`功效标签数: ${ingredient.efficacyTags?.length || 0}个`)
+      details.push(t('ai.ingredient.details.tagCount', { count: ingredient.efficacyTags?.length || 0 }))
       if (ingredient.efficacyTags && ingredient.efficacyTags.length > 0) {
-        details.push(`主要功效: ${ingredient.efficacyTags.slice(0, 3).join('、')}`)
+        details.push(`${t('ai.ingredient.details.mainEfficacy')}: ${ingredient.efficacyTags.slice(0, 3).join('、')}`)
       }
       break
     case 'safety':
-      details.push(`注意事项: ${ingredient.precautions?.length || 0}条`)
+      details.push(t('ai.ingredient.details.precautionCount', { count: ingredient.precautions?.length || 0 }))
       if (ingredient.amount > 30) {
-        details.push('用量偏高，需关注')
+        details.push(t('ai.ingredient.details.highDosage'))
       }
       break
     case 'bioavailability':
-      details.push(`成分类型: ${ingredient.source === SourceEnum.TCM ? '药食同源' : ingredient.source === SourceEnum.PEPTIDE ? '食源性多肽' : '辅料'}`)
+      details.push(`${t('ai.ingredient.details.ingredientType')}: ${ingredient.source === SourceEnum.TCM ? t('ai.ingredient.details.typeTCM') : ingredient.source === SourceEnum.PEPTIDE ? t('ai.ingredient.details.typePeptide') : t('ai.ingredient.details.typeExcipient')}`)
       break
     case 'stability':
-      details.push(`稳定性基础分: ${ingredient.source === SourceEnum.EXCIPIENT ? '优秀' : '良好'}`)
+      details.push(`${t('ai.ingredient.details.stabilityBase')}: ${ingredient.source === SourceEnum.EXCIPIENT ? t('ai.ingredient.details.excellent') : t('ai.ingredient.details.good')}`)
       break
     case 'versatility': {
       const categories = new Set(
         (ingredient.efficacyTags || []).map(tag => EFFICACY_TAG_DETAILS[tag]?.category).filter(Boolean)
       )
-      details.push(`覆盖领域: ${categories.size}个`)
+      details.push(t('ai.ingredient.details.coverage', { count: categories.size }))
       break
     }
     case 'researchDepth': {
       const strongCount = (ingredient.efficacyTags || []).filter(tag =>
         EFFICACY_TAG_DETAILS[tag]?.evidenceLevel === 'strong'
       ).length
-      details.push(`强证据支持: ${strongCount}项`)
+      details.push(t('ai.ingredient.details.strongEvidence', { count: strongCount }))
       break
     }
   }
@@ -435,28 +438,28 @@ function generateDimensionDetails(ingredient: Ingredient, dimensionId: string): 
   return details
 }
 
-function generateRecommendations(ingredient: Ingredient, dimensions: AnalysisDimension[]): string[] {
+function generateRecommendations(ingredient: Ingredient, dimensions: AnalysisDimension[], t: (k: string) => string): string[] {
   const recommendations: string[] = []
 
   const weakDimensions = dimensions.filter(dim => dim.score < 6)
   weakDimensions.forEach(dim => {
     switch (dim.id) {
       case 'efficacy':
-        recommendations.push('可考虑与其他高功效成分配伍以增强效果')
+        recommendations.push(t('ai.ingredient.rec.efficacy'))
         break
       case 'safety':
-        recommendations.push('建议严格控制用量并监测不良反应')
+        recommendations.push(t('ai.ingredient.rec.safety'))
         break
       case 'bioavailability':
-        recommendations.push('可探索新型制剂技术以提高生物利用度')
+        recommendations.push(t('ai.ingredient.rec.bioavailability'))
         break
       default:
-        recommendations.push(`${dim.label}方面有优化空间`)
+        recommendations.push(t('ai.ingredient.rec.generic', { label: dim.label }))
     }
   })
 
   if (recommendations.length === 0) {
-    recommendations.push('该成分综合表现优异')
+    recommendations.push(t('ai.ingredient.rec.excellent'))
   }
 
   return recommendations
@@ -464,30 +467,30 @@ function generateRecommendations(ingredient: Ingredient, dimensions: AnalysisDim
 
 // ==================== 对比分析 ====================
 
-export function compareIngredients(ingA: Ingredient, ingB: Ingredient): ComparisonResult {
-  const profileA = generateIngredientProfile(ingA)
-  const profileB = generateIngredientProfile(ingB)
+export function compareIngredients(ingA: Ingredient, ingB: Ingredient, t: (k: string) => string): ComparisonResult {
+  const profileA = generateIngredientProfile(ingA, t)
+  const profileB = generateIngredientProfile(ingB, t)
 
   const commonTags = (ingA.efficacyTags || []).filter(tag =>
     (ingB.efficacyTags || []).includes(tag)
   )
 
   const similarities: string[] = [
-    `共同功效: ${commonTags.length > 0 ? commonTags.join('、') : '无直接共同功效'}`,
-    ingA.source === ingB.source ? `相同来源类别` : '',
-    Math.abs(ingA.amount - ingB.amount) < 5 ? '用量接近' : ''
+    `${t('ai.ingredient.compare.commonEfficacy')}: ${commonTags.length > 0 ? commonTags.join('、') : t('ai.ingredient.compare.noCommon')}`,
+    ingA.source === ingB.source ? t('ai.ingredient.compare.sameSource') : '',
+    Math.abs(ingA.amount - ingB.amount) < 5 ? t('ai.ingredient.compare.similarDosage') : ''
   ].filter(Boolean)
 
   const differences = [
-    { aspect: '整体评分', valueA: `${profileA.overallScore}`, valueB: `${profileB.overallScore}` },
-    { aspect: '功效标签数', valueA: `${ingA.efficacyTags?.length || 0}个`, valueB: `${ingB.efficacyTags?.length || 0}个` },
-    { aspect: '用量', valueA: `${ingA.amount}${ingA.unit}`, valueB: `${ingB.amount}${ingB.unit}` },
-    { aspect: '风险等级', valueA: getRiskLabel(profileA.riskLevel), valueB: getRiskLabel(profileB.riskLevel) }
+    { aspect: t('ai.ingredient.compare.overallScore'), valueA: `${profileA.overallScore}`, valueB: `${profileB.overallScore}` },
+    { aspect: t('ai.ingredient.compare.tagCount'), valueA: `${ingA.efficacyTags?.length || 0}`, valueB: `${ingB.efficacyTags?.length || 0}` },
+    { aspect: t('ai.ingredient.compare.dosage'), valueA: `${ingA.amount}${ingA.unit}`, valueB: `${ingB.amount}${ingB.unit}` },
+    { aspect: t('ai.ingredient.compare.riskLevel'), valueA: getRiskLabel(profileA.riskLevel, t), valueB: getRiskLabel(profileB.riskLevel, t) }
   ]
 
   const synergyPotential = calculateSynergyPotential(ingA, ingB)
 
-  const recommendation = generateComparisonRecommendation(profileA, profileB, synergyPotential)
+  const recommendation = generateComparisonRecommendation(profileA, profileB, synergyPotential, t)
 
   return {
     ingredientA: profileA,
@@ -499,12 +502,12 @@ export function compareIngredients(ingA: Ingredient, ingB: Ingredient): Comparis
   }
 }
 
-function getRiskLabel(level: string): string {
+function getRiskLabel(level: string, t: (k: string) => string): string {
   const labels: Record<string, string> = {
-    low: '低风险',
-    medium: '中等风险',
-    high: '高风险',
-    critical: '严重风险'
+    low: t('ai.ingredient.risk.low'),
+    medium: t('ai.ingredient.risk.medium'),
+    high: t('ai.ingredient.risk.high'),
+    critical: t('ai.ingredient.risk.critical')
   }
   return labels[level] || level
 }
@@ -530,14 +533,15 @@ function calculateSynergyPotential(ingA: Ingredient, ingB: Ingredient): number {
 function generateComparisonRecommendation(
   profileA: IngredientProfile,
   profileB: IngredientProfile,
-  synergy: number
+  synergy: number,
+  t: (k: string) => string
 ): string {
   if (synergy >= 75) {
-    return `两个成分具有高度协同潜力(${synergy}%)，强烈建议联合使用以获得增效作用`
+    return t('ai.ingredient.synergy.high', { synergy })
   } else if (synergy >= 60) {
-    return `两成分存在一定协同性(${synergy}%)，可根据目标功效考虑组合`
+    return t('ai.ingredient.synergy.medium', { synergy })
   } else {
-    return `协同潜力一般(${synergy}%)，若需组合使用建议添加桥梁成分`
+    return t('ai.ingredient.synergy.low', { synergy })
   }
 }
 
@@ -545,7 +549,8 @@ function generateComparisonRecommendation(
 
 export function recommendComplementaryIngredients(
   currentIngredients: Ingredient[],
-  targetEfficacies?: EfficacyTag[]
+  targetEfficacies?: EfficacyTag[],
+  t: (k: string) => string = (k) => k
 ): RecommendedIngredient[] {
   const currentTags = currentIngredients.flatMap(ing => ing.efficacyTags || [])
   const missingTags = targetEfficacies?.filter(tag => !currentTags.includes(tag)) ||
@@ -553,47 +558,47 @@ export function recommendComplementaryIngredients(
 
   const CANDIDATE_DB: RecommendedIngredient[] = [
     {
-      name: '枸杞子',
+      name: t('ai.ingredient.candidate.goji.name'),
       source: SourceEnum.TCM,
       efficacyTags: ['抗氧化', '延缓衰老', '护肝', '增强免疫'],
       synergyScore: 85,
-      rationale: '富含多糖和胡萝卜素，广泛适用于多种配方',
+      rationale: t('ai.ingredient.candidate.goji.rationale'),
       dosage: { min: 9, max: 20, optimal: 15 },
       confidence: 'high'
     },
     {
-      name: '茯苓多糖',
+      name: t('ai.ingredient.candidate.poria.name'),
       source: SourceEnum.PEPTIDE,
       efficacyTags: ['增强免疫', '健脾益胃', '抗疲劳', '安神'],
       synergyScore: 88,
-      rationale: '现代提取技术，生物利用度高，免疫调节显著',
+      rationale: t('ai.ingredient.candidate.poria.rationale'),
       dosage: { min: 5, max: 15, optimal: 10 },
       confidence: 'high'
     },
     {
-      name: '葡萄籽提取物',
+      name: t('ai.ingredient.candidate.grapeseed.name'),
       source: SourceEnum.PEPTIDE,
       efficacyTags: ['抗氧化', '保护心血管', '美容养颜', '抗炎'],
       synergyScore: 82,
-      rationale: '原花青素含量高，抗氧化能力强',
+      rationale: t('ai.ingredient.candidate.grapeseed.rationale'),
       dosage: { min: 2, max: 8, optimal: 5 },
       confidence: 'high'
     },
     {
-      name: '红枣提取物',
+      name: t('ai.ingredient.candidate.jujube.name'),
       source: SourceEnum.TCM,
       efficacyTags: ['补气养血', '健脾益胃', '改善睡眠', '美容养颜'],
       synergyScore: 80,
-      rationale: '天然甜味剂替代，口感好且营养丰富',
+      rationale: t('ai.ingredient.candidate.jujube.rationale'),
       dosage: { min: 10, max: 25, optimal: 15 },
       confidence: 'high'
     },
     {
-      name: '姜黄素',
+      name: t('ai.ingredient.candidate.curcumin.name'),
       source: SourceEnum.PEPTIDE,
       efficacyTags: ['抗炎', '抗氧化', '保护心血管', '护肝'],
       synergyScore: 86,
-      rationale: '强效抗炎抗氧化，研究证据充分',
+      rationale: t('ai.ingredient.candidate.curcumin.rationale'),
       dosage: { min: 1, max: 5, optimal: 3 },
       confidence: 'high'
     }
@@ -610,7 +615,7 @@ export function recommendComplementaryIngredients(
         ...candidate,
         synergyScore: Math.min(100, adjustedScore),
         rationale: matchingTags.length > 0
-          ? `${candidate.rationale}（补充${matchingTags.join('、')}功效）`
+          ? `${candidate.rationale}${t('ai.ingredient.candidate.supplement', { tags: matchingTags.join('、') })}`
           : candidate.rationale
       }
     })
@@ -623,24 +628,25 @@ export function recommendComplementaryIngredients(
 // ==================== 导出Hook ====================
 
 export function useIngredientDeepAnalysis() {
+  const { t } = useTranslation()
   const [selectedIngredient, setSelectedIngredient] = useState<Ingredient | null>(null)
   const [compareMode, setCompareMode] = useState(false)
   const [compareTarget, setCompareTarget] = useState<Ingredient | null>(null)
 
   const getProfile = useCallback((ingredient: Ingredient) => {
-    return generateIngredientProfile(ingredient)
-  }, [])
+    return generateIngredientProfile(ingredient, t)
+  }, [t])
 
   const compare = useCallback((ingA: Ingredient, ingB: Ingredient) => {
-    return compareIngredients(ingA, ingB)
-  }, [])
+    return compareIngredients(ingA, ingB, t)
+  }, [t])
 
   const getRecommendations = useCallback((
     ingredients: Ingredient[],
     targets?: EfficacyTag[]
   ) => {
-    return recommendComplementaryIngredients(ingredients, targets)
-  }, [])
+    return recommendComplementaryIngredients(ingredients, targets, t)
+  }, [t])
 
   return {
     selectedIngredient,

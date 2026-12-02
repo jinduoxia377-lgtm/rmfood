@@ -57,13 +57,16 @@ function getCalloutConfig(t: TranslateFn): Record<CalloutType, {
   }
 }
 
+// 语言色一律走合规主题 token（neutral-*/primary-*），不使用裸 hex 兜底。
+// 语言身份由旁边的文字标签 displayLang 区分，圆点仅为装饰性点缀，
+// 因此无需为每种语言保留品牌色——按语言族粗分组即可满足视觉区分。
 const LANG_COLORS: Record<string, string> = {
-  python: 'var(--color-python, #3776AB)', javascript: 'var(--color-js, #F7DF1E)', typescript: 'var(--color-ts, #3178C6)',
-  java: 'var(--color-java, #ED8B00)', go: 'var(--color-go, #00ADD8)', rust: 'var(--color-rust, #DEA584)', cpp: 'var(--color-cpp, #00599C)',
-  c: 'var(--color-c, #555555)', ruby: 'var(--color-ruby, #CC342D)', php: 'var(--color-php, #777BB4)', swift: 'var(--color-swift, #FA7343)',
-  kotlin: 'var(--color-kotlin, #7F52FF)', shell: 'var(--color-shell, #89E051)', bash: 'var(--color-shell, #89E051)',
-  json: 'var(--color-json, #292929)', sql: 'var(--color-sql, #E38C28)', html: 'var(--color-html, #E34C26)', css: 'var(--color-css, #264DE4)',
-  yaml: 'var(--color-yaml, #CB171E)', markdown: 'var(--color-md, #083FA1)', default: 'var(--color-default-lang, #6B7280)',
+  python: 'var(--color-primary-500)', javascript: 'var(--color-primary-600)', typescript: 'var(--color-primary-500)',
+  java: 'var(--color-primary-600)', go: 'var(--color-primary-500)', rust: 'var(--color-neutral-500)', cpp: 'var(--color-neutral-500)',
+  c: 'var(--color-neutral-500)', ruby: 'var(--color-primary-600)', php: 'var(--color-primary-500)', swift: 'var(--color-primary-600)',
+  kotlin: 'var(--color-primary-500)', shell: 'var(--color-neutral-400)', bash: 'var(--color-neutral-400)',
+  json: 'var(--color-neutral-500)', sql: 'var(--color-primary-600)', html: 'var(--color-primary-600)', css: 'var(--color-primary-500)',
+  yaml: 'var(--color-primary-600)', markdown: 'var(--color-primary-500)', default: 'var(--color-neutral-400)',
 }
 
 const BULLET_STYLES = ['\u2022', '\u25CB', '\u25AA'] /* • ◦ ▪ */
@@ -78,6 +81,31 @@ function slugify(text: string): string {
     .toLowerCase()
     .replace(/[^\w\u4e00-\u9fff]+/g, '-')
     .replace(/^-|-$/g, '')
+}
+
+/**
+ * URL 协议白名单（P1-11 XSS 纵深防御）。
+ * React 会对 <a href>/<img src> 做部分净化，但不依赖其版本行为——渲染前自行校验。
+ * 链接仅放行 http/https/mailto；图片仅放行 http/https/data:image。
+ * 不在白名单内（如 javascript: / data:text/html: / vbscript:）→ 由调用方降级为纯文本。
+ */
+const SAFE_LINK_PROTOCOLS = ['http:', 'https:', 'mailto:']
+const SAFE_IMAGE_PROTOCOLS = ['http:', 'https:', 'data:image']
+
+function isSafeUrl(url: string, allowed: string[]): boolean {
+  const trimmed = (url || '').trim()
+  if (!trimmed) return false
+  const lowered = trimmed.toLowerCase()
+  // data: URL 不能全权交给 URL 构造器（data:text/html 危险），按前缀精确判断
+  if (lowered.startsWith('data:')) {
+    return allowed.some(a => lowered.startsWith(a))
+  }
+  try {
+    const parsed = new URL(trimmed, 'http://placeholder.invalid')
+    return allowed.includes(parsed.protocol)
+  } catch {
+    return false
+  }
 }
 
 /** 解析表格分隔行获取列对齐方式 */
@@ -412,10 +440,17 @@ function parseMarkdown(content: string, t: TranslateFn): ParseResult {
     // ====== 图片 ======
     const imgMatch = trimmedLine.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
     if (imgMatch) {
+      const src = imgMatch[2]
+      const alt = imgMatch[1]
       elements.push(
         <figure key={i} className="chat-md-figure">
-          <img src={imgMatch[2]} alt={imgMatch[1]} className="chat-md-img" loading="lazy" />
-          {imgMatch[1] && <figcaption className="chat-md-figcaption">{imgMatch[1]}</figcaption>}
+          {isSafeUrl(src, SAFE_IMAGE_PROTOCOLS) ? (
+            <img src={src} alt={alt} className="chat-md-img" loading="lazy" />
+          ) : (
+            // 不安全协议（javascript:/data:非图片等）→ 不渲染 <img>，降级为纯文本说明
+            <span className="chat-md-img-blocked">{alt}</span>
+          )}
+          {alt && <figcaption className="chat-md-figcaption">{alt}</figcaption>}
         </figure>
       )
       continue
@@ -615,19 +650,39 @@ function renderInline(text: string, footnotes?: Map<string, string>): React.Reac
           <code key={idx++} className="chat-md-math-inline">{earliestMatch[1]}</code>
         )
         break
-      case 'image':
-        parts.push(
-          <img key={idx++} src={earliestMatch[2]} alt={earliestMatch[1] || ''} className="chat-md-inline-img" />
-        )
+      case 'image': {
+        const src = earliestMatch[2]
+        const alt = earliestMatch[1] || ''
+        if (isSafeUrl(src, SAFE_IMAGE_PROTOCOLS)) {
+          parts.push(
+            <img key={idx++} src={src} alt={alt} className="chat-md-inline-img" />
+          )
+        } else {
+          // 不安全协议 → 降级为纯文本 alt，不渲染 <img>
+          parts.push(
+            <span key={idx++} className="chat-md-img-blocked">{alt}</span>
+          )
+        }
         break
-      case 'link':
-        parts.push(
-          <a key={idx++} href={earliestMatch[2]} target="_blank" rel="noopener noreferrer" className="chat-md-link">
-            {earliestMatch[1]}
-            <Link2 className="inline w-3 h-3 ml-0.5 opacity-50" />
-          </a>
-        )
+      }
+      case 'link': {
+        const href = earliestMatch[2]
+        const text = earliestMatch[1]
+        if (isSafeUrl(href, SAFE_LINK_PROTOCOLS)) {
+          parts.push(
+            <a key={idx++} href={href} target="_blank" rel="noopener noreferrer" className="chat-md-link">
+              {text}
+              <Link2 className="inline w-3 h-3 ml-0.5 opacity-50" />
+            </a>
+          )
+        } else {
+          // 不安全协议（javascript:/data:等）→ 降级为纯文本，不渲染可点击 <a>
+          parts.push(
+            <span key={idx++} className="chat-md-link-blocked">{text}</span>
+          )
+        }
         break
+      }
       case 'footnote-ref': {
         const refKey = earliestMatch[1]
         const hasDef = footnotes?.has(refKey)
@@ -895,109 +950,110 @@ function CodeBlockEnhanced({ code, lang, filename }: CodeBlockProps) {
 
 const MDStyles = `
 /* ===== Markdown CSS Variables (mapped to design tokens) ===== */
+/* 主题合规：一律引用 base.css/dark.css 已定义的语义 token（--color-neutral-* /
+   --color-primary-* / --color-success-* / --color-danger-* 等），不使用裸 hex 或
+   rgba 字面色兜底。token 本身在 .dark 下自动切换，故 light/dark 各自覆盖同一批
+   --md-* 变量即可，圆点/文字标签负责进一步区分（与 LANG_COLORS 同一改法）。 */
 .chat-md-root {
-  --md-text-primary: var(--text-primary, #1D1D1F);
-  --md-text-secondary: var(--text-secondary, #6E6E73);
-  --md-text-muted: var(--text-muted, #9A9A9F);
-  --md-surface: var(--card-bg-solid, #FFFFFF);
-  --md-surface-alt: var(--bg-tertiary, var(--bg-canvas));
-  --md-border: var(--border-color, rgba(0, 0, 0, 0.06));
-  --md-border-strong: rgba(0, 0, 0, 0.12);
-  --md-accent: var(--color-primary, var(--color-primary-400));
-  --md-accent-soft: rgba(52, 199, 89, 0.12);
-  --md-accent2: var(--color-primary-500, #10b981);
-  --md-accent2-soft: rgba(16, 185, 129, 0.15);
-  --md-warning: #D97706;
-  --md-warning-soft: rgba(217, 119, 6, 0.1);
-  --md-success: #248A3D;
-  --md-success-soft: rgba(36, 138, 61, 0.1);
-  --md-error: #DC2626;
-  --md-error-soft: rgba(220, 38, 38, 0.1);
+  --md-text-primary: var(--text-primary);
+  --md-text-secondary: var(--text-secondary);
+  --md-text-muted: var(--text-muted);
+  --md-surface: var(--card-bg-solid);
+  --md-surface-alt: var(--bg-tertiary);
+  --md-border: var(--border-color);
+  --md-border-strong: var(--color-neutral-300);
+  --md-accent: var(--color-primary);
+  --md-accent-soft: var(--color-primary-container);
+  --md-accent2: var(--color-success-500);
+  --md-accent2-soft: var(--color-success-container);
   --md-link: var(--color-secondary-500);
-  --md-code-bg: var(--bg-tertiary, var(--bg-canvas));
-  --md-code-text: var(--text-primary, #1D1D1F);
+  --md-code-bg: var(--bg-tertiary);
+  --md-code-text: var(--text-primary);
   /* 语义色（映射项目主题变量，暗色模式在 .dark 下覆盖） */
-  --md-indigo: var(--color-primary-500, #10b981);
-  --md-heading-3: var(--text-secondary, #1f2937);
-  --md-heading-4: var(--text-secondary, #374151);
-  --md-body: var(--text-secondary, #374151);
-  --md-bold: var(--text-primary, #111827);
-  --md-muted: var(--text-muted, #9ca3af);
-  --md-mark-bg: #fef08a;
-  --md-mark-text: #854d0e;
-  --md-kbd-bg1: #f8f9fa;
-  --md-kbd-bg2: #e9ecef;
-  --md-kbd-border: #d1d5db;
-  --md-kbd-text: #374151;
-  --md-inline-code-bg: #f3f4f6;
-  --md-inline-code-text: #BE185D;
-  --md-table-border: #e5e7eb;
-  --md-table-header-bg: #f9fafb;
-  --md-table-header-text: #1f2937;
-  --md-table-cell-border: #f3f4f6;
-  --md-table-cell-text: #374151;
-  --md-table-alt-bg: #fafafa;
-  --md-toc-bg: #f9fafb;
-  --md-img-border: #e5e7eb;
-  --md-footnote-text: #6b7280;
-  /* 代码块（GitHub 风格，亮/暗均统一） */
-  --md-code-block-bg: #f6f8fa;
-  --md-code-block-border: #d0d7de;
-  --md-code-header-bg: #eaeef2;
-  --md-code-header-border: #d0d7de;
-  --md-code-text: #24292f;
-  --md-code-muted: #57606a;
-  --md-code-dim: #6e7781;
-  --md-code-filename: #0969da;
-  --md-code-line-bg: #f6f8fa;
+  --md-indigo: var(--color-primary-500);
+  --md-heading-3: var(--text-secondary);
+  --md-heading-4: var(--text-secondary);
+  --md-body: var(--text-secondary);
+  --md-bold: var(--text-primary);
+  --md-muted: var(--text-muted);
+  /* 高亮 <mark>：warning 族的浅底深字（暗色在 .dark 反转为深底浅字） */
+  --md-mark-bg: var(--color-warning-200);
+  --md-mark-text: var(--color-warning-900);
+  /* 键帽 / 行内代码 / 表格：中性色阶 */
+  --md-kbd-bg1: var(--color-neutral-50);
+  --md-kbd-bg2: var(--color-neutral-200);
+  --md-kbd-border: var(--color-neutral-300);
+  --md-kbd-text: var(--text-secondary);
+  --md-inline-code-bg: var(--color-neutral-100);
+  --md-inline-code-text: var(--color-accent-700);
+  --md-table-border: var(--color-neutral-200);
+  --md-table-header-bg: var(--color-neutral-50);
+  --md-table-header-text: var(--text-secondary);
+  --md-table-cell-border: var(--color-neutral-100);
+  --md-table-cell-text: var(--text-secondary);
+  --md-table-alt-bg: var(--color-neutral-50);
+  --md-toc-bg: var(--color-neutral-50);
+  --md-img-border: var(--color-neutral-200);
+  --md-footnote-text: var(--color-neutral-500);
+  /* 代码块（GitHub 风格的浅色块；暗色在 .dark 覆盖） */
+  --md-code-block-bg: var(--color-neutral-50);
+  --md-code-block-border: var(--color-neutral-200);
+  --md-code-header-bg: var(--color-neutral-100);
+  --md-code-header-border: var(--color-neutral-200);
+  --md-code-text: var(--text-primary);
+  --md-code-muted: var(--color-neutral-600);
+  --md-code-dim: var(--color-neutral-500);
+  --md-code-filename: var(--color-secondary-600);
+  --md-code-line-bg: var(--color-neutral-50);
 }
 
 .dark .chat-md-root {
-  --md-text-primary: var(--text-primary, var(--bg-canvas));
-  --md-text-secondary: var(--text-secondary, #A1A1A6);
-  --md-text-muted: var(--text-muted, #636366);
-  --md-surface: var(--bg-surface, var(--bg-surface-container));
-  --md-surface-alt: rgba(44, 44, 46, 0.5);
-  --md-border: var(--border-color, rgba(255, 255, 255, 0.06));
-  --md-border-strong: rgba(255, 255, 255, 0.12);
-  --md-accent: var(--color-primary, #30D158);
-  --md-accent-soft: rgba(48, 209, 88, 0.15);
-  --md-code-bg: rgba(44, 44, 46, 0.8);
+  --md-text-primary: var(--text-primary);
+  --md-text-secondary: var(--text-secondary);
+  --md-text-muted: var(--text-muted);
+  --md-surface: var(--bg-surface-container);
+  --md-surface-alt: var(--bg-surface-raised);
+  --md-border: var(--border-color);
+  --md-border-strong: var(--color-neutral-600);
+  --md-accent: var(--color-primary);
+  --md-accent-soft: var(--color-primary-container);
+  --md-code-bg: var(--bg-tertiary);
   --md-code-text: var(--bg-canvas);
   /* 暗色语义色 */
-  --md-indigo: var(--color-primary-400, #34d399);
-  --md-heading-3: #e5e7eb;
-  --md-heading-4: #d1d5db;
-  --md-body: #d1d5db;
-  --md-bold: #f3f4f6;
-  --md-muted: #9ca3af;
-  --md-mark-bg: #854d0e;
-  --md-mark-text: #fef08a;
-  --md-kbd-bg1: #374151;
-  --md-kbd-bg2: #1f2937;
-  --md-kbd-border: #4b5563;
-  --md-kbd-text: #d1d5db;
-  --md-inline-code-bg: #1f2937;
-  --md-inline-code-text: #EC4899;
-  --md-table-border: #374151;
-  --md-table-header-bg: #1f2937;
-  --md-table-header-text: #f3f4f6;
-  --md-table-cell-border: #374151;
-  --md-table-cell-text: #d1d5db;
-  --md-table-alt-bg: rgba(31, 41, 55, 0.4);
-  --md-toc-bg: #1f2937;
-  --md-img-border: #374151;
-  --md-footnote-text: #9ca3af;
+  --md-indigo: var(--color-primary-400);
+  --md-heading-3: var(--text-primary);
+  --md-heading-4: var(--text-secondary);
+  --md-body: var(--text-secondary);
+  --md-bold: var(--text-primary);
+  --md-muted: var(--text-muted);
+  /* 高亮 <mark>：暗色反转为深底浅字 */
+  --md-mark-bg: var(--color-warning-800);
+  --md-mark-text: var(--color-warning-200);
+  --md-kbd-bg1: var(--color-neutral-700);
+  --md-kbd-bg2: var(--color-neutral-800);
+  --md-kbd-border: var(--color-neutral-600);
+  --md-kbd-text: var(--text-primary);
+  --md-inline-code-bg: var(--color-neutral-800);
+  --md-inline-code-text: var(--color-accent-300);
+  --md-table-border: var(--color-neutral-700);
+  --md-table-header-bg: var(--color-neutral-800);
+  --md-table-header-text: var(--text-primary);
+  --md-table-cell-border: var(--color-neutral-700);
+  --md-table-cell-text: var(--text-secondary);
+  --md-table-alt-bg: var(--bg-surface-container-low);
+  --md-toc-bg: var(--color-neutral-800);
+  --md-img-border: var(--color-neutral-700);
+  --md-footnote-text: var(--text-muted);
   /* 暗色代码块 */
-  --md-code-block-bg: #161b22;
-  --md-code-block-border: #30363d;
-  --md-code-header-bg: #1f242f;
-  --md-code-header-border: #30363d;
-  --md-code-text: #e6edf3;
-  --md-code-muted: #8b949e;
-  --md-code-dim: #8b949e;
-  --md-code-filename: #58a6ff;
-  --md-code-line-bg: #161b22;
+  --md-code-block-bg: var(--color-neutral-900);
+  --md-code-block-border: var(--color-neutral-700);
+  --md-code-header-bg: var(--color-neutral-800);
+  --md-code-header-border: var(--color-neutral-700);
+  --md-code-text: var(--color-neutral-100);
+  --md-code-muted: var(--color-neutral-400);
+  --md-code-dim: var(--color-neutral-400);
+  --md-code-filename: var(--color-secondary-400);
+  --md-code-line-bg: var(--color-neutral-900);
 }
 
 /* ===== Root Container ===== */
@@ -1129,7 +1185,7 @@ const MDStyles = `
   border: 1px solid var(--md-kbd-border);
   border-bottom-width: 2px;
   border-radius: 0.3em;
-  box-shadow: 0 1px 1px rgba(0,0,0,0.08);
+  box-shadow: 0 1px 1px var(--color-neutral-300);
   color: var(--md-kbd-text);
   line-height: 1.4;
 }
@@ -1211,26 +1267,26 @@ const MDStyles = `
 }
 
 .chat-md-link {
-  color: var(--color-primary-600, #059669);
+  color: var(--color-primary-600);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   transition: color 0.15s;
 }
 .chat-md-link:hover {
-  color: var(--color-primary-700, #047857);
+  color: var(--color-primary-700);
   text-decoration: underline;
 }
 .dark .chat-md-link {
-  color: var(--color-primary-400, #34d399);
+  color: var(--color-primary-400);
 }
 .dark .chat-md-link:hover {
-  color: var(--color-primary-300, #6ee7b7);
+  color: var(--color-primary-300);
 }
 
 .chat-md-fn-ref {
   font-size: 0.7em;
-  color: var(--color-primary-500, #10b981);
+  color: var(--color-primary-500);
   cursor: pointer;
   text-decoration: none;
   line-height: 0;

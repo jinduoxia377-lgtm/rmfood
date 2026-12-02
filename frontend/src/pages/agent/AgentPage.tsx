@@ -237,7 +237,7 @@ export default function AgentPage() {
         id="agent-panel"
         role="tabpanel"
         aria-labelledby={`agent-tab-${view}`}
-        className="flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[var(--radius-Apple-md)] border border-border bg-card"
+        className="flex min-h-[600px] flex-1 flex-col overflow-hidden rounded-[var(--radius-Apple-md)] border border-border bg-card"
       >
         {view === 'bots' ? (
           <div className="flex min-h-0 flex-1 flex-col p-[var(--space-apple-md)]">

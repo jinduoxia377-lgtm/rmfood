@@ -65,7 +65,7 @@ export default function ApiKeyDiagnosticTool() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/immutability
     runDiagnostic()
-  }, [])
+  }, [t])
 
   /**
    * 运行完整的 API Key 诊断
@@ -87,8 +87,8 @@ export default function ApiKeyDiagnosticTool() {
       const suggestions: string[] = []
 
       if (!rawKey) {
-        issues.push('❌ 未找到任何 API Key 配置')
-        suggestions.push('请在"配置管理" → "LLM" Tab 中输入您的 DeepSeek API Key')
+        issues.push(`❌ ${t('ai.config.diag.noKeyFound')}`)
+        suggestions.push(t('ai.config.diag.suggestEnterKey'))
       } else {
         const trimmedKey = rawKey.trim()
 
@@ -97,32 +97,32 @@ export default function ApiKeyDiagnosticTool() {
 
         // 检查长度
         if (trimmedKey.length < 20) {
-          issues.push(`⚠️ Key 长度过短：${trimmedKey.length} 字符 (需要 ≥20)`)
-          suggestions.push('请确认完整复制了 API Key，通常应为 40-60 字符')
+          issues.push(`⚠️ ${t('ai.config.diag.keyTooShort', { length: trimmedKey.length })}`)
+          suggestions.push(t('ai.config.diag.suggestCopyFull'))
         } else if (trimmedKey.length > 100) {
-          issues.push(`⚠️ Key 长度过长：${trimmedKey.length} 字符 (通常 ≤100)`)
-          suggestions.push('可能包含了多余的内容，请检查是否完整复制')
+          issues.push(`⚠️ ${t('ai.config.diag.keyTooLong', { length: trimmedKey.length })}`)
+          suggestions.push(t('ai.config.diag.suggestCheckExtra'))
         }
 
         // 检查格式
         if (!trimmedKey.startsWith('sk-') && !trimmedKey.startsWith('Bearer ')) {
-          issues.push('⚠️ Key 格式异常：不以 "sk-" 或 "Bearer " 开头')
-          suggestions.push('DeepSeek API Key 通常以 "sk-" 开头，请检查是否复制正确')
+          issues.push(`⚠️ ${t('ai.config.diag.keyBadFormat')}`)
+          suggestions.push(t('ai.config.diag.suggestSkPrefix'))
         }
 
         // 如果是 sk- 开头，进行更详细的格式验证
         if (trimmedKey.startsWith('sk-')) {
           if (!isValidDeepSeekKey && trimmedKey.length >= 20) {
-            issues.push('⚠️ DeepSeek API Key 格式可能不正确')
-            suggestions.push('有效的DeepSeek Key应为: sk- + 字母数字组合（无特殊符号）')
+            issues.push(`⚠️ ${t('ai.config.diag.deepseekFormatIssue')}`)
+            suggestions.push(t('ai.config.diag.suggestValidFormat'))
           }
         }
 
         // 检查隐藏字符
         const hiddenCount = rawKey.length - cleanedKey.length
         if (hiddenCount > 0) {
-          issues.push(`⚠️ 发现 ${hiddenCount} 个隐藏字符`)
-          suggestions.push('点击"清洗并修复"按钮自动移除隐藏字符')
+          issues.push(`⚠️ ${t('ai.config.diag.hiddenCharsFound', { count: hiddenCount })}`)
+          suggestions.push(t('ai.config.diag.suggestClean'))
         }
 
         // 检查常见占位符（仅检测完整的占位符文本，不误判真实API Key）
@@ -148,20 +148,20 @@ export default function ApiKeyDiagnosticTool() {
                                    !trimmedKey.startsWith('Bearer ')
 
         if (isExactPlaceholder || isLikelyPlaceholder) {
-          issues.push('❌ 检测到占位符文本，不是真实的 API Key')
-          suggestions.push('请替换为从 https://platform.deepseek.com/ 获取的真实 API Key')
-          suggestions.push('真实API Key通常以"sk-"开头，长度为32-60个字符')
+          issues.push(`❌ ${t('ai.config.diag.placeholderDetected')}`)
+          suggestions.push(t('ai.config.diag.suggestReplaceReal'))
+          suggestions.push(t('ai.config.diag.suggestRealFormat'))
         }
 
         // 如果没有问题
         if (issues.length === 0) {
           if (isValidDeepSeekKey) {
-            suggestions.push('✅ API Key 格式完全符合 DeepSeek 规范')
+            suggestions.push(`✅ ${t('ai.config.diag.formatMatchesSpec')}`)
           } else {
-            suggestions.push('✅ API Key 格式看起来正常')
+            suggestions.push(`✅ ${t('ai.config.diag.formatLooksNormal')}`)
           }
-          suggestions.push('如果仍然出现 401 错误，可能是 Key 已过期或账户余额不足')
-          suggestions.push('请访问 https://platform.deepseek.com/ 检查您的API Key状态')
+          suggestions.push(t('ai.config.diag.suggest401'))
+          suggestions.push(t('ai.config.diag.suggestCheckStatus'))
         }
       }
 
@@ -191,8 +191,8 @@ export default function ApiKeyDiagnosticTool() {
         cleanedLength: 0,
         hiddenCharsRemoved: 0,
         isValidFormat: false,
-        issues: ['❌ 诊断过程发生错误'],
-        suggestions: ['请刷新页面重试', '检查浏览器控制台是否有详细错误信息'],
+        issues: [`❌ ${t('ai.config.diag.diagError')}`],
+        suggestions: [t('ai.config.diag.suggestRefresh'), t('ai.config.diag.suggestConsole')],
       })
     } finally {
       setLoading(false)
@@ -229,20 +229,20 @@ export default function ApiKeyDiagnosticTool() {
 
         setTestResult({
           success: true,
-          message: `✅ 清洗完成！已移除 ${diagnostic.hiddenCharsRemoved} 个隐藏字符，Key 已更新`,
+          message: `✅ ${t('ai.config.diag.cleanDone', { count: diagnostic.hiddenCharsRemoved })}`,
         })
 
         setTimeout(() => runDiagnostic(), 1000)
       } else {
         setTestResult({
           success: false,
-          message: '❌ 清洗后 Key 仍然太短或为空，无法保存',
+          message: `❌ ${t('ai.config.diag.cleanTooShort')}`,
         })
       }
     } catch (error) {
       setTestResult({
         success: false,
-        message: `❌ 更新失败: ${error instanceof Error ? error.message : '未知错误'}`,
+        message: `❌ ${t('ai.config.diag.updateFailed')}: ${error instanceof Error ? error.message : t('ai.config.diag.unknownError')}`,
       })
     }
   }
@@ -252,7 +252,7 @@ export default function ApiKeyDiagnosticTool() {
    */
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
-      setTestResult({ success: true, message: '✅ 已复制到剪贴板' })
+      setTestResult({ success: true, message: `✅ ${t('ai.config.diag.copied')}` })
       setTimeout(() => setTestResult(null), 2000)
     })
   }
@@ -263,7 +263,7 @@ export default function ApiKeyDiagnosticTool() {
   const testConnection = async () => {
     if (!diagnostic?.cleanedKey) return
 
-    setTestResult({ success: false, message: '🔄 正在测试连接...' })
+    setTestResult({ success: false, message: `🔄 ${t('ai.config.diag.testingConnection')}` })
 
     try {
       const response = await fetch('/api/v1/ai/chat', {
@@ -278,20 +278,20 @@ export default function ApiKeyDiagnosticTool() {
       if (response.ok) {
         setTestResult({
           success: true,
-          message: '✅ 连接成功！API Key 有效',
+          message: `✅ ${t('ai.config.diag.connectionSuccess')}`,
         })
       } else {
         const errorData = await response.json()
         setTestResult({
           success: false,
-          message: `❌ 连接失败 (${response.status}): ${errorData.answer || response.statusText}`,
+          message: `❌ ${t('ai.config.diag.connectionFailed')}: ${errorData.answer || response.statusText}`,
           details: errorData,
         })
       }
     } catch (error) {
       setTestResult({
         success: false,
-        message: `❌ 网络错误: ${error instanceof Error ? error.message : '未知错误'}`,
+        message: `❌ ${t('ai.config.diag.networkError')}: ${error instanceof Error ? error.message : t('ai.config.diag.unknownError')}`,
       })
     }
   }
@@ -315,11 +315,11 @@ export default function ApiKeyDiagnosticTool() {
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg flex items-center gap-2">
               <Bug className="w-5 h-5 text-secondary-600" />
-              API Key 诊断工具 v7.1
+              {t('ai.config.diag.title')}
             </CardTitle>
             <Button variant="outline" size="sm" onClick={runDiagnostic} disabled={loading}>
               <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-              重新诊断
+              {t('ai.config.diag.rerun')}
             </Button>
           </div>
         </CardHeader>
@@ -328,23 +328,23 @@ export default function ApiKeyDiagnosticTool() {
       {/* 状态概览 */}
       <Card>
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.config.storageSource')}</p>
               <Badge variant={diagnostic.source === 'none' ? 'danger' : 'neutral'}>
-                {diagnostic.source || '未配置'}
+                {diagnostic.source || t('ai.config.diag.notConfigured')}
               </Badge>
             </div>
 
             <div className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.config.originalLength')}</p>
-              <p className="text-lg font-bold">{diagnostic.keyLength} 字符</p>
+              <p className="text-lg font-bold">{diagnostic.keyLength} {t('ai.config.diag.chars')}</p>
             </div>
 
             <div className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.config.hiddenChars')}</p>
               <p className={`text-lg font-bold ${diagnostic.hiddenCharsRemoved > 0 ? 'text-error-600' : 'text-success-600'}`}>
-                {diagnostic.hiddenCharsRemoved} 个
+                {diagnostic.hiddenCharsRemoved} {t('ai.config.diag.countUnit')}
               </p>
             </div>
 
@@ -366,7 +366,7 @@ export default function ApiKeyDiagnosticTool() {
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Terminal className="w-4 h-4" />
-              API Key 详情
+              {t('ai.config.diag.keyDetails')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -374,7 +374,7 @@ export default function ApiKeyDiagnosticTool() {
               {/* 原始 Key */}
               <div>
                 <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
-                  原始值（可能包含隐藏字符）
+                  {t('ai.config.diag.rawValue')}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -385,7 +385,7 @@ export default function ApiKeyDiagnosticTool() {
                   </Button>
                 </label>
                 <div className="mt-1 p-3 bg-neutral-900 text-success-400 rounded-md font-mono text-sm break-all relative group">
-                  {showRawKey ? diagnostic.rawKey : maskKey(diagnostic.rawKey)}
+                  {showRawKey ? diagnostic.rawKey : maskKey(diagnostic.rawKey, t)}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -401,10 +401,10 @@ export default function ApiKeyDiagnosticTool() {
               {diagnostic.hiddenCharsRemoved > 0 && (
                 <div>
                   <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    清洗后值（已移除隐藏字符）
+                    {t('ai.config.diag.cleanedValue')}
                   </label>
                   <div className="mt-1 p-3 bg-success-900 text-success-300 rounded-md font-mono text-sm break-all">
-                    {maskKey(diagnostic.cleanedKey)}
+                    {maskKey(diagnostic.cleanedKey, t)}
                   </div>
                 </div>
               )}
@@ -414,7 +414,7 @@ export default function ApiKeyDiagnosticTool() {
                 {diagnostic.hiddenCharsRemoved > 0 && (
                   <Button onClick={handleCleanAndFix} size="sm">
                     <Zap className="w-4 h-4 mr-2" />
-                    清洗并修复
+                    {t('ai.config.diag.cleanAndFix')}
                   </Button>
                 )}
                 <Button
@@ -424,7 +424,7 @@ export default function ApiKeyDiagnosticTool() {
                   disabled={!diagnostic.cleanedKey}
                 >
                   <Shield className="w-4 h-4 mr-2" />
-                  测试连接
+                  {t('ai.config.diag.testConnection')}
                 </Button>
                 <Button
                   variant="outline"
@@ -434,7 +434,7 @@ export default function ApiKeyDiagnosticTool() {
                   }
                 >
                   <ExternalLink className="w-4 h-4 mr-2" />
-                  获取新 Key
+                  {t('ai.config.diag.getNewKey')}
                 </Button>
               </div>
             </div>
@@ -461,7 +461,7 @@ export default function ApiKeyDiagnosticTool() {
       <Card>
         <CardContent className="pt-6">
           <h4 className="font-semibold mb-3 flex items-center gap-2">
-            💡 建议与解决方案
+            💡 {t('ai.config.diag.suggestionsTitle')}
           </h4>
           <ul className="space-y-2">
             {diagnostic.suggestions.map((suggestion, idx) => (
@@ -488,7 +488,7 @@ export default function ApiKeyDiagnosticTool() {
 
       {/* 诊断时间戳 */}
       <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-right">
-        最后诊断时间: {new Date(diagnostic.timestamp).toLocaleString()}
+        {t('ai.config.diag.lastDiagTime')}: {new Date(diagnostic.timestamp).toLocaleString()}
       </p>
     </div>
   )
@@ -497,7 +497,7 @@ export default function ApiKeyDiagnosticTool() {
 /**
  * 脱敏显示 API Key
  */
-function maskKey(key: string): string {
-  if (!key || key.length <= 12) return key || '(空)'
+function maskKey(key: string, t: (k: string) => string): string {
+  if (!key || key.length <= 12) return key || t('ai.config.diag.empty')
   return `${key.substring(0, 8)}...${key.substring(key.length - 4)}`
 }

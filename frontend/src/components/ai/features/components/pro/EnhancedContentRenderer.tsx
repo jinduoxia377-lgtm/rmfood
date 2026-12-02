@@ -136,7 +136,7 @@ export function EnhancedFeatureCards({ content }: { content: string }) {
         <Award className="w-5 h-5 text-warning-500" />
         <h4 className="text-sm font-bold text-neutral-800 dark:text-neutral-200">配方特色总结</h4>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         {features.slice(0, 6).map((text, i) => {
           const Icon = FEATURE_ICONS[i % FEATURE_ICONS.length]
           const grad = FEATURE_COLORS[i % FEATURE_COLORS.length]
@@ -198,7 +198,7 @@ export function EnhancedRoleCards({ content }: { content: string }) {
   }
 
   return (
-    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="mt-4 grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3">
       {rows.map((row, i) => {
         const firstChar = row.role.charAt(0)
         const grad = roleColors[firstChar] || 'from-neutral-400 to-neutral-500'

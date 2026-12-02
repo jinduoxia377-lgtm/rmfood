@@ -99,7 +99,7 @@
   --color-error-border: var(--color-error);
   --color-secondary-border: var(--color-secondary);
   --color-accent-border: var(--color-accent);
-  --color-accent-text: var(--color-accent-300, #c084fc);
+  --color-accent-text: var(--color-accent-600, #a78bfa);
   /* ═══ A-28：品牌族「实底配白字」令牌（暗色）═══
      暗色色阶反转：700/800 是最亮的一档，白字压上去只有 1.4~1.75:1。
      实底必须回落到最暗的 200/100 两档（同 base.css 的说明）。 */
@@ -257,8 +257,8 @@
   --color-error-900: #fee2e2;   --color-error-950: #fef2f2;
 
   /* ═══ Typography Tokens (dark) ═══ */
-  --text-h1: 2.25rem;  --text-h1-line-height: 1.22; --text-h1-font-weight: 600; --text-h1-tracking: -0.015em;
-  --text-h2: 1.75rem;  --text-h2-line-height: 1.28; --text-h2-font-weight: 600; --text-h2-tracking: -0.01em;
+  --text-h1: 3.5rem;   --text-h1-line-height: 1.1; --text-h1-font-weight: 600; --text-h1-tracking: -0.02em;
+  --text-h2: 2rem;     --text-h2-line-height: 1.25; --text-h2-font-weight: 600; --text-h2-tracking: -0.015em;
   --text-h3: 1.5rem;   --text-h3-line-height: 1.33; --text-h3-font-weight: 600;
   --text-h4: 1.375rem; --text-h4-line-height: 1.36; --text-h4-font-weight: 600;
   --text-body-lg: 1rem;    --text-body-lg-line-height: 1.625; --text-body-lg-font-weight: 400;

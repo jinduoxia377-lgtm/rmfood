@@ -9,6 +9,7 @@
  * - 跳跃完成（点击加速）
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import MarkdownRenderer from './MarkdownRenderer'
 import { TYPEWRITER_SPEED_MS, TYPEWRITER_CHUNK_SIZE } from '@/config/ai/constants'
 
@@ -30,6 +31,7 @@ export default function TypewriterText({
   // 防御：上游（如 MessageBubble）在消息 content 字段缺失时会传入 null/undefined。
   // 若不在此归一化，下方 :47 的 content.length 会抛 TypeError。
   const content = rawContent ?? ''
+  const { t } = useTranslation()
   // Respect user's motion preference
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -112,7 +114,7 @@ export default function TypewriterText({
   // 不做动画时直接渲染
   if (!enabled || isComplete) {
     return (
-      <div  role="button" tabIndex={0} onClick={skipToEnd} className="cursor-default">
+      <div role="button" tabIndex={0} onClick={skipToEnd} aria-label={t('ai.chat.typewriterSkipToEnd')} className="cursor-default">
         <MarkdownRenderer content={content} />
       </div>
     )
@@ -122,7 +124,7 @@ export default function TypewriterText({
   const visibleText = content.slice(0, displayedLen)
 
   return (
-    <div  role="button" tabIndex={0} onClick={skipToEnd} className="cursor-default group relative">
+    <div  role="button" tabIndex={0} onClick={skipToEnd} aria-label={t('ai.chat.typewriterSkipToEnd')} className="cursor-default group relative">
       <MarkdownRenderer content={visibleText} />
 
       {/* 闪烁光标 */}

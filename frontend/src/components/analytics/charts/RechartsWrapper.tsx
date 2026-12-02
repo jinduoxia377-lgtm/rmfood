@@ -16,6 +16,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { useBreakpoint } from '@/hooks/useMobile';
 
 export interface ChartDataItem {
   [key: string]: string | number;
@@ -66,7 +67,7 @@ export function LineChartComponent({
 
   return (
     <div className={`w-full ${className}`}>
-      <ResponsiveContainer width="100%" height={height}>
+      <ResponsiveContainer width="100%" height={height} minWidth={280}>
         <LineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle, rgba(0,0,0,0.06))" />
           <XAxis
@@ -117,7 +118,7 @@ export function BarChartComponent({
 }: BaseChartProps) {
   return (
     <div className={`w-full ${className}`}>
-      <ResponsiveContainer width="100%" height={height}>
+      <ResponsiveContainer width="100%" height={height} minWidth={280}>
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle, rgba(0,0,0,0.06))" />
           <XAxis
@@ -167,6 +168,7 @@ export function PieChartComponent({
   height = 250,
   className = '',
 }: PieChartPropsExtended) {
+  const { isMobile } = useBreakpoint();
   const chartData = data.map((item) => ({
     name: item[nameKey],
     value: Number(item[dataKey]),
@@ -174,18 +176,21 @@ export function PieChartComponent({
 
   return (
     <div className={`w-full ${className}`}>
-      <ResponsiveContainer width="100%" height={height}>
+      <ResponsiveContainer width="100%" height={height} minWidth={280}>
         <PieChart>
+          {/* 可读性 P0：原 outerRadius=100 + 无 margin 的外部标签，在 390px 手机上
+              标签右缘 ≈ 容器右缘，会被 .card{overflow:hidden} 裁掉。移动端收半径、
+              关外部标签（信息由底部图例承载）；桌面保持原呈现。 */}
           <Pie rootTabIndex={-1}
             data={chartData}
             cx="50%"
             cy="50%"
-            innerRadius={60}
-            outerRadius={100}
+            innerRadius={isMobile ? 42 : 60}
+            outerRadius={isMobile ? 70 : 100}
             paddingAngle={2}
             dataKey="value"
-            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-            labelLine={{ stroke: 'var(--text-muted, #9A9A9F)', strokeWidth: 1 }}
+            label={isMobile ? false : ({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+            labelLine={isMobile ? false : { stroke: 'var(--text-muted, #9A9A9F)', strokeWidth: 1 }}
           >
             {chartData.map((entry, index) => (
               <Cell
@@ -206,7 +211,7 @@ export function PieChartComponent({
               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
             }}
           />
-          <Legend />
+          <Legend verticalAlign="bottom" height={isMobile ? 36 : undefined} />
         </PieChart>
       </ResponsiveContainer>
     </div>
@@ -222,7 +227,7 @@ export function AreaChartComponent({
 }: BaseChartProps) {
   return (
     <div className={`w-full ${className}`}>
-      <ResponsiveContainer width="100%" height={height}>
+      <ResponsiveContainer width="100%" height={height} minWidth={280}>
         <AreaChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle, rgba(0,0,0,0.06))" />
           <XAxis

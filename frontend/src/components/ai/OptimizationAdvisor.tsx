@@ -4,6 +4,7 @@
  * 增强版：支持预览、确认、回退和历史记录
  */
 import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui'
 import {
   Lightbulb, TrendingUp, AlertTriangle, CheckCircle, DollarSign,
@@ -82,6 +83,7 @@ export function OptimizationAdvisor({
   onApplySuggestion,
   onRevert,
 }: OptimizationAdvisorProps) {
+  const { t } = useTranslation()
   const [expandedSuggestions, setExpandedSuggestions] = useState<Set<string>>(new Set())
   const [appliedSuggestions, setAppliedSuggestions] = useState<Set<string>>(new Set())
   const [previewSuggestion, setPreviewSuggestion] = useState<OptimizationSuggestion | null>(null)
@@ -244,11 +246,11 @@ export function OptimizationAdvisor({
           id: 'ing-1',
           type: 'ingredient',
           priority: 'high',
-          title: '添加调和成分增强协同效应',
-          description: '根据药食同源理论和传统方剂配伍原则，建议添加甘草作为调和成分。',
+          title: t('ai.advisor.engine.title.harmonize'),
+          description: t('ai.advisor.engine.description.harmonize'),
           expectedImprovement: 0.15,
-          suggestedValue: '+2g 甘草',
-          reasoning: '甘草具有"调和诸药"的核心作用，在中药方剂中被誉为"国老"，能够缓和烈性药物的毒性，协调各成分之间的作用，使配方整体功效更加协同一致。',
+          suggestedValue: t('ai.advisor.engine.suggestedValue.harmonize'),
+          reasoning: t('ai.advisor.engine.reasoning.harmonize'),
           confidence: 0.92,
         })
       }
@@ -259,11 +261,11 @@ export function OptimizationAdvisor({
           id: 'ing-2',
           type: 'ingredient',
           priority: 'high',
-          title: '强化补气核心成分',
-          description: '针对补气功效，建议增加黄芪作为君药，增强配方核心功效。',
+          title: t('ai.advisor.engine.title.qiCore'),
+          description: t('ai.advisor.engine.description.qiCore'),
           expectedImprovement: 0.22,
-          suggestedValue: '+3g 黄芪',
-          reasoning: '黄芪为补气要药，归脾肺经，具有补气升阳、固表止汗、利水消肿等功效。现代研究表明黄芪多糖具有显著的免疫调节作用，是气虚调理的首选成分。',
+          suggestedValue: t('ai.advisor.engine.suggestedValue.qiCore'),
+          reasoning: t('ai.advisor.engine.reasoning.qiCore'),
           confidence: 0.91,
         })
       }
@@ -274,11 +276,11 @@ export function OptimizationAdvisor({
           id: 'ing-3',
           type: 'ingredient',
           priority: 'medium',
-          title: '添加党参增强健脾益气',
-          description: '黄芪配伍党参，形成经典的补气组合，增强健脾益气效果。',
+          title: t('ai.advisor.engine.title.addCodonopsis'),
+          description: t('ai.advisor.engine.description.addCodonopsis'),
           expectedImprovement: 0.18,
-          suggestedValue: '+2g 党参',
-          reasoning: '党参性味甘平，归脾肺经，与黄芪配伍可增强健脾益气功效。"黄芪补气走表，党参补气走里"，二者合用可全面调理气虚体质。',
+          suggestedValue: t('ai.advisor.engine.suggestedValue.addCodonopsis'),
+          reasoning: t('ai.advisor.engine.reasoning.addCodonopsis'),
           confidence: 0.88,
         })
       }
@@ -295,12 +297,12 @@ export function OptimizationAdvisor({
         id: 'dos-1',
         type: 'dosage',
         priority: 'high',
-        title: '优化君药剂量比例',
-        description: `建议提高${monarchHerb?.name || '君药'}的剂量比例，增强核心功效。`,
+        title: t('ai.advisor.engine.title.monarchDose'),
+        description: t('ai.advisor.engine.description.monarchDose', { herbName: monarchHerb?.name || t('ai.advisor.engine.monarchFallback') }),
         currentValue: monarchHerb?.dosage || '1.0-2.0g',
-        suggestedValue: '1.5-3.0g',
+        suggestedValue: t('ai.advisor.engine.suggestedValue.monarchDose'),
         expectedImprovement: 0.15,
-        reasoning: '君药是配方的核心成分，其剂量直接决定配方的整体疗效。根据中药方剂配伍原则，君药剂量通常占配方总量的40%-60%，适当增加君药剂量可显著提升功效强度。',
+        reasoning: t('ai.advisor.engine.reasoning.monarchDose'),
         confidence: 0.85,
       })
     }
@@ -317,11 +319,11 @@ export function OptimizationAdvisor({
           id: 'dos-2',
           type: 'dosage',
           priority: 'medium',
-          title: '优化君臣佐使配伍比例',
-          description: '建议调整各成分剂量，明确君臣佐使关系，符合方剂配伍原则。',
+          title: t('ai.advisor.engine.title.junChenZuoShi'),
+          description: t('ai.advisor.engine.description.junChenZuoShi'),
           expectedImprovement: 0.12,
-          suggestedValue: '君40%:臣30%:佐20%:使10%',
-          reasoning: '中药方剂讲究"君、臣、佐、使"的配伍原则：君药起主要治疗作用，臣药辅助君药，佐药制约毒性或反佐，使药引导药力直达病所。合理的比例关系是配方疗效的关键。',
+          suggestedValue: t('ai.advisor.engine.suggestedValue.junChenZuoShi'),
+          reasoning: t('ai.advisor.engine.reasoning.junChenZuoShi'),
           confidence: 0.82,
         })
       }
@@ -338,11 +340,11 @@ export function OptimizationAdvisor({
           id: 'tas-1',
           type: 'taste',
           priority: 'high',
-          title: '改善苦味口感',
-          description: `检测到${bitterIngredients.length}种苦味成分，建议添加甜味调节剂改善适口性。`,
+          title: t('ai.advisor.engine.title.reduceBitterness'),
+          description: t('ai.advisor.engine.description.reduceBitterness', { count: bitterIngredients.length }),
           expectedImprovement: 0.25,
-          suggestedValue: '+1g 罗汉果或+0.5g 甜叶菊',
-          reasoning: `配方中含有${bitterIngredients.map(i => i.name).join('、')}等苦味成分。罗汉果性凉味甘，不仅能有效掩盖苦味，还具有清热润肺的功效，与配方功效协同。甜叶菊是天然高甜度低热量甜味剂，用量少效果显著。`,
+          suggestedValue: t('ai.advisor.engine.suggestedValue.reduceBitterness'),
+          reasoning: t('ai.advisor.engine.reasoning.reduceBitterness', { ingredients: bitterIngredients.map(i => i.name).join('、') }),
           confidence: 0.88,
         })
       } else {
@@ -350,11 +352,11 @@ export function OptimizationAdvisor({
           id: 'tas-2',
           type: 'taste',
           priority: 'medium',
-          title: '优化风味协调性',
-          description: '当前配方风味协调性不足，建议添加陈皮或山楂提升风味层次。',
+          title: t('ai.advisor.engine.title.flavorHarmony'),
+          description: t('ai.advisor.engine.description.flavorHarmony'),
           expectedImprovement: 0.18,
-          suggestedValue: '+1.5g 陈皮',
-          reasoning: '陈皮具有理气健脾、燥湿化痰的功效，其独特的柑橘香气能提升配方整体风味，掩盖异味，使口感更加圆润协调。',
+          suggestedValue: t('ai.advisor.engine.suggestedValue.flavorHarmony'),
+          reasoning: t('ai.advisor.engine.reasoning.flavorHarmony'),
           confidence: 0.82,
         })
       }
@@ -370,11 +372,11 @@ export function OptimizationAdvisor({
         id: 'sta-1',
         type: 'stability',
         priority: 'high',
-        title: '提升活性成分稳定性',
-        description: `检测到${heatSensitiveIngredients.length}种热敏性成分，建议添加稳定剂或优化制剂工艺。`,
+        title: t('ai.advisor.engine.title.stability'),
+        description: t('ai.advisor.engine.description.stability', { count: heatSensitiveIngredients.length }),
         expectedImprovement: 0.2,
-        suggestedValue: '+0.5% HPMC',
-        reasoning: `${heatSensitiveIngredients.map(i => i.name).join('、')}等成分中的多糖、皂苷等活性物质对温度和湿度敏感。添加羟丙基甲基纤维素(HPMC)作为稳定剂，可形成保护膜，显著提升产品保质期至24个月以上。`,
+        suggestedValue: t('ai.advisor.engine.suggestedValue.stability'),
+        reasoning: t('ai.advisor.engine.reasoning.stability', { ingredients: heatSensitiveIngredients.map(i => i.name).join('、') }),
         confidence: 0.85,
       })
     }
@@ -390,12 +392,12 @@ export function OptimizationAdvisor({
           id: 'cos-1',
           type: 'cost',
           priority: 'medium',
-          title: '优化成本结构',
-          description: `检测到${expensiveIngredients.length}种高价成分，建议使用功效相近的替代成分。`,
+          title: t('ai.advisor.engine.title.cost'),
+          description: t('ai.advisor.engine.description.cost', { count: expensiveIngredients.length }),
           expectedImprovement: 0.25,
-          currentValue: '高成本',
-          suggestedValue: '中等成本',
-          reasoning: `${expensiveIngredients.map(i => i.name).join('、')}等成分价格较高。建议用人参须替代人参主根（保留85%以上活性成分，成本降低60%），或用黄芪+党参组合替代部分人参用量。`,
+          currentValue: t('ai.advisor.engine.costHigh'),
+          suggestedValue: t('ai.advisor.engine.suggestedValue.cost'),
+          reasoning: t('ai.advisor.engine.reasoning.cost', { ingredients: expensiveIngredients.map(i => i.name).join('、') }),
           confidence: 0.78,
         })
       }
@@ -412,11 +414,11 @@ export function OptimizationAdvisor({
           id: 'saf-1',
           type: 'safety',
           priority: 'high',
-          title: '强化安全性控制',
-          description: `检测到${cautionIngredients.length}种需要特别注意的成分，建议调整剂量或添加制约成分。`,
+          title: t('ai.advisor.engine.title.safetyControl'),
+          description: t('ai.advisor.engine.description.safetyControl', { count: cautionIngredients.length }),
           expectedImprovement: 0.18,
-          suggestedValue: '降低剂量或添加制约成分',
-          reasoning: `${cautionIngredients.map(i => i.name).join('、')}等成分具有一定毒性或刺激性。根据中药"相反相成"理论，建议降低剂量至安全范围，或添加甘草等制约成分降低毒性。孕妇、儿童及体质虚弱者应避免使用。`,
+          suggestedValue: t('ai.advisor.engine.suggestedValue.safetyControl'),
+          reasoning: t('ai.advisor.engine.reasoning.safetyControl', { ingredients: cautionIngredients.map(i => i.name).join('、') }),
           confidence: 0.92,
         })
       } else {
@@ -424,10 +426,10 @@ export function OptimizationAdvisor({
           id: 'saf-2',
           type: 'safety',
           priority: 'medium',
-          title: '完善安全性评估',
-          description: '建议增加过敏成分筛查和特殊人群禁忌标注。',
+          title: t('ai.advisor.engine.title.safetyAssess'),
+          description: t('ai.advisor.engine.description.safetyAssess'),
           expectedImprovement: 0.12,
-          reasoning: '虽然当前配方成分相对安全，但建议增加过敏原检测（如大豆、花生、芝麻等），并针对孕妇、哺乳期妇女、儿童、肝肾功能不全者制定明确的使用禁忌和注意事项。',
+          reasoning: t('ai.advisor.engine.reasoning.safetyAssess'),
           confidence: 0.85,
         })
       }
@@ -441,11 +443,11 @@ export function OptimizationAdvisor({
           id: 'eff-1',
           type: 'ingredient',
           priority: 'medium',
-          title: '增强清热解毒效果',
-          description: '针对清热解毒功效，建议添加菊花增强疏风清热作用。',
+          title: t('ai.advisor.engine.title.heatClearing'),
+          description: t('ai.advisor.engine.description.heatClearing'),
           expectedImprovement: 0.16,
-          suggestedValue: '+2g 菊花',
-          reasoning: '菊花性微寒，具有疏风清热、平肝明目的功效。现代药理研究表明菊花提取物具有显著的抗炎、抗氧化活性，与清热解毒类配方配伍可增强整体疗效。',
+          suggestedValue: t('ai.advisor.engine.suggestedValue.heatClearing'),
+          reasoning: t('ai.advisor.engine.reasoning.heatClearing'),
           confidence: 0.86,
         })
       }
@@ -458,11 +460,11 @@ export function OptimizationAdvisor({
           id: 'eff-2',
           type: 'ingredient',
           priority: 'medium',
-          title: '增强滋阴润燥效果',
-          description: '针对滋阴润燥功效，建议添加百合增强养阴润肺作用。',
+          title: t('ai.advisor.engine.title.nourishYin'),
+          description: t('ai.advisor.engine.description.nourishYin'),
           expectedImprovement: 0.15,
-          suggestedValue: '+3g 百合',
-          reasoning: '百合性味甘微寒，归心肺经，具有养阴润肺、清心安神的功效。其富含的百合多糖和皂苷具有良好的滋阴润燥作用，适合搭配麦冬、沙参等使用。',
+          suggestedValue: t('ai.advisor.engine.suggestedValue.nourishYin'),
+          reasoning: t('ai.advisor.engine.reasoning.nourishYin'),
           confidence: 0.84,
         })
       }
@@ -474,11 +476,11 @@ export function OptimizationAdvisor({
         id: 'form-1',
         type: 'ingredient',
         priority: 'medium',
-        title: '建议采用胶囊或片剂剂型',
-        description: '当前配方口感和稳定性均存在挑战，建议考虑改变剂型以提升产品适用性。',
+        title: t('ai.advisor.engine.title.dosageForm'),
+        description: t('ai.advisor.engine.description.dosageForm'),
         expectedImprovement: 0.22,
-        suggestedValue: '胶囊/片剂剂型',
-        reasoning: '胶囊或片剂剂型可有效掩盖苦味，提高成分稳定性，便于控制剂量和携带。对于含有热敏性成分的配方，建议采用低温压片或包衣技术。',
+        suggestedValue: t('ai.advisor.engine.suggestedValue.dosageForm'),
+        reasoning: t('ai.advisor.engine.reasoning.dosageForm'),
         confidence: 0.80,
       })
     }
@@ -528,14 +530,14 @@ export function OptimizationAdvisor({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Lightbulb className="w-4 h-4 text-warning-600 dark:text-warning-700" />
-              <span className="font-medium text-warning-700 dark:text-warning-700">智能优化建议</span>
+              <span className="font-medium text-warning-700 dark:text-warning-700">{t('ai.advisor.title')}</span>
               <span className="text-xs px-1.5 py-0.5 bg-warning-100 dark:bg-warning-300/30 text-warning-700 dark:text-warning-700 rounded-full">
-                {suggestions.length}条
+                {suggestions.length} {t('ai.advisor.count')}
               </span>
             </div>
             <div className="flex items-center gap-3">
               {highPriorityCount > 0 && (
-                <span className="text-xs text-error-500">{highPriorityCount}条高优先级</span>
+                <span className="text-xs text-error-500">{t('ai.advisor.highPriorityCount', { count: highPriorityCount })}</span>
               )}
               {activeHistoryCount > 0 && (
                 <button
@@ -543,7 +545,7 @@ export function OptimizationAdvisor({
                   className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
                 >
                   <Clock className="w-3 h-3" />
-                  历史({activeHistoryCount})
+                  {t('ai.advisor.history')}({activeHistoryCount})
                 </button>
               )}
             </div>
@@ -581,8 +583,8 @@ export function OptimizationAdvisor({
           {suggestions.length === 0 ? (
             <div className="p-6 text-center">
               <Sparkles className="w-8 h-8 text-warning-400 mx-auto mb-2" />
-              <p className="text-sm text-neutral-600 dark:text-neutral-400">当前配方已接近最优</p>
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">暂无明显的优化空间</p>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('ai.advisor.nearOptimal')}</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('ai.advisor.noOptimizationSpace')}</p>
             </div>
           ) : (
             <div className="divide-y divide-neutral-50 dark:divide-neutral-800">
@@ -609,7 +611,7 @@ export function OptimizationAdvisor({
               className="w-full py-2 flex items-center justify-center gap-2 text-sm bg-warning-500 text-white rounded-lg hover:bg-warning-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <CheckCircle className="w-4 h-4" />
-              应用全部建议 ({suggestions.length - appliedSuggestions.size}条)
+              {t('ai.advisor.applyAll', { count: suggestions.length - appliedSuggestions.size })}
             </button>
           </div>
         )}
@@ -628,6 +630,7 @@ interface SuggestionItemProps {
 }
 
 function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview, onApply }: SuggestionItemProps) {
+  const { t } = useTranslation()
   const TypeIcon = {
     ingredient: Heart,
     dosage: TrendingUp,
@@ -647,9 +650,9 @@ function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview
   }[suggestion.type]
 
   const PriorityBadge = {
-    high: { label: '高', class: 'bg-error-100 text-error-700 dark:bg-error-300/30 dark:text-error-600' },
-    medium: { label: '中', class: 'bg-warning-100 text-warning-700 dark:bg-warning-300/30 dark:text-warning-700' },
-    low: { label: '低', class: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400' },
+    high: { label: 'ai.advisor.priority.high', class: 'bg-error-100 text-error-700 dark:bg-error-300/30 dark:text-error-600' },
+    medium: { label: 'ai.advisor.priority.medium', class: 'bg-warning-100 text-warning-700 dark:bg-warning-300/30 dark:text-warning-700' },
+    low: { label: 'ai.advisor.priority.low', class: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400' },
   }[suggestion.priority]
 
   return (
@@ -669,7 +672,7 @@ function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className={`text-xs px-1.5 py-0.5 rounded ${PriorityBadge.class}`}>
-              {PriorityBadge.label}
+              {t(PriorityBadge.label)}
             </span>
             <h4 className="text-sm font-medium text-neutral-900 dark:text-neutral-100">{suggestion.title}</h4>
           </div>
@@ -680,7 +683,7 @@ function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview
             <div className="flex items-center gap-1 mt-1.5">
               <TrendingUp className="w-3 h-3 text-success-500" />
               <span className="text-xs text-success-600 dark:text-success-600">
-                预期提升: +{(suggestion.expectedImprovement * 100).toFixed(0)}%
+                {t('ai.advisor.expectedImprovement')}: +{(suggestion.expectedImprovement * 100).toFixed(0)}%
               </span>
             </div>
           )}
@@ -703,7 +706,7 @@ function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview
                 className="px-2 py-1 text-xs bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 rounded hover:bg-neutral-200 dark:hover:bg-neutral-600 transition-colors flex items-center gap-1"
               >
                 <Eye className="w-3 h-3" />
-                预览
+                {t('ai.advisor.preview')}
               </button>
               <button
                 onClick={(e) => {
@@ -712,7 +715,7 @@ function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview
                 }}
                 className="px-2 py-1 text-xs bg-warning-100 dark:bg-warning-300/30 text-warning-700 dark:text-warning-700 rounded hover:bg-warning-200 dark:hover:bg-warning-900/60 transition-colors"
               >
-                应用
+                {t('ai.advisor.apply')}
               </button>
             </div>
           )}
@@ -724,7 +727,7 @@ function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview
           <div className="p-3 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg space-y-2">
             {suggestion.currentValue && suggestion.suggestedValue && (
               <div>
-                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">调整建议：</span>
+                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.advisor.adjustmentSuggestion')}</span>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-xs text-error-500 line-through">{suggestion.currentValue}</span>
                   <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">→</span>
@@ -735,13 +738,13 @@ function SuggestionItem({ suggestion, isExpanded, isApplied, onToggle, onPreview
 
             {suggestion.reasoning && (
               <div>
-                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">优化原理：</span>
+                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.advisor.optimizationPrinciple')}</span>
                 <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">{suggestion.reasoning}</p>
               </div>
             )}
 
             <div className="flex items-center justify-between pt-2 border-t border-neutral-200 dark:border-neutral-700">
-              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">置信度</span>
+              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.advisor.confidence')}</span>
               <div className="flex items-center gap-2">
                 <div className="w-16 h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-full overflow-hidden">
                   <div
@@ -770,12 +773,13 @@ interface SuggestionPreviewPanelProps {
 }
 
 function SuggestionPreviewPanel({ preview, onConfirm, onCancel }: SuggestionPreviewPanelProps) {
+  const { t } = useTranslation()
   return (
     <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 bg-secondary-50 dark:bg-secondary-300/20 animate-fade-in">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Eye className="w-4 h-4 text-secondary-500" />
-          <span className="text-sm font-medium text-secondary-700 dark:text-secondary-700">效果预览</span>
+          <span className="text-sm font-medium text-secondary-700 dark:text-secondary-700">{t('ai.advisor.previewTitle')}</span>
         </div>
         <button
           onClick={onCancel}
@@ -787,7 +791,7 @@ function SuggestionPreviewPanel({ preview, onConfirm, onCancel }: SuggestionPrev
 
       <div className="space-y-3">
         <div className="p-3 bg-white dark:bg-neutral-800 rounded-lg">
-          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">将要应用的更改：</p>
+          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">{t('ai.advisor.changesToApply')}</p>
           <div className="space-y-2">
             {preview.changes.map((change, idx) => (
               <div key={idx} className="flex items-center gap-2 text-xs">
@@ -805,12 +809,12 @@ function SuggestionPreviewPanel({ preview, onConfirm, onCancel }: SuggestionPrev
         </div>
 
         <div className="p-3 bg-white dark:bg-neutral-800 rounded-lg">
-          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">预估评分变化：</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">{t('ai.advisor.estimatedScoreChange')}</p>
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
             {Object.entries(preview.estimatedScoreChange).map(([key, value]) => (
               <div key={key} className="flex items-center justify-between">
                 <span className="text-xs text-neutral-600 dark:text-neutral-400">
-                  {key === 'synergy' ? '协同' : key === 'taste' ? '口感' : key === 'stability' ? '稳定' : '综合'}
+                  {key === 'synergy' ? t('ai.advisor.score.synergy') : key === 'taste' ? t('ai.advisor.score.taste') : key === 'stability' ? t('ai.advisor.score.stability') : t('ai.advisor.score.overall')}
                 </span>
                 <span className={`text-xs font-medium ${value && value > 0 ? 'text-success-500' : 'text-error-500'}`}>
                   {value && value > 0 ? '+' : ''}{(value * 100).toFixed(0)}%
@@ -825,13 +829,13 @@ function SuggestionPreviewPanel({ preview, onConfirm, onCancel }: SuggestionPrev
             onClick={onCancel}
             className="px-3 py-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded"
           >
-            取消
+            {t('ai.advisor.cancel')}
           </button>
           <button
             onClick={onConfirm}
             className="px-3 py-1.5 text-xs bg-warning-500 text-white rounded hover:bg-warning-600"
           >
-            确认应用
+            {t('ai.advisor.confirmApply')}
           </button>
         </div>
       </div>
@@ -847,6 +851,7 @@ interface SuggestionConfirmDialogProps {
 }
 
 function SuggestionConfirmDialog({ suggestion, onConfirm, onCancel }: SuggestionConfirmDialogProps) {
+  const { t } = useTranslation()
   const isSafetyRelated = suggestion.type === 'safety' || suggestion.priority === 'high'
 
   return (
@@ -854,7 +859,7 @@ function SuggestionConfirmDialog({ suggestion, onConfirm, onCancel }: Suggestion
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-warning-500" />
-          <span className="text-sm font-medium text-warning-700 dark:text-warning-700">确认应用建议</span>
+          <span className="text-sm font-medium text-warning-700 dark:text-warning-700">{t('ai.advisor.confirmTitle')}</span>
         </div>
         <button
           onClick={onCancel}
@@ -868,7 +873,7 @@ function SuggestionConfirmDialog({ suggestion, onConfirm, onCancel }: Suggestion
         <div className="mb-3 p-2 bg-error-100 dark:bg-error-300/30 rounded-lg flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-error-500 mt-0.5 shrink-0" />
           <p className="text-xs text-error-700 dark:text-error-600">
-            此建议涉及安全性或高优先级更改，请确认后再应用。
+            {t('ai.advisor.safetyWarning')}
           </p>
         </div>
       )}
@@ -880,7 +885,7 @@ function SuggestionConfirmDialog({ suggestion, onConfirm, onCancel }: Suggestion
 
       <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400 mb-3">
         <Check className="w-3 h-3 text-success-500" />
-        <span>应用后可从历史记录回退</span>
+        <span>{t('ai.advisor.revertHint')}</span>
       </div>
 
       <div className="flex items-center justify-end gap-2">
@@ -888,14 +893,14 @@ function SuggestionConfirmDialog({ suggestion, onConfirm, onCancel }: Suggestion
           onClick={onCancel}
           className="px-3 py-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded"
         >
-          取消
+          {t('ai.advisor.cancel')}
         </button>
         <button
           onClick={onConfirm}
           className="px-3 py-1.5 text-xs bg-success-500 text-white rounded hover:bg-success-600 flex items-center gap-1"
         >
           <Check className="w-3 h-3" />
-          确认应用
+          {t('ai.advisor.confirmApply')}
         </button>
       </div>
     </div>
@@ -909,12 +914,13 @@ interface SuggestionHistoryPanelProps {
 }
 
 function SuggestionHistoryPanel({ history, onRevert, onClose }: SuggestionHistoryPanelProps) {
+  const { t } = useTranslation()
   return (
     <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
-          <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">建议历史</span>
+          <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.advisor.historyTitle')}</span>
         </div>
         <button
           onClick={onClose}
@@ -939,7 +945,7 @@ function SuggestionHistoryPanel({ history, onRevert, onClose }: SuggestionHistor
                 <div className="flex items-center gap-2">
                   {entry.reverted && (
                     <span className="text-xs px-1.5 py-0.5 bg-neutral-200 dark:bg-neutral-600 text-neutral-500 dark:text-neutral-400 rounded">
-                      已回退
+                      {t('ai.advisor.reverted')}
                     </span>
                   )}
                   <span className={`text-xs px-1.5 py-0.5 rounded ${
@@ -949,7 +955,7 @@ function SuggestionHistoryPanel({ history, onRevert, onClose }: SuggestionHistor
                       ? 'bg-warning-100 text-warning-700 dark:bg-warning-300/30 dark:text-warning-700'
                       : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-400'
                   }`}>
-                    {entry.suggestion.priority === 'high' ? '高' : entry.suggestion.priority === 'medium' ? '中' : '低'}
+                    {entry.suggestion.priority === 'high' ? t('ai.advisor.priority.high') : entry.suggestion.priority === 'medium' ? t('ai.advisor.priority.medium') : t('ai.advisor.priority.low')}
                   </span>
                   <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] truncate">{entry.suggestion.title}</span>
                 </div>
@@ -964,7 +970,7 @@ function SuggestionHistoryPanel({ history, onRevert, onClose }: SuggestionHistor
                   className="p-1.5 text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded flex items-center gap-1"
                 >
                   <Undo2 className="w-3 h-3" />
-                  回退
+                  {t('ai.advisor.revert')}
                 </button>
               )}
             </div>
@@ -980,25 +986,26 @@ interface ScoreInterpretationProps {
 }
 
 export function ScoreInterpretation({ scores }: ScoreInterpretationProps) {
+  const { t } = useTranslation()
   const dimensions = [
-    { key: 'synergy', label: '协同效应', icon: Heart, color: 'rose' },
-    { key: 'taste', label: '口感风味', icon: Heart, color: 'pink' },
-    { key: 'stability', label: '稳定性', icon: AlertTriangle, color: 'amber' },
-    { key: 'safety', label: '安全性', icon: AlertTriangle, color: 'red' },
-    { key: 'cost', label: '成本效益', icon: DollarSign, color: 'green' },
-    { key: 'overall', label: '综合评分', icon: Sparkles, color: 'primary' },
+    { key: 'synergy', label: 'ai.advisor.dim.synergy', icon: Heart, color: 'rose' },
+    { key: 'taste', label: 'ai.advisor.dim.taste', icon: Heart, color: 'pink' },
+    { key: 'stability', label: 'ai.advisor.dim.stability', icon: AlertTriangle, color: 'amber' },
+    { key: 'safety', label: 'ai.advisor.dim.safety', icon: AlertTriangle, color: 'red' },
+    { key: 'cost', label: 'ai.advisor.dim.cost', icon: DollarSign, color: 'green' },
+    { key: 'overall', label: 'ai.advisor.dim.overall', icon: Sparkles, color: 'primary' },
   ] as const
 
   const getScoreLevel = (score: number) => {
-    if (score >= 0.8) return { label: '优秀', class: 'text-success-600 dark:text-success-600' }
-    if (score >= 0.6) return { label: '良好', class: 'text-secondary-600 dark:text-secondary-700' }
-    if (score >= 0.4) return { label: '一般', class: 'text-warning-600 dark:text-warning-700' }
-    return { label: '需改进', class: 'text-error-600 dark:text-error-600' }
+    if (score >= 0.8) return { label: 'ai.advisor.level.excellent', class: 'text-success-600 dark:text-success-600' }
+    if (score >= 0.6) return { label: 'ai.advisor.level.good', class: 'text-secondary-600 dark:text-secondary-700' }
+    if (score >= 0.4) return { label: 'ai.advisor.level.average', class: 'text-warning-600 dark:text-warning-700' }
+    return { label: 'ai.advisor.level.needsImprovement', class: 'text-error-600 dark:text-error-600' }
   }
 
   return (
     <Card className="p-4">
-      <h3 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-4">评分解读</h3>
+      <h3 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-4">{t('ai.advisor.scoreInterpretation')}</h3>
 
       <div className="space-y-3">
         {dimensions.map(({ key, label, icon: Icon, color }) => {
@@ -1012,9 +1019,9 @@ export function ScoreInterpretation({ scores }: ScoreInterpretationProps) {
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-neutral-600 dark:text-neutral-400">{label}</span>
+                  <span className="text-xs text-neutral-600 dark:text-neutral-400">{t(label)}</span>
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs font-medium ${level.class}`}>{level.label}</span>
+                    <span className={`text-xs font-medium ${level.class}`}>{t(level.label)}</span>
                     <span className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
                       {score.toFixed(2)}
                     </span>
@@ -1036,9 +1043,9 @@ export function ScoreInterpretation({ scores }: ScoreInterpretationProps) {
         <div className="flex items-start gap-2">
           <Lightbulb className="w-4 h-4 text-primary-500 mt-0.5" />
           <div>
-            <p className="text-xs font-medium text-primary-700 dark:text-primary-700">优化建议</p>
+            <p className="text-xs font-medium text-primary-700 dark:text-primary-700">{t('ai.advisor.adviceTitle')}</p>
             <p className="text-xs text-primary-700 dark:text-primary-700 mt-0.5">
-              配方整体表现良好，建议重点关注口感优化，可通过添加天然甜味剂提升适口性。
+              {t('ai.advisor.adviceText')}
             </p>
           </div>
         </div>

@@ -19,6 +19,7 @@ const STATUS_CONFIG = {
   compliant: { color: 'text-success-600 dark:text-success-700', bg: 'bg-success-50 dark:bg-success-300/20', border: 'border-success-200 dark:border-success-800', label: '合规', icon: '✓' },
   warning: { color: 'text-warning-600 dark:text-warning-700', bg: 'bg-warning-50 dark:bg-warning-300/20', border: 'border-warning-200 dark:border-warning-800', label: '需注意', icon: '⚠' },
   non_compliant: { color: 'text-error-600 dark:text-error-700', bg: 'bg-error-50 dark:bg-error-300/20', border: 'border-error-200 dark:border-error-800', label: '不合规', icon: '✗' },
+  violation: { color: 'text-error-600 dark:text-error-700', bg: 'bg-error-50 dark:bg-error-300/20', border: 'border-error-200 dark:border-error-800', label: '严重违规', icon: '✕' },
 };
 
 export function ComplianceBadge({ result, loading, compact, onFix }: Props) {

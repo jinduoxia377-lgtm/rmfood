@@ -33,6 +33,7 @@ export default {
     refresh: 'Refresh',
     refreshData: 'Refresh data',
     refreshDashboardAria: 'Refresh dashboard data',
+    moreActions: 'More actions',
     layoutSettings: 'Layout settings',
     columns: 'Cols',
     gap: 'Gap',

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SynergyRadarChart - 药食同源与多肽成分协同效果交互式雷达图
  *
  * 技术选型说明:
@@ -34,6 +34,7 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from 'recharts'
+import { useTranslation } from 'react-i18next'
 import html2canvas from 'html2canvas'
 
 
@@ -82,117 +83,117 @@ const DIMENSION_CONFIG: Record<
   }
 > = {
   synergyStrength: {
-    label: '协同强度',
+    label: 'ai.synergy.dim.synergyStrength.label',
     labelEn: 'Synergy Strength',
-    description: '衡量药食同源成分与多肽之间的协同作用强弱程度',
+    description: 'ai.synergy.dim.synergyStrength.description',
     scoringCriteria: [
-      { range: '85-100', level: '优秀', color: 'var(--color-primary-400)' },
-      { range: '70-84', level: '良好', color: 'var(--color-secondary-500)' },
-      { range: '55-69', level: '一般', color: '#D97706' },
-      { range: '0-54', level: '需改进', color: '#FF3B30' },
+      { range: '85-100', level: 'ai.synergy.level.excellent', color: 'var(--color-primary-400)' },
+      { range: '70-84', level: 'ai.synergy.level.good', color: 'var(--color-secondary-500)' },
+      { range: '55-69', level: 'ai.synergy.level.fair', color: '#D97706' },
+      { range: '0-54', level: 'ai.synergy.level.needsImprovement', color: '#FF3B30' },
     ],
     mechanism:
-      '基于多靶点协同理论，评估成分间的互补增效作用。通过分子对接模拟和体外实验验证协同指数。',
+      'ai.synergy.dim.synergyStrength.mechanism',
     optimizationTips: [
-      '调整成分比例以优化分子间相互作用',
-      '考虑添加天然协同增强剂（如胡椒碱）',
-      '优化提取工艺保留活性成分完整性',
-      '参考传统配伍经验进行组方优化',
+      'ai.synergy.dim.synergyStrength.tip1',
+      'ai.synergy.dim.synergyStrength.tip2',
+      'ai.synergy.dim.synergyStrength.tip3',
+      'ai.synergy.dim.synergyStrength.tip4',
     ],
   },
   bioavailabilityEnhancement: {
-    label: '生物利用度提升',
+    label: 'ai.synergy.dim.bioavailabilityEnhancement.label',
     labelEn: 'Bioavailability Enhancement',
-    description: '成分组合对生物利用度的改善效果',
+    description: 'ai.synergy.dim.bioavailabilityEnhancement.description',
     scoringCriteria: [
-      { range: '85-100', level: '优秀', color: 'var(--color-primary-400)' },
-      { range: '70-84', level: '良好', color: 'var(--color-secondary-500)' },
-      { range: '55-69', level: '一般', color: '#D97706' },
-      { range: '0-54', level: '需改进', color: '#FF3B30' },
+      { range: '85-100', level: 'ai.synergy.level.excellent', color: 'var(--color-primary-400)' },
+      { range: '70-84', level: 'ai.synergy.level.good', color: 'var(--color-secondary-500)' },
+      { range: '55-69', level: 'ai.synergy.level.fair', color: '#D97706' },
+      { range: '0-54', level: 'ai.synergy.level.needsImprovement', color: '#FF3B30' },
     ],
     mechanism:
-      '评估成分间对吸收、代谢、分布的相互影响。包括P-gp抑制、CYP450酶调控、肠道通透性改善等机制。',
+      'ai.synergy.dim.bioavailabilityEnhancement.mechanism',
     optimizationTips: [
-      '添加吸收促进剂（如磷脂复合物）',
-      '采用纳米载体技术提高溶解度',
-      '优化给药时间和剂型选择',
-      '考虑脂质体或微乳递送系统',
+      'ai.synergy.dim.bioavailabilityEnhancement.tip1',
+      'ai.synergy.dim.bioavailabilityEnhancement.tip2',
+      'ai.synergy.dim.bioavailabilityEnhancement.tip3',
+      'ai.synergy.dim.bioavailabilityEnhancement.tip4',
     ],
   },
   efficacyMultiplication: {
-    label: '功效倍增效应',
+    label: 'ai.synergy.dim.efficacyMultiplication.label',
     labelEn: 'Efficacy Multiplication',
-    description: '组合后的功效是否呈现1+1>2的倍增效果',
+    description: 'ai.synergy.dim.efficacyMultiplication.description',
     scoringCriteria: [
-      { range: '85-100', level: '优秀', color: 'var(--color-primary-400)' },
-      { range: '70-84', level: '良好', color: 'var(--color-secondary-500)' },
-      { range: '55-69', level: '一般', color: '#D97706' },
-      { range: '0-54', level: '需改进', color: '#FF3B30' },
+      { range: '85-100', level: 'ai.synergy.level.excellent', color: 'var(--color-primary-400)' },
+      { range: '70-84', level: 'ai.synergy.level.good', color: 'var(--color-secondary-500)' },
+      { range: '55-69', level: 'ai.synergy.level.fair', color: '#D97706' },
+      { range: '0-54', level: 'ai.synergy.level.needsImprovement', color: '#FF3B30' },
     ],
     mechanism:
-      '基于网络药理学和多通路调控理论，评估成分组合对多个靶点的协同激活或抑制作用。',
+      'ai.synergy.dim.efficacyMultiplication.mechanism',
     optimizationTips: [
-      '识别关键信号通路节点进行精准干预',
-      '采用时序释放策略延长作用时间',
-      '结合个体差异进行个性化配方调整',
-      '建立量效关系模型确定最佳剂量范围',
+      'ai.synergy.dim.efficacyMultiplication.tip1',
+      'ai.synergy.dim.efficacyMultiplication.tip2',
+      'ai.synergy.dim.efficacyMultiplication.tip3',
+      'ai.synergy.dim.efficacyMultiplication.tip4',
     ],
   },
   safetyIndex: {
-    label: '安全性指数',
+    label: 'ai.synergy.dim.safetyIndex.label',
     labelEn: 'Safety Index',
-    description: '综合评估成分组合的安全性水平',
+    description: 'ai.synergy.dim.safetyIndex.description',
     scoringCriteria: [
-      { range: '85-100', level: '优秀', color: 'var(--color-primary-400)' },
-      { range: '70-84', level: '良好', color: 'var(--color-secondary-500)' },
-      { range: '55-69', level: '一般', color: '#D97706' },
-      { range: '0-54', level: '需改进', color: '#FF3B30' },
+      { range: '85-100', level: 'ai.synergy.level.excellent', color: 'var(--color-primary-400)' },
+      { range: '70-84', level: 'ai.synergy.level.good', color: 'var(--color-secondary-500)' },
+      { range: '55-69', level: 'ai.synergy.level.fair', color: '#D97706' },
+      { range: '0-54', level: 'ai.synergy.level.needsImprovement', color: '#FF3B30' },
     ],
     mechanism:
-      '综合毒理学评估、药物相互作用风险、不良反应概率等多维度安全性指标。',
+      'ai.synergy.dim.safetyIndex.mechanism',
     optimizationTips: [
-      '严格筛选无已知相互禁忌的成分组合',
-      '控制各成分在安全剂量范围内',
-      '建立完整的不良反应监测体系',
-      '参考权威数据库（如ToxCast）进行预筛',
+      'ai.synergy.dim.safetyIndex.tip1',
+      'ai.synergy.dim.safetyIndex.tip2',
+      'ai.synergy.dim.safetyIndex.tip3',
+      'ai.synergy.dim.safetyIndex.tip4',
     ],
   },
   stabilityImprovement: {
-    label: '稳定性改善',
+    label: 'ai.synergy.dim.stabilityImprovement.label',
     labelEn: 'Stability Improvement',
-    description: '成分组合对产品稳定性的提升程度',
+    description: 'ai.synergy.dim.stabilityImprovement.description',
     scoringCriteria: [
-      { range: '85-100', level: '优秀', color: 'var(--color-primary-400)' },
-      { range: '70-84', level: '良好', color: 'var(--color-secondary-500)' },
-      { range: '55-69', level: '一般', color: '#D97706' },
-      { range: '0-54', level: '需改进', color: '#FF3B30' },
+      { range: '85-100', level: 'ai.synergy.level.excellent', color: 'var(--color-primary-400)' },
+      { range: '70-84', level: 'ai.synergy.level.good', color: 'var(--color-secondary-500)' },
+      { range: '55-69', level: 'ai.synergy.level.fair', color: '#D97706' },
+      { range: '0-54', level: 'ai.synergy.level.needsImprovement', color: '#FF3B30' },
     ],
     mechanism:
-      '评估抗氧化保护、光热稳定性、货架期延长等物理化学稳定性指标。',
+      'ai.synergy.dim.stabilityImprovement.mechanism',
     optimizationTips: [
-      '添加天然抗氧化剂（如维生素C/E、多酚类）',
-      '优化包装材料和储存条件',
-      '采用微胶囊化技术隔离敏感成分',
-      '建立加速稳定性试验方案',
+      'ai.synergy.dim.stabilityImprovement.tip1',
+      'ai.synergy.dim.stabilityImprovement.tip2',
+      'ai.synergy.dim.stabilityImprovement.tip3',
+      'ai.synergy.dim.stabilityImprovement.tip4',
     ],
   },
   tasteBalance: {
-    label: '口感平衡度',
+    label: 'ai.synergy.dim.tasteBalance.label',
     labelEn: 'Taste Balance',
-    description: '最终产品的风味协调性和适口性',
+    description: 'ai.synergy.dim.tasteBalance.description',
     scoringCriteria: [
-      { range: '85-100', level: '优秀', color: 'var(--color-primary-400)' },
-      { range: '70-84', level: '良好', color: 'var(--color-secondary-500)' },
-      { range: '55-69', level: '一般', color: '#D97706' },
-      { range: '0-54', level: '需改进', color: '#FF3B30' },
+      { range: '85-100', level: 'ai.synergy.level.excellent', color: 'var(--color-primary-400)' },
+      { range: '70-84', level: 'ai.synergy.level.good', color: 'var(--color-secondary-500)' },
+      { range: '55-69', level: 'ai.synergy.level.fair', color: '#D97706' },
+      { range: '0-54', level: 'ai.synergy.level.needsImprovement', color: '#FF3B30' },
     ],
     mechanism:
-      '基于感官科学和味觉掩蔽技术，评估苦味、异味掩盖及整体风味平衡性。',
+      'ai.synergy.dim.tasteBalance.mechanism',
     optimizationTips: [
-      '采用环糊精包埋技术掩蔽不良气味',
-      '添加天然甜味剂和风味调节剂',
-      '利用味觉竞争原理优化配方',
-      '开展感官评价测试收集反馈',
+      'ai.synergy.dim.tasteBalance.tip1',
+      'ai.synergy.dim.tasteBalance.tip2',
+      'ai.synergy.dim.tasteBalance.tip3',
+      'ai.synergy.dim.tasteBalance.tip4',
     ],
   },
 }
@@ -225,6 +226,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
   error,
   onRetry,
 }) => {
+  const { t } = useTranslation();
   const [hoveredDimension, setHoveredDimension] =
     useState<SynergyDimension | null>(null)
   const [selectedDimension, setSelectedDimension] =
@@ -259,7 +261,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
     return DIMENSION_ORDER.map((dim) => {
       const config = DIMENSION_CONFIG[dim]
       const point: ChartDataPoint = {
-        dimension: config.label,
+        dimension: t(config.label),
         dimensionKey: dim,
       }
 
@@ -434,7 +436,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
                   (e.currentTarget.style.backgroundColor = `${themeColors.textPrimary}10`)
                 }
               >
-                查看详情 →
+                {t('ai.synergy.ui.viewDetail')} →
               </button>
             )}
           </div>
@@ -452,7 +454,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           <div
             className="flex flex-wrap justify-center gap-4 mt-4 px-4"
             role="legend"
-            aria-label="图表图例"
+            aria-label={t('ai.synergy.ui.legend')}
           >
             {legendPayload.map((entry, index) => {
               const dataset = data.find((d) => d.name === entry.value)
@@ -467,7 +469,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
                   } ${isHidden ? 'opacity-40 line-through' : ''}`}
                   style={{ color: themeColors.textSecondary }}
                   aria-pressed={!isHidden}
-                  aria-label={`${entry.value}${isHidden ? ' (已隐藏)' : ''}`}
+                  aria-label={`${entry.value}${isHidden ? t('ai.synergy.ui.hiddenSuffix') : ''}`}
                   disabled={!interactive}
                 >
                   <div
@@ -499,7 +501,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           borderColor: themeColors.grid,
         }}
         role="status"
-        aria-label="加载中"
+        aria-label={t('ai.synergy.ui.loading')}
       >
         <div className="relative w-16 h-16 mb-4">
           <div
@@ -516,7 +518,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           />
         </div>
         <p className="text-sm font-medium" style={{ color: themeColors.textSecondary }}>
-          正在分析协同数据...
+          {t('ai.synergy.ui.analyzing')}
         </p>
       </div>
     )
@@ -534,7 +536,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           borderColor: '#FF3B30',
         }}
         role="alert"
-        aria-label={`错误: ${error}`}
+        aria-label={`${t('ai.synergy.ui.error')}: ${error}`}
       >
         <svg
           className="w-12 h-12 mb-3"
@@ -546,15 +548,15 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <p className="text-sm font-medium mb-3" style={{ color: 'var(--color-error, #FF3B30)' }}>
-          {error || '加载失败'}
+          {error || t('ai.synergy.ui.loadFailed')}
         </p>
         {onRetry && (
           <button
             onClick={onRetry}
             className="px-4 py-2 rounded-lg text-sm font-medium text-secondary-main bg-secondary-container hover:bg-secondary-container transition-colors"
-            aria-label="重试加载"
+            aria-label={t('ai.synergy.ui.retry')}
           >
-            重试
+            {t('ai.synergy.ui.retry')}
           </button>
         )}
       </div>
@@ -573,7 +575,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           borderColor: themeColors.grid,
         }}
         role="status"
-        aria-label="暂无数据"
+        aria-label={t('ai.synergy.ui.noData')}
       >
         <svg
           className="w-16 h-16 mb-4 opacity-30"
@@ -590,10 +592,10 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           />
         </svg>
         <p className="text-base font-medium mb-1" style={{ color: themeColors.emptyStateText }}>
-          暂无协同分析数据
+          {t('ai.synergy.ui.noDataTitle')}
         </p>
         <p className="text-sm" style={{ color: themeColors.emptyStateText, opacity: 0.7 }}>
-          请选择配方组合后查看协同效果分析
+          {t('ai.synergy.ui.noDataHint')}
         </p>
       </div>
     )
@@ -605,7 +607,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
       <div
         className="flex justify-end gap-2 mb-3 px-2"
         role="toolbar"
-        aria-label="图表工具栏"
+        aria-label={t('ai.synergy.ui.toolbar')}
       >
         <button
           onClick={() => exportChart('png')}
@@ -616,13 +618,13 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
             color: themeColors.textSecondary,
             border: `1px solid ${themeColors.grid}`,
           }}
-          aria-label="导出为PNG图片"
-          title="导出PNG (2x Retina)"
+          aria-label={t('ai.synergy.ui.exportPng')}
+          title={t('ai.synergy.ui.exportPngTitle')}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          {isExporting ? '导出中...' : 'PNG'}
+          {isExporting ? t('ai.synergy.ui.exporting') : 'PNG'}
         </button>
 
         <button
@@ -634,8 +636,8 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
             color: themeColors.textSecondary,
             border: `1px solid ${themeColors.grid}`,
           }}
-          aria-label="导出为SVG矢量图"
-          title="导出SVG矢量格式"
+          aria-label={t('ai.synergy.ui.exportSvg')}
+          title={t('ai.synergy.ui.exportSvgTitle')}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -645,7 +647,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
       </div>
 
       {/* 图表主体 */}
-      <div ref={chartRef} className="relative" style={{ width: width || '100%', height, minHeight: 300 }} role="img" aria-label="协同效果六维雷达图">
+      <div ref={chartRef} className="relative" style={{ width: width || '100%', height, minHeight: 300 }} role="img" aria-label={t('ai.synergy.ui.radarAria')}>
         <ResponsiveContainer width="100%" height="100%">
           <RechartsRadarChart
             cx="50%"
@@ -750,7 +752,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
           aria-labelledby="detail-panel-title"
         >
           <div
-            className="relative w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl shadow-2xl p-6"
+            className="relative w-full max-w-lg max-h-[80dvh] overflow-y-auto rounded-2xl shadow-2xl p-6"
             style={{
               backgroundColor: themeColors.tooltipBg,
               border: `1px solid ${themeColors.tooltipBorder}`,
@@ -761,7 +763,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
               onClick={closeDetailPanel}
               className="absolute top-4 right-4 p-1.5 rounded-lg transition-colors hover:bg-black/5"
               style={{ color: themeColors.textSecondary }}
-              aria-label="关闭详情面板"
+              aria-label={t('ai.synergy.ui.closeDetailPanel')}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -774,16 +776,16 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
               className="text-xl font-bold mb-2 pr-8"
               style={{ color: themeColors.textPrimary }}
             >
-              {DIMENSION_CONFIG[selectedDimension].label}
+              {t(DIMENSION_CONFIG[selectedDimension].label)}
             </h3>
             <p className="text-sm mb-4" style={{ color: themeColors.textSecondary }}>
-              {DIMENSION_CONFIG[selectedDimension].description}
+              {t(DIMENSION_CONFIG[selectedDimension].description)}
             </p>
 
             {/* 评分标准 */}
             <div className="mb-5">
               <h4 className="text-sm font-semibold mb-3" style={{ color: themeColors.textPrimary }}>
-                评分标准
+                {t('ai.synergy.ui.scoringCriteria')}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {DIMENSION_CONFIG[selectedDimension].scoringCriteria.map((criteria, idx) => (
@@ -798,10 +800,10 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
                     />
                     <div className="min-w-0">
                       <p className="text-xs font-semibold" style={{ color: criteria.color }}>
-                        {criteria.level}
+                        {t(criteria.level)}
                       </p>
                       <p className="text-xs" style={{ color: themeColors.textSecondary }}>
-                        {criteria.range} 分
+                        {criteria.range} {t('ai.synergy.ui.points')}
                       </p>
                     </div>
                   </div>
@@ -812,23 +814,23 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
             {/* 科学机制 */}
             <div className="mb-5">
               <h4 className="text-sm font-semibold mb-2" style={{ color: themeColors.textPrimary }}>
-                科学机制
+                {t('ai.synergy.ui.mechanism')}
               </h4>
               <p className="text-sm leading-relaxed" style={{ color: themeColors.textSecondary }}>
-                {DIMENSION_CONFIG[selectedDimension].mechanism}
+                {t(DIMENSION_CONFIG[selectedDimension].mechanism)}
               </p>
             </div>
 
             {/* 优化建议 */}
             <div>
               <h4 className="text-sm font-semibold mb-2" style={{ color: themeColors.textPrimary }}>
-                优化建议
+                {t('ai.synergy.ui.optimizationTips')}
               </h4>
               <ul className="space-y-2">
                 {DIMENSION_CONFIG[selectedDimension].optimizationTips.map((tip, idx) => (
                   <li key={idx} className="flex items-start gap-2 text-sm" style={{ color: themeColors.textSecondary }}>
                     <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-secondary-500" />
-                    <span>{tip}</span>
+                    <span>{t(tip)}</span>
                   </li>
                 ))}
               </ul>

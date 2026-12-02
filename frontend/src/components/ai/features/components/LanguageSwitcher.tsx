@@ -135,7 +135,7 @@ function LanguageSwitcher({
           <div className="px-3 py-2 border-b border-neutral-100 dark:border-neutral-700">
             <p className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5" />
-              {t('settings.language')}
+              {t('pages.settings.language')}
             </p>
           </div>
 

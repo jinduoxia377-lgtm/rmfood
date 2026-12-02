@@ -215,7 +215,7 @@ function StageCard({ result }: { result: ValidationStageResult }) {
             </div>
           )}
           {Object.keys(result.details).length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
               {Object.entries(result.details).slice(0, 6).map(([k, v]) => (
                 <div key={k} className="text-xs">
                   <span className="text-neutral-500 dark:text-neutral-400">{k}: </span>

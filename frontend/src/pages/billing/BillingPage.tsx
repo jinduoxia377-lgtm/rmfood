@@ -254,7 +254,7 @@ export default function BillingPage() {
                     <Loader2 className="w-6 h-6 text-[var(--color-primary-text)]0 animate-spin" />
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                     {Object.entries(USAGE_LABELS).map(([key, meta]) => {
                       const u = usage[key] || { used: 0, limit: -1, over: false };
                       const Icon = meta.icon;

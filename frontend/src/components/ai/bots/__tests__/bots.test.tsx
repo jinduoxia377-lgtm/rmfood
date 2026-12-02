@@ -83,8 +83,10 @@ describe('botChatStream', () => {
     botChatStream(7, '问题', [], { onContent: () => {}, onDone: () => {}, onError: () => {} });
     await new Promise((r) => setTimeout(r, 50));
 
-    const call = fetchMock.mock.calls[0];
-    const parsed = JSON.parse(call[1].body);
+    // P1-1：botChatStream 先做 CSRF 预热 GET（/ai/models/status），再发流式 POST。
+    // 因此需定位携带 body 的调用（即流式 POST），而非 mock.calls[0]（那是预热 GET）。
+    const streamCall = fetchMock.mock.calls.find((c) => c[1]?.body);
+    const parsed = JSON.parse(streamCall[1].body);
     expect(parsed.bot_id).toBe(7);
     expect(parsed.question).toBe('问题');
     expect(parsed.stream).toBe(true);

@@ -5,7 +5,7 @@
  * 1. 时间在前，操作在后（用户侧）；时间在后，操作在前（AI 侧）
  * 2. 仅保留核心操作：复制 + 分支 + 辅助操作
  * 3. 移除噪音操作：点赞/点踩/删除（合并到更多菜单）
- * 4. Hover 才显示，默认完全不可见
+ * 4. Hover 才显示，默认完全不可见（触屏/小屏除外，见下方实现注释）
  *
  * @version 2.1.0
  */
@@ -36,7 +36,12 @@ export default function DSActions({
   onMore,
 }: DSActionsProps) {
   return (
-    <div className="flex items-center gap-0.5 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+    /* 触屏可达性：原为 opacity-0 group-hover:opacity-100 —— 手机没有 hover，
+       复制/编辑/撤回/重新生成这些带 onClick 的按钮完全不可达。
+       现改为：≥sm 且具备 hover 的设备保留悬停淡入（含键盘 group-focus-within），
+       小屏 (max-sm) 与纯触屏 (pointer:coarse) 常显。
+       注：本组件并不依赖调用方外层恰好有 .group，故自身即 group。 */
+    <div className="group flex items-center gap-0.5 mt-1.5 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:opacity-100">
       {/* 时间戳 — DSH 风格：小字 muted */}
       <span className="text-xs text-neutral-400 dark:text-neutral-400 mr-1 font-mono select-none">
         {time}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRealtimeEntity, type CDCChangeEvent } from '@/hooks/useRealtimeSync';
+import { useBreakpoint } from '@/hooks/useMobile';
 import {
   PieChart,
   Pie,
@@ -164,6 +165,11 @@ export default function UserManagementPage() {
   const qc = useQueryClient();
   const [searchParams] = useSearchParams();
   const highlightUserId = searchParams.get('highlight') ? Number(searchParams.get('highlight')) : null;
+
+  // 移动端响应式图表高度
+  const { isMobile } = useBreakpoint();
+  const rolePieChartHeight = isMobile ? 120 : 150;  // 150px 角色分布环形图
+  const trendChartHeight = isMobile ? 160 : 200;    // 200px 注册趋势图
 
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -972,6 +978,16 @@ export default function UserManagementPage() {
   /* 表格密度统一为舒适档（原侧栏「舒适/紧凑」切换移除后不再需要动态密度值） */
   const cellPadding = 'px-[var(--space-apple-md)] py-[var(--space-apple-md)]';
   const textSize = 'text-sm';
+  /* ── 移动端列固定（P0）──
+     360px 手机上 12 列表格的横向滚动宽度来自「内容最小宽度」而非 min-w：
+     表头会按容器剩余宽度换行（"注册时间"→ 3 行）并给出各列一个下限，
+     窄屏列合计≈329px + 操作列≈72px > 卡片内容宽≈296px，于是"操作"列被推出屏外。
+     做法：窄屏下把非必要列整列隐藏（表头与单元格同时加同一断点类，列数必须成对），
+     表头所有列加 whitespace-nowrap，操作列 sticky right-0 常驻。
+     sm(640px) 起恢复全部列；md 及以上布局与改前完全一致。 */
+  const mobileStatusCell = 'hidden sm:table-cell';
+  const stickyRightCell = 'sticky right-0 bg-[var(--bg-secondary)] border-l border-[var(--border-color)] shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]';
+  const preRegActionColumn = 'py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-right whitespace-nowrap sticky right-0 z-10 bg-[var(--bg-secondary)] border-l border-[var(--border-color)] shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]';
 
   const CustomPieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
     const RADIAN = Math.PI / 180;
@@ -1098,7 +1114,7 @@ export default function UserManagementPage() {
           设计系统组件 StatCard（ui/StatCard.tsx）：顶部色条 + 图标圆 + 数值 + 副标题，
           取代原手写大卡（手写大卡的 borderLeftWidth 内联 style 依赖 --color-success-main 等
           未随主题反转的令牌，且大数字直接用 text-[var(--color-success-text)]/error-600 亮色档在白底 3.77:1 不达标）。 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard
           label="注册用户"
           value={totalUsers}
@@ -1150,7 +1166,7 @@ export default function UserManagementPage() {
           {pieChartData.length > 0 ? (
             <div className="flex flex-col sm:flex-row items-center gap-6">
               <div className="shrink-0">
-                <ResponsiveContainer width={180} height={150}>
+                <ResponsiveContainer width="100%" height={rolePieChartHeight} minWidth={280}>
                   <PieChart>
                     <Pie rootTabIndex={-1}
                       data={pieChartData}
@@ -1181,7 +1197,7 @@ export default function UserManagementPage() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+              <div className="flex-1 w-full grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-6 gap-y-2">
                 {pieChartData.map((entry) => {
                   const pct = totalUsers > 0 ? ((entry.value / totalUsers) * 100).toFixed(0) : '0';
                   return (
@@ -1220,7 +1236,7 @@ export default function UserManagementPage() {
                 总计 {registrationTrendChart.reduce((s: number, d: any) => s + d.count, 0)} 人
               </span>
             </div>
-            <ResponsiveContainer width="100%" height={200}>
+            <ResponsiveContainer width="100%" height={trendChartHeight} minWidth={280}>
               <LineChart data={registrationTrendChart} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                 <defs>
                   <linearGradient id="regGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1612,7 +1628,7 @@ export default function UserManagementPage() {
 
           {/* Table Card — 桌面端 5 列网格中的右 4 列；窄屏时整行，表格横向滚动兜底 */}
           <Card
-            className="xl:col-span-4 transition-all duration-300 hover:shadow-md shadow-sm overflow-hidden border-[var(--border-color)] bg-[var(--bg-secondary)]"
+            className="xl:col-span-4 min-w-0 transition-all duration-300 hover:shadow-md shadow-sm overflow-hidden border-[var(--border-color)] bg-[var(--bg-secondary)]"
             id="user-table-card"
           >
             {/* 表头工具条：左侧「用户列表 + 条数」承接 h2，右侧已选数量（批量操作时显示） */}
@@ -1658,11 +1674,11 @@ export default function UserManagementPage() {
                 {/* 表格横向滚动容器：移动端/窄屏下 min-w 兜底，滚动条只在溢出时出现。
                     表头 11px overline + primary-bg/primary 文字（DESIGN.md data-table 规范），
                     表格行 14px + ink-secondary，行悬停 primary-bg，底边 hairline 1px。 */}
-                <div className="overflow-x-auto">
+                <div className="w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
                   <table className={`w-full ${textSize} min-w-0 md:min-w-[640px]`} role="table" aria-label="用户列表">
                     <thead className="sticky top-0 z-10 bg-[var(--color-primary-container)] border-b border-[var(--border-color)] text-[var(--text-primary)]">
                       <tr>
-                        <th className={`w-10 ${cellPadding} text-left`}>
+                        <th className={`${cellPadding} whitespace-nowrap text-left w-10`}>
                           <Checkbox
                             checked={selectedIds.size === filteredUsers.length && filteredUsers.length > 0}
                             indeterminate={selectedIds.size > 0 && selectedIds.size < filteredUsers.length}
@@ -1671,7 +1687,7 @@ export default function UserManagementPage() {
                           />
                         </th>
                         <th
-                          className={`${cellPadding} text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors group`}
+                          className={`${cellPadding} whitespace-nowrap text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors group`}
                           onClick={() => handleSort('username')}
                         >
                           <span className="inline-flex items-center">
@@ -1681,7 +1697,7 @@ export default function UserManagementPage() {
                           </span>
                         </th>
                         <th
-                          className={`${cellPadding} text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors hidden sm:table-cell`}
+                          className={`${cellPadding} whitespace-nowrap text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors hidden sm:table-cell`}
                           onClick={() => handleSort('full_name')}
                         >
                           <span className="inline-flex items-center">
@@ -1691,17 +1707,17 @@ export default function UserManagementPage() {
                           </span>
                         </th>
                         <th
-                          className={`${cellPadding} text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider hidden md:table-cell max-w-[160px]`}
+                          className={`${cellPadding} whitespace-nowrap text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider hidden md:table-cell max-w-[160px]`}
                         >
                           {t('pages.userManagement.thEmail')}
                         </th>
                         <th
-                          className={`${cellPadding} text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider hidden lg:table-cell w-[150px] min-w-[130px]`}
+                          className={`${cellPadding} whitespace-nowrap text-left font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider hidden lg:table-cell w-[150px] min-w-[130px]`}
                         >
                           所属组织
                         </th>
                         <th
-                          className={`${cellPadding} text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors`}
+                          className={`${cellPadding} whitespace-nowrap text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors`}
                           onClick={() => handleSort('role')}
                         >
                           <span className="inline-flex items-center justify-center">
@@ -1710,11 +1726,11 @@ export default function UserManagementPage() {
                             <SortIcon field="role" />
                           </span>
                         </th>
-                        <th className={`${cellPadding} text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider`}>
+                        <th className={`${cellPadding} whitespace-nowrap text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider hidden sm:table-cell`}>
                           状态
                         </th>
                         <th
-                          className={`${cellPadding} text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider hidden xl:table-cell cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors`}
+                          className={`${cellPadding} whitespace-nowrap text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider hidden xl:table-cell cursor-pointer select-none hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors`}
                           onClick={() => handleSort('created_at')}
                         >
                           <span className="inline-flex items-center justify-center">
@@ -1724,7 +1740,7 @@ export default function UserManagementPage() {
                           </span>
                         </th>
                         <th
-                          className={`${cellPadding} text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider w-12`}
+                          className={`${cellPadding} whitespace-nowrap text-center font-semibold text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] text-xs uppercase tracking-wider w-12 ${stickyRightCell} z-20`}
                         >
                           操作
                         </th>
@@ -1759,7 +1775,7 @@ export default function UserManagementPage() {
                                 aria-label={`选择用户 ${user.username}`}
                               />
                             </td>
-                            <td className={cellPadding}>
+                            <td className={`${cellPadding} max-w-[160px] sm:max-w-none`}>
                               <button
                                 className="flex items-center gap-2.5 text-left hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-all duration-200 active:scale-[0.98] rounded-[var(--radius-Apple-sm)] p-1 -m-1 hover:shadow-sm hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)]/30"
                                 onClick={() => {
@@ -1772,9 +1788,9 @@ export default function UserManagementPage() {
                                 >
                                   {(user.full_name || user.username || '?').charAt(0).toUpperCase()}
                                 </div>
-                                <div className="min-w-0">
+                                <div className="min-w-0 max-w-[140px] sm:max-w-none">
                                   {/* 单行排版：{t('pages.userManagement.thUsername')} + 弱化内联 ID + 状态图标，避免两行堆叠造成行高参差 */}
-                                  <p className="font-semibold text-[var(--text-primary)] truncate leading-6 max-w-[180px]">
+                                  <p className="font-semibold text-[var(--text-primary)] truncate leading-6 max-w-[140px] sm:max-w-[180px]">
                                     {user.username}
                                     <span className="ml-1.5 text-xs font-normal text-[var(--text-muted)] tabular-nums">
                                       #{user.id}
@@ -1852,7 +1868,7 @@ export default function UserManagementPage() {
                                 {roleCfg.label}
                               </button>
                             </td>
-                            <td className={`${cellPadding} text-center`}>
+                            <td className={`${cellPadding} text-center ${mobileStatusCell}`}>
                               <Badge variant={statusCfg.variant} size="sm" className="cursor-default font-medium">
                                 <span className={`w-1.5 h-1.5 rounded-[var(--radius-pill)] mr-1.5 ${statusCfg.dotColor}`} />
                                 {statusCfg.label}
@@ -1869,7 +1885,7 @@ export default function UserManagementPage() {
                                 '-'
                               )}
                             </td>
-                            <td className={`${cellPadding} text-center`}>
+                            <td className={`${cellPadding} text-center ${stickyRightCell} z-10`}>
                               <div className="relative inline-block" ref={showMenu ? actionMenuRef : undefined}>
                                 <button
                                   onClick={() => setActionMenuId(showMenu ? null : user.id)}
@@ -2065,24 +2081,24 @@ export default function UserManagementPage() {
                 <table className="w-full text-sm min-w-[960px]">
                   <thead>
                     <tr className="text-left text-xs text-[var(--text-muted)] border-b border-[var(--border-color)]">
-                      <th className="py-2.5 px-[var(--space-apple-sm)] w-8">
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap w-8">
                         <Checkbox
                           checked={preRegPageSelected}
                           onCheckedChange={toggleSelectAllPreReg}
                           aria-label={t('pages.userManagement.preRegSelectAll')}
                         />
                       </th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThCreatedAt')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden md:table-cell">{t('pages.userManagement.preRegThCreatedAt')}</th>
                       <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.thEmail')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThName')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThDepartment')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThReason')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThSource')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThVerify')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThDeadline')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThStatus')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium">{t('pages.userManagement.preRegThReviewer')}</th>
-                      <th className="py-2.5 px-[var(--space-apple-sm)] font-medium text-right">{t('pages.userManagement.preRegThActions')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden sm:table-cell">{t('pages.userManagement.preRegThName')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden md:table-cell">{t('pages.userManagement.preRegThDepartment')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden md:table-cell">{t('pages.userManagement.preRegThReason')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden lg:table-cell">{t('pages.userManagement.preRegThSource')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden md:table-cell">{t('pages.userManagement.preRegThVerify')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden lg:table-cell">{t('pages.userManagement.preRegThDeadline')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden sm:table-cell">{t('pages.userManagement.preRegThStatus')}</th>
+                      <th className="py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium hidden xl:table-cell">{t('pages.userManagement.preRegThReviewer')}</th>
+                      <th className={`py-2.5 px-[var(--space-apple-sm)] whitespace-nowrap font-medium text-right sticky right-0 z-20 bg-[var(--bg-secondary)] border-l border-[var(--border-color)] shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.25)]`}>{t('pages.userManagement.preRegThActions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2100,32 +2116,32 @@ export default function UserManagementPage() {
                               aria-label={`${t('pages.userManagement.preRegSelect')} ${req.email}`}
                             />
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-muted)] whitespace-nowrap">
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-muted)] whitespace-nowrap hidden md:table-cell">
                             {new Date(req.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] font-medium">{req.email}</td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)]">{req.full_name || '—'}</td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)]">{req.department || '—'}</td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] max-w-[180px] truncate" title={req.apply_reason || ''}>
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] font-medium truncate max-w-[180px] sm:max-w-[260px]" title={req.email}>{req.email}</td>
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] hidden sm:table-cell">{req.full_name || '—'}</td>
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] hidden md:table-cell">{req.department || '—'}</td>
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] max-w-[180px] truncate hidden md:table-cell" title={req.apply_reason || ''}>
                             {req.apply_reason || '—'}
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap">
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap hidden lg:table-cell">
                             {req.source === 'whitelist_page' ? t('pages.userManagement.preRegSourcePage')
                               : req.source === 'login' ? t('pages.userManagement.preRegSourceLogin')
                                 : req.source === 'legacy' ? t('pages.userManagement.preRegSourceLegacy')
                                   : req.source || '—'}
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap">
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap hidden md:table-cell">
                             {req.email_verified_at ? '✓ ' + t('pages.userManagement.preRegVerified') : '—'}
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap">
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap hidden lg:table-cell">
                             {req.review_deadline
                               ? new Date(req.review_deadline).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit' })
                               : req.cooldown_until
                                 ? `${t('pages.userManagement.preRegCooldownUntil')} ${new Date(req.cooldown_until).toLocaleDateString('zh-CN')}`
                                 : '—'}
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)]">
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] hidden sm:table-cell">
                             <Badge variant={req.status === 'pending' ? 'warning' : req.status === 'approved' ? 'success' : req.status === 'expired' ? 'secondary' : 'danger'} size="sm">
                               {preRegStatusLabel[req.status]}
                               {isOverdue && (
@@ -2136,12 +2152,12 @@ export default function UserManagementPage() {
                               )}
                             </Badge>
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap">
+                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-[var(--text-secondary)] whitespace-nowrap hidden xl:table-cell">
                             {req.reviewed_by_name || '—'}
                           </td>
-                          <td className="py-[var(--space-apple-md)] px-[var(--space-apple-sm)] text-right whitespace-nowrap">
+                          <td className={preRegActionColumn}>{/* 操作列 sticky right-0，窄屏常驻 */}
                             {isPending ? (
-                              <div className="inline-flex items-center gap-1.5">
+                              <div className="inline-flex items-center justify-end gap-1.5">
                                 <Button
                                   variant="glass" size="sm"
                                   icon={<CheckCircle2 className="w-3.5 h-3.5" />}
@@ -2241,7 +2257,7 @@ export default function UserManagementPage() {
               <p className="text-xs text-[var(--text-muted)]">
                 申请时间：{new Date(preRegDetail.created_at).toLocaleString('zh-CN')}
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted)]">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted)]">
                 <span>来源：<strong className="text-[var(--text-primary)]">
                   {preRegDetail.source === 'whitelist_page' ? '白名单申请页'
                     : preRegDetail.source === 'login' ? '登录页'
@@ -2316,7 +2332,7 @@ export default function UserManagementPage() {
                     <CheckCircle2 className="w-4 h-4 text-[var(--color-success-text)]0" />
                     开通账号
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
                     <div className="space-y-1.5">
                       <label className="text-xs text-[var(--text-muted)]">初始角色</label>
                       <Select
@@ -2455,7 +2471,7 @@ export default function UserManagementPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+                    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
                       {[
                         { icon: Hash, label: '用户 ID', value: String(detailUser.id) },
                         { icon: Mail, label: '邮箱', value: detailUser.email || '未设置' },
@@ -2538,7 +2554,7 @@ export default function UserManagementPage() {
                             <X className="w-4 h-4" />
                           </button>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+                        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
                           <div className="space-y-1">
                             <label className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.userManagement.thEmail')}</label>
                             <Input
@@ -2753,7 +2769,7 @@ export default function UserManagementPage() {
 
                     <div className="space-y-[var(--space-apple-sm)]">
                       <h4 className="text-sm font-semibold text-[var(--text-primary)]">{t('pages.userManagement.changeRole')}</h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                         {ROLE_OPTIONS.filter((r) => r.value !== resolveRoleKey(detailUser.role)).map(
                           ({ value, label }) => {
                             const targetCfg = ROLE_CONFIG[value];
@@ -3151,7 +3167,7 @@ lisi,李四,li@example.com,analyst,数据部`}
             </div>
           </Alert>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-6 gap-y-5">
             <div className="space-y-2">
               <label className="text-sm font-medium text-[var(--text-primary)]">
                 {t('pages.userManagement.thUsername')}<span className="text-[var(--color-error-text)]0 ml-0.5">*</span>

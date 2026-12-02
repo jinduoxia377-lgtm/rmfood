@@ -26,19 +26,19 @@ export type IntentType = 'definition' | 'reasoning' | 'how_to' | 'comparison' | 
 export type SentimentType = 'positive' | 'negative' | 'neutral'
 
 export const INTENT_LABELS: Record<IntentType, string> = {
-  definition: '定义',
-  reasoning: '推理',
-  how_to: '操作',
-  comparison: '对比',
-  recommendation: '推荐',
-  summary: '总结',
-  general: '通用',
+  definition: 'ai.deepThinking.intent.definition',
+  reasoning: 'ai.deepThinking.intent.reasoning',
+  how_to: 'ai.deepThinking.intent.howTo',
+  comparison: 'ai.deepThinking.intent.comparison',
+  recommendation: 'ai.deepThinking.intent.recommendation',
+  summary: 'ai.deepThinking.intent.summary',
+  general: 'ai.deepThinking.intent.general',
 }
 
 export const SENTIMENT_LABELS: Record<SentimentType, { label: string; color: string; bgColor: string }> = {
-  positive: { label: '积极', color: 'text-success-500', bgColor: 'bg-success-50 dark:bg-success-300/20' },
-  negative: { label: '消极', color: 'text-error-500', bgColor: 'bg-error-50 dark:bg-error-300/20' },
-  neutral: { label: '中性', color: 'text-neutral-500', bgColor: 'bg-neutral-50 dark:bg-neutral-700/30' },
+  positive: { label: 'ai.deepThinking.sentiment.positive', color: 'text-success-500', bgColor: 'bg-success-50 dark:bg-success-300/20' },
+  negative: { label: 'ai.deepThinking.sentiment.negative', color: 'text-error-500', bgColor: 'bg-error-50 dark:bg-error-300/20' },
+  neutral: { label: 'ai.deepThinking.sentiment.neutral', color: 'text-neutral-500', bgColor: 'bg-neutral-50 dark:bg-neutral-700/30' },
 }
 
 export const INTENT_COLORS: Record<IntentType, { color: string; bgColor: string }> = {

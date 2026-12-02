@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 实验数据对比弹窗
  */
 import { useState } from 'react'
@@ -21,7 +21,7 @@ export default function ExperimentCompareModal({ experiments, onClose }: Props) 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm"  role="button" tabIndex={0} onClick={onClose} />
-      <div className="relative w-full max-w-4xl max-h-[90vh] overflow-auto bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl">
+      <div className="relative w-full max-w-4xl max-h-[90dvh] overflow-auto bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
           <div className="flex items-center gap-3">

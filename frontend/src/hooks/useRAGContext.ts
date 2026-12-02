@@ -16,7 +16,7 @@
  */
 
 import {
-  useState, useCallback, useEffect, useMemo, createContext, useContext, createElement,
+  useState, useCallback, useEffect, useMemo, useRef, createContext, useContext, createElement,
   type ReactNode,
 } from 'react'
 import { queryRAG, seedKnowledgeBase, getSeedStatus, type RAGChunkResult } from '@/api/rag'
@@ -33,8 +33,11 @@ export interface RAGContextState {
   chunks: RAGChunkResult[]
   /** 最后一次检索的源文件列表 */
   lastSources: string[]
-  /** 对用户输入进行 RAG 增强，返回增强后的文本和 rag_context */
-  augment: (question: string) => Promise<{ question: string; rag_context: string[] | null }>
+  /**
+   * 对用户输入进行 RAG 增强，返回增强后的文本和 rag_context。
+   * @param signal 可选 AbortSignal（P1-11：调用方超时/卸载时可中止底层 queryRAG）
+   */
+  augment: (question: string, signal?: AbortSignal) => Promise<{ question: string; rag_context: string[] | null }>
   /** 清除检索结果 */
   clearChunks: () => void
   /** 是否有知识库数据（用于显示） */
@@ -209,11 +212,59 @@ export function RAGContextProvider({ children }: { children: ReactNode }) {
 
   const clearSeedError = useCallback(() => setSeedError(null), [])
 
-  const augment = useCallback(async (question: string): Promise<{ question: string; rag_context: string[] | null }> => {
-    if (!isEnabled || !question.trim()) return { question, rag_context: null }
+  // P1-11: 请求序号令牌 + 当前 AbortController 引用。
+  // - 每次 augment 递增序号，只接受最新一次请求的结果（丢弃迟到结果）。
+  // - 新请求启动时中止上一个仍在飞行中的请求；Provider 卸载时中止全部。
+  const requestSeqRef = useRef(0)
+  const activeAbortRef = useRef<AbortController | null>(null)
+
+  // P1-11: Provider 卸载时中止仍在飞行中的 RAG 请求，防止卸载后 setState
+  useEffect(() => {
+    return () => {
+      activeAbortRef.current?.abort()
+    }
+  }, [])
+
+  const augment = useCallback(async (question: string, signal?: AbortSignal): Promise<{ question: string; rag_context: string[] | null }> => {
+    // 清空上一次检索结果（P1-10：空结果/失败时调用，避免横幅残留误导当前回复）
+    const clearStaleResults = () => {
+      setChunks([])
+      setHasActiveChunks(false)
+      setLastSources([])
+      setLastQuerySuccess(false)
+    }
+
+    // RAG 未启用：清空历史检索缓存，避免重新启用后残留旧来源
+    if (!isEnabled) {
+      clearStaleResults()
+      return { question, rag_context: null }
+    }
+    if (!question.trim()) return { question, rag_context: null }
+
+    // 请求序号令牌：只接受最新一次请求的结果
+    const requestId = ++requestSeqRef.current
+
+    // 内部 AbortController：把上层 signal（超时/卸载）转发到底层 HTTP 请求
+    const controller = new AbortController()
+    const onOuterAbort = () => controller.abort()
+    if (signal) {
+      if (signal.aborted) {
+        controller.abort()
+      } else {
+        signal.addEventListener('abort', onOuterAbort, { once: true })
+      }
+    }
+    // 中止上一个仍在飞行中的请求（若有）
+    activeAbortRef.current?.abort()
+    activeAbortRef.current = controller
 
     try {
-      const result = await queryRAG(question, 5)
+      const result = await queryRAG(question, 5, controller.signal)
+
+      // 迟到结果（已被新请求取代）：不写任何状态
+      if (requestId !== requestSeqRef.current) {
+        return { question, rag_context: null }
+      }
 
       if (result.chunks && result.chunks.length > 0) {
         setChunks(result.chunks)
@@ -238,11 +289,14 @@ export function RAGContextProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // 无结果时返回原始问题，无 rag_context
-      setLastQuerySuccess(false)
-      setLastSources([])
+      // 查询成功但无结果 → 清空旧结果，返回原始问题，无 rag_context
+      clearStaleResults()
       return { question, rag_context: null }
     } catch (error) {
+      // 失败（含超时/中止）→ 清空旧结果；若已被新请求取代则不动状态
+      if (requestId === requestSeqRef.current) {
+        clearStaleResults()
+      }
       // 区分超时与网关错误，便于定位「后端 RAG 检索慢」根因
       // （queryRAG 已在 12s 超时 + 2s 重试后仍失败才走到这里）
       const err = error as { code?: string; response?: { status?: number }; message?: string }
@@ -252,8 +306,10 @@ export function RAGContextProvider({ children }: { children: ReactNode }) {
         status: err?.response?.status ?? undefined,
         error: error instanceof Error ? error.message : String(error),
       })
-      setLastQuerySuccess(false)
       return { question, rag_context: null }
+    } finally {
+      if (activeAbortRef.current === controller) activeAbortRef.current = null
+      signal?.removeEventListener('abort', onOuterAbort)
     }
   }, [isEnabled])
 

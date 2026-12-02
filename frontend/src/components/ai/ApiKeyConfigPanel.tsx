@@ -10,6 +10,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Card,
   Input,
@@ -62,6 +63,7 @@ export function ApiKeyConfigPanel({
   showTestButton = true,
 }: ApiKeyConfigPanelProps) {
   // 状态管理
+  const { t } = useTranslation()
   const [apiKey, setApiKey] = useState('')
   const [showApiKey, setShowApiKey] = useState(false)
   const [status, setStatus] = useState<ConfigStatus>('idle')
@@ -140,14 +142,14 @@ export function ApiKeyConfigPanel({
 
     if (!validation.isValid) {
       setStatus('error')
-      setMessage(validation.error || 'API Key 格式无效')
-      onConfigError?.(validation.error || '验证失败')
+      setMessage(validation.error || t('ai.config.apikey.invalidFormat'))
+      onConfigError?.(validation.error || t('ai.config.apikey.validationFailed'))
       return
     }
 
     // 开始保存
     setStatus('saving')
-    setMessage('正在安全存储并同步...')
+    setMessage(t('ai.config.apikey.securing'))
 
     try {
       // 使用统一管理器同步到两个存储位置 (安全存储 + 传统存储)
@@ -185,12 +187,12 @@ export function ApiKeyConfigPanel({
 
     } catch (error) {
       setStatus('error')
-      const errorMsg = error instanceof Error ? error.message : '未知错误'
-      setMessage(`❌ 配置失败: ${errorMsg}`)
+      const errorMsg = error instanceof Error ? error.message : t('ai.config.apikey.unknownError')
+      setMessage(`❌ ${t('ai.config.apikey.configFailed')}: ${errorMsg}`)
       onConfigError?.(errorMsg)
       logger.error('API Key 配置失败:', error)
     }
-  }, [apiKey, checkExistingConfig, onConfigSuccess, onConfigError])
+  }, [apiKey, checkExistingConfig, onConfigSuccess, onConfigError, t])
 
   /**
    * 测试 API 连接
@@ -198,19 +200,19 @@ export function ApiKeyConfigPanel({
   const handleTestConnection = useCallback(async () => {
     if (!isConfigured) {
       setStatus('error')
-      setMessage('请先配置 API Key')
+      setMessage(t('ai.config.apikey.configureFirst'))
       return
     }
 
     setStatus('testing')
-    setMessage('正在测试连接到 DeepSeek API...')
+    setMessage(t('ai.config.apikey.testing'))
 
     try {
       // 从安全存储获取密钥
       const storedKey = await secureApiKeyManager.getApiKey()
 
       if (!storedKey) {
-        throw new Error('无法读取已存储的 API Key')
+        throw new Error(t('ai.config.apikey.cannotReadKey'))
       }
 
       // 调用后端测试接口（D-3 收敛：改用不写库的验活端点，避免误写全局配置）
@@ -223,29 +225,29 @@ export function ApiKeyConfigPanel({
 
       if (testResult.success) {
         setStatus('success')
-        setMessage(`🎉 连接测试成功！模型: deepseek-chat`)
+        setMessage(`🎉 ${t('ai.config.apikey.testSuccess', { model: 'deepseek-chat' })}`)
 
         setTimeout(() => {
           setStatus('idle')
           setMessage('')
         }, 3000)
       } else {
-        throw new Error(testResult.detail || '验活失败')
+        throw new Error(testResult.detail || t('ai.config.apikey.verificationFailed'))
       }
 
     } catch (error) {
       setStatus('error')
-      const errorMsg = error instanceof Error ? error.message : '连接测试失败'
-      setMessage(`❌ 连接失败: ${errorMsg}`)
+      const errorMsg = error instanceof Error ? error.message : t('ai.config.apikey.testFailed')
+      setMessage(`❌ ${t('ai.config.apikey.connectionFailed')}: ${errorMsg}`)
       logger.error('API 连接测试失败:', error)
     }
-  }, [isConfigured])
+  }, [isConfigured, t])
 
   /**
    * 重置/删除配置
    */
   const handleReset = useCallback(() => {
-    if (!window.confirm('确定要删除当前 API Key 配置吗？删除后将无法使用 AI 功能。')) {
+    if (!window.confirm(t('ai.config.apikey.confirmDelete'))) {
       return
     }
 
@@ -257,7 +259,7 @@ export function ApiKeyConfigPanel({
       setConfigInfo(null)
       setValidationResult(null)
       setStatus('idle')
-      setMessage('⚠️ API Key 已删除，请重新配置')
+      setMessage(`⚠️ ${t('ai.config.apikey.deleted')}`)
 
       setTimeout(() => {
         setStatus('idle')
@@ -265,19 +267,19 @@ export function ApiKeyConfigPanel({
       }, 2000)
     } else {
       setStatus('error')
-      setMessage('❌ 删除失败')
+      setMessage(`❌ ${t('ai.config.apikey.deleteFailed')}`)
     }
-  }, [])
+  }, [t])
 
   /**
    * 复制提示信息
    */
   const copyToClipboard = useCallback((text: string) => {
     navigator.clipboard.writeText(text).then(() => {
-      setMessage('✅ 已复制到剪贴板')
+      setMessage(`✅ ${t('ai.config.apikey.copied')}`)
       setTimeout(() => setMessage(''), 2000)
     })
-  }, [])
+  }, [t])
 
   // ══════════════════════════════════════
   // 渲染部分
@@ -290,17 +292,17 @@ export function ApiKeyConfigPanel({
         <div>
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <Shield className="w-5 h-5 text-primary-500" />
-            DeepSeek API 密钥配置
+            {t('ai.config.apikey.title')}
           </h2>
           <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-            安全配置你的 API 密钥以启用 AI 智能对话功能
+            {t('ai.config.apikey.subtitle')}
           </p>
         </div>
 
         {isConfigured && (
           <Badge variant="success" className="flex items-center gap-1">
             <CheckCircle className="w-3 h-3" />
-            已配置
+            {t('ai.config.apikey.configuredBadge')}
           </Badge>
         )}
       </div>
@@ -332,13 +334,13 @@ export function ApiKeyConfigPanel({
                 <div className="flex items-center gap-2">
                   <Lock className="w-4 h-4 text-success-600" />
                   <span className="font-medium text-success-700 dark:text-success-600">
-                    API Key 已安全存储
+                    {t('ai.config.apikey.securelyStored')}
                   </span>
                 </div>
 
                 <div className="text-sm space-y-1">
                   <p className="text-neutral-600 dark:text-neutral-400">
-                    <span className="font-medium">脱敏显示：</span>
+                    <span className="font-medium">{t('ai.config.apikey.maskedLabel')}</span>
                     <code className="ml-2 px-2 py-1 bg-white dark:bg-neutral-800 rounded text-xs">
                       {configInfo?.maskedKey}
                     </code>
@@ -351,10 +353,10 @@ export function ApiKeyConfigPanel({
                   </p>
 
                   <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-xs">
-                    <span>提供商：</span>{configInfo?.provider || 'deepseek'}
+                    <span>{t('ai.config.apikey.providerLabel')}</span>{configInfo?.provider || 'deepseek'}
                     {' • '}
-                    <span>配置时间：</span>
-                    {configInfo?.configuredAt ? new Date(configInfo.configuredAt).toLocaleString('zh-CN') : '未知'}
+                    <span>{t('ai.config.apikey.configuredAtLabel')}</span>
+                    {configInfo?.configuredAt ? new Date(configInfo.configuredAt).toLocaleString('zh-CN') : t('ai.config.apikey.unknown')}
                   </p>
                 </div>
               </div>
@@ -368,7 +370,7 @@ export function ApiKeyConfigPanel({
                     loading={status === 'testing'}
                     icon={<Zap className="w-4 h-4" />}
                   >
-                    测试连接
+                    {t('ai.config.apikey.testConnection')}
                   </Button>
                 )}
 
@@ -381,7 +383,7 @@ export function ApiKeyConfigPanel({
                   }}
                   icon={<RefreshCw className="w-4 h-4" />}
                 >
-                  更新
+                  {t('ai.config.apikey.update')}
                 </Button>
 
                 <Button
@@ -390,7 +392,7 @@ export function ApiKeyConfigPanel({
                   onClick={handleReset}
                   icon={<Trash2 className="w-4 h-4 text-danger-500" />}
                 >
-                  删除
+                  {t('ai.config.apikey.delete')}
                 </Button>
               </div>
             </div>
@@ -400,11 +402,11 @@ export function ApiKeyConfigPanel({
           <div className="flex items-start gap-2 p-3 rounded-lg bg-secondary-50 dark:bg-secondary-300/15 border border-secondary-200 dark:border-secondary-800/40">
             <Info className="w-4 h-4 text-secondary-500 mt-0.5 flex-shrink-0" />
             <div className="text-sm text-secondary-700 dark:text-secondary-700">
-              <p className="font-medium">安全提示</p>
+              <p className="font-medium">{t('ai.config.apikey.securityTitle')}</p>
               <ul className="mt-1 space-y-1 text-xs list-disc list-inside">
-                <li>API Key 使用 AES-256-GCM 军事级加密存储在本地浏览器中</li>
-                <li>密钥不会明文传输或暴露在网络请求日志中</li>
-                <li>每次使用时动态解密，用完立即从内存清除</li>
+                <li>{t('ai.config.apikey.securityEncrypted')}</li>
+                <li>{t('ai.config.apikey.securityNoPlaintext')}</li>
+                <li>{t('ai.config.apikey.securityDynamic')}</li>
               </ul>
             </div>
           </div>
@@ -416,7 +418,7 @@ export function ApiKeyConfigPanel({
           <div className="space-y-2">
             <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1">
               <Key className="w-4 h-4" />
-              API 密钥
+              {t('ai.config.apikey.apiKeyLabel')}
               <span className="text-danger-500">*</span>
             </label>
 
@@ -425,7 +427,7 @@ export function ApiKeyConfigPanel({
                 type={showApiKey ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => handleInputChange(e.target.value)}
-                placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (通常50+字符)"
+                placeholder={t('ai.config.apikey.placeholder')}
                 className={`pr-20 ${
                   validationResult?.isValid === false ? 'border-danger-300 focus:border-danger-500' :
                   validationResult?.isValid === true ? 'border-success-300 focus:border-success-500' :
@@ -456,8 +458,8 @@ export function ApiKeyConfigPanel({
                     }
                     className="text-xs"
                   >
-                    {validationResult.strength === 'strong' ? '强' :
-                     validationResult.strength === 'medium' ? '中' : '弱'}
+                    {validationResult.strength === 'strong' ? t('ai.config.apikey.strengthStrong') :
+                     validationResult.strength === 'medium' ? t('ai.config.apikey.strengthMedium') : t('ai.config.apikey.strengthWeak')}
                   </Badge>
                 </div>
               )}
@@ -476,7 +478,7 @@ export function ApiKeyConfigPanel({
                 <span>
                   {validationResult.error ||
                    validationResult.warning ||
-                   (validationResult.isValid ? '格式正确 ✓' : '')}
+                   (validationResult.isValid ? t('ai.config.apikey.validFormat') : '')}
                 </span>
               </div>
             )}
@@ -491,7 +493,7 @@ export function ApiKeyConfigPanel({
               icon={<Shield className="w-4 h-4" />}
               className="flex-1"
             >
-              {status === 'saving' ? '正在加密保存...' : '安全保存配置'}
+              {status === 'saving' ? t('ai.config.apikey.encryptingSaving') : t('ai.config.apikey.safeSave')}
             </Button>
 
             {isConfigured && (
@@ -502,7 +504,7 @@ export function ApiKeyConfigPanel({
                   setIsConfigured(true)
                 }}
               >
-                取消
+                {t('ai.config.apikey.cancel')}
               </Button>
             )}
           </div>
@@ -512,36 +514,35 @@ export function ApiKeyConfigPanel({
             {/* 交叉引导文案 */}
             <div className="mb-3 p-3 rounded-lg bg-secondary-50 dark:bg-secondary-300/15 border border-secondary-200 dark:border-secondary-800/40">
               <p className="text-xs text-secondary-700 dark:text-secondary-700 font-medium mb-1">
-                💡 这是<strong>快速配置</strong>入口（推荐大多数用户使用）
+                💡 {t('ai.config.apikey.quickConfigPrefix')}<strong>{t('ai.config.apikey.quickConfigName')}</strong>{t('ai.config.apikey.quickConfigSuffix')}
               </p>
               <ul className="text-xs text-secondary-600 dark:text-secondary-700 space-y-1 list-disc list-inside">
-                <li>✅ 适合首次配置或只想快速开始使用的用户</li>
-                <li>✅ 使用 AES-256-GCM 军事级加密保护</li>
-                <li>✅ 配置会自动同步到系统所有模块</li>
+                <li>✅ {t('ai.config.apikey.quickSuitable')}</li>
+                <li>✅ {t('ai.config.apikey.quickEncrypted')}</li>
+                <li>✅ {t('ai.config.apikey.quickSync')}</li>
               </ul>
               <p className="text-xs text-secondary-500 dark:text-secondary-700 mt-2">
-                📌 如需管理多个模型或调整高级参数（temperature/timeout等），
-                请前往页面顶部的<strong>"配置管理"</strong>标签页。
+                📌 {t('ai.config.apikey.advancedPrefix')}<strong>{t('ai.config.apikey.advancedTabName')}</strong>{t('ai.config.apikey.advancedSuffix')}
               </p>
             </div>
 
             <details className="group">
               <summary className="text-xs text-neutral-500 cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300">
-                如何获取 DeepSeek API Key？
+                {t('ai.config.apikey.howToGetKey')}
               </summary>
 
               <div className="mt-2 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 text-xs space-y-2">
                 <ol className="list-decimal list-inside space-y-1 text-neutral-600 dark:text-neutral-400">
-                  <li>访问 <a href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer" className="text-primary-500 hover:underline">DeepSeek 开放平台</a></li>
-                  <li>注册/登录账号</li>
-                  <li>进入左侧菜单 <strong>"API Keys"</strong></li>
-                  <li>点击 <strong>"Create API Key"</strong></li>
-                  <li>复制完整的 API Key（以 sk- 开头）</li>
-                  <li>粘贴到上方输入框并点击保存</li>
+                  <li>{t('ai.config.apikey.visit')} <a href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer" className="text-primary-500 hover:underline">{t('ai.config.apikey.deepseekPlatform')}</a></li>
+                  <li>{t('ai.config.apikey.registerLogin')}</li>
+                  <li>{t('ai.config.apikey.enterMenu')} <strong>"API Keys"</strong></li>
+                  <li>{t('ai.config.apikey.clickCreate')} <strong>"Create API Key"</strong></li>
+                  <li>{t('ai.config.apikey.copyFullKey')}</li>
+                  <li>{t('ai.config.apikey.pasteAndSave')}</li>
                 </ol>
 
                 <p className="text-warning-600 dark:text-warning-700 mt-2">
-                  ⚠️ 请确保账户余额充足，API 调用可能产生费用
+                  ⚠️ {t('ai.config.apikey.balanceWarning')}
                 </p>
               </div>
             </details>

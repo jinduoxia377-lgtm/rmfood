@@ -1,0 +1,280 @@
+/**
+ * Deutsche "Unternehmens-Startseite"-Modulübersetzungen.
+ *
+ * Tonalität: wissenschaftlich, zurückhaltend, evidenzorientiert. Keine Werbung,
+ * keine Heil- oder Therapieversprechen. Die Plattform wird als
+ * Forschungsunterstützungswerkzeug dargestellt.
+ */
+export default {
+  home: {
+    nav: {
+      ariaNav: 'Hauptnavigation',
+      ariaBrand: 'RMFOOD — zurück zur Startseite',
+      links: {
+        about: 'Über uns',
+        platform: 'Funktionen',
+        innovation: 'F&E-Innovation',
+        data: 'Datenressourcen',
+        stories: 'Highlights',
+      },
+      promotion: 'Landingpage',
+      enterPlatform: 'Plattform betreten',
+      menuOpen: 'Menü öffnen',
+      menuClose: 'Menü schließen',
+      language: 'Sprache wechseln',
+    },
+    hero: {
+      eyebrow: 'RMFOOD · Rezeptur-Designplattform',
+      titleLine1: 'Molekulare Präzision,',
+      titleLine2: 'angewandt auf traditionelles Wissen',
+      subtitle:
+        'RMFOOD verbindet traditionelles Wissen der Ernährungstherapie mit moderner Molekularwissenschaft ' +
+        'und ist eine KI-gestützte Plattform für quantifizierbare, evidenzbasierte Forschung zu ' +
+        'Rezepturen der Arznei- und Lebensmittel-Homologie – für F&E-Institutionen, Hersteller ' +
+        'funktioneller Lebensmittel und Forschungsteams.',
+      ctaPrimary: 'Plattform betreten',
+      ctaSecondary: 'F&E-System entdecken',
+    },
+    about: {
+      eyebrow: 'Über RMFOOD',
+      title: 'Eine Forschungsplattform für Rezepturen funktioneller Lebensmittel der Arznei- und Lebensmittel-Homologie',
+      lead:
+        'RMFOOD unterstützt F&E-Institutionen, Hersteller funktioneller Lebensmittel und Forschungsteams, ' +
+        'indem traditionelle Erfahrung der Rezeptur-Kombination in einen berechenbaren, überprüfbaren ' +
+        'digitalen Forschungsprozess überführt wird. Die Plattform integriert multiquellige Datenressourcen – ' +
+        'Heilkräuter, bioaktive Peptide, Wissensgraphen und nationale Lebensmittelsicherheitsstandards – und ' +
+        'kombiniert Algorithmen zur Mehrzieloptimierung, um die gesamte F&E-Kette von der Rezepturkonstruktion ' +
+        'bis zur Konformitätsdokumentation mit Daten und Algorithmik zu unterstützen.',
+      badges: {
+        evidence: 'Evidenzbasierte F&E',
+        quantified: 'Quantifizierbare Verhältnisse',
+        compliant: 'Konform & nachverfolgbar',
+      },
+    },
+    pillars: {
+      eyebrow: 'Funktionen',
+      title: 'Vier Funktionspfeiler für die gesamte F&E-Kette',
+      items: [
+        {
+          title: 'Multiquellige Wissensfusion',
+          desc: 'Integriert Heilkräuter, bioaktive Peptide, Wissensgraphen und regulatorische Standards zu einer soliden Forschungsbasis.',
+        },
+        {
+          title: 'Präzise Inhaltsstoffberechnung',
+          desc: 'Theoretische Berechnung von Nähr- und Wirkstoffen mit präzisen Stickstoffumrechnungsfaktoren für quantifizierbare Verhältnisse.',
+        },
+        {
+          title: 'Mehrzieloptimierung',
+          desc: '7 Algorithmus-Engines + 5 Synergiemechanismen balancieren Wirksamkeit, Sicherheit, Kosten und Schmackhaftigkeit.',
+        },
+        {
+          title: 'Evidenzbasierte F&E-Berichte',
+          desc: 'Jun-Chen-Zuo-Shi-Begründung + moderne Wirkmechanismen + Eignung und Kontraindikationen für interpretierbare Berichte.',
+        },
+      ],
+    },
+    innovation: {
+      eyebrow: 'F&E-Innovation',
+      title: 'Ein an der Arzneimittelentwicklung orientierter Weg für Rezeptur-Innovation',
+      lead:
+        'RMFOOD integriert 7 Optimierungsalgorithmen und 5 Synergiemechanismen. Ein vereinheitlichter Scheduler ' +
+        'wählt die optimale Lösungsstrategie und kombiniert das traditionelle Jun-Chen-Zuo-Shi-Prinzip mit moderner ' +
+        'Netzwerkpharmakologie, um interpretierbare, iterierbare Rezepturlösungen zu erzeugen.',
+      pipeline: {
+        design: 'Rezepturkonstruktion',
+        safety: 'Sicherheit & Konformität',
+        validation: 'Experimentelle Validierung',
+        coa: 'COA-Ausstellung',
+        report: 'Wissenschaftlicher Bericht',
+      },
+      algorithmsHeading: '7 Optimierungsalgorithmen',
+      algorithms: [
+        'Genetischer Algorithmus (GA)',
+        'NSGA-III hochdimensional',
+        'Bayesianische Optimierung',
+        'MOEA/D + CMA-ES',
+        'Neurale Architektursuche',
+        'Hybride MILP',
+        'Vereinheitlichter Scheduler + Bandit',
+      ],
+    },
+    dataAssets: {
+      eyebrow: 'Datenressourcen',
+      title: 'Ein quantifizierbares, autoritatives Datenfundament',
+      lead: 'Einheitliche Verwaltung multiquelliger, heterogener Daten liefert nachverfolgbare Grundlagen für Rezepturkonstruktion, Wirkmechanismen und Konformitätsprüfung.',
+      items: [
+        {
+          label: 'TCMSP Heilkräuter',
+          value: '612',
+          unit: 'Kräuter',
+          desc: 'Aus TCMSP kuratiert; Eigenschaften und Bestandteil–Target-Verknüpfungen nachvollziehbar',
+        },
+        {
+          label: 'DFBP-Biopeptid-Datensätze',
+          value: '11.660',
+          unit: 'Einträge',
+          desc: 'Lebensmittelbasierte bioaktive Peptide, integriert mit PepINVENT',
+        },
+        {
+          label: 'Neo4j-Wissensgraph',
+          value: '14,7K',
+          unit: 'Knoten',
+          desc: 'Wissensgraph-Entitäten und Verknüpfungen; Kombinationsmechanismen erkundbar und nachvollziehbar',
+        },
+        {
+          label: 'Arznei-Lebensmittel-Homologie-Einträge',
+          value: '106',
+          unit: 'Einträge',
+          desc: 'Nationale Arznei-Lebensmittel-Homologie-Liste',
+        },
+        {
+          label: 'Nationale Lebensmittelsicherheitsstandards',
+          value: '1.724',
+          unit: 'Standards',
+          desc: 'GB 2760 / 14880 / 28050 u. a.',
+        },
+        {
+          label: 'Internationale Vorschriften (Anbindung in Arbeit)',
+          value: '3',
+          unit: 'Quellen',
+          desc: 'FDA GRAS · EFSA · JFSA',
+        },
+      ],
+    },
+    stories: {
+      eyebrow: 'Highlights',
+      title: 'Kernfunktionen der Plattform entdecken',
+      items: [
+        {
+          tag: 'Inhaltsstoff-Forschung',
+          title: 'Katalog lebensmittelbasierter bioaktiver Peptide',
+          desc: 'Auf Basis von 11.660 DFBP-Datensätzen systematische Aufbereitung von Peptidsequenzen und Bioaktivität zur Unterstützung der Wirkstoffauswahl.',
+        },
+        {
+          tag: 'Konformitätsprüfung',
+          title: 'Prüfung von Kombinationskontraindikationen',
+          desc: 'Automatisierte Prüfung gegen 106 gesetzliche Kombinationskontraindikationen, kombiniert mit Allergenkennzeichnung und Konformitätsvorbewertung, um Rezepturrisiken früh zu erkennen.',
+        },
+        {
+          tag: 'Wissensgraph',
+          title: 'Wissensgraph Kraut–Bestandteil–Target',
+          desc: 'Ein Neo4j-Graph mit ca. 14,7K Entitäten und 240.000 Verknüpfungskanten macht Kombinationsmechanismen erkundbar und nachverfolgbar.',
+        },
+      ],
+      empty: 'Ausgewählte Fallstudien in Vorbereitung',
+    },
+    collaborate: {
+      title: 'Gemeinsam F&E zu Arznei-Lebensmittel-Homologie-Rezepturen voranbringen',
+      paragraph:
+        'Wir laden F&E-Institutionen, Hersteller funktioneller Lebensmittel und Forschungsteams ein, auf Basis der ' +
+        'Datenressourcen und algorithmischen Fähigkeiten der RMFOOD-Plattform gemeinsame Forschung und wissenschaftliche ' +
+        'Kooperation zu betreiben und so die wissenschaftliche Fundierung und Standardisierung funktioneller Lebensmittel voranzutreiben.',
+      enterPlatform: 'Plattform betreten',
+      form: {
+        note:
+          'Diese Plattform ist ein unterstützendes Werkzeug für Rezeptur-F&E. Dieses Formular dient der Aufnahme von ' +
+          'Forschungs- und Industriekooperationen; es ist kein Kanal für medizinische Beratung und bietet keine ' +
+          'Diagnose- oder Behandlungsleistungen an.',
+        nameLabel: 'Name',
+        namePlaceholder: 'Ihr Name',
+        emailLabel: 'E-Mail',
+        emailPlaceholder: 'name@example.com',
+        orgLabel: 'Organisation / Unternehmen (optional)',
+        orgPlaceholder: 'Ihre Institution oder Ihr Unternehmen',
+        phoneLabel: 'Telefon (optional)',
+        phonePlaceholder: '+49 …',
+        inquiryTypeLabel: 'Kooperationstyp',
+        inquiryTypeOptions: {
+          research: 'Forschungskooperation',
+          partnership: 'Industriepartnerschaft',
+          data: 'Datenkooperation',
+          other: 'Sonstige',
+        },
+        messageLabel: 'Kooperationsanliegen',
+        messagePlaceholder: 'Beschreiben Sie kurz Ihr Kooperationsanliegen, Ihren Forschungsschwerpunkt oder Ihre Anforderungen…',
+        consent: 'Ich stimme zu, dass Sie mich bezüglich dieses Kooperationsanliegens kontaktieren.',
+        submit: 'Anliegen senden',
+        submitting: 'Wird gesendet…',
+        success: 'Wir haben Ihr Kooperationsanliegen erhalten und melden uns in Kürze bei Ihnen.',
+        errorRateLimited: 'Die Übermittlungen erfolgen zu häufig. Bitte versuchen Sie es später erneut.',
+        errorRateLimitedRetry: 'Sie können es in etwa {{seconds}} Sekunden erneut versuchen.',
+        errorDuplicate: 'Sie haben kürzlich bereits übermittelt. Wir werden es in Kürze bearbeiten.',
+        errorGeneric: 'Übermittlung fehlgeschlagen. Bitte versuchen Sie es später erneut oder kontaktieren Sie uns unten per E-Mail.',
+        secondaryEmail: 'Oder erreichen Sie uns direkt per E-Mail:',
+        validation: {
+          nameRequired: 'Bitte geben Sie Ihren Namen ein.',
+          emailRequired: 'Bitte geben Sie Ihre E-Mail-Adresse ein.',
+          emailInvalid: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+          messageRequired: 'Bitte beschreiben Sie Ihr Kooperationsanliegen.',
+          consentRequired: 'Bitte bestätigen Sie das Einverständnis, um fortzufahren.',
+        },
+      },
+    },
+    footer: {
+      ariaFooter: 'Fußzeile',
+      contactTitle: 'Kontakt',
+      address: 'Siming, Xiamen',
+      disclaimer:
+        'Diese Plattform ist ein unterstützendes Werkzeug für Rezeptur-F&E. Die Inhalte dienen ausschließlich der Forschungs- und Entwicklungsreferenz und ersetzen keine professionelle medizinische Beratung.',
+      columns: {
+        platform: {
+          title: 'Plattform',
+          links: {
+            platform: 'Funktionen',
+            innovation: 'F&E-Innovation',
+            data: 'Datenressourcen',
+            landing: 'Landingpage',
+          },
+        },
+        resources: {
+          title: 'Ressourcen',
+          links: {
+            docs: 'Dokumentation',
+            api: 'API-Referenz',
+            faqs: 'FAQ',
+          },
+        },
+        company: {
+          title: 'Unternehmen',
+          links: {
+            about: 'Über RMFOOD',
+            careers: 'Karriere',
+            privacy: 'Datenschutz',
+            terms: 'Nutzungsbedingungen',
+          },
+        },
+      },
+    },
+    brand: {
+      name: 'RMFOOD',
+      slogan: 'Funktionelle Lebensmittel der Arznei-Lebensmittel-Homologie – eine professionelle Rezeptur-F&E-Plattform',
+      copyrightYear: '{{year}} Rhine (Xiamen) Molecular Biotechnology Co., Ltd. Alle Rechte vorbehalten.',
+    },
+    skipLink: 'Zum Hauptinhalt springen',
+    seo: {
+      title: 'RMFOOD — KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie',
+      description:
+        'Die RMFOOD-Rezepturdesignplattform verbindet traditionelles Wissen der Arznei-Lebensmittel-Homologie mit modernen ' +
+        'molekularbiologischen Datenbanken und Optimierungsalgorithmen und unterstützt Forschungseinrichtungen und Unternehmen ' +
+        'bei wissenschaftlicher, präziser, quantifizierbarer und personalisierter F&E funktioneller Lebensmittel.',
+      keywords:
+        'RMFOOD,Arznei-Lebensmittel-Homologie,KI-Rezeptur-F&E,funktionelle Lebensmittel,TCMSP,bioaktive Peptide,Wissensgraph,Rezepturoptimierung,Konformitätsprüfung,Forschungskooperation',
+      author: 'RMFOOD F&E-Team',
+      siteName: 'RMFOOD',
+      ogImageAlt: 'RMFOOD — KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie',
+      orgDescription:
+        'RMFOOD ist ein Technologieunternehmen mit Fokus auf eine KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie und integriert traditionelle Erkenntnisse der chinesischen Medizin mit modernen molekularbiologischen Datenbanken.',
+      websiteDescription: 'KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie',
+      appName: 'RMFOOD KI-Rezeptur-F&E-Plattform',
+      appDescription:
+        'Eine KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie, die autoritative Datenquellen wie TCMSP, DFBP und Wissensgraphen integriert, mit 7 Optimierungsalgorithmen und 5 Synergiemechanismen unter einem vereinheitlichten Scheduler.',
+      featureList: [
+        'Multiquellige Wissensfusion',
+        'KI-gestützte Rezepturkonstruktion',
+        'Sicherheits- und Konformitätsprüfung',
+        'Durchgängige F&E-Unterstützung',
+        'Autoritative Datenressourcen',
+      ],
+    },
+  },
+}

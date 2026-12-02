@@ -484,7 +484,7 @@ export function AIAnalysisPanel({ className, defaultTab = 'analysis', loading: p
           <TabsContent value="analysis" className="space-y-4">
             {analysisResult && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 mb-4">
                   <div className="p-3 rounded-lg bg-secondary-50 dark:bg-secondary-300/20">
                     <p className="text-xs text-secondary-700 dark:text-secondary-700 mb-1">成分分析</p>
                     <div className="flex items-baseline gap-2">
@@ -664,7 +664,7 @@ export function AIAnalysisPanel({ className, defaultTab = 'analysis', loading: p
               </div>
             ) : experimentAnalysis?.result_summary ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 mb-4">
                   <div className="p-3 rounded-lg bg-secondary-50 dark:bg-secondary-300/20">
                     <p className="text-xs text-secondary-700 dark:text-secondary-700 mb-1">实验状态</p>
                     <div className="flex items-baseline gap-2">

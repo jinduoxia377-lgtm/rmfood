@@ -1,5 +1,5 @@
 import { useToastStore } from '@/stores/toastStore';
-import { Toast, ToastTitle, ToastDescription, ToastClose } from './Toast';
+import { Toast, ToastTitle, ToastDescription, ToastClose, ToastViewport } from './Toast';
 
 export function ToastContainer() {
   const { toasts, removeToast } = useToastStore();
@@ -8,11 +8,17 @@ export function ToastContainer() {
     return null;
   }
 
+  // Radix Toast requires a <ToastViewport> to actually render its content.
+  // Previously this was a plain <div className="toast-container"> with NO viewport
+  // mounted anywhere in the app, so every toast mounted in the store but rendered
+  // an EMPTY container (invisible feedback app-wide). Using the Radix Viewport here
+  // makes the <Toast> roots render their children.
   return (
-    <div className="toast-container" aria-live="polite" style={{ paddingTop: 'var(--safe-area-inset-top, 0px)' }}>
+    <ToastViewport aria-live="polite" style={{ paddingTop: 'var(--safe-area-inset-top, 0px)' }}>
       {toasts.map((toast) => (
         <Toast
           key={toast.id}
+          duration={toast.duration ?? 5000}
           variant={toast.type === 'error' ? 'destructive' : toast.type === 'warning' ? 'warning' : toast.type === 'success' ? 'success' : 'default'}
         >
           <div className="flex items-start gap-3 w-full">
@@ -24,6 +30,6 @@ export function ToastContainer() {
           </div>
         </Toast>
       ))}
-    </div>
+    </ToastViewport>
   );
 }

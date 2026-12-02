@@ -35,6 +35,8 @@ export const MAX_TAGS_PER_SESSION = 5
 export interface ChatSessionMetadata {
   topic: ChatTopic
   tags: string[]
+  /** 置顶标记；旧记录可能缺失（undefined 视为未置顶），故可选以向后兼容 */
+  pinned?: boolean
   createdAt: number
   updatedAt: number
   messageCount: number

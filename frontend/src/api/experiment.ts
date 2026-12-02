@@ -111,7 +111,9 @@ export const experimentApi = {
     api.post<Experiment>(`/experiments/${id}/start`).then((r) => r.data),
 
   complete: (id: number, data?: { results?: Record<string, unknown>; conclusions?: string; recommendations?: string }) =>
-    api.post<Experiment>(`/experiments/${id}/complete`, null, { params: data }).then((r) => r.data),
+    // P1 修复：后端 complete 端点读取 JSON body（CompleteExperimentRequest）。
+    // 原实现发 query 参数（params），后端读 body → 结果/结论/建议被静默丢弃。
+    api.post<Experiment>(`/experiments/${id}/complete`, data ?? {}).then((r) => r.data),
 
   // 数据点
   getData: (id: number) =>

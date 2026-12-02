@@ -1,4 +1,4 @@
-import { GraphStatistics } from './types'
+﻿import { GraphStatistics } from './types'
 
 export interface StatisticsDashboardProps {
   showStatsPanel: boolean
@@ -10,7 +10,7 @@ export default function StatisticsDashboard({ showStatsPanel, graphStats, onClos
   if (!showStatsPanel || !graphStats) return null
 
   return (
-    <div className="absolute top-14 left-1/2 -translate-x-1/2 z-[60] w-[min(520px,calc(100vw-2rem))] bg-white/98 dark:bg-neutral-900/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-success-200/60 dark:border-success-700/40 animate-fade-in max-h-[70vh] overflow-auto custom-scrollbar">
+    <div className="absolute top-14 left-1/2 -translate-x-1/2 z-[60] w-[min(520px,calc(100vw-2rem))] bg-white/98 dark:bg-neutral-900/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-success-200/60 dark:border-success-700/40 animate-fade-in max-h-[70dvh] overflow-auto custom-scrollbar">
       <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-success-50 to-success-50 dark:from-success-950/50 dark:to-success-950/50 border-b border-success-100/50 rounded-t-2xl sticky top-0">
         <div className="flex items-center gap-2">
           <span>📊</span>

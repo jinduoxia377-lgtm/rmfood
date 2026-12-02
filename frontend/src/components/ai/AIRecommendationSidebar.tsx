@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useCallback, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Sparkles,
   ThumbsUp,
@@ -56,10 +57,10 @@ const TYPE_ICONS = {
 }
 
 const TYPE_LABELS = {
-  template: '模板',
-  formula: '配方',
-  tip: '技巧',
-  article: '文章',
+  template: 'ai.recSidebar.type.template',
+  formula: 'ai.recSidebar.type.formula',
+  tip: 'ai.recSidebar.type.tip',
+  article: 'ai.recSidebar.type.article',
 }
 
 // ===== 主组件 =====
@@ -80,6 +81,7 @@ export function AIRecommendationSidebar({
   onFeedbackSubmit,
   className = '',
 }: AIRecommendationSidebarProps) {
+  const { t } = useTranslation()
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string>('')
@@ -176,7 +178,7 @@ export function AIRecommendationSidebar({
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
           <Sparkles size={16} className="text-accent-600" />
-          为您推荐
+          {t('ai.recSidebar.forYou')}
           {!isLoading && recommendations.length > 0 && (
             <Badge variant="info" size="sm">
               {recommendations.length}
@@ -185,7 +187,7 @@ export function AIRecommendationSidebar({
         </h3>
 
         <div className="flex items-center gap-1">
-          <Tooltip content="刷新推荐">
+          <Tooltip content={t('ai.recSidebar.refresh')}>
             <button
               onClick={fetchRecommendations}
               disabled={isLoading}
@@ -208,7 +210,7 @@ export function AIRecommendationSidebar({
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 hover:bg-neutral-200'
             }`}
           >
-            全部
+            {t('ai.recSidebar.all')}
           </button>
           {(Object.keys(TYPE_LABELS) as (keyof typeof TYPE_LABELS)[]).map((type) => (
             <button
@@ -221,7 +223,7 @@ export function AIRecommendationSidebar({
               }`}
             >
               {TYPE_ICONS[type]}
-              {TYPE_LABELS[type]}
+              {t(TYPE_LABELS[type])}
             </button>
           ))}
         </div>
@@ -231,16 +233,16 @@ export function AIRecommendationSidebar({
       {isLoading && (
         <div className="py-12 text-center">
           <Loader2 size={32} className="mx-auto animate-spin text-accent-600 mb-3" />
-          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">正在生成个性化推荐...</p>
+          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.recSidebar.generating')}</p>
         </div>
       )}
 
       {/* 错误状态 */}
       {error && !isLoading && (
         <Card className="p-4 text-center">
-          <p className="text-sm text-error-600 mb-2">加载失败</p>
+          <p className="text-sm text-error-600 mb-2">{t('ai.recSidebar.loadFailed')}</p>
           <Button onClick={fetchRecommendations} variant="outline" size="sm">
-            重试
+            {t('ai.recSidebar.retry')}
           </Button>
         </Card>
       )}
@@ -249,8 +251,8 @@ export function AIRecommendationSidebar({
       {!isLoading && !error && filteredRecommendations.length === 0 && (
         <div className="py-8 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
           <Sparkles size={40} className="mx-auto mb-2 opacity-30" />
-          <p className="text-sm">暂无推荐内容</p>
-          <p className="text-xs mt-1">继续使用平台后将获得更多个性化推荐</p>
+          <p className="text-sm">{t('ai.recSidebar.empty')}</p>
+          <p className="text-xs mt-1">{t('ai.recSidebar.emptyHint')}</p>
         </div>
       )}
 
@@ -297,25 +299,25 @@ export function AIRecommendationSidebar({
                         size="sm"
                         className={`text-xs ${getConfidenceColor(item.confidence_score)}`}
                       >
-                        匹配度 {(item.confidence_score * 100).toFixed(0)}%
+                        {t('ai.recSidebar.matchScore')} {(item.confidence_score * 100).toFixed(0)}%
                       </Badge>
 
                       <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] flex items-center gap-1">
                         <Clock size={10} />
-                        {TYPE_LABELS[item.type]}
+                        {t(TYPE_LABELS[item.type])}
                       </span>
                     </div>
 
                     <ChevronRight
                       size={14}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]"
+                      className="transition-opacity text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]"
                     />
                   </div>
                 </button>
 
                 {/* 反馈按钮 */}
-                <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Tooltip content="有用">
+                <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t transition-opacity">
+                  <Tooltip content={t('ai.recSidebar.helpful')}>
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
@@ -331,7 +333,7 @@ export function AIRecommendationSidebar({
                     </button>
                   </Tooltip>
 
-                  <Tooltip content="不感兴趣">
+                  <Tooltip content={t('ai.recSidebar.notInterested')}>
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
@@ -355,7 +357,7 @@ export function AIRecommendationSidebar({
       {/* 最后更新时间 */}
       {lastRefreshTime && !isLoading && (
         <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center pt-2">
-          上次更新: {lastRefreshTime.toLocaleTimeString('zh-CN')}
+          {t('ai.recSidebar.lastUpdate')}: {lastRefreshTime.toLocaleTimeString('zh-CN')}
         </p>
       )}
     </div>

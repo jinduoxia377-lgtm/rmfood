@@ -163,7 +163,7 @@ export function FileHistory() {
                       </div>
                     </Badge>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 mb-3">
                     <div>
                       <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">格式</div>
                       <div className="text-sm">{formatName[item.format]}</div>

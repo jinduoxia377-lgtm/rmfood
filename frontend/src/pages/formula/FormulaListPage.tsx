@@ -941,7 +941,7 @@ export default function FormulaListPage() {
       </div>
 
       {/* 统计概览 — 主卡 + 3 辅卡 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
           label={t('pages.formula.totalFormulas')}
           value={statsData.total}
@@ -1001,10 +1001,10 @@ export default function FormulaListPage() {
               <SlidersHorizontal size={18} aria-hidden="true" />
             </button>
             <Modal open={showMobileFilter} onClose={() => setShowMobileFilter(false)} title={t('pages.formula.filterConditions')}>
-              <div className="space-y-[var(--space-apple-lg)] overflow-y-auto pb-[var(--space-apple-md)] max-h-[60vh]">
+              <div className="space-y-[var(--space-apple-lg)] overflow-y-auto pb-[var(--space-apple-md)] max-h-[60dvh]">
                 <div className="space-y-[var(--space-apple-md)]">
                   <label className="text-sm font-semibold text-[var(--text-primary)]">{t('pages.formula.status')}</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                     {STATUS_OPTIONS.map((opt) => (
                       <button
                         key={opt.value}
@@ -1067,9 +1067,12 @@ export default function FormulaListPage() {
               <span className="text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] shrink-0">{t('pages.formula.currentFilters')}</span>
               <div className="flex flex-wrap gap-1.5 flex-1">
                 {activeFilterTags.slice(0, 3).map((tag, idx) => (
-                  <Badge key={idx} variant="primary" size="sm" className="gap-1 cursor-pointer hover:bg-[var(--color-primary-container)] transition-colors">
-                    {tag.label.length > 10 ? `${tag.label.slice(0, 10)}...` : tag.label}
-                    <button onClick={tag.onRemove} className="hover:text-[var(--color-error-text)]" aria-label={t('pages.formula.removeFilter', { label: tag.label })}><X size={10} /></button>
+                  <Badge key={idx} variant="primary" size="sm" title={tag.label} className="gap-1 min-w-0 max-w-[140px] cursor-pointer hover:bg-[var(--color-primary-container)] transition-colors">
+                    {/* CSS 截断替代原 JS slice(0,10)：日期/搜索标签不再被硬截成无意义前缀。
+                        truncate 必须落在会收缩的 flex 子项上，故包一层 span；
+                        min-w-0 让该 span 可收缩并显示省略号。title 提供完整值。 */}
+                    <span className="truncate">{tag.label}</span>
+                    <button onClick={tag.onRemove} className="shrink-0 hover:text-[var(--color-error-text)]" aria-label={t('pages.formula.removeFilter', { label: tag.label })}><X size={10} /></button>
                   </Badge>
                 ))}
                 {activeFilterTags.length > 3 && <Badge variant="neutral" size="sm">+{activeFilterTags.length - 3}</Badge>}
@@ -1139,7 +1142,7 @@ export default function FormulaListPage() {
             {/* 日期范围 */}
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[var(--text-primary)]">{t('pages.formula.createdDate')}</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                 {/* A-23：原 92×34（<44），且日期输入框没有可访问名称 */}
                 <input type="date" value={createdStart} onChange={(e) => setCreatedStart(e.target.value)} aria-label={t('pages.formula.dateStart')}
                   className="w-full px-[var(--space-apple-sm)] py-2 min-h-[44px] text-xs border border-[var(--border-color)] rounded-[var(--radius-Apple-sm)] bg-[var(--bg-secondary)]/50 text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--color-primary-container)] focus:border-[var(--color-primary-text)] outline-none transition-all" />
@@ -1208,7 +1211,7 @@ export default function FormulaListPage() {
             {/* 快捷统计 */}
             <div className="pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
               <p className="text-xs font-medium text-[var(--text-muted)] mb-[var(--space-apple-md)]">{t('pages.formula.currentFilterResults')}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                 <div className="px-[var(--space-apple-sm)] py-2.5 rounded-[var(--radius-Apple-md)] bg-[var(--bg-secondary)]/50 border border-[var(--border-color)]">
                   <p className="text-xs text-[var(--text-muted)] mb-0.5">{t('pages.formula.total')}</p>
                   <p className="text-base font-semibold text-[var(--text-primary)] tabular-nums">{total}</p>
@@ -1321,7 +1324,7 @@ export default function FormulaListPage() {
           <Card className="transition-shadow duration-200 border-[var(--border-color)] overflow-visible bg-[var(--bg-secondary)] shadow-sm">
             {isLoading ? (
               viewMode === 'card' || isMobile ? (
-                <div className="p-[var(--space-apple-md)] md:p-[var(--space-apple-lg)] grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+                <div className="p-[var(--space-apple-md)] md:p-[var(--space-apple-lg)] grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 md:gap-5">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <Card key={i}>
                       <CardContent className="p-[var(--space-apple-md)] md:p-5">
@@ -1374,7 +1377,7 @@ export default function FormulaListPage() {
               /* 卡片视图（移动端自动启用） */
               <div ref={parentRef} className="overflow-auto" style={{ maxHeight: '60vh', minHeight: '400px' }}>
                 <div
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5 p-[var(--space-apple-md)] md:p-5"
+                  className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 md:gap-5 p-[var(--space-apple-md)] md:p-5"
                   style={{ height: `${virtualizer.getTotalSize()}px`, position: 'relative' }}
                 >
                   {shouldUseVirtualizer
@@ -1505,8 +1508,11 @@ export default function FormulaListPage() {
                                 <button onClick={() => toggleFavoriteItem(formula.id)} className="shrink-0 inline-flex items-center justify-center w-11 h-11 -mx-3.5 rounded-[var(--radius-Apple-sm)] hover:bg-[var(--bg-secondary)] transition-colors" aria-label={favorites.has(formula.id) ? t('pages.formula.unfavorite') : t('pages.formula.favorite')} aria-pressed={favorites.has(formula.id)}>
                                   <Star size={14} aria-hidden="true" className={favorites.has(formula.id) ? 'fill-[var(--color-warning-text)] text-[var(--color-warning-text)]' : 'text-[var(--text-muted)] hover:text-[var(--color-warning-text)] transition-colors'} />
                                 </button>
-                                <Link to={`/formulas/${formula.id}`} className="inline-flex items-center min-h-[44px] font-medium text-[var(--text-primary)] hover:text-[var(--color-primary-text)] transition-colors truncate max-w-[180px]">
-                                  <Highlight text={formula.name} keyword={debouncedSearch} />
+                                <Link to={`/formulas/${formula.id}`} className="inline-flex items-center min-w-0 min-h-[44px] font-medium text-[var(--text-primary)] hover:text-[var(--color-primary-text)] transition-colors max-w-[180px]">
+                                  {/* truncate 原直接放在 inline-flex 容器上不生效：flex 子项不参与
+                                      容器的 text-overflow。改为容器 min-w-0 + 内层 span 承担 truncate，
+                                      span 作为可收缩 flex 子项才能真正 ellipsize，不再挤压右侧版本徽章。 */}
+                                  <span className="truncate"><Highlight text={formula.name} keyword={debouncedSearch} /></span>
                                 </Link>
                                 <Badge variant="neutral" size="sm" className="text-xs">v{formula.version}</Badge>
                               </div>

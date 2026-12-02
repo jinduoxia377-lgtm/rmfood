@@ -43,7 +43,7 @@ export default {
     riskHighShort: 'High',
     riskMediumShort: 'Medium',
     riskLowShort: 'Low',
-    homologyCatalog: 'Food-Homology Catalog (2025 edition)',
+    homologyCatalog: 'Food-Homology Catalog (2024 edition)',
     maxDosage: 'Max {{value}}',
     radarDimensions: {
       nutrition: 'Nutrition',

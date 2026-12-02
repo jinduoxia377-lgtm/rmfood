@@ -1,4 +1,4 @@
-export type HistoryEntryType = 'filter' | 'search' | 'select' | 'layout' | 'theme' | 'zoom' | 'focus' | 'export' | 'annotate' | 'bookmark' | 'import' | 'share'
+﻿export type HistoryEntryType = 'filter' | 'search' | 'select' | 'layout' | 'theme' | 'zoom' | 'focus' | 'export' | 'annotate' | 'bookmark' | 'import' | 'share'
 
 export interface HistoryEntryItem {
   id: string
@@ -42,7 +42,7 @@ export default function HistoryPanel({
           <button onClick={onClose} className="w-5 h-5 rounded flex items-center justify-center hover:bg-warning-100 dark:hover:bg-warning-800/30 text-neutral-400">✕</button>
         </div>
       </div>
-      <div className="p-3 max-h-[35vh] overflow-y-auto custom-scrollbar space-y-1">
+      <div className="p-3 max-h-[35dvh] overflow-y-auto custom-scrollbar space-y-1">
         {[...historyEntries].reverse().slice(0, 20).map((entry, i) => {
           const colorKey = typeColors[entry.type] || 'slate'
           return (

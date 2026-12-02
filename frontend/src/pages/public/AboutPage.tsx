@@ -39,7 +39,7 @@ export default function AboutPage() {
       {/* 核心数据 */}
       <section style={{ background: '#fafafa' }}>
         <div className="max-w-4xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
             {stats.map((s, i) => {
               const IconComp = s.icon;
               return (

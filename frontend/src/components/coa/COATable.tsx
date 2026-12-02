@@ -174,7 +174,7 @@ export function COATable({ peptideId, onCOAClick, showStats = false, className =
 
       {/* 列表 */}
       {!isLoading && !error && items.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((coa: PeptideBatchCOA) => (
             <div key={coa.id} className="relative group">
               <COACard coa={coa} onClick={() => onCOAClick?.(coa)} />

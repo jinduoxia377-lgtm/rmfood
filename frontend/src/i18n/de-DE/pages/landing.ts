@@ -79,6 +79,7 @@ export default {
       labelCompany: 'Unternehmen',
       labelDesc: 'Beschreibung',
       phName: 'Name eingeben',
+      phEmail: 'E-Mail eingeben',
       phCompany: 'Firmenname eingeben',
       phDesc: 'Beschreiben Sie Ihre Anforderungen (Teamgröße, Anwendungsfälle usw.)',
       errNameEmail: 'Bitte Name und E-Mail eingeben',

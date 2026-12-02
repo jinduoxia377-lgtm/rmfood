@@ -582,4 +582,43 @@ describe('useFormulaManager', () => {
     expect(restored?.efficacy).toBe('旧功效') // v2 的改动也应被撤销
     expect(restored?.confidence).toBe(0.9)    // v3 的改动也应被撤销
   })
+
+  // v8.6 回归测试：导入 JSON 使 parsedAt 变字符串，addFormula 必须归一化为 Date，
+  // 否则 FormulaCard 调 .toLocaleString()/.toLocaleDateString() 会 TypeError 崩溃整面板。
+  it('addFormula 应把字符串 parsedAt 归一化为 Date（导入路径回归）', () => {
+    const { result } = renderHook(() => useFormulaManager())
+
+    // 模拟 JSON.parse 后的配方：parsedAt 是 ISO 字符串而非 Date
+    const importedFormula = {
+      ...makeFormula('imp-1', '导入配方'),
+      parsedAt: '2026-05-20T10:00:00.000Z',
+    } as never as Parameters<typeof result.current.addFormula>[0]
+
+    act(() => {
+      result.current.addFormula(importedFormula)
+    })
+
+    const stored = result.current.getFormulaById('imp-1')
+    expect(stored).toBeDefined()
+    expect(stored?.parsedAt).toBeInstanceOf(Date)
+    // 无效/缺失 parsedAt 也应兜底为有效 Date（绝不存 Invalid Date / 字符串）
+    expect(Number.isNaN(stored?.parsedAt?.getTime())).toBe(false)
+  })
+
+  it('addFormula 对无效 parsedAt 应兜底为有效 Date（不产生 Invalid Date）', () => {
+    const { result } = renderHook(() => useFormulaManager())
+
+    const badFormula = {
+      ...makeFormula('bad-1', '脏数据配方'),
+      parsedAt: 'not-a-real-date',
+    } as never as Parameters<typeof result.current.addFormula>[0]
+
+    act(() => {
+      result.current.addFormula(badFormula)
+    })
+
+    const stored = result.current.getFormulaById('bad-1')
+    expect(stored?.parsedAt).toBeInstanceOf(Date)
+    expect(Number.isNaN(stored?.parsedAt?.getTime())).toBe(false)
+  })
 })

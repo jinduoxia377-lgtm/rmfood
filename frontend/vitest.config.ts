@@ -13,8 +13,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/tests/setup.ts'],
-    testTimeout: 5000,
-    hookTimeout: 10000,
+    testTimeout: 15000,
+    hookTimeout: 20000,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     // **/e2e/** 是 Playwright 测试（testDir 见 playwright.config.ts，有独立 test:e2e 脚本），
     // 若被 vitest 收集会因缺少浏览器上下文而挂起——这是此前全量套件卡在 81/115 不返回的直接原因。

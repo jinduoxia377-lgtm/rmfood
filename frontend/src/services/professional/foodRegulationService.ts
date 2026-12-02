@@ -151,7 +151,7 @@ class FoodRegulationService extends ProfessionalBaseService {
   private mockGetStandards(category?: string, keyword?: string): { standards: FoodStandard[] } {
     const mockStandards: FoodStandard[] = [
       {
-        standard_code: 'GB 2760-2021',
+        standard_code: 'GB 2760-2024',
         title: '食品安全国家标准 食品添加剂使用标准',
         title_en: 'National Food Safety Standard - Standard for Uses of Food Additives',
         category: '食品添加剂',
@@ -591,7 +591,8 @@ class FoodRegulationService extends ProfessionalBaseService {
       data_sources: ['国家卫生健康委员会', '国家市场监督管理总局', '食品安全国家标准', 'CAC食品法典', 'ISO国际标准'],
       statistics: {
         safety_standards: 92,
-        food_homology_materials: 8,
+        // P2-4: 药食同源目录以国家卫健委 2024 版 106 种为准
+        food_homology_materials: 106,
         new_food_materials: 8,
         food_additives: 10,
       },

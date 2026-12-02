@@ -1,4 +1,4 @@
-/**
+﻿/**
  * API集成管理组件
  * - 管理第三方服务集成
  * - 支持多种认证方式
@@ -355,7 +355,7 @@ export function ApiIntegrationManager({ className }: ApiIntegrationManagerProps)
         {/* 创建集成对话框 */}
         {isCreateDialogOpen && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white dark:bg-neutral-800 rounded-lg p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-white dark:bg-neutral-800 rounded-lg p-6 max-w-3xl w-full max-h-[90dvh] overflow-y-auto">
               <h3 className="text-lg font-medium mb-4">添加API集成</h3>
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -639,7 +639,7 @@ export function ApiIntegrationManager({ className }: ApiIntegrationManagerProps)
         {/* 编辑集成对话框 */}
         {isEditDialogOpen && editingIntegration && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white dark:bg-neutral-800 rounded-lg p-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-white dark:bg-neutral-800 rounded-lg p-6 max-w-3xl w-full max-h-[90dvh] overflow-y-auto">
               <h3 className="text-lg font-medium mb-4">编辑API集成</h3>
             {editingIntegration && (
               <div className="space-y-4">

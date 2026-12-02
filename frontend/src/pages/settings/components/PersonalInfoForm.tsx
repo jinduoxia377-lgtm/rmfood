@@ -1,4 +1,5 @@
-﻿import React from 'react';
+import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui';
 import { FormField } from './FormField';
 import type { PersonalInfoFormData, FormValidationErrors } from '../types/user';
@@ -20,64 +21,78 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
   onChange,
   disabled = false,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-[var(--space-apple-md)]">
-          基本信息
+          {t('pages.settings.profileForm.basicInfo')}
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="姓名" error={errors.fullName} required>
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
+          <FormField label={t('pages.settings.profileForm.name')} error={errors.fullName} required>
             <Input
               value={data.fullName}
               onChange={(e) => onChange('fullName', e.target.value)}
               prefix={<UserCircle className="w-4 h-4" />}
-              placeholder="请输入姓名"
+              placeholder={t('pages.settings.profileForm.namePh')}
               disabled={disabled}
               error={!!errors.fullName}
+              autoComplete="name"
+              enterKeyHint="next"
             />
           </FormField>
 
-          <FormField label="邮箱" error={errors.email} required>
+          <FormField label={t('pages.settings.profileForm.email')} error={errors.email} required>
             <Input
               type="email"
               value={data.email}
               onChange={(e) => onChange('email', e.target.value)}
               prefix={<Mail className="w-4 h-4" />}
-              placeholder="请输入邮箱"
+              placeholder={t('pages.settings.profileForm.emailPh')}
               disabled={disabled}
               error={!!errors.email}
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="next"
             />
           </FormField>
 
-          <FormField label="手机号" error={errors.phone}>
+          <FormField label={t('pages.settings.profileForm.phone')} error={errors.phone}>
             <Input
+              type="tel"
               value={data.phone}
               onChange={(e) => onChange('phone', e.target.value)}
               prefix={<Phone className="w-4 h-4" />}
-              placeholder="请输入手机号"
+              placeholder={t('pages.settings.profileForm.phonePh')}
               disabled={disabled}
               error={!!errors.phone}
+              inputMode="tel"
+              autoComplete="tel"
+              enterKeyHint="next"
             />
           </FormField>
 
-          <FormField label="部门" error={errors.department}>
+          <FormField label={t('pages.settings.profileForm.department')} error={errors.department}>
             <Input
               value={data.department}
               onChange={(e) => onChange('department', e.target.value)}
               prefix={<Building2 className="w-4 h-4" />}
-              placeholder="请输入部门"
+              placeholder={t('pages.settings.profileForm.departmentPh')}
               disabled={disabled}
+              enterKeyHint="next"
             />
           </FormField>
 
-          <FormField label="职位" error={errors.position}>
+          <FormField label={t('pages.settings.profileForm.position')} error={errors.position}>
             <Input
               value={data.position}
               onChange={(e) => onChange('position', e.target.value)}
               prefix={<Briefcase className="w-4 h-4" />}
-              placeholder="请输入职位"
+              placeholder={t('pages.settings.profileForm.positionPh')}
               disabled={disabled}
+              enterKeyHint="next"
             />
           </FormField>
         </div>
@@ -85,17 +100,16 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
 
       <div>
         <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-[var(--space-apple-md)]">
-          个人简介
+          {t('pages.settings.profileForm.bioTitle')}
         </h3>
-        <FormField label="简介" error={errors.bio}>
+        <FormField label={t('pages.settings.profileForm.bio')} error={errors.bio}>
           <div className="relative">
-            {/* A-26：外层 FormField 的 <label> 没有 htmlFor，而它下面是 <div> 包壳，
-                FormField 自动挂 aria-labelledby 挂不到真正的控件上，所以这里显式命名。 */}
+            {/* A-26: 外层 FormField 的 <label> 没有 htmlFor，而它下面是 <div> 包壳，FormField 自动挂 aria-labelledby 挂不到真正的控件上，所以这里显式命名。 */}
             <textarea
-              aria-label="个人简介"
+              aria-label={t('pages.settings.profileForm.bioAria')}
               value={data.bio}
               onChange={(e) => onChange('bio', e.target.value)}
-              placeholder="介绍一下自己..."
+              placeholder={t('pages.settings.profileForm.bioPh')}
               disabled={disabled}
               rows={4}
               maxLength={500}
@@ -121,39 +135,54 @@ export const PersonalInfoForm: React.FC<PersonalInfoFormProps> = ({
 
       <div>
         <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-[var(--space-apple-md)]">
-          社交链接
+          {t('pages.settings.profileForm.socialTitle')}
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="个人网站" error={errors.website}>
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
+          <FormField label={t('pages.settings.profileForm.website')} error={errors.website}>
             <Input
+              type="url"
               value={data.website}
               onChange={(e) => onChange('website', e.target.value)}
               prefix={<Globe className="w-4 h-4" />}
-              placeholder="https://example.com"
+              placeholder={t('pages.settings.profileForm.websitePh')}
               disabled={disabled}
               error={!!errors.website}
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="next"
             />
           </FormField>
 
-          <FormField label="GitHub" error={errors.github}>
+          <FormField label={t('pages.settings.profileForm.github')} error={errors.github}>
             <Input
+              type="url"
               value={data.github}
               onChange={(e) => onChange('github', e.target.value)}
               prefix={<Github className="w-4 h-4" />}
-              placeholder="GitHub 用户名"
+              placeholder={t('pages.settings.profileForm.githubPh')}
               disabled={disabled}
               error={!!errors.github}
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="next"
             />
           </FormField>
 
           <FormField label="LinkedIn" error={errors.linkedin}>
             <Input
+              type="url"
               value={data.linkedin}
               onChange={(e) => onChange('linkedin', e.target.value)}
               prefix={<Linkedin className="w-4 h-4" />}
               placeholder="linkedin.com/in/username"
               disabled={disabled}
               error={!!errors.linkedin}
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="done"
             />
           </FormField>
         </div>

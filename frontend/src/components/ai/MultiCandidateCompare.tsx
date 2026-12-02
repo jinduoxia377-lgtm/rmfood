@@ -1,4 +1,5 @@
 import { Card, Badge, Button } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
 import { Brain, TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle, ArrowUpDown } from 'lucide-react';
 import type { AICandidate } from '@/api/ai';
 
@@ -16,19 +17,20 @@ interface CompareResult {
 }
 
 export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedIndex }: MultiCandidateCompareProps) {
+  const { t } = useTranslation();
   if (!candidates || candidates.length < 2) {
     return (
       <Card className="p-6 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-        <p className="text-sm">需要至少2个候选方案才能进行对比分析</p>
+        <p className="text-sm">{t('ai.generate.compare.needTwo')}</p>
       </Card>
     );
   }
 
   const scoreDimensions: { key: keyof AICandidate; label: string; format?: (v: any) => string }[] = [
-    { key: 'overall_score', label: '综合评分', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
-    { key: 'synergy_score', label: '协同评分', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
-    { key: 'taste_score', label: '口感评分', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
-    { key: 'stability_score', label: '稳定性', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
+    { key: 'overall_score', label: 'ai.generate.compare.scoreOverall', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
+    { key: 'synergy_score', label: 'ai.generate.compare.scoreSynergy', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
+    { key: 'taste_score', label: 'ai.generate.compare.scoreTaste', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
+    { key: 'stability_score', label: 'ai.generate.compare.scoreStability', format: (v) => (v != null ? (v as number).toFixed(3) : '-') },
   ];
 
   const safetyOk = candidates.map((c) => c.safety_passed);
@@ -120,8 +122,8 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
       const added = [...set2].filter((x) => !set1.has(x));
       const removed = [...set1].filter((x) => !set2.has(x));
 
-      added.forEach((h) => diffs.push({ type: 'added', herb: h, role, text: `方案二增加${role}药 ${h}` }));
-      removed.forEach((h) => diffs.push({ type: 'removed', herb: h, role, text: `方案一独有${role}药 ${h}` }));
+      added.forEach((h) => diffs.push({ type: 'added', herb: h, role, text: t('ai.generate.compare.addedRoleHerb', { role, herb: h }) }));
+      removed.forEach((h) => diffs.push({ type: 'removed', herb: h, role, text: t('ai.generate.compare.removedRoleHerb', { role, herb: h }) }));
     });
     return diffs;
   };
@@ -133,10 +135,10 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-primary-500" />
-          <h3 className="font-semibold">候选方案对比</h3>
+          <h3 className="font-semibold">{t('ai.generate.compare.title')}</h3>
         </div>
         <Badge variant="neutral" size="sm">
-          {candidates.length} 套方案
+          {t('ai.generate.compare.candidateCount', { count: candidates.length })}
         </Badge>
       </div>
 
@@ -145,7 +147,7 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
           <thead>
             <tr className="bg-gradient-to-r from-primary-50 to-primary-100/50 dark:from-primary-900/20 dark:to-primary-800/10">
               <th className="px-4 py-3 text-left text-xs font-bold text-primary-800 dark:text-primary-200 border-b-2 border-primary-300 dark:border-primary-600">
-                指标
+                {t('ai.generate.compare.metricHeader')}
               </th>
               {candidates.map((c, i) => (
                 <th
@@ -159,10 +161,10 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
                   <div className="space-y-1">
                     <div className="flex items-center justify-center gap-1">
                       <Brain className="w-3 h-3" />
-                      <span>方案 {i + 1}</span>
+                      <span>{t('ai.generate.compare.planN', { n: i + 1 })}</span>
                     </div>
                     <div className="text-sm font-semibold">
-                      {typeof c.formula_name === 'string' ? c.formula_name : '未知配方'}
+                      {typeof c.formula_name === 'string' ? c.formula_name : t('ai.generate.compare.unknownFormula')}
                     </div>
                   </div>
                 </th>
@@ -170,7 +172,7 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
               <th className="px-4 py-3 text-center text-xs font-bold text-primary-800 dark:text-primary-200 border-b-2 border-primary-300 dark:border-primary-600">
                 <div className="flex items-center justify-center gap-1">
                   <ArrowUpDown className="w-3 h-3" />
-                  差异分析
+                  {t('ai.generate.compare.diffAnalysis')}
                 </div>
               </th>
             </tr>
@@ -200,7 +202,7 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
                   className={`${dimIdx % 2 === 0 ? 'bg-white dark:bg-neutral-800' : 'bg-neutral-50/50 dark:bg-neutral-900/30'} hover:bg-primary-50/20 transition-colors`}
                 >
                   <td className="px-4 py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 border-r border-neutral-100 dark:border-neutral-700">
-                    {dim.label}
+                    {t(dim.label)}
                   </td>
                   {values.map((val, i) => (
                     <td
@@ -216,10 +218,10 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
                   <td className="px-4 py-3 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center">
                     {compare.differences.filter((d) => d === 'up').length > 0 && (
                       <span className="text-danger-500">
-                        方案 {compare.differences.findIndex((d) => d === 'up') + 1} 更优
+                        {t('ai.generate.compare.planBetter', { n: compare.differences.findIndex((d) => d === 'up') + 1 })}
                       </span>
                     )}
-                    {compare.differences.every((d) => d === 'same') && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">持平</span>}
+                    {compare.differences.every((d) => d === 'same') && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.compare.tie')}</span>}
                   </td>
                 </tr>
               );
@@ -227,17 +229,17 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
 
             <tr className={`bg-white dark:bg-neutral-800 hover:bg-primary-50/20 transition-colors`}>
               <td className="px-4 py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 border-r border-neutral-100 dark:border-neutral-700">
-                安全状态
+                {t('ai.generate.compare.safetyStatus')}
               </td>
               {safetyOk.map((ok, i) => (
                 <td key={i} className="px-4 py-3 text-center border-r border-neutral-100 dark:border-neutral-700">
                   {ok ? (
                     <span className="inline-flex items-center gap-1 text-success-600 text-sm">
-                      <CheckCircle className="w-4 h-4" /> 安全
+                      <CheckCircle className="w-4 h-4" /> {t('ai.generate.compare.safe')}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-warning-600 text-sm">
-                      <AlertTriangle className="w-4 h-4" /> 预警
+                      <AlertTriangle className="w-4 h-4" /> {t('ai.generate.compare.warning')}
                     </span>
                   )}
                 </td>
@@ -245,50 +247,50 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
               <td className="px-4 py-3 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center">
                 {safetyOk[0] !== safetyOk[1] && (
                   <Badge variant="warning" size="sm">
-                    安全状态不同
+                    {t('ai.generate.compare.safetyDiff')}
                   </Badge>
                 )}
-                {safetyOk[0] === safetyOk[1] && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">状态一致</span>}
+                {safetyOk[0] === safetyOk[1] && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.compare.statusSame')}</span>}
               </td>
             </tr>
 
             <tr className={`bg-neutral-50/50 dark:bg-neutral-900/30 hover:bg-primary-50/20 transition-colors`}>
               <td className="px-4 py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 border-r border-neutral-100 dark:border-neutral-700">
-                药材数量
+                {t('ai.generate.compare.herbCount')}
               </td>
               {herbCounts.map((count, i) => (
                 <td
                   key={i}
                   className="px-4 py-3 text-center text-sm text-neutral-600 dark:text-neutral-400 border-r border-neutral-100 dark:border-neutral-700"
                 >
-                  {count} 味
+                  {t('ai.generate.compare.herbN', { count })}
                 </td>
               ))}
               <td className="px-4 py-3 text-xs text-center">
                 {herbCounts[0] !== herbCounts[1] && (
-                  <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">相差 {Math.abs(herbCounts[0] - herbCounts[1])} 味</span>
+                  <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.compare.herbDiff', { count: Math.abs(herbCounts[0] - herbCounts[1]) })}</span>
                 )}
-                {herbCounts[0] === herbCounts[1] && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">数量相同</span>}
+                {herbCounts[0] === herbCounts[1] && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.compare.countSame')}</span>}
               </td>
             </tr>
 
             <tr className={`bg-white dark:bg-neutral-800 hover:bg-primary-50/20 transition-colors`}>
               <td className="px-4 py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 border-r border-neutral-100 dark:border-neutral-700">
-                活性肽
+                {t('ai.generate.compare.peptide')}
               </td>
               {peptideCounts.map((count, i) => (
                 <td
                   key={i}
                   className="px-4 py-3 text-center text-sm text-neutral-600 dark:text-neutral-400 border-r border-neutral-100 dark:border-neutral-700"
                 >
-                  {count} 个
+                  {t('ai.generate.compare.peptideN', { count })}
                 </td>
               ))}
               <td className="px-4 py-3 text-xs text-center">
                 {peptideCounts[0] !== peptideCounts[1] && (
-                  <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">相差 {Math.abs(peptideCounts[0] - peptideCounts[1])} 个</span>
+                  <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.compare.peptideDiff', { count: Math.abs(peptideCounts[0] - peptideCounts[1]) })}</span>
                 )}
-                {peptideCounts[0] === peptideCounts[1] && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">数量相同</span>}
+                {peptideCounts[0] === peptideCounts[1] && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.compare.countSame')}</span>}
               </td>
             </tr>
           </tbody>
@@ -299,7 +301,7 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
         <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4">
           <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-warning-500" />
-            配方组成差异分析
+            {t('ai.generate.compare.compositionDiff')}
           </h4>
           <div className="space-y-2">
             {roleDiffs.map((diff, i) => (
@@ -321,21 +323,21 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
 
       {candidates.length > 2 && (
         <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4">
-          <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">药材组成</h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">{t('ai.generate.compare.herbComposition')}</h4>
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
             {candidates.map((c, i) => (
               <div key={i} className="bg-neutral-50/50 dark:bg-neutral-800/50 rounded-lg p-3">
                 <div className="text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">
-                  方案 {i + 1}: {typeof c.formula_name === 'string' ? c.formula_name : '未知配方'}
+                  {t('ai.generate.compare.planN', { n: i + 1 })}: {typeof c.formula_name === 'string' ? c.formula_name : t('ai.generate.compare.unknownFormula')}
                 </div>
                 <div className="space-y-1">
                   {(c.herb_combination ?? []).map((h, j) => (
                     <div key={j} className="flex items-center justify-between text-xs">
                       <span className="text-neutral-600 dark:text-neutral-400">
-                        {typeof h.name === 'string' ? h.name : '未知药材'}
+                        {typeof h.name === 'string' ? h.name : t('ai.generate.compare.unknownHerb')}
                       </span>
                       <Badge variant="neutral" size="sm">
-                        {typeof h.role === 'string' ? h.role : '其他'}
+                        {typeof h.role === 'string' ? h.role : t('ai.generate.compare.otherRole')}
                       </Badge>
                     </div>
                   ))}
@@ -354,7 +356,7 @@ export function MultiCandidateCompare({ candidates, onSelectCandidate, selectedI
             size="sm"
             onClick={() => onSelectCandidate?.(c)}
           >
-            选择方案 {i + 1}
+            {t('ai.generate.compare.selectPlan', { n: i + 1 })}
           </Button>
         ))}
       </div>

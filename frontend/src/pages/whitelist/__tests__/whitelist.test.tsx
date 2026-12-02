@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, act, render, screen, fireEvent } from '@testing-library/react'
+import { renderHook, act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { useCountdown, formatCountdown, getAnnouncedRemaining } from '../hooks/useCountdown'
 import { ApplyFormCard } from '../components/ApplyFormCard'
+import { StatusLookupSection } from '../components/StatusLookupSection'
+import { whitelistApi } from '@/api/whitelist'
 
 // ── 模拟 react-i18next，避免测试环境初始化语言资源 ──
 vi.mock('react-i18next', () => ({
@@ -13,12 +15,22 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-// ── 模拟人机验证码接口，避免组件挂载时发起真实网络请求 ──
+// ── 模拟白名单接口，避免组件挂载时发起真实网络请求 ──
 vi.mock('@/api/whitelist', () => ({
   whitelistApi: {
     getCaptcha: vi.fn().mockResolvedValue({
       captcha_id: 'test-captcha-id',
       image_base64: 'data:image/png;base64,iVBORw0KGgo=',
+      server_time: '2026-01-01T00:00:00Z',
+    }),
+    getStatus: vi.fn().mockResolvedValue({
+      request_id: 123,
+      status: 'approved',
+      submitted_at: null,
+      review_deadline: null,
+      approved_at: null,
+      reject_reason: null,
+      cooldown_until: null,
       server_time: '2026-01-01T00:00:00Z',
     }),
   },
@@ -96,10 +108,12 @@ describe('ApplyFormCard', () => {
   it('shows validation errors when submitting empty form', () => {
     render(<ApplyFormCard submitting={false} error={null} onSubmit={() => undefined} />)
     fireEvent.click(screen.getByRole('button', { name: 'pages.whitelist.form.submit' }))
-    // 邮箱错误 + 隐私同意错误 + 人机验证码错误均以 role=alert 呈现
+    // 邮箱错误 + 姓名错误 + 单位错误 + 隐私同意错误 + 人机验证码错误均以 role=alert 呈现
     const alerts = screen.getAllByRole('alert')
-    expect(alerts.length).toBeGreaterThanOrEqual(3)
+    expect(alerts.length).toBeGreaterThanOrEqual(5)
     expect(screen.getByText('pages.whitelist.form.emailRequired')).toBeTruthy()
+    expect(screen.getByText('pages.whitelist.form.fullNameRequired')).toBeTruthy()
+    expect(screen.getByText('pages.whitelist.form.organizationRequired')).toBeTruthy()
     expect(screen.getByText('pages.whitelist.form.consentRequired')).toBeTruthy()
     expect(screen.getByText('pages.whitelist.form.captchaRequired')).toBeTruthy()
   })
@@ -110,6 +124,12 @@ describe('ApplyFormCard', () => {
 
     fireEvent.change(screen.getByLabelText(/pages\.whitelist\.form\.email/), {
       target: { value: '  user@example.com  ' },
+    })
+    fireEvent.change(screen.getByLabelText(/pages\.whitelist\.form\.fullName/), {
+      target: { value: ' 张三 ' },
+    })
+    fireEvent.change(screen.getByLabelText(/pages\.whitelist\.form\.organization/), {
+      target: { value: ' 测试单位 ' },
     })
     fireEvent.click(screen.getByLabelText('pages.whitelist.form.consent'))
 
@@ -122,9 +142,64 @@ describe('ApplyFormCard', () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'user@example.com',
+        fullName: '张三',
+        organization: '测试单位',
         captchaId: 'test-captcha-id',
         captchaAnswer: 'ABCD',
       }),
     )
+  })
+
+  it('shows name/org errors when fields are blank', async () => {
+    const onSubmit = vi.fn()
+    render(<ApplyFormCard submitting={false} error={null} onSubmit={onSubmit} />)
+
+    fireEvent.change(screen.getByLabelText(/pages\.whitelist\.form\.email/), {
+      target: { value: 'user@example.com' },
+    })
+    fireEvent.click(screen.getByLabelText('pages.whitelist.form.consent'))
+
+    const captchaInput = await screen.findByPlaceholderText('pages.whitelist.form.captchaPlaceholder')
+    fireEvent.change(captchaInput, { target: { value: 'ABCD' } })
+    fireEvent.click(screen.getByRole('button', { name: 'pages.whitelist.form.submit' }))
+
+    expect(onSubmit).not.toHaveBeenCalled()
+    const alerts = screen.getAllByRole('alert')
+    expect(alerts.some((el) => el.textContent === 'pages.whitelist.form.fullNameRequired')).toBe(true)
+    expect(alerts.some((el) => el.textContent === 'pages.whitelist.form.organizationRequired')).toBe(true)
+  })
+})
+
+describe('StatusLookupSection', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const expandLookup = () => {
+    fireEvent.click(screen.getByRole('button', { name: /pages\.whitelist\.lookup\.title/ }))
+  }
+  const tokenInput = () => screen.getByLabelText('pages.whitelist.lookup.tokenPlaceholder')
+
+  it('prefills input with defaultToken', () => {
+    render(<StatusLookupSection defaultToken="prefill-token" />)
+    expandLookup()
+    expect(tokenInput()).toHaveValue('prefill-token')
+  })
+
+  it('calls getStatus with trimmed token when querying', async () => {
+    render(<StatusLookupSection />)
+    expandLookup()
+    fireEvent.change(tokenInput(), { target: { value: ' 123 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'pages.whitelist.lookup.query' }))
+    await waitFor(() => expect(whitelistApi.getStatus).toHaveBeenCalledWith('123'))
+  })
+
+  it('renders lookup.error when query fails', async () => {
+    vi.mocked(whitelistApi.getStatus).mockRejectedValueOnce(new Error('nope'))
+    render(<StatusLookupSection />)
+    expandLookup()
+    fireEvent.change(tokenInput(), { target: { value: '123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'pages.whitelist.lookup.query' }))
+    expect(await screen.findByText('pages.whitelist.lookup.error')).toBeTruthy()
   })
 })

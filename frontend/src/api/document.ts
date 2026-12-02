@@ -78,41 +78,41 @@ export interface ArchiveRecord {
 
 export const documentApi = {
   extractText: (text: string, docType: DocumentType = 'coa', ingredientId?: number) =>
-    api.post('/api/v1/documents/extract/text', {
+    api.post('/documents/extract/text', {
       text,
       document_type: docType,
       ingredient_id: ingredientId ?? null,
     }),
 
   getSchemas: () =>
-    api.get('/api/v1/documents/schemas'),
+    api.get('/documents/schemas'),
 
-  health: () => api.get('/api/v1/documents/health'),
+  health: () => api.get('/documents/health'),
 }
 
 /** 文档提取备案 API（持久化提取结果，实现备案与调用） */
 export const documentArchiveApi = {
   /** 保存提取结果（备案） */
   save: (payload: ArchiveSavePayload) =>
-    api.post('/api/v1/documents/extractions', payload),
+    api.post('/documents/extractions', payload),
 
   /** 查询备案列表 */
   list: (params?: { document_type?: string; ingredient_id?: number; skip?: number; limit?: number }) =>
-    api.get('/api/v1/documents/extractions', { params }),
+    api.get('/documents/extractions', { params }),
 
   /** 查询备案详情 */
   detail: (id: number) =>
-    api.get(`/api/v1/documents/extractions/${id}`),
+    api.get(`/documents/extractions/${id}`),
 
   /** 删除备案记录 */
   remove: (id: number) =>
-    api.delete(`/api/v1/documents/extractions/${id}`),
+    api.delete(`/documents/extractions/${id}`),
 
   /** 更新备案记录（人工复核后修正字段值） */
   update: (id: number, payload: Partial<ArchiveSavePayload> & { overall_confidence?: number; requires_review?: boolean }) =>
-    api.put(`/api/v1/documents/extractions/${id}`, payload),
+    api.put(`/documents/extractions/${id}`, payload),
 
   /** 将备案记录生成为食源性多肽质检档案（PeptideBatchCOA） */
   toPeptideCoa: (id: number) =>
-    api.post(`/api/v1/documents/extractions/${id}/to-peptide-coa`),
+    api.post(`/documents/extractions/${id}/to-peptide-coa`),
 }

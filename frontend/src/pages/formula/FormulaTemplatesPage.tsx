@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 配方模板库页面 - 真实数据版
  * 模板数据来自后端 GET /api/v1/formulas/templates（真实数据库）
  * 支持搜索、分类筛选、收藏、一键使用模板（跳转新建配方页并预填）
@@ -191,7 +191,7 @@ export default function FormulaTemplatesPage() {
 
       {/* 模板网格 */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <Card key={i} className="overflow-hidden">
               <div className="h-1.5 bg-[var(--border-color)]" />
@@ -228,7 +228,7 @@ export default function FormulaTemplatesPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredTemplates.map((template) => (
             <Card
               key={template.id}
@@ -245,7 +245,7 @@ export default function FormulaTemplatesPage() {
                       {template.name}
                     </h3>
                     <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5 flex items-center gap-1">
-                      <Zap size={10} className="text-[var(--color-warning-text)]0" />
+                      <Zap size={10} className="text-[var(--color-warning-text)]" />
                       使用 {template.usage_count} 次
                     </p>
                   </div>
@@ -282,7 +282,7 @@ export default function FormulaTemplatesPage() {
                       {template.ingredients.slice(0, 4).map(ing => (
                         <span key={ing.name} className="text-xs text-[var(--text-secondary)]">
                           {ing.name}
-                          {ing.role && <span className="text-[var(--color-primary-text)]0 ml-0.5">({ing.role})</span>}
+                          {ing.role && <span className="text-[var(--color-primary-text)] ml-0.5">({ing.role})</span>}
                           {ing.dosage && <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] ml-0.5">{ing.dosage}</span>}
                         </span>
                       ))}

@@ -33,7 +33,7 @@ export const LOGIN_PAGE_CONFIG = {
       {
         icon: 'Leaf',
         title: '传承',
-        subtitle: '130+ 药食同源目录',
+        subtitle: '106 种药食同源目录',
         description: '系统收录药食同源原料，构建完整中医药知识图谱',
       },
       {
@@ -55,7 +55,7 @@ export const LOGIN_PAGE_CONFIG = {
     {
       icon: 'Leaf',
       title: '药食同源',
-      description: '集成 130+ 药食同源目录',
+      description: '集成 106 种药食同源目录',
     },
     {
       icon: 'Shield',

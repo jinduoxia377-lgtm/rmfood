@@ -167,6 +167,12 @@ const DEFAULT_MO_PARAMS: MOAlgorithmParams = {
 
 export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
   const { t } = useTranslation();
+  // 枚举显示映射：key/value 提交后端保留，仅显示 name/label/description 走 t
+  // （state/后端仍存原始 name，渲染处经此映射，子组件收到的 objectives_config.name 保持后端原值）
+  const objectiveName = (key: string) => t(`ai.generate.mo.obj.${key}`, { defaultValue: key })
+  const objectiveDesc = (key: string) => t(`ai.generate.mo.obj.${key}Desc`, { defaultValue: '' })
+  const presetLabel = (key: PresetKey) => t(`ai.generate.mo.preset.${key}`, { defaultValue: PRESET_LABELS[key] })
+  const modeLabel = (value: 'pareto' | 'weighted' | 'epsilon') => t(`ai.generate.mo.mode.${value}`, { defaultValue: MODE_OPTIONS.find((m) => m.value === value)?.label ?? value })
   // ── 模式与预设 ──
   const [selectedPreset, setSelectedPreset] = useState<PresetKey | 'custom'>('balanced');
   const [mode, setMode] = useState<'pareto' | 'weighted' | 'epsilon'>('pareto');
@@ -446,12 +452,12 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
         };
         setResult(converted);
         setSelectedCandidateIdx(null);
-        addLog(`📂 已加载历史记录: ${detail.run.preset_name || '自定义'} (${detail.run.algorithm_type})`, 'info');
+        addLog(t('ai.generate.mo.log.historyLoaded', { preset: detail.run.preset_name || t('ai.generate.mo.preset.custom'), algorithm: detail.run.algorithm_type }), 'info');
       } catch (err) {
-        addLog(`❌ 加载历史详情失败: ${(err as Error).message}`, 'error');
+        addLog(t('ai.generate.mo.log.loadHistoryFailed', { message: (err as Error).message }), 'error');
       }
     },
-    [addLog],
+    [addLog, t],
   );
 
   // ── Mutation（非流式模式） ──
@@ -475,7 +481,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
       if (includeHerbs.length > 0) constraints.include_herbs = includeHerbs;
       if (maxCost !== null && maxCost > 0) constraints.max_cost = maxCost;
 
-      addLog(`📊 种群大小=${params.populationSize}, 代数=${params.generations}, 模式=${mode}`, 'info');
+      addLog(t('ai.generate.mo.log.params', { populationSize: params.populationSize, generations: params.generations, mode }), 'info');
 
       try {
         const result = await aiApi.multiObjectiveOptimize(
@@ -506,11 +512,11 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
     },
     onError: (error) => {
       if ((error as Error).name === 'AbortError') {
-        addLog('⏹️ 用户终止了优化过程', 'warn');
+        addLog(t('ai.generate.mo.log.aborted'), 'warn');
       } else {
-        const msg = (error as Error)?.message || '未知错误';
+        const msg = (error as Error)?.message || t('ai.generate.mo.unknownError');
         setMoError(msg);
-        addLog(`❌ 优化失败：${msg}`, 'error');
+        addLog(t('ai.generate.mo.log.failed', { message: msg }), 'error');
       }
     },
     retry: 0,
@@ -569,7 +575,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
     setLogs([]);
 
     addLog('🧬 初始化 NSGA-II 多目标优化引擎（流式模式）...', 'info');
-    addLog(`📊 种群大小=${params.populationSize}, 代数=${params.generations}, 模式=${mode}`, 'info');
+    addLog(t('ai.generate.mo.log.params', { populationSize: params.populationSize, generations: params.generations, mode }), 'info');
 
     try {
       // 🔒 检查控制器是否已被中止（防止竞态条件）
@@ -581,7 +587,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
       const token = getAuthToken();
       const requestBody = buildRequestBody();
 
-      addLog(`📤 发送请求: ${JSON.stringify(requestBody).length} 字节`, 'info');
+      addLog(t('ai.generate.mo.log.requestSent', { bytes: JSON.stringify(requestBody).length }), 'info');
 
       const response = await fetch('/api/v1/ai/generate/multi-objective/stream', {
         method: 'POST',
@@ -634,26 +640,26 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
       } else {
         const msg = (err as Error)?.message || '未知错误';
         setMoError(msg);
-        addLog(`❌ 流式优化失败：${msg}`, 'error');
+        addLog(t('ai.generate.mo.log.streamFailed', { message: msg }), 'error');
       }
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [buildRequestBody, params, mode, addLog, resetMoResult, setIsStreaming, setMoError]);
+  }, [buildRequestBody, params, mode, addLog, resetMoResult, setIsStreaming, setMoError, t]);
 
   // ── SSE 事件处理 ──
   const handleSSEEvent = useCallback(
     (eventType: string, data: unknown) => {
       switch (eventType) {
         case 'start':
-          addLog(`🚀 多目标优化开始：${JSON.stringify((data as Record<string, unknown>).config ?? data)}`, 'info');
+          addLog(t('ai.generate.mo.log.start', { config: JSON.stringify((data as Record<string, unknown>).config ?? data) }), 'info');
           break;
         case 'progress': {
           const record = data as GenerationRecord;
           appendLiveHistory(record);
           if (record.generation % Math.max(1, Math.floor(params.generations / 10)) === 0 || record.generation <= 3) {
-            addLog(`📈 第 ${record.generation} 代：最佳适应度 ${record.best_fitness.toFixed(4)}`, 'info');
+            addLog(t('ai.generate.mo.log.generation', { gen: record.generation, best: record.best_fitness.toFixed(4) }), 'info');
           }
           break;
         }
@@ -672,17 +678,17 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
           const rawMsg = (data as Record<string, unknown>)?.message;
           const errMsg = typeof rawMsg === 'string' ? rawMsg : String(data);
           setMoError(errMsg);
-          addLog(`❌ 服务端错误：${errMsg}`, 'error');
+          addLog(t('ai.generate.mo.log.serverError', { message: errMsg }), 'error');
           break;
         }
         case 'done':
-          addLog('🔌 服务端连接已关闭', 'info');
+          addLog(t('ai.generate.mo.log.connectionClosed'), 'info');
           break;
         default:
           break;
       }
     },
-    [addLog, params.generations, appendLiveHistory, setResult, setMoError],
+    [addLog, params.generations, appendLiveHistory, setResult, setMoError, t],
   );
 
   // ── 效果切换 ──
@@ -758,18 +764,18 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
   const validateParams = useCallback(() => {
     const totalEvaluations = params.populationSize * params.generations;
     if (totalEvaluations > 50000) {
-      addLog(`❌ 计算量过大（${totalEvaluations.toLocaleString()} 次），请降低参数`, 'error');
+      addLog(t('ai.generate.mo.log.calcTooLarge', { evaluations: totalEvaluations.toLocaleString() }), 'error');
       return false;
     }
     if (totalEvaluations > 20000) {
-      addLog(`⚠️ 计算量较大（${totalEvaluations.toLocaleString()} 次），预计需要较长时间`, 'warn');
+      addLog(t('ai.generate.mo.log.calcLarge', { evaluations: totalEvaluations.toLocaleString() }), 'warn');
     }
     if (selectedPreset === 'custom' && customObjectives.length < 2) {
       addLog('❌ 自定义模式下至少需要 2 个优化目标', 'error');
       return false;
     }
     return true;
-  }, [params.populationSize, params.generations, selectedPreset, customObjectives.length, addLog]);
+  }, [params.populationSize, params.generations, selectedPreset, customObjectives.length, addLog, t]);
 
   // ── 导出 JSON ──
   const exportJSON = useCallback(() => {
@@ -802,13 +808,10 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
     const objKeys = result.objectives_config?.map((o) => o.key) ?? [];
     const headers = [
       '#',
-      '排名',
-      '适应度',
-      ...objKeys.map((k) => {
-        const obj = result.objectives_config?.find((o) => o.key === k);
-        return obj?.name ?? k;
-      }),
-      '药材组成',
+      t('ai.generate.mo.csv.rank'),
+      t('ai.generate.mo.csv.fitness'),
+      ...objKeys.map((k) => objectiveName(k)),
+      t('ai.generate.mo.csv.herbs'),
     ];
     const rows = result.candidates.map((c, i) => [
       i + 1,
@@ -817,7 +820,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
       ...objKeys.map((k) => c.objective_scores[k]?.toFixed(4) ?? ''),
       c.ingredients.length > 0
         ? c.ingredients.map((ing) => `${ing.name_cn}(${ing.dosage}g)`).join('; ')
-        : '暂无成分数据',
+        : t('ai.generate.mo.csv.noIngredients'),
     ]);
     const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const bom = '\uFEFF';
@@ -828,7 +831,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
     a.download = `mo-candidates-${Date.now()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [result]);
+  }, [result, t]);
 
   // ── 开始 / 停止 / 重置 ──
   const handleStart = () => {
@@ -878,7 +881,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
   const chartData = isStreamingMode && liveHistory.length > 0 ? liveHistory : (result?.history ?? []);
 
   return (
-    <div className={cn('space-y-6', className)} role="region" aria-label="多目标优化面板 (NSGA-II)">
+    <div className={cn('space-y-6', className)} role="region" aria-label={t('ai.generate.mo.panelAria')}>
       {/* 无障碍公告 */}
       <div aria-live="polite" className="sr-only">
         {isRunning
@@ -926,7 +929,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
           {/* 优化模式 */}
           <div className="flex-shrink-0">
             <label className="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-2 block">
-              优化模式
+              {t('ai.generate.mo.modeLabel')}
             </label>
             <Select
               value={mode}
@@ -935,7 +938,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             >
               {MODE_OPTIONS.map((m) => (
                 <option key={m.value} value={m.value}>
-                  {m.label}
+                  {modeLabel(m.value)}
                 </option>
               ))}
             </Select>
@@ -949,9 +952,9 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2 mb-4"
           >
             <Target className="w-4 h-4 text-accent-500" />
-            优化目标配置
+            {t('ai.generate.mo.objectiveConfig')}
             <Badge variant="neutral" size="sm">
-              {currentPresetObjectives.length} 个目标
+              {t('ai.generate.mo.objectiveCount', { count: currentPresetObjectives.length })}
             </Badge>
           </h3>
 
@@ -978,7 +981,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                       <option value="">{t('ai.genetic.selectObjective')}</option>
                       {OBJECTIVE_OPTIONS.map((o) => (
                         <option key={o.key} value={o.key}>
-                          {o.name} ({o.description})
+                          {objectiveName(o.key)} ({objectiveDesc(o.key)})
                         </option>
                       ))}
                     </Select>
@@ -996,7 +999,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                   </div>
                   <div className="flex-1 min-w-[160px]">
                     <label className="text-xs text-neutral-500 dark:text-neutral-400 block mb-1">
-                      权重: {obj.weight.toFixed(2)}
+                      {t('ai.generate.mo.weight')}: {obj.weight.toFixed(2)}
                     </label>
                     <Slider
                       value={obj.weight}
@@ -1004,7 +1007,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                       max={1.0}
                       step={0.01}
                       onChange={(v) => updateObjective(obj.id, 'weight', v)}
-                      aria-label={`目标 ${idx + 1} 权重`}
+                      aria-label={t('ai.generate.mo.weightAria', { n: idx + 1 })}
                     />
                   </div>
                   <Button
@@ -1013,10 +1016,10 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                     icon={<Trash2 className="w-4 h-4" />}
                     onClick={() => removeObjective(obj.id)}
                     disabled={customObjectives.length <= 2}
-                    aria-label={`删除目标 ${obj.name || idx + 1}`}
+                    aria-label={t('ai.generate.mo.deleteObjective', { name: obj.name || idx + 1 })}
                     className="text-error-500 hover:text-error-700 hover:bg-error-50 dark:hover:bg-error-900/20"
                   >
-                    删除
+                    {t('ai.generate.mo.delete')}
                   </Button>
                 </div>
               ))}
@@ -1024,7 +1027,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
               {/* 快速添加按钮组 */}
               <div className="flex flex-wrap items-center gap-2 mt-3">
                 <Button variant="outline" size="sm" icon={<Plus className="w-4 h-4" />} onClick={addObjective}>
-                  添加目标
+                  {t('ai.generate.mo.addObjective')}
                 </Button>
                 <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.genetic.quickAdd')}</span>
                 {OBJECTIVE_OPTIONS.filter((opt) => !customObjectives.some((o) => o.key === opt.key)).map((opt) => (
@@ -1033,7 +1036,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                     onClick={() => applyPresetTemplate(opt.key)}
                     className="px-2 py-1 text-xs rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
                   >
-                    {opt.name}
+                    {objectiveName(opt.key)}
                   </button>
                 ))}
               </div>
@@ -1041,13 +1044,13 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
               {customObjectives.length >= 2 && (
                 <p className="text-xs text-warning-600 dark:text-warning-700 mt-2 flex items-center gap-1">
                   <Info className="w-3 h-3" />
-                  权重将自动归一化，实际使用比例 = 权重值 / 总权重
+                  {t('ai.generate.mo.normalizeHint')}
                 </p>
               )}
             </div>
           ) : (
             /* 预设模式：只读展示 */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-3">
               {currentPresetObjectives.map((obj, idx) => (
                 <div
                   key={`${selectedPreset}-${idx}`}
@@ -1062,7 +1065,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                     {obj.direction === 'maximize' ? '↑' : '↓'}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200 truncate">{obj.name}</p>
+                    <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200 truncate">{objectiveName(obj.key)}</p>
                     <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{obj.key}</p>
                   </div>
                   <div className="text-right">
@@ -1113,7 +1116,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                 className={cn(
                   'px-3 py-1.5 rounded-lg text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800',
                   selectedEffects.includes(effect.id)
-                    ? 'bg-accent-500 text-white shadow-sm shadow-accent-500/25'
+                    ? 'surface-accent shadow-sm shadow-accent-500/25'
                     : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700',
                 )}
               >
@@ -1132,63 +1135,63 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             <Settings2 className="w-4 h-4 text-accent-500" />
             {t('ai.formula.generateTab.algorithmParams')}
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
             <MOParamSlider
-              label="种群大小"
+              label={t('ai.generate.mo.param.populationSize')}
               value={params.populationSize}
               min={10}
               max={300}
               step={1}
               onChange={(v) => updateParam('populationSize', v)}
-              description="每代个体数量"
+              description={t('ai.generate.mo.param.populationSizeDesc')}
             />
             <MOParamSlider
-              label="进化代数"
+              label={t('ai.generate.mo.param.generations')}
               value={params.generations}
               min={5}
               max={200}
               step={1}
               onChange={(v) => updateParam('generations', v)}
-              description="最大迭代次数"
+              description={t('ai.generate.mo.param.generationsDesc')}
             />
             <MOParamSlider
-              label="变异率"
+              label={t('ai.generate.mo.param.mutationRate')}
               value={params.mutationRate}
               min={0.01}
               max={0.5}
               step={0.01}
               onChange={(v) => updateParam('mutationRate', v)}
               displayFormat={(v) => `${(v * 100).toFixed(0)}%`}
-              description="基因变异概率"
+              description={t('ai.generate.mo.param.mutationRateDesc')}
             />
             <MOParamSlider
-              label="交叉率"
+              label={t('ai.generate.mo.param.crossoverRate')}
               value={params.crossoverRate}
               min={0.1}
               max={1.0}
               step={0.01}
               onChange={(v) => updateParam('crossoverRate', v)}
               displayFormat={(v) => `${(v * 100).toFixed(0)}%`}
-              description="个体交叉概率"
+              description={t('ai.generate.mo.param.crossoverRateDesc')}
             />
             <MOParamSlider
-              label="精英保留比例"
+              label={t('ai.generate.mo.param.eliteRatio')}
               value={params.eliteRatio}
               min={0.05}
               max={0.4}
               step={0.01}
               onChange={(v) => updateParam('eliteRatio', v)}
               displayFormat={(v) => `${(v * 100).toFixed(0)}%`}
-              description="最优个体保留比例"
+              description={t('ai.generate.mo.param.eliteRatioDesc')}
             />
             <MOParamSlider
-              label="候选方案数量"
+              label={t('ai.generate.mo.param.count')}
               value={params.count}
               min={1}
               max={30}
               step={1}
               onChange={(v) => updateParam('count', v)}
-              description="输出的 Top-N 方案数"
+              description={t('ai.generate.mo.param.countDesc')}
             />
           </div>
         </section>
@@ -1200,17 +1203,17 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2 mb-4"
           >
             <Shield className="w-4 h-4 text-accent-500" />
-            约束条件
-            <span className="text-xs font-normal text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">(可选)</span>
+            {t('ai.generate.mo.constraints')}
+            <span className="text-xs font-normal text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.mo.optional')}</span>
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
             <div>
               <label className="text-sm text-neutral-600 dark:text-neutral-400 block mb-2">{t('ai.genetic.excludedHerbs')}</label>
               <div className="flex gap-2">
                 <Input
                   value={excludedInput}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExcludedInput(e.target.value)}
-                  placeholder="输入药材名称，逗号分隔"
+                  placeholder={t('ai.generate.mo.excludedPlaceholder')}
                   className="flex-1"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -1218,14 +1221,14 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                       addExcludedIngredient();
                     }
                   }}
-                  aria-label="排除药材输入"
+                  aria-label={t('ai.generate.mo.excludedInputAria')}
                 />
                 <Button variant="outline" size="sm" onClick={addExcludedIngredient}>
-                  添加
+                  {t('ai.generate.mo.add')}
                 </Button>
               </div>
               {excludeHerbs.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2" role="list" aria-label="已排除的药材列表">
+                <div className="flex flex-wrap gap-1.5 mt-2" role="list" aria-label={t('ai.generate.mo.excludedListAria')}>
                   {excludeHerbs.map((item) => (
                     <Badge
                       key={item}
@@ -1237,7 +1240,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                       {item}
                       <button
                         onClick={() => removeExcludedIngredient(item)}
-                        aria-label={`移除排除项: ${item}`}
+                        aria-label={t('ai.generate.mo.removeExcluded', { item })}
                         className="hover:text-error-700 focus:outline-none focus:ring-1 focus:ring-error-400 rounded"
                       >
                         ×
@@ -1249,7 +1252,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             </div>
             <div>
               <label htmlFor="mo-max-cost" className="text-sm text-neutral-600 dark:text-neutral-400 block mb-2">
-                最大成本（元）
+                {t('ai.generate.mo.maxCost')}
               </label>
               <Input
                 id="mo-max-cost"
@@ -1258,9 +1261,9 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   setMaxCost(e.target.value === '' ? null : Number(e.target.value));
                 }}
-                placeholder="不限制则留空"
+                placeholder={t('ai.generate.mo.maxCostPlaceholder')}
                 min={0}
-                aria-label="最大成本限制"
+                aria-label={t('ai.generate.mo.maxCostAria')}
               />
             </div>
           </div>
@@ -1273,17 +1276,17 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2 mb-4"
           >
             <FlaskConical className="w-4 h-4 text-success-500" />
-            基础配方
-            <span className="text-xs font-normal text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">(可选，强制包含)</span>
+            {t('ai.generate.mo.includedTitle')}
+            <span className="text-xs font-normal text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.mo.includedOptional')}</span>
           </h3>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-3">
-            指定药材将作为固定基础，优化器将在其基础上添加更多药材。若留空则由算法自动选择。
+            {t('ai.generate.mo.includedDesc')}
           </p>
           <div className="flex gap-2 mb-3">
             <Input
               value={includedInput}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setIncludedInput(e.target.value)}
-              placeholder="输入药材名称，逗号分隔（如：黄芪,党参,甘草）"
+              placeholder={t('ai.generate.mo.includedPlaceholder')}
               className="flex-1"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -1291,14 +1294,14 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                   addIncludedIngredient();
                 }
               }}
-              aria-label="基础配方输入"
+              aria-label={t('ai.generate.mo.includedInputAria')}
             />
             <Button variant="outline" size="sm" onClick={addIncludedIngredient}>
-              添加
+              {t('ai.generate.mo.add')}
             </Button>
           </div>
           {includeHerbs.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" role="list" aria-label="基础配方药材列表">
+            <div className="flex flex-wrap gap-1.5" role="list" aria-label={t('ai.generate.mo.includedListAria')}>
               {includeHerbs.map((item) => (
                 <Badge
                   key={item}
@@ -1340,7 +1343,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
           <Switch
             checked={isStreamingMode}
             onCheckedChange={setIsStreamingMode}
-            label={isStreamingMode ? '已开启' : '已关闭'}
+            label={isStreamingMode ? t('ai.generate.mo.streamingOn') : t('ai.generate.mo.streamingOff')}
             disabled={isRunning}
           />
         </div>
@@ -1352,27 +1355,27 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                 icon={<Play className="w-4 h-4" />}
                 disabled={!canRun}
                 onClick={handleStart}
-                aria-label={canRun ? '开始多目标优化' : '请确认参数后开始'}
+                aria-label={canRun ? t('ai.generate.mo.startAria') : t('ai.generate.mo.confirmParamsFirst')}
               >
-                开始优化
+                {t('ai.generate.mo.start')}
               </Button>
             ) : (
               <Button
                 variant="danger"
                 icon={<Square className="w-4 h-4" />}
                 onClick={handleStop}
-                aria-label="停止多目标优化"
+                aria-label={t('ai.generate.mo.stopAria')}
               >
-                停止
+                {t('ai.generate.mo.stop')}
               </Button>
             )}
             <Button
               variant="outline"
               icon={<RotateCcw className="w-4 h-4" />}
               onClick={handleReset}
-              aria-label="重置所有参数和结果"
+              aria-label={t('ai.generate.mo.resetAria')}
             >
-              重置
+              {t('ai.generate.mo.reset')}
             </Button>
           </div>
 
@@ -1381,20 +1384,20 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
               <>
                 <Loader2 className="w-4 h-4 text-accent-500 animate-spin" aria-hidden="true" />
                 <span className="text-sm font-medium text-accent-600 dark:text-accent-700" role="status">
-                  优化中...
+                  {t('ai.generate.mo.optimizing')}
                 </span>
               </>
             )}
             {mutation.isSuccess && result && (
               <Badge variant="success" className="flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                优化完成 · {result.candidates.length} 方案
+                {t('ai.generate.mo.doneBadge', { count: result.candidates.length })}
               </Badge>
             )}
             {(mutation.isError || moError) && (
               <Badge variant="danger" className="flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                运行失败
+                {t('ai.generate.mo.runFailedBadge')}
               </Badge>
             )}
           </div>
@@ -1406,7 +1409,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             <AlertTriangle className="w-4 h-4" aria-hidden="true" />
             <AlertTitle>{t('ai.genetic.runFailed')}</AlertTitle>
             <AlertDescription>
-              {(mutation.error as Error)?.message || moError || '多目标优化执行过程中发生错误，请检查参数后重试。'}
+              {(mutation.error as Error)?.message || moError || t('ai.generate.mo.runErrorFallback')}
             </AlertDescription>
           </Alert>
         )}
@@ -1416,7 +1419,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
           ref={logContainerRef}
           className="bg-neutral-50 dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-700 p-3 h-40 overflow-y-auto font-mono text-xs space-y-1"
           role="log"
-          aria-label="多目标优化运行日志"
+          aria-label={t('ai.generate.mo.logAria')}
           aria-live="polite"
         >
           {logs.length === 0 ? (
@@ -1456,37 +1459,37 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 flex-1">
               <StatCard
                 icon={<Dna className="w-5 h-5" />}
-                label="总代数"
+                label={t('ai.generate.mo.stat.generations')}
                 value={`${result?.total_generations ?? liveHistory.length}`}
                 color="indigo"
               />
               <StatCard
                 icon={<FlaskConical className="w-5 h-5" />}
-                label="评估次数"
+                label={t('ai.generate.mo.stat.evaluations')}
                 value={`${result?.total_evaluations?.toLocaleString() ?? '--'}`}
                 color="blue"
               />
               <StatCard
                 icon={<TrendingUp className="w-5 h-5" />}
-                label="耗时(ms)"
+                label={t('ai.generate.mo.stat.duration')}
                 value={`${result?.execution_time_ms ?? '--'}`}
                 color="green"
               />
               <StatCard
                 icon={<GitBranch className="w-5 h-5" />}
-                label="Pareto 解数"
+                label={t('ai.generate.mo.stat.paretoCount')}
                 value={`${result?.pareto_front?.length ?? '--'}`}
                 color="purple"
               />
               <StatCard
                 icon={<Zap className="w-5 h-5" />}
-                label="收敛代"
+                label={t('ai.generate.mo.stat.convergence')}
                 value={`${result?.convergence_generation ?? '--'}`}
                 color="amber"
               />
               <StatCard
                 icon={<BarChart3 className="w-5 h-5" />}
-                label="最终多样性"
+                label={t('ai.generate.mo.stat.diversity')}
                 value={
                   result
                     ? (isStreamingMode && liveHistory.length > 0
@@ -1503,10 +1506,10 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             {result && (
               <div className="flex items-center gap-2 flex-shrink-0">
                 <Button variant="outline" size="sm" icon={<Download className="w-4 h-4" />} onClick={exportJSON}>
-                  导出 JSON
+                  {t('ai.generate.mo.exportJson')}
                 </Button>
                 <Button variant="outline" size="sm" icon={<Download className="w-4 h-4" />} onClick={exportCSV}>
-                  导出 CSV
+                  {t('ai.generate.mo.exportCsv')}
                 </Button>
               </div>
             )}
@@ -1522,7 +1525,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
               进化曲线
             </h3>
             {chartData.length > 0 ? (
-              <div className="w-full" style={{ aspectRatio: '16/9' }} role="img" aria-label="多目标优化进化曲线图">
+              <div className="w-full" style={{ aspectRatio: '16/9' }} role="img" aria-label={t('ai.generate.mo.chart.evolutionAria')}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-200, #E5E7EB)" />
@@ -1592,7 +1595,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                   <Zap className="w-3.5 h-3.5" />
                   种群多样性变化
                 </h4>
-                <div style={{ aspectRatio: '16/5' }} role="img" aria-label="种群多样性变化曲线">
+                <div style={{ aspectRatio: '16/5' }} role="img" aria-label={t('ai.generate.mo.chart.diversityAria')}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-100, #F3F4F6)" />
@@ -1660,14 +1663,14 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                       setAxisX(axisY);
                       setAxisY(tmp);
                     }}
-                    aria-label="交换 X/Y 轴"
+                    aria-label={t('ai.generate.mo.chart.swapAxes')}
                   >
                     交换
                   </Button>
                 </div>
               </div>
 
-              <div className="w-full" style={{ aspectRatio: '16/9' }} role="img" aria-label="Pareto前沿散点图">
+              <div className="w-full" style={{ aspectRatio: '16/9' }} role="img" aria-label={t('ai.generate.mo.chart.paretoScatterAria')}>
                 <ResponsiveContainer width="100%" height="100%">
                   <ScatterChart margin={{ top: 20, right: 30, bottom: 20, left: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
@@ -1740,7 +1743,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                     排名 {rank}
                   </div>
                 ))}
-                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] ml-2">· 大小 = 拥挤距离</span>
+                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] ml-2">{t('ai.generate.mo.sizeCrowdingHint')}</span>
               </div>
 
               {/* ═══ 目标空间热力图 ═══ */}
@@ -1838,11 +1841,11 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                         方案 #{(selectedCandidateIdx ?? 0) + 1}
                       </Badge>
                     ) : (
-                      <span className="text-xs text-muted-foreground font-normal">(点击候选卡片或折线查看)</span>
+                      <span className="text-xs text-muted-foreground font-normal">{t('ai.generate.mo.clickCandidateHint')}</span>
                     )}
                   </h3>
                   {radarData.length > 0 ? (
-                    <div style={{ aspectRatio: '1/1', maxHeight: '340px' }} role="img" aria-label="候选方案雷达图">
+                    <div style={{ aspectRatio: '1/1', maxHeight: '340px' }} role="img" aria-label={t('ai.generate.mo.chart.candidateRadarAria')}>
                       <ResponsiveContainer width="100%" height="100%">
                         <RadarChart data={radarData}>
                           <PolarGrid stroke="var(--color-slate-200, #E5E7EB)" />
@@ -1902,7 +1905,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                   const currentWeight = adjustedWeights[obj.key] ?? obj.weight;
                   return (
                     <div key={obj.key} className="flex items-center gap-3">
-                      <span className="w-24 text-sm truncate text-neutral-600 dark:text-neutral-400">{obj.name}</span>
+                      <span className="w-24 text-sm truncate text-neutral-600 dark:text-neutral-400">{objectiveName(obj.key)}</span>
                       <Slider
                         value={currentWeight}
                         min={0.01}
@@ -1941,7 +1944,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                 <Sparkles className="w-5 h-5 text-accent-500" aria-hidden="true" />
                 各目标最优解
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
                 {result.best_by_objective.map((best, idx) => (
                   <div
                     key={idx}
@@ -1961,7 +1964,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                           </Badge>
                         ))
                       ) : (
-                        <span className="text-xs text-neutral-400 dark:text-neutral-500">暂无成分数据</span>
+                        <span className="text-xs text-neutral-400 dark:text-neutral-500">{t('ai.generate.mo.csv.noIngredients')}</span>
                       )}
                     </div>
                     {best.explanation && <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-2 line-clamp-2">{best.explanation}</p>}
@@ -2010,7 +2013,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
 
               {candidateView === 'cards' ? (
                 /* 视图1：卡片列表 */
-                <ul className="space-y-4" role="list" aria-label="Pareto候选方案卡片列表">
+                <ul className="space-y-4" role="list" aria-label={t('ai.generate.mo.paretoListAria')}>
                   {sortedCandidates.map((cand, idx) => (
                     <li key={idx}>
                       <MOCandidateCard
@@ -2040,7 +2043,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                             onClick={() => handleSort(obj.key)}
                           >
                             <span className="inline-flex items-center gap-1">
-                              {obj.name}
+                              {objectiveName(obj.key)}
                               {sortKey === obj.key && (sortDir === 'asc' ? '↑' : '↓')}
                             </span>
                           </th>
@@ -2098,7 +2101,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                                   </Badge>
                                 ))
                               ) : (
-                                <span className="text-xs text-neutral-400 dark:text-neutral-500">暂无成分数据</span>
+                                <span className="text-xs text-neutral-400 dark:text-neutral-500">{t('ai.generate.mo.csv.noIngredients')}</span>
                               )}
                             </div>
                           </td>
@@ -2147,7 +2150,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
                           loadRunDetail(record.run_id);
                         }
                       }}
-                      aria-label={`加载历史运行 ${record.preset_name || '自定义'}`}
+                      aria-label={t('ai.generate.mo.loadHistoryRun', { preset: record.preset_name || t('ai.generate.mo.preset_custom') })}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-3">

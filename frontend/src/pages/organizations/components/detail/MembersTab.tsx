@@ -664,7 +664,7 @@ const MembersTab = memo(
                         <div className="relative inline-block">
                           <button
                             onClick={() => setActionMenuMemberId(actionMenuMemberId === member.id ? null : member.id)}
-                            className="p-1.5 rounded-[var(--radius-Apple-sm)] text-[var(--text-muted)] hover:text-[var(--text-secondary)] dark:hover:text-[var(--text-muted)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="p-1.5 rounded-[var(--radius-Apple-sm)] text-[var(--text-muted)] hover:text-[var(--text-secondary)] dark:hover:text-[var(--text-muted)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] transition-opacity"
                             aria-label="更多操作"
                           >
                             <MoreVertical className="w-4 h-4" />

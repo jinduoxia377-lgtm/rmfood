@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 
 import { logger } from '@/utils/safeLogger';
 import {
@@ -76,7 +76,7 @@ const ShareDialog: React.FC<ShareDialogProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white dark:bg-neutral-900 rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[85vh] overflow-hidden flex flex-col">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[85dvh] overflow-hidden flex flex-col">
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-semibold text-neutral-900">分享报告</h3>
@@ -352,7 +352,7 @@ const ShareDialog: React.FC<ShareDialogProps> = ({
 const StatCard: React.FC<{ title: string; value: string | number; icon: string }> = ({ title, value, icon }) => (
   <div className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-4 text-center">
     <div className="text-2xl mb-1">{icon}</div>
-    <div className="text-display font-semibold text-neutral-900">{value.toLocaleString()}</div>
+    <div className="text-h3 font-semibold text-neutral-900">{value.toLocaleString()}</div>
     <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{title}</div>
   </div>
 );

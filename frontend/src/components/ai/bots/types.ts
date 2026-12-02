@@ -29,7 +29,8 @@ export interface Bot {
   model_id?: string | null;
   temperature: number;
   max_tokens: number;
-  capabilities: string[];
+  /** 能力白名单。后端 to_dict 可能返回 null，前端一律以 `?? []` 兜底 */
+  capabilities?: string[] | null;
   is_chief: boolean;
   is_system: boolean;
   visibility: 'private' | 'org';

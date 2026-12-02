@@ -114,7 +114,7 @@ export function EnhancedRadarChart({
   }
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height={height} minWidth={280}>
       <RechartsRadarChart cx="50%" cy="50%" outerRadius="75%" data={radarData}>
         <PolarGrid stroke={themeColors.surfaceVariant} strokeDasharray="3 3" opacity={0.5} />
 

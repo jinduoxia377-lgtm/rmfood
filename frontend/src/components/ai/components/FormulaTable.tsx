@@ -1,4 +1,5 @@
 import { logger } from '@/utils/safeLogger'
+import { useTranslation } from 'react-i18next'
 import { useState, useMemo, useCallback, useRef, useEffect, memo } from 'react'
 import type {
   FormulaTableData,
@@ -53,21 +54,21 @@ const SOURCE_CONFIG: Record<IngredientSource, {
   icon: React.ReactNode
 }> = {
   [IngredientSource.TCM]: {
-    label: '药食同源',
+    label: 'ai.table.source.tcm',
     color: 'text-success-600 dark:text-success-600',
     bgColor: 'bg-success-50 dark:bg-success-300/20',
     borderColor: 'border-l-success-500',
     icon: <Leaf className="w-3.5 h-3.5" />,
   },
   [IngredientSource.PEPTIDE]: {
-    label: '食源性多肽',
+    label: 'ai.table.source.peptide',
     color: 'text-primary-700 dark:text-primary-700',
     bgColor: 'bg-primary-50 dark:bg-primary-300/20',
     borderColor: 'border-l-primary-500',
     icon: <Dna className="w-3.5 h-3.5" />,
   },
   [IngredientSource.EXCIPIENT]: {
-    label: '辅料',
+    label: 'ai.table.source.excipient',
     color: 'text-neutral-600 dark:text-neutral-400',
     bgColor: 'bg-neutral-50 dark:bg-neutral-800/50',
     borderColor: 'border-l-slate-400',
@@ -76,9 +77,9 @@ const SOURCE_CONFIG: Record<IngredientSource, {
 }
 
 const SEVERITY_CONFIG: Record<string, { color: string; label: string }> = {
-  low: { color: 'text-info-600 bg-info-50 dark:bg-info-300/25', label: '提示' },
-  medium: { color: 'text-warning-600 bg-warning-50 dark:bg-warning-300/25', label: '注意' },
-  high: { color: 'text-danger-600 bg-danger-50 dark:bg-danger-300/25', label: '警告' },
+  low: { color: 'text-info-600 bg-info-50 dark:bg-info-300/25', label: 'ai.table.severity.low' },
+  medium: { color: 'text-warning-600 bg-warning-50 dark:bg-warning-300/25', label: 'ai.table.severity.medium' },
+  high: { color: 'text-danger-600 bg-danger-50 dark:bg-danger-300/25', label: 'ai.table.severity.high' },
 }
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -123,6 +124,7 @@ const IngredientRow = memo(({
 }) => {
   const sourceConfig = SOURCE_CONFIG[ingredient.source]
   const rowRef = useRef<HTMLTableRowElement>(null)
+  const { t } = useTranslation()
 
   const highlightText = (text: string): (string | React.ReactElement)[] => {
     if (!searchQuery || !text) return [text]
@@ -154,7 +156,7 @@ const IngredientRow = memo(({
           focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:z-10
         `}
         tabIndex={0}
-        aria-label={`成分 ${ingredient.name}`}
+        aria-label={`${t('ai.table.ingredientAria')} ${ingredient.name}`}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         onFocus={onMouseEnter}
@@ -197,9 +199,9 @@ const IngredientRow = memo(({
             {tagMatchStatus === 'error' && matchError && (
               <span
                 className="inline-flex items-center px-2 py-1 text-xs rounded-full bg-error-50 dark:bg-error-300/20 text-error-600 dark:text-error-600 border border-error-200 dark:border-error-800"
-                title={`⚠️ 匹配失败: ${matchError}`}
+                title={`${t('ai.table.matchFailed')}: ${matchError}`}
               >
-                ⚠️ 匹配失败
+                ⚠️ {t('ai.table.matchFailed')}
               </span>
             )}
 
@@ -254,7 +256,7 @@ const IngredientRow = memo(({
             className={`${sourceConfig.color} ${sourceConfig.bgColor} border-current gap-1`}
           >
             {sourceConfig.icon}
-            {sourceConfig.label}
+            {t(sourceConfig.label)}
           </Badge>
         </td>
 
@@ -265,7 +267,7 @@ const IngredientRow = memo(({
               onToggleExpand()
             }}
             className="p-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
-            aria-label={isExpanded ? '收起详情' : '展开详情'}
+            aria-label={isExpanded ? t('ai.table.collapseDetail') : t('ai.table.expandDetail')}
             aria-expanded={isExpanded}
           >
             <Info className={`w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -286,31 +288,32 @@ const IngredientRow = memo(({
 
 IngredientRow.displayName = 'IngredientRow'
 
-const IngredientDetail = memo(({ ingredient }: { ingredient: Ingredient }) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+const IngredientDetail = memo(({ ingredient }: { ingredient: Ingredient }) => {
+  const { t } = useTranslation()
+  return (
+  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
     <div className="space-y-2">
       <h4 className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
-        <Leaf className="w-4 h-4" /> 药理作用
+        <Leaf className="w-4 h-4" /> {t('ai.table.detail.pharmacology')}
       </h4>
       <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
-        {ingredient.name}具有{(ingredient.efficacyTags ?? []).join('、')}等功效，
-        在配方中起到{(ingredient.percentage ?? 0) > 10 ? '主要' : '辅助'}作用。
+        {t('ai.table.detail.pharmacologyDesc', { name: ingredient.name, tags: (ingredient.efficacyTags ?? []).join('、'), role: t((ingredient.percentage ?? 0) > 10 ? 'ai.table.detail.rolePrimary' : 'ai.table.detail.roleSecondary') })}
       </p>
     </div>
 
     <div className="space-y-2">
       <h4 className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
-        <Package className="w-4 h-4" /> 推荐用量
+        <Package className="w-4 h-4" /> {t('ai.table.detail.recommendedAmount')}
       </h4>
       <p className="text-neutral-600 dark:text-neutral-400 font-mono">
         {(ingredient.amount * 0.8).toFixed(0)}-{(ingredient.amount * 1.2).toFixed(0)}{ingredient.unit}
-        <span className="block text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">±20% 安全范围</span>
+        <span className="block text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.table.detail.safeRange')}</span>
       </p>
     </div>
 
     <div className="space-y-2">
       <h4 className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
-        <AlertCircle className="w-4 h-4" /> 禁忌与注意
+        <AlertCircle className="w-4 h-4" /> {t('ai.table.detail.precautionsTitle')}
       </h4>
       <ul className="space-y-1 text-neutral-600 dark:text-neutral-400">
         {(ingredient.precautions ?? []).map((p, i) => (
@@ -327,16 +330,17 @@ const IngredientDetail = memo(({ ingredient }: { ingredient: Ingredient }) => (
 
     <div className="space-y-2">
       <h4 className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
-        <Dna className="w-4 h-4" /> 参考文献
+        <Dna className="w-4 h-4" /> {t('ai.table.detail.referencesTitle')}
       </h4>
       <p className="text-neutral-600 dark:text-neutral-400 text-xs leading-relaxed">
-        《中国药典》2025年版、相关临床研究文献及传统应用记录。
-        {ingredient.source === IngredientSource.TCM && ' 经典方剂配伍参考。'}
-        {ingredient.source === IngredientSource.PEPTIDE && ' 现代生物活性肽研究。'}
+        {t('ai.table.detail.referencesNote')}
+        {ingredient.source === IngredientSource.TCM && ` ${t('ai.table.detail.tcmReference')}`}
+        {ingredient.source === IngredientSource.PEPTIDE && ` ${t('ai.table.detail.peptideReference')}`}
       </p>
     </div>
   </div>
-))
+  )
+})
 
 IngredientDetail.displayName = 'IngredientDetail'
 
@@ -375,6 +379,7 @@ const TableSkeleton = memo(() => (
 TableSkeleton.displayName = 'TableSkeleton'
 
 export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
+  const { t } = useTranslation()
   const isDev = process.env.NODE_ENV === 'development'
 
   const [tagMatchStatus, setTagMatchStatus] = useState<TagMatchStatus>('idle')
@@ -396,7 +401,7 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
 
     const timer = setTimeout(() => {
       try {
-        const ingredientNames = data.ingredients.map((ing) => ({ name: ing.name || '未知成分' }))
+        const ingredientNames = data.ingredients.map((ing) => ({ name: ing.name || t('ai.table.unknownIngredient') }))
         const tagMap = efficacyTagService.batchMatchTags(ingredientNames)
         const metaCache = new Map<EfficacyTag, EfficacyTagMeta>()
 
@@ -424,13 +429,13 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
         }
       } catch (error) {
         logger.error('[FormulaTable] Tag matching failed:', error)
-        setMatchError(error instanceof Error ? error.message : '标签匹配失败')
+        setMatchError(error instanceof Error ? error.message : t('ai.table.matchFailed'))
         setTagMatchStatus('error')
       }
     }, 100)
 
     return () => clearTimeout(timer)
-  }, [data?.ingredients, isDev])
+  }, [data?.ingredients, isDev, t])
 
   const enhancedData = useMemo(() => {
     if (!data) return { title: '', ingredients: [], totalAmount: 0 }
@@ -438,7 +443,7 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
     const rawIngredients = data.ingredients || []
     const enhancedIngredients = rawIngredients.map((ing, index) => ({
       id: `ing-${index}-${ing.name || 'unknown'}`,
-      name: ing.name || '未知成分',
+      name: ing.name || t('ai.table.unknownIngredient'),
       latinName: ing.latinName || '',
       amount: typeof ing.amount === 'number' ? ing.amount : 0,
       unit: ing.unit || 'g',
@@ -456,14 +461,14 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
           .reduce((sum, ing) => sum + ing.amount, 0)
 
     return {
-      title: data.title || (data as { name?: string }).name || '配方详情',
+      title: data.title || (data as { name?: string }).name || t('ai.table.detailTitle'),
       ingredients: enhancedIngredients,
       totalAmount,
       description: data.description || '',
       metadata: data.metadata || {},
       confidence: data.confidence || 1,
     }
-  }, [data])
+  }, [data, t])
 
   const safeData = enhancedData
   const hasValidData = safeData && Array.isArray(safeData.ingredients) && safeData.ingredients.length > 0
@@ -620,10 +625,10 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
   if (isLoading) {
     return (
       <div className="w-full overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-sm">
-        <table className="w-full" role="table" aria-label="配方表格加载中">
+        <table className="w-full" role="table" aria-label={t('ai.table.loadingAria')}>
           <thead className="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-700">
             <tr>
-              {['成分名称', '用量', '功效标签', '注意事项', '来源分类', ''].map((header, i) => (
+              {[t('ai.table.col.name'), t('ai.table.col.amount'), t('ai.table.col.efficacyTags'), t('ai.table.col.precautions'), t('ai.table.col.source'), ''].map((header, i) => (
                 <th key={i} className="px-4 py-3 text-left text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   {header || '\u00A0'}
                 </th>
@@ -640,20 +645,20 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700">
         <AlertCircle className="w-12 h-12 text-neutral-300 dark:text-neutral-400 mb-4" />
-        <p className="text-neutral-500 dark:text-neutral-400 text-base font-medium">暂无配方数据</p>
-        <p className="text-neutral-400 dark:text-neutral-400 text-sm mt-2">请生成或导入配方数据后查看</p>
+        <p className="text-neutral-500 dark:text-neutral-400 text-base font-medium">{t('ai.table.noData')}</p>
+        <p className="text-neutral-400 dark:text-neutral-400 text-sm mt-2">{t('ai.table.noDataHint')}</p>
       </div>
     )
   }
 
   return (
-    <div className="w-full space-y-4" role="region" aria-label="配方结构化表格">
+    <div className="w-full space-y-4" role="region" aria-label={t('ai.table.tableAria')}>
       <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
         <div className="relative flex-1 max-w-md w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
           <input
             type="search"
-            placeholder="搜索成分名称..."
+            placeholder={t('ai.table.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-4 py-2 text-sm border border-neutral-200 dark:border-neutral-600 rounded-lg
@@ -661,14 +666,14 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
                        placeholder-neutral-400 dark:placeholder-neutral-500
                        focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500
                        transition-all duration-200"
-            aria-label="搜索成分"
+            aria-label={t('ai.table.searchAria')}
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
             <Filter className="w-4 h-4" />
-            <span className="font-medium">来源:</span>
+            <span className="font-medium">{t('ai.table.sourceLabel')}</span>
             {Object.entries(SOURCE_CONFIG).map(([key, config]) => (
               <label
                 key={key}
@@ -679,9 +684,9 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
                   checked={selectedSources.has(key as IngredientSource)}
                   onChange={() => toggleSourceFilter(key as IngredientSource)}
                   className="rounded border-neutral-300 dark:border-neutral-700 text-primary-700 focus:ring-primary-500"
-                  aria-label={`筛选${config.label}`}
+                  aria-label={`${t('ai.table.filterPrefix')}${t(config.label)}`}
                 />
-                <span className={`text-xs ${config.color}`}>{config.label}</span>
+                <span className={`text-xs ${config.color}`}>{t(config.label)}</span>
               </label>
             ))}
           </div>
@@ -690,7 +695,7 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
 
       {allTags.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">功效筛选:</span>
+          <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">{t('ai.table.efficacyFilter')}:</span>
           {allTags.map((tag) => (
             <button
               key={tag}
@@ -713,17 +718,17 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
               onClick={() => setSelectedTags(new Set())}
               className="text-xs text-primary-700 dark:text-primary-700 hover:underline"
             >
-              清除全部
+              {t('ai.table.clearAll')}
             </button>
           )}
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-sm">
+      <div className="w-full overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-sm">
         <table
           className="w-full min-w-[900px]"
           role="table"
-          aria-label={`${safeData.title || '配方'}成分列表`}
+          aria-label={`${safeData.title || t('ai.table.fallbackTitle')}${t('ai.table.ingredientList')}`}
           aria-rowcount={filteredAndSortedData.length}
         >
           <thead className="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-700 sticky top-0 z-10">
@@ -739,7 +744,7 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
                 }
               >
                 <div className="flex items-center gap-2">
-                  成分名称
+                  {t('ai.table.col.name')}
                   {getSortIcon('name')}
                 </div>
               </th>
@@ -755,7 +760,7 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
                 }
               >
                 <div className="flex items-center gap-2">
-                  用量
+                  {t('ai.table.col.amount')}
                   {getSortIcon('amount')}
                 </div>
               </th>
@@ -764,29 +769,29 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
                 scope="col"
                 className="px-4 py-3 text-left text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider"
               >
-                功效标签
+                {t('ai.table.col.efficacyTags')}
               </th>
 
               <th
                 scope="col"
                 className="px-4 py-3 text-left text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider"
               >
-                注意事项
+                {t('ai.table.col.precautions')}
               </th>
 
               <th
                 scope="col"
                 className="px-4 py-3 text-left text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider"
               >
-                来源分类
+                {t('ai.table.col.source')}
               </th>
 
               <th
                 scope="col"
                 className="px-4 py-3 w-12"
-                aria-label="操作"
+                aria-label={t('ai.table.operations')}
               >
-                <span className="sr-only">详情</span>
+                <span className="sr-only">{t('ai.table.detailLabel')}</span>
               </th>
             </tr>
           </thead>
@@ -799,28 +804,28 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
                     <Search className="w-8 h-8 text-neutral-300 dark:text-neutral-400" />
                     <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">
                       {safeData.ingredients?.length === 0
-                        ? '暂无成分数据'
-                        : '未找到匹配的成分'}
+                        ? t('ai.table.noIngredients')
+                        : t('ai.table.noMatch')}
                     </p>
                     {safeData.ingredients?.length > 0 && (
                       <>
                         <p className="text-xs text-neutral-400 dark:text-neutral-400">
-                          当前有 {safeData.ingredients.length} 条数据被筛选条件隐藏
-                          {(searchQuery || selectedTags.size > 0 || selectedSources.size !== Object.values(IngredientSource).length) && '，请检查以下条件：'}
+                          {t('ai.table.hiddenByFilter', { count: safeData.ingredients.length })}
+                          {(searchQuery || selectedTags.size > 0 || selectedSources.size !== Object.values(IngredientSource).length) && `，${t('ai.table.checkConditions')}`}
                         </p>
                         {searchQuery && (
                           <p className="text-xs text-primary-700 dark:text-primary-700">
-                            搜索关键词: "{searchQuery}"
+                            {t('ai.table.searchKeyword')}: "{searchQuery}"
                           </p>
                         )}
                         {selectedSources.size !== Object.values(IngredientSource).length && (
                           <p className="text-xs text-warning-600 dark:text-warning-700">
-                            已排除 {Object.values(IngredientSource).length - selectedSources.size} 个来源分类
+                            {t('ai.table.excludedSources', { count: Object.values(IngredientSource).length - selectedSources.size })}
                           </p>
                         )}
                         {selectedTags.size > 0 && (
                           <p className="text-xs text-info-600 dark:text-info-600">
-                            已选择 {selectedTags.size} 个功效标签筛选
+                            {t('ai.table.selectedTags', { count: selectedTags.size })}
                           </p>
                         )}
                       </>
@@ -833,7 +838,7 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
                       }}
                       className="mt-2 px-3 py-1.5 text-xs bg-primary-50 dark:bg-primary-300/25 text-primary-700 dark:text-primary-700 rounded-md hover:bg-primary-100 dark:hover:bg-primary-900/50 transition-colors"
                     >
-                      重置所有筛选条件
+                      {t('ai.table.resetFilters')}
                     </button>
                   </div>
                 </td>
@@ -879,17 +884,17 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
 
       <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 pt-2">
         <span>
-          共 <strong className="text-neutral-700 dark:text-neutral-300">{filteredAndSortedData.length}</strong> 条记录
+          {t('ai.table.footer.total')} <strong className="text-neutral-700 dark:text-neutral-300">{filteredAndSortedData.length}</strong> {t('ai.table.footer.records')}
           {filteredAndSortedData.length !== safeData.ingredients?.length && (
             <span className="ml-2">
-              （从 {safeData.ingredients?.length || 0} 条中筛选）
+              （{t('ai.table.footer.filteredFrom', { count: safeData.ingredients?.length || 0 })}）
             </span>
           )}
         </span>
         {useVirtualScroll && (
           <span className="flex items-center gap-1">
             <Loader2 className="w-3 h-3 animate-spin" />
-            已启用虚拟滚动优化
+            {t('ai.table.virtualScroll')}
           </span>
         )}
       </div>
@@ -899,44 +904,44 @@ export function FormulaTable({ data, isLoading = false }: FormulaTableProps) {
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-sm font-semibold text-secondary-800 dark:text-secondary-700 flex items-center gap-2">
               <span className="w-2 h-2 bg-secondary-500 rounded-full animate-pulse" />
-              调试面板 (仅开发模式)
+              {t('ai.table.debug.title')}
             </h4>
             <span className="text-xs text-secondary-600 dark:text-secondary-700 font-mono">FormulaTable Debug</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             <div className="bg-white/60 dark:bg-neutral-800/60 p-2 rounded">
-              <div className="text-neutral-500 dark:text-neutral-400">接收数据</div>
-              <div className="font-mono font-bold text-neutral-900 dark:text-neutral-100">{safeData.ingredients?.length ?? 0} 条</div>
+              <div className="text-neutral-500 dark:text-neutral-400">{t('ai.table.debug.received')}</div>
+              <div className="font-mono font-bold text-neutral-900 dark:text-neutral-100">{safeData.ingredients?.length ?? 0} {t('ai.table.debug.count')}</div>
             </div>
             <div className="bg-white/60 dark:bg-neutral-800/60 p-2 rounded">
-              <div className="text-neutral-500 dark:text-neutral-400">筛选结果</div>
+              <div className="text-neutral-500 dark:text-neutral-400">{t('ai.table.debug.filtered')}</div>
               <div className={`font-mono font-bold ${filteredAndSortedData.length === 0 ? 'text-error-600' : 'text-success-600'}`}>
-                {filteredAndSortedData.length} 条
+                {filteredAndSortedData.length} {t('ai.table.debug.count')}
               </div>
             </div>
             <div className="bg-white/60 dark:bg-neutral-800/60 p-2 rounded">
-              <div className="text-neutral-500 dark:text-neutral-400">选中来源</div>
+              <div className="text-neutral-500 dark:text-neutral-400">{t('ai.table.debug.selectedSources')}</div>
               <div className="font-mono text-neutral-900 dark:text-neutral-100">
-                {Array.from(selectedSources).join(', ') || '无'}
+                {Array.from(selectedSources).join(', ') || t('ai.table.debug.none')}
               </div>
             </div>
             <div className="bg-white/60 dark:bg-neutral-800/60 p-2 rounded">
-              <div className="text-neutral-500 dark:text-neutral-400">搜索关键词</div>
+              <div className="text-neutral-500 dark:text-neutral-400">{t('ai.table.debug.searchKeyword')}</div>
               <div className="font-mono text-neutral-900 dark:text-neutral-100 truncate">
-                {searchQuery || '(空)'}
+                {searchQuery || t('ai.table.debug.empty')}
               </div>
             </div>
           </div>
           {safeData.ingredients?.length > 0 && (
             <div className="mt-3 pt-3 border-t border-secondary-200 dark:border-secondary-800">
-              <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-2">数据来源分布：</div>
+              <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-2">{t('ai.table.debug.sourceDistribution')}：</div>
               <div className="flex flex-wrap gap-2">
                 {Object.values(IngredientSource).map((source) => {
                   const count = safeData.ingredients?.filter(ing => ing.source === source).length ?? 0
                   const config = SOURCE_CONFIG[source]
                   return (
                     <span key={source} className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs ${config.bgColor} ${config.color}`}>
-                      {config.label}: {count}
+                      {t(config.label)}: {count}
                     </span>
                   )
                 })}

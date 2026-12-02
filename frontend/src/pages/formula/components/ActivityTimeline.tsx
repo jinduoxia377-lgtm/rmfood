@@ -22,14 +22,14 @@ interface ActivityTimelineProps {
 }
 
 const ACTIVITY_CONFIG = {
-  created: { icon: Plus, color: 'text-[var(--color-success-text)]0 bg-[var(--color-success-container)]', label: '创建配方' },
-  updated: { icon: Edit3, color: 'text-[var(--color-secondary-text)]0 bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20', label: '更新配方' },
-  submitted: { icon: Send, color: 'text-[var(--color-warning-text)]0 bg-[var(--color-warning-container)]', label: '提交审核' },
-  approved: { icon: CheckCircle2, color: 'text-[var(--color-success-text)]0 bg-[var(--color-success-container)]', label: '审核通过' },
-  rejected: { icon: XCircle, color: 'text-[var(--color-error-text)]0 bg-[var(--color-error-container)]', label: '审核驳回' },
+  created: { icon: Plus, color: 'text-[var(--color-success-text)] bg-[var(--color-success-container)]', label: '创建配方' },
+  updated: { icon: Edit3, color: 'text-[var(--color-secondary-text)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20', label: '更新配方' },
+  submitted: { icon: Send, color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-container)]', label: '提交审核' },
+  approved: { icon: CheckCircle2, color: 'text-[var(--color-success-text)] bg-[var(--color-success-container)]', label: '审核通过' },
+  rejected: { icon: XCircle, color: 'text-[var(--color-error-text)] bg-[var(--color-error-container)]', label: '审核驳回' },
   archived: { icon: Archive, color: 'text-[var(--text-muted)] bg-[var(--bg-tertiary)]', label: '归档配方' },
-  commented: { icon: MessageSquare, color: 'text-[var(--color-accent-text)]0 bg-[var(--color-accent-container)]', label: '发表评论' },
-  ai_analysis: { icon: Sparkles, color: 'text-[var(--color-primary-text)]0 bg-[var(--color-primary-container)]', label: 'AI 分析' },
+  commented: { icon: MessageSquare, color: 'text-[var(--color-accent-text)] bg-[var(--color-accent-container)]', label: '发表评论' },
+  ai_analysis: { icon: Sparkles, color: 'text-[var(--color-primary-text)] bg-[var(--color-primary-container)]', label: 'AI 分析' },
 }
 
 export function ActivityTimeline({ activities }: ActivityTimelineProps) {

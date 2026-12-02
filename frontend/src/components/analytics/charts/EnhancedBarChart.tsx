@@ -138,7 +138,7 @@ export function EnhancedBarChart({
 
   if (horizontal) {
     return (
-      <ResponsiveContainer width="100%" height={height}>
+      <ResponsiveContainer width="100%" height={height} minWidth={280}>
         <RechartsBarChart
           data={chartData}
           layout="vertical"
@@ -188,7 +188,7 @@ export function EnhancedBarChart({
   }
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height={height} minWidth={280}>
       <RechartsBarChart
         data={chartData}
         margin={{ top: 10, right: 30, left: 0, bottom: 0 }}

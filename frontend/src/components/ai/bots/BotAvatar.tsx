@@ -9,6 +9,7 @@
  * 3. 渐变背景由 bot.id / name 哈希决定，同一 Bot 在不同位置头像保持一致。
  */
 import { Bot, Crown, FlaskConical, Scale, ShieldCheck, BookOpen, Brain, Microscope } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { Bot as BotType } from './types';
 
@@ -75,10 +76,12 @@ export interface BotAvatarProps {
 }
 
 export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
+  const { t } = useTranslation();
   const avatar = bot?.avatar?.trim() ?? '';
   const name = bot?.name?.trim() ?? '';
   const seed = String(bot?.id ?? name ?? '');
   const gradient = AVATAR_GRADIENTS[hashSeed(seed) % AVATAR_GRADIENTS.length];
+  const altText = name ? t('pages.agent.botAvatarAlt', { name }) : t('pages.agent.botAvatarDefault');
 
   // 有效图片地址 → 专业调用图片渲染
   if (avatar && isImageUrl(avatar)) {
@@ -92,7 +95,7 @@ export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
       >
         <img
           src={avatar}
-          alt={name ? `${name} 头像` : '智能体头像'}
+          alt={altText}
           className="h-full w-full object-cover"
           loading="lazy"
         />
@@ -110,7 +113,7 @@ export function BotAvatar({ bot, size = 'md', className }: BotAvatarProps) {
         className,
       )}
       role="img"
-      aria-label={name ? `${name} 头像` : '智能体头像'}
+      aria-label={altText}
     >
       {getAvatarIcon(bot, size)}
     </span>

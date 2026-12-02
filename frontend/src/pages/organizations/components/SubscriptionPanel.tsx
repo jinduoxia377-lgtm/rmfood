@@ -45,7 +45,7 @@ function formatLimit(used: number, limit: number, key: string): string {
   return `${used} / ${limit}`
 }
 
-export const SubscriptionPanel: React.FC<{ organizationId: number }> = ({ organizationId }) => {
+export const SubscriptionPanel: React.FC<{ organizationId: number; canManage?: boolean }> = ({ organizationId, canManage = true }) => {
   const toast = useToast()
   const qc = useQueryClient()
   const [confirmUpgrade, setConfirmUpgrade] = useState<string | null>(null)
@@ -142,7 +142,7 @@ export const SubscriptionPanel: React.FC<{ organizationId: number }> = ({ organi
         )}
 
         {/* 用量进度条 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
           {Object.entries(data.usage || {}).map(([key, item]) => {
             const label = USAGE_LABELS[key] || key
             const pct = item.limit > 0 ? Math.min(100, Math.round((item.used / item.limit) * 100)) : 0
@@ -170,8 +170,8 @@ export const SubscriptionPanel: React.FC<{ organizationId: number }> = ({ organi
         <div className="pt-3 border-t border-[var(--border-color)] dark:border-neutral-700 space-y-[var(--space-apple-sm)]">
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">计费周期：</span>
-            <Button size="sm" variant={billingCycle === 'yearly' ? 'default' : 'ghost'} onClick={() => setBillingCycle('yearly')}>年付（省 17%）</Button>
-            <Button size="sm" variant={billingCycle === 'monthly' ? 'default' : 'ghost'} onClick={() => setBillingCycle('monthly')}>月付</Button>
+            <Button size="sm" variant={billingCycle === 'yearly' ? 'default' : 'ghost'} onClick={() => setBillingCycle('yearly')} disabled={!canManage}>年付（省 17%）</Button>
+            <Button size="sm" variant={billingCycle === 'monthly' ? 'default' : 'ghost'} onClick={() => setBillingCycle('monthly')} disabled={!canManage}>月付</Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -180,7 +180,7 @@ export const SubscriptionPanel: React.FC<{ organizationId: number }> = ({ organi
                 size="sm"
                 variant="glass"
                 onClick={() => setConfirmUpgrade('pro')}
-                disabled={upgradeMutation.isPending}
+                disabled={upgradeMutation.isPending || !canManage}
               >
                 <Crown className="w-4 h-4 mr-1" />
                 升级专业版 {billingCycle === 'yearly' ? '¥1999/年' : '¥199/月'}
@@ -191,23 +191,28 @@ export const SubscriptionPanel: React.FC<{ organizationId: number }> = ({ organi
                 size="sm"
                 variant="glass"
                 onClick={() => setConfirmUpgrade('enterprise')}
-                disabled={upgradeMutation.isPending}
+                disabled={upgradeMutation.isPending || !canManage}
               >
                 <Building2 className="w-4 h-4 mr-1" />
                 升级企业版（联系定制）
               </Button>
             )}
             {data.plan !== 'free' && (
-              <Button size="sm" variant="ghost" onClick={() => cancelMutation.mutate()} disabled={cancelMutation.isPending}>
+              <Button size="sm" variant="ghost" onClick={() => cancelMutation.mutate()} disabled={cancelMutation.isPending || !canManage}>
                 取消订阅
               </Button>
             )}
             <Button size="sm" variant="ghost" onClick={() => qc.invalidateQueries({ queryKey: ['org-subscription', organizationId] })}>
               <RefreshCw className="w-3.5 h-3.5 mr-1" /> 刷新
             </Button>
+            {!canManage && (
+              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+                仅组织所有者/管理员可变更订阅计划
+              </span>
+            )}
           </div>
 
-          {confirmUpgrade && (
+          {canManage && confirmUpgrade && (
             <div className="rounded-[var(--radius-Apple-md)] border border-[var(--color-primary-border)] dark:border-[var(--color-primary)]/50 bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/10 p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
               <p className="text-sm font-medium text-neutral-800 dark:text-[var(--text-primary)]">
                 确认升级到「{PLAN_META[confirmUpgrade]?.label}」（{billingCycle === 'yearly' ? '年付' : '月付'}）？

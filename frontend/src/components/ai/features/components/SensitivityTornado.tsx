@@ -32,6 +32,7 @@ import {
 } from 'recharts';
 import { Info, ArrowUpDown } from 'lucide-react';
 import { Badge, Tooltip as UITooltip } from '@/components/ui';
+import { useBreakpoint } from '@/hooks/useMobile';
 
 // ===== 类型定义 =====
 
@@ -90,6 +91,8 @@ function SensitivityTornado({
   onFactorClick,
   className = '',
 }: SensitivityTornadoProps) {
+  const { isMobile } = useBreakpoint();
+
   /**
    * 排序后的因子数据（按敏感性绝对值降序）
    */
@@ -255,7 +258,10 @@ function SensitivityTornado({
       {/* Tornado 图 */}
       <div style={{ height: Math.max(300, sortedFactors.length * 40 + 60) }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={tornadoData} layout="vertical" margin={{ top: 10, right: 30, left: 80, bottom: 10 }}>
+          {/* 可读性 P0：原先 margin.left=80 与 YAxis width=80 重复预留，340px 卡片里
+              只剩 ~150px 绘图区。去掉 margin.left（宽度交给 YAxis 独占），移动端把
+              YAxis 收窄到 56px 进一步腾出绘图区。 */}
+          <BarChart data={tornadoData} layout="vertical" margin={{ top: 10, right: 30, bottom: 10 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-200, #E5E7EB)" opacity={0.5} horizontal={false} />
             <XAxis
               type="number"
@@ -263,7 +269,7 @@ function SensitivityTornado({
               tick={{ fontSize: 12, fill: 'var(--color-neutral-500, #6B7280)' }}
               tickFormatter={(value: number) => `${(value * 100).toFixed(0)}%`}
             />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: 'var(--color-gray-700, #374151)' }} width={80} />
+            <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: 'var(--color-gray-700, #374151)' }} width={isMobile ? 56 : 80} />
             {/* eslint-disable-next-line react-hooks/static-components */}
             <Tooltip content={<TornadoTooltip />} cursor={{ fill: 'rgba(99, 102, 241, 0.08)' }} />
 
@@ -387,7 +393,7 @@ function SensitivityTornado({
               <span className="w-3 h-3 rounded-full bg-warning-500" /> 中等显著性
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-neutral-50 dark:bg-neutral-8000" /> 低显著性
+              <span className="w-3 h-3 rounded-full bg-neutral-50 dark:bg-neutral-900" /> 低显著性
             </span>
             {optimalRegion && (
               <span className="flex items-center gap-1.5 ml-auto">
@@ -402,7 +408,7 @@ function SensitivityTornado({
       {/* 敏感性排名摘要 */}
       <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4">
         <h4 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">敏感性排名摘要</h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
           {sortedFactors.slice(0, 10).map((factor, idx) => (
             <div
               key={factor.id}

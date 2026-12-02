@@ -81,7 +81,7 @@ export function SafetyHistoryTrendChart({ history, className = '' }: SafetyHisto
           </span>
         </div>
       </div>
-      <ResponsiveContainer width="100%" height={chartHeight}>
+      <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
         <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="safetyTrendGrad" x1="0" y1="0" x2="0" y2="1">

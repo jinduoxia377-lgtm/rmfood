@@ -125,7 +125,7 @@ export const OrganizationAnalytics: React.FC<OrganizationAnalyticsProps> = memo(
       </div>
 
       {/* KPI 卡片网格（真实数据，无趋势百分比/迷你折线假数据） */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-6">
         {KPIS.map((kpi, index) => {
           const Icon = kpi.icon
           return (

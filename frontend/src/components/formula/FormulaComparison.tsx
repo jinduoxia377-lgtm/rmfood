@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { useBreakpoint } from '@/hooks/useMobile'
 
 interface FormulaComparisonProps {
   formulas: Array<{
@@ -9,6 +10,8 @@ interface FormulaComparisonProps {
 }
 
 export function FormulaComparison({ formulas }: FormulaComparisonProps) {
+  const { isMobile } = useBreakpoint()
+  const chartHeight = isMobile ? 200 : 300
   const series = useMemo(() => {
     const metrics = ['efficacy', 'safety', 'stability', 'cost']
     return metrics.map(metric => ({
@@ -22,7 +25,7 @@ export function FormulaComparison({ formulas }: FormulaComparisonProps) {
   
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         {formulas.map((formula, idx) => (
           <div key={idx} className="p-4 rounded-lg border">
             <h3 className="font-semibold mb-2">{formula.name}</h3>
@@ -38,7 +41,7 @@ export function FormulaComparison({ formulas }: FormulaComparisonProps) {
         ))}
       </div>
       
-      <ResponsiveContainer width="100%" height={300}>
+      <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
         <LineChart data={series}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="name" />

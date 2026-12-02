@@ -49,19 +49,25 @@ if (typeof TextEncoder === 'undefined') {
   };
 }
 
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: vi.fn().mockImplementation((query) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-});
+// jsdom 未实现 matchMedia，Modal/Drawer 等组件会调用它。用【普通函数】而非 vi.fn()：
+// vi.fn() 会被测试里的 vi.resetAllMocks()/clearAllMocks() 清空 implementation，
+// 导致 window.matchMedia(query) 返回 undefined、组件读 .matches 时崩溃
+// （RetailProductDetailModal/Modal 等的「18 个测试失败」即此根因）。普通函数不受 mock 重置影响。
+if (typeof window.matchMedia !== 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
 
 window.alert = vi.fn();
 window.confirm = vi.fn(() => true);

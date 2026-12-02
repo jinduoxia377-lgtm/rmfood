@@ -127,12 +127,12 @@ export default function NotificationSettingsPanel() {
       // 本地缓存同步更新，避免下次打开闪默认值
       qc.setQueryData(['notification-preferences'], uiToApi(next))
       qc.invalidateQueries({ queryKey: ['notification-preferences'] })
-      addToast({ type: 'success', message: '通知偏好已保存到服务器' })
+      addToast({ type: 'success', message: t('pages.settings.notif.savedServer') })
       window.setTimeout(() => setSaveState('idle'), 2000)
     },
     onError: () => {
       setSaveState('error')
-      addToast({ type: 'error', message: '通知偏好保存失败，请重试' })
+      addToast({ type: 'error', message: t('pages.settings.notif.saveFail') })
     },
   })
 
@@ -149,46 +149,46 @@ export default function NotificationSettingsPanel() {
     savePrefs({ ...prefs, [key]: !prefs[key] })
   }
 
-  const eventToggles: { key: 'formula_review' | 'experiment_complete' | 'ai_task_done' | 'system_updates'; label: string; desc: string }[] = [
-    { key: 'formula_review', label: '配方审核', desc: '配方提交审核、审核通过或驳回时' },
-    { key: 'experiment_complete', label: '实验完成', desc: '关联实验完成或失败时' },
-    { key: 'ai_task_done', label: 'AI 任务完成', desc: '配方生成、分析任务结束时' },
-    { key: 'system_updates', label: '系统更新', desc: '维护公告、版本发布等' },
+  const eventToggles: { key: 'formula_review' | 'experiment_complete' | 'ai_task_done' | 'system_updates'; labelKey: string; descKey: string }[] = [
+    { key: 'formula_review', labelKey: 'pages.settings.notif.evFormula', descKey: 'pages.settings.notif.evFormulaDesc' },
+    { key: 'experiment_complete', labelKey: 'pages.settings.notif.evExp', descKey: 'pages.settings.notif.evExpDesc' },
+    { key: 'ai_task_done', labelKey: 'pages.settings.notif.evAi', descKey: 'pages.settings.notif.evAiDesc' },
+    { key: 'system_updates', labelKey: 'pages.settings.notif.evSys', descKey: 'pages.settings.notif.evSysDesc' },
   ]
 
-  const channelToggles: { key: 'browser_push' | 'email_notifications'; label: string; desc: string; icon: typeof BellRing }[] = [
-    { key: 'browser_push', label: '浏览器推送', desc: 'WebSocket 实时推送通知到当前浏览器', icon: BellRing },
-    { key: 'email_notifications', label: '邮件通知', desc: '将重要消息发送到邮箱', icon: Mail },
+  const channelToggles: { key: 'browser_push' | 'email_notifications'; labelKey: string; descKey: string; icon: typeof BellRing }[] = [
+    { key: 'browser_push', labelKey: 'pages.settings.notif.chPush', descKey: 'pages.settings.notif.chPushDesc', icon: BellRing },
+    { key: 'email_notifications', labelKey: 'pages.settings.notif.chEmail', descKey: 'pages.settings.notif.chEmailDesc', icon: Mail },
   ]
 
   const saveStatusNode = useMemo(() => {
     if (saveState === 'saving') {
       return (
         <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> 保存中…
+          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> {t('pages.settings.notif.saving')}
         </span>
       )
     }
     if (saveState === 'saved') {
       return (
         <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-success-text)]">
-          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> 已保存到服务器
+          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> {t('pages.settings.notif.saved')}
         </span>
       )
     }
     if (saveState === 'error') {
       return (
         <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-error-text)]">
-          <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> 保存失败，请检查网络后重试
+          <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> {t('pages.settings.notif.saveErr')}
         </span>
       )
     }
     return (
       <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> 设置自动同步到服务器
+        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> {t('pages.settings.notif.autoSync')}
       </span>
     )
-  }, [saveState])
+  }, [saveState, t])
 
   return (
     <div className="space-y-[var(--space-apple-lg)]">
@@ -199,29 +199,29 @@ export default function NotificationSettingsPanel() {
               <BellRing className="w-5 h-5 text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">通知偏好</CardTitle>
-              <CardDescription>管理消息推送渠道与触发规则（保存到 notification_preferences 表）</CardDescription>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.notif.title')}</CardTitle>
+              <CardDescription>{t('pages.settings.notif.desc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-[var(--space-apple-lg)]">
           {isLoading && !serverPrefs ? (
             <div className="flex items-center justify-center py-10 text-sm text-[var(--text-muted)]">
-              <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" /> 正在加载通知偏好…
+              <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" /> {t('pages.settings.notif.loading')}
             </div>
           ) : (
             <>
               {/* 触发事件 */}
               <div>
-                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-[var(--space-apple-md)]">触发事件</p>
+                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-[var(--space-apple-md)]">{t('pages.settings.notif.events')}</p>
                 <div className="space-y-[var(--space-apple-sm)]">
                   {eventToggles.map(item => (
                     <div key={item.key} className="flex items-center justify-between py-2">
                       <div className="flex items-center gap-[var(--space-apple-sm)]">
                         <Bell className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] shrink-0" aria-hidden="true" />
                         <div>
-                          <p className="text-sm font-medium text-[var(--text-primary)]">{item.label}</p>
-                          <p className="text-xs text-[var(--text-muted)]">{item.desc}</p>
+                          <p className="text-sm font-medium text-[var(--text-primary)]">{t(item.labelKey)}</p>
+                          <p className="text-xs text-[var(--text-muted)]">{t(item.descKey)}</p>
                         </div>
                       </div>
                       <Switch checked={prefs[item.key]} onCheckedChange={() => toggle(item.key)} disabled={updateMutation.isPending} />
@@ -232,15 +232,15 @@ export default function NotificationSettingsPanel() {
 
               {/* 推送渠道 */}
               <div className="border-t border-[var(--border-color)]/60 pt-6">
-                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-[var(--space-apple-md)]">推送渠道</p>
+                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-[var(--space-apple-md)]">{t('pages.settings.notif.channels')}</p>
                 <div className="space-y-[var(--space-apple-sm)]">
                   {channelToggles.map(item => (
                     <div key={item.key} className="flex items-center justify-between py-1">
                       <div className="flex items-center gap-[var(--space-apple-sm)]">
                         <item.icon className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] shrink-0" aria-hidden="true" />
                         <div>
-                          <p className="text-sm font-medium text-[var(--text-primary)]">{item.label}</p>
-                          <p className="text-xs text-[var(--text-muted)]">{item.desc}</p>
+                          <p className="text-sm font-medium text-[var(--text-primary)]">{t(item.labelKey)}</p>
+                          <p className="text-xs text-[var(--text-muted)]">{t(item.descKey)}</p>
                         </div>
                       </div>
                       <Switch checked={prefs[item.key]} onCheckedChange={() => toggle(item.key)} disabled={updateMutation.isPending} />
@@ -251,10 +251,10 @@ export default function NotificationSettingsPanel() {
 
               {/* 频率与优先级 */}
               <div className="border-t border-[var(--border-color)]/60 pt-6">
-                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-[var(--space-apple-md)]">频率与优先级</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-[var(--space-apple-md)]">{t('pages.settings.notif.freqPriority')}</p>
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-5">
                   <div>
-                    <p className="text-sm font-medium text-[var(--text-primary)] mb-2">发送频率</p>
+                    <p className="text-sm font-medium text-[var(--text-primary)] mb-2">{t('pages.settings.notif.freq')}</p>
                     <Select
                       value={prefs.notification_frequency}
                       onValueChange={(v) => savePrefs({ ...prefs, notification_frequency: v as Frequency })}
@@ -264,14 +264,14 @@ export default function NotificationSettingsPanel() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="realtime">实时推送</SelectItem>
-                        <SelectItem value="daily">每日摘要</SelectItem>
-                        <SelectItem value="weekly">每周摘要</SelectItem>
+                        <SelectItem value="realtime">{t('pages.settings.notif.freqRealtime')}</SelectItem>
+                        <SelectItem value="daily">{t('pages.settings.notif.freqDaily')}</SelectItem>
+                        <SelectItem value="weekly">{t('pages.settings.notif.freqWeekly')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-[var(--text-primary)] mb-2">消息优先级</p>
+                    <p className="text-sm font-medium text-[var(--text-primary)] mb-2">{t('pages.settings.notif.priority')}</p>
                     <Select
                       value={prefs.notification_priority}
                       onValueChange={(v) => savePrefs({ ...prefs, notification_priority: v as Priority })}
@@ -281,9 +281,9 @@ export default function NotificationSettingsPanel() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="high">高 — 全部显示</SelectItem>
-                        <SelectItem value="medium">中 — 仅重要消息</SelectItem>
-                        <SelectItem value="low">低 — 仅紧急消息</SelectItem>
+                        <SelectItem value="high">{t('pages.settings.notif.priHigh')}</SelectItem>
+                        <SelectItem value="medium">{t('pages.settings.notif.priMedium')}</SelectItem>
+                        <SelectItem value="low">{t('pages.settings.notif.priLow')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -292,9 +292,9 @@ export default function NotificationSettingsPanel() {
 
               {/* 免打扰时段 */}
               <div className="border-t border-[var(--border-color)]/60 pt-6">
-                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">免打扰时段</p>
+                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">{t('pages.settings.notif.quietTitle')}</p>
                 <p className="text-xs text-[var(--text-muted)] mb-[var(--space-apple-md)]">
-                  免打扰期间新通知仍会进入通知中心，但不会触发浏览器实时推送。
+                  {t('pages.settings.notif.quietDesc')}
                 </p>
                 <div className="flex items-center gap-[var(--space-apple-sm)]">
                   <Clock className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] shrink-0" aria-hidden="true" />
@@ -303,15 +303,15 @@ export default function NotificationSettingsPanel() {
                     value={prefs.quiet_hours_start}
                     onChange={(e) => savePrefs({ ...prefs, quiet_hours_start: e.target.value })}
                     className="h-9 px-2 rounded-[var(--radius-Apple-sm)] border border-input bg-transparent text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    aria-label="免打扰开始时间"
+                    aria-label={t('pages.settings.notif.quietStartAria')}
                   />
-                  <span className="text-sm text-[var(--text-muted)]">至</span>
+                  <span className="text-sm text-[var(--text-muted)]">{t('pages.settings.notif.to')}</span>
                   <input
                     type="time"
                     value={prefs.quiet_hours_end}
                     onChange={(e) => savePrefs({ ...prefs, quiet_hours_end: e.target.value })}
                     className="h-9 px-2 rounded-[var(--radius-Apple-sm)] border border-input bg-transparent text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    aria-label="免打扰结束时间"
+                    aria-label={t('pages.settings.notif.quietEndAria')}
                   />
                 </div>
               </div>

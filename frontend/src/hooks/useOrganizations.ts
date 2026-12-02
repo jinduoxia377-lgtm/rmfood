@@ -92,7 +92,7 @@ function mapOrgResponse(raw: Record<string, any>): Organization {
     teamCount: raw.team_count ?? raw.teamCount ?? 0,
     storageUsed: Number(raw.storage_used_mb ?? raw.storageUsed) * 1024 * 1024 || 0,
     storageLimit: (limits.storage_mb ?? 1024) * 1024 * 1024,
-    apiUsage: 0,
+    apiUsage: Number(raw.apiUsage ?? raw.api_usage ?? raw.api_calls ?? raw.monthly_api_calls ?? 0) || 0,
     apiLimit: limits.api_calls_per_day ?? 10000,
     isFavorite: raw.is_favorite === true || raw.isFavorite === true,
     isPinned: raw.is_pinned === true || raw.isPinned === true,

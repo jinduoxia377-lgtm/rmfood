@@ -17,6 +17,7 @@ import type {
   GroupMember,
   GroupMessage,
   GroupSession,
+  TaskItem,
 } from './types';
 
 export interface BotListResponse {
@@ -217,18 +218,6 @@ export const groupApi = {
 
 // ── 任务中心（v3.3）──
 
-export interface TaskItem {
-  id: number;
-  tenant_id: number;
-  group_id: number;
-  created_by: number;
-  task_content: string;
-  status: 'recruiting' | 'dispatching' | 'completed' | 'failed' | 'archived';
-  error_message?: string;
-  created_at?: string | null;
-  updated_at?: string | null;
-}
-
 export interface AutoTeamResult {
   task_id: number;
   group_id: number;
@@ -298,6 +287,8 @@ export interface McpServerPayload {
   name: string;
   transport?: 'http' | 'sse' | 'stdio';
   url?: string;
+  /** stdio 传输的本地启动命令（如 `npx -y @modelcontextprotocol/server-github`），仅 stdio 需要 */
+  command?: string;
   headers?: Record<string, string>;
   auth_token?: string;
   enabled?: boolean;
@@ -328,7 +319,13 @@ export const mcpAdminApi = {
   },
   /** 测试连接并列出工具 */
   test: async (id: number) => {
-    const res = await api.post<{ success: boolean; tool_count: number; tools: string[] }>(`/admin/mcp-servers/${id}/test`);
+    // stdio MCP（npx/uvx 型）首次 test 需冷启动下载+安装包，可能耗时 1-3 分钟，
+    // 全局 30s 超时不够，单独放宽（仅此操作，不影响其它请求）。
+    const res = await api.post<{ success: boolean; tool_count: number; tools: string[] }>(
+      `/admin/mcp-servers/${id}/test`,
+      undefined,
+      { timeout: 300000 },
+    );
     return res.data;
   },
 };

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Brain } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useTranslation } from 'react-i18next'
 
 export interface StartConversationCardProps {
   title?: string
@@ -15,13 +16,16 @@ export const StartConversationCard = React.forwardRef<
   HTMLDivElement,
   StartConversationCardProps
 >(({
-  title = '开始新对话',
-  subtitle = '描述您的配方需求，即刻获得智能建议',
+  title,
+  subtitle,
   icon,
   onClick,
   suggestions,
   className,
 }, ref) => {
+  const { t } = useTranslation()
+  const resolvedTitle = title ?? t('ai.startCard.title')
+  const resolvedSubtitle = subtitle ?? t('ai.startCard.subtitle')
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -34,7 +38,7 @@ export const StartConversationCard = React.forwardRef<
       ref={ref}
       role="button"
       tabIndex={0}
-      aria-label={`${title}。${subtitle}${suggestions ? `，包含 ${suggestions.length} 个建议` : ''}`}
+      aria-label={t('ai.startCard.cardAriaLabel', { count: suggestions?.length ?? 0 })}
       aria-describedby="start-card-description"
       onClick={onClick}
       onKeyDown={handleKeyDown}
@@ -60,7 +64,7 @@ export const StartConversationCard = React.forwardRef<
           style={{ animationDuration: '3s' }}
           aria-hidden="true"
           role="img"
-          aria-label="AI 助手图标"
+          aria-label={t('ai.startCard.iconAriaLabel')}
         >
           {icon || <Brain className="h-7 w-7 text-white" strokeWidth={2} />}
         </div>
@@ -70,7 +74,7 @@ export const StartConversationCard = React.forwardRef<
           className="mt-5 text-2xl font-semibold tracking-tight text-neutral-800 dark:text-neutral-100 es-high-contrast-text"
           style={{ color: 'var(--a11y-text-primary)' }}
         >
-          {title}
+          {resolvedTitle}
         </h3>
 
         <p
@@ -78,13 +82,13 @@ export const StartConversationCard = React.forwardRef<
           className="mt-2 max-w-[320px] text-sm font-normal leading-relaxed text-neutral-600 dark:text-neutral-400"
           style={{ color: 'var(--a11y-text-secondary)' }}
         >
-          {subtitle}
+          {resolvedSubtitle}
         </p>
 
         {suggestions && suggestions.length > 0 && (
           <nav
             className="mt-6 flex flex-wrap items-center justify-center gap-2"
-            aria-label="快速建议选项"
+            aria-label={t('ai.startCard.suggestionsAriaLabel')}
             role="navigation"
           >
             {suggestions.map((suggestion, index) => (
@@ -107,7 +111,7 @@ export const StartConversationCard = React.forwardRef<
                   color: 'var(--a11y-text-secondary)',
                   borderColor: 'var(--a11y-border-strong)',
                 }}
-                aria-label={`选择建议：${suggestion}`}
+                aria-label={t('ai.startCard.selectSuggestionAriaLabel', { suggestion })}
               >
                 {suggestion}
               </button>

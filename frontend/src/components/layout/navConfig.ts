@@ -64,6 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/dashboard',       key: 'dashboard',       label: '系统概览', icon: LayoutDashboard },
       { to: '/formulas',        key: 'formulas',        label: '配方管理', icon: FlaskConical },
+      { to: '/formulas/cases',  key: 'caseLibrary',     label: '案例库',   icon: BookOpen },
       { to: '/batches',         key: 'batches',         label: '生产批次', icon: Package },
     ],
   },
@@ -134,9 +135,22 @@ export const MOBILE_BOTTOM_NAV_ITEMS = [
 ] as const;
 
 // ── 激活状态判断（统一逻辑，三端复用） ──
+// 关键：/formulas 与 /formulas/cases 都是 nav 项。若纯用 startsWith，
+// 访问 /formulas/cases/20 会同时高亮 /formulas 与 /formulas/cases（双高亮）。
+// 修法：最长前缀胜出——仅当没有「更长的 nav 路径」也匹配当前 pathname 时，
+// 该路径才视为激活。/dashboard 仍走精确匹配。
 export function isActive(to: string, pathname: string): boolean {
   if (to === '/dashboard') return pathname === '/dashboard';
-  return pathname.startsWith(to);
+  if (!pathname.startsWith(to)) return false;
+  // 收集所有会匹配当前 pathname 的 nav 路径，若存在比 to 更长的，则 to 不激活
+  const allPaths = [
+    ...NAV_GROUPS.flatMap((g) => g.items.map((i) => i.to)),
+    ...MOBILE_BOTTOM_NAV_ITEMS.map((i) => i.to),
+  ];
+  const hasLongerMatch = allPaths.some(
+    (p) => p !== to && p.length > to.length && pathname.startsWith(p),
+  );
+  return !hasLongerMatch;
 }
 
 // ── 根据角色过滤导航项 ──

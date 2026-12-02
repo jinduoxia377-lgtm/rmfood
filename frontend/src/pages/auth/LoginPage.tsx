@@ -31,7 +31,7 @@ import {
   ArrowRight, type LucideIcon,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
-import { RHINE_BRAND_CONFIG, RHINE_LOGIN_CONFIG } from '@/config'
+import { RHINE_BRAND_CONFIG, RHINE_LOGIN_CONFIG, ICP_CONFIG } from '@/config'
 import './LoginPage.css'
 
 /* ═══════════════════════════════════════════════════════════════
@@ -245,8 +245,11 @@ const BrandPanel: FC = () => {
           })}
         </ul>
 
-        {/* ── 底部版权 ── */}
-        <p className="rhine-brand-copyright">{RHINE_BRAND_CONFIG.copyright}</p>
+        {/* ── 底部版权（备案号紧跟版权文案之后，单一数据源 ICP_CONFIG） ── */}
+        <p className="rhine-brand-copyright">
+          {RHINE_BRAND_CONFIG.copyright}
+          <span className="rhine-footer-icp">{ICP_CONFIG.icp}</span>
+        </p>
       </div>
     </aside>
   )

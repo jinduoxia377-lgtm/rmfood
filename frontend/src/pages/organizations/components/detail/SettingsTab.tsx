@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useCallback, memo, useRef } from 'react'
+import { useState, useMemo, useCallback, memo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Save,
@@ -37,6 +37,8 @@ interface SettingsTabProps {
   onArchive?: () => Promise<void>
   onDelete?: () => void
   onRefresh?: () => void
+  /** Org P0-7：仅 owner/admin 可编辑组织信息/权限/角色/归档/删除 */
+  canManage?: boolean
 }
 
 function generateSlug(name: string): string {
@@ -167,7 +169,7 @@ function AuditLogList({ organizationId }: { organizationId: number }) {
   )
 }
 
-const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, onRefresh }: SettingsTabProps) => {
+const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, onRefresh, canManage = true }: SettingsTabProps) => {
   const toast = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -361,10 +363,10 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
         <div className="flex items-center gap-[var(--space-apple-sm)] pt-2">
           <button
             onClick={handleSave}
-            disabled={saving || !isModified}
+            disabled={saving || !isModified || !canManage}
             className={cn(
               'inline-flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius-Apple-sm)] text-sm font-medium transition-all',
-              saving || !isModified
+              saving || !isModified || !canManage
                 ? 'bg-[var(--border-color)] text-[var(--text-muted)] cursor-not-allowed'
                 : 'bg-secondary-container text-secondary-main hover:bg-secondary-container shadow-sm shadow-secondary-500/25 hover:shadow-md',
             )}
@@ -381,7 +383,13 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
               </>
             )}
           </button>
-          {!isModified && !saving && (
+          {!canManage && (
+            <span className="flex items-center gap-1.5 text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">
+              <AlertTriangle className="w-4 h-4" />
+              仅组织所有者/管理员可编辑
+            </span>
+          )}
+          {canManage && !isModified && !saving && (
             <span className="flex items-center gap-1.5 text-sm text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">
               <CheckCircle className="w-4 h-4" />
               已保存
@@ -411,7 +419,7 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
             创建组织专属角色与权限集（保存后立即生效）
           </span>
         </div>
-        <CustomRoleManager organizationId={organizationId} />
+        <CustomRoleManager organizationId={organizationId} canManage={canManage} />
       </section>
 
       {/* 审计日志（含成员批量操作等组织操作记录） */}
@@ -426,8 +434,9 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
         <AuditLogList organizationId={organizationId} />
       </section>
 
-      {/* Danger Zone */}
-      <section aria-label="危险操作" className="rounded-[var(--radius-Apple-md)] border-2 border-[var(--color-error-border)] dark:border-error-900/50 p-[var(--space-apple-lg)] space-y-5 bg-[var(--color-error-container)]/30 dark:bg-[var(--color-error-container)]/15">
+      {/* 危险操作 —— Org P0-7：仅 owner/admin 可见 */}
+      {canManage && (
+        <section aria-label="危险操作" className="rounded-[var(--radius-Apple-md)] border-2 border-[var(--color-error-border)] dark:border-error-900/50 p-[var(--space-apple-lg)] space-y-5 bg-[var(--color-error-container)]/30 dark:bg-[var(--color-error-container)]/15">
         <div className="flex items-center gap-2.5">
           <AlertTriangle className="w-5 h-5 text-[var(--color-error-text)]0" />
           <h3 className="font-semibold text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">危险操作</h3>
@@ -476,6 +485,7 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
           </div>
         </div>
       </section>
+      )}
     </div>
   )
 })

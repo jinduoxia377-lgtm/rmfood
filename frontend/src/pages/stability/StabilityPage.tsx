@@ -3,7 +3,7 @@
  * Arrhenius 温度加速降解预测 + 交互式图表 + 多条件对比 + Q10 温度系数
  * 主题系统：对齐 Dashboard 设计系统规范（bg-grid + brand banner + Card/Button + design tokens）
  */
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Thermometer, ShieldAlert, Zap, FlaskConical, TrendingDown,
@@ -17,7 +17,7 @@ import { stabilityApi, type StabilityIngredient } from '@/api/stability'
 import { useToast } from '@/components/ui/Toast'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input } from '@/components/ui'
 
-/** 后端稳定性数据库不可用时的降级列表（诚实降级：页面会提示数据来源） */
+/** 后端稳定性数据库不可用时的降级列表 —— 仅在后端请求失败时使用（UI 徽标“离线列表”提示数据来源） */
 const FALLBACK_KNOWN_HERBS = [
   '黄芪多糖', '枸杞多糖', '茯苓多糖',
   '灵芝多糖', '山药多糖', '人参皂苷', '人参皂苷Rg1',
@@ -52,9 +52,12 @@ const CHART_LEGEND = [
 export default function StabilityPage() {
   const { t } = useTranslation()
   const { addToast } = useToast()
-  // ── 已知成分下拉数据：优先从后端稳定性数据库加载，失败时回退静态列表 ──
-  const [knownHerbs, setKnownHerbs] = useState<string[]>(FALLBACK_KNOWN_HERBS)
+  // ── 已知成分下拉数据：初始为空，优先从后端稳定性数据库加载；仅当后端不可达时才降级为静态列表 ──
+  const [knownHerbs, setKnownHerbs] = useState<string[]>([])
   const [knownHerbsSource, setKnownHerbsSource] = useState<'backend' | 'fallback'>('fallback')
+  const [ingredients, setIngredients] = useState<StabilityIngredient[]>([])
+  // 默认成分行仅从后端数据初始化一次，避免覆盖用户已手动修改的配方
+  const initializedIngredients = useRef(false)
   useEffect(() => {
     let cancelled = false
     stabilityApi.listIngredients()
@@ -64,16 +67,27 @@ export default function StabilityPage() {
         if (list.length > 0) {
           setKnownHerbs(list)
           setKnownHerbsSource('backend')
+          // 默认配方行取自后端成分（前 3 项），不再硬编码黄芪多糖/维生素C/胶原蛋白肽
+          if (!initializedIngredients.current) {
+            initializedIngredients.current = true
+            const defaults = list.slice(0, 3).map((name: string, i: number) => ({ name, dosage_mg: [3000, 500, 2000][i] ?? 1000 }))
+            setIngredients(defaults)
+          }
         }
       })
-      .catch(() => { /* 静默降级为静态列表 */ })
+      .catch(() => {
+        if (cancelled) return
+        // 后端不可达：诚实降级为静态列表（UI 徽标显示“离线列表”），并同样初始化默认成分行
+        setKnownHerbs(FALLBACK_KNOWN_HERBS)
+        setKnownHerbsSource('fallback')
+        if (!initializedIngredients.current) {
+          initializedIngredients.current = true
+          const defaults = FALLBACK_KNOWN_HERBS.slice(0, 3).map((name: string, i: number) => ({ name, dosage_mg: [3000, 500, 2000][i] ?? 1000 }))
+          setIngredients(defaults)
+        }
+      })
     return () => { cancelled = true }
   }, [])
-  const [ingredients, setIngredients] = useState<StabilityIngredient[]>([
-    { name: '黄芪多糖', dosage_mg: 3000 },
-    { name: '维生素C', dosage_mg: 500 },
-    { name: '胶原蛋白肽', dosage_mg: 2000 },
-  ])
   const [storageTemp, setStorageTemp] = useState(25)
   const [humidity, setHumidity] = useState(60)
   const [lightExposure, setLightExposure] = useState<'dark'|'normal'|'bright'>('normal')
@@ -142,6 +156,33 @@ export default function StabilityPage() {
     v < 2.5 ? t('pages.stability.q10Interpretation.moderate') :
     v < 4 ? t('pages.stability.q10Interpretation.high') :
     t('pages.stability.q10Interpretation.extreme')
+
+  /** 质量分级徽标：按稳定性评分映射到等级（优/良/合格/不合格）与配色 */
+  const scoreTier = (s: number) => {
+    if (s >= 0.7) return { key: 'excellent', cls: 'bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/20 text-[var(--color-success-text)] dark:text-[var(--color-success-text)] border-[var(--color-success-border)] dark:border-success-900' }
+    if (s >= 0.5) return { key: 'good', cls: 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20 text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] border-[var(--color-secondary-border)] dark:border-secondary-900' }
+    if (s >= 0.35) return { key: 'pass', cls: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/20 text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] border-[var(--color-warning-border)] dark:border-warning-900' }
+    return { key: 'fail', cls: 'bg-danger-50 dark:bg-danger-950/20 text-danger-500 dark:text-danger-400 border-danger-200 dark:border-danger-900' }
+  }
+
+  /** 有效速率常数的科学计数法显示（防御式，4 位小数） */
+  const fmtK = (v: any) => (typeof v === 'number' ? v.toExponential(4) : (v ?? '—'))
+
+  /** 导出降解曲线为 CSV（Blob + 临时 <a download>） */
+  const exportCsv = () => {
+    if (!chartData.length) return
+    const header = 'month,remaining\n'
+    const rows = chartData.map((pt: { month: number; remaining: number }) => `${pt.month},${pt.remaining}`).join('\n')
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'degradation_curve.csv'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
 
   const selectClass = 'h-11 px-2 text-sm rounded-[var(--radius-Apple-sm)] border border-input bg-transparent text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-1 focus:ring-ring'
 
@@ -237,7 +278,7 @@ export default function StabilityPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="px-5 pb-5 pt-0 space-y-[var(--space-apple-md)]">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
                   <label className="text-xs text-[var(--text-muted)] mb-1 block">{t('pages.stability.temperature')}</label>
                   <input type="range" min={-20} max={60} value={storageTemp} onChange={e => setStorageTemp(+e.target.value)} className="w-full accent-[var(--color-primary)]" aria-label={t('pages.stability.temperature')} />
@@ -329,9 +370,14 @@ export default function StabilityPage() {
           {result && (
             <div className="space-y-[var(--space-apple-md)]">
               {/* 结果指标卡片 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
                 <div className={`rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border ${scoreBg(result.stability_score)}`}>
-                  <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.stability.stabilityScore')}</div>
+                  <div className="text-xs text-[var(--text-muted)] mb-1 flex items-center justify-between gap-2">
+                    <span>{t('pages.stability.stabilityScore')}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-medium shrink-0 ${scoreTier(result.stability_score).cls}`}>
+                      {t(`pages.stability.tier.${scoreTier(result.stability_score).key}`)}
+                    </span>
+                  </div>
                   <div className={`text-2xl font-bold ${scoreColor(result.stability_score)}`}>{(result.stability_score * 100).toFixed(1)}%</div>
                   <div className="w-full bg-[var(--border-color)] rounded-[var(--radius-pill)] h-1.5 mt-2"><div className="bg-[var(--color-success-container)] h-1.5 rounded-[var(--radius-pill)] transition-all" style={{ width: `${result.stability_score * 100}%` }} /></div>
                 </div>
@@ -355,10 +401,15 @@ export default function StabilityPage() {
               {/* 降解曲线 */}
               <Card>
                 <CardHeader className="px-5 pt-5 pb-3">
-                  <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
-                    <TrendingDown size={14} className="text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
-                    {t('pages.stability.degradationCurve')}
-                  </CardTitle>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
+                      <TrendingDown size={14} className="text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
+                      {t('pages.stability.degradationCurve')}
+                    </CardTitle>
+                    <Button variant="secondary" size="sm" onClick={exportCsv} disabled={chartData.length === 0} icon={<Save size={12} />} className="text-xs shrink-0">
+                      {t('pages.stability.exportCsv')}
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent className="px-5 pb-5 pt-0 space-y-[var(--space-apple-sm)]">
                   <div className="h-72"><ResponsiveContainer width="100%" height="100%">
@@ -380,6 +431,40 @@ export default function StabilityPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* 成分贡献面板（防御式：仅当后端返回非空数组时渲染） */}
+              {Array.isArray(result.ingredient_contribution) && result.ingredient_contribution.length > 0 && (
+                <Card className="border-[var(--color-secondary-border)] dark:border-[var(--color-secondary)]/60">
+                  <CardHeader className="px-5 pt-5 pb-3">
+                    <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
+                      <FlaskConical size={14} className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]" />
+                      {t('pages.stability.ingredientContribution')}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-5 pb-5 pt-0 space-y-3">
+                    {result.ingredient_contribution.map((ic: any, i: number) => {
+                      const pct = Math.min(100, Math.max(0, ic.contribution_pct ?? 0))
+                      return (
+                        <div key={i} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-[var(--text-primary)]">{ic.name}</span>
+                            {ic.resolved_name && ic.resolved_name !== ic.name && (
+                              <span className="text-[var(--text-muted)]">→ {ic.resolved_name}</span>
+                            )}
+                            <span className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] shrink-0">
+                              {t('pages.stability.contribution', { pct: (ic.contribution_pct ?? 0).toFixed(1) })}
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-[var(--radius-pill)] bg-[var(--border-color)] overflow-hidden">
+                            <div className="h-1.5 rounded-[var(--radius-pill)] bg-[var(--color-secondary)] transition-all" style={{ width: `${pct}%` }} />
+                          </div>
+                          <div className="text-[11px] text-[var(--text-muted)] font-mono">k = {fmtK(ic.effective_k_per_month)}</div>
+                        </div>
+                      )
+                    })}
+                  </CardContent>
+                </Card>
+              )}
 
               {/* 风险因子 */}
               {result.risk_factors.length > 0 && (
@@ -432,7 +517,7 @@ export default function StabilityPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-5 pb-5 pt-0 space-y-[var(--space-apple-md)]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
                     <label className="text-xs text-[var(--text-muted)] mb-1 block">{t('pages.stability.t1')}</label>
                     <Input type="number" value={q10T1} onChange={e => setQ10T1(+e.target.value)} className="h-9 tabular-nums" />
@@ -447,7 +532,7 @@ export default function StabilityPage() {
                   {loading ? t('pages.stability.running') : t('pages.stability.calculateQ10')}
                 </Button>
                 {q10Result != null && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 gap-4">
                     <div className="bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/20 rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] border border-[var(--color-warning-border)] dark:border-warning-900">
                       <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.stability.q10Value')}</div>
                       <div className="text-3xl font-bold text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]">{q10Result.q10?.toFixed(2)}</div>

@@ -412,6 +412,7 @@ export default {
         safety_first: 'Safety first',
         synergy_focused: 'Synergy focused',
         comprehensive: 'Comprehensive',
+        custom: 'Custom',
       },
       mode: {
         pareto: 'Pareto optimal (NSGA-II)',
@@ -529,6 +530,7 @@ export default {
 
   // ===== AI Chat Module =====
   chat: {
+    close: 'Close',
     title: 'AI Assistant',
     placeholder: 'Enter your question...',
     send: 'Send',
@@ -1454,6 +1456,7 @@ export default {
       // ===== Syndrome & Goals block (FormulaDetailPage) =====
       syndromeTargetTitle: 'Syndrome & Goals',
       notRecorded: 'Not recorded',
+      constitutionTendency: 'Constitution Tendency: ',
       objectiveIndicatorsDisclaimer: 'Objective indicators are user-provided test records, not a medical diagnosis; follow medical advice for regular rechecks if abnormal.',
       targetGoalsTitle: 'Wellness Goals',
       syndromeTargetSummary: 'Syndrome & Goals summary:',
@@ -3276,6 +3279,7 @@ export default {
 
   // ===== Config Management Module (ConfigManagementPanel / ModelSelector / ApiKeyDiagnosticTool / AiQuotaNotice) =====
   config: {
+    notSyncedBackend: '(Not synced to backend, local cache only)',
     title: 'Config Management',
     subtitle: 'Manage AI model connections, parameters, and technical metrics',
     realtimeStatus: 'Live status · refreshed every 15s · polling normal',
@@ -3406,6 +3410,8 @@ export default {
       confirmDelete: 'Are you sure you want to delete the current API Key configuration? AI features will be unavailable after deletion.',
       deleted: '⚠️ API Key deleted, please reconfigure',
       deleteFailed: 'Deletion failed',
+      testConnection: 'Test Connection',
+      delete: 'Delete Key',
       copied: '✅ Copied to clipboard',
       title: 'DeepSeek API Key Configuration',
       subtitle: 'Securely configure your API key to enable AI conversation features',

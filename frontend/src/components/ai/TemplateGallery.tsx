@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TemplateGallery - 行业模板库展示组件
  *
  * 提供完整的模板浏览和管理功能：
@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { Button, Input, Badge, Card, Select } from '@/components/ui';
 import { logger } from '@/utils/safeLogger';
+import { useTranslation } from 'react-i18next';
 
 // ===== 类型定义 =====
 
@@ -70,21 +71,21 @@ interface RenderResult {
 // ===== 配置常量 =====
 
 const CATEGORIES = [
-  { value: '', label: '全部分类' },
-  { value: 'formula_design', label: '配方设计' },
-  { value: 'marketing', label: '营销文案' },
-  { value: 'customer_service', label: '客服话术' },
-  { value: 'analysis', label: '分析报告' },
-  { value: 'code_review', label: '代码审查' },
-  { value: 'writing', label: '内容创作' },
+  { value: '', label: 'ai.template.gallery.category.all' },
+  { value: 'formula_design', label: 'ai.template.gallery.category.formulaDesign' },
+  { value: 'marketing', label: 'ai.template.gallery.category.marketing' },
+  { value: 'customer_service', label: 'ai.template.gallery.category.customerService' },
+  { value: 'analysis', label: 'ai.template.gallery.category.analysis' },
+  { value: 'code_review', label: 'ai.template.gallery.category.codeReview' },
+  { value: 'writing', label: 'ai.template.gallery.category.writing' },
 ];
 
 const SORT_OPTIONS = [
-  { value: 'popularity', label: '最受欢迎' },
-  { value: 'usage_count', label: '使用最多' },
-  { value: 'rating', label: '评分最高' },
-  { value: 'created_at', label: '最新发布' },
-  { value: 'name', label: '名称排序' },
+  { value: 'popularity', label: 'ai.template.gallery.sort.popularity' },
+  { value: 'usage_count', label: 'ai.template.gallery.sort.usageCount' },
+  { value: 'rating', label: 'ai.template.gallery.sort.rating' },
+  { value: 'created_at', label: 'ai.template.gallery.sort.newest' },
+  { value: 'name', label: 'ai.template.gallery.sort.name' },
 ];
 
 // ===== 主组件 =====
@@ -96,6 +97,7 @@ interface TemplateGalleryProps {
 }
 
 export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className = '' }: TemplateGalleryProps) {
+  const { t } = useTranslation();
   const [templates, setTemplates] = useState<TemplateItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>('');
@@ -203,14 +205,14 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
       setRenderResult({
         success: false,
         content: '',
-        errors: ['渲染失败，请重试'],
+        errors: [t('ai.template.gallery.renderFailed')],
         warnings: [],
         missing_variables: [],
       });
     } finally {
       setIsRendering(false);
     }
-  }, [selectedTemplate, variableValues, onTemplateUse]);
+  }, [selectedTemplate, variableValues, onTemplateUse, t]);
 
   const handleCopyRendered = useCallback(async () => {
     if (!renderResult?.content) return;
@@ -238,7 +240,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
               value={searchQuery}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              placeholder="搜索模板名称、描述或标签..."
+              placeholder={t('ai.template.gallery.searchPlaceholder')}
               className="pl-9"
             />
           </div>
@@ -290,16 +292,16 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
       {isLoading && (
         <div className="py-12 text-center">
           <Loader2 size={32} className="mx-auto animate-spin text-accent-600 mb-3" />
-          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">正在加载模板库...</p>
+          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.template.gallery.loading')}</p>
         </div>
       )}
 
       {/* 错误状态 */}
       {error && !isLoading && (
         <Card className="p-4 text-center">
-          <p className="text-sm text-error-600 mb-2">加载失败</p>
+          <p className="text-sm text-error-600 mb-2">{t('ai.template.gallery.loadFailed')}</p>
           <Button onClick={fetchTemplates} variant="outline" size="sm">
-            重试
+            {t('ai.template.gallery.retry')}
           </Button>
         </Card>
       )}
@@ -350,7 +352,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
             <div className="flex items-center gap-3 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-3 pt-2 border-t">
               <span className="flex items-center gap-1">
                 <Download size={12} />
-                使用 {template.usage_count} 次
+                {t('ai.template.gallery.usageCount', { count: template.usage_count })}
               </span>
               <span>v{template.version}</span>
             </div>
@@ -359,7 +361,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
             <div className="flex items-center gap-2 pt-2 border-t">
               <Button onClick={() => handlePreview(template)} variant="primary" size="sm" className="flex-1">
                 <Eye size={14} className="mr-1" />
-                预览使用
+                {t('ai.template.gallery.previewUse')}
               </Button>
 
               <Button onClick={() => onTemplateFavorite?.(template.id)} variant="outline" size="sm">
@@ -393,10 +395,10 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
                     {template.rating.toFixed(1)}
                   </span>
                 )}
-                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{template.usage_count}次使用</span>
+                <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.template.gallery.usageCount', { count: template.usage_count })}</span>
 
                 <Button onClick={() => handlePreview(template)} variant="primary" size="sm">
-                  使用
+                  {t('ai.template.gallery.use')}
                 </Button>
               </div>
             </div>
@@ -407,7 +409,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
       {!isLoading && totalPages > 1 && (
         <div className="flex items-center justify-between pt-4">
           <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-            共 {totalItems} 个模板 · 第 {currentPage}/{totalPages} 页
+            {t('ai.template.gallery.pagination', { total: totalItems, current: currentPage, pages: totalPages })}
           </p>
 
           <div className="flex items-center gap-2">
@@ -417,7 +419,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
               variant="outline"
               size="sm"
             >
-              上一页
+              {t('ai.template.gallery.prevPage')}
             </Button>
 
             <Button
@@ -426,7 +428,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
               variant="outline"
               size="sm"
             >
-              下一页
+              {t('ai.template.gallery.nextPage')}
             </Button>
           </div>
         </div>
@@ -436,15 +438,15 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
       {!isLoading && templates.length === 0 && !error && (
         <div className="py-16 text-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
           <BookOpen size={48} className="mx-auto mb-3 opacity-30" />
-          <p className="text-lg font-medium mb-1">暂无匹配的模板</p>
-          <p className="text-sm">尝试调整搜索条件或浏览其他分类</p>
+          <p className="text-lg font-medium mb-1">{t('ai.template.gallery.empty')}</p>
+          <p className="text-sm">{t('ai.template.gallery.emptyHint')}</p>
         </div>
       )}
 
       {/* 模板预览弹窗 */}
       {showPreview && selectedTemplate && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-neutral-900 rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+          <div className="bg-white dark:bg-neutral-900 rounded-xl shadow-2xl max-w-4xl w-full max-h-[90dvh] overflow-hidden flex flex-col">
             {/* 头部 */}
             <div className="flex items-center justify-between px-6 py-4 border-b">
               <div>
@@ -470,7 +472,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
               <div>
                 <h4 className="text-sm font-semibold text-neutral-900 mb-2 flex items-center gap-2">
                   <BookOpen size={16} />
-                  模板说明
+                  {t('ai.template.gallery.description')}
                 </h4>
                 <p className="text-sm text-neutral-600 leading-relaxed">{selectedTemplate.description}</p>
 
@@ -490,7 +492,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
                 <div>
                   <h4 className="text-sm font-semibold text-neutral-900 mb-3 flex items-center gap-2">
                     <Zap size={16} />
-                    填写变量参数
+                    {t('ai.template.gallery.fillVariables')}
                   </h4>
 
                   <div className="space-y-3">
@@ -508,9 +510,9 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
                               [varName]: e.target.value,
                             }))
                           }
-                          placeholder={`输入${varName}...`}
+                          placeholder={t('ai.template.gallery.variablePlaceholder', { name: varName })}
                         />
-                        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">示例值请参考模板说明</p>
+                        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">{t('ai.template.gallery.variableHint')}</p>
                       </div>
                     ))}
                   </div>
@@ -519,12 +521,12 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
                     {isRendering ? (
                       <>
                         <Loader2 size={16} className="animate-spin mr-1" />
-                        渲染中...
+                        {t('ai.template.gallery.rendering')}
                       </>
                     ) : (
                       <>
                         <Sparkles size={16} className="mr-1" />
-                        渲染模板
+                        {t('ai.template.gallery.renderTemplate')}
                       </>
                     )}
                   </Button>
@@ -537,18 +539,18 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
                       <TrendingUp size={16} />
-                      渲染结果
+                      {t('ai.template.gallery.renderResult')}
                     </h4>
 
                     <Button onClick={handleCopyRendered} variant="outline" size="sm">
                       {copied ? <Check size={14} /> : <Copy size={14} />}
-                      {copied ? '已复制' : '复制'}
+                      {copied ? t('ai.template.gallery.copied') : t('ai.template.gallery.copy')}
                     </Button>
                   </div>
 
                   {renderResult.errors.length > 0 && (
                     <div className="mb-3 p-3 bg-error-50 rounded-lg">
-                      <p className="text-xs font-medium text-error-700 mb-1">错误：</p>
+                      <p className="text-xs font-medium text-error-700 mb-1">{t('ai.template.gallery.errorLabel')}</p>
                       {renderResult.errors.map((err, i) => (
                         <p key={i} className="text-xs text-error-600">
                           • {err}
@@ -559,7 +561,7 @@ export function TemplateGallery({ onTemplateUse, onTemplateFavorite, className =
 
                   {renderResult.warnings.length > 0 && (
                     <div className="mb-3 p-3 bg-warning-50 rounded-lg">
-                      <p className="text-xs font-medium text-warning-700 mb-1">警告：</p>
+                      <p className="text-xs font-medium text-warning-700 mb-1">{t('ai.template.gallery.warningLabel')}</p>
                       {renderResult.warnings.map((warn, i) => (
                         <p key={i} className="text-xs text-warning-600">
                           • {warn}

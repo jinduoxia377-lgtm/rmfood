@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ReportTemplate, ReportTemplateType, ReportLanguage, DetailLevel } from '../../../types/report.types';
 import {
   allTemplates,
@@ -13,6 +14,7 @@ interface TemplateSelectorProps {
 }
 
 const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview, selectedTemplateId }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<ReportTemplateType | 'all'>('all');
   const [showRecommended, setShowRecommended] = useState(true);
@@ -32,12 +34,12 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
   }, [searchQuery, selectedType, showRecommended]);
 
   const templateTypes = [
-    { value: 'all' as const, label: '全部', icon: '📚' },
-    { value: ReportTemplateType.ACADEMIC, label: '学术研究', icon: '🎓' },
-    { value: ReportTemplateType.BUSINESS, label: '商业提案', icon: '💼' },
-    { value: ReportTemplateType.EXPERIMENT, label: '实验记录', icon: '🔬' },
-    { value: ReportTemplateType.PATENT, label: '专利申请', icon: '📋' },
-    { value: ReportTemplateType.REGULATORY, label: '监管申报', icon: '🏛️' },
+    { value: 'all' as const, label: 'ai.template.type.all', icon: '📚' },
+    { value: ReportTemplateType.ACADEMIC, label: 'ai.template.type.academic', icon: '🎓' },
+    { value: ReportTemplateType.BUSINESS, label: 'ai.template.type.business', icon: '💼' },
+    { value: ReportTemplateType.EXPERIMENT, label: 'ai.template.type.experiment', icon: '🔬' },
+    { value: ReportTemplateType.PATENT, label: 'ai.template.type.patent', icon: '📋' },
+    { value: ReportTemplateType.REGULATORY, label: 'ai.template.type.regulatory', icon: '🏛️' },
   ];
 
   const getTypeColor = (type: ReportTemplateType): string => {
@@ -70,7 +72,7 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
       case ReportTemplateType.REGULATORY:
         return 'bg-info-500';
       default:
-        return 'bg-neutral-50 dark:bg-neutral-8000';
+        return 'bg-neutral-50 dark:bg-neutral-900';
     }
   };
 
@@ -78,8 +80,8 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
     <div className="w-full max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="h2 text-neutral-900">选择报告模板</h2>
-          <p className="mt-1 text-sm text-neutral-600">选择适合您需求的报告模板，或自定义模板结构</p>
+          <h2 className="h2 text-neutral-900">{t('ai.template.selector.title')}</h2>
+          <p className="mt-1 text-sm text-neutral-600">{t('ai.template.selector.subtitle')}</p>
         </div>
         <label className="flex items-center space-x-2 cursor-pointer">
           <input
@@ -88,7 +90,7 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
             onChange={(e) => setShowRecommended(e.target.checked)}
             className="w-4 h-4 text-secondary-600 rounded focus:ring-secondary-500"
           />
-          <span className="text-sm text-neutral-700">仅显示推荐模板</span>
+          <span className="text-sm text-neutral-700">{t('ai.template.selector.recommendedOnly')}</span>
         </label>
       </div>
 
@@ -105,7 +107,7 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
         </div>
         <input
           type="text"
-          placeholder="搜索模板名称、描述或标签..."
+          placeholder={t('ai.template.selector.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="block w-full pl-10 pr-3 py-3 border border-neutral-300 dark:border-neutral-700 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-secondary-500"
@@ -124,12 +126,12 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
             }`}
           >
             <span className="mr-1">{type.icon}</span>
-            {type.label}
+            {t(type.label)}
           </button>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredTemplates.map((template: ReportTemplate) => (
           <div
             key={template.id}
@@ -172,15 +174,15 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
                   </svg>
                   {template.metadata.rating}
                 </span>
-                <span>{template.metadata.usageCount.toLocaleString()} 次使用</span>
+                <span>{t('ai.template.selector.usageCount', { count: template.metadata.usageCount })}</span>
               </div>
 
               <div className="flex items-center space-x-1">
                 {template.metadata.isOfficial && (
-                  <span className="px-2 py-0.5 bg-secondary-100 text-secondary-700 text-xs rounded-full font-medium">官方</span>
+                  <span className="px-2 py-0.5 bg-secondary-100 text-secondary-700 text-xs rounded-full font-medium">{t('ai.template.selector.official')}</span>
                 )}
                 {template.metadata.isRecommended && (
-                  <span className="px-2 py-0.5 bg-success-100 text-success-700 text-xs rounded-full font-medium">推荐</span>
+                  <span className="px-2 py-0.5 bg-success-100 text-success-700 text-xs rounded-full font-medium">{t('ai.template.selector.recommended')}</span>
                 )}
               </div>
             </div>
@@ -189,12 +191,12 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
               <div className="flex flex-wrap gap-1">
                 {template.supportedLanguages.map((lang: ReportLanguage) => (
                   <span key={lang} className="px-2 py-0.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 text-xs rounded">
-                    {lang === 'zh-CN' ? '中文' : 'English'}
+                    {lang === 'zh-CN' ? t('ai.template.lang.zh') : t('ai.template.lang.en')}
                   </span>
                 ))}
                 {template.supportedDetailLevels.map((level: DetailLevel) => (
                   <span key={level} className="px-2 py-0.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 text-xs rounded">
-                    {getDetailLevelLabel(level)}
+                    {t(getDetailLevelLabel(level))}
                   </span>
                 ))}
               </div>
@@ -208,7 +210,7 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
                 }}
                 className="mt-3 w-full px-3 py-1.5 text-sm text-secondary-600 bg-secondary-50 rounded-md hover:bg-secondary-100 transition-colors"
               >
-                预览模板结构 →
+                {t('ai.template.selector.previewStructure')}
               </button>
             )}
           </div>
@@ -225,8 +227,8 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
               d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <p className="mt-2 text-sm text-neutral-600">未找到匹配的模板</p>
-          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">尝试调整搜索条件或筛选器</p>
+          <p className="mt-2 text-sm text-neutral-600">{t('ai.template.selector.noMatch')}</p>
+          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('ai.template.selector.noMatchHint')}</p>
         </div>
       )}
     </div>
@@ -236,13 +238,13 @@ const TemplateSelector: React.FC<TemplateSelectorProps> = ({ onSelect, onPreview
 function getDetailLevelLabel(level: DetailLevel): string {
   switch (level) {
     case DetailLevel.BRIEF:
-      return '简略';
+      return 'ai.template.detail.brief';
     case DetailLevel.STANDARD:
-      return '标准';
+      return 'ai.template.detail.standard';
     case DetailLevel.DETAILED:
-      return '详细';
+      return 'ai.template.detail.detailed';
     case DetailLevel.COMPREHENSIVE:
-      return '全面';
+      return 'ai.template.detail.comprehensive';
     default:
       return level;
   }

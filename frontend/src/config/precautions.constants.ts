@@ -30,7 +30,7 @@ export const PRECAUTIONS_DATA: Precaution[] = [
         isHardLimit: true,
       },
     ],
-    reference: '《中国药典》2020版',
+    reference: '《中国药典》2025版',
     recommendation: '立即停用并咨询医生',
   },
   {

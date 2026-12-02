@@ -412,6 +412,7 @@ export default {
         safety_first: '安全优先',
         synergy_focused: '协同导向',
         comprehensive: '综合全面',
+        custom: '自定义',
       },
       mode: {
         pareto: 'Pareto 最优 (NSGA-II)',
@@ -533,6 +534,7 @@ export default {
     placeholder: '输入您的问题...',
     send: '发送',
     stopGenerating: '停止生成',
+    close: '关闭',
 
     // ===== 输入区工具栏 / 附件 / 思考面板（ChatInputArea）=====
     inputArea: {
@@ -1571,6 +1573,7 @@ export default {
 
       // ===== 辨证与目标增强（选A）=====
       constitution: '中医体质',
+      constitutionTendency: '体质倾向：',
       constitutionHint: '作为辨证上下文参与配方生成参考；体质辨识为调理参考，非医疗诊断。',
       objectiveIndicators: '客观指标（体检记录）',
       objectiveIndicatorsEmpty: '暂无指标，点击下方添加',
@@ -3304,6 +3307,7 @@ export default {
     eventSourceStats: '事件溯源统计',
     advancedConfig: '高级配置',
     apiKey: 'API 密钥',
+    notSyncedBackend: '（未同步至后端，仅本地缓存）',
     notConfigured: '未配置',
     active: '活跃',
     compaction: 'Compaction 与事件溯源',
@@ -3404,6 +3408,8 @@ export default {
       confirmDelete: '确定要删除当前 API Key 配置吗？删除后将无法使用 AI 功能。',
       deleted: '⚠️ API Key 已删除，请重新配置',
       deleteFailed: '删除失败',
+      testConnection: '测试连接',
+      delete: '删除密钥',
       copied: '✅ 已复制到剪贴板',
       title: 'DeepSeek API 密钥配置',
       subtitle: '安全配置你的 API 密钥以启用 AI 智能对话功能',

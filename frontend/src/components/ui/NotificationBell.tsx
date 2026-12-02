@@ -4,7 +4,8 @@
  */
 'use client';
 
-import { useState, useRef, useEffect } from'react';
+import { useState, useRef, useEffect, useCallback } from'react';
+import { createPortal } from'react-dom';
 import { useNavigate } from'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from'@tanstack/react-query';
 import { Bell, CheckCheck, ExternalLink } from'lucide-react';
@@ -31,7 +32,10 @@ const TYPE_LABELS: Record<string, string> = {
 
 export default function NotificationBell() {
  const [open, setOpen] = useState(false);
+ const rootRef = useRef<HTMLDivElement>(null);
  const panelRef = useRef<HTMLDivElement>(null);
+ const triggerRef = useRef<HTMLButtonElement>(null);
+ const [coords, setCoords] = useState<{ top: number; right: number; maxHeight: string } | null>(null);
  const qc = useQueryClient();
  const navigate = useNavigate();
 
@@ -54,15 +58,65 @@ export default function NotificationBell() {
  onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
  });
 
+ const close = useCallback(() => setOpen(false), []);
+
+ /* 锚定到铃铛按钮：portal 后脱离顶栏 backdrop-filter 的包含块，坐标用按钮视口矩形算
+    （右侧留 8px）；尺寸变化 / 任一祖先滚动时重算。 */
  useEffect(() => {
- if (!open) return;
- const handler = (e: MouseEvent) => {
- if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
- setOpen(false);
- }
- };
- document.addEventListener('mousedown', handler);
- return () => document.removeEventListener('mousedown', handler);
+  if (!open) return;
+  const place = () => {
+  const el = triggerRef.current;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const TOP_GAP = 8;
+  const BOTTOM_NAV = 64;
+  const SAFE_BOTTOM = 'env(safe-area-inset-bottom)';
+  setCoords({
+  top: rect.bottom + TOP_GAP,
+  right: Math.max(8, window.innerWidth - rect.right),
+  /* 可用高度 = 视口底(含安全区) − 面板顶 − 底栏 − 8px 余量。
+     min(70dvh, 480px) 仍可能压过底栏，故再与可用高度取 min，
+     保证「查看全部通知」和最后一条都在 64px 底栏之上可点。 */
+  maxHeight: `min(70dvh, 480px, calc(100dvh - ${Math.round(rect.bottom + TOP_GAP)}px - ${BOTTOM_NAV}px - ${SAFE_BOTTOM} - 8px))`,
+  });
+  };
+  place();
+  window.addEventListener('resize', place);
+  window.addEventListener('scroll', place, true);
+  return () => {
+  window.removeEventListener('resize', place);
+  window.removeEventListener('scroll', place, true);
+  };
+ }, [open]);
+
+ /* 关闭路径（三条并存，任一触发即关）：
+    ① 遮罩 onClick —— 移动端最可靠的「点任意处关闭」。
+    ② 捕获阶段 pointerdown / touchstart 落在面板与铃铛之外 —— 兜住遮罩被遮挡的情况，
+       比 mousedown 可靠（触屏合成 mousedown 延迟/丢失）。只监听 pointerdown+touchstart
+       这一对（外加不注册 mousedown），避免合成事件二次触发。
+    ③ Escape —— 键盘可达性。 */
+ useEffect(() => {
+  if (!open) return;
+  const onPointerDown = (e: PointerEvent | TouchEvent) => {
+  const target = e.target as Node | null;
+  if (!target) return;
+  if (panelRef.current?.contains(target)) return;
+  if (rootRef.current?.contains(target)) return;
+  setOpen(false);
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') {
+  setOpen(false);
+  }
+  };
+  document.addEventListener('pointerdown', onPointerDown as EventListener, true);
+  document.addEventListener('touchstart', onPointerDown as EventListener, true);
+  document.addEventListener('keydown', onKeyDown);
+  return () => {
+  document.removeEventListener('pointerdown', onPointerDown as EventListener, true);
+  document.removeEventListener('touchstart', onPointerDown as EventListener, true);
+  document.removeEventListener('keydown', onKeyDown);
+  };
  }, [open]);
 
  const handleNotificationClick = (notif: Notification) => {
@@ -75,23 +129,28 @@ export default function NotificationBell() {
  setOpen(false);
  };
 
- return (
- <div className="relative" ref={panelRef}>
- <button
- onClick={() => setOpen(!open)}
- className="relative p-2 rounded-lg text-text-muted hover:bg-bg-tertiary transition-colors"
- title="通知"
+ /* 面板内容（结构/内容与改前一致，仅外层定位与尺寸约束变化）。
+    原 `absolute right-0 top-full w-[calc(100vw-32px)] max-h-[480px]`：
+      · 无 max-w + 右对齐 → 窄屏时向左漂移压住顶栏标题；
+      · 480px 高度超过 56px 顶栏与固定 64px 底栏之间的可用区，末尾条目不可达；
+      · 只靠 document mousedown 关闭，移动端不可靠。
+    现改为 portal + 固定定位（坐标由铃铛矩形算出），并用
+    min(70dvh, 480px, 可用高度 - 底栏 - 安全区) 兜住最后一条与「查看全部」。 */
+ const panel = (
+ <div
+ ref={panelRef}
+ role="dialog"
+ aria-label="通知"
+ style={{
+  top: coords?.top ?? 0,
+  right: coords?.right ?? 8,
+  maxHeight: coords?.maxHeight ?? 'min(70dvh, 480px)',
+  maxWidth: 'calc(100vw - 1rem)',
+  paddingBottom: 'env(safe-area-inset-bottom)',
+  visibility: coords ? 'visible' : 'hidden',
+ }}
+ className="fixed z-[200] w-[min(24rem,calc(100vw-2rem))] sm:w-96 flex flex-col surface-card rounded-2xl shadow-2xl border border-neutral-200 dark:border-neutral-700 overflow-hidden"
  >
- <Bell size={18} />
- {unreadCount > 0 && (
- <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full bg-error-500 text-white text-overline font-semibold leading-none">
- {unreadCount > 99 ?'99+' : unreadCount}
- </span>
- )}
- </button>
-
- {open && (
- <div className="absolute right-0 top-full mt-2 w-96 max-h-[480px] flex flex-col surface-card rounded-2xl shadow-2xl border border-neutral-200 dark:border-neutral-700 z-50 overflow-hidden">
  <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-100">
  <div className="flex items-center gap-2">
  <Bell size={16} className="text-text-disabled" />
@@ -114,7 +173,7 @@ export default function NotificationBell() {
  )}
  </div>
 
- <div className="flex-1 overflow-y-auto">
+ <div className="flex-1 overflow-y-auto overscroll-contain">
  {notifications.length === 0 ? (
  <div className="p-8 text-center text-text-disabled text-sm">暂无通知</div>
  ) : (
@@ -184,6 +243,37 @@ export default function NotificationBell() {
  </button>
  </div>
  </div>
+ );
+
+ return (
+ <div className="relative" ref={rootRef}>
+ <button
+ ref={triggerRef}
+ onClick={() => setOpen(!open)}
+ aria-expanded={open}
+ aria-haspopup="dialog"
+ className="relative p-2 rounded-lg text-text-muted hover:bg-bg-tertiary transition-colors"
+ title="通知"
+ >
+ <Bell size={18} />
+ {unreadCount > 0 && (
+ <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 rounded-full bg-error-500 text-white text-overline font-semibold leading-none">
+ {unreadCount > 99 ?'99+' : unreadCount}
+ </span>
+ )}
+ </button>
+
+ {open && typeof document !== 'undefined' && createPortal(
+ <>
+ {/* 点击遮罩：层级低于面板，高于顶栏(z-100)/底栏(z-150)，点任意处即关闭 */}
+ <div
+ className="fixed inset-0 z-[190] bg-black/20 sm:bg-transparent"
+ aria-hidden="true"
+ onClick={close}
+ />
+ {panel}
+ </>,
+ document.body
  )}
  </div>
  );

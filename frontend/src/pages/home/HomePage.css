@@ -29,7 +29,7 @@
   left: 0;
   right: 0;
   z-index: 50;
-  background: color-mix(in srgb, #ffffff 95%, transparent);
+  background: color-mix(in srgb, var(--bg-canvas) 95%, transparent);
   backdrop-filter: blur(12px) saturate(180%);
   -webkit-backdrop-filter: blur(12px) saturate(180%);
   border-bottom: 1px solid color-mix(in srgb, var(--color-neutral-200, #e2e8f0) 60%, transparent);
@@ -42,14 +42,19 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 .hp-nav-link {
-  font-size: 15px;
+  font-size: var(--text-body);
   color: var(--text-primary);
   padding: 0.5rem 0.75rem;
   min-height: 44px;
-  display: inline-flex;
   align-items: center;
   border-radius: var(--radius-Apple-sm);
   transition: color 0.2s ease;
+}
+/* 仅在 ≥sm(640px) 提供 display，避免覆盖 Tailwind `.hidden`（同为 0,1,0，
+   Vite 注入顺序在本文件之后会让 display 取胜，曾把移动端 Landing 链接顶出屏外）。
+   移动端由 `hidden sm:inline-flex` / `hidden md:flex` 父级接管可见性。 */
+@media (min-width: 640px) {
+  .hp-nav-link { display: inline-flex; }
 }
 .hp-nav-link:hover { color: var(--color-primary); }
 .hp-cta-primary {
@@ -57,8 +62,8 @@
   align-items: center;
   gap: 0.4rem;
   background: var(--color-primary-surface);
-  color: #ffffff;
-  font-size: 15px;
+  color: var(--bg-surface-container);
+  font-size: var(--text-body);
   font-weight: 600;
   padding: 0 var(--space-apple-md);
   min-height: 44px;
@@ -68,26 +73,26 @@
 .hp-cta-primary:hover { background: var(--color-primary-surface-hover); }
 
 /* ── 通用章节 ── */
-.hp-section { padding: 96px 0; }
+.hp-section { padding: var(--space-apple-section) 0; }
 .hp-section-alt { background: var(--bg-surface-container, #f8fafc); }
 .hp-eyebrow {
   display: inline-block;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12px;
+  font-size: var(--text-overline);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-primary);
   margin-bottom: var(--space-apple-sm);
 }
 .hp-h2 {
-  font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+  font-size: var(--text-h2);
   font-weight: 600;
   line-height: 1.2;
   color: var(--text-primary);
   margin-bottom: var(--space-apple-md);
 }
 .hp-lead {
-  font-size: 16px;
+  font-size: var(--text-body-lg);
   line-height: 1.75;
   color: var(--text-secondary);
   max-width: 46rem;
@@ -116,15 +121,12 @@
 
 /* ── Hero ── */
 .hp-hero-title {
-  font-size: clamp(2.4rem, 5.4vw, 3.5rem);
-  font-weight: 700;
-  line-height: 1.16;
+  font-size: var(--text-h1);
   color: var(--text-primary);
-  letter-spacing: -0.01em;
 }
 .hp-hero-title .hp-accent { color: var(--color-primary); }
 .hp-hero-sub {
-  font-size: 17px;
+  font-size: var(--text-body-lg);
   line-height: 1.75;
   color: var(--text-secondary);
   max-width: 34rem;
@@ -135,7 +137,7 @@
   gap: 0.4rem;
   border: 1px solid var(--color-primary);
   color: var(--color-primary);
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 600;
   padding: 0 var(--space-apple-md);
   min-height: 44px;
@@ -149,7 +151,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 14px;
+  font-size: var(--text-body-sm);
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -159,11 +161,11 @@
   height: 32px;
   border-radius: 50%;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--bg-surface-container);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--text-body-sm);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -178,26 +180,72 @@
   line-height: 1.1;
 }
 .hp-kpi-label {
-  font-size: 14px;
+  font-size: var(--text-body-sm);
   color: var(--text-primary);
   font-weight: 600;
   margin-top: 0.25rem;
 }
 .hp-kpi-desc {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--text-secondary);
   line-height: 1.6;
   margin-top: 0.25rem;
 }
 
-/* ── 亮点卡片图 ── */
+/* ── 亮点卡片图：品牌化科研母题插画（编辑式、非占位） ── */
 .hp-story-figure {
-  aspect-ratio: 16 / 10;
-  background: linear-gradient(135deg, var(--color-primary-50, #ecfdf5), var(--color-primary-100, #d1fae5));
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--color-primary-50, #ecfdf5);
   border-bottom: 1px solid var(--border-color, #e2e8f0);
+  overflow: hidden;
+}
+/* 底层细网格，给母题一个「坐标纸」式的科研质感 */
+.hp-story-figure::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-primary) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.7;
+}
+.hp-motif {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 卡片封面图（当案例带 cover_image 时用它，否则回落到 StoryMotif 母题插画） */
+.hp-story-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 精选故事 / 合作表单 的中性空状态：克制留白、无编造内容 */
+.hp-empty-state {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
+  min-height: 160px;
+  padding: var(--space-apple-lg, 32px) var(--space-apple-md, 20px);
+  border: 1px dashed var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 12px);
+  background: var(--bg-secondary, transparent);
+}
+/* 骨架线：低对比、克制；强调节点色由 --hp-motif-accent 按卡片注入 */
+.hp-motif-skeleton {
+  stroke: var(--color-primary, #047857);
+  stroke-width: 1.4;
+  opacity: 0.28;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ── 无障碍：跳转链接 ── */
@@ -206,14 +254,39 @@
   top: 16px;
   z-index: 100;
   background: var(--color-primary-surface);
-  color: #fff;
+  color: var(--bg-surface-container);
   padding: 0.5rem 1rem;
   border-radius: var(--radius-Apple-sm);
 }
 
 /* ── 响应式收窄 ── */
 @media (max-width: 768px) {
-  .hp-section { padding: 64px 0; }
+  /* --space-apple-section(80px) 在移动端减半，保持竖向节奏紧凑 */
+  .hp-section { padding: calc(var(--space-apple-section) / 2) 0; }
+}
+
+/* ── 移动端菜单 / 页脚（颜色令牌化，避免内联硬编码边框色） ── */
+.hp-nav-mobile {
+  background: var(--bg-canvas);
+  border-top: 1px solid var(--border-color);
+}
+.hp-nav-mobile-divider {
+  border-top: 1px solid var(--border-color);
+}
+.hp-footer {
+  background: var(--bg-surface-container);
+  border-top: 1px solid var(--border-color);
+}
+.hp-footer-bottom {
+  border-top: 1px solid var(--border-color);
+}
+/* 页脚文字链接的触控目标（WCAG 2.5.8 ≥24px）：视觉字号不变（text-body-sm），
+   仅用 min-height + 行高把可点击区域抬到 24px。 */
+.hp-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  line-height: 24px;
 }
 
 /* ── 减少动效 ── */
@@ -221,4 +294,118 @@
   .hp-reveal { opacity: 1; transform: none; transition: none; }
   .hp-card:hover { transform: none; }
   html { scroll-behavior: auto; }
+}
+
+/* ── 语言切换器（游客可见；桌面 globe 下拉，移动端为菜单内选择行） ── */
+.hp-lang {
+  position: relative;
+}
+.hp-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-Apple-sm);
+  color: var(--text-primary);
+  background: transparent;
+}
+.hp-lang-toggle:hover {
+  background: var(--bg-surface-container);
+}
+.hp-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--bg-surface-container);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+.hp-lang-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-Apple-sm);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  text-align: left;
+}
+.hp-lang-item:hover {
+  background: var(--bg-canvas);
+}
+.hp-lang-item[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+.hp-lang-mobile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border-color);
+}
+.hp-lang-mobile-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  background: var(--bg-surface-container);
+}
+.hp-lang-mobile-item[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+/* ── 移动端 Hero 分子带（视觉锚点，仅 <lg 显示） ── */
+.hp-hero-motif-band {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  height: 64px;
+  margin: 2.5rem auto 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hp-hero-motif-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* 左右边缘羽化，让分子带自然融入背景，不显生硬边界 */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-hero-motif-band { margin-top: 2.5rem; }
+}
+
+/* ── ScrollSpy 当前区块高亮 ── */
+.hp-nav-link-active {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+.hp-nav-mobile-link-active {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border-radius: var(--radius-Apple-sm);
+}
+
+/* ── 页脚链接触控目标提到 44px（WCAG 2.5.5） ── */
+.hp-footer a {
+  min-height: 44px;
+  line-height: 44px;
 }

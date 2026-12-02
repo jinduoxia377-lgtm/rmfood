@@ -2,6 +2,7 @@ import { useCallback, useState, useRef, useLayoutEffect } from 'react'
 import { useToast } from '@/components/ui'
 import { getErrorInfo, getUserMessage, getSolution, isRetryable, ERROR_CODES } from '@/constants/errorCodes'
 import type { ErrorCodeInfo } from '@/constants/errorCodes'
+import i18n from '@/i18n'
 
 export type FeedbackType = 'success' | 'error' | 'warning' | 'info'
 
@@ -131,8 +132,8 @@ export function useOperationFeedback() {
 
   const showErrorWithCode = useCallback((errorCode: string, customMessage?: string) => {
     const errorInfo = getErrorInfo(errorCode)
-    const userMessage = customMessage || getUserMessage(errorCode)
-    const solution = getSolution(errorCode)
+    const userMessage = customMessage || getUserMessage(errorCode, i18n.language)
+    const solution = getSolution(errorCode, i18n.language)
 
     return showFeedback({
       type: 'error',

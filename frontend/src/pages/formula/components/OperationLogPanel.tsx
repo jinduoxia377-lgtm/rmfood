@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+﻿import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -259,7 +259,7 @@ export default function OperationLogPanel({ open, onClose, targetId, targetType 
         role="dialog"
         aria-modal="true"
         aria-labelledby="operation-log-title"
-        className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl w-full max-w-7xl max-h-[90vh] flex flex-col"
+        className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl w-full max-w-7xl max-h-[90dvh] flex flex-col"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-color)]">

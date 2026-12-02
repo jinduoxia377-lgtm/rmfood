@@ -618,16 +618,20 @@ function localizeTagCategory(category: string, t: (key: string) => string): stri
     };
 
     const displayName = formula.autoName || formula.name;
-    const parsedAt = formula.parsedAt;
-    const timeStr = parsedAt
-      ? parsedAt.toLocaleString(i18n.language || 'zh-CN', {
+    // v8.6 防御性兜底：parsedAt 可能因导入/JSON 往返变成字符串或无效值。
+    // 归一化为有效 Date 再调 toLocaleXxx，避免 "toLocaleDateString is not a function"
+    // 之类 TypeError 击穿 ErrorBoundary 把整面板替换成「页面出现问题」。
+    const parsedAt = formula.parsedAt instanceof Date && !Number.isNaN(formula.parsedAt.getTime())
+      ? formula.parsedAt
+      : new Date(formula.parsedAt ?? Date.now());
+    const safeParsedAt = Number.isNaN(parsedAt.getTime()) ? new Date() : parsedAt;
+    const timeStr = safeParsedAt.toLocaleString(i18n.language || 'zh-CN', {
           year: 'numeric',
           month: 'numeric',
           day: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
-        })
-      : t('ai.chat.formulaCard.unknownTime');
+        });
 
     return (
       <div
@@ -771,7 +775,7 @@ function localizeTagCategory(category: string, t: (key: string) => string): stri
             <span className="inline-flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{timeStr}</span>
-              <span className="sm:hidden">{parsedAt ? parsedAt.toLocaleDateString(i18n.language || 'zh-CN') : t('ai.chat.formulaCard.unknown')}</span>
+              <span className="sm:hidden">{safeParsedAt.toLocaleDateString(i18n.language || 'zh-CN')}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <Hash className="w-3.5 h-3.5" />

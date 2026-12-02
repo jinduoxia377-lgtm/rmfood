@@ -226,7 +226,7 @@ export default function IngredientAnalysisPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="px-5 pb-5 pt-0">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
                       <div className="h-72">
                         <ResponsiveContainer width="100%" height="100%">
                           <RechartsRadarChart data={radarData}>
@@ -242,7 +242,7 @@ export default function IngredientAnalysisPage() {
                         </ResponsiveContainer>
                       </div>
                       <div className="space-y-[var(--space-apple-sm)]">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+                        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
                           <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-sm)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/20 border border-[var(--color-success-border)] dark:border-success-900">
                             <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.ingredient.nutriScore')}</div>
                             <div className="text-xl font-bold text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]">{result.nutriScore}/100</div>
@@ -425,7 +425,7 @@ export default function IngredientAnalysisPage() {
               {homologyList.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)] text-center py-8">{t('pages.ingredient.loading')}</p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-96 overflow-y-auto">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2 max-h-96 overflow-y-auto">
                   {homologyList.map((item: any, i: number) => (
                     <div key={i} className="flex items-center gap-[var(--space-apple-sm)] px-[var(--space-apple-sm)] py-2.5 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-sm)]">
                       <span className="text-sm font-medium text-[var(--text-primary)]">{item.name}</span>

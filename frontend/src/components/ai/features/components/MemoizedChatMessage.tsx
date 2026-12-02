@@ -776,6 +776,10 @@ const MemoizedChatMessage = memo(
     const [isLiked, setIsLiked] = useState(false);
     const [isDisliked, setIsDisliked] = useState(false);
 
+    // 悬浮复制/报告按钮：触屏没有 hover，`group-hover/bubble` 永不触发 → 按钮不可达。
+    // 触摸气泡即置位，按钮在手机上常显（桌面仍保留悬停淡入）。
+    const [actionsRevealed, setActionsRevealed] = useState(false);
+
     // Refs（避免重渲染）
     const frameTimestampsRef = useRef<number[]>([]);
     const lastFrameTimeRef = useRef<number>(performance.now());
@@ -1094,6 +1098,10 @@ const MemoizedChatMessage = memo(
                     shouldUseStreamingEffect ? 'streaming-border' : ''
                   }`
             }`}
+            onPointerDown={(e) => {
+              if (e.pointerType === 'touch') setActionsRevealed(true)
+            }}
+            onFocus={() => setActionsRevealed(true)}
           >
             {/* 加载骨架屏（AI 正在思考） */}
             {isEmptyAssistantMsg && !shouldUseStreamingEffect && isStreaming ? (
@@ -1206,13 +1214,18 @@ const MemoizedChatMessage = memo(
             )}
           </div>
 
-          {/* 悬浮操作按钮 */}
+          {/* 悬浮操作按钮 —— 触屏/小屏不再依赖 hover：
+              ≥sm 保留「悬停淡入」(group-hover/bubble)；
+              max-sm（手机，按钮浮在气泡外侧，常显会出界）改为点击气泡（actionsRevealed）淡入；
+              纯触屏 pointer:coarse（含平板）直接常显。都补 group-focus-within 供键盘使用。 */}
           <div
             className={`absolute ${
               message.role === 'user'
                 ? 'left-0 -translate-x-full pr-2 sm:pr-3'
                 : 'right-0 translate-x-full pl-2 sm:pl-3'
-            } top-0 opacity-0 group-hover/bubble:opacity-100 transition-opacity duration-200 flex gap-1`}
+            } top-0 transition-opacity duration-200 flex gap-1 opacity-100 group-focus-within/bubble:opacity-100 [@media(pointer:coarse)]:opacity-100 sm:opacity-0 sm:group-hover/bubble:opacity-100 ${
+              actionsRevealed ? 'opacity-100' : ''
+            }`}
           >
             {/* 复制按钮 */}
             <button

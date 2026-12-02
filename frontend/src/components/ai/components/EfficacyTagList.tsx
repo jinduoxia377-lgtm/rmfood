@@ -1,4 +1,5 @@
 import { useState, useCallback, memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { EfficacyTag } from '@/types/ai.types'
 import type { EfficacyTagMeta } from '@/types/efficacyTag.types'
 import EfficacyTagChip, { type ChipSize } from './EfficacyTagChip'
@@ -20,6 +21,7 @@ function EfficacyTagList({
   onTagClick,
   className = '',
 }: EfficacyTagListProps) {
+  const { t } = useTranslation()
   const [isExpanded, setIsExpanded] = useState(false)
 
   const visibleTags = isExpanded ? tags : tags.slice(0, maxVisible)
@@ -70,14 +72,14 @@ function EfficacyTagList({
             hover:scale-105 active:scale-95
             min-w-[28px] h-[22px]
           "
-          title={isExpanded ? '收起标签' : `展开全部 ${tags.length} 个标签`}
-          aria-label={isExpanded ? '收起' : `展开更多 (${hiddenCount})`}
+          title={isExpanded ? t('ai.efficacyTag.list.collapse') : t('ai.efficacyTag.list.expandAll', { count: tags.length })}
+          aria-label={isExpanded ? t('ai.efficacyTag.list.collapse') : t('ai.efficacyTag.list.expandMore', { count: hiddenCount })}
           aria-expanded={isExpanded}
         >
           {isExpanded ? (
             <>
               <span className="mr-0.5">▲</span>
-              <span>收起</span>
+              <span>{t('ai.efficacyTag.list.collapse')}</span>
             </>
           ) : (
             <>

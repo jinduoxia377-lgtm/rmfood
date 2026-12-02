@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 配方卡片组件 — 用于卡片视图展示单个配方
  * Apple HIG 风格：清晰层级、充足呼吸空间、语义化颜色
  */
@@ -25,10 +25,10 @@ const STATUS_BG: Record<string, string> = {
 };
 
 const STATUS_BAR: Record<string, string> = {
-  approved:     'bg-[var(--color-success-container)]0',
-  pending_review: 'bg-[var(--color-warning-container)]0',
-  in_review:    'bg-[var(--color-secondary-container)]0',
-  rejected:     'bg-[var(--color-error-container)]0',
+  approved:     'bg-[var(--color-success-container)]',
+  pending_review: 'bg-[var(--color-warning-container)]',
+  in_review:    'bg-[var(--color-secondary-container)]',
+  rejected:     'bg-[var(--color-error-container)]',
   draft:        'bg-neutral-300',
   archived:     'bg-[var(--border-color)]',
   deprecated:   'bg-[var(--border-color)]',
@@ -74,7 +74,7 @@ export function FormulaCard({
                撑到 44×44 作命中区，用 -m-[9px] 抵消，视觉位置与原来完全一致。 */
             'absolute top-[var(--space-apple-sm)] right-3 p-1.5 min-w-[44px] min-h-[44px] -m-[9px] inline-flex items-center justify-center rounded-[var(--radius-Apple-sm)] transition-all',
             isFavorite
-              ? 'bg-[var(--color-warning-container)] text-[var(--color-warning-text)]0'
+              ? 'bg-[var(--color-warning-container)] text-[var(--color-warning-text)]'
               : 'text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--color-warning-text)]',
           )}
           aria-label={isFavorite ? '取消收藏' : '收藏'}
@@ -142,7 +142,7 @@ export function FormulaCard({
         {/* 底部信息 */}
         <div className="flex items-center justify-between pt-3 mt-1 border-t border-[var(--border-color)]">
           <span className="text-xs text-[var(--text-muted)]">{formatDate(formula.updatedAt)}</span>
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-0.5 transition-opacity">
             <button
               onClick={(e) => { e.preventDefault(); onPreview(); }}
               className="p-1.5 rounded-[var(--radius-Apple-sm)] hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors"

@@ -30,6 +30,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Skeleton, CardSkeleton } from '@/components/ui';
 import { useToast } from '@/components/ui/Toast';
 import PlanUpgradeDialog from './PlanUpgradeDialog';
+import { canManageOrg } from '../orgAccess';
 
 const OverviewTab = lazy(() => import('./detail/OverviewTab'));
 const MembersTab = lazy(() => import('./detail/MembersTab'));
@@ -236,6 +237,9 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
     }
   }, [organization, orgId, deleteConfirmText, toast, navigate]);
 
+  // Org P0-7：仅 owner/admin 可管理权限/角色/订阅/计划/归档/删除（写控件按 canManage 门控）
+  const canManage = canManageOrg((organization as unknown as Record<string, unknown>)?.my_role as string | undefined);
+
   const renderTabContent = useMemo(() => {
     const commonProps = {
       organizationId: orgId,
@@ -292,6 +296,7 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
             onArchive={handleArchive}
             onDelete={() => setShowDeleteModal(true)}
             onRefresh={refetch}
+            canManage={canManage}
           />
         );
       case 'integrations':
@@ -410,14 +415,16 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
                       {getPlanConfig(organization?.plan || '').label}
                     </span>
 
-                    {/* 免费-专业版分割：PlanUpgradeDialog 触发入口（升级/变更订阅计划） */}
-                    <button
-                      type="button"
-                      onClick={() => setShowPlanDialog(true)}
-                      className="px-2.5 py-0.5 rounded-[var(--radius-pill)] text-xs font-medium bg-[var(--bg-secondary)]/15 text-white ring-1 ring-white/25 hover:bg-[var(--bg-secondary)]/30 transition-colors"
-                    >
-                      变更计划
-                    </button>
+                    {/* 免费-专业版分割：PlanUpgradeDialog 触发入口（升级/变更订阅计划）——仅 owner/admin */}
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPlanDialog(true)}
+                        className="px-2.5 py-0.5 rounded-[var(--radius-pill)] text-xs font-medium bg-[var(--bg-secondary)]/15 text-white ring-1 ring-white/25 hover:bg-[var(--bg-secondary)]/30 transition-colors"
+                      >
+                        变更计划
+                      </button>
+                    )}
 
                     <span
                       className={cn(
@@ -468,26 +475,30 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
                         分享组织
                       </button>
                       <div className="my-1 border-t border-[var(--border-color)] dark:border-neutral-700" />
-                      <button
-                        onClick={() => {
-                          setShowActionsMenu(false);
-                          setShowArchiveModal(true);
-                        }}
-                        className="flex items-center w-full gap-2.5 px-3.5 py-2 text-sm text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] hover:bg-[var(--color-warning-container)] dark:hover:bg-[var(--color-warning-container)]/10 transition-colors"
-                      >
-                        <Archive className="w-4 h-4" />
-                        归档组织
-                      </button>
-                      <button
-                        onClick={() => {
-                          setShowActionsMenu(false);
-                          setShowDeleteModal(true);
-                        }}
-                        className="flex items-center w-full gap-2.5 px-3.5 py-2 text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] hover:bg-[var(--color-error-container)] dark:hover:bg-[var(--color-error-container)]/10 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        删除组织
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            onClick={() => {
+                              setShowActionsMenu(false);
+                              setShowArchiveModal(true);
+                            }}
+                            className="flex items-center w-full gap-2.5 px-3.5 py-2 text-sm text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] hover:bg-[var(--color-warning-container)] dark:hover:bg-[var(--color-warning-container)]/10 transition-colors"
+                          >
+                            <Archive className="w-4 h-4" />
+                            归档组织
+                          </button>
+                          <button
+                            onClick={() => {
+                              setShowActionsMenu(false);
+                              setShowDeleteModal(true);
+                            }}
+                            className="flex items-center w-full gap-2.5 px-3.5 py-2 text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] hover:bg-[var(--color-error-container)] dark:hover:bg-[var(--color-error-container)]/10 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            删除组织
+                          </button>
+                        </>
+                      )}
                     </div>
                   </>
                 )}
@@ -497,7 +508,7 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
 
         {/* Quick Stats Bar — 横幅内白色半透明统计块（参照 dashboard 统计卡设计） */}
         {!loading && organization && (
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
+          <div className="mt-5 grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
             {[
               { label: '成员', value: memberCount, icon: Users },
               { label: '团队', value: teamCount, icon: GitBranch },
@@ -693,6 +704,7 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
         <PlanUpgradeDialog
           open={showPlanDialog}
           organization={organization}
+          canManage={canManage}
           onClose={() => setShowPlanDialog(false)}
           onPlanUpdated={() => {
             setShowPlanDialog(false);

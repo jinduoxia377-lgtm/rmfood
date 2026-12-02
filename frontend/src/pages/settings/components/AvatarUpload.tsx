@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Upload, Camera, X, Loader2, Image as ImageIcon, Sparkles, RefreshCw } from 'lucide-react';
 import { resolveAvatarUrl } from '@/utils/avatarUrl';
@@ -26,6 +27,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const { t } = useTranslation();
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -78,7 +80,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
         onDrop={handleDrop}
         role="button"
         tabIndex={disabled ? -1 : 0}
-        aria-label="上传头像"
+        aria-label={t('pages.settings.avatar.ariaUpload')}
       >
         {uploading || generating ? (
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-tertiary)]">
@@ -88,7 +90,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
           <>
             <img
               src={displaySrc}
-              alt="头像预览"
+              alt={t('pages.settings.avatar.altPreview')}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -103,7 +105,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
               <ImageIcon className="w-8 h-8 mb-1" />
             )}
             <span className="text-xs">
-              {isDragging ? '松开上传' : '点击上传'}
+              {isDragging ? t('pages.settings.avatar.dropRelease') : t('pages.settings.avatar.clickUpload')}
             </span>
           </div>
         )}
@@ -135,7 +137,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             )}
           >
             {avatarUrl ? <RefreshCw className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
-            {avatarUrl ? '换一个' : '自动生成'}
+            {avatarUrl ? t('pages.settings.avatar.change') : t('pages.settings.avatar.autoGen')}
           </button>
         )}
 
@@ -149,7 +151,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-[var(--space-apple-sm)] py-1 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)] transition-colors"
           >
             <Upload className="w-3 h-3" />
-            上传
+            {t('pages.settings.avatar.upload')}
           </button>
         )}
 
@@ -163,7 +165,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             className="inline-flex items-center gap-1 min-h-[44px] rounded-[var(--radius-pill)] px-[var(--space-apple-sm)] py-1 text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-danger-500 transition-colors"
           >
             <X className="w-3 h-3" />
-            移除
+            {t('pages.settings.avatar.remove')}
           </button>
         )}
       </div>
@@ -173,7 +175,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       )}
 
       <p className="mt-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-        支持 JPG、PNG、WebP，不超过 2MB；或一键自动生成
+        {t('pages.settings.avatar.hint')}
       </p>
     </div>
   );

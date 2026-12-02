@@ -9,6 +9,7 @@ import type { Organization } from '@/hooks/useOrganizations';
 interface PlanUpgradeDialogProps {
   open: boolean;
   organization: Organization;
+  canManage?: boolean;
   onClose: () => void;
   onPlanUpdated: (plan: string) => void;
 }
@@ -52,7 +53,7 @@ const PLAN_CONFIG = [
   },
 ] as const;
 
-export function PlanUpgradeDialog({ open, organization, onClose, onPlanUpdated }: PlanUpgradeDialogProps) {
+export function PlanUpgradeDialog({ open, organization, canManage = true, onClose, onPlanUpdated }: PlanUpgradeDialogProps) {
   const toast = useToast();
   const [selectedPlan, setSelectedPlan] = useState<'free' | 'pro' | 'enterprise'>(organization?.plan || 'free');
   const [confirming, setConfirming] = useState(false);
@@ -184,13 +185,18 @@ export function PlanUpgradeDialog({ open, organization, onClose, onPlanUpdated }
           </button>
           <button
             onClick={handleConfirm}
-            disabled={confirming || !confirmText.trim() || confirmText !== `确认升级至 ${PLAN_CONFIG.find(p => p.value === selectedPlan)?.label}` || !canDowngrade()}
+            disabled={confirming || !confirmText.trim() || confirmText !== `确认升级至 ${PLAN_CONFIG.find(p => p.value === selectedPlan)?.label}` || !canDowngrade() || !canManage}
             className="px-[var(--space-apple-md)] py-2 text-sm bg-secondary-container text-secondary-main rounded-[var(--radius-Apple-sm)] hover:bg-secondary-container disabled:opacity-50 transition-colors flex items-center gap-2"
           >
             {confirming && <Loader2 className="w-4 h-4 animate-spin" />}
             确认变更
           </button>
         </div>
+        {!canManage && (
+          <p className="text-xs text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">
+            仅组织所有者/管理员可变更订阅计划。
+          </p>
+        )}
       </div>
     </Modal>
   );

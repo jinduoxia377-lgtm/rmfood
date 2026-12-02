@@ -91,7 +91,7 @@ export function FormulaRating({ formulaId, formulaName, onRatingChange }: Formul
     <Card>
       <CardHeader>
         <CardTitle as="h3" className="text-base flex items-center gap-2">
-          <Star className="w-5 h-5 text-[var(--color-warning-text)]0 fill-warning-500" />
+          <Star className="w-5 h-5 text-[var(--color-warning-text)] fill-warning-500" />
           配方评分
         </CardTitle>
       </CardHeader>
@@ -115,7 +115,7 @@ export function FormulaRating({ formulaId, formulaName, onRatingChange }: Formul
                   className={cn(
                     'transition-colors',
                     star <= displayRating
-                      ? 'text-[var(--color-warning-text)]0 fill-warning-500'
+                      ? 'text-[var(--color-warning-text)] fill-warning-500'
                       : 'text-[var(--text-muted)] dark:text-[var(--text-muted)]',
                   )}
                 />
@@ -133,13 +133,13 @@ export function FormulaRating({ formulaId, formulaName, onRatingChange }: Formul
         {/* 评分统计 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="text-center p-[var(--space-apple-md)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-md)]">
-            <div className="text-3xl font-bold text-[var(--color-warning-text)]0">{stats.average}</div>
+            <div className="text-3xl font-bold text-[var(--color-warning-text)]">{stats.average}</div>
             <div className="flex items-center justify-center gap-0.5 mt-1">
               {[1, 2, 3, 4, 5].map((star) => (
                 <Star
                   key={star}
                   size={12}
-                  className={star <= Math.round(stats.average) ? 'text-[var(--color-warning-text)]0 fill-warning-500' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}
+                  className={star <= Math.round(stats.average) ? 'text-[var(--color-warning-text)] fill-warning-500' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}
                 />
               ))}
             </div>
@@ -150,10 +150,10 @@ export function FormulaRating({ formulaId, formulaName, onRatingChange }: Formul
             {[5, 4, 3, 2, 1].map((star) => (
               <div key={star} className="flex items-center gap-2 text-xs">
                 <span className="w-3 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{star}</span>
-                <Star size={10} className="text-[var(--color-warning-text)]0 fill-warning-500" />
+                <Star size={10} className="text-[var(--color-warning-text)] fill-warning-500" />
                 <div className="flex-1 h-1.5 bg-[var(--bg-tertiary)] rounded-[var(--radius-pill)] overflow-hidden">
                   <div
-                    className="h-full bg-[var(--color-warning-container)]0 rounded-[var(--radius-pill)]"
+                    className="h-full bg-[var(--color-warning-container)] rounded-[var(--radius-pill)]"
                     style={{ width: `${stats.total > 0 ? (stats.distribution[star as keyof typeof stats.distribution] / stats.total) * 100 : 0}%` }}
                   />
                 </div>

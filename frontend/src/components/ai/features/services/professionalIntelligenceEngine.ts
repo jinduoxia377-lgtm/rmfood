@@ -795,7 +795,7 @@ const EXPERT_TEMPLATES_V2: ExpertTemplateV2[] = [
             recommendedValue: '≤100mg/100g',
             range: { min: '50mg', max: '200mg', optimal: '80mg' },
             unit: 'mg/100g',
-            standard: 'GB 28050-2011 营养标签',
+            standard: 'GB 28050-2025 营养标签',
             notes: '三高人群需严格限盐，此指标至关重要',
           },
           {

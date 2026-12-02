@@ -188,24 +188,24 @@ function HealthDashboard() {
     try {
       const status = await ConfigManager.getUserLlmKeyStatus();
       if (!status.success) {
-        setLlmMsg({ type: 'error', text: '查询个人密钥状态失败（可能未登录）' });
+        setLlmMsg({ type: 'error', text: t('ai.config.mgmt.keyStatusQueryFailed') });
         return;
       }
       if (!status.configured) {
-        setLlmMsg({ type: 'success', text: '您尚未配置个人 LLM 密钥，请在下方填写后保存' });
+        setLlmMsg({ type: 'success', text: t('ai.config.mgmt.noPersonalKey') });
         return;
       }
-      if (status.base_url && status.base_url !== '(使用提供商默认)') setLlmBaseUrl(status.base_url);
+      if (status.base_url && status.base_url !== t('ai.config.mgmt.providerDefault')) setLlmBaseUrl(status.base_url);
       if (status.provider) setLlmProvider(status.provider);
       if (status.model) setLlmModel(status.model);
       setLlmMsg({
         type: 'success',
-        text: `已加载您的个人密钥配置（provider=${status.provider || '—'}, model=${status.model || '—'}, 密钥 ${status.api_key_masked || '***'}），如需更换请重新填写密钥后保存`,
+        text: t('ai.config.mgmt.personalKeyLoaded', { provider: status.provider || '—', model: status.model || '—', masked: status.api_key_masked || '***' }),
       });
     } finally {
       setLlmBackendLoading(false);
     }
-  }, []);
+  }, [t]);
 
   /** 实时获取 Provider 可用模型列表（OpenAI 兼容 API） */
   const fetchLlmModels = useCallback(async (provider: string, apiKey: string, baseUrl: string) => {
@@ -227,13 +227,13 @@ function HealthDashboard() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json() as { data?: { id: string }[] };
       const models = data?.data?.map(m => m.id).filter(Boolean) || [];
-      setLlmModels(models.length > 0 ? models : [`(请手动输入模型名)`]);
+      setLlmModels(models.length > 0 ? models : [t('ai.config.mgmt.manualModelInput')]);
     } catch {
-      setLlmModels([`无法获取模型列表，请手动输入模型名`]);
+      setLlmModels([t('ai.config.mgmt.modelListUnavailable')]);
     } finally {
       setLlmFetching(false);
     }
-  }, []);
+  }, [t]);
 
   // P1 模型列表走网关：优先走后端代理端点 /models/list（避免浏览器直连 LLM，
   // 密钥不出后端、无 CORS 问题；旧直连逻辑保留为 fallback，代理失败时降级）。
@@ -244,12 +244,12 @@ function HealthDashboard() {
         method: 'POST',
         body: JSON.stringify({ provider, api_key: apiKey, base_url: targetUrl, timeout_ms: 8000 }),
       });
-      setLlmModels(data.models && data.models.length > 0 ? data.models : ['(请手动输入模型名)']);
+      setLlmModels(data.models && data.models.length > 0 ? data.models : [t('ai.config.mgmt.manualModelInput')]);
     } catch {
       // 代理不可用，降级到浏览器直连（旧路径）
       fetchLlmModels(provider, apiKey, baseUrl);
     }
-  }, [fetchLlmModels]);
+  }, [fetchLlmModels, t]);
 
   // 组件挂载时初始化配置
   useEffect(() => {
@@ -293,7 +293,7 @@ function HealthDashboard() {
   const [llmTesting, setLlmTesting] = useState(false);
   const handleLlmTest = useCallback(async () => {
     if (!llmKey.trim()) {
-      setLlmMsg({ type: 'error', text: '请先填写 API 密钥再验活' });
+      setLlmMsg({ type: 'error', text: t('ai.config.mgmt.enterKeyFirst') });
       return;
     }
     setLlmTesting(true);
@@ -307,15 +307,15 @@ function HealthDashboard() {
     });
     setLlmTesting(false);
     if (result.success) {
-      setLlmMsg({ type: 'success', text: `验活通过：${result.detail}` });
+      setLlmMsg({ type: 'success', text: `${t('ai.config.mgmt.verificationPassed')}：${result.detail}` });
     } else {
-      setLlmMsg({ type: 'error', text: `验活失败：${result.detail}` });
+      setLlmMsg({ type: 'error', text: `${t('ai.config.mgmt.verificationFailed')}：${result.detail}` });
     }
-  }, [llmKey, llmModel, llmBaseUrl, llmProvider]);
+  }, [llmKey, llmModel, llmBaseUrl, llmProvider, t]);
 
   const handleLlmSave = async () => {
     if (!llmKey.trim() || llmKey.trim().length < 20) {
-      setLlmMsg({ type: 'error', text: 'API 密钥长度不足（需 20+ 字符）' }); return;
+      setLlmMsg({ type: 'error', text: t('ai.config.mgmt.keyTooShort') }); return;
     }
     setLlmSaving(true); setLlmMsg(null);
     try {
@@ -344,14 +344,14 @@ function HealthDashboard() {
       localStorage.setItem('rmfood_llm_model', llmModel);
 
       if (userResult.success) {
-        setLlmMsg({ type: 'success', text: `个人密钥已保存${userResult.keyMasked ? `（${userResult.keyMasked}）` : ''}，/ai 对话将使用您自己的密钥` });
+        setLlmMsg({ type: 'success', text: userResult.keyMasked ? t('ai.config.mgmt.personalKeySavedWithMask', { masked: userResult.keyMasked }) : t('ai.config.mgmt.personalKeySaved') });
       } else {
-        setLlmMsg({ type: 'error', text: userResult.message || '个人密钥保存失败，已同步本地缓存；可尝试下方"验活"排查密钥有效性' });
+        setLlmMsg({ type: 'error', text: userResult.message || t('ai.config.mgmt.personalKeySaveFailed') });
       }
 
       dispatchConfigSync();
     } catch {
-      setLlmMsg({ type: 'error', text: '保存失败，请检查网络或后端服务' });
+      setLlmMsg({ type: 'error', text: t('ai.config.mgmt.saveFailedNetwork') });
     } finally {
       setLlmSaving(false);
     }
@@ -378,7 +378,7 @@ function HealthDashboard() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              刷新
+              {t('ai.config.refresh')}
             </button>
           </>
         }
@@ -425,7 +425,7 @@ function HealthDashboard() {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
                 >
                   {showLlmQuick ? <ChevronDown className="w-3.5 h-3.5" /> : <Settings className="w-3.5 h-3.5" />}
-                  {showLlmQuick ? '收起' : '配置'}
+                  {showLlmQuick ? t('ai.config.mgmt.collapse') : t('ai.config.mgmt.configure')}
                 </button>
               </div>
             </div>
@@ -435,7 +435,7 @@ function HealthDashboard() {
               <div className="mb-4 p-4 rounded-xl border border-primary-200 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-300/15 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-sm font-semibold text-primary-700 dark:text-primary-700">
-                    <Key className="w-3.5 h-3.5" />LLM API 配置
+                    <Key className="w-3.5 h-3.5" />{t('ai.config.mgmt.llmApiConfig')}
                   </div>
                   <button
                     type="button"
@@ -444,10 +444,10 @@ function HealthDashboard() {
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150 disabled:opacity-50"
                   >
                     {llmBackendLoading ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Database className="w-3 h-3" />}
-                    加载个人密钥
+                    {t('ai.config.mgmt.loadPersonalKey')}
                   </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <label className="text-sm font-semibold text-[var(--text-secondary)] block">Provider</label>
                     <select
@@ -476,7 +476,7 @@ function HealthDashboard() {
                       disabled={llmFetching}
                       className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
                     >
-                      <option value="" disabled>{llmFetching ? '加载中...' : '选择模型'}</option>
+                      <option value="" disabled>{llmFetching ? t('ai.config.mgmt.loading') : t('ai.config.mgmt.selectModel')}</option>
                       {llmModels.map((m) => (
                         <option key={m} value={m}>{m}</option>
                       ))}
@@ -487,7 +487,7 @@ function HealthDashboard() {
                         type="text"
                         value={llmModel}
                         onChange={(e) => setLlmModel(e.target.value)}
-                        placeholder="手动输入模型名，如 qwen-max-0428"
+                        placeholder={t('ai.config.mgmt.manualModelPlaceholder')}
                         className="h-9 font-mono text-xs"
                       />
                     )}
@@ -503,11 +503,11 @@ function HealthDashboard() {
                     className="h-10 font-mono text-xs"
                   />
                   <p className="text-xs text-[var(--text-muted)]">
-                    留空则使用 Provider 默认地址
+                    {t('ai.config.mgmt.baseUrlBlankProviderDefault')}
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-[var(--text-secondary)] block">API 密钥</label>
+                  <label className="text-sm font-semibold text-[var(--text-secondary)] block">{t('ai.config.apiKey')}</label>
                   <Input
                     type="password"
                     value={llmKey}
@@ -529,7 +529,7 @@ function HealthDashboard() {
                     onClick={() => { setShowLlmQuick(false); setLlmMsg(null); }}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
                   >
-                    取消
+                    {t('ai.config.mgmt.cancel')}
                   </button>
                   <button
                     onClick={handleLlmTest}
@@ -537,7 +537,7 @@ function HealthDashboard() {
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150 disabled:opacity-50"
                   >
                     {llmTesting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
-                    验活
+                    {t('ai.config.mgmt.verify')}
                   </button>
                   <button
                     onClick={handleLlmSave}
@@ -545,7 +545,7 @@ function HealthDashboard() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-primary-container text-primary-main hover:bg-primary-container transition-colors duration-150 disabled:opacity-50"
                   >
                     {llmSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                    保存配置
+                    {t('ai.config.mgmt.saveConfig')}
                   </button>
                 </div>
               </div>
@@ -556,8 +556,8 @@ function HealthDashboard() {
               {[
                 { icon: <Server className="w-3.5 h-3.5" />, label: 'Provider', value: llmStatus?.provider || '—' },
                 { icon: <Cpu className="w-3.5 h-3.5" />, label: 'Model', value: llmStatus?.model || '—' },
-                { icon: <Clock className="w-3.5 h-3.5" />, label: '延迟', value: (() => { const h = healthData?.[0]; return h ? `${h.latency_ms}ms` : '—'; })() },
-                { icon: <TrendingUp className="w-3.5 h-3.5" />, label: '成功率', value: (() => { const h = healthData?.[0]; return h ? `${h.success_rate}%` : '—'; })() },
+                { icon: <Clock className="w-3.5 h-3.5" />, label: t('ai.config.mgmt.latency'), value: (() => { const h = healthData?.[0]; return h ? `${h.latency_ms}ms` : '—'; })() },
+                { icon: <TrendingUp className="w-3.5 h-3.5" />, label: t('ai.config.mgmt.successRate'), value: (() => { const h = healthData?.[0]; return h ? `${h.success_rate}%` : '—'; })() },
               ].map(({ icon, label, value }) => (
                 <div key={label} className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-[var(--border-color)]">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] mb-1.5">
@@ -642,7 +642,7 @@ function HealthDashboard() {
                 </div>
                 <div className="flex items-center justify-between text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                   <span>{m.latency_ms}ms</span>
-                  <span>{m.error_count} 次错误</span>
+                  <span>{t('ai.config.errors', { count: m.error_count })}</span>
                   <span>{m.uptime_percentage}% {t('ai.config.online')}</span>
                 </div>
               </div>
@@ -673,7 +673,7 @@ function DefaultModelSection() {
     setBackendSync('idle');
     try {
       localStorage.setItem('rmfood_default_model', modelType);
-      setSaveMsg(`${BUSINESS_MODELS.find((o: typeof BUSINESS_MODELS[0]) => o.value === modelType)?.label} 已设为默认模型`);
+      setSaveMsg(t('ai.config.mgmt.setDefaultModel', { label: BUSINESS_MODELS.find((o: typeof BUSINESS_MODELS[0]) => o.value === modelType)?.label }));
       // P1 默认模型持久化：尽力同步到后端（/ai 页统计与跨设备一致）
       try {
         const res = await fetch('/api/v1/ai/models/default', {
@@ -687,7 +687,7 @@ function DefaultModelSection() {
         setBackendSync('fail');
       }
       await queryClient.refetchQueries({ queryKey: ['ai-model-status'] });
-    } catch { setSaveMsg('保存失败，请重试'); }
+    } catch { setSaveMsg(t('ai.config.mgmt.saveFailedRetry')); }
     finally { setSaving(false); setTimeout(() => setSaveMsg(null), 3000); }
   };
 
@@ -698,7 +698,7 @@ function DefaultModelSection() {
         iconBg="bg-secondary-100 dark:bg-secondary-300/25"
         iconColor="text-secondary-700 dark:text-secondary-700"
         title={t('ai.config.defaultModel')}
-        subtitle="选择各业务场景使用的默认 AI 模型"
+        subtitle={t('ai.config.mgmt.defaultModelSubtitle')}
       />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
@@ -776,13 +776,13 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json() as { data?: { id: string }[] };
       const models = data?.data?.map(m => m.id).filter(Boolean) || [];
-      setLlmModels(models.length > 0 ? models : [`(请手动输入模型名)`]);
+      setLlmModels(models.length > 0 ? models : [t('ai.config.mgmt.manualModelInput')]);
     } catch {
-      setLlmModels([`无法获取模型列表，请手动输入模型名`]);
+      setLlmModels([t('ai.config.mgmt.modelListUnavailable')]);
     } finally {
       setLlmFetching(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     try {
@@ -898,15 +898,15 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
       dispatchConfigSync();
       
       if (backendSuccess) {
-        setMsg({ type: 'success', text: '配置已保存到服务器和本地缓存' });
+        setMsg({ type: 'success', text: t('ai.config.mgmt.savedServerAndLocal') });
       } else if (backendForbidden) {
         // P0 功能 #1：非管理员调用全局配置端点会被 403 拒绝，引导走个人密钥通道
         setMsg({ type: 'error', text: t('ai.config.noPermissionGlobal') });
       } else {
-        setMsg({ type: 'error', text: '配置已保存到本地缓存，服务器保存失败' });
+        setMsg({ type: 'error', text: t('ai.config.mgmt.savedLocalServerFailed') });
       }
     } catch (error) {
-      setMsg({ type: 'error', text: '保存失败，请检查网络或后端服务' });
+      setMsg({ type: 'error', text: t('ai.config.mgmt.saveFailedNetwork') });
       logger.error('[ConfigManagementPanel] handleSave error:', error);
     } finally {
       setIsSaving(false);
@@ -917,7 +917,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
     try {
       ConfigManager.resetModelConfig(key);
       setConfigs(ConfigManager.getModelConfigs());
-      setMsg({ type: 'success', text: '已重置本地缓存（后端全局配置不受影响）' });
+      setMsg({ type: 'success', text: t('ai.config.mgmt.localCacheReset') });
     } catch { /* 重置失败时静默 */ }
   };
 
@@ -972,7 +972,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
       <AccordionContent>
         <div className="space-y-4 pt-1">
           {modelKey === 'llm' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-[var(--text-secondary)] block">Provider</label>
                 <select value={llmProvider} onChange={e => handleProviderChange(e.target.value)}
@@ -992,7 +992,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
                   disabled={llmFetching}
                   className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
                 >
-                  <option value="" disabled>{llmFetching ? '加载中...' : '选择模型'}</option>
+                  <option value="" disabled>{llmFetching ? t('ai.config.mgmt.loading') : t('ai.config.mgmt.selectModel')}</option>
                   {llmModels.map((m) => <option key={m} value={m}>{m}</option>)}
                   <option value="__custom__">{t('ai.config.customInput')}</option>
                 </select>
@@ -1001,7 +1001,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
                     type="text"
                     value={llmModel}
                     onChange={(e) => setLlmModel(e.target.value)}
-                    placeholder="手动输入模型名"
+                    placeholder={t('ai.config.mgmt.manualModelPlaceholder')}
                     className="h-9 font-mono text-xs"
                   />
                 )}
@@ -1012,11 +1012,11 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold text-[var(--text-secondary)]">
-                API 密钥 {modelKey === 'llm' ? '' : '(可选)'}
+                {t('ai.config.apiKey')} {modelKey === 'llm' ? '' : `(${t('ai.config.mgmt.optional')})`}
               </label>
               {configs[modelKey]?.apiKey && (
                 <span className="text-xs text-success-700 dark:text-success-600">
-                  ✓ {configs[modelKey]!.apiKey!.length} 字符已保存
+                  ✓ {t('ai.config.mgmt.charsSaved', { length: configs[modelKey]!.apiKey!.length })}
                 </span>
               )}
             </div>
@@ -1025,7 +1025,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
                 type={showPassword ? 'text' : 'password'}
                 value={configs[modelKey]?.apiKey || ''}
                 onChange={(e) => setConfigs(prev => ({ ...prev, [modelKey]: { ...(prev[modelKey] || ConfigManager.getDefaultModelConfig()), apiKey: e.target.value } }))}
-                placeholder={modelKey === 'llm' ? `输入 ${LLM_PRESETS[llmProvider]?.label || ''} API 密钥 (sk-...)` : '输入 API 密钥'}
+                placeholder={modelKey === 'llm' ? `${t('ai.config.mgmt.enterKeyPrefix')} ${LLM_PRESETS[llmProvider]?.label || ''} ${t('ai.config.mgmt.enterKeySuffix')}` : t('ai.config.mgmt.enterApiKey')}
                 className="h-10 pr-10"
               />
               <button type="button" onClick={() => setShowPassword(!showPassword)}
@@ -1036,18 +1036,18 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
             {modelKey === 'llm' && llmLegacyKey && (
               <p className="text-xs text-warning-600 dark:text-warning-700 flex items-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                该密钥为历史明文存储（未经编码入库），请重新输入以启用安全编码保护
+                {t('ai.config.mgmt.legacyPlaintextKey')}
               </p>
             )}
             {modelKey === 'llm' && (
               <p className="text-xs text-[var(--text-muted)]">
-                获取密钥: {LLM_PRESETS[llmProvider]?.keyHint}
+                {t('ai.config.mgmt.getKey')}: {LLM_PRESETS[llmProvider]?.keyHint}
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-[var(--text-secondary)] block">API 基础 URL</label>
+            <label className="text-sm font-semibold text-[var(--text-secondary)] block">{t('ai.config.mgmt.baseUrlLabel')}</label>
             <Input
               value={configs[modelKey]?.baseUrl || (modelKey === 'llm' ? LLM_PRESETS[llmProvider]?.baseUrl || '' : '')}
               onChange={(e) => setConfigs(prev => ({ ...prev, [modelKey]: { ...(prev[modelKey] || ConfigManager.getDefaultModelConfig()), baseUrl: e.target.value } }))}
@@ -1073,7 +1073,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-[var(--text-secondary)] block">
-                并发限制: {configs[modelKey]?.concurrencyLimit ?? 3}
+                {t('ai.config.mgmt.concurrencyLabel')}: {configs[modelKey]?.concurrencyLimit ?? 3}
               </label>
               <Slider value={configs[modelKey]?.concurrencyLimit ?? 3} min={1} max={10} step={1}
                 onChange={(v) => setConfigs(prev => ({ ...prev, [modelKey]: { ...(prev[modelKey] || ConfigManager.getDefaultModelConfig()), concurrencyLimit: v } }))} />
@@ -1084,7 +1084,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
             <button onClick={() => handleSave(modelKey)} disabled={isSaving}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-primary-container text-primary-main hover:bg-primary-container transition-colors duration-150 disabled:opacity-50">
               {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              保存配置
+              {t('ai.config.mgmt.saveConfig')}
             </button>
             <button onClick={() => handleReset(modelKey)}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150">
@@ -1116,7 +1116,7 @@ function AdvancedConfigSection() {
   const statuses: Record<string, BackendModelStatus | undefined> = statusesRaw as Record<string, BackendModelStatus | undefined>;
 
   return (
-    <section aria-label="高级配置" className="mb-4">
+    <section aria-label={t('ai.config.advancedConfig')} className="mb-4">
       <SectionHeader
         icon={<ShieldAlert className="w-5 h-5" />}
         iconBg="bg-warning-100 dark:bg-warning-300/25"
@@ -1183,9 +1183,9 @@ function CompactionAndEventSourcing() {
       {show && (
         <div className="px-5 pb-5 pt-3 border-t border-[var(--border-color)] space-y-4">
           <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-            AI Agent 工作流的底层技术指标：锁竞争、压缩决策、会话事件统计。仅供开发者调试参考。
+            {t('ai.config.mgmt.compactionDesc')}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
             {/* Compaction 指标 */}
             <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-[var(--border-color)]">
               <div className="flex items-center justify-between mb-4">
@@ -1198,15 +1198,15 @@ function CompactionAndEventSourcing() {
                     ? 'bg-success-100 dark:bg-success-300/25 text-success-700 dark:text-success-700'
                     : 'bg-warning-100 dark:bg-warning-300/25 text-warning-700 dark:text-warning-700'
                 }`}>
-                  {metrics.health.status === 'healthy' ? '正常' : '告警'}
+                  {metrics.health.status === 'healthy' ? t('ai.config.mgmt.statusNormal') : t('ai.config.mgmt.statusAlert')}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
                 {[
                   { label: t('ai.config.totalCompactions'), value: metrics.metrics.totalCompactions, color: 'text-primary-700 dark:text-primary-700' },
                   { label: t('ai.config.avgCompactionTime'), value: `${Math.round(metrics.metrics.avgCompactionTime)}ms`, color: 'text-success-700 dark:text-success-600' },
-                  { label: '锁等待', value: `${Math.round(metrics.metrics.avgLockWaitTime)}ms`, color: metrics.metrics.avgLockWaitTime > 500 ? 'text-error-600 dark:text-error-700' : 'text-warning-600 dark:text-warning-700' },
-                  { label: '超时次数', value: metrics.metrics.lockTimeoutCount, color: metrics.metrics.lockTimeoutCount > 0 ? 'text-error-600 dark:text-error-700' : 'text-success-700 dark:text-success-600' },
+                  { label: t('ai.config.mgmt.lockWait'), value: `${Math.round(metrics.metrics.avgLockWaitTime)}ms`, color: metrics.metrics.avgLockWaitTime > 500 ? 'text-error-600 dark:text-error-700' : 'text-warning-600 dark:text-warning-700' },
+                  { label: t('ai.config.mgmt.timeoutCount'), value: metrics.metrics.lockTimeoutCount, color: metrics.metrics.lockTimeoutCount > 0 ? 'text-error-600 dark:text-error-700' : 'text-success-700 dark:text-success-600' },
                 ].map(({ label, value, color }) => (
                   <div key={label} className="text-center p-3 rounded-xl bg-white dark:bg-neutral-900 border border-[var(--border-color)]">
                     <div className={`text-base font-semibold tabular-nums leading-none ${color}`}>{value}</div>
@@ -1237,9 +1237,9 @@ function CompactionAndEventSourcing() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { label: '会话数', value: esData?.session_count ?? 0, color: 'text-primary-700 dark:text-primary-700' },
-                  { label: '事件总数', value: esData?.total_events ?? 0, color: 'text-success-700 dark:text-success-600' },
-                  { label: '存储大小', value: `${(esData?.db_size_kb ?? 0).toFixed(1)} KB`, color: 'text-accent-600 dark:text-accent-700' },
+                  { label: t('ai.config.mgmt.sessionCount'), value: esData?.session_count ?? 0, color: 'text-primary-700 dark:text-primary-700' },
+                  { label: t('ai.config.mgmt.totalEvents'), value: esData?.total_events ?? 0, color: 'text-success-700 dark:text-success-600' },
+                  { label: t('ai.config.mgmt.storageSize'), value: `${(esData?.db_size_kb ?? 0).toFixed(1)} KB`, color: 'text-accent-600 dark:text-accent-700' },
                 ].map(({ label, value, color }) => (
                   <div key={label} className="text-center p-3 rounded-xl bg-white dark:bg-neutral-900 border border-[var(--border-color)]">
                     <div className={`text-base font-semibold tabular-nums leading-none ${color}`}>{value}</div>
@@ -1250,9 +1250,9 @@ function CompactionAndEventSourcing() {
               <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                 <Zap className="w-3 h-3" />
                 <span>
-                  本会话内存统计 · Turn/Step 驱动
+                  {t('ai.config.mgmt.inMemoryStats')}
                   {esData?.persisted === false && (
-                    <span className="ml-1 text-warning-600 dark:text-warning-700">（不持久化，刷新页面即重置）</span>
+                    <span className="ml-1 text-warning-600 dark:text-warning-700">{t('ai.config.mgmt.notPersisted')}</span>
                   )}
                 </span>
               </div>
@@ -1268,16 +1268,17 @@ function CompactionAndEventSourcing() {
 // 主组件
 // ════════════════════════════════════════════════════════════
 export function ConfigManagementPanel() {
+  const { t } = useTranslation();
   return (
     <div>
       <PageHeader />
-      <ErrorBoundary moduleName="模型健康监控">
+      <ErrorBoundary moduleName={t('ai.config.modelHealth')}>
         <HealthDashboard />
       </ErrorBoundary>
-      <ErrorBoundary moduleName="默认模型">
+      <ErrorBoundary moduleName={t('ai.config.defaultModel')}>
         <DefaultModelSection />
       </ErrorBoundary>
-      <ErrorBoundary moduleName="高级配置">
+      <ErrorBoundary moduleName={t('ai.config.advancedConfig')}>
         <AdvancedConfigSection />
       </ErrorBoundary>
     </div>

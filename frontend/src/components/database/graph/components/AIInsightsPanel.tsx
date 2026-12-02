@@ -1,4 +1,4 @@
-import { GraphNode } from '../types'
+﻿import { GraphNode } from '../types'
 import type { AIInsight } from './types'
 
 export interface AIInsightsPanelProps {
@@ -32,7 +32,7 @@ export default function AIInsightsPanel({
   if (!showAIPanel) return null
 
   return (
-    <div className="absolute top-14 left-3 z-50 w-[min(380px,calc(100vw-1.5rem))] max-h-[65vh] bg-white/97 dark:bg-neutral-900/97 backdrop-blur-xl rounded-2xl shadow-2xl border border-accent-200/60 dark:border-accent-700/40 overflow-hidden animate-fade-in">
+    <div className="absolute top-14 left-3 z-50 w-[min(380px,calc(100vw-1.5rem))] max-h-[65dvh] bg-white/97 dark:bg-neutral-900/97 backdrop-blur-xl rounded-2xl shadow-2xl border border-accent-200/60 dark:border-accent-700/40 overflow-hidden animate-fade-in">
       <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-accent-50 to-accent-50 dark:from-accent-950/50 dark:to-accent-950/50 border-b border-accent-100/50 dark:border-accent-800/30">
         <div className="flex items-center gap-2">
           <span className="text-base">🤖</span>
@@ -81,7 +81,7 @@ export default function AIInsightsPanel({
                         onClick={() => {
                           // The caller will need to resolve the node from filteredData
                         }}
-                        className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-white/70 dark:bg-neutral-700/50 text-accent-600 dark:text-accent-350 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors">
+                        className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-white/70 dark:bg-neutral-700/50 text-accent-600 dark:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors">
                         {insight.actionLabel} →
                       </button>
                     )}

@@ -164,7 +164,7 @@ export default function PeptideStructurePage() {
 
         {/* 统计概览 — 参照 Dashboard 卡片样式 */}
         {stats && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
             <StatsCard
               icon={<Database size={20} className="text-[var(--color-primary-text)]" />}
               label={t('pages.peptide.statsPeptides')}
@@ -195,7 +195,7 @@ export default function PeptideStructurePage() {
         {/* 功能入口网格 — 快捷导航，每个卡片绑定独立的 tab */}
         <div>
           <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t('pages.peptide.quickFunctions')}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
             <FeatureCard
               icon={<FlaskConical size={22} className="text-[var(--color-primary-text)]" />}
               title={t('pages.peptide.featureAnalyze')}

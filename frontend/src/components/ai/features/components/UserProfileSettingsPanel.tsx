@@ -1,4 +1,4 @@
-/**
+﻿/**
  * UserProfileSettingsPanel — 用户健康画像设置面板
  *
  * 展示和编辑从对话中自动提取的用户偏好：
@@ -249,7 +249,7 @@ export function UserProfileSettingsPanel({ onClose }: UserProfileSettingsPanelPr
         </div>
 
         {/* 内容 */}
-        <div className="px-5 py-4 space-y-5 max-h-[60vh] overflow-y-auto">
+        <div className="px-5 py-4 space-y-5 max-h-[60dvh] overflow-y-auto">
           {/* 年龄范围 */}
           <div className="space-y-2">
             <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">年龄范围</span>

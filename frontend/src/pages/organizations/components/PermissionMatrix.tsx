@@ -8,6 +8,7 @@ import { Shield, Save, Loader2, CheckCircle, AlertCircle, KeyRound, Users2, Flas
 import api from '@/api/client';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/Toast';
+import { canManageOrg } from '../orgAccess';
 
 interface PermissionMatrixProps {
   organizationId: number;
@@ -76,7 +77,8 @@ export function PermissionMatrix({ organizationId }: PermissionMatrixProps) {
     load();
   }, [load]);
 
-  const canEdit = myRole?.toLowerCase() === 'owner';
+  // Org P0-7：仅 owner/admin 可编辑（原仅 owner；对齐任务「非 admin 禁用」口径）
+  const canEdit = canManageOrg(myRole ? myRole.toLowerCase() : '');
 
   const toggle = useCallback((key: keyof OrgPermissions) => {
     if (!canEdit) return;
@@ -138,7 +140,7 @@ export function PermissionMatrix({ organizationId }: PermissionMatrixProps) {
       )}
 
       <div className="surface-card rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] overflow-hidden">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)] p-5">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)] p-5">
           {PERMISSION_DEFS.map(def => {
             const Icon = def.icon;
             const checked = permissions[def.key];

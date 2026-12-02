@@ -95,7 +95,7 @@ export default function ExperimentSharePage() {
 
         {/* 目标和内容 */}
         {(exp.objectives?.length || exp.methodology) && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
             {exp.objectives && exp.objectives.length > 0 && (
               <Card>
                 <CardHeader>
@@ -197,7 +197,7 @@ export default function ExperimentSharePage() {
             <CardHeader>
               <CardTitle as="h2">{t('pages.experimentShare.conclusion')}</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <CardContent className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
               {exp.conclusions && (
                 <div>
                   <h2 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-2">{t('pages.experimentShare.conclusionLabel')}</h2>

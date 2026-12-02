@@ -1,4 +1,4 @@
-import { GraphNode, TYPE_CONFIG } from '../types'
+﻿import { GraphNode, TYPE_CONFIG } from '../types'
 
 /** Sorting option for centrality panel */
 export type SortByOption = 'degree' | 'label' | 'type'
@@ -50,7 +50,7 @@ export default function CentralityPanel({
   const maxDegree = stats.maxDegree || 1
 
   return (
-    <div className="absolute top-14 right-3 z-40 w-72 rounded-xl bg-white/97 dark:bg-neutral-900/97 backdrop-blur-xl border border-neutral-200/80 dark:border-neutral-700/60 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[70vh] overflow-y-auto">
+    <div className="absolute top-14 right-3 z-40 w-72 rounded-xl bg-white/97 dark:bg-neutral-900/97 backdrop-blur-xl border border-neutral-200/80 dark:border-neutral-700/60 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[70dvh] overflow-y-auto">
       <div className="px-3 py-2 border-b border-neutral-100 dark:border-neutral-700/50 flex items-center justify-between sticky top-0 bg-white/95 dark:bg-neutral-900/95 backdrop-blur">
         <span className="text-xs font-bold text-accent-500 uppercase tracking-wider flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-accent-400 animate-pulse" />

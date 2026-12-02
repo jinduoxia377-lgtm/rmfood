@@ -158,7 +158,7 @@ export function EnhancedAreaChart({
   }
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height={height} minWidth={280}>
       <RechartsAreaChart
         data={chartData}
         margin={{ top: 10, right: 30, left: 0, bottom: 0 }}

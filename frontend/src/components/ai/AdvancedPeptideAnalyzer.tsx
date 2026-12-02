@@ -120,13 +120,13 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
       setCurrentAnalysisId(response.data.id)
 
       // 显示成功提示（可替换为Toast）
-      addToast({ type: 'success', title: '保存成功', message: `分析已保存！ID: ${response.data.id}` })
+      addToast({ type: 'success', title: t('ai.peptideAnalyze.toast.saveSuccessTitle'), message: t('ai.peptideAnalyze.toast.saveSuccessMessage', { id: response.data.id }) })
 
       // 刷新历史列表
       await loadHistory(1)
     } catch (err: any) {
       logger.error('保存失败:', err)
-      addToast({ type: 'error', title: '保存失败', message: err.message || '未知错误' })
+      addToast({ type: 'error', title: t('ai.peptideAnalyze.toast.saveFailedTitle'), message: err.message || t('ai.peptideAnalyze.toast.unknownError') })
     } finally {
       setSaving(false)
     }
@@ -161,7 +161,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
       setShowHistoryPanel(false)
     } catch (err: any) {
       logger.error('加载失败:', err)
-      addToast({ type: 'error', title: '加载失败', message: err.message || '未知错误' })
+      addToast({ type: 'error', title: t('ai.peptideAnalyze.toast.loadFailedTitle'), message: err.message || t('ai.peptideAnalyze.toast.unknownError') })
     }
   }
 
@@ -171,16 +171,16 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
 
     try {
       await peptideAnalysisApi.updateAnalysis(currentAnalysisId, {
-        tags: editingTags.split(',').map(t => t.trim()).filter(Boolean),
+        tags: editingTags.split(',').map(tag => tag.trim()).filter(Boolean),
         notes: editingNotes,
       })
 
       setIsEditing(false)
-      addToast({ type: 'success', title: '更新成功', message: '分析数据已更新' })
+      addToast({ type: 'success', title: t('ai.peptideAnalyze.toast.updateSuccessTitle'), message: t('ai.peptideAnalyze.toast.updateSuccessMessage') })
       await loadHistory(historyPage)
     } catch (err: any) {
       logger.error('更新失败:', err)
-      addToast({ type: 'error', title: '更新失败', message: '请重试' })
+      addToast({ type: 'error', title: t('ai.peptideAnalyze.toast.updateFailedTitle'), message: t('ai.peptideAnalyze.toast.updateFailedMessage') })
     }
   }
 
@@ -198,11 +198,11 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
       setSequence('')
       setShowDeleteConfirm(false)
 
-      addToast({ type: 'success', title: '删除成功', message: '分析记录已删除' })
+      addToast({ type: 'success', title: t('ai.peptideAnalyze.toast.deleteSuccessTitle'), message: t('ai.peptideAnalyze.toast.deleteSuccessMessage') })
       await loadHistory(historyPage)
     } catch (err: any) {
       logger.error('删除失败:', err)
-      addToast({ type: 'error', title: '删除失败', message: '请重试' })
+      addToast({ type: 'error', title: t('ai.peptideAnalyze.toast.deleteFailedTitle'), message: t('ai.peptideAnalyze.toast.deleteFailedMessage') })
     } finally {
       setDeleteLoading(false)
     }
@@ -210,7 +210,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
 
   const handleDeepAnalysis = async () => {
     if (!sequence || sequence.length < 2) {
-      setError('请输入有效的肽序列（至少2个氨基酸）')
+      setError(t('ai.peptideAnalyze.invalidSequence'))
       return
     }
 
@@ -230,7 +230,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
 
       if (!response.ok) {
         const errorText = await response.text()
-        let errorMessage = `分析失败 (${response.status})`
+        let errorMessage = t('ai.peptideAnalyze.analyzeFailedStatus', { status: response.status })
 
         try {
           const errorData = JSON.parse(errorText)
@@ -250,11 +250,11 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
         setResult(data.data)
         onAnalysisComplete?.(data.data)
       } else {
-        setError(data.detail || '分析失败：服务器返回异常')
+        setError(data.detail || t('ai.peptideAnalyze.analyzeFailedServer'))
       }
     } catch (err: any) {
       logger.error('深度分析失败:', err)
-      setError(err.message || '网络错误，请检查连接后重试')
+      setError(err.message || t('ai.peptideAnalyze.networkError'))
     } finally {
       setLoading(false)
     }
@@ -283,7 +283,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
   }
 
   const renderPropertyGrid = (props: Record<string, any>) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-3">
       {Object.entries(props).map(([key, value]) => (
         <div key={key} className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
           <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] capitalize">{key.replace(/_/g, ' ')}</div>
@@ -423,14 +423,14 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                           className="px-3 py-2 bg-secondary-100 text-secondary-700 rounded-lg hover:bg-secondary-200 flex items-center gap-1.5 text-sm"
                         >
                           <Edit3 className="w-4 h-4" />
-                          编辑备注
+                          {t('ai.peptideAnalyze.editNotes')}
                         </button>
                         <button
                           onClick={() => setShowDeleteConfirm(true)}
                           className="px-3 py-2 bg-error-100 text-error-700 rounded-lg hover:bg-error-200 flex items-center gap-1.5 text-sm"
                         >
                           <Trash2 className="w-4 h-4" />
-                          删除
+                          {t('ai.peptideAnalyze.delete')}
                         </button>
                       </>
                     )}
@@ -449,18 +449,18 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                 {/* 编辑备注和标签的表单 */}
                 {isEditing && currentAnalysisId && (
                   <div className="p-4 bg-warning-50 dark:bg-warning-300/20 border border-warning-200 dark:border-warning-800 rounded-lg space-y-3">
-                    <div className="font-medium text-warning-800 dark:text-warning-200">编辑元数据</div>
+                    <div className="font-medium text-warning-800 dark:text-warning-200">{t('ai.peptideAnalyze.editMetadata')}</div>
                     <input
                       type="text"
                       value={editingTags}
                       onChange={(e) => setEditingTags(e.target.value)}
-                      placeholder="标签（逗号分隔）"
+                      placeholder={t('ai.peptideAnalyze.tagsPlaceholder')}
                       className="w-full px-3 py-2 border border-warning-300 dark:border-warning-700 rounded bg-white dark:bg-neutral-800 text-sm"
                     />
                     <textarea
                       value={editingNotes}
                       onChange={(e) => setEditingNotes(e.target.value)}
-                      placeholder="备注信息..."
+                      placeholder={t('ai.peptideAnalyze.notesPlaceholder')}
                       rows={2}
                       className="w-full px-3 py-2 border border-warning-300 dark:border-warning-700 rounded bg-white dark:bg-neutral-800 text-sm resize-none"
                     />
@@ -469,13 +469,13 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                         onClick={() => setIsEditing(false)}
                         className="px-3 py-1.5 text-sm text-neutral-600 hover:text-neutral-800"
                       >
-                        取消
+                        {t('ai.peptideAnalyze.cancel')}
                       </button>
                       <button
                         onClick={handleUpdateMetadata}
                         className="px-4 py-1.5 bg-warning-600 text-white rounded text-sm hover:bg-warning-700"
                       >
-                        保存修改
+                        {t('ai.peptideAnalyze.saveChanges')}
                       </button>
                     </div>
                   </div>
@@ -486,10 +486,10 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                   <div className="p-4 bg-error-50 dark:bg-error-300/20 border border-error-200 dark:border-error-800 rounded-lg space-y-3">
                     <div className="font-medium text-error-800 dark:text-error-200 flex items-center gap-2">
                       <AlertTriangle className="w-5 h-5" />
-                      确认删除此分析记录？
+                      {t('ai.peptideAnalyze.deleteConfirmTitle')}
                     </div>
                     <p className="text-sm text-error-600 dark:text-error-600">
-                      删除后数据将移至回收站，可在管理后台恢复。此操作不可撤销。
+                      {t('ai.peptideAnalyze.deleteConfirmDesc')}
                     </p>
                     <div className="flex gap-2 justify-end">
                       <button
@@ -497,7 +497,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                         disabled={deleteLoading}
                         className="px-3 py-1.5 text-sm text-neutral-600 hover:text-neutral-800"
                       >
-                        取消
+                        {t('ai.peptideAnalyze.cancel')}
                       </button>
                       <button
                         onClick={handleDeleteAnalysis}
@@ -505,7 +505,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                         className="px-4 py-1.5 bg-error-600 text-white rounded text-sm hover:bg-error-700 disabled:opacity-50 flex items-center gap-1.5"
                       >
                         {deleteLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                        确认删除
+                        {t('ai.peptideAnalyze.deleteConfirm')}
                       </button>
                     </div>
                   </div>
@@ -517,7 +517,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                     <div className="px-4 py-3 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-between">
                       <div className="font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
                         <Clock className="w-5 h-5" />
-                        我的历史分析 ({historyTotal}条)
+                        {t('ai.peptideAnalyze.myHistoryCount', { count: historyTotal })}
                       </div>
                       <button
                         onClick={() => setShowHistoryPanel(false)}
@@ -574,7 +574,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                     {historyTotal > 20 && (
                       <div className="px-4 py-3 bg-neutral-50 dark:bg-neutral-800 border-t border-neutral-200 dark:border-neutral-700 flex items-center justify-between text-sm">
                         <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                          第 {(historyPage - 1) * 20 + 1}-{Math.min(historyPage * 20, historyTotal)} 条，共 {historyTotal} 条
+                          {t('ai.peptideAnalyze.paginationInfo', { start: (historyPage - 1) * 20 + 1, end: Math.min(historyPage * 20, historyTotal), total: historyTotal })}
                         </span>
                         <div className="flex gap-2">
                           <button
@@ -582,14 +582,14 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                             disabled={historyPage <= 1}
                             className="px-3 py-1 border rounded disabled:opacity-50 hover:bg-neutral-100 dark:hover:bg-neutral-700"
                           >
-                            上一页
+                            {t('ai.peptideAnalyze.prevPage')}
                           </button>
                           <button
                             onClick={() => loadHistory(historyPage + 1)}
                             disabled={historyPage * 20 >= historyTotal}
                             className="px-3 py-1 border rounded disabled:opacity-50 hover:bg-neutral-100 dark:hover:bg-neutral-700"
                           >
-                            下一页
+                            {t('ai.peptideAnalyze.nextPage')}
                           </button>
                         </div>
                       </div>
@@ -600,11 +600,11 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                 {/* Overall Score Card */}
                 <div className="grid grid-cols-5 gap-4 p-5 bg-gradient-to-br from-accent-50 to-danger-50 dark:from-accent-900/20 dark:to-danger-900/20 rounded-xl border border-accent-200 dark:border-accent-800">
                   {[
-                    { label: '综合得分', value: Number(result.overall_scores?.composite ?? 0), color: 'purple' },
-                    { label: '稳定性', value: Number(result.overall_scores?.stability ?? 0), color: 'blue' },
-                    { label: '类药性', value: Number(result.overall_scores?.druglikeness ?? 0), color: 'green' },
-                    { label: '生物活性', value: Number(result.overall_scores?.bioactivity ?? 0), color: 'orange' },
-                    { label: '安全性', value: Number(result.overall_scores?.safety ?? 0), color: 'emerald' },
+                    { label: t('ai.peptideAnalyze.overallScores.composite'), value: Number(result.overall_scores?.composite ?? 0), color: 'purple' },
+                    { label: t('ai.peptideAnalyze.overallScores.stability'), value: Number(result.overall_scores?.stability ?? 0), color: 'blue' },
+                    { label: t('ai.peptideAnalyze.overallScores.druglikeness'), value: Number(result.overall_scores?.druglikeness ?? 0), color: 'green' },
+                    { label: t('ai.peptideAnalyze.overallScores.bioactivity'), value: Number(result.overall_scores?.bioactivity ?? 0), color: 'orange' },
+                    { label: t('ai.peptideAnalyze.overallScores.safety'), value: Number(result.overall_scores?.safety ?? 0), color: 'emerald' },
                   ].map(({ label, value, color }) => {
                     const c = COLOR_CLASSES[color] || COLOR_CLASSES.green
                     return (
@@ -623,7 +623,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
 
                 {/* Basic Properties */}
                 <SectionCard
-                  title="基本理化性质"
+                  title={t('ai.peptideAnalyze.basicProperties')}
                   icon={<BarChart3 className="w-5 h-5" />}
                   expanded={expandedSections.basic ?? false}
                   onToggle={() => toggleSection('basic')}
@@ -660,7 +660,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                       {/* Predicted Sequence Visualization */}
                       {result.secondary_structure.predicted_sequence && (
                         <div className="mt-4">
-                          <div className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">结构序列可视化</div>
+                          <div className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">{t('ai.peptideAnalyze.structure.visualization')}</div>
                           <div className="font-mono text-lg flex flex-wrap gap-1">
                             {result.secondary_structure.predicted_sequence.split('').map((char: string, i: number) => (
                               <span
@@ -684,7 +684,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
 
                 {/* Bioactivity Predictions */}
                 <SectionCard
-                  title="生物活性预测"
+                  title={t('ai.peptideAnalyze.bioactivity')}
                   icon={<Zap className="w-5 h-5" />}
                   expanded={expandedSections.bioactivity ?? false}
                   onToggle={() => toggleSection('bioactivity')}
@@ -710,7 +710,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                             {renderScoreBar(activity, score, tier === 'excellent' ? 'green' : tier === 'good' ? 'blue' : 'yellow')}
                             {data.potential_applications && (
                               <div className="mt-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                                应用场景: {data.potential_applications.join(', ')}
+                                {t('ai.peptideAnalyze.applications', { apps: data.potential_applications.join(', ') })}
                               </div>
                             )}
                           </div>
@@ -722,7 +722,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
 
                 {/* Safety Assessment */}
                 <SectionCard
-                  title="安全性评估"
+                  title={t('ai.peptideAnalyze.safetyAssessment')}
                   icon={<Shield className="w-5 h-5" />}
                   expanded={expandedSections.safety ?? false}
                   onToggle={() => toggleSection('safety')}
@@ -741,13 +741,13 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                           {sa.risk_level === 'medium' && <AlertTriangle className="w-6 h-6 text-warning-500" />}
                           {sa.risk_level === 'high' && <AlertTriangle className="w-6 h-6 text-error-500" />}
                           <div>
-                            <div className="font-semibold">安全等级: {sa.risk_level?.toUpperCase() ?? '-'}</div>
+                            <div className="font-semibold">{t('ai.peptideAnalyze.safetyLevel', { level: sa.risk_level?.toUpperCase() ?? '-' })}</div>
                             <div className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                               {/* safety_score 是 0-1 尺度（后端 advanced_peptide_analyzer.py:884，
                                   阈值 0.8/0.5 对应 low/medium/high），展示为百分数必须 ×100。
                                   原写法 `sa.safety_score ?? 0 * 100` 因 ?? 优先级低于 * 等价于
                                   `sa.safety_score ?? 0`，0.85 会显示成 "0.85%"，比真实值小 100 倍。 */}
-                              评分: {((sa.safety_score ?? 0) * 100).toFixed(1)}%
+                              {t('ai.peptideAnalyze.safetyScore', { score: ((sa.safety_score ?? 0) * 100).toFixed(1) })}
                             </div>
                           </div>
                         </div>
@@ -755,7 +755,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
 
                       {sa.penalties && sa.penalties.length > 0 && (
                         <div className="space-y-2">
-                          <div className="text-sm font-medium text-neutral-700">风险因素:</div>
+                          <div className="text-sm font-medium text-neutral-700">{t('ai.peptideAnalyze.riskFactors')}</div>
                           {sa.penalties.map((penalty: string, i: number) => (
                             <div key={i} className="flex items-center gap-2 text-sm text-warning-600">
                               <AlertTriangle className="w-4 h-4" />
@@ -765,12 +765,12 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                         </div>
                       )}
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-3">
                         {[
-                          { label: '免疫原性风险', value: sa.immunogenicity_risk },
-                          { label: '过敏风险', value: sa.allergenicity_risk },
-                          { label: '蛋白酶位点数', value: sa.protease_cleavage_sites?.length ?? 0 },
-                          { label: '推荐储存', value: sa.recommended_storage_conditions ?? '-' },
+                          { label: t('ai.peptideAnalyze.immunogenicityRisk'), value: sa.immunogenicity_risk },
+                          { label: t('ai.peptideAnalyze.allergenicityRisk'), value: sa.allergenicity_risk },
+                          { label: t('ai.peptideAnalyze.proteaseSites'), value: sa.protease_cleavage_sites?.length ?? 0 },
+                          { label: t('ai.peptideAnalyze.recommendedStorage'), value: sa.recommended_storage_conditions ?? '-' },
                         ].map(({ label, value }) => (
                           <div key={label} className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
                             <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{label}</div>
@@ -799,7 +799,7 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
                     className="px-4 py-2 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
-                    导出报告
+                    {t('ai.peptideAnalyze.exportReport')}
                   </button>
                 </div>
               </div>
@@ -813,14 +813,14 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
           <div className="text-center py-16 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
             <Atom className="w-16 h-16 mx-auto mb-4 opacity-30" />
             <h3 className="text-lg font-medium mb-2 text-[color:var(--text-body)] dark:text-[color:var(--text-primary)]">
-              「{activeMode}」模式后端尚未实现
+              {t('ai.peptideAnalyze.modeNotImplementedTitle', { mode: activeMode })}
             </h3>
-            <p className="text-sm">该模式对应的服务端端点不存在，已禁用对应按钮，请勿通过其它方式进入。</p>
+            <p className="text-sm">{t('ai.peptideAnalyze.modeNotImplementedDesc')}</p>
             <button
               onClick={() => setActiveMode('single')}
               className="mt-4 px-4 py-2 text-accent-600 hover:bg-accent-50 rounded-lg"
             >
-              返回深度分析模式
+              {t('ai.peptideAnalyze.backToDeepAnalysis')}
             </button>
           </div>
         )}
@@ -846,7 +846,7 @@ function SectionCard({
     <div className="border border-neutral-200 dark:border-neutral-700 rounded-lg overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full px-5 py-4 flex items-center justify-between bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-750 transition-colors"
+        className="w-full px-5 py-4 flex items-center justify-between bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
       >
         <div className="flex items-center gap-3">
           {icon}

@@ -53,6 +53,31 @@ export interface FoodHomologyItem {
   effect: string
 }
 
+/** TCMHerb 药学成分明细（成分库浏览模块） */
+export interface IngredientLibraryItem {
+  id: string
+  name: string
+  nameCn: string
+  pinyin: string
+  latin: string
+  category: string
+  description: string
+  properties: Array<{ name: string; value: string; unit: string }>
+  ob_percent: number | null
+  dl_value: number | null
+  is_food_homology: boolean
+  compounds: any[]
+  targets: any[]
+  diseases: any[]
+}
+
+/** 成分库统计（stats 端点） */
+export interface IngredientLibraryStats {
+  total: number
+  food_homology_count: number
+  categories: Array<{ category: string; count: number }>
+}
+
 export const ingredientApi = {
   analyze: (data: AnalyzeRequest) => api.post<AnalysisResult>('/ingredients/analyze', data),
 
@@ -68,9 +93,24 @@ export const ingredientApi = {
   getHealthScore: (score: number) =>
     api.get(`/ingredients/health-score/${score}`),
 
-  getIngredients: (params?: { page?: number; page_size?: number; search?: string }) =>
-    api.get<{ success: boolean; data: { items: any[]; total: number } }>(
+  /** 成分库列表（走 TCMHerb，支持搜索/分类/药食同源筛选/分页） */
+  getIngredients: (params?: {
+    page?: number
+    page_size?: number
+    search?: string
+    category?: string
+    is_food_homology?: boolean
+  }) =>
+    api.get<{ success: boolean; data: { items: IngredientLibraryItem[]; total: number; page: number; page_size: number } }>(
       '/ingredients',
       { params },
     ),
+
+  /** 成分库统计（总数/药食同源数/分类分布，供筛选下拉） */
+  getIngredientStats: () =>
+    api.get<{ success: boolean; data: IngredientLibraryStats }>('/ingredients/stats'),
+
+  /** 单个成分药学明细 */
+  getIngredientDetail: (id: string | number) =>
+    api.get<{ success: boolean; data: IngredientLibraryItem }>(`/ingredients/${id}`),
 }

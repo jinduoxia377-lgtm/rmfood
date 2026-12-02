@@ -14,10 +14,11 @@
  */
 
 import React, { useState, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { AIRecognizedFormula, FormulaFilters } from '@/types/ai.types';
 import { Button } from '@/components/ui';
 
-import { Filter, RotateCcw, Calendar, Tag, Star, TrendingUp, Hash } from 'lucide-react';
+import { Filter, RotateCcw, Calendar, Tag, Star, TrendingUp, Hash, Check } from 'lucide-react';
 
 interface AdvancedFilterProps {
   /** 当前筛选条件 */
@@ -30,27 +31,28 @@ interface AdvancedFilterProps {
   allFormulas: AIRecognizedFormula[];
 }
 
-/** 质量等级选项 */
+/** 质量等级选项（label 由 i18n key 提供） */
 const QUALITY_GRADE_OPTIONS = [
-  { value: 'A', label: 'A级', color: 'text-success-600 bg-success-100 dark:bg-success-300/25' },
-  { value: 'B', label: 'B级', color: 'text-secondary-600 bg-secondary-100 dark:bg-secondary-300/25' },
-  { value: 'C', label: 'C级', color: 'text-warning-600 bg-warning-100 dark:bg-warning-300/25' },
-  { value: 'D', label: 'D级', color: 'text-warning-600 bg-warning-100 dark:bg-warning-300/25' },
-  { value: 'F', label: 'F级', color: 'text-error-600 bg-error-100 dark:bg-error-300/25' },
+  { value: 'A', i18nKey: 'gradeA', color: 'text-success-600 bg-success-100 dark:bg-success-300/25' },
+  { value: 'B', i18nKey: 'gradeB', color: 'text-secondary-600 bg-secondary-100 dark:bg-secondary-300/25' },
+  { value: 'C', i18nKey: 'gradeC', color: 'text-warning-600 bg-warning-100 dark:bg-warning-300/25' },
+  { value: 'D', i18nKey: 'gradeD', color: 'text-warning-600 bg-warning-100 dark:bg-warning-300/25' },
+  { value: 'F', i18nKey: 'gradeF', color: 'text-error-600 bg-error-100 dark:bg-error-300/25' },
 ];
 
-/** 时间范围选项 */
+/** 时间范围选项（label 由 i18n key 提供） */
 const DATE_RANGE_OPTIONS = [
-  { value: 'today', label: '今天' },
-  { value: 'week', label: '本周' },
-  { value: 'month', label: '本月' },
-  { value: 'custom', label: '自定义' },
+  { value: 'today', i18nKey: 'today' },
+  { value: 'week', i18nKey: 'thisWeek' },
+  { value: 'month', i18nKey: 'thisMonth' },
+  { value: 'custom', i18nKey: 'custom' },
 ];
 
 /**
  * AdvancedFilter 组件
  */
 const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChange, onReset, allFormulas }) => {
+  const { t, i18n } = useTranslation();
   const [localFilters, setLocalFilters] = useState<FormulaFilters>(filters);
 
   const availableTags = useMemo(() => {
@@ -183,13 +185,13 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">
           <Filter size={16} />
-          高级筛选
+          {t('ai.chat.advancedFilter.title')}
         </div>
 
         <div className="flex items-center gap-2">
           {hasActiveFilters && (
             <Button variant="ghost" size="sm" onClick={onReset} icon={<RotateCcw size={14} />}>
-              重置
+              {t('ai.chat.advancedFilter.reset')}
             </Button>
           )}
         </div>
@@ -201,7 +203,7 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">
             <Star size={14} />
-            质量等级
+            {t('ai.chat.advancedFilter.qualityGrade')}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -218,8 +220,10 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
                       : 'border-neutral-300 dark:border-neutral-600 text-neutral-600 dark:text-neutral-400 hover:border-neutral-400'
                   }`}
                 >
-                  <span className="mr-1">{isSelected ? '✓' : ''}</span>
-                  {option.label}
+                  <span className="mr-1 inline-flex w-3.5">
+                    {isSelected && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                  </span>
+                  {t(`ai.chat.advancedFilter.${option.i18nKey}`)}
                 </button>
               );
             })}
@@ -231,7 +235,7 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
           <div className="flex items-center justify-between text-xs font-medium text-neutral-600 dark:text-neutral-400">
             <div className="flex items-center gap-2">
               <TrendingUp size={14} />
-              置信度范围
+              {t('ai.chat.advancedFilter.confidenceRange')}
             </div>
             {localFilters.confidenceRange && (
               <span className="text-secondary-600 dark:text-secondary-700">
@@ -252,7 +256,7 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
                 handleConfidenceRangeChange(Math.min(min, max), max);
               }}
               className="flex-1 h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-secondary-500"
-              aria-label="置信度下限"
+              aria-label={t('ai.chat.advancedFilter.confidenceMin')}
             />
             <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] w-10 text-right">{localFilters.confidenceRange?.min ?? 0}%</span>
           </div>
@@ -269,7 +273,7 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
                 handleConfidenceRangeChange(min, Math.max(min, max));
               }}
               className="flex-1 h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-secondary-500"
-              aria-label="置信度上限"
+              aria-label={t('ai.chat.advancedFilter.confidenceMax')}
             />
             <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] w-10 text-right">{localFilters.confidenceRange?.max ?? 100}%</span>
           </div>
@@ -279,7 +283,7 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">
             <Calendar size={14} />
-            时间范围
+            {t('ai.chat.advancedFilter.dateRange')}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -294,16 +298,16 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
                     : 'border-neutral-300 dark:border-neutral-600 text-neutral-600 dark:text-neutral-400 hover:border-neutral-400'
                 }`}
               >
-                {option.label}
+                {t(`ai.chat.advancedFilter.${option.i18nKey}`)}
               </button>
             ))}
           </div>
 
           {localFilters.dateRange && (
             <div className="flex items-center gap-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-              <span>{new Date(localFilters.dateRange.start).toLocaleDateString('zh-CN')}</span>
+              <span>{new Date(localFilters.dateRange.start).toLocaleDateString(i18n.language || 'zh-CN')}</span>
               <span>-</span>
-              <span>{new Date(localFilters.dateRange.end).toLocaleDateString('zh-CN')}</span>
+              <span>{new Date(localFilters.dateRange.end).toLocaleDateString(i18n.language || 'zh-CN')}</span>
             </div>
           )}
         </div>
@@ -313,11 +317,11 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
           <div className="flex items-center justify-between text-xs font-medium text-neutral-600 dark:text-neutral-400">
             <div className="flex items-center gap-2">
               <Hash size={14} />
-              成分数量
+              {t('ai.chat.advancedFilter.ingredientCount')}
             </div>
             {localFilters.ingredientCountRange && (
               <span className="text-secondary-600 dark:text-secondary-700">
-                {localFilters.ingredientCountRange.min} - {localFilters.ingredientCountRange.max} 种
+                {localFilters.ingredientCountRange.min} - {localFilters.ingredientCountRange.max} {t('ai.chat.advancedFilter.kinds')}
               </span>
             )}
           </div>
@@ -334,7 +338,7 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
                   const max = localFilters.ingredientCountRange?.max ?? 50;
                   handleIngredientCountChange(min, Math.max(min, max));
                 }}
-                placeholder="最少"
+                placeholder={t('ai.chat.advancedFilter.minPlaceholder')}
                 className="w-20 px-2 py-1 border border-neutral-300 dark:border-neutral-600 rounded text-sm bg-white dark:bg-neutral-700 outline-none focus:ring-2 focus:ring-secondary-500"
               />
               <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">-</span>
@@ -348,10 +352,10 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
                   const min = localFilters.ingredientCountRange?.min ?? 0;
                   handleIngredientCountChange(Math.min(min, max), max);
                 }}
-                placeholder="最多"
+                placeholder={t('ai.chat.advancedFilter.maxPlaceholder')}
                 className="w-20 px-2 py-1 border border-neutral-300 dark:border-neutral-600 rounded text-sm bg-white dark:bg-neutral-700 outline-none focus:ring-2 focus:ring-secondary-500"
               />
-              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">种</span>
+              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.chat.advancedFilter.kinds')}</span>
             </div>
           </div>
         </div>
@@ -361,8 +365,8 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">
               <Tag size={14} />
-              标签
-              <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] normal-font">({availableTags.length} 个可用)</span>
+              {t('ai.chat.advancedFilter.tags')}
+              <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] normal-font">({t('ai.chat.advancedFilter.tagsAvailable', { count: availableTags.length })})</span>
             </div>
 
             <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
@@ -378,7 +382,9 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
                         : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-600'
                     }`}
                   >
-                    <span className="mr-1">{isSelected ? '✓' : ''}</span>
+                    <span className="mr-1 inline-flex w-3.5">
+                      {isSelected && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                    </span>
                     {tag}
                   </button>
                 );
@@ -386,14 +392,14 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
             </div>
 
             {availableTags.length > 20 && (
-              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic">还有 {availableTags.length - 20} 个标签未显示...</div>
+              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic">{t('ai.chat.advancedFilter.moreTagsHidden', { count: availableTags.length - 20 })}</div>
             )}
           </div>
         )}
 
         {/* 无可用标签提示 */}
         {availableTags.length === 0 && (
-          <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic py-2 text-center">暂无可用标签（配方数据中未包含标签信息）</div>
+          <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] italic py-2 text-center">{t('ai.chat.advancedFilter.noTags')}</div>
         )}
       </div>
 
@@ -402,15 +408,15 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ filters, onFiltersChang
         <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
           {hasActiveFilters ? (
             <span>
-              已启用 <strong>{Object.values(localFilters).filter(Boolean).length}</strong> 个筛选条件
+              {t('ai.chat.advancedFilter.activePrefix')} <strong>{Object.values(localFilters).filter(Boolean).length}</strong> {t('ai.chat.advancedFilter.activeSuffix')}
             </span>
           ) : (
-            <span>未启用任何筛选条件</span>
+            <span>{t('ai.chat.advancedFilter.inactive')}</span>
           )}
         </div>
 
         <Button size="sm" onClick={() => onFiltersChange(localFilters)} disabled={!hasActiveFilters}>
-          应用筛选
+          {t('ai.chat.advancedFilter.apply')}
         </Button>
       </div>
     </div>

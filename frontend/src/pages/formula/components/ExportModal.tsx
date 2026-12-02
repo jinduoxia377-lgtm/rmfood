@@ -232,7 +232,7 @@ export function ExportModal({
       <div className="space-y-6">
         {error && (
           <div className="flex items-start gap-2 p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)]">
-            <AlertCircle className="w-5 h-5 text-[var(--color-error-text)]0 mt-0.5 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-[var(--color-error-text)] mt-0.5 flex-shrink-0" />
             <p className="text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">{error}</p>
           </div>
         )}

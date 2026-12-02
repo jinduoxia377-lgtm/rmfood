@@ -18,6 +18,8 @@ interface BulkOperationsPanelProps {
   progress?: number
   processedCount?: number
   totalCount?: number
+  /** Org P0-7：仅当所有选中组织均为 owner/admin 时可批量管理 */
+  canManage?: boolean
 }
 
 export const BulkOperationsPanel: React.FC<BulkOperationsPanelProps> = memo(({
@@ -28,6 +30,7 @@ export const BulkOperationsPanel: React.FC<BulkOperationsPanelProps> = memo(({
   progress = 0,
   processedCount = 0,
   totalCount = 0,
+  canManage = true,
 }) => {
   const [, setShowPermissionModal] = useState(false)
   const [showExportModal, setShowExportModal] = useState(false)
@@ -73,7 +76,7 @@ export const BulkOperationsPanel: React.FC<BulkOperationsPanelProps> = memo(({
       <div className="px-6 py-4 flex items-center gap-4 border-b border-[var(--border-color)]">
         <button
           onClick={() => setShowPermissionModal(true)}
-          disabled={isProcessing}
+          disabled={isProcessing || !canManage}
           className="flex items-center gap-2 px-[var(--space-apple-md)] py-2 text-sm font-medium text-[var(--text-primary)] bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] dark:hover:bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] transition-colors disabled:opacity-50"
         >
           <Shield className="w-4 h-4" />
@@ -82,7 +85,7 @@ export const BulkOperationsPanel: React.FC<BulkOperationsPanelProps> = memo(({
 
         <button
           onClick={() => setShowExportModal(true)}
-          disabled={isProcessing}
+          disabled={isProcessing || !canManage}
           className="flex items-center gap-2 px-[var(--space-apple-md)] py-2 text-sm font-medium text-[var(--text-primary)] bg-[var(--bg-tertiary)] hover:bg-[var(--border-color)] dark:hover:bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] transition-colors disabled:opacity-50"
         >
           <Download className="w-4 h-4" />
@@ -91,7 +94,7 @@ export const BulkOperationsPanel: React.FC<BulkOperationsPanelProps> = memo(({
 
         <button
           onClick={() => setShowArchiveConfirm(true)}
-          disabled={isProcessing}
+          disabled={isProcessing || !canManage}
           className="flex items-center gap-2 px-[var(--space-apple-md)] py-2 text-sm font-medium text-[var(--color-warning-text)] bg-[var(--color-warning-container)] hover:bg-[var(--color-warning-container)] border border-[var(--color-warning-border)] rounded-[var(--radius-Apple-sm)] transition-colors disabled:opacity-50"
         >
           <Archive className="w-4 h-4" />
@@ -100,12 +103,17 @@ export const BulkOperationsPanel: React.FC<BulkOperationsPanelProps> = memo(({
 
         <button
           onClick={() => setShowDeleteConfirm(true)}
-          disabled={isProcessing}
+          disabled={isProcessing || !canManage}
           className="flex items-center gap-2 px-[var(--space-apple-md)] py-2 text-sm font-medium text-[var(--color-error-text)] bg-[var(--color-error-container)] hover:bg-[var(--color-error-container)] border border-[var(--color-error-border)] rounded-[var(--radius-Apple-sm)] transition-colors disabled:opacity-50"
         >
           <Trash2 className="w-4 h-4" />
           删除
         </button>
+        {!canManage && (
+          <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+            仅组织所有者/管理员可批量操作
+          </span>
+        )}
       </div>
 
       {/* 进度条 */}

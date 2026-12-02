@@ -7,12 +7,14 @@
  */
 import { useAuthStore } from '@/stores/auth';
 import { resolveAvatarUrl } from '@/utils/avatarUrl';
+import { useTranslation } from 'react-i18next';
 
 export interface UserAvatarProps {
   size?: 'sm' | 'md';
 }
 
 export function UserAvatar({ size = 'sm' }: UserAvatarProps) {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const avatarUrl = resolveAvatarUrl(user?.avatarUrl);
   const sizeClass = size === 'md' ? 'h-10 w-10' : 'h-8 w-8';
@@ -21,7 +23,7 @@ export function UserAvatar({ size = 'sm' }: UserAvatarProps) {
     return (
       <img
         src={avatarUrl}
-        alt="用户头像"
+        alt={t('ai.avatar.user')}
         data-testid="user-real-avatar"
         className={`${sizeClass} flex-shrink-0 rounded-full object-cover ring-1 ring-border`}
       />
@@ -33,7 +35,7 @@ export function UserAvatar({ size = 'sm' }: UserAvatarProps) {
     <span
       className={`${sizeClass} flex flex-shrink-0 select-none items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 via-[#10b981] to-emerald-400 text-sm font-semibold text-white`}
       role="img"
-      aria-label="用户头像"
+      aria-label={t('ai.avatar.user')}
     >
       {initial}
     </span>

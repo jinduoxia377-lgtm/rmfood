@@ -120,7 +120,7 @@ const IntegrationsTab = memo(({ organizationId }: IntegrationsTabProps) => {
             <Bell className="w-4 h-4" />
             {category}
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-5">
             {INTEGRATIONS
               .filter((integration) => integration.category === category)
               .map((integration) => {

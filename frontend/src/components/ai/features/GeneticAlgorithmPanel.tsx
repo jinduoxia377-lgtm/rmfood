@@ -206,7 +206,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
       const controller = new AbortController()
       abortRef.current = controller
 
-      addLog('🧬 初始化遗传算法引擎...', 'info')
+      addLog(t('ai.generate.ga.log.init'), 'info')
 
       const constraints: Record<string, unknown> = {}
       if (excludeHerbs.length > 0) {
@@ -219,7 +219,11 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
         constraints.max_cost = maxCost
       }
 
-      addLog(`📊 种群大小=${params.populationSize}, 代数=${params.generations}, 模式=${hybridMode ? 'GA+NSGA-II 混合' : '标准 GA'}`, 'info')
+      addLog(t('ai.generate.ga.log.params', {
+        populationSize: params.populationSize,
+        generations: params.generations,
+        mode: hybridMode ? t('ai.generate.ga.hybridBadge') : t('ai.generate.ga.standardBadge'),
+      }), 'info')
 
       // 目标权重：滑块没动过就不传（后端用内置默认）；动过则把改动值与默认值
       // 合并成完整 6 维向量 —— 后端会把未列出的目标权重置 0。
@@ -252,16 +256,16 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
     },
     onSuccess: (data) => {
       const bestScore = Number.isFinite(data.best_score) ? data.best_score : 0
-      addLog(`进化完成！共 ${data.total_generations} 代，最佳得分 ${bestScore.toFixed(4)}`, 'info')
+      addLog(t('ai.generate.ga.log.done', { generations: data.total_generations, score: bestScore.toFixed(4) }), 'info')
       setResult(data as GeneticGenerateResponse)
       abortRef.current = null
     },
     onError: (error) => {
       if ((error as Error).name === 'AbortError') {
-        addLog('⏹️ 用户终止了进化过程', 'warn')
+        addLog(t('ai.generate.ga.log.aborted'), 'warn')
       } else {
-        const msg = (error as Error)?.message || '未知错误'
-        addLog(`❌ 进化失败：${msg}`, 'error')
+        const msg = (error as Error)?.message || t('ai.generate.ga.unknownError')
+        addLog(t('ai.generate.ga.log.failed', { message: msg }), 'error')
       }
       abortRef.current = null
     },
@@ -325,8 +329,12 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
     setParamWarning(null)
     setParamError(null)
 
-    addLog('🧬 初始化遗传算法引擎（流式模式）...', 'info')
-    addLog(`📊 种群大小=${params.populationSize}, 代数=${params.generations}, 变异率=${params.mutationRate}`, 'info')
+    addLog(t('ai.generate.ga.log.streamInit'), 'info')
+    addLog(t('ai.generate.ga.log.streamParams', {
+      populationSize: params.populationSize,
+      generations: params.generations,
+      mutationRate: params.mutationRate,
+    }), 'info')
 
     try {
       const token = getAuthToken()
@@ -382,28 +390,31 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
       }
     } catch (err) {
       if ((err as Error).name === 'AbortError') {
-        addLog('⏹️ 用户终止了进化过程', 'warn')
+        addLog(t('ai.generate.ga.log.aborted'), 'warn')
       } else {
-        const msg = (err as Error)?.message || '未知错误'
-        addLog(`❌ 流式进化失败：${msg}`, 'error')
+        const msg = (err as Error)?.message || t('ai.generate.ga.unknownError')
+        addLog(t('ai.generate.ga.log.streamFailed', { message: msg }), 'error')
       }
     } finally {
       setIsStreaming(false)
       abortRef.current = null
     }
-  }, [buildRequestBody, params, addLog])
+  }, [buildRequestBody, params, addLog, t])
 
   // ── SSE 事件处理 ──
   const handleSSEEvent = useCallback((eventType: string, data: unknown) => {
     switch (eventType) {
       case 'start':
-        addLog(`🚀 进化开始：${JSON.stringify((data as Record<string, unknown>).config ?? data)}`, 'info')
+        addLog(t('ai.generate.ga.log.evolutionStart', { config: JSON.stringify((data as Record<string, unknown>).config ?? data) }), 'info')
         break
       case 'progress': {
         const record = data as GenerationRecord
         appendLiveHistory(record)
         if (record.generation % Math.max(1, Math.floor(params.generations / 10)) === 0 || record.generation <= 3) {
-          addLog(`📈 第 ${record.generation} 代：最佳适应度 ${record.best_fitness.toFixed(4)}`, 'info')
+          addLog(t('ai.generate.ga.log.streamGeneration', {
+            gen: record.generation,
+            best: record.best_fitness.toFixed(4),
+          }), 'info')
         }
         break
       }
@@ -411,22 +422,22 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
         // P0 契约适配：SSE complete 事件为后端原始结构（herb_combination + fitness），
         // 归一化后再交给前端类型与渲染。
         const finalData = normalizeGeneticResponse(data)
-        addLog(`✅ 进化完成！共 ${finalData.total_generations} 代，最佳得分 ${finalData.best_score.toFixed(4)}`, 'info')
+        addLog(t('ai.generate.ga.log.streamDone', { generations: finalData.total_generations, score: finalData.best_score.toFixed(4) }), 'info')
         setResult(finalData)
         break
       }
       case 'error': {
         const errMsg = (data as Record<string, unknown>)?.message || String(data)
-        addLog(`❌ 服务端错误：${errMsg}`, 'error')
+        addLog(t('ai.generate.ga.log.serverError', { message: errMsg }), 'error')
         break
       }
       case 'done':
-        addLog('🔌 服务端连接已关闭', 'info')
+        addLog(t('ai.generate.ga.log.connectionClosed'), 'info')
         break
       default:
         break
     }
-  }, [addLog, params.generations])
+  }, [addLog, params.generations, t])
 
   // ── 效果切换 ──
   const toggleEffect = useCallback((effectId: string) => {
@@ -443,8 +454,8 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
   // ── 预设应用 ──
   const applyPreset = useCallback((preset: AlgorithmPreset) => {
     setParams({ ...preset.params })
-    addLog(`⚙️ 已应用预设「${t(`ai.genetic.${preset.labelKey}`)}」`, 'info')
-  }, [addLog])
+    addLog(t('ai.generate.ga.log.presetApplied', { preset: t(`ai.genetic.${preset.labelKey}`) }), 'info')
+  }, [addLog, t])
 
   // ── 排除药材管理 ──
   const addExcludedIngredient = useCallback(() => {
@@ -485,7 +496,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
       normalized[k] = v / total
     })
     setAdjustedWeights(normalized)
-  }, [adjustedWeights])
+  }, [adjustedWeights, t])
 
   // ── 参数合理性校验 ──
   const validateParams = useCallback(() => {
@@ -493,11 +504,11 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
     setParamError(null)
     const totalEvaluations = params.populationSize * params.generations
     if (totalEvaluations > 30000) {
-      setParamError(`计算量过大（${totalEvaluations.toLocaleString()} 次），建议降低种群大小或代数`)
+      setParamError(t('ai.generate.ga.calcTooLarge', { evaluations: totalEvaluations.toLocaleString() }))
       return false
     }
     if (totalEvaluations > 15000) {
-      setParamWarning(`计算量较大（${totalEvaluations.toLocaleString()} 次评估），预计需要较长时间`)
+      setParamWarning(t('ai.generate.ga.calcLarge', { evaluations: totalEvaluations.toLocaleString() }))
     }
     return true
   }, [params.populationSize, params.generations])
@@ -522,7 +533,16 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
   // ── 导出 CSV ──
   const exportCSV = useCallback(() => {
     if (!result) return
-    const headers = ['排名', '综合评分', '功效评分', '安全评分', '口感评分', '成本评分', '置信度', '药材组成']
+    const headers = [
+      t('ai.generate.ga.csv.rank'),
+      t('ai.generate.ga.csv.overall'),
+      t('ai.generate.ga.csv.efficacy'),
+      t('ai.generate.ga.csv.safety'),
+      t('ai.generate.ga.csv.taste'),
+      t('ai.generate.ga.csv.cost'),
+      t('ai.generate.ga.csv.confidence'),
+      t('ai.generate.ga.csv.herbs'),
+    ]
     const rows = result.candidates.map((c, i) => [
       i + 1,
       (Number.isFinite(c.overall_score) ? c.overall_score : 0).toFixed(4),
@@ -533,7 +553,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
       (Number.isFinite(c.confidence) ? c.confidence : 0).toFixed(4),
       c.ingredients.length > 0
         ? c.ingredients.map(ing => `${ing.name_cn}(${ing.dosage}g)`).join('; ')
-        : '暂无成分数据',
+        : t('ai.generate.ga.csv.noIngredients'),
     ])
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
     const bom = '\uFEFF'
@@ -585,13 +605,17 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
   const isRunning = mutation.isPending || isStreaming
   const effectsHint = selectedEffects.length === 0
     ? t('ai.genetic.noEffectWarning')
-    : `已选择 ${selectedEffects.length} 个功效`
+    : t('ai.generate.ga.effectsSelected', { count: selectedEffects.length })
 
   // ── 图表数据准备（流式模式使用 liveHistory，非流式使用 result.history）──
   const chartData = isStreamingMode && liveHistory.length > 0 ? liveHistory : result?.history ?? []
 
+  // 权重显示映射：opt.key 提交后端，仅显示 label 走 i18n
+  const weightLabel = (key: string, fallback: string) =>
+    t(`ai.generate.ga.weight.${key}`, { defaultValue: fallback })
+
   return (
-    <div className={`space-y-6 ${className ?? ''}`} role="region" aria-label="遗传算法配方生成面板">
+    <div className={`space-y-6 ${className ?? ''}`} role="region" aria-label={t('ai.generate.ga.panelAria')}>
       {/* 无障碍公告 */}
       <div aria-live="polite" className="sr-only">
         {isRunning ? t('ai.genetic.runningText') : result ? t('ai.genetic.evolutionComplete', { count: result.candidates.length }) : t('ai.genetic.waitingStart')}
@@ -634,7 +658,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                 tabIndex={0}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 ${
                   selectedEffects.includes(effect.id)
-                    ? 'bg-accent-500 text-white shadow-sm shadow-accent-500/25'
+                    ? 'surface-accent shadow-sm shadow-accent-500/25'
                     : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                 }`}
               >
@@ -653,7 +677,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
         {/* --- 预设按钮 --- */}
         <div className="mb-5">
           <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">{t('ai.genetic.quickPresets')}</span>
-          <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label="算法参数预设">
+          <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label={t('ai.generate.ga.presetsAria')}>
             {PRESETS.map(preset => (
               <Button
                 key={preset.name}
@@ -674,7 +698,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
             <Settings2 className="w-4 h-4 text-accent-500" />
             {t('ai.genetic.algorithmParams')}
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
             {/* 种群大小 */}
             <ParamSlider
               label={t('ai.genetic.populationSize')}
@@ -757,7 +781,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
             <Dna className="w-4 h-4 text-accent-500" />
             {t('ai.genetic.mixedMode')}
             <Badge variant={hybridMode ? "success" : "neutral"} size="sm">
-              {hybridMode ? 'GA+NSGA-II 混合' : '标准 GA'}
+              {hybridMode ? t('ai.generate.ga.hybridBadge') : t('ai.generate.ga.standardBadge')}
             </Badge>
           </h3>
           <div className="flex items-center gap-3 mb-3">
@@ -775,7 +799,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
           </div>
 
           {hybridMode && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 mt-3">
               {/* 总剂量 */}
               <div>
                 <label htmlFor="ga-total-dosage" className="text-sm text-neutral-600 dark:text-neutral-400 block mb-2">
@@ -789,7 +813,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                   placeholder="100"
                   min={10}
                   max={500}
-                  aria-label="总剂量"
+                  aria-label={t('ai.genetic.totalDose')}
                 />
               </div>
             </div>
@@ -819,9 +843,9 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                       newConstraints[idx].min_value = e.target.value ? Number(e.target.value) : null
                       setNutritionConstraints(newConstraints)
                     }}
-                    placeholder="下限"
+                    placeholder={t('ai.generate.ga.minPlaceholder')}
                     className="w-24"
-                    aria-label={`${constraint.nutrient} 下限`}
+                    aria-label={`${constraint.nutrient} ${t('ai.generate.ga.minLabel')}`}
                   />
                   <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">≤</span>
                   <Input
@@ -832,9 +856,9 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                       newConstraints[idx].max_value = e.target.value ? Number(e.target.value) : null
                       setNutritionConstraints(newConstraints)
                     }}
-                    placeholder="上限"
+                    placeholder={t('ai.generate.ga.maxPlaceholder')}
                     className="w-24"
-                    aria-label={`${constraint.nutrient} 上限`}
+                    aria-label={`${constraint.nutrient} ${t('ai.generate.ga.maxLabel')}`}
                   />
                 </div>
               ))}
@@ -849,7 +873,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
             {t('ai.genetic.constraints')}
             <span className="text-xs font-normal text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.genetic.optional')}</span>
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
             {/* 排除药材 */}
             <div>
               <label className="text-sm text-neutral-600 dark:text-neutral-400 block mb-2">{t('ai.genetic.excludedHerbs')}</label>
@@ -857,21 +881,21 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                 <Input
                   value={excludedInput}
                   onChange={(e) => setExcludedInput(e.target.value)}
-                  placeholder="输入药材名称，逗号分隔"
+                  placeholder={t('ai.generate.ga.excludedPlaceholder')}
                   className="flex-1"
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addExcludedIngredient() } }}
-                  aria-label="排除药材输入"
+                  aria-label={t('ai.generate.ga.excludedInputAria')}
                 />
                 <Button variant="secondary" size="sm" onClick={addExcludedIngredient}>{t('ai.genetic.add')}</Button>
               </div>
               {excludeHerbs.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2" role="list" aria-label="已排除的药材列表">
+                <div className="flex flex-wrap gap-1.5 mt-2" role="list" aria-label={t('ai.generate.ga.excludedListAria')}>
                   {excludeHerbs.map(item => (
                     <Badge key={item} variant="warning" size="sm" className="flex items-center gap-1 cursor-pointer" role="listitem">
                       {item}
                       <button
                         onClick={() => removeExcludedIngredient(item)}
-                        aria-label={`移除排除项: ${item}`}
+                        aria-label={t('ai.generate.ga.removeExcluded', { item })}
                         className="hover:text-error-700 focus:outline-none focus:ring-1 focus:ring-error-400 rounded"
                       >
                         ×
@@ -892,9 +916,9 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                   const v = e.target.value
                   setMaxCost(v === '' ? null : Number(v))
                 }}
-                placeholder="不限制则留空"
+                placeholder={t('ai.generate.ga.maxCostPlaceholder')}
                 min={0}
-                aria-label="最大成本限制"
+                aria-label={t('ai.generate.ga.maxCostAria')}
               />
             </div>
           </div>
@@ -929,7 +953,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                   {item}
                   <button
                     onClick={() => removeIncludedIngredient(item)}
-                    aria-label={`移除配方项: ${item}`}
+                    aria-label={t('ai.generate.ga.removeIncluded', { item })}
                     className="hover:text-error-700 focus:outline-none focus:ring-1 focus:ring-error-400 rounded"
                   >
                     ×
@@ -952,7 +976,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
               const currentWeight = adjustedWeights[opt.key] ?? opt.default
               return (
                 <div key={opt.key} className="flex items-center gap-3">
-                  <span className="w-20 text-sm truncate text-neutral-600 dark:text-neutral-400">{opt.label}</span>
+                  <span className="w-20 text-sm truncate text-neutral-600 dark:text-neutral-400">{weightLabel(opt.key, opt.label)}</span>
                   <Slider
                     value={currentWeight}
                     min={0.01}
@@ -969,13 +993,13 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
             })}
             <div className="flex justify-between items-center pt-2 border-t border-neutral-100 dark:border-neutral-800">
               <span className="text-xs text-muted-foreground">
-                权重总和:{' '}
+                {t('ai.generate.ga.weightSum')}{' '}
                 {Object.values(adjustedWeights).length > 0
                   ? Object.values(adjustedWeights).reduce((a, b) => a + b, 0).toFixed(2)
                   : WEIGHT_OPTIONS.reduce((a, o) => a + o.default, 0).toFixed(2)}
               </span>
               <Button variant="ghost" size="sm" onClick={normalizeWeights}>
-                自动归一化
+                {t('ai.generate.ga.autoNormalize')}
               </Button>
             </div>
           </div>
@@ -1027,7 +1051,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                 icon={<Play className="w-4 h-4" />}
                 disabled={!canRun}
                 onClick={handleStart}
-                aria-label={canRun ? '开始遗传算法进化' : '未知'}
+                aria-label={canRun ? t('ai.generate.ga.startAria') : t('ai.generate.ga.unknown')}
                 title={effectsHint}
               >
                 {t('ai.genetic.startEvolution')}
@@ -1037,18 +1061,18 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                 variant="danger"
                 icon={<Square className="w-4 h-4" />}
                 onClick={handleStop}
-                aria-label="停止遗传算法进化"
+                aria-label={t('ai.generate.ga.stopAria')}
               >
-                停止
+                {t('ai.generate.ga.stop')}
               </Button>
             )}
             <Button
               variant="secondary"
               icon={<RotateCcw className="w-4 h-4" />}
               onClick={handleReset}
-              aria-label="重置所有参数和结果"
+              aria-label={t('ai.generate.ga.resetAria')}
             >
-              重置
+              {t('ai.generate.ga.reset')}
             </Button>
           </div>
 
@@ -1071,7 +1095,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
             {mutation.isError && (
               <Badge variant="warning" className="flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                运行失败
+                {t('ai.generate.ga.runFailedBadge')}
               </Badge>
             )}
           </div>
@@ -1083,7 +1107,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
             <AlertTriangle className="w-4 h-4" aria-hidden="true" />
             <AlertTitle>{t('ai.genetic.runFailed')}</AlertTitle>
             <AlertDescription>
-              {(mutation.error as Error)?.message || '遗传算法执行过程中发生错误，请检查参数后重试。'}
+              {(mutation.error as Error)?.message || t('ai.generate.ga.runErrorFallback')}
             </AlertDescription>
           </Alert>
         )}
@@ -1093,7 +1117,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
           ref={logContainerRef}
           className="bg-neutral-50 dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-700 p-3 h-40 overflow-y-auto font-mono text-xs space-y-1"
           role="log"
-          aria-label="遗传算法运行日志"
+          aria-label={t('ai.generate.ga.logAria')}
           aria-live="polite"
         >
           {logs.length === 0 ? (
@@ -1129,37 +1153,37 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4 flex-1">
             <StatCard
               icon={<Dna className="w-5 h-5" />}
-              label="总代数"
+              label={t('ai.generate.ga.statGenerations')}
               value={`${result?.total_generations ?? liveHistory.length}`}
               color="violet"
             />
             <StatCard
               icon={<FlaskConical className="w-5 h-5" />}
-              label="总评估次数"
+              label={t('ai.generate.ga.statEvaluations')}
               value={`${result?.total_evaluations?.toLocaleString() ?? '--'}`}
               color="blue"
             />
             <StatCard
               icon={<TrendingUp className="w-5 h-5" />}
-              label="最佳适应度"
+              label={t('ai.generate.ga.statBestFitness')}
               value={result ? (Number.isFinite(result.best_score) ? result.best_score : 0).toFixed(4) : (liveHistory.length > 0 ? liveHistory[liveHistory.length - 1].best_fitness.toFixed(4) : '--')}
               color="green"
             />
             <StatCard
               icon={<Zap className="w-5 h-5" />}
-              label="耗时(ms)"
+              label={t('ai.generate.ga.statDuration')}
               value={`${result?.execution_time_ms?.toFixed(0) ?? '--'}`}
               color="amber"
             />
             <StatCard
               icon={<Target className="w-5 h-5" />}
-              label="收敛代"
+              label={t('ai.generate.ga.statConvergence')}
               value={`${result?.convergence_generation ?? '--'}`}
               color="teal"
             />
             <StatCard
               icon={<Sparkles className="w-5 h-5" />}
-              label="候选方案"
+              label={t('ai.generate.ga.statCandidates')}
               value={`${result?.candidates.length ?? liveHistory.length}`}
               color="amber"
             />
@@ -1173,18 +1197,18 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
                   size="sm"
                   icon={<Download className="w-4 h-4" />}
                   onClick={exportJSON}
-                  aria-label="导出完整结果为 JSON 文件"
+                  aria-label={t('ai.generate.ga.exportJsonAria')}
                 >
-                  导出 JSON
+                  {t('ai.generate.ga.exportJson')}
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
                   icon={<Download className="w-4 h-4" />}
                   onClick={exportCSV}
-                  aria-label="导出候选方案为 CSV 文件"
+                  aria-label={t('ai.generate.ga.exportCsvAria')}
                 >
-                  导出 CSV
+                  {t('ai.generate.ga.exportCsv')}
                 </Button>
               </div>
             )}
@@ -1194,7 +1218,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
           <Card className="p-6">
             <h3 id="ga-results-heading" className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2 mb-4">
               <BarChart3 className="w-4 h-4 text-accent-500" />
-              进化曲线
+              {t('ai.generate.ga.evolutionChart')}
             </h3>
             <GAFitnessChart chartData={chartData} />
             <GADiversityChart chartData={chartData} />
@@ -1205,10 +1229,10 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
           <div>
             <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2 mb-4">
               <Sparkles className="w-5 h-5 text-accent-500" aria-hidden="true" />
-              推荐方案
+              {t('ai.generate.ga.recommendations')}
               <Badge variant="primary" size="sm">Top-{result.candidates.length}</Badge>
             </h3>
-            <ul className="space-y-4" role="list" aria-label="候选配方方案列表">
+            <ul className="space-y-4" role="list" aria-label={t('ai.generate.ga.candidateListAria')}>
               {result.candidates.map((candidate, index) => (
                 <li key={index}>
                   <CandidateCard

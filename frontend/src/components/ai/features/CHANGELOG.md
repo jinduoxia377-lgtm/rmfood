@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Performance**: Intelligent batch processing + rAF scheduling maintains 60fps
 
 - **Multi-Session Management System** (`useChatSessions.ts` + `SessionSidebar.tsx`)
+  - > ⚠️ **已退役 (2026-11-06)**：`useChatSessions`/`SessionSidebar`/`SessionHistory`/`useChatHistoryManager` 为从未接线的孤儿死岛，已删除。会话管理统一由 `sessionCapability` + `chatStorageService`(IndexedDB+后端) 承载，UI 为 `pro/ChatHistory.tsx`。详见 `reports/chat-history/`。
   - Complete CRUD operations (create/switch/delete/rename)
   - Search and tag filtering with pinned session support
   - Export/Import in JSON/Markdown/TXT formats (3 formats)

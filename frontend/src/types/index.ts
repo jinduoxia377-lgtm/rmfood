@@ -117,7 +117,7 @@ export interface Formula {
   status: FormulaStatus;
 
   // 配方内容
-  ingredients: { id: number; name: string; name_cn?: string; category?: string; source?: string; is_food_homology?: boolean; properties?: Record<string, any>; amount?: number; unit?: string; percentage?: number; role?: string; sort_order?: number }[];
+  ingredients: { id: number; name: string; name_cn?: string; name_en?: string; name_latin?: string; category?: string; source?: string; is_food_homology?: boolean; properties?: Record<string, any>; amount?: number; unit?: string; percentage?: number; role?: string; sort_order?: number }[];
   processSteps?: ProcessStep[];
 
   // 目标指标

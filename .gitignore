@@ -496,3 +496,7 @@ tools/_*_err.txt
 docs/reviews/_*.txt
 docs/reviews/_*.js
 docs/reviews/e2e_chat_response_raw.json
+
+# ---- Frontend structured-output test fixture generators (local DSN + raw dumps, never commit) ----
+frontend/src/components/ai/features/components/structured/__tests__/_*.py
+frontend/src/components/ai/features/components/structured/__tests__/_*.json

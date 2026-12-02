@@ -49,7 +49,9 @@ export default function ChatInputPro({
   const { t } = useTranslation()
   const resolvedPlaceholder = placeholder ?? t('ai.chat.input.placeholder')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const [sendSuccess, setSendSuccess] = useState(false)
+  // P2 修复：移除 sendSuccess 假成功态。此前 onSend() 后无条件 setSendSuccess(true) 1s，
+  // 与真实 API 结果无关——网络失败仍显示绿✓，且可与 chatError/sendStatus:failed 矛盾。
+  // 真实反馈由「流式回复出现 / isStreaming→Stop 图标 / 消息气泡 sendStatus」承载。
   const [showSlashMenu, setShowSlashMenu] = useState(false)
   const [showModelMenu, setShowModelMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -101,9 +103,8 @@ export default function ChatInputPro({
 
   const handleSend = useCallback(() => {
     if (!canSend) return
+    // P2 修复：仅触发发送，不再无条件置成功态。真实成败由上层消息状态驱动。
     onSend()
-    setSendSuccess(true)
-    setTimeout(() => setSendSuccess(false), 1000)
   }, [canSend, onSend])
 
   return (
@@ -173,17 +174,15 @@ export default function ChatInputPro({
               onClick={isStreaming ? onStop : handleSend}
               disabled={!canSend && !isStreaming}
               className={`absolute bottom-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 ${
-                sendSuccess
-                  ? 'bg-success-500 text-white scale-95'
-                  : isStreaming
-                    ? 'bg-error-500 text-white hover:bg-error-600 active:scale-95 shadow-sm'
-                    : canSend
-                      ? 'bg-success-500 text-white hover:bg-success-600 active:scale-95 shadow-md hover:shadow-lg'
-                      : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-400 cursor-not-allowed'
+                isStreaming
+                  ? 'bg-error-500 text-white hover:bg-error-600 active:scale-95 shadow-sm'
+                  : canSend
+                    ? 'bg-success-500 text-white hover:bg-success-600 active:scale-95 shadow-md hover:shadow-lg'
+                    : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-400 cursor-not-allowed'
               }`}
               aria-label={isStreaming ? t('ai.chat.stopGenerating') : t('ai.chat.send')}
             >
-              {sendSuccess ? <Check className="w-4 h-4" /> : isStreaming ? <Square className="w-3.5 h-3.5" /> : <Send className="w-4 h-4" />}
+              {isStreaming ? <Square className="w-3.5 h-3.5" /> : <Send className="w-4 h-4" />}
             </button>
           </div>
 

@@ -691,14 +691,14 @@ export function NotificationCenter() {
                             {formatTimeAgo(notification.created_at ?? '')}
                           </span>
 
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-1 transition-opacity">
                             {CHANNEL_ICONS[notification.channel || 'in_app']}
                             <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{getChannelLabel(notification.channel || 'in_app')}</span>
                           </div>
                         </div>
 
                         {/* Actions on hover */}
-                        <div className="flex items-center gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-1 mt-2 transition-opacity">
                           {!notification.is_read && (
                             <button
                               onClick={(e) => {

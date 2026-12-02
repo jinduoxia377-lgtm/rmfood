@@ -34,6 +34,7 @@ import {
   Leaf,
   Dna,
   GitBranch,
+  FlaskConical,
 } from 'lucide-react';
 
 // ─── 模块化 Tab 组件 ───
@@ -41,6 +42,7 @@ import HerbsTab from './tabs/HerbsTab';
 import PeptidesTab from './tabs/PeptidesTab';
 import GraphTab from './tabs/GraphTab';
 import HomologyTab from './tabs/HomologyTab';
+import IngredientsTab from './tabs/IngredientsTab';
 import DataManagementTab from './tabs/DataManagementTab';
 import FoodMaterialSearchPanel from './tabs/FoodMaterialSearchPanel';
 import RetailProductSearchPanel from './tabs/RetailProductSearchPanel';
@@ -78,7 +80,7 @@ const NODE_TYPE_LABEL_KEY: Record<string, string> = {
 };
 
 // ─── 类型定义 ───
-type DbTab = 'dashboard' | 'herbs' | 'peptides' | 'graph' | 'homology' | 'food_materials' | 'retail_products' | 'analytics' | 'sync' | 'ext';
+type DbTab = 'dashboard' | 'herbs' | 'peptides' | 'graph' | 'homology' | 'ingredients' | 'food_materials' | 'retail_products' | 'analytics' | 'sync' | 'ext';
 interface SearchHistoryItem { query: string; timestamp: number; }
 interface CategoryData { name: string; value: number; fill: string; foodHomology?: number; }
 const STORAGE_KEY_SEARCH_HISTORY = 'rmfood_search_history';
@@ -415,7 +417,7 @@ export default function DatabasePage() {
       if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
         const target = e.target as HTMLElement;
         if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
-          const tabs: DbTab[] = ['dashboard', 'herbs', 'peptides', 'graph', 'homology', 'food_materials', 'retail_products', 'analytics', 'sync'];
+          const tabs: DbTab[] = ['dashboard', 'herbs', 'peptides', 'graph', 'homology', 'ingredients', 'food_materials', 'retail_products', 'analytics', 'sync'];
           const index = parseInt(e.key) - 1;
           if (tabs[index]) {
             setTab(tabs[index]);
@@ -997,6 +999,7 @@ export default function DatabasePage() {
             { value: 'peptides' as DbTab, label: t('pages.database.tabPeptides'), icon: Activity },
             { value: 'graph' as DbTab, label: t('pages.database.tabGraph'), icon: Layers },
             { value: 'homology' as DbTab, label: t('pages.database.tabHomology'), icon: Zap },
+            { value: 'ingredients' as DbTab, label: t('pages.database.tabIngredients'), icon: FlaskConical },
             { value: 'food_materials' as DbTab, label: t('pages.database.tabFoodMaterials'), icon: Database },
             { value: 'retail_products' as DbTab, label: t('pages.database.tabRetailProducts'), icon: ShoppingBag },
             { value: 'ext' as DbTab, label: t('pages.database.tabOfficialCatalog'), icon: Leaf },
@@ -1048,6 +1051,9 @@ export default function DatabasePage() {
         </TabsContent>
         <TabsContent value="homology" className="animate-fade-in">
           <HomologyTab />
+        </TabsContent>
+        <TabsContent value="ingredients" className="animate-fade-in">
+          <IngredientsTab />
         </TabsContent>
         <TabsContent value="food_materials" className="animate-fade-in">
           <FoodMaterialSearchPanel />

@@ -242,7 +242,7 @@ export default function OverviewTab({ filters, dashboard, refresh }: Props) {
       {viewMode === 'dashboard' && (
         <>
           {/* KPI 卡片行 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {kpiCards.map(({ id, name, value, unit, change, Icon, color, target }) => {
               const colors = COLOR_MAP[color] || COLOR_MAP.primary
               const pctStr = change != null && change !== 0
@@ -362,7 +362,7 @@ export default function OverviewTab({ filters, dashboard, refresh }: Props) {
                 <TrendingUp className="w-5 h-5 text-[var(--color-primary-text)]" />
                 系统健康状态
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: '数据库', value: health.database_status, color: health.database_status === 'healthy' ? 'text-[var(--color-success-text)]' : 'text-[var(--color-error-text)]' },
                   { label: '平均响应', value: `${health.avg_response_time_ms}ms`, color: 'text-[var(--color-primary-text)]' },
@@ -389,7 +389,7 @@ export default function OverviewTab({ filters, dashboard, refresh }: Props) {
                 <LineChartIcon className="w-5 h-5 text-[var(--color-secondary-text)]" />
                 可用过滤器
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
                 {apiFilters.formula_status && apiFilters.formula_status.length > 0 && (
                   <div>
                     <h4 className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">配方状态</h4>

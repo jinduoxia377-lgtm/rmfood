@@ -192,7 +192,7 @@ export default function WorkflowCreateModal({ open, onClose, onSuccess, preselec
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
               类型
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-2">
               {WORKFLOW_TYPE_OPTIONS.map((opt) => {
                 const Icon = opt.icon
                 const isActive = selectedType === opt.value
@@ -263,7 +263,7 @@ export default function WorkflowCreateModal({ open, onClose, onSuccess, preselec
                 加载模板中...
               </div>
             ) : filteredTemplates.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)] max-h-48 overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)] max-h-48 overflow-y-auto pr-1">
                 {filteredTemplates.map((template) => {
                   const isSelected = selectedTemplate?.template_id === template.template_id
                   return (

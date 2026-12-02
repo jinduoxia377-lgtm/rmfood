@@ -95,7 +95,7 @@ function buildDomainSpecificSteps(question: string): StepGeneratorConfig[] {
       tags: ['机制', '分子水平'],
       evidence: [
         { id: 'ev-1', type: 'research', title: '功能性食品降血糖作用机制研究进展', snippet: '多肽通过抑制α-糖苷酶、改善胰岛素敏感性、保护胰岛β细胞等多途径发挥降血糖作用', source: '食品科学期刊', credibility: 0.85, relevance: 0.92 },
-        { id: 'ev-2', type: 'document', title: 'GB 28050-2011 食品安全国家标准 营养标签通则', snippet: '关于功能声称的法规要求和限制条件', source: '国家标准', credibility: 0.98, relevance: 0.78 },
+        { id: 'ev-2', type: 'document', title: 'GB 28050-2025 食品安全国家标准 营养标签通则', snippet: '关于功能声称的法规要求和限制条件', source: '国家标准', credibility: 0.98, relevance: 0.78 },
       ],
     })
 

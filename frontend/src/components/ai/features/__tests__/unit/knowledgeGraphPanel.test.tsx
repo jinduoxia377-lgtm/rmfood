@@ -17,6 +17,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '../../../../../i18n'
 import { KnowledgeGraphPanel } from '../../../rag/KnowledgeGraphPanel'
 import { databaseApi, getNodeSubgraph, searchGraphNodes } from '@/api/database'
+import { runKgAnalysis } from '@/components/database/graph/hooks/kgAsyncAnalysis'
 
 // 只 mock 面板用到的接口，避免 axios / 认证拦截器进入 jsdom
 vi.mock('@/api/database', () => {
@@ -35,6 +36,11 @@ vi.mock('@/api/database', () => {
     getNodeSubgraph: vi.fn(),
   }
 })
+
+// K-Core / Communities / Betweenness 已改走异步任务（同步全谱会超时），须 mock runKgAnalysis
+vi.mock('@/components/database/graph/hooks/kgAsyncAnalysis', () => ({
+  runKgAnalysis: vi.fn(),
+}))
 
 // 用轻量桩替换 D3 图，断言图数据规模而非渲染细节
 vi.mock('@/components/ai/features/components/KnowledgeGraph', () => ({
@@ -72,6 +78,7 @@ const mockGetBridges = vi.mocked(databaseApi.getBridges)
 const mockRecommendHerbs = vi.mocked(databaseApi.recommendHerbs)
 const mockSearchGraphNodes = vi.mocked(searchGraphNodes)
 const mockGetNodeSubgraph = vi.mocked(getNodeSubgraph)
+const mockRunKgAnalysis = vi.mocked(runKgAnalysis)
 
 /** i18n 取值辅助（支持 count 等插值） */
 const t = (key: string, options?: Record<string, unknown>): string =>
@@ -142,6 +149,7 @@ describe('KnowledgeGraphPanel（mock @/api/database）', () => {
     mockGetKCore.mockResolvedValue({ k: 2, results: [] })
     mockGetBridges.mockResolvedValue({ bridges: [] })
     mockRecommendHerbs.mockResolvedValue({ recommendations: [] })
+    mockRunKgAnalysis.mockResolvedValue({ results: [], communities: [] })
   })
 
   it('渲染搜索区、统计条、图例与初始提示（分析侧栏默认折叠）', async () => {
@@ -275,7 +283,7 @@ describe('KnowledgeGraphPanel（mock @/api/database）', () => {
   })
 
   it('分析空结果显示 graphAnalysisEmpty，请求失败仅显示错误文案不崩溃', async () => {
-    mockGetKCore.mockResolvedValue({ k: 2, results: [] })
+    mockRunKgAnalysis.mockResolvedValue({ results: [] })
     mockGetBridges.mockRejectedValueOnce(new Error('403 forbidden'))
 
     renderPanel()

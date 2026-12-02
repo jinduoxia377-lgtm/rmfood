@@ -164,6 +164,8 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
   const {
     handleGenerateReport, reportData, isGeneratingReport,
     showReportModal, setShowModal: setShowReportModal,
+    versions: reportVersions, currentVersion: currentReportVersion, compareVersions: compareReportVersions,
+    exportToPDF, exportToWord,
   } = useReportGenerator(formulaIndex)
 
   // ===== 12. 会话管理 =====
@@ -262,9 +264,9 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
   }, [activeSessionId])
 
   // ===== 16. Details 面板 =====
-  const [detailsCall] = useState<{ id: string; name: string; args: Record<string, unknown>; result?: string; status: 'running' | 'completed' | 'error'; durationMs?: number } | null>(null)
-  const [detailsOpen] = useState(false)
-  const [showKBPanel] = useState(false)
+  const [detailsCall, setDetailsCall] = useState<{ id: string; name: string; args: Record<string, unknown>; result?: string; status: string; durationMs?: number } | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [showKBPanel, setShowKBPanel] = useState(false)
 
   // ===== 17. 回调管理 =====
   const callbacks = useChatCallbacks({
@@ -294,8 +296,8 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
 
   // ===== 20. UI 状态 =====
   const [showFormulaList, setShowFormulaList] = useState(false)
-  const [searchQuery] = useState('')
-  const [highlightedMessageId] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null)
 
   // ===== 21. 聊天处理器 =====
   const chatHandlers = useChatHandlers({
@@ -363,8 +365,8 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
 
     // UI
     isDetailModalOpen, selectedForDetail,
-    showFormulaList, setShowFormulaList, searchQuery, highlightedMessageId,
-    detailsCall, detailsOpen, showKBPanel,
+    showFormulaList, setShowFormulaList, searchQuery, setSearchQuery, highlightedMessageId, setHighlightedMessageId,
+    detailsCall, setDetailsCall, detailsOpen, setDetailsOpen, showKBPanel, setShowKBPanel,
 
     // 引擎
     llmAvailable, llmModel, scenarioMode,
@@ -396,6 +398,9 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
 
     // 报告
     showReportModal, setShowReportModal, reportData, isGeneratingReport,
+    reportVersions, currentReportVersion, compareReportVersions,
+    // 报告导出（PDF/Word 走后端端点，供弹窗 onExport 注入）
+    exportToPDF, exportToWord,
 
     // 方法
     handleSendMessage: chatHook.handleSendMessage,
@@ -420,9 +425,11 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
     llmAvailable, llmModel, scenarioMode, rag,
     formulaCount, expandedIds, selectedIds, formulas, formulaActions, clearAllFormulas,
     showReportModal, setShowReportModal, reportData, isGeneratingReport,
+    reportVersions, currentReportVersion, compareReportVersions,
     handleGenerateReport,
-    showFormulaList, setShowFormulaList, searchQuery, highlightedMessageId,
-    detailsCall, detailsOpen, showKBPanel, isDetailModalOpen, selectedForDetail,
+    exportToPDF, exportToWord,
+    showFormulaList, setShowFormulaList, searchQuery, setSearchQuery, highlightedMessageId, setHighlightedMessageId,
+    detailsCall, setDetailsCall, detailsOpen, setDetailsOpen, showKBPanel, setShowKBPanel, isDetailModalOpen, selectedForDetail,
     chatHook, callbacks, chatHandlers, messageEditing, formulaActions,
     handleForkMessage,
     orchestrator.thinkingProcessV3.state.steps,

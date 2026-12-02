@@ -47,5 +47,7 @@ export default {
     deletedReports: '已删除 {{count}} 份报告',
     reportDeleted: '报告已删除',
     reportDuplicated: '报告已复制',
+    reportNotFound: '报告不存在',
+    reportNotFoundDesc: '未找到该报告，可能已被删除。',
   },
 }

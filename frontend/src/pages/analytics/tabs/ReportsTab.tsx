@@ -248,7 +248,7 @@ export default function ReportsTab({ filters }: Props) {
 
       {/* 报表模板网格 */}
       {templates.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           {templates.map((template) => {
             const firstWidget = template.widgets[0]
             const format = firstWidget?.type === 'table' ? 'excel' : 'pdf'
@@ -326,7 +326,7 @@ export default function ReportsTab({ filters }: Props) {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
               <div className="space-y-[var(--space-apple-md)]">
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">报表名称</label>

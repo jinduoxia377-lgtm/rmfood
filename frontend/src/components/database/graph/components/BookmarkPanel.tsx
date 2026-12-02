@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { GraphBookmark } from './types'
 
 export interface BookmarkPanelProps {
@@ -42,7 +42,7 @@ export default function BookmarkPanel({
         </div>
         <button onClick={onClose} className="w-5 h-5 rounded flex items-center justify-center hover:bg-warning-100 dark:hover:bg-warning-800/30 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-xs transition-all">✕</button>
       </div>
-      <div className="p-3 space-y-1.5 max-h-[52vh] overflow-y-auto custom-scrollbar">
+      <div className="p-3 space-y-1.5 max-h-[52dvh] overflow-y-auto custom-scrollbar">
         <div className="flex items-center gap-1.5 mb-1">
           <input
             value={name}
@@ -75,7 +75,7 @@ export default function BookmarkPanel({
               <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300 truncate">{bm.name}</p>
               <p className="text-[11px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{bm.createdAt.toLocaleDateString('zh-CN')}</p>
             </div>
-            <button onClick={(e) => { e.stopPropagation(); onRemoveBookmark(bm.id); }} className="w-5 h-5 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-error-100 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-xs transition-all" aria-label={`删除书签 ${bm.name}`}>✕</button>
+            <button onClick={(e) => { e.stopPropagation(); onRemoveBookmark(bm.id); }} className="w-9 h-9 rounded flex items-center justify-center hover:bg-error-100 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-xs transition-all" aria-label={`删除书签 ${bm.name}`}>✕</button>
           </div>
         ))}
         {bookmarks.length === 0 && <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center py-4">暂无书签，输入名称后点击保存</p>}

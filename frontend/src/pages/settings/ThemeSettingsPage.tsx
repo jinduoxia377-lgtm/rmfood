@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Sun,
   Moon,
@@ -34,6 +35,7 @@ import {
 } from '@/theme';
 
 const ThemeSettingsPage: React.FC = () => {
+  const { t } = useTranslation();
   const {
     mode,
     accessibilityMode,
@@ -105,10 +107,10 @@ const ThemeSettingsPage: React.FC = () => {
           if (imported.mode) setThemeMode(imported.mode);
           if (imported.accessibilityMode) setAccessibilityMode(imported.accessibilityMode);
           if (imported.selectedPreset) setPresetTheme(imported.selectedPreset);
-          alert('✅ 主题配置导入成功！');
+          alert(t('pages.settings.theme.importedOk'));
         }
       } catch {
-        alert('❌ 导入失败：无效的主题配置文件');
+        alert(t('pages.settings.theme.importFail'));
       }
     };
     reader.readAsText(file);
@@ -123,10 +125,10 @@ const ThemeSettingsPage: React.FC = () => {
       {/* 页面标题 */}
       <div className="mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-          主题设置
+          {t('pages.settings.theme.title')}
         </h1>
         <p className="text-sm sm:text-base mt-2 text-[var(--text-secondary)]">
-          自定义 RMFOOD 平台的外观和交互体验，支持无障碍访问
+          {t('pages.settings.theme.desc')}
         </p>
       </div>
 
@@ -134,16 +136,16 @@ const ThemeSettingsPage: React.FC = () => {
         {/* ==================== 1. 主题模式选择 ==================== */}
         <Section
           id="theme"
-          title="主题模式"
+          title={t('pages.settings.theme.modeTitle')}
           icon={Palette}
           isExpanded={expandedSections.theme}
           onToggle={toggleSection}
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)] sm:gap-4">
             {[
-              { mode: 'light' as ThemeMode, icon: Sun, label: '浅色模式', desc: '明亮清爽，适合白天使用' },
-              { mode: 'dark' as ThemeMode, icon: Moon, label: '深色模式', desc: '护眼沉浸，适合夜间使用' },
-              { mode: 'system' as ThemeMode, icon: Monitor, label: '跟随系统', desc: '自动适配操作系统偏好' },
+              { mode: 'light' as ThemeMode, icon: Sun, label: t('pages.settings.theme.modeLight'), desc: t('pages.settings.theme.modeLightDesc') },
+              { mode: 'dark' as ThemeMode, icon: Moon, label: t('pages.settings.theme.modeDark'), desc: t('pages.settings.theme.modeDarkDesc') },
+              { mode: 'system' as ThemeMode, icon: Monitor, label: t('pages.settings.theme.modeSystem'), desc: t('pages.settings.theme.modeSystemDesc') },
             ].map(({ mode: modeOption, icon: Icon, label, desc }) => (
               <button
                 key={modeOption}
@@ -176,7 +178,7 @@ const ThemeSettingsPage: React.FC = () => {
         {/* ==================== 2. 实时预览 ==================== */}
         <Section
           id="preview"
-          title="效果预览"
+          title={t('pages.settings.theme.previewTitle')}
           icon={Eye}
           isExpanded={expandedSections.preview}
           onToggle={toggleSection}
@@ -187,12 +189,12 @@ const ThemeSettingsPage: React.FC = () => {
         {/* ==================== 3. 预设主题 ==================== */}
         <Section
           id="presets"
-          title="预设主题"
+          title={t('pages.settings.theme.presetsTitle')}
           icon={Palette}
           isExpanded={expandedSections.presets}
           onToggle={toggleSection}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
             {(['light-default', 'dark-default'] as PresetThemeId[]).map((id) => {
               const theme = presetThemes[id];
               const isActive = selectedPreset === id;
@@ -249,7 +251,7 @@ const ThemeSettingsPage: React.FC = () => {
         {/* ==================== 4. 无障碍功能 ==================== */}
         <Section
           id="accessibility"
-          title="无障碍功能"
+          title={t('pages.settings.theme.a11yTitle')}
           icon={Accessibility}
           isExpanded={expandedSections.accessibility}
           onToggle={toggleSection}
@@ -258,14 +260,14 @@ const ThemeSettingsPage: React.FC = () => {
             {/* 辅助功能模式 */}
             <div>
               <label className="block text-sm font-medium text-[var(--text-secondary)] mb-[var(--space-apple-sm)]">
-                辅助功能模式
+                {t('pages.settings.theme.a11yModeTitle')}
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
                 {[
-                  { mode: 'normal' as AccessibilityMode, icon: Eye, label: '标准', desc: '默认模式' },
-                  { mode: 'high-contrast' as AccessibilityMode, icon: ContrastIcon, label: '高对比度', desc: 'WCAG AAA' },
-                  { mode: 'reading' as AccessibilityMode, icon: BookOpen, label: '阅读模式', desc: '护眼色调' },
-                  { mode: 'color-blind' as AccessibilityMode, icon: Palette, label: '色盲友好', desc: '色觉优化' },
+                  { mode: 'normal' as AccessibilityMode, icon: Eye, label: t('pages.settings.theme.a11yNormal'), desc: t('pages.settings.theme.a11yNormalDesc') },
+                  { mode: 'high-contrast' as AccessibilityMode, icon: ContrastIcon, label: t('pages.settings.theme.a11yHighContrast'), desc: t('pages.settings.theme.a11yHighContrastDesc') },
+                  { mode: 'reading' as AccessibilityMode, icon: BookOpen, label: t('pages.settings.theme.a11yReading'), desc: t('pages.settings.theme.a11yReadingDesc') },
+                  { mode: 'color-blind' as AccessibilityMode, icon: Palette, label: t('pages.settings.theme.a11yColorBlind'), desc: t('pages.settings.theme.a11yColorBlindDesc') },
                 ].map(({ mode: accMode, icon: Icon, label, desc }) => (
                   <button
                     key={accMode}
@@ -292,8 +294,8 @@ const ThemeSettingsPage: React.FC = () => {
             {/* Reduced Motion 开关 */}
             <div className="flex items-center justify-between p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] bg-[var(--bg-secondary)]">
               <div>
-                <div className="font-medium text-[var(--text-primary)]">减少动画</div>
-                <div className="text-sm text-[var(--text-secondary)]">减少或禁用动态效果（符合用户系统偏好）</div>
+                <div className="font-medium text-[var(--text-primary)]">{t('pages.settings.theme.reducedMotion')}</div>
+                <div className="text-sm text-[var(--text-secondary)]">{t('pages.settings.theme.reducedMotionDesc')}</div>
               </div>
               <button
                 onClick={() => setMotionPreferences({ reducedMotion: !motionPreferences.reducedMotion })}
@@ -301,7 +303,7 @@ const ThemeSettingsPage: React.FC = () => {
                   relative w-14 h-8 rounded-[var(--radius-pill)] transition-colors duration-200
                   ${motionPreferences.reducedMotion ? 'bg-[var(--color-primary)]' : 'bg-[var(--border-color)]'}
                 `}
-                aria-label="切换减少动画"
+                aria-label={t('pages.settings.theme.reducedMotionAria')}
               >
                 <span
                   className={`
@@ -317,7 +319,7 @@ const ThemeSettingsPage: React.FC = () => {
         {/* ==================== 5. 导入/导出 ==================== */}
         <Section
           id="importExport"
-          title="导入 / 导出"
+          title={t('pages.settings.theme.importExportTitle')}
           icon={Share2}
           isExpanded={expandedSections.importExport}
           onToggle={toggleSection}
@@ -331,8 +333,8 @@ const ThemeSettingsPage: React.FC = () => {
               <div className="w-12 h-12 rounded-[var(--radius-pill)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/25 flex items-center justify-center mb-[var(--space-apple-sm)]">
                 <Download size={24} className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]" />
               </div>
-              <span className="font-semibold text-[var(--text-primary)]">导出配置</span>
-              <span className="text-xs text-[var(--text-secondary)] mt-1">保存为 JSON 文件</span>
+              <span className="font-semibold text-[var(--text-primary)]">{t('pages.settings.theme.exportBtn')}</span>
+              <span className="text-xs text-[var(--text-secondary)] mt-1">{t('pages.settings.theme.exportDesc')}</span>
             </button>
 
             {/* 导入 */}
@@ -343,8 +345,8 @@ const ThemeSettingsPage: React.FC = () => {
               <div className="w-12 h-12 rounded-[var(--radius-pill)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/25 flex items-center justify-center mb-[var(--space-apple-sm)]">
                 <Upload size={24} className="text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
               </div>
-              <span className="font-semibold text-[var(--text-primary)]">导入配置</span>
-              <span className="text-xs text-[var(--text-secondary)] mt-1">从文件恢复设置</span>
+              <span className="font-semibold text-[var(--text-primary)]">{t('pages.settings.theme.importBtn')}</span>
+              <span className="text-xs text-[var(--text-secondary)] mt-1">{t('pages.settings.theme.importDesc')}</span>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -357,7 +359,7 @@ const ThemeSettingsPage: React.FC = () => {
             <button
               onClick={() => {
                 navigator.clipboard.writeText(window.location.href).then(() => {
-                  alert('🔗 页面链接已复制到剪贴板');
+                  alert(t('pages.settings.theme.linkCopied'));
                 });
               }}
               className="flex flex-col items-center justify-center p-[var(--space-apple-lg)] rounded-[var(--radius-Apple-md)] border-2 border-[var(--border-color)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50"
@@ -365,8 +367,8 @@ const ThemeSettingsPage: React.FC = () => {
               <div className="w-12 h-12 rounded-[var(--radius-pill)] bg-[var(--color-accent-container)] dark:bg-[var(--color-accent-container)]/25 flex items-center justify-center mb-[var(--space-apple-sm)]">
                 <Share2 size={24} className="text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" />
               </div>
-              <span className="font-semibold text-[var(--text-primary)]">分享页面</span>
-              <span className="text-xs text-[var(--text-secondary)] mt-1">复制当前链接</span>
+              <span className="font-semibold text-[var(--text-primary)]">{t('pages.settings.theme.shareBtn')}</span>
+              <span className="text-xs text-[var(--text-secondary)] mt-1">{t('pages.settings.theme.shareDesc')}</span>
             </button>
           </div>
         </Section>
@@ -380,7 +382,7 @@ const ThemeSettingsPage: React.FC = () => {
           icon={<RotateCcw size={16} />}
           size="sm"
         >
-          重置默认设置
+          {t('pages.settings.theme.resetBtn')}
         </Button>
         <Button
           variant="primary"
@@ -388,7 +390,7 @@ const ThemeSettingsPage: React.FC = () => {
           icon={<Save size={16} />}
           size="sm"
         >
-          完成设置
+          {t('pages.settings.theme.doneBtn')}
         </Button>
       </div>
     </div>
@@ -398,7 +400,9 @@ const ThemeSettingsPage: React.FC = () => {
 // ==================== 子组件 ====================
 
 /** 主题预览组件 */
-const ThemePreview: React.FC<{ isDark: boolean }> = () => (
+const ThemePreview: React.FC<{ isDark: boolean }> = () => {
+  const { t } = useTranslation();
+  return (
   <div className="rounded-2xl overflow-hidden border border-[var(--border-color)] shadow-lg" style={{ maxWidth: '800px', margin: '0 auto' }}>
     {/* 模拟导航栏 */}
     <div className="flex items-center justify-between px-6 py-4 border-b border-border-divider bg-[var(--bg-secondary)]">
@@ -412,7 +416,7 @@ const ThemePreview: React.FC<{ isDark: boolean }> = () => (
         <div className="relative hidden sm:block">
           <input
             type="text"
-            placeholder="搜索配方..."
+            placeholder={t('pages.settings.theme.pvSearch')}
             className="pl-9 pr-4 py-2 rounded-[var(--radius-Apple-sm)] text-sm border border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]/30"
           />
           <Search size={16} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
@@ -430,12 +434,12 @@ const ThemePreview: React.FC<{ isDark: boolean }> = () => (
     <div className="p-[var(--space-apple-lg)] bg-background-default space-y-6">
       {/* 欢迎横幅 */}
       <div className="p-[var(--space-apple-lg)] rounded-2xl bg-gradient-to-r from-primary-main to-primary-dark text-white">
-        <h2 className="text-2xl font-bold mb-2">欢迎回来 👋</h2>
-        <p className="text-white/80">开始您今天的配方研发工作</p>
+        <h2 className="text-2xl font-bold mb-2">{t('pages.settings.theme.pvWelcome')}</h2>
+        <p className="text-white/80">{t('pages.settings.theme.pvWelcomeSub')}</p>
       </div>
 
       {/* 统计卡片 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <div className="p-5 rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-sm hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
             <div className="w-10 h-10 rounded-[var(--radius-Apple-sm)] bg-[var(--color-primary)]/10 flex items-center justify-center">
@@ -444,7 +448,7 @@ const ThemePreview: React.FC<{ isDark: boolean }> = () => (
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold text-[var(--text-primary)]">128</span>
-            <span className="text-sm text-[var(--text-secondary)]">配方总数</span>
+            <span className="text-sm text-[var(--text-secondary)]">{t('pages.settings.theme.pvFormulas')}</span>
           </div>
         </div>
         <div className="p-5 rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-sm hover:shadow-md transition-shadow">
@@ -455,39 +459,40 @@ const ThemePreview: React.FC<{ isDark: boolean }> = () => (
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold text-[var(--text-primary)]">32</span>
-            <span className="text-sm text-[var(--text-secondary)]">实验总数</span>
+            <span className="text-sm text-[var(--text-secondary)]">{t('pages.settings.theme.pvExperiments')}</span>
           </div>
         </div>
       </div>
 
       {/* 按钮预览 */}
       <div>
-        <h3 className="text-sm font-medium text-[var(--text-secondary)] mb-[var(--space-apple-sm)]">按钮样式</h3>
+        <h3 className="text-sm font-medium text-[var(--text-secondary)] mb-[var(--space-apple-sm)]">{t('pages.settings.theme.pvButtons')}</h3>
         <div className="flex flex-wrap gap-[var(--space-apple-sm)]">
           <button className="px-5 py-2.5 rounded-[var(--radius-Apple-sm)] font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast-text)] hover:bg-[var(--color-primary)] transition-colors shadow-sm">
-            主要按钮
+            {t('pages.settings.theme.pvBtnPrimary')}
           </button>
           <button className="px-5 py-2.5 rounded-[var(--radius-Apple-sm)] font-medium border-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 transition-colors">
-            次要按钮
+            {t('pages.settings.theme.pvBtnSecondary')}
           </button>
           <button className="px-5 py-2.5 rounded-[var(--radius-Apple-sm)] font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 transition-colors">
-            文本按钮
+            {t('pages.settings.theme.pvBtnText')}
           </button>
         </div>
       </div>
 
       {/* 输入框预览 */}
       <div>
-        <h3 className="text-sm font-medium text-[var(--text-secondary)] mb-[var(--space-apple-sm)]">输入框样式</h3>
+        <h3 className="text-sm font-medium text-[var(--text-secondary)] mb-[var(--space-apple-sm)]">{t('pages.settings.theme.pvInput')}</h3>
         <input
           type="text"
-          placeholder="请输入内容..."
+          placeholder={t('pages.settings.theme.pvInputPh')}
           className="w-full px-[var(--space-apple-md)] py-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
         />
       </div>
     </div>
   </div>
-);
+  );
+};
 
 /** 自定义对比度图标 */
 const ContrastIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className }) => (

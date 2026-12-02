@@ -306,7 +306,7 @@ export function SynergyFormulaDesigner() {
 
             {/* 步骤 1: 功效选择 */}
             {currentStep === 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
                 {EFFICACY_OPTIONS.map(option => (
                   <button
                     key={option.id}
@@ -439,7 +439,7 @@ export function SynergyFormulaDesigner() {
             {currentStep === 3 && generationResult && (
               <div className="space-y-6 mt-6">
                 {/* 总体评分卡片 */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
                   {[
                     { label: '协同指数', value: generationResult.synergy_summary?.overall_si ?? 0, icon: <Brain />, color: 'blue' },
                     { label: '方案数', value: generationResult.optimization_summary?.solution_count ?? 0, icon: <BarChart3 />, color: 'green' },
@@ -537,7 +537,7 @@ export function SynergyFormulaDesigner() {
           <div className="space-y-4">
             <h4 className="font-medium text-neutral-700 dark:text-neutral-300">NSGA-III 优化器配置</h4>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm text-neutral-600 dark:text-neutral-400 mb-1">种群大小</label>
                 <Input type="number" defaultValue={100} min={20} max={200} />

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 实验详情页 - Phase 3 增强版
  * 完整实验数据管理：数据录入表格 + 图表可视化 + 状态流转 + 时间线
  * 全面使用公共组件：Card/CardHeader/CardTitle/CardContent + Button/Input/Badge
@@ -642,7 +642,7 @@ function DataParseModal({ experimentId, onClose }: { experimentId: number; onClo
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-xl w-full max-w-2xl max-h-[85dvh] flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-color)]">
           <div className="flex items-center gap-2">
             <Upload size={18} className="text-[var(--color-primary-text)]" />
@@ -1311,7 +1311,7 @@ export default function ExperimentDetailPage() {
                   </div>
                   <button
                     onClick={() => deleteAttachMut.mutate(att.id)}
-                    className="p-1 rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] opacity-0 group-hover:opacity-100 transition-all"
+                    className="p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] transition-all"
                   >
                     <X size={14} />
                   </button>

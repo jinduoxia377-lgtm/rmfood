@@ -61,19 +61,19 @@ interface SensitivityAnalysisProps {
 }
 
 const DEFAULT_PARAMETERS: SensitivityParameter[] = [
-  { id: 'ph', name: 'pH 值', unit: '', baseValue: 6.5, minValue: 3.5, maxValue: 9.0, step: 0.1, currentValue: 6.5 },
-  { id: 'temperature', name: '温度', unit: '°C', baseValue: 25, minValue: 4, maxValue: 80, step: 1, currentValue: 25 },
-  { id: 'concentration', name: '浓度', unit: '%', baseValue: 10, minValue: 1, maxValue: 50, step: 0.5, currentValue: 10 },
-  { id: 'time', name: '时间', unit: 'min', baseValue: 30, minValue: 5, maxValue: 120, step: 5, currentValue: 30 },
+  { id: 'ph', name: 'ai.sensitivity.param.ph', unit: '', baseValue: 6.5, minValue: 3.5, maxValue: 9.0, step: 0.1, currentValue: 6.5 },
+  { id: 'temperature', name: 'ai.sensitivity.param.temperature', unit: '°C', baseValue: 25, minValue: 4, maxValue: 80, step: 1, currentValue: 25 },
+  { id: 'concentration', name: 'ai.sensitivity.param.concentration', unit: '%', baseValue: 10, minValue: 1, maxValue: 50, step: 0.5, currentValue: 10 },
+  { id: 'time', name: 'ai.sensitivity.param.time', unit: 'min', baseValue: 30, minValue: 5, maxValue: 120, step: 5, currentValue: 30 },
 ]
 
 const METRIC_LABELS: Record<keyof MetricResult, string> = {
-  efficacy: '功效',
-  stability: '稳定性',
-  cost: '成本效益',
-  safety: '安全性',
-  sensory: '感官品质',
-  overall: '综合评分',
+  efficacy: 'ai.sensitivity.metric.efficacy',
+  stability: 'ai.sensitivity.metric.stability',
+  cost: 'ai.sensitivity.metric.cost',
+  safety: 'ai.sensitivity.metric.safety',
+  sensory: 'ai.sensitivity.metric.sensory',
+  overall: 'ai.sensitivity.metric.overall',
 }
 
 const METRIC_COLORS: Record<keyof MetricResult, string> = {
@@ -131,7 +131,7 @@ export function SensitivityAnalysis({
   )
   const [activeParamId, setActiveParamId] = useState<string>(baseParameters[0]?.id || '')
   const [scenarios, setScenarios] = useState<ScenarioConfig[]>([
-    { id: 'A', name: '基准场景', color: SCENARIO_COLORS[0], parameters: {}, results: null },
+    { id: 'A', name: 'ai.sensitivity.baseScenario', color: SCENARIO_COLORS[0], parameters: {}, results: null },
   ])
   const [activeScenarioIndex, setActiveScenarioIndex] = useState(0)
   const [showHeatmapDetail, setShowHeatmapDetail] = useState<{ param: string; metric: string } | null>(null)
@@ -244,7 +244,7 @@ export function SensitivityAnalysis({
 
       const newScenario: ScenarioConfig = {
         id: String.fromCharCode(65 + scenarios.length),
-        name: name || `场景 ${String.fromCharCode(65 + scenarios.length)}`,
+        name: name || t('ai.sensitivity.scenarioDefault', { letter: String.fromCharCode(65 + scenarios.length) }),
         color: SCENARIO_COLORS[scenarios.length],
         parameters: { ...currentParams },
         results: { ...currentResults },
@@ -253,7 +253,7 @@ export function SensitivityAnalysis({
       setScenarios(prev => [...prev, newScenario])
       setActiveScenarioIndex(scenarios.length)
     },
-    [scenarios.length, currentParams, currentResults],
+    [scenarios.length, currentParams, currentResults, t],
   )
 
   const applyScenario = useCallback(
@@ -294,15 +294,15 @@ export function SensitivityAnalysis({
         <div>
           <h3 className="text-lg font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
             <Sliders className="w-5 h-5 text-accent-500" />
-            What-if 敏感性分析
+            {t('ai.sensitivity.title')}
           </h3>
           <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            调整参数观察对配方指标的影响（±20% 变化范围）
+            {t('ai.sensitivity.subtitle')}
           </p>
         </div>
         <button onClick={resetToBaseline} className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors">
           <RotateCcw className="w-4 h-4" />
-          重置基准
+          {t('ai.sensitivity.resetBase')}
         </button>
       </div>
 
@@ -324,7 +324,7 @@ export function SensitivityAnalysis({
               return (
                 <div key={param.id} className={`space-y-2 rounded-xl p-3 transition-colors cursor-pointer ${isActive ? 'bg-accent-50 dark:bg-accent-300/20' : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50'}`}  role="button" tabIndex={0} onClick={() => setActiveParamId(param.id)}>
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{param.name}</label>
+                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t(param.name)}</label>
                     <span className={`text-xs font-mono px-2 py-0.5 rounded ${
                       Math.abs(deviation) < 1 ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600' :
                       deviation > 0 ? 'bg-secondary-100 dark:bg-secondary-300/25 text-secondary-600' :
@@ -361,7 +361,7 @@ export function SensitivityAnalysis({
           {/* 当前结果摘要 */}
           <div className="mt-6 pt-4 border-t border-neutral-100 dark:border-neutral-800">
             <h5 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-3">{t('ai.stability.tab.sensitivity.realtimeResults')}</h5>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               {(Object.keys(METRIC_LABELS) as (keyof MetricResult)[]).slice(0, 4).map(metric => {
                 const diff = currentResults[metric] - baselineResults[metric]
                 const Icon = diff > 0.5 ? TrendingUp : diff < -0.5 ? TrendingDown : Minus
@@ -390,7 +390,7 @@ export function SensitivityAnalysis({
           className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-5"
         >
           <h4 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 mb-4">
-            参数影响曲线 - {parameters.find(p => p.id === activeParamId)?.name || ''}
+            {t('ai.sensitivity.curveTitle')} - {parameters.find(p => p.id === activeParamId)?.name || ''}
           </h4>
 
           <div className="h-72">
@@ -434,7 +434,7 @@ export function SensitivityAnalysis({
                   stroke="var(--color-primary-500, #10b981)"
                   strokeWidth={2}
                   strokeDasharray="5 5"
-                  label={{ value: '基准', position: 'top', fontSize: 12 }}
+                  label={{ value: t('ai.sensitivity.baseline'), position: 'top', fontSize: 12 }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -467,7 +467,7 @@ export function SensitivityAnalysis({
                 <th className="py-2 px-3 text-left font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.stability.tab.sensitivity.headerParamMetric')}</th>
                 {(Object.keys(METRIC_LABELS) as (keyof MetricResult)[]).map(metric => (
                   <th key={metric} className="py-2 px-3 text-center font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                    {METRIC_LABELS[metric]}
+                    {t(METRIC_LABELS[metric])}
                   </th>
                 ))}
               </tr>
@@ -486,7 +486,7 @@ export function SensitivityAnalysis({
                         className="py-2 px-3 text-center cursor-pointer hover:opacity-80 transition-opacity relative"
                         style={{ backgroundColor: getHeatmapColor(value) }}
                         onClick={() =>
-                          setShowHeatmapDetail({ param: row.parameter, metric: METRIC_LABELS[metric] })
+                          setShowHeatmapDetail({ param: row.parameter, metric: t(METRIC_LABELS[metric]) })
                         }
                       >
                         <span className={`font-mono text-xs ${Math.abs(value) >= 5 ? 'font-bold' : ''}`}>
@@ -542,21 +542,21 @@ export function SensitivityAnalysis({
                     {showHeatmapDetail.param} → {showHeatmapDetail.metric}
                   </h4>
                   <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-                    该参数的变化对目标指标的影响程度和方向
+                    {t('ai.sensitivity.heatmapTitle')}
                   </p>
                 </div>
               </div>
               <div className="space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
-                <p>• 正值表示参数增加时，该指标上升</p>
-                <p>• 负值表示参数增加时，该指标下降</p>
-                <p>• 绝对值越大，敏感性越强</p>
-                <p>• 建议关注绝对值 &gt; 5 的关键敏感点</p>
+                <p>• {t('ai.sensitivity.notePositive')}</p>
+                <p>• {t('ai.sensitivity.noteNegative')}</p>
+                <p>• {t('ai.sensitivity.noteMagnitude')}</p>
+                <p>• {t('ai.sensitivity.noteThreshold')}</p>
               </div>
               <button
                 onClick={() => setShowHeatmapDetail(null)}
                 className="mt-4 w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-sm font-medium hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
               >
-                关闭
+                {t('ai.sensitivity.close')}
               </button>
             </motion.div>
           </motion.div>
@@ -572,17 +572,17 @@ export function SensitivityAnalysis({
         <div className="flex items-center justify-between mb-4">
           <h4 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
             <Zap className="w-4 h-4 text-warning-500" />
-            场景对比（最多 3 个）
+            {t('ai.sensitivity.scenarioCompare')}
           </h4>
           {scenarios.length < 3 && (
             <button
               onClick={() => {
-                const name = prompt('输入场景名称：')
+                const name = prompt(t('ai.sensitivity.scenarioNamePrompt'))
                 if (name) saveAsScenario(name)
               }}
               className="px-3 py-1.5 text-xs font-medium text-accent-600 bg-accent-50 dark:bg-accent-300/20 hover:bg-accent-100 dark:hover:bg-accent-900/30 rounded-lg transition-colors"
             >
-              + 新增场景
+              + {t('ai.sensitivity.addScenario')}
             </button>
           )}
         </div>
@@ -608,7 +608,7 @@ export function SensitivityAnalysis({
                 >
                   {isBest && (
                     <div className="absolute -top-2 -right-2 bg-warning-400 text-white text-xs px-2 py-0.5 rounded-full font-medium">
-                      推荐
+                      {t('ai.sensitivity.recommended')}
                     </div>
                   )}
 
@@ -617,7 +617,7 @@ export function SensitivityAnalysis({
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: scenario.color }}
                     />
-                    <h5 className="font-semibold text-neutral-900 dark:text-white">{scenario.name}</h5>
+                    <h5 className="font-semibold text-neutral-900 dark:text-white">{t(scenario.name)}</h5>
                   </div>
 
                   {scenario.results ? (
@@ -648,12 +648,12 @@ export function SensitivityAnalysis({
                         className="w-full mt-2 py-1.5 text-xs font-medium text-accent-600 bg-accent-50 dark:bg-accent-300/20 hover:bg-accent-100 rounded-lg transition-colors flex items-center justify-center gap-1"
                       >
                         <CheckCircle2 className="w-3 h-3" />
-                        应用此场景
+                        {t('ai.sensitivity.applyScenario')}
                       </button>
                     </div>
                   ) : (
                     <div className="text-center py-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">
-                      点击保存当前配置为场景
+                      {t('ai.sensitivity.saveScenarioHint')}
                     </div>
                   )}
                 </motion.div>
@@ -670,9 +670,9 @@ export function SensitivityAnalysis({
                 data={(Object.keys(METRIC_LABELS) as (keyof MetricResult)[])
                   .filter(m => m !== 'overall')
                   .map(metric => {
-                    const bar: any = { name: METRIC_LABELS[metric] }
+                    const bar: any = { name: t(METRIC_LABELS[metric]) }
                     scenarios.forEach(s => {
-                      bar[s.name] = s.results?.[metric] || 0
+                      bar[t(s.name)] = s.results?.[metric] || 0
                     })
                     return bar
                   })}
@@ -687,7 +687,7 @@ export function SensitivityAnalysis({
                   .map(scenario => (
                     <Bar
                       key={scenario.id}
-                      dataKey={scenario.name}
+                      dataKey={t(scenario.name)}
                       fill={scenario.color}
                       radius={[4, 4, 0, 0]}
                     />

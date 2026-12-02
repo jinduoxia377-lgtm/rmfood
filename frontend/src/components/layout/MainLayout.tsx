@@ -245,7 +245,8 @@ function MobileSidebarContent({
  * 设计：
  * - 顶栏左上角常驻 ☰ 汉堡按钮（经典三条横杠，所有屏幕尺寸可见）
  * - 点击 → 全屏抽屉（z-400），遮罩 z-350
- * - 移动端 (<768px) 额外显示底部导航栏 + 滑动手势支持
+ * - 移动端 (<768px) 额外显示底部导航栏 + 滑动手势支持；
+ *   平板 (768–1023px) 同样显示底部导航栏（<1024px 与抽屉同一断点）
  * - 无 NavigationRail，无页面切换动画
  */
 export default function MainLayout() {
@@ -254,6 +255,7 @@ export default function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { openHelp } = useShortcutHelp();
+  // 注意：isMobile(<768) 只用于手势等手机专属细节；导航可见性一律以 isDesktop(≥1024) 为准。
   const { isMobile } = useBreakpoint();
 
   useRealtimeSync();
@@ -289,9 +291,11 @@ export default function MainLayout() {
     }
   }, [sidebarCollapsed]);
 
-  // 处理 Logout
-  const handleLogout = useCallback(() => {
-    logout();
+  // 处理 Logout — P2-1：先 await logout() 完成本地清理，再导航，避免登出竞态
+  // （未 await 时 navigate('/login') 先执行，isAuthenticated 仍为 true，
+  //   GuestGuard 会立即重定向回 /dashboard，且可能未登出）。
+  const handleLogout = useCallback(async () => {
+    await logout();
     navigate('/login');
   }, [logout, navigate]);
 
@@ -568,13 +572,22 @@ export default function MainLayout() {
 
       {/* ── 站点页脚（A-14）──
           此前全站没有 contentinfo 地标，屏幕阅读器缺少「页面底部信息」定位点。
-          补一条 32px 高的窄条：<footer> 是 <div> 的直接子元素（不在 main /
-          section / article 内），因此自动获得 contentinfo 角色。
-          移动端用 paddingBottom 让位给固定底部导航栏，避免被 64px 的 nav 盖住。 */}
+          补一条窄条：<footer> 是 <div> 的直接子元素（不在 main / section / article 内），
+          因此自动获得 contentinfo 角色。
+
+          P0 修复（390×844 实测）：页脚 top 709 / bottom 844，而底部导航
+          top 780 / 高 64 → 有 64px 落在固定导航栏下面。此前用 paddingBottom
+          往页脚内部加 64px，只把文字顶上去，页脚块本身仍然延伸到导航栏背后。
+          现在 <768px 直接 `hidden`：页脚只有 ICP 备案号 + 版权，而 64px 导航
+          已占手机屏高约 8%。display:none 的块不参与 flex 布局、不占空间，
+          因此隐藏后不会留下任何布局空隙；≥768px（md）保持原有 flex 布局不变。 */}
       <footer
-        className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pt-2 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900"
+        className="shrink-0 hidden md:flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2"
         style={{
-          paddingBottom: isMobile ? 'calc(64px + var(--safe-area-inset-bottom, 0px))' : '8px',
+          /* 768–1023px 平板档同时有页脚与底部导航（导航见 :611）。
+             页脚是静态元素、导航是 fixed 覆盖层，故此处需为其让出 64px，
+             否则页脚文字会被导航栏压住。≥1024px 无底部导航，余量为 0。 */
+          paddingBottom: isDesktop ? undefined : 'calc(64px + var(--safe-area-inset-bottom, 0px))',
           fontSize: 'var(--text-caption, 12px)',
           color: 'var(--text-secondary, #64748b)',
         }}
@@ -592,8 +605,14 @@ export default function MainLayout() {
         <span>© {new Date().getFullYear()} 莱茵分子</span>
       </footer>
 
-      {/* ── 底部导航栏（仅移动端） ── */}
-      {isMobile && <MobileBottomNav />}
+      {/* ── 底部导航栏（<1024px：手机 + 平板） ──
+          P1 修复（820px 实测）：原条件 `isMobile`(<768) 与桌面侧边栏(≥1024)
+          / 汉堡抽屉(!isDesktop) 两套断点不一致，导致 768–1023px 平板档
+          既无常驻侧边栏、也无底部导航，只能靠汉堡抽屉导航。
+          这里改用与侧边栏同一套 1024px 断点（`!isDesktop`），三档导航恰好在
+          1024px 处交接，无空档也无重叠；抽屉与汉堡按钮保持原样（仍 !isDesktop），
+          平板可继续从「更多」/抽屉进入次要入口。 */}
+      {!isDesktop && <MobileBottomNav />}
 
       <CommandPalette />
     </div>

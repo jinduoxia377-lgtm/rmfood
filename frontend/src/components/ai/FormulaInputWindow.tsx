@@ -358,7 +358,7 @@ export function FormulaInputWindow({ onClose, onSubmit }: FormulaInputWindowProp
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-white dark:bg-neutral-800 rounded-lg p-3 text-center">
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">协同评分</p>
               <p className="text-lg font-bold text-accent-600">
@@ -412,7 +412,7 @@ export function FormulaInputWindow({ onClose, onSubmit }: FormulaInputWindowProp
                 <button
                   onClick={() => handleDeleteFormula(formula.id)}
                   disabled={result.isLoading}
-                  className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-error-100 dark:hover:bg-error-900/30 rounded transition-all"
+                  className="p-1.5 hover:bg-error-100 dark:hover:bg-error-900/30 rounded transition-all"
                 >
                   <Trash2 className="w-4 h-4 text-error-500" />
                 </button>

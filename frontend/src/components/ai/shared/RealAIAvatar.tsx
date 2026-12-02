@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { Leaf } from 'lucide-react';
 import { AIAvatarFallback } from './AIAvatarFallback';
 import envConfig from '@/config/env';
+import { useTranslation } from 'react-i18next';
 
 /** 会话级缓存：同一页面会话内 AI 头像保持不变 */
 let cachedAIAvatarUrl: string | null = null;
@@ -27,6 +28,7 @@ export interface RealAIAvatarProps {
 }
 
 export function RealAIAvatar({ size = 'sm', className = '' }: RealAIAvatarProps) {
+  const { t } = useTranslation();
   // 直接用模块级缓存初始化（缓存稳定，无需 effect 同步，避免 effect 内 setState 级联渲染）
   const [url, setUrl] = useState<string | null>(() => cachedAIAvatarUrl);
   const [backendFailed, setBackendFailed] = useState(false);
@@ -42,7 +44,7 @@ export function RealAIAvatar({ size = 'sm', className = '' }: RealAIAvatarProps)
           credentials: 'include',
           headers: csrf ? { 'X-CSRF-Token': csrf } : undefined,
         });
-        if (!res.ok) throw new Error('AI 头像生成失败');
+        if (!res.ok) throw new Error(t('ai.avatar.generateFailed'));
         const blob = await res.blob();
         const objectUrl = URL.createObjectURL(blob);
         cachedAIAvatarUrl = objectUrl;
@@ -63,7 +65,7 @@ export function RealAIAvatar({ size = 'sm', className = '' }: RealAIAvatarProps)
     return (
       <img
         src={url}
-        alt="AI 研发助手"
+        alt={t('ai.avatar.assistant')}
         data-testid="real-ai-avatar"
         className={`${sizeClass} flex-shrink-0 rounded-full object-cover ring-1 ring-border ${className}`}
       />
@@ -80,7 +82,7 @@ export function RealAIAvatar({ size = 'sm', className = '' }: RealAIAvatarProps)
     <span
       className={`${sizeClass} flex-shrink-0 flex items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-[#10b981] text-white ${className}`}
       role="img"
-      aria-label="AI 研发助手"
+      aria-label={t('ai.avatar.assistant')}
     >
       <Leaf className="h-4 w-4" aria-hidden="true" />
     </span>

@@ -8,9 +8,11 @@ interface CloneOrgDialogProps {
   onClone: (newName: string) => Promise<number>;
   onClose: () => void;
   onCloned?: (newId: number) => void;
+  /** Org P0-7：仅 owner/admin 可克隆组织 */
+  canManage?: boolean;
 }
 
-export function CloneOrgDialog({ open, sourceOrg, onClone, onClose, onCloned }: CloneOrgDialogProps) {
+export function CloneOrgDialog({ open, sourceOrg, onClone, onClose, onCloned, canManage = true }: CloneOrgDialogProps) {
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +102,7 @@ export function CloneOrgDialog({ open, sourceOrg, onClone, onClose, onCloned }: 
           </button>
           <button
             onClick={handleClone}
-            disabled={loading || cloned || !name.trim()}
+            disabled={loading || cloned || !name.trim() || !canManage}
             className="px-[var(--space-apple-md)] py-2 text-sm bg-secondary-container text-secondary-main rounded-[var(--radius-Apple-sm)] hover:bg-secondary-container disabled:opacity-50 transition-colors flex items-center gap-2"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}

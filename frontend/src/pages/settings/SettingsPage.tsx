@@ -76,30 +76,58 @@ const TABS: { id: TabId; labelKey: string; icon: typeof User; descKey: string }[
   { id: 'mcp', labelKey: 'pages.settings.tabMcp', icon: Server, descKey: 'pages.settings.mcpDesc' },
 ]
 
-// ─── 角色显示映射（账户信息卡片） ──────────────────────────────
-const ROLE_LABELS: Record<string, string> = {
-  admin: '管理员',
-  reviewer: '审核员',
-  researcher: '研究员',
-  formulator: '配方师',
-  guest: '访客',
+// ─── 角色显示映射（账户信息卡片） — 值经 i18n 键解析 ──────────────
+const ROLE_LABEL_KEYS: Record<string, string> = {
+  admin: 'pages.settings.roleAdmin',
+  reviewer: 'pages.settings.roleReviewer',
+  researcher: 'pages.settings.roleResearcher',
+  formulator: 'pages.settings.roleFormulator',
+  guest: 'pages.settings.roleGuest',
 }
 
 // ─── 工具函数 ─────────────────────────────────────────────────────
 const fmtDate = (d: string | Date) =>
   new Date(d).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })
 
+// 提取后端错误详情（FastAPI detail），供 catch (e) 统一取用；避免 any 逃生
+const apiErrDetail = (e: unknown): string | null => {
+  const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
+  return typeof detail === 'string' ? detail : null
+}
+
+// 后端 /users/me/settings/login-history 与 /devices 返回的条目形状（字段见各 map 注释）
+interface LoginHistoryItem {
+  id?: number | string
+  ip_address?: string
+  created_at?: string
+  user_agent?: string
+  is_current?: boolean
+  details?: { user_agent?: string; device_type?: string }
+}
+interface DeviceItem {
+  id?: number | string
+  is_current?: boolean
+  is_active?: boolean
+  device_name?: string
+  name?: string
+  device_type?: string
+  type?: string
+  last_active?: string
+  lastActive?: string
+}
+
 // ─── LLM 配置面板（独立组件，hooks 归属自身 fiber，避免 Rules of Hooks 违规）────
 // provider 预设 — 与后端 PROVIDER_PRESETS（ai_model_config_service.py）对齐
-const LLM_PROVIDER_PRESETS: Record<string, { label: string; baseUrl: string; defaultModel: string; models: string[] }> = {
-  deepseek:  { label: 'DeepSeek（深度求索）', baseUrl: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat', models: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-coder'] },
-  openai:    { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o', models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo'] },
-  zhipu:     { label: '智谱 GLM', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-4-plus', models: ['glm-4-plus', 'glm-4-air', 'glm-4-flash'] },
-  qwen:      { label: '通义千问', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', defaultModel: 'qwen-plus', models: ['qwen-plus', 'qwen-turbo', 'qwen-max'] },
-  anthropic: { label: 'Anthropic（Claude）', baseUrl: 'https://api.anthropic.com/v1', defaultModel: 'claude-3-5-sonnet', models: ['claude-3-5-sonnet', 'claude-3-opus'] },
+const LLM_PROVIDER_PRESETS: Record<string, { labelKey: string; baseUrl: string; defaultModel: string; models: string[] }> = {
+  deepseek:  { labelKey: 'pages.settings.llm.presets.deepseek', baseUrl: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat', models: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-coder'] },
+  openai:    { labelKey: 'pages.settings.llm.presets.openai', baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o', models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo'] },
+  zhipu:     { labelKey: 'pages.settings.llm.presets.zhipu', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-4-plus', models: ['glm-4-plus', 'glm-4-air', 'glm-4-flash'] },
+  qwen:      { labelKey: 'pages.settings.llm.presets.qwen', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', defaultModel: 'qwen-plus', models: ['qwen-plus', 'qwen-turbo', 'qwen-max'] },
+  anthropic: { labelKey: 'pages.settings.llm.presets.anthropic', baseUrl: 'https://api.anthropic.com/v1', defaultModel: 'claude-3-5-sonnet', models: ['claude-3-5-sonnet', 'claude-3-opus'] },
 }
 
 function LlmPanel() {
+  const { t } = useTranslation()
   // 初始化：从真实数据通道（rmfood_model_configs.llm）读取，而非孤立的 api_keys 列表
   const initial = ConfigManager.getModelConfig('llm')
   const [apiKey, setApiKey] = useState(initial.apiKey ?? '')
@@ -158,13 +186,13 @@ function LlmPanel() {
       setProviderWarning('')
       if (!preset.models.includes(model)) setModel(preset.defaultModel)
     } else {
-      setProviderWarning(`服务商「${p}」不在预设列表中，Base URL 与模型需手动填写`)
+      setProviderWarning(t('pages.settings.llm.providerNotPreset', { p }))
     }
   }
 
   const handleSave = async () => {
     if (!keyValid) {
-      setErrorMsg(`API 密钥长度不足（${apiKey.length}/40+ 字符），请完整复制以 "sk-" 开头的密钥`)
+      setErrorMsg(t('pages.settings.llm.keyLenSaveError', { n: apiKey.length }))
       setSuccessMsg('')
       return
     }
@@ -192,19 +220,19 @@ function LlmPanel() {
         const r = await ConfigManager.syncToBackend('llm', llmConfig)
         if (r.success && r.llmActive !== undefined) {
           backendNote = r.llmActive && r.llmKeyConfigured
-            ? '，已同步到后端数据库且密钥已生效'
-            : '，已写入数据库但后端 LLM 运行时未激活（密钥未实际生效，请检查后端日志）'
+            ? t('pages.settings.llm.savedBackendActive')
+            : t('pages.settings.llm.savedBackendInactive')
         } else if (r.success) {
-          backendNote = '，已同步到后端数据库'
+          backendNote = t('pages.settings.llm.savedBackend')
         } else {
           // 失败时区分"权限不足"（HTTP 403）与"后端未启动"，给普通用户明确指引
-          backendNote = '（后端同步失败：403 需管理员权限——当前 /ai 对话仍使用服务器已配置的密钥，您的本地配置不会影响对话功能；或后端服务未启动。本地已保存）'
+          backendNote = t('pages.settings.llm.savedBackendFail')
         }
       }
-      setSuccessMsg(`配置已保存${backendNote}`)
+      setSuccessMsg(t('pages.settings.llm.savedOk', { note: backendNote }))
       setTimeout(() => setSuccessMsg(''), 4000)
     } catch (err: unknown) {
-      setErrorMsg(`保存失败：${err instanceof Error ? err.message : '未知错误'}`)
+      setErrorMsg(t('pages.settings.llm.saveFail', { msg: err instanceof Error ? err.message : t('pages.settings.llm.unknownError') }))
     } finally {
       setSaving(false)
     }
@@ -222,10 +250,10 @@ function LlmPanel() {
         const r = await ModelClient.testLlmConfig({ provider, apiKey, baseUrl, model })
         setTestResult({ ok: r.success, detail: r.detail })
       } catch (err: unknown) {
-        setTestResult({ ok: false, detail: `验活请求失败：${err instanceof Error ? err.message : '网络错误'}` })
+        setTestResult({ ok: false, detail: t('pages.settings.llm.testReqFail', { msg: err instanceof Error ? err.message : t('pages.settings.llm.networkError') }) })
       }
     } else {
-      setTestResult({ ok: false, detail: '请先填写有效密钥（≥ 20 字符）再验活' })
+      setTestResult({ ok: false, detail: t('pages.settings.llm.testNeedKey') })
     }
 
     // ② 回读后端 /ai/models/status 的真实运行时状态（测的是后端当前密钥，不是刚填的）
@@ -236,25 +264,25 @@ function LlmPanel() {
         const st = llm as { status?: string; provider?: string; model?: string; note?: string; suggestion?: string; api_key_configured?: boolean; key_source?: string }
         const ok = st.status === 'active'
         const keySourceLabel = st.key_source === 'user'
-          ? '（密钥来源：您的个人密钥）'
+          ? t('pages.settings.llm.keySourceUser')
           : st.key_source === 'db'
-            ? '（密钥来源：服务器数据库）'
+            ? t('pages.settings.llm.keySourceDb')
             : st.key_source === 'env'
-              ? '（密钥来源：服务器环境变量）'
+              ? t('pages.settings.llm.keySourceEnv')
               : st.key_source === 'none'
-                ? '（服务器暂无密钥，/ai 对话将走降级推理引擎）'
+                ? t('pages.settings.llm.keySourceNone')
                 : ''
         setStatusNote({
           ok,
           detail: ok
-            ? `后端当前 LLM 运行中：服务商 ${st.provider || provider}，模型 ${st.model || model}${keySourceLabel}`
-            : `后端当前 LLM 未就绪（${st.status}）：${st.note || st.suggestion || '请保存配置后重试，或检查后端服务日志'}${keySourceLabel}`,
+            ? t('pages.settings.llm.backendActive', { provider: st.provider || provider, model: st.model || model, source: keySourceLabel })
+            : t('pages.settings.llm.backendNotReady', { status: st.status, note: st.note || st.suggestion || t('pages.settings.llm.saveFailHint'), source: keySourceLabel }),
         })
       } else {
-        setStatusNote({ ok: false, detail: '后端未返回 LLM 状态，请确认后端服务已启动' })
+        setStatusNote({ ok: false, detail: t('pages.settings.llm.backendNoStatus') })
       }
     } catch (err: unknown) {
-      setStatusNote({ ok: false, detail: `状态回读失败：${err instanceof Error ? err.message : '网络错误'}` })
+      setStatusNote({ ok: false, detail: t('pages.settings.llm.statusReadFail', { msg: err instanceof Error ? err.message : t('pages.settings.llm.networkError') }) })
     } finally {
       setTesting(false)
     }
@@ -263,7 +291,7 @@ function LlmPanel() {
   // ── 我的密钥：保存 / 删除 / 验活 ─────────────────────────────
   const handleMyKeySave = async () => {
     if (myKeyApi.length < 20) {
-      setMyKeyTestResult({ ok: false, detail: `密钥长度不足（${myKeyApi.length}/20 字符），请填写完整的 API 密钥` })
+      setMyKeyTestResult({ ok: false, detail: t('pages.settings.myKey.lenShort', { n: myKeyApi.length }) })
       return
     }
     setMyKeyLoading(true)
@@ -272,10 +300,10 @@ function LlmPanel() {
       const r = await ModelClient.saveUserLlmKey({ provider: myKeyProvider, apiKey: myKeyApi, baseUrl, model: myKeyModel })
       if (r.success) {
         setMyKeyStatus({ configured: true, provider: myKeyProvider, model: myKeyModel, keyMasked: r.keyMasked })
-        setMyKeyTestResult({ ok: true, detail: `您的个人密钥已保存（${r.keyMasked}），/ai 对话将使用您自己的密钥` })
+        setMyKeyTestResult({ ok: true, detail: t('pages.settings.myKey.saved', { masked: r.keyMasked }) })
         setMyKeyApi('')
       } else {
-        setMyKeyTestResult({ ok: false, detail: r.error || '保存失败' })
+        setMyKeyTestResult({ ok: false, detail: r.error || t('pages.settings.myKey.saveFail') })
       }
     } finally {
       setMyKeyLoading(false)
@@ -287,10 +315,10 @@ function LlmPanel() {
     try {
       const r = await ModelClient.deleteUserLlmKey()
       if (r.success) {
-        setMyKeyStatus({ configured: false, note: '已删除' })
-        setMyKeyTestResult({ ok: true, detail: '您的个人密钥已删除，/ai 对话将回退到服务器密钥' })
+        setMyKeyStatus({ configured: false, note: t('pages.settings.myKey.noteDeleted') })
+        setMyKeyTestResult({ ok: true, detail: t('pages.settings.myKey.deleted') })
       } else {
-        setMyKeyTestResult({ ok: false, detail: r.message || '删除失败' })
+        setMyKeyTestResult({ ok: false, detail: r.message || t('pages.settings.myKey.deleteFail') })
       }
     } finally {
       setMyKeyDeleting(false)
@@ -299,7 +327,7 @@ function LlmPanel() {
 
   const handleMyKeyTest = async () => {
     if (myKeyApi.length < 20) {
-      setMyKeyTestResult({ ok: false, detail: '请先填写有效密钥（≥ 20 字符）再验活' })
+      setMyKeyTestResult({ ok: false, detail: t('pages.settings.myKey.needKey') })
       return
     }
     setMyKeyTestTesting(true)
@@ -308,7 +336,7 @@ function LlmPanel() {
       const r = await ModelClient.testUserLlmKey({ provider: myKeyProvider, apiKey: myKeyApi, baseUrl, model: myKeyModel })
       setMyKeyTestResult({ ok: r.success, detail: r.detail })
     } catch (err: unknown) {
-      setMyKeyTestResult({ ok: false, detail: `验活请求失败：${err instanceof Error ? err.message : '网络错误'}` })
+      setMyKeyTestResult({ ok: false, detail: t('pages.settings.llm.testReqFail', { msg: err instanceof Error ? err.message : t('pages.settings.llm.networkError') }) })
     } finally {
       setMyKeyTestTesting(false)
     }
@@ -323,32 +351,32 @@ function LlmPanel() {
               <Brain className="w-5 h-5 text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">AI 模型配置</CardTitle>
-              <CardDescription>设置 LLM 服务商、模型与密钥，保存后可用于 AI 对话、配方生成等功能</CardDescription>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.llm.title')}</CardTitle>
+              <CardDescription>{t('pages.settings.llm.desc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-[var(--space-apple-md)]">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">服务商</label>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">{t('pages.settings.llm.labelProvider')}</label>
                 <select value={provider} onChange={e => handleProviderChange(e.target.value)}
                   className="w-full h-9 px-[var(--space-apple-sm)] text-sm rounded-[var(--radius-Apple-sm)] border border-input bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                   {Object.entries(LLM_PROVIDER_PRESETS).map(([value, preset]) => (
-                    <option key={value} value={value}>{preset.label}</option>
+                    <option key={value} value={value}>{t(preset.labelKey)}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">模型</label>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">{t('pages.settings.llm.labelModel')}</label>
                 <Input value={model} onChange={e => setModel(e.target.value)}
                   placeholder={LLM_PROVIDER_PRESETS[provider]?.defaultModel ?? 'deepseek-chat'} />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">API 接口地址（Base URL）</label>
+              <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">{t('pages.settings.llm.labelBaseUrl')}</label>
               <Input value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="https://api.deepseek.com/v1" />
               {providerWarning && (
                 <p className="mt-1 text-xs text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] flex items-center gap-1">
@@ -360,33 +388,33 @@ function LlmPanel() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-[var(--text-muted)]">API 密钥</label>
-                {maskedKey && <span className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">当前已存：{maskedKey}</span>}
+                <label className="text-xs font-medium text-[var(--text-muted)]">{t('pages.settings.llm.labelApiKey')}</label>
+                {maskedKey && <span className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.settings.llm.currentStored', { masked: maskedKey })}</span>}
               </div>
               <Input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)}
-                placeholder="sk-..." error={keyValid ? undefined : (apiKey ? `长度不足（${apiKey.length}/40 字符）` : 'API 密钥不能为空')} />
+                placeholder="sk-..." error={keyValid ? undefined : (apiKey ? t('pages.settings.llm.keyLenError', { n: apiKey.length }) : t('pages.settings.llm.keyRequired'))} />
               {legacyKeyWarning && (
                 <div className="mt-2 flex items-start gap-2 rounded-[var(--radius-Apple-sm)] border border-[var(--color-warning-border)] dark:border-[var(--color-warning)]/20 bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/10 px-[var(--space-apple-sm)] py-2.5">
                   <AlertCircle className="w-3.5 h-3.5 text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="text-xs text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] leading-relaxed">
-                    <span className="font-medium">检测到历史遗留的未加密密钥</span>
-                    <span className="ml-1">（脱敏显示：{maskedKey}）。该密钥此前未经加密入库，请重新粘贴完整密钥后保存，保存后将自动转为加密存储。</span>
+                    <span className="font-medium">{t('pages.settings.llm.legacyTitle')}</span>
+                    <span className="ml-1">{t('pages.settings.llm.legacyBody', { masked: maskedKey })}</span>
                   </div>
                   <button type="button" onClick={() => setApiKey('')}
                     className="ml-auto shrink-0 text-xs font-medium text-[var(--color-warning-text)] hover:underline">
-                    清空重新输入
+                    {t('pages.settings.llm.clearReenter')}
                   </button>
                 </div>
               )}
               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-                本地以加密方式存储；开启后端同步后仅写入您自己的服务器数据库，不会上传到第三方。
+                {t('pages.settings.llm.localNote')}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-[var(--text-muted)]" htmlFor="llm-temperature">温度参数：{temperature}</label>
+                  <label className="text-xs font-medium text-[var(--text-muted)]" htmlFor="llm-temperature">{t('pages.settings.llm.labelTemperature', { value: temperature })}</label>
                   <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">0 – 2</span>
                 </div>
                 <input id="llm-temperature" type="range" min={0} max={2} step={0.1} value={temperature} onChange={e => setTemperature(parseFloat(e.target.value))}
@@ -394,7 +422,7 @@ function LlmPanel() {
                   aria-valuemin={0} aria-valuemax={2} aria-valuenow={temperature} />
               </div>
               <div>
-                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">最大 Token 数</label>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">{t('pages.settings.llm.labelMaxTokens')}</label>
                 <Input type="number" value={maxTokens} onChange={e => setMaxTokens(parseInt(e.target.value) || 4096)}
                   min={1} max={32768} step={1} />
               </div>
@@ -402,8 +430,8 @@ function LlmPanel() {
 
             <div className="flex items-center justify-between rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)]/50 px-[var(--space-apple-md)] py-[var(--space-apple-md)] border border-[var(--border-color)]">
               <div>
-                <p className="text-sm font-medium">同步到后端数据库</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">保存时写入服务器 ai_model_configs 表并即时更新运行时 LLM 服务。该操作仅限管理员；普通用户开关不会造成损失，失败时本地配置仍完整保留</p>
+                <p className="text-sm font-medium">{t('pages.settings.llm.syncTitle')}</p>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('pages.settings.llm.syncDesc')}</p>
               </div>
               <Switch checked={syncToBackend} onCheckedChange={setSyncToBackend} />
             </div>
@@ -413,12 +441,12 @@ function LlmPanel() {
             <Button variant="primary" size="md" loading={saving}
               icon={<CheckCircle className="w-4 h-4" aria-hidden="true" />}
               onClick={handleSave}>
-              保存配置
+              {t('pages.settings.llm.save')}
             </Button>
             <Button variant="outline" size="md" loading={testing}
               icon={<Key className="w-4 h-4" aria-hidden="true" />}
               onClick={handleTestConnection}>
-              测试连接
+              {t('pages.settings.llm.test')}
             </Button>
             {successMsg && (
               <span className="text-xs text-[var(--color-success-text)] dark:text-[var(--color-success-text)] flex items-center gap-1">
@@ -437,7 +465,7 @@ function LlmPanel() {
             )}>
               <p className="font-medium mb-1 flex items-center gap-1.5">
                 {testResult.ok ? <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> : <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
-                密钥验活结果（不写库）
+                {t('pages.settings.llm.testResultTitle')}
               </p>
               {testResult.detail}
             </div>
@@ -451,7 +479,7 @@ function LlmPanel() {
             )}>
               <p className="font-medium mb-1 flex items-center gap-1.5">
                 {statusNote.ok ? <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> : <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
-                后端运行时状态（回读 /ai/models/status）
+                {t('pages.settings.llm.statusTitle')}
               </p>
               {statusNote.detail}
             </div>
@@ -467,11 +495,11 @@ function LlmPanel() {
               <Key className="w-5 h-5 text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">我的密钥（个人）</CardTitle>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.myKey.title')}</CardTitle>
               <CardDescription>
                 {myKeyStatus?.configured
-                  ? `已配置：服务商 ${myKeyStatus.provider}，模型 ${myKeyStatus.model}，密钥 ${myKeyStatus.keyMasked}`
-                  : '尚未配置个人密钥，/ai 对话使用服务器密钥'}
+                  ? t('pages.settings.myKey.configuredDesc', { provider: myKeyStatus.provider, model: myKeyStatus.model, masked: myKeyStatus.keyMasked })
+                  : t('pages.settings.myKey.notConfiguredDesc')}
               </CardDescription>
             </div>
           </div>
@@ -479,22 +507,21 @@ function LlmPanel() {
         <CardContent>
           <div className="space-y-[var(--space-apple-md)]">
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              保存后 /ai 对话将使用您自己的密钥驱动 LLM，与服务器全局配置相互独立。
-              删除后回退到服务器密钥。密钥以 AES-256-GCM 加密存储，不会明文展示。
+              {t('pages.settings.myKey.intro')}
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">服务商</label>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">{t('pages.settings.myKey.labelProvider')}</label>
                 <select value={myKeyProvider} onChange={e => setMyKeyProvider(e.target.value)}
                   className="w-full h-9 px-[var(--space-apple-sm)] text-sm rounded-[var(--radius-Apple-sm)] border border-input bg-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                   {Object.entries(LLM_PROVIDER_PRESETS).map(([value, preset]) => (
-                    <option key={value} value={value}>{preset.label}</option>
+                    <option key={value} value={value}>{t(preset.labelKey)}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">模型</label>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">{t('pages.settings.myKey.labelModel')}</label>
                 <Input value={myKeyModel} onChange={e => setMyKeyModel(e.target.value)}
                   placeholder={LLM_PROVIDER_PRESETS[myKeyProvider]?.defaultModel ?? 'deepseek-chat'} />
               </div>
@@ -502,12 +529,12 @@ function LlmPanel() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-[var(--text-muted)]">API 密钥</label>
-                {myKeyStatus?.configured && <span className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">当前已存：{myKeyStatus.keyMasked}</span>}
+                <label className="text-xs font-medium text-[var(--text-muted)]">{t('pages.settings.myKey.labelApiKey')}</label>
+                {myKeyStatus?.configured && <span className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.settings.myKey.currentStored', { masked: myKeyStatus.keyMasked })}</span>}
               </div>
               <Input type="password" value={myKeyApi} onChange={e => setMyKeyApi(e.target.value)}
-                placeholder={myKeyStatus?.configured ? '留空则保留当前密钥' : 'sk-...'}
-                error={myKeyApi && myKeyApi.length < 20 ? `长度不足（${myKeyApi.length}/20 字符）` : undefined} />
+                placeholder={myKeyStatus?.configured ? t('pages.settings.myKey.keyPlaceholderKeep') : 'sk-...'}
+                error={myKeyApi && myKeyApi.length < 20 ? t('pages.settings.myKey.keyLenError', { n: myKeyApi.length }) : undefined} />
             </div>
 
             <div className="flex flex-wrap items-center gap-[var(--space-apple-sm)]">
@@ -515,17 +542,17 @@ function LlmPanel() {
                 icon={<CheckCircle className="w-4 h-4" aria-hidden="true" />}
                 onClick={handleMyKeySave}
                 disabled={myKeyStatus?.configured && !myKeyApi}>
-                {myKeyStatus?.configured ? '更新密钥' : '保存我的密钥'}
+                {myKeyStatus?.configured ? t('pages.settings.myKey.update') : t('pages.settings.myKey.save')}
               </Button>
               <Button variant="outline" size="md" loading={myKeyTestTesting}
                 icon={<Key className="w-4 h-4" aria-hidden="true" />}
                 onClick={handleMyKeyTest}>
-                验活密钥
+                {t('pages.settings.myKey.verifyButton')}
               </Button>
               {myKeyStatus?.configured && (
                 <Button variant="danger" size="md" loading={myKeyDeleting}
                   onClick={handleMyKeyDelete}>
-                  删除我的密钥
+                  {t('pages.settings.myKey.delete')}
                 </Button>
               )}
             </div>
@@ -539,7 +566,7 @@ function LlmPanel() {
               )}>
                 <p className="font-medium mb-1 flex items-center gap-1.5">
                   {myKeyTestResult.ok ? <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> : <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
-                  我的密钥验活 / 操作结果
+                  {t('pages.settings.myKey.test')}
                 </p>
                 {myKeyTestResult.detail}
               </div>
@@ -555,17 +582,17 @@ function LlmPanel() {
               <Info className="w-5 h-5 text-[var(--color-secondary-text)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">配置说明</CardTitle>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.myKey.configTitle')}</CardTitle>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <ul className="list-disc list-inside space-y-1.5 text-xs text-[var(--text-secondary)]">
-            <li>保存后本地即时生效；AI 对话（/ai）由后端 LLM 服务驱动。密钥优先级：您的个人密钥（服务端存储）&gt; 服务器数据库 &gt; 服务器环境变量（测试连接可查 key_source）</li>
-            <li>「我的密钥」卡片中的个人密钥由您自行管理，删除后立即回退到服务器密钥，两者互不影响</li>
-            <li>开启后端同步后配置由管理员写入数据库并即时更新运行时 LLM 服务；普通用户同步失败不影响本地配置</li>
-            <li>「测试连接」分两步：先用当前填写的密钥验活（不写库），再回读后端 <code className="font-mono">/ai/models/status</code> 的真实运行时状态与密钥来源</li>
-            <li>密钥校验要求 ≥ 40 字符，通常以 sk- 开头；脱敏显示仅保留前 8 后 4 位</li>
+            <li>{t('pages.settings.myKey.info1')}</li>
+            <li>{t('pages.settings.myKey.info2')}</li>
+            <li>{t('pages.settings.myKey.info3')}</li>
+            <li>{t('pages.settings.myKey.info4')}</li>
+            <li>{t('pages.settings.myKey.info5')}</li>
           </ul>
         </CardContent>
       </Card>
@@ -577,6 +604,7 @@ function LlmPanel() {
 // v2.0：从 localStorage 伪密钥升级为对接真实后端 /api/v1/integrations/api-keys，
 // 密钥写入 api_keys 表，创建时仅返回一次明文，撤销走后端 is_active 置否。
 function ApiKeyPanel() {
+  const { t } = useTranslation()
   const { addToast } = useToast()
   const qc = useQueryClient()
 
@@ -596,21 +624,21 @@ function ApiKeyPanel() {
     mutationFn: revokeAPIKey,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['integrations-api-keys'] })
-      addToast({ type: 'success', message: 'API 密钥已撤销' })
+      addToast({ type: 'success', message: t('pages.settings.apiKey.revokedToast') })
     },
-    onError: () => addToast({ type: 'error', message: '撤销失败，请重试' }),
+    onError: () => addToast({ type: 'error', message: t('pages.settings.apiKey.revokeFail') }),
   })
 
   // 过期状态（后端 expires_at 判定）
   const statusOf = (k: APIKeySummary): { label: string; variant: 'success' | 'warning' | 'danger' } => {
-    if (k.is_revoked) return { label: '已撤销', variant: 'danger' }
+    if (k.is_revoked) return { label: t('pages.settings.apiKey.statusRevoked'), variant: 'danger' }
     if (k.expires_at) {
       // eslint-disable-next-line react-hooks/purity -- 过期判断需要当前时间，属有意使用
       const d = (new Date(k.expires_at).getTime() - Date.now()) / 86400000
-      if (d < 0) return { label: '已过期', variant: 'danger' }
-      if (d <= 7) return { label: '即将过期', variant: 'warning' }
+      if (d < 0) return { label: t('pages.settings.apiKey.statusExpired'), variant: 'danger' }
+      if (d <= 7) return { label: t('pages.settings.apiKey.statusExpiring'), variant: 'warning' }
     }
-    return { label: '活跃', variant: 'success' }
+    return { label: t('pages.settings.apiKey.statusActive'), variant: 'success' }
   }
 
   return (
@@ -623,19 +651,19 @@ function ApiKeyPanel() {
                 <Key className="w-5 h-5 text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" aria-hidden="true" />
               </div>
               <div>
-                <CardTitle as="h2" className="text-base font-semibold tracking-tight">API 密钥</CardTitle>
-                <CardDescription>用于程序化访问系统的凭证（服务端存储）</CardDescription>
+                <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.apiKey.title')}</CardTitle>
+                <CardDescription>{t('pages.settings.apiKey.desc')}</CardDescription>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="h-8 w-8" title="刷新列表"
+              <Button variant="ghost" size="icon" className="h-8 w-8" title={t('pages.settings.apiKey.refresh')}
                 onClick={() => qc.invalidateQueries({ queryKey: ['integrations-api-keys'] })}
                 disabled={keysLoading}>
                 <RefreshCw className={cn('w-4 h-4', keysLoading && 'animate-spin', 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]')} aria-hidden="true" />
               </Button>
               <Button variant="primary" size="sm" icon={<Plus className="w-4 h-4" aria-hidden="true" />}
                 onClick={() => setCreateOpen(true)}>
-                创建密钥
+                {t('pages.settings.apiKey.create')}
               </Button>
             </div>
           </div>
@@ -644,15 +672,15 @@ function ApiKeyPanel() {
           {keysLoading && apiKeys.length === 0 ? (
             <div className="py-16 text-center">
               <RefreshCw className="w-6 h-6 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] animate-spin mx-auto mb-[var(--space-apple-md)]" aria-hidden="true" />
-              <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">正在加载密钥…</p>
+              <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.settings.apiKey.loading')}</p>
             </div>
           ) : apiKeys.length === 0 ? (
             <div className="py-16 text-center">
               <div className="w-14 h-14 rounded-[var(--radius-pill)] bg-[var(--bg-tertiary)] flex items-center justify-center mx-auto mb-[var(--space-apple-md)]">
                 <Key className="w-6 h-6 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" aria-hidden="true" />
               </div>
-              <p className="text-sm font-medium text-[var(--text-primary)] mb-1">暂无 API 密钥</p>
-              <p className="text-xs text-[var(--text-muted)]">点击右上角按钮创建第一个密钥</p>
+              <p className="text-sm font-medium text-[var(--text-primary)] mb-1">{t('pages.settings.apiKey.empty')}</p>
+              <p className="text-xs text-[var(--text-muted)]">{t('pages.settings.apiKey.emptyHint')}</p>
             </div>
           ) : (
             <div className="space-y-[var(--space-apple-sm)]">
@@ -667,17 +695,17 @@ function ApiKeyPanel() {
                           <Badge variant={st.variant} size="sm">{st.label}</Badge>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                          <span>创建于 {key.created_at ? fmtDate(key.created_at) : '—'}</span>
-                          {key.expires_at && (<><span>·</span><span>过期于 {fmtDate(key.expires_at)}</span></>)}
-                          {key.last_used_at && (<><span>·</span><span>最后使用 {new Date(key.last_used_at).toLocaleString('zh-CN')}</span></>)}
+                          <span>{t('pages.settings.apiKey.createdAt', { date: key.created_at ? fmtDate(key.created_at) : '—' })}</span>
+                          {key.expires_at && (<><span>·</span><span>{t('pages.settings.apiKey.expiresAt', { date: fmtDate(key.expires_at) })}</span></>)}
+                          {key.last_used_at && (<><span>·</span><span>{t('pages.settings.apiKey.lastUsed', { date: new Date(key.last_used_at).toLocaleString('zh-CN') })}</span></>)}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="复制前缀"
-                          onClick={() => { navigator.clipboard.writeText(key.key_prefix); addToast({ type: 'success', message: '密钥前缀已复制' }) }}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title={t('pages.settings.apiKey.copyPrefix')}
+                          onClick={() => { navigator.clipboard.writeText(key.key_prefix); addToast({ type: 'success', message: t('pages.settings.apiKey.copiedToast') }) }}>
                           <Copy className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" aria-hidden="true" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-[var(--text-muted)] hover:text-[var(--color-error-text)] hover:bg-[var(--color-error-container)] dark:hover:bg-[var(--color-error-container)]/30" title="撤销密钥"
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-[var(--text-muted)] hover:text-[var(--color-error-text)] hover:bg-[var(--color-error-container)] dark:hover:bg-[var(--color-error-container)]/30" title={t('pages.settings.apiKey.revoke')}
                           onClick={() => revokeKeyMutation.mutate(key.id)}>
                           <Trash className="w-4 h-4" aria-hidden="true" />
                         </Button>
@@ -704,7 +732,7 @@ function ApiKeyPanel() {
         <CardFooter className="pt-0">
           <p className="text-xs text-[var(--text-muted)]">
             <Info className="w-3.5 h-3.5 inline mr-1.5" aria-hidden="true" />
-            密钥明文仅在创建时展示一次，请妥善保存；列表仅显示前缀，便于识别。撤销后不可恢复。
+            {t('pages.settings.apiKey.footerNote')}
           </p>
         </CardFooter>
       </Card>
@@ -740,7 +768,9 @@ export default function SettingsPage() {
 
   // ── State ─────────────────────────────────────────────────────
   const [searchParams] = useSearchParams()
-  const initialTab = (searchParams.get('tab') as TabId) || 'account'
+  const requestedTab = (searchParams.get('tab') as TabId) || 'account'
+  // P0-B：MCP 服务器管理仅 admin 可见；非 admin 直接 URL 访问 ?tab=mcp 时回退到 account
+  const initialTab = requestedTab === 'mcp' && user?.role !== 'admin' ? 'account' : requestedTab
   const [tab, setTab] = useState<TabId>(initialTab)
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(!!twoFaStatus?.enabled)
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 异步 2FA 状态加载后同步到本地状态
@@ -779,12 +809,12 @@ export default function SettingsPage() {
     return Math.min(100, s)
   })()
   const securityGrade = securityScore >= 85
-    ? { label: '优秀', desc: '您的账户安全防护水平很高', bg: 'var(--color-success-container)', text: 'var(--color-success-text)', bar: 'var(--color-success-text)' }
+    ? { label: t('pages.settings.sec.gradeExcellent'), desc: t('pages.settings.sec.gradeExcellentDesc'), bg: 'var(--color-success-container)', text: 'var(--color-success-text)', bar: 'var(--color-success-text)' }
     : securityScore >= 60
-      ? { label: '良好', desc: '账户安全状态良好，可进一步开启两步验证加固', bg: 'var(--color-success-container)', text: 'var(--color-success-text)', bar: 'var(--color-success-text)' }
+      ? { label: t('pages.settings.sec.gradeGood'), desc: t('pages.settings.sec.gradeGoodDesc'), bg: 'var(--color-success-container)', text: 'var(--color-success-text)', bar: 'var(--color-success-text)' }
       : securityScore >= 40
-        ? { label: '一般', desc: '建议开启两步验证并定期更换密码', bg: 'var(--color-warning-container)', text: 'var(--color-warning-text)', bar: 'var(--color-warning-text)' }
-        : { label: '需加强', desc: '请尽快开启两步验证以提高账户安全性', bg: 'var(--color-error-container)', text: 'var(--color-error-text)', bar: 'var(--color-error-text)' }
+        ? { label: t('pages.settings.sec.gradeFair'), desc: t('pages.settings.sec.gradeFairDesc'), bg: 'var(--color-warning-container)', text: 'var(--color-warning-text)', bar: 'var(--color-warning-text)' }
+        : { label: t('pages.settings.sec.gradeWeak'), desc: t('pages.settings.sec.gradeWeakDesc'), bg: 'var(--color-error-container)', text: 'var(--color-error-text)', bar: 'var(--color-error-text)' }
 
   
 
@@ -860,17 +890,17 @@ export default function SettingsPage() {
   }
 
   const handlePasswordChange = async () => {
-    if (pw.new_password.length < 8) { setPwMsg({ type: 'error', msg: '新密码至少 8 位' }); return }
+    if (pw.new_password.length < 8) { setPwMsg({ type: 'error', msg: t('pages.settings.sec.pwMinLen') }); return }
     const strength = computeStrength(pw.new_password)
-    if (strength === 'weak') { setPwMsg({ type: 'error', msg: '密码强度不足：建议至少 8 位并包含大小写字母、数字与特殊字符' }); return }
-    if (pw.new_password !== pw.confirm) { setPwMsg({ type: 'error', msg: '两次输入的新密码不一致' }); return }
+    if (strength === 'weak') { setPwMsg({ type: 'error', msg: t('pages.settings.sec.pwWeak') }); return }
+    if (pw.new_password !== pw.confirm) { setPwMsg({ type: 'error', msg: t('pages.settings.sec.pwMismatch') }); return }
     setPwSaving(true); setPwMsg(null)
     try {
       await authApi.changePassword(pw.old_password, pw.new_password)
-      setPwMsg({ type: 'success', msg: '密码修改成功' })
+      setPwMsg({ type: 'success', msg: t('pages.settings.sec.pwChanged') })
       setPw({ old_password: '', new_password: '', confirm: '' })
-      addToast({ type: 'success', message: '密码修改成功' })
-    } catch { setPwMsg({ type: 'error', msg: '旧密码错误或修改失败' }) }
+      addToast({ type: 'success', message: t('pages.settings.sec.pwChanged') })
+    } catch { setPwMsg({ type: 'error', msg: t('pages.settings.sec.pwOldErr') }) }
     finally { setPwSaving(false) }
   }
 
@@ -884,26 +914,26 @@ export default function SettingsPage() {
       setLoadingSecurity(true)
       setTwoFaSecret(null); setTwoFaBackupCodes([]); setTwoFaCode(''); setTwoFaVerifyMsg(null)
       try {
-        const data: any = await enable2FAMutation.mutateAsync()
+        const data = (await enable2FAMutation.mutateAsync()) as { secret?: string; backup_codes?: string[] } | null | undefined
         setTwoFaSecret(data?.secret || null)
         setTwoFaBackupCodes(data?.backup_codes || [])
         // 不设置 twoFactorEnabled=true —— 等 verify 成功后才启用
         setShow2FAModal(true)
       }
-      catch (e: any) { addToast({ type: 'error', message: e?.response?.data?.detail || '启用失败' }) }
+      catch (e) { addToast({ type: 'error', message: apiErrDetail(e) || t('pages.settings.sec.enable2FaFail') }) }
       finally { setLoadingSecurity(false) }
     }
     else {
       setLoadingSecurity(true)
-      try { await disable2FAMutation.mutateAsync(); setTwoFactorEnabled(false); setTwoFaSecret(null); setTwoFaBackupCodes([]); addToast({ type: 'success', message: '两步验证已禁用' }) }
-      catch (e: any) { addToast({ type: 'error', message: e?.response?.data?.detail || '操作失败' }) }
+      try { await disable2FAMutation.mutateAsync(); setTwoFactorEnabled(false); setTwoFaSecret(null); setTwoFaBackupCodes([]); addToast({ type: 'success', message: t('pages.settings.sec.disable2FaOk') }) }
+      catch (e) { addToast({ type: 'error', message: apiErrDetail(e) || t('pages.settings.sec.opFail') }) }
       finally { setLoadingSecurity(false) }
     }
   }
   // 确认启用（输入 6 位验证码调用后端 /2fa/verify 验证，验证通过后端才真正启用）
   const handleEnable2FA = async () => {
     if (twoFaCode.trim().length !== 6) {
-      setTwoFaVerifyMsg({ type: 'error', msg: '请输入 6 位验证码' })
+      setTwoFaVerifyMsg({ type: 'error', msg: t('pages.settings.sec.code6') })
       return
     }
     setLoadingSecurity(true)
@@ -911,20 +941,20 @@ export default function SettingsPage() {
     try {
       await verify2FAMutation.mutateAsync(twoFaCode.trim())
       setTwoFactorEnabled(true)
-      setTwoFaVerifyMsg({ type: 'success', msg: '验证码正确，两步验证已启用' })
+      setTwoFaVerifyMsg({ type: 'success', msg: t('pages.settings.sec.codeOk') })
       setShow2FAModal(false)
       setTwoFaCode('')
-      addToast({ type: 'success', message: '两步验证已启用，请妥善保存备用验证码' })
-    } catch (e: any) {
-      setTwoFaVerifyMsg({ type: 'error', msg: e?.response?.data?.detail || '验证码错误，请重试' })
+      addToast({ type: 'success', message: t('pages.settings.sec.twoFaEnabled') })
+    } catch (e) {
+      setTwoFaVerifyMsg({ type: 'error', msg: apiErrDetail(e) || t('pages.settings.sec.codeErr') })
     } finally {
       setLoadingSecurity(false)
     }
   }
   const handleRemoveDevice = async (id: number) => {
     setLoadingSecurity(true)
-    try { await removeDeviceMutation.mutateAsync(id); addToast({ type: 'success', message: '设备已移除' }) }
-    catch (e: any) { addToast({ type: 'error', message: e?.response?.data?.detail || '移除失败' }) }
+    try { await removeDeviceMutation.mutateAsync(id); addToast({ type: 'success', message: t('pages.settings.sec.deviceRemoved') }) }
+    catch (e) { addToast({ type: 'error', message: apiErrDetail(e) || t('pages.settings.sec.removeFail') }) }
     finally { setLoadingSecurity(false) }
   }
 
@@ -941,8 +971,8 @@ export default function SettingsPage() {
       const ext = exportOptions.format === 'json' ? 'zip' : exportOptions.format === 'csv' ? 'csv' : 'xlsx'
       const a = document.createElement('a'); a.href = url; a.download = `rmfood_export_${new Date().toISOString().split('T')[0]}.${ext}`
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url)
-      addToast({ type: 'success', message: '数据导出成功' })
-    } catch (e: any) { addToast({ type: 'error', message: e?.response?.data?.detail || '导出失败' }) }
+      addToast({ type: 'success', message: t('pages.settings.dataMgr.exportOk') })
+    } catch (e) { addToast({ type: 'error', message: apiErrDetail(e) || t('pages.settings.dataMgr.exportFail') }) }
     finally { setLoadingData(false) }
   }
 
@@ -952,21 +982,21 @@ export default function SettingsPage() {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => { if (e.target.files?.length) processImportFile(e.target.files[0]) }
   const processImportFile = (file: File) => {
     const ext = '.' + file.name.split('.').pop()?.toLowerCase()
-    if (ext !== '.json') { addToast({ type: 'error', message: '仅支持 JSON 备份文件（由数据导出生成）' }); return }
-    if (file.size > 10 * 1024 * 1024) { addToast({ type: 'error', message: '文件过大，最大支持 10MB' }); return }
-    setImportFile(file); addToast({ type: 'info', message: `已选择: ${file.name} (${(file.size / 1024).toFixed(1)} KB)` })
+    if (ext !== '.json') { addToast({ type: 'error', message: t('pages.settings.dataMgr.jsonOnly') }); return }
+    if (file.size > 10 * 1024 * 1024) { addToast({ type: 'error', message: t('pages.settings.dataMgr.tooLarge') }); return }
+    setImportFile(file); addToast({ type: 'info', message: t('pages.settings.dataMgr.selected', { name: file.name, size: (file.size / 1024).toFixed(1) }) })
   }
   const handleImportData = async () => {
-    if (!importFile) { addToast({ type: 'error', message: '请先选择要导入的文件' }); return }
+    if (!importFile) { addToast({ type: 'error', message: t('pages.settings.dataMgr.needFile') }); return }
     setLoadingData(true)
-    try { await importDataMutation.mutateAsync(importFile); setImportFile(null); addToast({ type: 'success', message: '数据导入成功！页面将刷新以应用更改...' }); setTimeout(() => window.location.reload(), 1500) }
-    catch { addToast({ type: 'error', message: '导入过程出错，请重试' }) }
+    try { await importDataMutation.mutateAsync(importFile); setImportFile(null); addToast({ type: 'success', message: t('pages.settings.dataMgr.importOk') }); setTimeout(() => window.location.reload(), 1500) }
+    catch { addToast({ type: 'error', message: t('pages.settings.dataMgr.importErr') }) }
     finally { setLoadingData(false) }
   }
   const handleClearAllData = async () => {
     setLoadingData(true)
-    try { await clearDataMutation.mutateAsync('CLEAR ALL'); setShowClearConfirm(false); addToast({ type: 'success', message: '所有数据已清除' }) }
-    catch (e: any) { addToast({ type: 'error', message: e?.response?.data?.detail || '操作失败' }) }
+    try { await clearDataMutation.mutateAsync('CLEAR ALL'); setShowClearConfirm(false); addToast({ type: 'success', message: t('pages.settings.dataMgr.cleared') }) }
+    catch (e) { addToast({ type: 'error', message: apiErrDetail(e) || t('pages.settings.dataMgr.clearFail') }) }
     finally { setLoadingData(false) }
   }
   const handleLanguageChange = async (lang: string) => {
@@ -978,17 +1008,17 @@ export default function SettingsPage() {
       await i18n.changeLanguage(lang)
       // 同步后端用户偏好（跨设备）
       await updatePrefsMutation.mutateAsync({ language: lang, timezone: selectedTimezone })
-      addToast({ type: 'success', message: '语言已切换' })
+      addToast({ type: 'success', message: t('pages.settings.locale.langChanged') })
     } catch {
-      addToast({ type: 'error', message: '切换失败' })
+      addToast({ type: 'error', message: t('pages.settings.locale.langFail') })
     } finally {
       setLoadingLocale(false)
     }
   }
   const handleTimezoneChange = async (tz: string) => {
     setLoadingLocale(true)
-    try { setSelectedTimezone(tz); await updatePrefsMutation.mutateAsync({ language: selectedLanguage, timezone: tz }); addToast({ type: 'success', message: '时区已更新' }) }
-    catch { addToast({ type: 'error', message: '更新失败' }) }
+    try { setSelectedTimezone(tz); await updatePrefsMutation.mutateAsync({ language: selectedLanguage, timezone: tz }); addToast({ type: 'success', message: t('pages.settings.locale.tzUpdated') }) }
+    catch { addToast({ type: 'error', message: t('pages.settings.locale.updateFail') }) }
     finally { setLoadingLocale(false) }
   }
 
@@ -1010,7 +1040,7 @@ export default function SettingsPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+          <dl className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
             <div>
               <dt className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('pages.settings.username')}</dt>
               <dd className="font-medium text-[var(--text-primary)]">
@@ -1021,7 +1051,7 @@ export default function SettingsPage() {
             <div>
               <dt className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('pages.settings.role')}</dt>
               <dd className="font-medium text-[var(--text-primary)]">
-                {user?.role ? <Badge variant="info" size="sm">{ROLE_LABELS[String(user.role)] || String(user.role)}</Badge> : '—'}
+                {user?.role ? <Badge variant="info" size="sm">{ROLE_LABEL_KEYS[String(user.role)] ? t(ROLE_LABEL_KEYS[String(user.role)]) : String(user.role)}</Badge> : '—'}
               </dd>
             </div>
             <div>
@@ -1057,7 +1087,7 @@ export default function SettingsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-[var(--space-apple-md)]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-[var(--text-primary)]">{t('pages.settings.currentPassword')}</label>
               <Input type="password" value={pw.old_password}
@@ -1189,7 +1219,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <Button variant="ghost" size="sm" icon={<RefreshCw className="w-4 h-4" aria-hidden="true" />}
-              onClick={() => addToast({ type: 'info', message: '列表已刷新' })}>{t('pages.settings.refresh')}</Button>
+              onClick={() => addToast({ type: 'info', message: t('pages.settings.device.refreshed') })}>{t('pages.settings.refresh')}</Button>
           </div>
         </CardHeader>
         <CardContent>
@@ -1197,11 +1227,11 @@ export default function SettingsPage() {
             <p className="text-xs text-[var(--text-muted)] py-[var(--space-apple-lg)] text-center">{t('pages.settings.noLoginHistory')}</p>
           ) : (
           <div className="space-y-2" role="list">
-            {loginHistory.map((s: any, idx: number) => {
+            {loginHistory.map((s: LoginHistoryItem, idx: number) => {
               // 后端 /users/me/settings/login-history 真实字段:
               // { id, ip_address, created_at, user_agent, details: { device_type }, is_current }
               // is_current 由后端按 UA 匹配计算（当前会话仅标记一行）
-              const d: any = s.details || {}
+              const d = s.details || {}
               const isCurrent = !!s.is_current
               return (
               <div key={s.id ?? idx} role="listitem"
@@ -1217,15 +1247,15 @@ export default function SettingsPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-[var(--text-primary)] truncate">
-                        {s.user_agent || d.user_agent || d.device_type || '未知设备'}
+                        {s.user_agent || d.user_agent || d.device_type || t('pages.settings.device.unknownDevice')}
                       </span>
-                      {isCurrent && <Badge variant="success" size="sm">最近</Badge>}
+                      {isCurrent && <Badge variant="success" size="sm">{t('pages.settings.device.recent')}</Badge>}
                     </div>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      {s.ip_address || 'IP 未记录'}
+                      {s.ip_address || t('pages.settings.device.ipUnknown')}
                     </p>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      {s.created_at ? new Date(s.created_at).toLocaleString('zh-CN') : '时间未知'}
+                      {s.created_at ? new Date(s.created_at).toLocaleString('zh-CN') : t('pages.settings.device.timeUnknown')}
                     </p>
                   </div>
                 </div>
@@ -1246,16 +1276,16 @@ export default function SettingsPage() {
             </div>
             <div>
               <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.deviceManagement')}</CardTitle>
-              <CardDescription>已在用的登录设备</CardDescription>
+              <CardDescription>{t('pages.settings.device.desc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           {devices.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] py-[var(--space-apple-lg)] text-center">暂无已注册设备</p>
+            <p className="text-xs text-[var(--text-muted)] py-[var(--space-apple-lg)] text-center">{t('pages.settings.device.empty')}</p>
           ) : (
           <div className="space-y-2" role="list">
-            {devices.map((d: any) => (
+            {devices.map((d: DeviceItem) => (
               <div key={String(d.id)} role="listitem"
                 className={cn('flex items-center justify-between p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border transition-colors',
                   d.is_current
@@ -1269,22 +1299,25 @@ export default function SettingsPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-[var(--text-primary)]">
-                        {d.device_name || d.name || '未知设备'}
+                        {d.device_name || d.name || t('pages.settings.device.unknownDevice')}
                       </span>
-                      {d.is_current && <Badge variant="success" size="sm">本机</Badge>}
+                      {d.is_current && <Badge variant="success" size="sm">{t('pages.settings.device.current')}</Badge>}
                     </div>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      {(d.device_type || d.type || '未知类型')}
-                      {d.last_active || d.lastActive
-                        ? ` · 上次活跃：${new Date(d.last_active || d.lastActive).toLocaleString('zh-CN')}`
-                        : ''}
+                      {(d.device_type || d.type || t('pages.settings.device.unknownType'))}
+                      {(() => {
+                        const lastActive = d.last_active || d.lastActive
+                        return lastActive
+                          ? t('pages.settings.device.lastActive', { time: new Date(lastActive).toLocaleString('zh-CN') })
+                          : ''
+                      })()}
                     </p>
                   </div>
                 </div>
                 {d.is_active !== false && !d.is_current && (
                   <Button variant="ghost" size="sm" className="text-[var(--text-muted)] hover:text-[var(--color-error-text)] hover:bg-[var(--color-error-container)] dark:hover:bg-[var(--color-error-container)]/30 min-h-[44px] text-xs"
                     disabled={loadingSecurity} onClick={() => handleRemoveDevice(Number(d.id))}>
-                    <Trash className="w-3.5 h-3.5 mr-1" aria-hidden="true" />移除
+                    <Trash className="w-3.5 h-3.5 mr-1" aria-hidden="true" />{t('pages.settings.device.remove')}
                   </Button>
                 )}
               </div>
@@ -1308,20 +1341,20 @@ export default function SettingsPage() {
               <Download className="w-5 h-5 text-[var(--text-secondary)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">数据导出</CardTitle>
-              <CardDescription>将您的账户数据打包下载</CardDescription>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.dataMgr.exportTitle')}</CardTitle>
+              <CardDescription>{t('pages.settings.dataMgr.exportDesc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="p-5 rounded-[var(--radius-Apple-md)] bg-[var(--bg-tertiary)]/40 border border-[var(--border-color)]/60">
-            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-md)]">选择导出数据范围</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-md)]">{t('pages.settings.dataMgr.scopeTitle')}</p>
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
               {([
-                { key: 'profile' as const, label: '个人资料', desc: '账号与个人信息' },
-                { key: 'formulas' as const, label: '配方数据', desc: '所有配方及相关数据' },
-                { key: 'experiments' as const, label: '实验数据', desc: '实验记录与结果' },
-                { key: 'preferences' as const, label: '偏好设置', desc: '界面与通知配置' },
+                { key: 'profile' as const, label: t('pages.settings.dataMgr.scopeProfile'), desc: t('pages.settings.dataMgr.scopeProfileDesc') },
+                { key: 'formulas' as const, label: t('pages.settings.dataMgr.scopeFormulas'), desc: t('pages.settings.dataMgr.scopeFormulasDesc') },
+                { key: 'experiments' as const, label: t('pages.settings.dataMgr.scopeExperiments'), desc: t('pages.settings.dataMgr.scopeExperimentsDesc') },
+                { key: 'preferences' as const, label: t('pages.settings.dataMgr.scopePreferences'), desc: t('pages.settings.dataMgr.scopePreferencesDesc') },
               ]).map(item => (
                 <label key={item.key}
                   className={cn('flex items-center gap-[var(--space-apple-sm)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border cursor-pointer transition-all',
@@ -1340,8 +1373,8 @@ export default function SettingsPage() {
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">导出格式</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]" role="radiogroup" aria-label="导出格式">
+            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t('pages.settings.dataMgr.formatTitle')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]" role="radiogroup" aria-label={t('pages.settings.dataMgr.formatTitle')}>
               {(['json', 'csv', 'excel'] as const).map(format => (
                 <button key={format} onClick={() => setExportOptions(p => ({ ...p, format }))}
                   role="radio" aria-checked={exportOptions.format === format}
@@ -1353,7 +1386,7 @@ export default function SettingsPage() {
                     {format === 'json' ? 'JSON' : format === 'csv' ? 'CSV' : 'Excel'}
                   </p>
                   <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-                    {format === 'json' ? '结构化数据' : format === 'csv' ? '表格格式' : '电子表格'}
+                    {format === 'json' ? t('pages.settings.dataMgr.formatStructured') : format === 'csv' ? t('pages.settings.dataMgr.formatCsv') : t('pages.settings.dataMgr.formatExcel')}
                   </p>
                 </button>
               ))}
@@ -1364,7 +1397,7 @@ export default function SettingsPage() {
           <Button variant="primary" icon={<Download className="w-4 h-4" aria-hidden="true" />} loading={loadingData}
             disabled={loadingData || (!exportOptions.profile && !exportOptions.formulas && !exportOptions.experiments && !exportOptions.preferences)}
             onClick={handleExportData}>
-            {loadingData ? '导出中...' : '导出数据'}
+            {loadingData ? t('pages.settings.dataMgr.exporting') : t('pages.settings.dataMgr.exportBtn')}
           </Button>
         </CardFooter>
       </Card>
@@ -1377,8 +1410,8 @@ export default function SettingsPage() {
               <Upload className="w-5 h-5 text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">数据导入</CardTitle>
-              <CardDescription>从备份文件或他处导入数据</CardDescription>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.dataMgr.importTitle')}</CardTitle>
+              <CardDescription>{t('pages.settings.dataMgr.importDesc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -1398,28 +1431,28 @@ export default function SettingsPage() {
                 <p className="text-sm font-medium text-[var(--text-primary)]">{importFile.name}</p>
                 <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{(importFile.size / 1024).toFixed(1)} KB</p>
                 <Button variant="ghost" size="sm" className="mt-[var(--space-apple-md)] text-xs"
-                  onClick={e => { e.stopPropagation(); setImportFile(null) }}>更换文件</Button>
+                  onClick={e => { e.stopPropagation(); setImportFile(null) }}>{t('pages.settings.dataMgr.changeFile')}</Button>
               </div>
             ) : (
               <div>
                 <Upload className="w-10 h-10 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mx-auto mb-[var(--space-apple-md)]" aria-hidden="true" />
-                <p className="text-sm font-medium text-[var(--text-primary)] mb-1">拖放文件到此处</p>
-                <p className="text-xs text-[var(--text-muted)]">或点击选择文件</p>
-                <p className="text-xs text-[var(--text-muted)] mt-[var(--space-apple-sm)]">支持 JSON 备份文件（由数据导出生成），最大 10MB</p>
+                <p className="text-sm font-medium text-[var(--text-primary)] mb-1">{t('pages.settings.dataMgr.dropHere')}</p>
+                <p className="text-xs text-[var(--text-muted)]">{t('pages.settings.dataMgr.clickSelect')}</p>
+                <p className="text-xs text-[var(--text-muted)] mt-[var(--space-apple-sm)]">{t('pages.settings.dataMgr.jsonLimit')}</p>
               </div>
             )}
           </div>
           <div className="flex items-start gap-[var(--space-apple-sm)] p-[var(--space-apple-md)] bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/10 rounded-[var(--radius-Apple-md)] border border-[var(--color-warning-border)] dark:border-[var(--color-warning)]/20">
             <AlertCircle className="w-5 h-5 text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] mt-0.5 shrink-0" aria-hidden="true" />
             <p className="text-sm text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)] leading-relaxed">
-              导入操作将覆盖现有数据，建议先导出当前数据作为备份。
+              {t('pages.settings.dataMgr.overwriteWarn')}
             </p>
           </div>
         </CardContent>
         <CardFooter className="justify-end pt-0">
           <Button variant="primary" icon={<Upload className="w-4 h-4" aria-hidden="true" />} loading={loadingData}
             disabled={loadingData || !importFile} onClick={handleImportData}>
-            {loadingData ? '导入中...' : '导入数据'}
+            {loadingData ? t('pages.settings.dataMgr.importing') : t('pages.settings.dataMgr.importBtn')}
           </Button>
         </CardFooter>
       </Card>
@@ -1432,8 +1465,8 @@ export default function SettingsPage() {
               <ShieldAlert className="w-5 h-5 text-[var(--color-error-text)] dark:text-[var(--color-error-text)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">危险操作区</CardTitle>
-              <CardDescription className="text-[var(--color-error-text)]/70 dark:text-[var(--color-error-text)]/70">以下操作不可撤销，请谨慎执行</CardDescription>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">{t('pages.settings.dataMgr.dangerTitle')}</CardTitle>
+              <CardDescription className="text-[var(--color-error-text)]/70 dark:text-[var(--color-error-text)]/70">{t('pages.settings.dataMgr.dangerDesc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -1442,15 +1475,15 @@ export default function SettingsPage() {
             <div className="flex items-start gap-[var(--space-apple-sm)]">
               <ShieldAlert className="w-5 h-5 text-[var(--color-error-text)] dark:text-[var(--color-error-text)] mt-0.5 shrink-0" aria-hidden="true" />
               <div className="flex-1">
-                <p className="text-sm font-medium text-[var(--color-error-text)] dark:text-[var(--color-error-text)] mb-1">清除所有账户数据</p>
+                <p className="text-sm font-medium text-[var(--color-error-text)] dark:text-[var(--color-error-text)] mb-1">{t('pages.settings.dataMgr.clearAllTitle')}</p>
                 <p className="text-xs text-[var(--color-error-text)]/80 dark:text-[var(--color-error-text)]/80 leading-relaxed">
-                  永久删除您的全部配方、实验记录、个人资料及界面配置，此操作无法恢复。
+                  {t('pages.settings.dataMgr.clearAllDesc')}
                 </p>
               </div>
             </div>
             <Button variant="danger" size="sm" className="mt-5" icon={<Trash className="w-4 h-4" aria-hidden="true" />}
               disabled={loadingData} onClick={() => setShowClearConfirm(true)}>
-              清除所有数据
+              {t('pages.settings.dataMgr.clearAllBtn')}
             </Button>
           </div>
         </CardContent>
@@ -1504,8 +1537,8 @@ export default function SettingsPage() {
               <MapPin className="w-5 h-5 text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">时区设置</CardTitle>
-              <CardDescription>设置时间显示所使用的时区</CardDescription>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.tz.title')}</CardTitle>
+              <CardDescription>{t('pages.settings.tz.desc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -1514,20 +1547,20 @@ export default function SettingsPage() {
             <div className="flex-1 w-full">
               <Select value={selectedTimezone} onValueChange={handleTimezoneChange}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="选择时区" />
+                  <SelectValue placeholder={t('pages.settings.tz.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Asia/Shanghai">中国标准时间 (UTC+8)</SelectItem>
-                  <SelectItem value="Asia/Tokyo">日本标准时间 (UTC+9)</SelectItem>
-                  <SelectItem value="America/New_York">美国东部时间 (UTC-5)</SelectItem>
-                  <SelectItem value="Europe/London">格林威治标准时间 (UTC+0)</SelectItem>
-                  <SelectItem value="Europe/Berlin">欧洲中部时间 (UTC+1)</SelectItem>
-                  <SelectItem value="Australia/Sydney">澳大利亚东部时间 (UTC+10)</SelectItem>
+                  <SelectItem value="Asia/Shanghai">{t('pages.settings.tz.cst')}</SelectItem>
+                  <SelectItem value="Asia/Tokyo">{t('pages.settings.tz.jst')}</SelectItem>
+                  <SelectItem value="America/New_York">{t('pages.settings.tz.est')}</SelectItem>
+                  <SelectItem value="Europe/London">{t('pages.settings.tz.gmt')}</SelectItem>
+                  <SelectItem value="Europe/Berlin">{t('pages.settings.tz.cet')}</SelectItem>
+                  <SelectItem value="Australia/Sydney">{t('pages.settings.tz.aest')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="px-5 py-[var(--space-apple-md)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]/60 shrink-0">
-              <p className="text-xs text-[var(--text-muted)] mb-0.5">当前时间</p>
+              <p className="text-xs text-[var(--text-muted)] mb-0.5">{t('pages.settings.tz.current')}</p>
               <p className="text-base font-mono font-medium text-[var(--text-primary)]">
                 {new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
               </p>
@@ -1544,14 +1577,14 @@ export default function SettingsPage() {
               <Clock className="w-5 h-5 text-[var(--text-secondary)]" aria-hidden="true" />
             </div>
             <div>
-              <CardTitle as="h2" className="text-base font-semibold tracking-tight">日期时间格式</CardTitle>
-              <CardDescription>自定义日期与时间的显示方式</CardDescription>
+              <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.dateTime.title')}</CardTitle>
+              <CardDescription>{t('pages.settings.dateTime.desc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-[var(--space-apple-lg)]">
           <div>
-            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">日期格式</p>
+            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t('pages.settings.dateTime.dateFmt')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
               {([
                 { format: 'YYYY-MM-DD', example: '2024-12-31' },
@@ -1566,11 +1599,11 @@ export default function SettingsPage() {
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">时间格式</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)]">
+            <p className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)]">{t('pages.settings.dateTime.timeFmt')}</p>
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
               {([
-                { format: '24h' as const, example: '13:45', label: '24小时制' },
-                { format: '12h' as const, example: '1:45 PM', label: '12小时制' },
+                { format: '24h' as const, example: '13:45', label: t('pages.settings.dateTime.h24') },
+                { format: '12h' as const, example: '1:45 PM', label: t('pages.settings.dateTime.h12') },
               ]).map(item => (
                 <div key={item.format} className="p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]/60 text-center hover:border-[var(--border-color)] dark:hover:border-[var(--border-color)] cursor-pointer transition-colors">
                   <p className="text-sm font-medium text-[var(--text-primary)]">{item.label}</p>
@@ -1621,9 +1654,9 @@ export default function SettingsPage() {
             <div className="w-8 h-8 rounded-[var(--radius-pill)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/10 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4 text-[var(--color-success-text)]" aria-hidden="true" />
             </div>
-            启用两步验证
+            {t('pages.settings.twoFa.title')}
           </DialogTitle>
-          <DialogDescription>完成以下两步绑定后，两步验证才正式启用</DialogDescription>
+          <DialogDescription>{t('pages.settings.twoFa.desc')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-[var(--space-apple-md)]">
@@ -1631,13 +1664,13 @@ export default function SettingsPage() {
           <div className="rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] p-[var(--space-apple-md)]">
             <p className="text-xs font-semibold text-[var(--text-secondary)] mb-[var(--space-apple-sm)] flex items-center gap-1.5">
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-[var(--color-primary)] text-white text-xs font-bold shrink-0">1</span>
-              在验证器应用中添加账户
+              {t('pages.settings.twoFa.step1')}
             </p>
             {twoFaSecret ? (
               <div className="flex flex-col items-center gap-[var(--space-apple-sm)]">
                 <canvas id="two-factor-qrcode" className="rounded-[var(--radius-Apple-sm)] bg-[var(--bg-secondary)] p-2 border border-[var(--border-color)]" />
                 <div className="text-center">
-                  <p className="text-xs text-[var(--text-muted)] mb-1">无法扫码？手动输入密钥</p>
+                  <p className="text-xs text-[var(--text-muted)] mb-1">{t('pages.settings.twoFa.manualKey')}</p>
                   <code className="text-xs font-mono bg-[var(--bg-tertiary)] px-[var(--space-apple-sm)] py-1.5 rounded-[var(--radius-Apple-sm)] select-all">
                     {twoFaSecret}
                   </code>
@@ -1647,7 +1680,7 @@ export default function SettingsPage() {
               <div className="flex justify-center p-[var(--space-apple-lg)] bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-md)] border-2 border-dashed border-[var(--border-color)]">
                 <div className="text-center">
                   <QrCode className="w-14 h-14 mx-auto text-[var(--text-muted)] mb-[var(--space-apple-sm)]" aria-hidden="true" />
-                  <p className="text-xs text-[var(--text-muted)]">正在获取密钥…</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t('pages.settings.twoFa.loading')}</p>
                 </div>
               </div>
             )}
@@ -1657,7 +1690,7 @@ export default function SettingsPage() {
           <div className="rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] p-[var(--space-apple-md)]">
             <p className="text-xs font-semibold text-[var(--text-secondary)] mb-[var(--space-apple-sm)] flex items-center gap-1.5">
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-[var(--color-primary)] text-white text-xs font-bold shrink-0">2</span>
-              输入 6 位动态验证码完成绑定
+              {t('pages.settings.twoFa.step2')}
             </p>
             <input
               id="twofa-code"
@@ -1669,7 +1702,7 @@ export default function SettingsPage() {
               onChange={(e) => { setTwoFaCode(e.target.value.replace(/\D/g, '')); setTwoFaVerifyMsg(null) }}
               placeholder="123456"
               className="w-full h-11 px-[var(--space-apple-md)] text-base tracking-[0.3em] text-center font-mono rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-tertiary)] text-[var(--text-primary)] focus:outline-none focus-visible:ring-0"
-              aria-label="两步验证码"
+              aria-label={t('pages.settings.twoFa.codeAria')}
             />
             {twoFaVerifyMsg && (
               <p className={`mt-2 text-xs ${twoFaVerifyMsg.type === 'success' ? 'text-[var(--color-success-text)]' : 'text-[var(--color-error-text)]'}`}>
@@ -1682,9 +1715,9 @@ export default function SettingsPage() {
           {twoFaBackupCodes.length > 0 && (
             <div className="rounded-[var(--radius-Apple-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-container)]/30 dark:bg-[var(--color-warning-container)]/10 p-[var(--space-apple-md)]">
               <p className="text-xs font-medium text-[var(--color-warning-text)] mb-2">
-                备用验证码（{twoFaBackupCodes.length} 个，每个只能用一次，请立即保存）
+                {t('pages.settings.twoFa.backupCodes', { n: twoFaBackupCodes.length })}
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-1.5">
                 {twoFaBackupCodes.map((code, i) => (
                   <code key={i} className="text-xs font-mono px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)] border border-[var(--border-color)] select-all text-[var(--text-primary)]">
                     {code.toUpperCase()}
@@ -1696,10 +1729,10 @@ export default function SettingsPage() {
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setShow2FAModal(false)} disabled={loadingSecurity}>稍后再说</Button>
+          <Button variant="ghost" onClick={() => setShow2FAModal(false)} disabled={loadingSecurity}>{t('pages.settings.twoFa.later')}</Button>
           <Button variant="primary" onClick={handleEnable2FA} disabled={loadingSecurity || twoFaCode.length !== 6}
             icon={loadingSecurity ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="w-4 h-4" aria-hidden="true" />}>
-            {loadingSecurity ? '验证中…' : '确认绑定'}
+            {loadingSecurity ? t('pages.settings.twoFa.verifying') : t('pages.settings.twoFa.confirmBind')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1711,30 +1744,30 @@ export default function SettingsPage() {
       <DialogContent ref={clearConfirmRef} size="sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">
-            <ShieldAlert className="w-4 h-4" aria-hidden="true" />确认清除所有数据？
+            <ShieldAlert className="w-4 h-4" aria-hidden="true" />{t('pages.settings.clearConfirm.title')}
           </DialogTitle>
-          <DialogDescription>此操作不可撤销，请仔细阅读以下说明</DialogDescription>
+          <DialogDescription>{t('pages.settings.clearConfirm.desc')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-[var(--space-apple-md)]">
           <ul className="space-y-2 text-sm text-[var(--text-secondary)] list-disc list-inside">
-            <li>所有配方数据和实验记录</li>
-            <li>个人资料和账户设置</li>
-            <li>界面偏好与通知配置</li>
-            <li>API 密钥与访问令牌</li>
+            <li>{t('pages.settings.clearConfirm.item1')}</li>
+            <li>{t('pages.settings.clearConfirm.item2')}</li>
+            <li>{t('pages.settings.clearConfirm.item3')}</li>
+            <li>{t('pages.settings.clearConfirm.item4')}</li>
           </ul>
           <div className="p-[var(--space-apple-md)] bg-[var(--color-error-container)] dark:bg-[var(--color-error-container)]/10 rounded-[var(--radius-Apple-md)] border border-[var(--color-error-border)] dark:border-[var(--color-error-border)]/20">
             <p className="text-xs text-[var(--color-error-text)] dark:text-[var(--color-error-text)] mb-2">
-              请输入 <strong className="font-mono">DELETE ALL</strong> 以确认：
+              {t('pages.settings.clearConfirm.typePre')} <strong className="font-mono">DELETE ALL</strong> {t('pages.settings.clearConfirm.typePost')}
             </p>
             <Input value={clearConfirmText} onChange={e => setClearConfirmText(e.target.value)}
-              placeholder="输入 DELETE ALL 确认" className="font-mono text-sm" />
+              placeholder={t('pages.settings.clearConfirm.typePlaceholder')} className="font-mono text-sm" />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setShowClearConfirm(false)} disabled={loadingData}>取消</Button>
+          <Button variant="ghost" onClick={() => setShowClearConfirm(false)} disabled={loadingData}>{t('pages.settings.clearConfirm.cancel')}</Button>
           <Button variant="danger" onClick={handleClearAllData} loading={loadingData}
             disabled={clearConfirmText !== 'DELETE ALL'} icon={<Trash className="w-4 h-4" aria-hidden="true" />}>
-            确认清除
+            {t('pages.settings.clearConfirm.confirm')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1754,7 +1787,7 @@ export default function SettingsPage() {
     theme: renderThemePanel,
     notifications: renderNotificationsPanel,
     llm: renderLlmPanel,
-    mcp: () => <McpServersPanel />,
+    mcp: () => (user?.role === 'admin' ? <McpServersPanel /> : null),
   }
 
   // ── 主布局 ────────────────────────────────────────────────────
@@ -1789,8 +1822,8 @@ export default function SettingsPage() {
 
       {/* 横向 Tab — 与 Dashboard 快捷操作栏一致风格 */}
       <div className="overflow-x-auto pb-1 -mx-4 px-[var(--space-apple-md)] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="inline-flex items-center gap-1 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-md)] p-1 min-w-max">
-          {TABS.map(({ id, labelKey, icon: Icon }) => {
+        <div className="flex w-fit max-w-full overflow-x-auto items-center gap-1 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-md)] p-1">
+          {TABS.filter(({ id }) => !(id === 'mcp' && user?.role !== 'admin')).map(({ id, labelKey, icon: Icon }) => {
             const active = tab === id
             return (
               <button

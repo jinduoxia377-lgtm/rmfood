@@ -19,7 +19,13 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       'flex min-h-[44px] w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
-      className
+      className,
+      /* 移动端字号下限（<768px）：基座默认 text-sm(14px)，但部分调用方在此之后传入
+         text-xs(12px) 会把触发器压到 12px——mobile.css 的 16px 下限只覆盖
+         input/select/textarea 表单控件，Radix SelectTrigger 渲染成 <button>，
+         逃逸了该下限。这里把 max-md:text-sm 放在 className 之后，仅在 <768px 生效，
+         把移动端拉回 >=14px；桌面(>=768px) 完全不受影响，保持调用方原字号。 */
+      'max-md:text-sm'
     )}
     {...props}
   >

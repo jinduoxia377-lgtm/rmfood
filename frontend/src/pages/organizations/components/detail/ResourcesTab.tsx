@@ -235,7 +235,7 @@ const ResourcesTab = memo(({ organization, memberCount, onRefresh, onNavigateTab
         )}
 
         {/* Invite Link & Upgrade */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 pt-2">
           <div className="rounded-[var(--radius-Apple-sm)] border border-dashed border-[var(--border-color)] p-[var(--space-apple-md)] space-y-[var(--space-apple-sm)]">
             <p className="text-sm font-medium text-[var(--text-primary)]">邀请成员</p>
             <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] leading-relaxed">

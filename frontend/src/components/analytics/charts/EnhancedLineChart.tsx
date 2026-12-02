@@ -112,7 +112,7 @@ export function EnhancedLineChart({
   };
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height={height} minWidth={280}>
       <RechartsLineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: showBrush ? 50 : 0 }}>
         {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={themeColors.surfaceVariant} opacity={0.4} />}
 

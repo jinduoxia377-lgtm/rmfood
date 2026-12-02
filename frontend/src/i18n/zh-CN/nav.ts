@@ -14,6 +14,7 @@ export default {
     items: {
       dashboard: '系统概览',
       formulas: '配方管理',
+      caseLibrary: '案例库',
       batches: '生产批次',
       experiments: '实验管理',
       doe: '实验设计',

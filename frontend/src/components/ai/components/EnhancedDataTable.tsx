@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+﻿import { useState, useMemo, useCallback } from 'react'
 import { useReactTable, getCoreRowModel, getSortedRowModel, getFilteredRowModel, getPaginationRowModel, flexRender } from '@tanstack/react-table'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import type { EnhancedIngredient, EfficacyTag, Precaution } from '@/types/ai.types'
@@ -246,7 +246,7 @@ export function EnhancedDataTable({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"  role="button" tabIndex={0} onClick={onClose}>
       <div
-        className="w-full max-w-7xl max-h-[90vh] bg-white dark:bg-neutral-900 rounded-xl shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-7xl max-h-[90dvh] bg-white dark:bg-neutral-900 rounded-xl shadow-2xl overflow-hidden flex flex-col"
          role="button" tabIndex={0} onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -287,7 +287,7 @@ export function EnhancedDataTable({
                 导出
                 <ChevronDown className="w-3 h-3" />
               </button>
-              <div className="absolute right-0 mt-1 w-40 bg-white dark:bg-neutral-800 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10">
+              <div className="absolute right-0 mt-1 w-40 bg-white dark:bg-neutral-800 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-700 transition-all duration-200 z-10">
                 {[ExportFormat.CSV, ExportFormat.EXCEL, ExportFormat.JSON].map((format) => (
                   <button
                     key={format}
@@ -303,7 +303,7 @@ export function EnhancedDataTable({
         </div>
 
         {/* Table Container */}
-        <div className="flex-1 overflow-auto">
+        <div className="w-full flex-1 overflow-x-auto">
           <table className="w-full min-w-[900px]" role="table">
             <thead className="bg-neutral-50 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-700 sticky top-0 z-10">
               {table.getHeaderGroups().map((headerGroup) => (

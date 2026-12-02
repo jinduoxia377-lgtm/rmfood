@@ -59,7 +59,7 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
 
   const mutation = useMutation({
     mutationFn: async () => {
-      startProgress('正在准备生成参数...');
+      startProgress(t('ai.generate.adv.progress.preparing'));
 
       const targetEffects =
         inputMode === 'direct'
@@ -77,13 +77,13 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
         safetyLevel: selectedSafetyLevel || undefined,
       };
 
-      updateProgress('generating', 30, '遗传算法正在生成配方方案...', 15);
+      updateProgress('generating', 30, t('ai.generate.adv.progress.generating'), 15);
 
       const result = await aiApi.generateAdvanced(targetEffects, priorityValues, constraints, 5);
 
-      updateProgress('optimizing', 60, '正在优化配方参数...', 10);
+      updateProgress('optimizing', 60, t('ai.generate.adv.progress.optimizing'), 10);
 
-      updateProgress('validating', 80, '正在进行安全性验证...', 5);
+      updateProgress('validating', 80, t('ai.generate.adv.progress.validating'), 5);
 
       return result;
     },
@@ -95,7 +95,7 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
     },
     onError: (error) => {
       const errorMessage =
-        error instanceof Error && typeof error.message === 'string' ? error.message : '配方生成失败，请稍后重试';
+        error instanceof Error && typeof error.message === 'string' ? error.message : t('ai.generate.adv.progress.failedLater');
       errorProgress(errorMessage);
     },
   });
@@ -103,17 +103,17 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
   useEffect(() => {
     if (mutation.isPending) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAnnouncement('开始生成配方，请稍候...');
+      setAnnouncement(t('ai.generate.adv.announce.started'));
     }
   }, [mutation.isPending]);
 
   useEffect(() => {
     if (mutation.isSuccess) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAnnouncement('配方生成成功');
+      setAnnouncement(t('ai.generate.progress.success'));
     } else if (mutation.isError) {
-       
-      setAnnouncement('配方生成失败，请检查输入后重试');
+
+      setAnnouncement(t('ai.generate.adv.announce.failedRetry'));
     }
   }, [mutation.isSuccess, mutation.isError]);
 
@@ -183,10 +183,18 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
 
   const canGenerate = inputMode === 'direct' ? directInput.trim().length > 0 : selectedEffects.length > 0;
 
+  // 显示映射：选项 value 为后端 API 枚举（中文原值），仅显示文本走 i18n，payload 保持原值不变
+  const ingredientTypeLabel = (value: string) =>
+    t(`ai.generate.adv.options.ingredientType.${value}`, { defaultValue: value });
+  const tasteLabel = (value: string) =>
+    t(`ai.generate.adv.options.taste.${value}`, { defaultValue: value });
+  const safetyLevelLabel = (value: string) =>
+    t(`ai.generate.adv.options.safetyLevel.${value}`, { defaultValue: value });
+
   return (
     <Card className={`p-6 ${className}`}>
       <span className="sr-only" id="neural-panel-description">
-        高级配方优化面板，基于遗传算法多目标优化智能生成配方方案
+        {t('ai.generate.adv.srDescription')}
       </span>
       <div aria-live="polite" className="sr-only">
         {announcement}
@@ -196,18 +204,18 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
           <Sparkles className="w-5 h-5 text-primary-500" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold">高级配方优化生成</h2>
-          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">基于遗传算法多目标优化生成配方方案</p>
+          <h2 className="text-lg font-semibold">{t('ai.generate.adv.title')}</h2>
+          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.adv.subtitle')}</p>
         </div>
       </div>
 
       <Tabs value={inputMode} onValueChange={(v) => setInputMode(v as 'direct' | 'tag')}>
         <TabsList className="mb-6">
           <TabsTrigger value="tag" icon={<Tag className="w-4 h-4" />}>
-            标签选择
+            {t('ai.generate.adv.tabTag')}
           </TabsTrigger>
           <TabsTrigger value="direct" icon={<Sliders className="w-4 h-4" />}>
-            直接输入
+            {t('ai.generate.adv.tabDirect')}
           </TabsTrigger>
         </TabsList>
 
@@ -240,8 +248,8 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
             </div>
 
             <div>
-              <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">成分类型</label>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="成分类型选择">
+              <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">{t('ai.generate.adv.ingredientType')}</label>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('ai.generate.adv.ingredientTypeSelect')}>
                 {INGREDIENT_TYPE_OPTIONS.map((type) => (
                   <button
                     key={type}
@@ -249,7 +257,7 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                     onKeyDown={(e) => handleIngredientTypeKeyDown(e, type)}
                     role="checkbox"
                     aria-checked={selectedIngredientTypes.includes(type)}
-                    aria-label={`成分类型: ${type}`}
+                    aria-label={`${t('ai.generate.adv.ingredientType')}: ${ingredientTypeLabel(type)}`}
                     tabIndex={0}
                     className={`px-3 py-1.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 ${
                       selectedIngredientTypes.includes(type)
@@ -257,15 +265,15 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                         : 'bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-600'
                     }`}
                   >
-                    {type}
+                    {ingredientTypeLabel(type)}
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">口感偏好</label>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="口感偏好选择">
+              <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">{t('ai.generate.adv.tastePref')}</label>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('ai.generate.adv.tasteSelect')}>
                 {TASTE_OPTIONS.map((taste) => (
                   <button
                     key={taste}
@@ -273,7 +281,7 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                     onKeyDown={(e) => handleTasteKeyDown(e, taste)}
                     role="checkbox"
                     aria-checked={selectedTastes.includes(taste)}
-                    aria-label={`口感: ${taste}`}
+                    aria-label={`${t('ai.generate.adv.tastePref')}: ${tasteLabel(taste)}`}
                     tabIndex={0}
                     className={`px-3 py-1.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-warning-500 focus:ring-offset-2 ${
                       selectedTastes.includes(taste)
@@ -282,15 +290,15 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                     }`}
                   >
                     <Cherry className="w-3 h-3 inline mr-1" />
-                    {taste}
+                    {tasteLabel(taste)}
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">安全等级</label>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="安全等级选择">
+              <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">{t('ai.generate.adv.safetyLevel')}</label>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('ai.generate.adv.safetyLevelSelect')}>
                 {SAFETY_LEVEL_OPTIONS.map((level) => (
                   <button
                     key={level}
@@ -298,7 +306,7 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                     onKeyDown={(e) => handleSafetyLevelKeyDown(e, level)}
                     role="checkbox"
                     aria-checked={selectedSafetyLevel === level}
-                    aria-label={`安全等级: ${level}`}
+                    aria-label={`${t('ai.generate.adv.safetyLevel')}: ${safetyLevelLabel(level)}`}
                     tabIndex={0}
                     className={`px-3 py-1.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-success-500 focus:ring-offset-2 ${
                       selectedSafetyLevel === level
@@ -307,7 +315,7 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                     }`}
                   >
                     <Shield className="w-3 h-3 inline mr-1" />
-                    {level}
+                    {safetyLevelLabel(level)}
                   </button>
                 ))}
               </div>
@@ -319,16 +327,16 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-2">
-                输入目标功效描述
+                {t('ai.generate.adv.directLabel')}
               </label>
               <textarea
                 value={directInput}
                 onChange={(e) => setDirectInput(e.target.value)}
-                placeholder="例如：降血糖、抗疲劳、补气养阴"
+                placeholder={t('ai.generate.adv.directPlaceholder')}
                 className="input resize-none w-full"
                 rows={3}
               />
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">多个功效用逗号分隔</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('ai.generate.adv.directHint')}</p>
             </div>
           </div>
         </TabsContent>
@@ -337,15 +345,15 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
       <div className="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-700 space-y-5">
         <div>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">优先级权重调节</label>
-            <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">调整各项权重影响配方生成倾向</span>
+            <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.generate.adv.priorityTitle')}</label>
+            <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.adv.priorityHint')}</span>
           </div>
           <div className="space-y-4">
             {[
-              { key: 'synergy', label: '协同效应', color: 'primary' },
-              { key: 'taste', label: '口感偏好', color: 'accent' },
-              { key: 'stability', label: '稳定性', color: 'warning' },
-              { key: 'safety', label: '安全性', color: 'success' },
+              { key: 'synergy', label: t('ai.generate.adv.prioritySynergy'), color: 'primary' },
+              { key: 'taste', label: t('ai.generate.adv.priorityTaste'), color: 'accent' },
+              { key: 'stability', label: t('ai.generate.adv.priorityStability'), color: 'warning' },
+              { key: 'safety', label: t('ai.generate.adv.prioritySafety'), color: 'success' },
             ].map((item) => (
               <div key={item.key} className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -368,11 +376,11 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
         </div>
 
         <div>
-          <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">约束条件</label>
+          <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 block mb-3">{t('ai.generate.adv.constraints')}</label>
           <div className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-neutral-600 dark:text-neutral-400">最大成分数</span>
+                <span className="text-sm text-neutral-600 dark:text-neutral-400">{t('ai.generate.adv.maxIngredients')}</span>
                 <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{maxIngredients}</span>
               </div>
               <Slider
@@ -386,12 +394,12 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
             </div>
 
             <div>
-              <label className="text-sm text-neutral-600 dark:text-neutral-400 block mb-2">排除成分</label>
+              <label className="text-sm text-neutral-600 dark:text-neutral-400 block mb-2">{t('ai.generate.adv.excluded')}</label>
               <div className="flex gap-2">
                 <Input
                   value={excludedInput}
                   onChange={(e) => setExcludedInput(e.target.value)}
-                  placeholder="输入要排除的成分，多个用逗号分隔"
+                  placeholder={t('ai.generate.adv.excludedPlaceholder')}
                   className="flex-1"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -401,7 +409,7 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                   }}
                 />
                 <Button variant="secondary" size="sm" onClick={addExcludedIngredient}>
-                  添加
+                  {t('ai.generate.adv.add')}
                 </Button>
               </div>
               {excludedIngredients.length > 0 && (
@@ -435,10 +443,10 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
           className="w-full"
           aria-describedby="generate-button-hint"
         >
-          {mutation.isPending ? '生成中...' : '开始生成'}
+          {mutation.isPending ? t('ai.generate.adv.generating') : t('ai.generate.adv.startGenerate')}
         </Button>
         <span id="generate-button-hint" className="sr-only">
-          {canGenerate ? '点击或回车生成配方' : '请先选择功效标签或输入功效描述'}
+          {canGenerate ? t('ai.generate.adv.hintReady') : t('ai.generate.adv.hintNeedInput')}
         </span>
       </div>
 
@@ -447,10 +455,10 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
           <div className="flex items-center gap-2 text-danger-600 dark:text-danger-600">
             <AlertTriangle className="w-4 h-4" />
             <span className="text-sm">
-              生成失败：
+              {t('ai.generate.adv.errorPrefix')}
               {mutation.error instanceof Error && typeof mutation.error.message === 'string'
                 ? mutation.error.message
-                : '请检查输入后重试'}
+                : t('ai.generate.adv.failedRetry')}
             </span>
           </div>
         </div>
@@ -460,28 +468,31 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
         <section className="mt-6 space-y-4" aria-labelledby="candidates-heading">
           <div className="flex items-center justify-between">
             <h3 id="candidates-heading" className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-              生成 {candidates.length} 个候选方案
+              {t('ai.generate.adv.candidateCount', { count: candidates.length })}
             </h3>
             <Badge variant="primary">
               {data?.generator === 'ga_optimizer'
-                ? '遗传算法优化'
+                ? t('ai.generate.adv.generatorGa')
                 : data?.generator === 'rule_engine_fallback'
-                  ? '规则引擎生成'
-                  : 'AI 优化生成'}
+                  ? t('ai.generate.adv.generatorRule')
+                  : t('ai.generate.adv.generatorAi')}
             </Badge>
           </div>
-          <ul className="space-y-4" role="list" aria-label="配方候选方案列表">
+          <ul className="space-y-4" role="list" aria-label={t('ai.generate.adv.candidateListAria')}>
             {candidates.map((candidate, index) => (
               <li key={index}>
                 <Card hoverable className="p-4 border border-neutral-100 dark:border-neutral-700">
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <h4 className="font-semibold text-neutral-900 dark:text-neutral-100">
-                        {typeof candidate.formula_name === 'string' ? candidate.formula_name : '未知配方'}
+                        {typeof candidate.formula_name === 'string' ? candidate.formula_name : t('ai.generate.adv.unknownFormula')}
                       </h4>
                       <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-                        协同 {(candidate.synergy_score ?? 0).toFixed(2)} | 口感{' '}
-                        {(candidate.taste_score ?? 0).toFixed(2)} | 稳定性 {(candidate.stability_score ?? 0).toFixed(2)}
+                        {t('ai.generate.adv.candidateScores', {
+                          synergy: (candidate.synergy_score ?? 0).toFixed(2),
+                          taste: (candidate.taste_score ?? 0).toFixed(2),
+                          stability: (candidate.stability_score ?? 0).toFixed(2),
+                        })}
                       </p>
                     </div>
                     <div className="text-right">
@@ -496,31 +507,31 @@ export function AdvancedGeneratePanel({ onCandidatesGenerated, className }: Adva
                       >
                         {(candidate.overall_score ?? 0).toFixed(2)}
                       </div>
-                      <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">综合评分</div>
+                      <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.adv.overallScore')}</div>
                     </div>
                   </div>
 
                   <div className="mb-3">
-                    <span className="text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">药材组成：</span>
+                    <span className="text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.adv.herbComposition')}</span>
                     <div className="flex flex-wrap gap-1 mt-1">
                       {candidate.herb_combination?.map((herb, i) => (
                         <Badge key={i} variant="neutral" size="sm">
-                          {typeof herb.name === 'string' ? herb.name : '未知药材'}
+                          {typeof herb.name === 'string' ? herb.name : t('ai.generate.adv.unknownHerb')}
                         </Badge>
                       ))}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2" role="status" aria-label="安全状态">
+                  <div className="flex items-center gap-2" role="status" aria-label={t('ai.generate.adv.safetyStatus')}>
                     {candidate.safety_passed ? (
-                      <Badge variant="success" className="flex items-center gap-1" role="img" aria-label="安全验证通过">
+                      <Badge variant="success" className="flex items-center gap-1" role="img" aria-label={t('ai.generate.adv.safetyPassed')}>
                         <CheckCircle className="w-3 h-3" />
-                        安全
+                        {t('ai.generate.compare.safe')}
                       </Badge>
                     ) : (
-                      <Badge variant="warning" className="flex items-center gap-1" role="img" aria-label="需要注意">
+                      <Badge variant="warning" className="flex items-center gap-1" role="img" aria-label={t('ai.generate.adv.needsAttention')}>
                         <AlertTriangle className="w-3 h-3" />
-                        需关注
+                        {t('ai.generate.adv.needsAttentionShort')}
                       </Badge>
                     )}
                   </div>

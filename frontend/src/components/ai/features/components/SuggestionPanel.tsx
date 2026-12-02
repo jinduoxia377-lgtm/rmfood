@@ -34,6 +34,7 @@ import type { EnhancedSuggestion } from '../services/suggestionEngine'
 
 
 import { logger } from '@/utils/safeLogger';
+import { useTranslation } from 'react-i18next';
 // SuggestionItem 类型别名
 export type SuggestionItem = SmartSuggestion | EnhancedSuggestion
 
@@ -276,6 +277,7 @@ const SuggestionPanel = memo<SuggestionPanelProps>(({
 
   onInputChange,
 }) => {
+  const { t } = useTranslation()
   void onInputChange
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [isUpdating, setIsUpdating] = useState(false)
@@ -400,14 +402,14 @@ const SuggestionPanel = memo<SuggestionPanelProps>(({
   }
 
   const useVirtualScroll = suggestions.length > VIRTUAL_SCROLL_THRESHOLD
-  const languageLabel = detectedLanguage === 'zh-CN' ? '中文' : 'English'
+  const languageLabel = detectedLanguage === 'zh-CN' ? t('ai.suggestion.langZh') : t('ai.suggestion.langEn')
 
   return (
     <div
       ref={panelRef}
       className="absolute bottom-full left-4 right-4 sm:left-6 sm:right-6 lg:left-8 lg:right-8 mb-2 bg-white dark:bg-neutral-800 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-700 overflow-hidden z-50 animate-in slide-in-from-bottom-2 fade-in duration-200"
       role="listbox"
-      aria-label="专业级智能建议"
+      aria-label={t('ai.suggestion.ariaPanel')}
       style={{ maxHeight: '400px' }}
     >
       {/* 标题栏 */}
@@ -418,7 +420,7 @@ const SuggestionPanel = memo<SuggestionPanelProps>(({
               <Lightbulb className={`w-4 h-4 ${isUpdating ? 'text-secondary-500 animate-pulse' : 'text-warning-600 dark:text-warning-700'}`} />
             </div>
             <span className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-              专业级智能建议
+              {t('ai.suggestion.title')}
             </span>
           </div>
           <Badge variant="outline" className="text-xs h-5">
@@ -427,7 +429,7 @@ const SuggestionPanel = memo<SuggestionPanelProps>(({
           {isUpdating && (
             <Badge className="text-xs h-5 bg-secondary-100 text-secondary-600 dark:bg-secondary-300/35 dark:text-secondary-700 border-secondary-200 dark:border-secondary-800">
               <RefreshCw className="w-3 h-3 mr-1 animate-spin" />
-              实时更新中...
+              {t('ai.suggestion.updating')}
             </Badge>
           )}
           {hasEnhanced && !isUpdating && (
@@ -440,7 +442,7 @@ const SuggestionPanel = memo<SuggestionPanelProps>(({
         <button
           onClick={onClose}
           className="p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded-lg transition-colors"
-          aria-label="关闭建议"
+          aria-label={t('ai.suggestion.close')}
         >
           <X className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
         </button>
@@ -521,15 +523,15 @@ const SuggestionPanel = memo<SuggestionPanelProps>(({
 
       <div className="px-4 py-2 border-t border-neutral-100 dark:border-neutral-700 flex items-center justify-between text-xs text-neutral-400">
         <span>
-          ↑↓ 选择 · Enter 应用 · Esc 关闭 · [ 折叠全部 ] 展开全部
+          {t('ai.suggestion.shortcuts')}
         </span>
         {groupedSuggestions.length > 0 && (
           <span className="flex items-center gap-1.5">
             <BarChart3 className="w-3 h-3" />
-            共 {suggestions.length} 条建议
+            {t('ai.suggestion.count', { count: suggestions.length })}
             {' '}·{' '}
-            {groupedSuggestions.length} 个分类
-            {avgQScore > 0 && <> | 平均质量分: <strong className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{avgQScore}</strong></>}
+            {t('ai.suggestion.categoryCount', { count: groupedSuggestions.length })}
+            {avgQScore > 0 && <> | {t('ai.suggestion.avgQuality')}: <strong className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{avgQScore}</strong></>}
           </span>
         )}
       </div>
@@ -562,6 +564,7 @@ function EnhancedSuggestionCard({
 }) {
   void detectedLanguage
   void onRegenerate
+  const { t } = useTranslation()
   const [feedbackGiven, setFeedbackGiven] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -583,7 +586,7 @@ function EnhancedSuggestionCard({
   }
 
   const qScoreColor = getQualityScoreColor(suggestion.qScore)
-  const qualityLabel = formatQualityLabel(suggestion.qScore)
+  const qualityLabel = t(formatQualityLabel(suggestion.qScore))
 
   return (
     <div
@@ -592,7 +595,7 @@ function EnhancedSuggestionCard({
       className={`group w-full p-4 cursor-pointer border-b border-neutral-100 dark:border-neutral-700 last:border-0 transition-all duration-200 ${
         isSelected
           ? 'bg-gradient-to-r from-accent-50 to-accent-50 dark:from-accent-900/20 dark:to-accent-900/20 shadow-md ring-1 ring-accent-200 dark:ring-accent-800'
-          : 'hover:bg-neutral-50 dark:hover:bg-neutral-750'
+          : 'hover:bg-neutral-50 dark:hover:bg-neutral-800'
       }`}
       role="option"
       aria-selected={isSelected}
@@ -610,7 +613,7 @@ function EnhancedSuggestionCard({
           <button
             onClick={(e) => { e.stopPropagation(); handleCopy() }}
             className="p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-600 rounded-lg transition-colors"
-            title="复制标题"
+            title={t('ai.suggestion.copyTitle')}
           >
             {copied ? <Check className="w-3.5 h-3.5 text-success-500" /> : <Copy className="w-3.5 h-3.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />}
           </button>
@@ -619,7 +622,7 @@ function EnhancedSuggestionCard({
             <button
               onClick={(e) => { e.stopPropagation(); onRegenerate(suggestion.id) }}
               className="p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-600 rounded-lg transition-colors"
-              title="重新生成"
+              title={t('ai.suggestion.regenerate')}
             >
               <RefreshCw className="w-3.5 h-3.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
             </button>
@@ -642,7 +645,7 @@ function EnhancedSuggestionCard({
             {qualityLabel}
           </Badge>
           <Badge variant="secondary" className="text-xs px-1.5 py-0">
-            {getFrameworkLabel(suggestion.framework)}
+            {t(getFrameworkLabel(suggestion.framework))}
           </Badge>
         </div>
 
@@ -651,14 +654,14 @@ function EnhancedSuggestionCard({
             <button
               onClick={(e) => { e.stopPropagation(); handleFeedback('HELPFUL') }}
               className="p-1 hover:bg-success-50 dark:hover:bg-success-900/20 rounded transition-colors"
-              title="有帮助"
+              title={t('ai.suggestion.helpful')}
             >
               <ThumbsUp className="w-3.5 h-3.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-success-500" />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); handleFeedback('NOT_HELPFUL') }}
               className="p-1 hover:bg-error-50 dark:hover:bg-error-900/20 rounded transition-colors"
-              title="无帮助"
+              title={t('ai.suggestion.notHelpful')}
             >
               <ThumbsDown className="w-3.5 h-3.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-error-500" />
             </button>
@@ -678,10 +681,10 @@ function getQualityScoreColor(score: number): string {
 }
 
 function formatQualityLabel(score: number): string {
-  if (score >= 90) return `${score}% 优秀`
-  if (score >= 75) return `${score}% 良好`
-  if (score >= 60) return `${score}% 合格`
-  return `${score}% 待优化`
+  if (score >= 90) return 'ai.suggestion.quality.excellent'
+  if (score >= 75) return 'ai.suggestion.quality.good'
+  if (score >= 60) return 'ai.suggestion.quality.pass'
+  return 'ai.suggestion.quality.needsWork'
 }
 
 function formatSuggestionTitle(title: string): string {
@@ -694,14 +697,14 @@ function escapeForMarkdown(text: string): string {
 
 function getFrameworkLabel(framework: string): string {
   const labels: Record<string, string> = {
-    'FORMULA_DESIGN': '配方设计框架',
-    'SAFETY_ASSESSMENT': '安全评估框架',
-    'PERFORMANCE_OPT': '性能优化框架',
-    'COST_REDUCTION': '成本控制框架',
-    'MARKET_ANALYSIS': '市场分析框架',
-    'INGREDIENT_ANALYSIS': '原料分析框架',
-    'PROCESS_TECHNOLOGY': '工艺技术框架',
-    'REGULATORY_COMPLIANCE': '法规合规框架',
+    'FORMULA_DESIGN': 'ai.suggestion.framework.formulaDesign',
+    'SAFETY_ASSESSMENT': 'ai.suggestion.framework.safetyAssessment',
+    'PERFORMANCE_OPT': 'ai.suggestion.framework.performanceOpt',
+    'COST_REDUCTION': 'ai.suggestion.framework.costReduction',
+    'MARKET_ANALYSIS': 'ai.suggestion.framework.marketAnalysis',
+    'INGREDIENT_ANALYSIS': 'ai.suggestion.framework.ingredientAnalysis',
+    'PROCESS_TECHNOLOGY': 'ai.suggestion.framework.processTechnology',
+    'REGULATORY_COMPLIANCE': 'ai.suggestion.framework.regulatoryCompliance',
   }
   return labels[framework] || framework
 }

@@ -242,7 +242,7 @@ export const MultiDimensionalAnalyzer: React.FC<{
             onClick={() => setShowConfigPanel(!showConfigPanel)}
             className={`px-3 py-1.5 text-sm rounded-lg border transition-all flex items-center gap-2 ${
               showConfigPanel
-                ? 'bg-primary-50 dark:bg-primary-940/40 border-primary-300 text-primary-700 dark:text-primary-700'
+                ? 'bg-primary-50 dark:bg-primary-950/40 border-primary-300 text-primary-700 dark:text-primary-700'
                 : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-text-primary hover:bg-neutral-50 dark:hover:bg-neutral-800'
             }`}
           >
@@ -325,7 +325,7 @@ export const MultiDimensionalAnalyzer: React.FC<{
                     <span>{config.dimensions.find(d => d.key === dim)?.label || dim}</span>
                     <button
                       onClick={() => removeRowDimension(dim)}
-                      className="opacity-0 group-hover:opacity-100 text-error-500 hover:text-error-600 transition-opacity"
+                      className="text-error-500 hover:text-error-600 transition-opacity"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -360,7 +360,7 @@ export const MultiDimensionalAnalyzer: React.FC<{
                     <span>{config.dimensions.find(d => d.key === dim)?.label || dim}</span>
                     <button
                       onClick={() => removeColumnDimension(dim)}
-                      className="opacity-0 group-hover:opacity-100 text-error-500 hover:text-error-600 transition-opacity"
+                      className="text-error-500 hover:text-error-600 transition-opacity"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -394,7 +394,7 @@ export const MultiDimensionalAnalyzer: React.FC<{
                     <span>{config.measures.find(m => m.key === measure)?.label || measure}</span>
                     <button
                       onClick={() => setConfig(p => ({ ...p, values: p.values.filter(v => v !== measure) }))}
-                      className="opacity-0 group-hover:opacity-100 text-error-500 hover:text-error-600 transition-opacity"
+                      className="text-error-500 hover:text-error-600 transition-opacity"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -483,7 +483,7 @@ export const MultiDimensionalAnalyzer: React.FC<{
                         <td
                           key={`${rowLabel}-${colLabel}`}
                           className={`px-4 py-3 text-right border-r border-neutral-200 dark:border-neutral-700 cursor-pointer transition-all ${
-                            cell?.isSelected ? 'bg-primary-50 dark:bg-primary-940/30 font-bold' : ''
+                            cell?.isSelected ? 'bg-primary-50 dark:bg-primary-950/30 font-bold' : ''
                           }`}
                           onClick={() => cell && toggleCellSelection(cell)}
                         >

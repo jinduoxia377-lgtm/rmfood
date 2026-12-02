@@ -261,7 +261,7 @@ export default function IntegrationsPage() {
 
       {/* 横向药丸 Tab */}
       <div className="overflow-x-auto pb-1 -mx-4 px-[var(--space-apple-md)] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="inline-flex items-center gap-1 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-md)] p-1 min-w-max">
+        <div className="flex w-fit max-w-full overflow-x-auto items-center gap-1 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-md)] p-1">
           {TABS.map(({ id, labelKey, icon: Icon }) => {
             const active = activeTab === id
             return (
@@ -372,7 +372,7 @@ export default function IntegrationsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                 {[
                   { name: t('pages.integrations.thirdPartyNames.slack'),        icon: Slack,        desc: t('pages.integrations.thirdPartyDescs.slack'), color: 'bg-[var(--color-accent)]', connected: true  },
                   { name: t('pages.integrations.thirdPartyNames.dingtalk'),         icon: MessageCircle, desc: t('pages.integrations.thirdPartyDescs.dingtalk'),   color: 'bg-info-600', connected: false },

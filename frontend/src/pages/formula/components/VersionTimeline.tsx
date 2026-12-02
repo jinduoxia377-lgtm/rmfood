@@ -55,7 +55,7 @@ export function VersionTimeline({ versions, currentVersion }: VersionTimelinePro
                     : 'border-[var(--border-color)]',
                 )}
               >
-                <GitBranch size={14} className={isCurrent ? 'text-[var(--color-primary-text)]0' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'} />
+                <GitBranch size={14} className={isCurrent ? 'text-[var(--color-primary-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'} />
               </div>
 
               <div

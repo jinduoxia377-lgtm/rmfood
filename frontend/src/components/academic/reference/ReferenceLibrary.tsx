@@ -210,7 +210,7 @@ export function ReferenceLibrary() {
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">标题</label>
               <input
@@ -324,7 +324,7 @@ export function ReferenceLibrary() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         {displayedReferences.map((ref) => (
           <div
             key={ref.id}

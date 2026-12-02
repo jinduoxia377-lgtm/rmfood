@@ -3,6 +3,7 @@
  * 支持分享链接生成、二维码和隐私控制
  */
 import { useState, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui';
 import { Share2, Link, QrCode, Lock, Eye, EyeOff, Copy, Check, Download, Trash2, BarChart3 } from 'lucide-react';
 import { FONT_SIZES, FONT_WEIGHTS } from '../../types/design-tokens';
@@ -54,6 +55,7 @@ interface FormulaSharePanelProps {
 }
 
 export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePanelProps) {
+  const { t } = useTranslation();
   const [config, setConfig] = useState<ShareConfig>({
     permission: 'public',
     expiresInDays: 30,
@@ -78,14 +80,14 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
     const shareId = generateShareId();
     const baseUrl = window.location.origin;
     const params = new URLSearchParams({
-      f: typeof formula.formulaName === 'string' ? formula.formulaName : '未知配方',
+      f: typeof formula.formulaName === 'string' ? formula.formulaName : t('ai.share.unknownFormula'),
       e: (Array.isArray(formula.effects) ? formula.effects : [])
-        .map((e) => (typeof e === 'string' ? e : '未知功效'))
+        .map((e) => (typeof e === 'string' ? e : t('ai.share.unknownEffect')))
         .join(','),
       s: config.includeScores ? formula.scores.overall.toString() : '',
       i: config.includeIngredients
         ? (Array.isArray(formula.ingredients) ? formula.ingredients : [])
-            .map((ing) => (typeof ing.name === 'string' ? ing.name : '未知药材'))
+            .map((ing) => (typeof ing.name === 'string' ? ing.name : t('ai.share.unknownHerb')))
             .join(',')
         : '',
       p: config.permission,
@@ -116,7 +118,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
       viewCount: 0,
     };
     onShare?.(sharedFormula);
-  }, [formula, config, password, generateShareId, onShare]);
+  }, [formula, config, password, generateShareId, onShare, t]);
 
   const handleCopyLink = useCallback(async () => {
     if (generatedLink) {
@@ -147,30 +149,30 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
   const previewHtml = useMemo(() => {
     const scoresHtml = config.includeScores
       ? `<div style="display:flex;gap:8px;font-size:${FONT_SIZES['body-sm']};">
-          <span>协同:${formula.scores.synergy.toFixed(2)}</span>
-          <span>口感:${formula.scores.taste.toFixed(2)}</span>
-          <span>稳定性:${formula.scores.stability.toFixed(2)}</span>
-          <span><b>综合:${formula.scores.overall.toFixed(2)}</b></span>
+          <span>${t('ai.share.scores.synergy')}:${formula.scores.synergy.toFixed(2)}</span>
+          <span>${t('ai.share.scores.taste')}:${formula.scores.taste.toFixed(2)}</span>
+          <span>${t('ai.share.scores.stability')}:${formula.scores.stability.toFixed(2)}</span>
+          <span><b>${t('ai.share.scores.overall')}:${formula.scores.overall.toFixed(2)}</b></span>
         </div>`
       : '';
 
     const ingredientsHtml = config.includeIngredients
       ? `<div style="font-size:${FONT_SIZES['label-sm']};color:var(--text-secondary);">
-          ${(Array.isArray(formula.ingredients) ? formula.ingredients : []).map((ing) => `${typeof ing.name === 'string' ? ing.name : '未知药材'}(${typeof ing.dosage === 'string' ? ing.dosage : '未知剂量'})`).join(' + ')}
+          ${(Array.isArray(formula.ingredients) ? formula.ingredients : []).map((ing) => `${typeof ing.name === 'string' ? ing.name : t('ai.share.unknownHerb')}(${typeof ing.dosage === 'string' ? ing.dosage : t('ai.share.unknownDosage')})`).join(' + ')}
         </div>`
       : '';
 
     return `
       <div style="padding:16px;background:linear-gradient(135deg,var(--color-primary-surface,#047857) 0%,var(--color-primary-surface-hover,#065f46) 100%);border-radius:12px;color:var(--color-on-primary-surface,#ffffff);max-width:280px;">
-        <div style="font-size:${FONT_SIZES['body-lg']};font-weight:${FONT_WEIGHTS.bold};margin-bottom:8px;">${typeof formula.formulaName === 'string' ? formula.formulaName : '未知配方'}</div>
+        <div style="font-size:${FONT_SIZES['body-lg']};font-weight:${FONT_WEIGHTS.bold};margin-bottom:8px;">${typeof formula.formulaName === 'string' ? formula.formulaName : t('ai.share.unknownFormula')}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          ${(Array.isArray(formula.effects) ? formula.effects : []).map((e) => `<span style="background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:12px;font-size:${FONT_SIZES['label-sm']};">${typeof e === 'string' ? e : '未知功效'}</span>`).join('')}
+          ${(Array.isArray(formula.effects) ? formula.effects : []).map((e) => `<span style="background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:12px;font-size:${FONT_SIZES['label-sm']};">${typeof e === 'string' ? e : t('ai.share.unknownEffect')}</span>`).join('')}
         </div>
         ${scoresHtml}
         ${ingredientsHtml}
       </div>
     `;
-  }, [formula, config.includeScores, config.includeIngredients]);
+  }, [formula, config.includeScores, config.includeIngredients, t]);
 
   return (
     <Card className="p-4">
@@ -179,33 +181,33 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
           <Share2 className="w-4 h-4 text-white" />
         </div>
         <div>
-          <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">分享配方</h3>
-          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">生成链接或二维码分享配方</p>
+          <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">{t('ai.share.title')}</h3>
+          <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.share.subtitle')}</p>
         </div>
       </div>
 
       <div className="space-y-4">
         {/* 隐私权限 */}
         <div>
-          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">隐私权限</label>
+          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">{t('ai.share.privacy')}</label>
           <div className="flex gap-2">
             <PermissionButton
               active={config.permission === 'public'}
               onClick={() => setConfig({ ...config, permission: 'public' })}
               icon={<Eye className="w-3.5 h-3.5" />}
-              label="公开"
+              label={t('ai.share.permission.public')}
             />
             <PermissionButton
               active={config.permission === 'private'}
               onClick={() => setConfig({ ...config, permission: 'private' })}
               icon={<EyeOff className="w-3.5 h-3.5" />}
-              label="私密"
+              label={t('ai.share.permission.private')}
             />
             <PermissionButton
               active={config.permission === 'password'}
               onClick={() => setConfig({ ...config, permission: 'password' })}
               icon={<Lock className="w-3.5 h-3.5" />}
-              label="密码"
+              label={t('ai.share.permission.password')}
             />
           </div>
         </div>
@@ -217,7 +219,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="设置访问密码"
+              placeholder={t('ai.share.setPasswordPlaceholder')}
               className="w-full px-3 py-2 pr-10 text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 focus:ring-2 focus:ring-info-500 focus:border-transparent"
             />
             <button
@@ -232,7 +234,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
 
         {/* 有效期 */}
         <div>
-          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">链接有效期</label>
+          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">{t('ai.share.expiryLabel')}</label>
           <select
             value={config.expiresInDays || ''}
             onChange={(e) =>
@@ -240,17 +242,17 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
             }
             className="w-full px-3 py-2 text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800"
           >
-            <option value="">永久有效</option>
-            <option value="7">7天</option>
-            <option value="30">30天</option>
-            <option value="90">90天</option>
-            <option value="365">1年</option>
+            <option value="">{t('ai.share.expiry.never')}</option>
+            <option value="7">{t('ai.share.expiry.7d')}</option>
+            <option value="30">{t('ai.share.expiry.30d')}</option>
+            <option value="90">{t('ai.share.expiry.90d')}</option>
+            <option value="365">{t('ai.share.expiry.1y')}</option>
           </select>
         </div>
 
         {/* 分享内容 */}
         <div>
-          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">分享内容</label>
+          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">{t('ai.share.content')}</label>
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400 cursor-pointer">
               <input
@@ -259,7 +261,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                 onChange={(e) => setConfig({ ...config, includeScores: e.target.checked })}
                 className="rounded border-neutral-300 dark:border-neutral-700 text-info-500 focus:ring-info-500"
               />
-              包含评分信息
+              {t('ai.share.includeScores')}
             </label>
             <label className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400 cursor-pointer">
               <input
@@ -268,26 +270,26 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                 onChange={(e) => setConfig({ ...config, includeIngredients: e.target.checked })}
                 className="rounded border-neutral-300 dark:border-neutral-700 text-info-500 focus:ring-info-500"
               />
-              包含原料信息
+              {t('ai.share.includeIngredients')}
             </label>
           </div>
         </div>
 
         {/* 卡片样式 */}
         <div>
-          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">卡片样式</label>
+          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2 block">{t('ai.share.cardStyle')}</label>
           <div className="flex gap-2">
-            {['compact', 'detailed', 'card'].map((t) => (
+            {['compact', 'detailed', 'card'].map((tpl) => (
               <button
-                key={t}
-                onClick={() => setConfig({ ...config, template: t as unknown as typeof config.template })}
+                key={tpl}
+                onClick={() => setConfig({ ...config, template: tpl as unknown as typeof config.template })}
                 className={`flex-1 px-3 py-2 text-xs rounded-lg border transition-colors ${
-                  config.template === t
+                  config.template === tpl
                     ? 'border-info-500 bg-info-50 dark:bg-info-300/20 text-info-600 dark:text-info-700'
                     : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600'
                 }`}
               >
-                {t === 'compact' ? '简洁' : t === 'detailed' ? '详细' : '卡片'}
+                {t(`ai.share.template.${tpl}`)}
               </button>
             ))}
           </div>
@@ -298,7 +300,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
           onClick={handleGenerateLink}
           className="w-full py-2.5 bg-gradient-to-r from-[var(--color-info-surface)] to-[var(--color-secondary-surface-deep)] text-white font-medium rounded-lg hover:from-[var(--color-info-surface-deep)] hover:to-[var(--color-secondary-surface-deep)] transition-all shadow-lg shadow-info-500/20"
         >
-          生成分享链接
+          {t('ai.share.generateLink')}
         </button>
 
         {/* 生成的链接和二维码 */}
@@ -306,7 +308,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
           <div className="space-y-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
             <div className="flex items-center gap-2">
               <Link className="w-4 h-4 text-info-500" />
-              <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">分享链接</span>
+              <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">{t('ai.share.shareLink')}</span>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -314,7 +316,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                 value={generatedLink}
                 readOnly
                 className="flex-1 px-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800"
-        aria-label="分享链接"
+        aria-label={t('ai.share.shareLink')}
       />
               <button
                 onClick={handleCopyLink}
@@ -338,14 +340,14 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                 }`}
               >
                 <QrCode className="w-4 h-4" />
-                {showQRCode ? '隐藏' : '显示'}二维码
+                {showQRCode ? t('ai.share.hide') : t('ai.share.show')}{t('ai.share.qrcode')}
               </button>
             </div>
 
             {showQRCode && QRCodeDataUrl && (
               <div className="flex flex-col items-center p-4 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-100 dark:border-neutral-700">
-                <img src={QRCodeDataUrl} alt="二维码" className="w-48 h-48" />
-                <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-2">扫描二维码访问配方</p>
+                <img src={QRCodeDataUrl} alt={t('ai.share.qrcode')} className="w-48 h-48" />
+                <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-2">{t('ai.share.scanQrcode')}</p>
                 <button
                   onClick={() => {
                     const link = document.createElement('a');
@@ -356,14 +358,14 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                   className="mt-2 flex items-center gap-1 text-xs text-info-600 dark:text-info-700 hover:text-info-700"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  下载二维码
+                  {t('ai.share.downloadQrcode')}
                 </button>
               </div>
             )}
 
             {/* 预览 */}
             <div className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">分享预览</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">{t('ai.share.preview')}</p>
               <div dangerouslySetInnerHTML={{ __html: sanitizeHTML(previewHtml) }} />
             </div>
 
@@ -371,11 +373,11 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
             <div className="flex items-center justify-between text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               <div className="flex items-center gap-1">
                 <BarChart3 className="w-3.5 h-3.5" />
-                <span>访问次数: 0</span>
+                <span>{t('ai.share.viewCount')}: 0</span>
               </div>
               <button className="flex items-center gap-1 text-error-500 hover:text-error-600">
                 <Trash2 className="w-3.5 h-3.5" />
-                删除分享
+                {t('ai.share.deleteShare')}
               </button>
             </div>
           </div>
@@ -387,7 +389,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
             onClick={() => setShowImportDialog(!showImportDialog)}
             className="w-full py-2 text-sm text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:bg-neutral-800 dark:hover:bg-neutral-800 rounded-lg transition-colors"
           >
-            导入他人分享的配方
+            {t('ai.share.importOthers')}
           </button>
 
           {showImportDialog && (
@@ -396,7 +398,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                 type="text"
                 value={importLink}
                 onChange={(e) => setImportLink(e.target.value)}
-                placeholder="粘贴分享链接或输入分享ID"
+                placeholder={t('ai.share.importLinkOrIdPlaceholder')}
                 className="w-full px-3 py-2 text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 focus:ring-2 focus:ring-info-500 focus:border-transparent"
               />
               {importLink.startsWith('http') && importLink.includes('pwd=') && (
@@ -404,7 +406,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                   type="password"
                   value={accessPassword}
                   onChange={(e) => setAccessPassword(e.target.value)}
-                  placeholder="输入访问密码"
+                  placeholder={t('ai.share.enterPasswordPlaceholder')}
                   className="w-full px-3 py-2 text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800"
                 />
               )}
@@ -412,7 +414,7 @@ export function FormulaSharePanel({ formula, onShare, onImport }: FormulaSharePa
                 onClick={handleImport}
                 className="w-full py-2 bg-info-500 text-white text-sm font-medium rounded-lg hover:bg-info-600 transition-colors"
               >
-                导入配方
+                {t('ai.share.importFormula')}
               </button>
             </div>
           )}
@@ -461,6 +463,7 @@ export function ImportShareDialog({
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { t } = useTranslation();
 
   const handleImport = async () => {
     if (!link) return;
@@ -474,20 +477,20 @@ export function ImportShareDialog({
 
       const shareData: SharedFormula = {
         shareId: typeof url.pathname.split('/').pop() === 'string' ? url.pathname.split('/').pop() || '' : '',
-        formulaName: typeof params.get('f') === 'string' ? params.get('f') || '未知配方' : '未知配方',
+        formulaName: typeof params.get('f') === 'string' ? params.get('f') || t('ai.share.unknownFormula') : t('ai.share.unknownFormula'),
         effects:
           params
             .get('e')
             ?.split(',')
             .filter((e) => typeof e === 'string' && e)
-            .map((e) => (typeof e === 'string' ? e : '未知功效')) || [],
+            .map((e) => (typeof e === 'string' ? e : t('ai.share.unknownEffect'))) || [],
         ingredients:
           params
             .get('i')
             ?.split(',')
             .filter((name) => typeof name === 'string' && name)
             .map((name) => ({
-              name: typeof name === 'string' ? name : '未知药材',
+              name: typeof name === 'string' ? name : t('ai.share.unknownHerb'),
               dosage: '-',
               role: '-',
             })) || [],
@@ -505,7 +508,7 @@ export function ImportShareDialog({
       onImport(shareData);
       onClose();
     } catch {
-      setError('无效的分享链接');
+      setError(t('ai.share.invalidLink'));
     } finally {
       setLoading(false);
     }
@@ -516,14 +519,14 @@ export function ImportShareDialog({
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-6">
-        <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-4">导入配方</h3>
+        <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-4">{t('ai.share.importFormula')}</h3>
 
         <div className="space-y-4">
           <input
             type="text"
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="粘贴分享链接"
+            placeholder={t('ai.share.pasteLinkPlaceholder')}
             className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 focus:ring-2 focus:ring-info-500 focus:border-transparent"
           />
 
@@ -532,7 +535,7 @@ export function ImportShareDialog({
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="输入访问密码"
+              placeholder={t('ai.share.enterPasswordPlaceholder')}
               className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800"
             />
           )}
@@ -541,14 +544,14 @@ export function ImportShareDialog({
 
           <div className="flex justify-end gap-2">
             <button onClick={onClose} className="px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-100 dark:bg-neutral-800 rounded-lg">
-              取消
+              {t('ai.share.cancel')}
             </button>
             <button
               onClick={handleImport}
               disabled={!link || loading}
               className="px-4 py-2 text-sm bg-info-500 text-white rounded-lg hover:bg-info-600 disabled:opacity-50"
             >
-              {loading ? '导入中...' : '导入'}
+              {loading ? t('ai.share.importing') : t('ai.share.import')}
             </button>
           </div>
         </div>

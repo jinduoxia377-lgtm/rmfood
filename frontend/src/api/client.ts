@@ -82,10 +82,21 @@ function makeSilentResponse(original: unknown, status: number): Record<string, u
   }
 }
 
-// 请求拦截器：自动附加 CSRF token + 请求日志降噪
+// 请求拦截器：自动附加 CSRF token + Accept-Language（内容本地化） + 请求日志降噪
 api.interceptors.request.use((config) => {
   if (config.method && ['post', 'put', 'patch', 'delete'].includes(config.method)) {
     Object.assign(config.headers, buildCsrfHeaders())
+  }
+  // 🌐 内容本地化：注入 Accept-Language，让后端 get_formula 等端点按当前 locale
+  // 返回本地化内容（如 ai_recommendations.mechanism 方解机理）。
+  // 读 document.documentElement.lang（i18n.ts 在 init 与 languageChanged 时同步写入），
+  // 避免循环导入 i18n 模块。zh-CN 为源语言不传 header（后端回退中文，行为不变）。
+  // 缺省（SSR/无 DOM）跳过，由后端 _normalize_locale 回退 zh-CN。
+  if (typeof document !== 'undefined') {
+    const lang = document.documentElement.lang || localStorage.getItem('rmfood-language')
+    if (lang && lang !== 'zh-CN' && config.headers) {
+      config.headers['Accept-Language'] = lang
+    }
   }
   // 🔇 请求日志降噪：静默请求不打印，避免启动时 auth/me 等预期失败刷屏
   if (import.meta.env.DEV && !isSilentRequest(config)) {

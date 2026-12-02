@@ -13,7 +13,7 @@
  * @lastUpdated 2026-06-26
  */
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useChatMessages } from './useChatMessages';
 import type { ChatTabOrchestratorReturn } from './useChatTabOrchestrator';
 import { formulaIntelligenceService } from '../services/formulaIntelligenceService';
@@ -22,13 +22,19 @@ import type { IntentDetectionResult } from '../services/hybridNLPEngineV2';
 import { useModelStore } from '@/stores/modelStore';
 
 /**
- * RAG 增强专属超时（毫秒）—— 比通用 PREPROCESS_TIMEOUT 更激进。
+ * RAG 增强专属超时（毫秒）—— 与后端单次检索预算对齐。
  *
- * RAG 是「可选增强」，后端偶发慢查询时不该让用户干等 15s：
- * 8s 内失败即降级为原始问题，对话照常继续，仅在助手回复上显示
- * 微妙的「RAG 增强不可用」提示（见 MessageBubble / metadata.ragDegraded）。
+ * RAG 是「可选增强」，但本地 CPU 检索链路（fastembed 嵌入 + ChromaDB 向量检索 +
+ * jieba/BM25 + RRF 融合）实测热延迟约 7-8.3s。原 8s 预算几乎无余量，2/3 的查询会超时，
+ * 触发「RAG 增强不可用」降级横幅。现对齐后端单次预算 12s（rag.ts RAG_QUERY_TIMEOUT）：
+ * - 热查询（约 7-8s）有充足余量，正常返回知识库参考；
+ * - 后端 12s 仍失败时前端同步中止，对话照常继续，仅在助手回复上显示
+ *   微妙的「RAG 增强不可用」提示（见 MessageBubble / metadata.ragDegraded）。
+ *
+ * 注意：此值必须 ≥ rag.ts 的 RAG_QUERY_TIMEOUT（12s），否则前端会先于后端单次尝试
+ * 中止，导致 rag.ts 的 withRetry 重试逻辑成为永远不可达的死代码。
  */
-const RAG_TIMEOUT = 8_000;
+const RAG_TIMEOUT = 12_000;
 
 export interface MultiTurnProcessResult {
   resolvedInput: string;
@@ -40,7 +46,8 @@ export interface MultiTurnProcessResult {
 
 export interface UseChatSendMessageOptions {
   orchestrator: ChatTabOrchestratorReturn;
-  ragAugment?: (question: string) => Promise<{ question: string; rag_context: string[] | null }>;
+  /** RAG 增强回调；第二参为 AbortSignal（P1-11：8s 超时/卸载时中止底层检索） */
+  ragAugment?: (question: string, signal?: AbortSignal) => Promise<{ question: string; rag_context: string[] | null }>;
   /** LLM 是否可用（用于降级路径优化：不可用时跳过无效预处理） */
   llmAvailable?: boolean;
   /** 当前场景模式，用于后端注入对应 system prompt */
@@ -69,6 +76,16 @@ export function useChatSendMessage(
   const isSendingRef = useRef(false);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+
+  // P1-11: 持有当前 RAG 请求的 AbortController，Hook 卸载时中止，防止迟到结果写入状态
+  const ragAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      ragAbortRef.current?.abort();
+      ragAbortRef.current = null;
+    };
+  }, []);
 
   const handleSendMessage = useCallback(
     async (contentToSend: string) => {
@@ -152,8 +169,16 @@ export function useChatSendMessage(
           if (ragAugment) {
             // 实时进度：知识库检索中（前端本地驱动 10）
             setStreamProgress(10, 'rag_retrieving');
+            // P1-11: 8s 超时竞态修复 —— 竞速结束（成功/超时）时 abort 底层 queryRAG，
+            // 防止迟到的检索成功仍 setChunks 污染「知识库参考」横幅。
+            const ragController = new AbortController();
+            ragAbortRef.current = ragController;
             try {
-              const { question: ragQuestion, rag_context: rc } = await withTimeout(ragAugment(trimmed), RAG_TIMEOUT, 'RAG');
+              const { question: ragQuestion, rag_context: rc } = await withTimeout(
+                ragAugment(trimmed, ragController.signal),
+                RAG_TIMEOUT,
+                'RAG',
+              );
               if (rc && rc.length > 0) {
                 // 使用原始问题（不含 augmented_prompt），rag_context 通过参数传递给后端
                 finalContent = ragQuestion;
@@ -167,6 +192,10 @@ export function useChatSendMessage(
             } catch (e) {
               ragDegraded = true;
               logger.warn('[handleSendMessage] RAG augmentation failed, degraded to plain question:', e);
+            } finally {
+              // 无论成功还是超时，都中止底层请求，防止迟到结果写入共享状态
+              ragController.abort();
+              if (ragAbortRef.current === ragController) ragAbortRef.current = null;
             }
             // 实时进度：检索阶段结束（无论成败），进入辨证/生成阶段（后端事件会锚定更高值）
             setStreamProgress(15, 'dialectics');

@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle, CardContent, ChartSkeleton } from '@/compo
 import { EmptyState } from '@/components/ui/Common'
 import { BarChart3, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useBreakpoint } from '@/hooks/useMobile'
 
 interface BarData {
   name: string
@@ -42,6 +43,10 @@ const tooltipStyle = {
 export const ExperimentBarChart: FC<Props> = ({ data, loading }) => {
   const { t } = useTranslation()
   const title = t('pages.dashboard.cards.experimentStatusStats')
+  // R-04/UX-09：柱状图高度流式——移动端 160px，桌面 200px。固定 200px 在窄卡里
+  //   会把 4 个中文分类标签挤在 200px 高度内，且不随宽度回收纵向空间。
+  const { isMobile } = useBreakpoint()
+  const chartHeight = isMobile ? 160 : 200
 
   if (loading) {
     return (
@@ -69,7 +74,7 @@ export const ExperimentBarChart: FC<Props> = ({ data, loading }) => {
           </CardTitle>
         </CardHeader>
         <CardContent className="px-6 pb-6 pt-0">
-          <div className="h-[200px] flex items-center justify-center">
+          <div className="h-[160px] sm:h-[200px] flex items-center justify-center">
             <EmptyState
               icon={<BarChart3 size={28} className="text-neutral-600 dark:text-neutral-400" />}
               title={t('pages.dashboard.cards.noExperimentStats')}
@@ -98,7 +103,7 @@ export const ExperimentBarChart: FC<Props> = ({ data, loading }) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
-        <ResponsiveContainer width="100%" height={200}>
+        <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
           <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" horizontal={false} opacity={0.3} />
             <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} axisLine={false} tickLine={false} />

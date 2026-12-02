@@ -458,7 +458,7 @@ export interface ProfessionalReport {
  * 支持的专业报告和数据导出文件格式
  */
 export enum ExportFormat {
-  /** PDF 文档格式 */
+  /** PDF 文档格式（浏览器打印→另存为 PDF，或后端端点） */
   PDF = 'PDF',
   /** Word 文档格式 */
   WORD = 'WORD',
@@ -468,6 +468,10 @@ export enum ExportFormat {
   CSV = 'CSV',
   /** JSON 格式 */
   JSON = 'JSON',
+  /** Markdown 格式（内容完整客户端导出） */
+  MARKDOWN = 'MARKDOWN',
+  /** HTML 格式（内容完整客户端导出，可打印） */
+  HTML = 'HTML',
 }
 
 /**

@@ -307,7 +307,7 @@ export default function CustomTab({ dashboard }: Props) {
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
             {AVAILABLE_WIDGETS.map((widget) => {
               const alreadyAdded = widgets.some(w => w.type === widget.type && w.config.metricId === widget.defaultConfig.metricId)
               return (
@@ -359,7 +359,7 @@ export default function CustomTab({ dashboard }: Props) {
 
       {/* ── Widget 网格 ── */}
       {widgets.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
           {widgets.map((widget, index) => {
             const canMoveUp = index > 0
             const canMoveDown = index < widgets.length - 1

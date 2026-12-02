@@ -1,7 +1,7 @@
 /**
- * 营养成分表组件 — GB 28050-2011 标准格式
+ * 营养成分表组件 — GB 28050-2025 标准格式
  *
- * E2E测试建议：使用Playwright测试组件渲染、交互和主题切换 — GB 28050-2011 标准格式
+ * E2E测试建议：使用Playwright测试组件渲染、交互和主题切换 — GB 28050-2025 标准格式
  *
  * 显示：能量、蛋白质、脂肪、饱和脂肪、碳水化合物、糖、膳食纤维、钠
  * 双列：每100g + 每份，含 NRV%
@@ -124,7 +124,7 @@ export function NutritionLabel({
         <tfoot>
           <tr>
             <td colSpan={showServing ? 4 : 3} className="footnote">
-              * NRV = 营养素参考值（GB 28050-2011）
+              * NRV = 营养素参考值（GB 28050-2025）
             </td>
           </tr>
         </tfoot>

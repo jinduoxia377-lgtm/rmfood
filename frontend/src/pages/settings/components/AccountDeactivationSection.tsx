@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Button } from '@/components/ui';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui';
 import { useToast } from '@/components/ui/Toast';
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils';
 export const AccountDeactivationSection: React.FC = () => {
   const { addToast } = useToast();
   const { logout } = useAuthStore();
+  const { t } = useTranslation();
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [confirmText, setConfirmText] = useState('');
@@ -38,7 +40,7 @@ export const AccountDeactivationSection: React.FC = () => {
       await logout();
       addToast({
         type: 'success',
-        message: data?.message || '账户已注销，30 天内彻底清除数据',
+        message: data?.message || t('pages.settings.deactivate.done'),
       });
       setTimeout(() => { window.location.href = '/login' }, 1500);
     } catch (err: unknown) {
@@ -48,12 +50,12 @@ export const AccountDeactivationSection: React.FC = () => {
         // 端点未部署 → 降级为"请求管理员停用"
         addToast({
           type: 'info',
-          message: '自助注销端点尚未上线，请联系管理员在"用户管理"中停用您的账户',
+          message: t('pages.settings.deactivate.notDeployed'),
         });
       } else {
         addToast({
           type: 'error',
-          message: detail || '注销请求失败',
+          message: detail || t('pages.settings.deactivate.fail'),
         });
       }
     } finally {
@@ -71,21 +73,21 @@ export const AccountDeactivationSection: React.FC = () => {
             <ShieldAlert className="w-5 h-5 text-danger-600 dark:text-danger-700" />
           </div>
           <div>
-            <CardTitle as="h2" className="text-base font-semibold tracking-tight">账户注销</CardTitle>
-            <CardDescription>不可撤销 · 30 天内彻底清除您的个人数据</CardDescription>
+            <CardTitle as="h2" className="text-base font-semibold tracking-tight">{t('pages.settings.deactivate.title')}</CardTitle>
+            <CardDescription>{t('pages.settings.deactivate.desc')}</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-[var(--space-apple-sm)]">
         <ul className="text-xs text-[var(--text-muted)] space-y-1.5 list-disc list-inside">
-          <li>注销后立即失去访问权限，所有配方/实验/聊天记录在 30 天内从生产库与备份中清除</li>
-          <li>法律要求保留的数据（合规审计日志）将按相关法规继续保留</li>
-          <li>如仅想停止使用而非清除数据，建议先在"数据"Tab 导出您的数据</li>
+          <li>{t('pages.settings.deactivate.li1')}</li>
+          <li>{t('pages.settings.deactivate.li2')}</li>
+          <li>{t('pages.settings.deactivate.li3')}</li>
         </ul>
       </CardContent>
       <CardFooter className="justify-end">
         <Button variant="danger" onClick={() => setShowConfirm(true)} icon={<Lock className="w-4 h-4" />}>
-          注销我的账户
+          {t('pages.settings.deactivate.btn')}
         </Button>
       </CardFooter>
 
@@ -95,16 +97,16 @@ export const AccountDeactivationSection: React.FC = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-danger-700 dark:text-danger-700">
               <ShieldAlert className="w-4 h-4 shrink-0" />
-              确认注销账户？
+              {t('pages.settings.deactivate.confirmTitle')}
             </DialogTitle>
             <DialogDescription>
-              此操作不可撤销。请输入 <strong className="font-mono">DELETE MY ACCOUNT</strong> 以确认：
+              {t('pages.settings.deactivate.typePre')} <strong className="font-mono">DELETE MY ACCOUNT</strong> {t('pages.settings.deactivate.typePost')}
             </DialogDescription>
           </DialogHeader>
           <input
             value={confirmText}
             onChange={e => setConfirmText(e.target.value)}
-            placeholder="输入 DELETE MY ACCOUNT 确认"
+            placeholder={t('pages.settings.deactivate.placeholder')}
             className={cn(
               'w-full h-9 px-[var(--space-apple-sm)] text-sm rounded-[var(--radius-Apple-sm)] border font-mono',
               'border-[var(--border-color)] bg-transparent',
@@ -113,13 +115,13 @@ export const AccountDeactivationSection: React.FC = () => {
           />
           <DialogFooter>
             <Button variant="ghost" onClick={() => { setShowConfirm(false); setConfirmText('') }}>
-              取消
+              {t('pages.settings.deactivate.cancel')}
             </Button>
             <Button variant="danger" loading={deleting}
               disabled={confirmText !== 'DELETE MY ACCOUNT'}
               icon={deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
               onClick={handleDeleteAccount}>
-              {deleting ? '注销中...' : '确认注销'}
+              {deleting ? t('pages.settings.deactivate.confirming') : t('pages.settings.deactivate.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

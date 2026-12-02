@@ -45,6 +45,7 @@ import {
 import api from '@/api/client'
 import { useOrganizations } from '@/hooks/useOrganizations'
 import type { Organization } from '@/hooks/useOrganizations'
+import { canManageOrg } from './orgAccess'
 import { AnalyticsErrorBoundary } from '@/components/analytics/AnalyticsErrorBoundary'
 
 import { OrganizationList } from './components/OrganizationList'
@@ -349,7 +350,7 @@ export default function OrganizationsPage() {
 
         {/* ── 横向药丸 Tab — 与 Settings / Dashboard 一致风格 ── */}
         <div className="overflow-x-auto pb-1 -mx-4 px-[var(--space-apple-md)] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <div className="inline-flex items-center gap-1.5 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-md)] p-1.5 min-w-max">
+          <div className="flex w-fit max-w-full overflow-x-auto items-center gap-1.5 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-md)] p-1.5">
             {TABS.map(({ id, labelKey, icon: Icon }) => (
               <button
                 key={id}
@@ -372,7 +373,7 @@ export default function OrganizationsPage() {
         {activeTab === 'overview' && (
           <div className="space-y-6">
             {/* KPI 统计卡片 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-6">
               <Card className="bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-800/50 dark:to-neutral-700/50 border-[var(--border-color)]">
                 <CardContent className="p-[var(--space-apple-lg)]">
                   <div className="flex items-center justify-between mb-[var(--space-apple-sm)]">
@@ -524,7 +525,12 @@ export default function OrganizationsPage() {
                     ))}
                   </select>
                 </div>
-                {manageOrgId != null && <SubscriptionPanel organizationId={manageOrgId} />}
+                {manageOrgId != null && (
+                  <SubscriptionPanel
+                    organizationId={manageOrgId}
+                    canManage={canManageOrg(organizations.find((o) => o.id === manageOrgId)?.myRole)}
+                  />
+                )}
               </div>
             )}
             <OrganizationContent
@@ -755,6 +761,7 @@ export default function OrganizationsPage() {
             onBulkArchive={handleBulkAction.bind(null, 'archive')}
             onBulkDelete={handleBulkAction.bind(null, 'delete')}
             isProcessing={isProcessing}
+            canManage={organizations.filter((o) => selectedIds.has(o.id)).every((o) => canManageOrg(o.myRole))}
           />
         )}
 
@@ -762,6 +769,7 @@ export default function OrganizationsPage() {
         <CloneOrgDialog
           open={showCloneDialog}
           sourceOrg={cloneSourceOrg}
+          canManage={cloneSourceOrg ? canManageOrg(organizations.find((o) => o.id === cloneSourceOrg.id)?.myRole) : true}
           onClone={handleCloneOrg}
           onClose={() => setShowCloneDialog(false)}
           onCloned={() => refetch()}
@@ -784,6 +792,7 @@ export default function OrganizationsPage() {
           onClose={() => setShowExportDialog(false)}
           organizations={organizations}
           selectedIds={selectedIds}
+          canManage={selectedIds.size === 0 || organizations.filter((o) => selectedIds.has(o.id)).every((o) => canManageOrg(o.myRole))}
           onExportComplete={handleExportComplete}
         />
       </div>
@@ -888,7 +897,7 @@ function OrganizationContent({
             className={cn(
               'px-[var(--space-apple-sm)] py-2 min-h-[44px] rounded-[var(--radius-Apple-sm)] border transition-all flex items-center gap-2 text-sm',
               showFilters
-                ? 'bg-[var(--color-primary-container)] dark:bg-primary-940/40 border-[var(--color-primary-border)] dark:border-[var(--color-primary)] text-[var(--color-primary-text)]'
+                ? 'bg-[var(--color-primary-container)] dark:bg-primary-950/40 border-[var(--color-primary-border)] dark:border-[var(--color-primary)] text-[var(--color-primary-text)]'
                 : 'border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]',
             )}
           >
@@ -925,7 +934,7 @@ function OrganizationContent({
       {showFilters && (
         <Card className="border-[var(--color-primary-border)] dark:border-[var(--color-primary)]">
           <CardContent className="p-[var(--space-apple-lg)]">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-5">
               <div>
                 <label className="block text-xs font-medium text-[var(--text-muted)] mb-2">计划类型</label>
                 <select
@@ -1034,7 +1043,7 @@ function OrganizationContent({
 function OrganizationSkeleton({ viewMode }: { viewMode: ViewMode }) {
   if (viewMode === 'card') {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3 gap-5">
         {[...Array(6)].map((_, i) => (
           <Card key={i}>
             <CardContent className="p-[var(--space-apple-lg)] space-y-[var(--space-apple-md)]">

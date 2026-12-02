@@ -22,6 +22,7 @@
  */
 
 import React, { memo, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Mic,
   Settings,
@@ -98,7 +99,7 @@ export const ChatInputArea = memo(
     onSend,
     isStreaming,
     disabled,
-    placeholder = '输入您的问题...',
+    placeholder,
     maxLength,
     deepThinking: externalDeepThinking,
     smartSearch: externalSmartSearch,
@@ -111,6 +112,7 @@ export const ChatInputArea = memo(
     isThinkingVisible = false,
     onToggleThinking,
   }: ChatInputAreaProps) => {
+    const { t } = useTranslation();
     const state = useChatInputState({
       initialValue: propsValue,
       maxLength,
@@ -160,11 +162,11 @@ export const ChatInputArea = memo(
               {state.deepThinking && (
                 <div className="flex items-center gap-1.5 text-neutral-700 dark:text-neutral-300">
                   <Brain className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
-                  <span>深度思考模式已启用</span>
+                  <span>{t('ai.chat.inputArea.deepThinkingEnabled')}</span>
                   <button
                     onClick={() => state.toggleDeepThinking()}
                     className="ml-1 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-400 transition-colors"
-                    aria-label="禁用深度思考"
+                    aria-label={t('ai.chat.inputArea.disableDeepThinking')}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -173,11 +175,11 @@ export const ChatInputArea = memo(
               {state.smartSearch && (
                 <div className="flex items-center gap-1.5 text-primary-700 dark:text-primary-700">
                   <Search className="w-3.5 h-3.5" />
-                  <span>智能搜索模式已启用</span>
+                  <span>{t('ai.chat.inputArea.smartSearchEnabled')}</span>
                   <button
                     onClick={() => state.toggleSmartSearch()}
                     className="ml-1 text-neutral-400 hover:text-primary-700 dark:hover:text-primary-600 transition-colors"
-                    aria-label="禁用智能搜索"
+                    aria-label={t('ai.chat.inputArea.disableSmartSearch')}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -229,7 +231,7 @@ export const ChatInputArea = memo(
                 <div className="flex items-center gap-2">
                   <Paperclip className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                   <span className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-                    已添加附件 ({state.attachments.length})
+                    {t('ai.chat.inputArea.attachmentsAdded', { count: state.attachments.length })}
                   </span>
                 </div>
                 <button
@@ -238,7 +240,7 @@ export const ChatInputArea = memo(
                     state.setShowAttachments(false);
                   }}
                   className="p-1 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded transition-colors"
-                  aria-label="清空所有附件"
+                  aria-label={t('ai.chat.inputArea.clearAttachments')}
                 >
                   <XCircle className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
                 </button>
@@ -271,7 +273,7 @@ export const ChatInputArea = memo(
                       <button
                         onClick={() => state.removeAttachment(attachment.id)}
                         className="opacity-0 group-hover:opacity-100 p-1 hover:bg-neutral-200 dark:hover:bg-neutral-600 rounded transition-all"
-                        aria-label="移除附件"
+                        aria-label={t('ai.chat.inputArea.removeAttachment')}
                       >
                         <X className="w-3.5 h-3.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
                       </button>
@@ -292,10 +294,10 @@ export const ChatInputArea = memo(
               >
                 <div className="flex items-center gap-2">
                   <Brain className="w-5 h-5 text-white" />
-                  <span className="font-semibold text-white">AI思考过程</span>
+                  <span className="font-semibold text-white">{t('ai.chat.inputArea.thinkingTitle')}</span>
                 </div>
                 <div className="flex items-center gap-1 text-sm text-white/80">
-                  <span>点击收起</span>
+                  <span>{t('ai.chat.inputArea.collapseThinking')}</span>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
@@ -309,7 +311,7 @@ export const ChatInputArea = memo(
                     <div className="w-14 h-14 rounded-full bg-gradient-to-br from-accent-100 to-accent-100 dark:from-accent-900/30 dark:to-accent-900/30 flex items-center justify-center mb-3">
                       <Sparkles className="w-7 h-7 text-accent-400" />
                     </div>
-                    <p className="text-sm font-medium">AI正在准备思考...</p>
+                    <p className="text-sm font-medium">{t('ai.chat.inputArea.preparingThinking')}</p>
                   </div>
                 ) : (
                   <div className="space-y-3 max-h-48 overflow-y-auto">
@@ -345,7 +347,7 @@ export const ChatInputArea = memo(
                           </div>
                           <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{step.title}</span>
                           <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                            置信度: {Math.round(step.confidence * 100)}%
+                            {t('ai.chat.inputArea.confidence', { value: Math.round(step.confidence * 100) })}
                           </span>
                         </div>
                         <p className="text-sm text-neutral-600 dark:text-neutral-300 ml-7">{step.content}</p>
@@ -364,7 +366,7 @@ export const ChatInputArea = memo(
             accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.md"
             onChange={state.handleFileSelect}
             className="hidden"
-            aria-label="选择文件"
+            aria-label={t('ai.chat.inputArea.selectFile')}
           />
 
           <div
@@ -380,8 +382,8 @@ export const ChatInputArea = memo(
                 onClick={() => state.setShowMic(!state.showMic)}
                 disabled={disabled || isStreaming}
                 className={`p-2.5 sm:p-3 transition-all duration-200 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 ${disabled || isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="语音输入"
-                aria-label="语音输入"
+                title={t('ai.chat.inputArea.voice')}
+                aria-label={t('ai.chat.inputArea.voice')}
                 aria-pressed={state.showMic}
               >
                 <Mic className="w-4 h-4" />
@@ -390,8 +392,8 @@ export const ChatInputArea = memo(
                 onClick={() => state.setShowSettings(!state.showSettings)}
                 disabled={disabled || isStreaming}
                 className={`p-2.5 sm:p-3 transition-all duration-200 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 ${disabled || isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="设置"
-                aria-label="设置"
+                title={t('ai.chat.inputArea.settings')}
+                aria-label={t('ai.chat.inputArea.settings')}
                 aria-pressed={state.showSettings}
               >
                 <Settings className="w-4 h-4" />
@@ -406,8 +408,8 @@ export const ChatInputArea = memo(
                   }}
                   disabled={disabled || isStreaming}
                   className={`p-2.5 sm:p-3 transition-all duration-200 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 ${disabled || isStreaming ? 'opacity-50 cursor-not-allowed' : ''} ${state.attachments.length > 0 ? 'text-primary-500' : ''}`}
-                  title="附件"
-                  aria-label="附件"
+                  title={t('ai.chat.inputArea.attach')}
+                  aria-label={t('ai.chat.inputArea.attach')}
                   aria-expanded={state.showAttachments}
                 >
                   <Paperclip className="w-4 h-4" />
@@ -422,16 +424,16 @@ export const ChatInputArea = memo(
                 onClick={() => state.fileInputRef.current?.click()}
                 disabled={disabled || isStreaming}
                 className={`hidden sm:flex p-2.5 sm:p-3 transition-all duration-200 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 ${disabled || isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="剪贴板"
-                aria-label="剪贴板"
+                title={t('ai.chat.inputArea.clipboard')}
+                aria-label={t('ai.chat.inputArea.clipboard')}
               >
                 <Scissors className="w-4 h-4" />
               </button>
               <button
                 disabled={disabled || isStreaming}
                 className={`hidden md:flex p-2.5 sm:p-3 transition-all duration-200 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 ${disabled || isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="用户资料"
-                aria-label="用户资料"
+                title={t('ai.chat.inputArea.userProfile')}
+                aria-label={t('ai.chat.inputArea.userProfile')}
               >
                 <User className="w-4 h-4" />
               </button>
@@ -443,7 +445,7 @@ export const ChatInputArea = memo(
               ref={state.inputRef}
               id="chat-input"
               name="chat-message"
-              placeholder={placeholder}
+              placeholder={placeholder ?? t('ai.chat.placeholder')}
               value={state.value}
               onChange={(e) => state.onChange(e.target.value)}
               onKeyDown={state.handleKeyDown}
@@ -453,7 +455,7 @@ export const ChatInputArea = memo(
               className="flex-1 resize-none text-base sm:text-sm leading-[1.6] tracking-[0.01em] px-3 py-3 sm:px-4 sm:py-3 bg-transparent border-0 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:ring-0 transition-all duration-200 min-h-[44px]"
               style={{ height: `${state.inputHeight}px`, maxHeight: `${state.inputBehavior.maxHeight}px` }}
               maxLength={maxLength}
-              aria-label="消息输入"
+              aria-label={t('ai.chat.inputArea.messageInput')}
               aria-describedby="input-hints"
               aria-invalid={state.showFormatError}
               autoComplete="off"
@@ -469,8 +471,8 @@ export const ChatInputArea = memo(
                 onClick={() => state.setShowSuggestions(!state.showSuggestions)}
                 disabled={disabled || isStreaming}
                 className={`p-2.5 sm:p-3 transition-all duration-200 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-700 ${state.showSuggestions ? 'text-primary-700 dark:text-primary-700' : 'text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'} ${disabled || isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="智能建议"
-                aria-label="智能建议"
+                title={t('ai.chat.inputArea.suggestions')}
+                aria-label={t('ai.chat.inputArea.suggestions')}
                 aria-pressed={state.showSuggestions}
                 aria-expanded={state.showSuggestions}
               >
@@ -484,7 +486,7 @@ export const ChatInputArea = memo(
                     ? 'bg-gradient-to-r from-accent-500 to-accent-600 hover:from-accent-600 hover:to-accent-700 text-white shadow-md hover:shadow-lg hover:scale-105 cursor-pointer'
                     : 'bg-neutral-200 dark:bg-neutral-700 text-neutral-400 cursor-not-allowed'
                 } ${!canSend ? 'opacity-50' : ''}`}
-                aria-label={isStreaming ? '发送中...' : '发送消息'}
+                aria-label={isStreaming ? t('ai.chat.sending') : t('ai.chat.inputArea.sendAria')}
                 aria-disabled={!canSend}
               >
                 {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -514,12 +516,12 @@ export const ChatInputArea = memo(
                     ? 'bg-gradient-to-r from-accent-500 to-accent-600 text-white shadow-lg shadow-accent-500/25'
                     : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:shadow-md'
                 } ${isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title={state.deepThinking ? '关闭专业分析模式' : '启用专业分析模式 - 深度解析配方原理'}
+                title={state.deepThinking ? t('ai.chat.inputArea.disableProAnalysis') : t('ai.chat.inputArea.enableProAnalysis')}
                 aria-pressed={state.deepThinking}
               >
                 <Brain className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
-                <span className="hidden sm:inline">专业分析</span>
-                <span className="sm:hidden">分析</span>
+                <span className="hidden sm:inline">{t('ai.chat.inputArea.proAnalysis')}</span>
+                <span className="sm:hidden">{t('ai.chat.inputArea.analysis')}</span>
               </button>
               <button
                 onClick={() => state.toggleSmartSearch()}
@@ -529,12 +531,12 @@ export const ChatInputArea = memo(
                     ? 'bg-gradient-to-r from-success-500 to-success-600 text-white shadow-lg shadow-success-500/25'
                     : 'bg-primary-50 dark:bg-primary-300/20 text-primary-700 dark:text-primary-700 hover:bg-primary-100 dark:hover:bg-primary-900/30 hover:shadow-md'
                 } ${isStreaming ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title={state.smartSearch ? '关闭知识库检索' : '启用知识库检索 - 搜索配方数据库'}
+                title={state.smartSearch ? t('ai.chat.inputArea.disableKbSearch') : t('ai.chat.inputArea.enableKbSearch')}
                 aria-pressed={state.smartSearch}
               >
                 <Search className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
-                <span className="hidden sm:inline">知识库</span>
-                <span className="sm:hidden">检索</span>
+                <span className="hidden sm:inline">{t('ai.chat.inputArea.knowledgeBase')}</span>
+                <span className="sm:hidden">{t('ai.chat.inputArea.retrieval')}</span>
               </button>
             </div>
 
@@ -554,7 +556,7 @@ export const ChatInputArea = memo(
                   {state.charCount}/{maxLength}
                   {isOverLimit && !isExceeded && (
                     <span className="hidden sm:inline text-xs px-1.5 py-0.5 bg-warning-100 dark:bg-warning-300/25 text-warning-600 dark:text-warning-700 rounded-full">
-                      接近上限
+                      {t('ai.chat.inputArea.nearLimit')}
                     </span>
                   )}
                 </div>
@@ -568,14 +570,14 @@ export const ChatInputArea = memo(
                   <kbd className="px-1 py-0.5 bg-white dark:bg-neutral-700 rounded text-xs font-mono border border-neutral-200 dark:border-neutral-600 shadow-sm">
                     ↵
                   </kbd>
-                  <span>换行</span>
+                  <span>{t('ai.chat.inputArea.newline')}</span>
                 </span>
                 <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">·</span>
                 <span className="inline-flex items-center gap-1">
                   <kbd className="px-1 py-0.5 bg-white dark:bg-neutral-700 rounded text-xs font-mono border border-neutral-200 dark:border-neutral-600 shadow-sm">
                     ↵
                   </kbd>
-                  <span>发送</span>
+                  <span>{t('ai.chat.send')}</span>
                 </span>
               </div>
             </div>

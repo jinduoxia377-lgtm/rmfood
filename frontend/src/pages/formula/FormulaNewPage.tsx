@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 新建配方页 — Phase 6 专业增强版
  * 成分用量管理 + 上下按钮排序 + 配方实时预览 + 表单验证增强 + 实时分析
  */
@@ -126,7 +126,7 @@ function FieldErrorText({ field, errors }: { field: string; errors: FieldValidat
   const msg = getFieldError(errors, field);
   if (!msg) return null;
   return (
-    <p className="text-xs text-[var(--color-error-text)]0 mt-1 flex items-center gap-1">
+    <p className="text-xs text-[var(--color-error-text)] mt-1 flex items-center gap-1">
       <AlertCircle size={12} className="shrink-0" />
       {msg}
     </p>
@@ -426,6 +426,15 @@ export default function FormulaNewPage() {
           })),
         },
         ingredient_ids: ingredients.map((ing) => ing.id),
+        // P1-1：结构化成分条目，随 ingredient_ids 落库剂量/百分比/角色
+        ingredients: ingredients.map((ing, idx) => ({
+          ingredient_id: ing.id,
+          amount: ing.dosage_amount ? parseFloat(ing.dosage_amount) : undefined,
+          unit: ing.dosage_unit || 'g',
+          percentage: ingredientPcts[idx],
+          role: ing.role || undefined,
+          sort_order: idx,
+        })),
       });
       toast.success('配方创建成功');
 
@@ -595,7 +604,7 @@ export default function FormulaNewPage() {
           <div className="flex items-center gap-2">
             <div className="w-24 h-1.5 bg-[var(--bg-tertiary)] rounded-[var(--radius-pill)] overflow-hidden">
               <div
-                className="h-full bg-[var(--color-primary-container)]0 rounded-[var(--radius-pill)] transition-all duration-500"
+                className="h-full bg-[var(--color-primary-container)] rounded-[var(--radius-pill)] transition-all duration-500"
                 style={{ width: `${formCompleteness.percent}%` }}
               />
             </div>
@@ -641,7 +650,7 @@ export default function FormulaNewPage() {
             <CardContent className="space-y-[var(--space-apple-md)] md:space-y-5 p-[var(--space-apple-md)] md:p-[var(--space-apple-lg)] pt-[var(--space-apple-md)] md:pt-5">
               <div>
                 <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-                  配方名称 <span className="text-[var(--color-error-text)]0 ml-0.5">*</span>
+                  配方名称 <span className="text-[var(--color-error-text)] ml-0.5">*</span>
                 </label>
                 <Input
                   data-field="name"
@@ -682,7 +691,7 @@ export default function FormulaNewPage() {
             <CardContent className="space-y-5">
               <div>
                 <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-                  功效标签 <span className="text-[var(--color-error-text)]0 ml-0.5">*</span>
+                  功效标签 <span className="text-[var(--color-error-text)] ml-0.5">*</span>
                 </label>
                 <div className="flex gap-2">
                   <Input
@@ -748,7 +757,7 @@ export default function FormulaNewPage() {
                   {effects.map((eff, i) => (
                     <Badge key={i} variant="primary">
                       {eff}
-                      <button type="button" onClick={() => removeEffect(i)} className="ml-1 hover:text-[var(--color-error-text)]0" aria-label="移除功效">
+                      <button type="button" onClick={() => removeEffect(i)} className="ml-1 hover:text-[var(--color-error-text)]" aria-label="移除功效">
                         <X size={12} />
                       </button>
                     </Badge>
@@ -760,7 +769,7 @@ export default function FormulaNewPage() {
               {showRecommendations && (
                 <div className="border border-[var(--color-primary-border)] dark:border-[var(--color-primary)] rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] bg-[var(--color-primary-container)]/50 dark:bg-[var(--color-primary-container)]/15">
                   <h3 className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-[var(--color-primary-text)]0" />
+                    <Sparkles size={14} className="text-[var(--color-primary-text)]" />
                     AI 成分推荐
                     <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] ml-auto">点击可添加到配方</span>
                   </h3>
@@ -819,7 +828,7 @@ export default function FormulaNewPage() {
                 <div>
                   <CardTitle as="h3">配方成分</CardTitle>
                   <CardDescription>
-                    添加药材成分并设置用量和角色 <span className="text-[var(--color-error-text)]0">*</span>
+                    添加药材成分并设置用量和角色 <span className="text-[var(--color-error-text)]">*</span>
                   </CardDescription>
                 </div>
                 {ingredients.length > 0 && <Badge variant="primary">{ingredients.length} 种</Badge>}
@@ -881,7 +890,7 @@ export default function FormulaNewPage() {
                         <span className="text-[var(--color-primary-text)] font-medium">总重 {formatTotalWeight(totalWeight)}</span>
                       )}
                       {ingredients.length >= 2 && (
-                        <span className="text-xs text-[var(--color-accent-text)]0 flex items-center gap-1">
+                        <span className="text-xs text-[var(--color-accent-text)] flex items-center gap-1">
                           <FlaskConical size={12} />
                           {previewAnalysis.isRunning ? '分析中...' : '实时分析已完成'}
                         </span>
@@ -941,7 +950,7 @@ export default function FormulaNewPage() {
                               <button
                                 type="button"
                                 onClick={() => removeIngredient(ing.id)}
-                                className="ml-auto p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]0 opacity-0 group-hover:opacity-100 transition-all"
+                                className="ml-auto p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] transition-all"
                               >
                                 <X size={14} />
                               </button>
@@ -955,10 +964,10 @@ export default function FormulaNewPage() {
                                 onBlur={() => validateField('ingredients')}
                                 placeholder="用量"
                                 size="sm"
-                                className="w-20 h-10"
-                                type="number"
-                                min="0"
-                                step="0.1"
+                                className="w-24 h-10"
+                                type="text"
+                                inputMode="decimal"
+                                enterKeyHint="next"
                               />
                               <div className="w-16">
                                 <Select value={ing.dosage_unit} onValueChange={(v) => updateIngredient(ing.id, 'dosage_unit', v)}>
@@ -1012,14 +1021,14 @@ export default function FormulaNewPage() {
               {ingredients.length >= 2 && (
                 <div className="border-t border-[var(--border-color)] pt-[var(--space-apple-md)] mt-[var(--space-apple-md)]">
                   <h4 className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-1.5">
-                    <FlaskConical size={14} className="text-[var(--color-accent-text)]0" />
+                    <FlaskConical size={14} className="text-[var(--color-accent-text)]" />
                     实时分析
                     {previewAnalysis.isRunning && (
-                      <span className="text-xs text-[var(--color-accent-text)]0 font-normal">分析中...</span>
+                      <span className="text-xs text-[var(--color-accent-text)] font-normal">分析中...</span>
                     )}
                   </h4>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[var(--space-apple-sm)]">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-[var(--space-apple-sm)]">
                     {/* 协同分析 */}
                     <div className="bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] p-[var(--space-apple-sm)]">
                       <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">协同分析</p>
@@ -1064,7 +1073,7 @@ export default function FormulaNewPage() {
                             </p>
                           )}
                           {previewAnalysis.stability.risk_factors && previewAnalysis.stability.risk_factors.length > 0 && (
-                            <p className="text-xs text-[var(--color-error-text)]0 mt-0.5 line-clamp-1">
+                            <p className="text-xs text-[var(--color-error-text)] mt-0.5 line-clamp-1">
                               ⚠ {previewAnalysis.stability.risk_factors[0]?.description || previewAnalysis.stability.risk_factors[0]}
                             </p>
                           )}
@@ -1147,7 +1156,7 @@ export default function FormulaNewPage() {
               <CardDescription>设置配方的服用和储藏信息</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-6 gap-y-5">
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
                     服用剂量
@@ -1167,7 +1176,9 @@ export default function FormulaNewPage() {
                     保质期（天）
                   </label>
                   <Input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
+                    enterKeyHint="next"
                     data-field="shelf_life"
                     value={shelfLife}
                     onChange={(e) => { setShelfLife(e.target.value); clearFieldError('shelf_life'); }}
@@ -1210,11 +1221,11 @@ export default function FormulaNewPage() {
           </Card>
 
           {/* 提交 */}
-          <Card>
+          <Card className="hidden md:block">
             <CardFooter className="border-t border-[var(--border-color)] pt-[var(--space-apple-md)] justify-between">
               <div className="flex items-center gap-2 text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                 {formCompleteness.percent === 100 ? (
-                  <CheckCircle2 size={14} className="text-[var(--color-success-text)]0" />
+                  <CheckCircle2 size={14} className="text-[var(--color-success-text)]" />
                 ) : (
                   <AlertCircle size={14} />
                 )}
@@ -1243,6 +1254,54 @@ export default function FormulaNewPage() {
               </div>
             </CardFooter>
           </Card>
+
+          {/* ── 移动端常驻提交条（<768px）──
+              缺陷：390×844 实测「创建配方」在 top≈1857px（约 2.2 屏），必须在表单末尾
+              长滚动才能提交。这里给移动端一条 sticky 底栏，主操作常驻可达。
+              1) 位置：sticky bottom 让出底部导航的 64px + 安全区（导航是 fixed
+                 bottom-0，height:64px，paddingBottom:var(--safe-area-inset-bottom)；
+                 本栏直接吃 env()，与导航所用 --safe-area-inset-bottom 同值）。
+              2) 为什么是 <div> 而非 <Card>：.card 设了 overflow:hidden，会把工具栏裁切；
+                 且它是 .card 的直接子 div，会被 mobile.css 的
+                 `main .card > div { padding-left/right: 0 !important }` 抹掉 px-4。
+                 静态子元素也更适合顶住滚动容器（main）的 sticky 边缘。
+              3) 防双按钮：上方 CardFooter 整卡 `hidden md:block`，本栏 `md:hidden`，
+                 两者在 768px 处精确交接，任一时刻只有一套提交按钮可见；
+                 ≥768px 桌面外观与此前完全一致。
+              4) 提交行为完全复用：同处 <form onSubmit={handleSubmit}> 内、
+                 type="submit"、同一 isSubmitting 的 loading/disabled，不新增提交路径。
+              5) 留白补偿：<form> 内末尾另有一个 md:hidden 的等高占位块
+                 （min-h-[68px] + pb-[max(0px,env(safe-area-inset-bottom))]），
+                 保证「加工工艺/储藏条件」等最后几个字段滚到底时不被本条遮挡。 */}
+          <div
+            data-testid="formula-new-sticky-actions"
+            className="md:hidden sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] z-30 flex items-center gap-3 border-t border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3"
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => navigate('/formulas')}
+              className="h-11"
+              size="md"
+            >
+              取消
+            </Button>
+            <Button
+              type="submit"
+              loading={isSubmitting}
+              disabled={isSubmitting}
+              className="h-11 flex-1"
+              size="md"
+            >
+              {isSubmitting ? '创建中...' : '创建配方'}
+            </Button>
+          </div>
+
+          {/* 等高占位：紧跟在 sticky 栏之后，_不移除_ 内容区底部内边距 */}
+          <div
+            aria-hidden="true"
+            className="md:hidden min-h-[68px]"
+          />
         </div>
       </form>
 
@@ -1341,7 +1400,7 @@ export default function FormulaNewPage() {
           )}
 
           {/* 参数概览 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
             {[
               { label: '服用剂量', value: dosage },
               { label: '加工工艺', value: processingMethod },
@@ -1359,7 +1418,7 @@ export default function FormulaNewPage() {
           {ingredients.length >= 2 && (previewAnalysis.synergy || previewAnalysis.stability || previewAnalysis.taste || previewAnalysis.safety) && (
             <div>
               <h4 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-[var(--space-apple-sm)]">分析结果</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-2">
                 {previewAnalysis.synergy && (
                   <div className="bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] p-2.5 text-center">
                     <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">协同</p>

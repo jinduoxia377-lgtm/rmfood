@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react'
+﻿import React, { useState, useMemo, useCallback } from 'react'
 import { memo } from 'react'
 import {
   Download,
@@ -31,6 +31,8 @@ interface DataExportDialogProps {
   organizations: Organization[]
   selectedIds?: Set<number>
   onExportComplete?: (format: ExportFormat, count: number) => void
+  /** Org P0-7：仅 owner/admin 可导出组织数据 */
+  canManage?: boolean
 }
 
 const DEFAULT_FIELDS: ExportField[] = [
@@ -84,6 +86,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = memo(({
   organizations,
   selectedIds,
   onExportComplete,
+  canManage = true,
 }) => {
   const [selectedFormat, setSelectedFormat] = useState<ExportFormat>('csv')
   const [fields, setFields] = useState<ExportField[]>(DEFAULT_FIELDS)
@@ -206,7 +209,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = memo(({
          role="button" tabIndex={0} onClick={onClose}
       />
 
-      <div className="relative bg-[var(--bg-secondary)] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="relative bg-[var(--bg-secondary)] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90dvh] overflow-hidden flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-color)]">
           <div className="flex items-center gap-[var(--space-apple-sm)]">
             <div className="p-2 bg-[var(--color-primary-container)] rounded-[var(--radius-Apple-sm)]">
@@ -286,7 +289,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = memo(({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
               {fields.map(field => (
                 <label
                   key={field.key}
@@ -427,7 +430,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = memo(({
 
               <button
                 onClick={handleExport}
-                disabled={isExporting || visibleFields.length === 0}
+                disabled={isExporting || visibleFields.length === 0 || !canManage}
                 className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-[var(--color-primary)] bg-primary-container rounded-[var(--radius-Apple-sm)] hover:bg-primary-container transition-colors disabled:opacity-50"
               >
                 {isExporting ? (

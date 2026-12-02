@@ -560,7 +560,7 @@ export function DocumentListView({
     clsx(
       'px-2.5 py-1 rounded-full text-xs border transition-colors',
       active
-        ? 'bg-primary-700 text-white border-primary-700 dark:bg-primary-600 dark:border-primary-600'
+        ? 'surface-primary border-primary-700 dark:border-primary-600'
         : 'bg-white dark:bg-neutral-900 border-[var(--border-color)] text-[var(--text-secondary)] hover:border-primary-400 dark:hover:border-primary-600',
     )
 
@@ -671,7 +671,7 @@ export function DocumentListView({
               <button
                 type="button"
                 onClick={onRetry}
-                className="mt-1 rounded-lg bg-primary-700 px-3 py-1.5 text-xs text-white transition-colors hover:bg-primary-600"
+                className="mt-1 rounded-lg surface-primary px-3 py-1.5 text-xs transition-colors"
               >
                 {t('ai.knowledge.retry')}
               </button>

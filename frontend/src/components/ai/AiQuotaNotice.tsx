@@ -58,20 +58,20 @@ export const AiQuotaNotice: React.FC = () => {
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-warning-500 text-white hover:bg-warning-600 transition-colors"
             >
-              去升级 <ArrowRight className="w-3.5 h-3.5" />
+              {t('ai.quota.upgrade')} <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={dismiss}
               className="px-2 py-1.5 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-neutral-700"
             >
-              关闭
+              {t('ai.quota.close')}
             </button>
           </div>
         </div>
         <button
           onClick={dismiss}
           className="shrink-0 p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-neutral-700 rounded"
-          aria-label="关闭提示"
+          aria-label={t('ai.quota.closeAria')}
         >
           <X className="w-4 h-4" />
         </button>

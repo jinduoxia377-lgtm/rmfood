@@ -64,6 +64,40 @@ export interface ExtractedFormula {
 }
 
 /**
+ * 列 key/label 归一化匹配。
+ *
+ * LLM 输出的 data-table 列名常有变体（ingredient / 成分 / 名称 / 药材 …）。
+ * 原实现对每个字段只硬编码单个 key（如仅 'name'），列名漂移时 `row[nameKey]`
+ * 取不到值、成分被 `.filter(row => row[nameKey])` 静默丢弃。
+ * 此函数按 key 或 label（忽略大小写、去空白）匹配一组别名，命中即返回真实列 key。
+ */
+function findColumnKey(
+  columns: Array<{ key: string; label: string }>,
+  aliases: readonly string[],
+  fallback: string,
+): string {
+  const norm = (s: unknown) => (typeof s === 'string' ? s.trim().toLowerCase() : '')
+  for (const col of columns) {
+    const candidates = [norm(col.key), norm(col.label)]
+    if (candidates.some(c => c !== '' && aliases.includes(c))) {
+      return col.key
+    }
+  }
+  return fallback
+}
+
+/** 各字段接受的列名别名（已归一化为小写） */
+const COLUMN_ALIASES = {
+  name: ['name', 'ingredient', 'ingredientname', 'ingredient_name', 'herbname', 'herb', '组分', '成分', '成分名称', '名称', '药材', '原料', '中文名称'],
+  dosage: ['dosage', 'dose', 'amount', 'content', '含量', '用量', '剂量', '用法用量'],
+  function: ['function', 'efficacy', 'effect', '功能', '功效', '作用', '功能主治'],
+  role: ['role', '配伍角色', '角色', '君臣佐使'],
+  natureFlavor: ['nature_flavor', 'natureflavor', '性味', '性味归经', '性味功效'],
+  activeCompound: ['active_compound', 'activecompound', '活性成分', '功效成分', '活性物质'],
+  mechanism: ['mechanism', '机理', '作用机理', '机制'],
+} as const
+
+/**
  * 从 StructuredContent 中提取配方
  *
  * 提取策略：
@@ -93,6 +127,12 @@ export function extractFormulaFromContent(content: StructuredContent): Extracted
     rawContent: content,
   }
 
+  // P0 修复：一张配方卡可能含多个 data-table（配方组成/剂量安全性/营养成分/活性成分/靶点通路/个体化调整…）。
+  // 旧逻辑对每个 data-table 都 `formula.ingredients = ...`（覆盖），导致真正的「配方组成」
+  // 被后面的分析表清空/退化（实测：4 味精确克重 10g/10g/10g/3g 被覆盖成 2 味范围剂量 5-10g）。
+  // 现只采纳「配方组成」表（标题含配方/组成，或首个含名称+剂量的表），后续分析表不再覆盖。
+  let compositionTableFound = false
+
   for (const block of content.blocks) {
     switch (block.type) {
       case 'header': {
@@ -104,19 +144,20 @@ export function extractFormulaFromContent(content: StructuredContent): Extracted
 
       case 'data-table': {
         const dt = block.data as {
+          title?: string
           columns?: Array<{ key: string; label: string }>
           rows?: Array<Record<string, unknown>>
         }
         if (dt.columns && dt.rows) {
-          const nameKey = dt.columns.find(c => c.key === 'name')?.key || 'name'
-          const dosageKey = dt.columns.find(c => c.key === 'dosage')?.key || 'dosage'
-          const funcKey = dt.columns.find(c => c.key === 'function')?.key || 'function'
-          const roleKey = dt.columns.find(c => c.key === 'role')?.key || 'role'
-          const natureFlavorKey = dt.columns.find(c => c.key === 'nature_flavor')?.key || 'nature_flavor'
-          const activeCompoundKey = dt.columns.find(c => c.key === 'active_compound')?.key || 'active_compound'
-          const mechanismKey = dt.columns.find(c => c.key === 'mechanism')?.key || 'mechanism'
+          const nameKey = findColumnKey(dt.columns, COLUMN_ALIASES.name, 'name')
+          const dosageKey = findColumnKey(dt.columns, COLUMN_ALIASES.dosage, 'dosage')
+          const funcKey = findColumnKey(dt.columns, COLUMN_ALIASES.function, 'function')
+          const roleKey = findColumnKey(dt.columns, COLUMN_ALIASES.role, 'role')
+          const natureFlavorKey = findColumnKey(dt.columns, COLUMN_ALIASES.natureFlavor, 'nature_flavor')
+          const activeCompoundKey = findColumnKey(dt.columns, COLUMN_ALIASES.activeCompound, 'active_compound')
+          const mechanismKey = findColumnKey(dt.columns, COLUMN_ALIASES.mechanism, 'mechanism')
 
-          formula.ingredients = dt.rows
+          const candidateIngredients = dt.rows
             .filter(row => row[nameKey])
             .map(row => ({
               name: String(row[nameKey] ?? ''),
@@ -127,6 +168,23 @@ export function extractFormulaFromContent(content: StructuredContent): Extracted
               activeCompound: row[activeCompoundKey] ? String(row[activeCompoundKey]) : undefined,
               mechanism: row[mechanismKey] ? String(row[mechanismKey]) : undefined,
             }))
+
+          // 空候选（无名称列内容）→ 非配方组成表，跳过
+          if (candidateIngredients.length === 0) break
+
+          // 判定"配方组成"表：标题含配方/组成/组方，或行内含剂量
+          const tableTitle = String(dt.title || '')
+          const titleIsComposition = /配方|组成|组方|方剂/.test(tableTitle)
+          const hasDosage = candidateIngredients.some(i => i.dosage)
+          const isComposition = titleIsComposition || hasDosage
+
+          // 非组成表（如靶点-通路、纯营养成分）不作为配方组成
+          if (!isComposition) break
+          // 已采纳组成表后，仅"标题明确为配方组成"的表可覆盖；其余分析表一律跳过
+          if (compositionTableFound && !titleIsComposition) break
+
+          formula.ingredients = candidateIngredients
+          compositionTableFound = true
         }
         break
       }

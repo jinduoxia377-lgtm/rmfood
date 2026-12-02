@@ -79,12 +79,12 @@ export const chatApi = {
   createSession: (data: { title: string; tags?: string[] }) =>
     api.post<ChatSession>('/chat/sessions', data).then(r => r.data),
 
-  /** 更新会话 */
-  updateSession: (sessionId: number, data: { title?: string; tags?: string[] }) =>
+  /** 更新会话（sessionId 支持后端 int id 或前端 client_session_id 字符串，后端双兼容） */
+  updateSession: (sessionId: number | string, data: { title?: string; tags?: string[] }) =>
     api.put<ChatSession>(`/chat/sessions/${sessionId}`, data).then(r => r.data),
 
-  /** 删除会话 */
-  deleteSession: (sessionId: number) =>
+  /** 删除会话（sessionId 支持后端 int id 或前端 client_session_id 字符串，后端双兼容） */
+  deleteSession: (sessionId: number | string) =>
     api.delete<{ success: boolean; message: string }>(`/chat/sessions/${sessionId}`).then(r => r.data),
 
   /** 获取会话消息列表 */

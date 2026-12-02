@@ -1,4 +1,5 @@
 import React, { memo } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface TypingIndicatorProps {
   variant?: 'dots' | 'pulse' | 'bar'
@@ -18,6 +19,7 @@ function TypingIndicator({
   size = 'md',
   className = '',
 }: TypingIndicatorProps) {
+  const { t } = useTranslation()
   const dimensions = SIZE_MAP[size]
 
   if (variant === 'pulse') {
@@ -25,7 +27,7 @@ function TypingIndicator({
       <div
         className={`inline-flex items-center justify-center ${className}`}
         role="status"
-        aria-label="AI 正在思考"
+        aria-label={t('ai.thinking.thinkingStatus')}
       >
         <span
           className="typing-indicator-pulse rounded-full"
@@ -44,7 +46,7 @@ function TypingIndicator({
       <div
         className={`inline-flex items-center gap-1 ${className}`}
         role="status"
-        aria-label="AI 正在输入"
+        aria-label={t('ai.thinking.typingStatus')}
       >
         {[0, 1, 2].map((i) => (
           <span
@@ -65,7 +67,7 @@ function TypingIndicator({
     <div
       className={`inline-flex items-center gap-1 ${className}`}
       role="status"
-      aria-label="AI 正在输入"
+      aria-label={t('ai.thinking.typingStatus')}
     >
       {[0, 1, 2].map((i) => (
         <span

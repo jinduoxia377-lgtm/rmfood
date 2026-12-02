@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { Modal } from '@/components/ui';
 import type { CreateOrganizationRequest } from '@/hooks/useOrganizations';
@@ -11,6 +11,15 @@ interface CreateOrgWizardProps {
 
 type WizardStep = 'basic' | 'details' | 'members' | 'confirm' | 'success';
 
+/** 每步标题：供切换步骤时把焦点移入的（视觉隐藏）步骤标题朗读 */
+const STEP_TITLES: Record<WizardStep, string> = {
+  basic: '第 1 步，基本信息',
+  details: '第 2 步，详细设置',
+  members: '第 3 步，邀请成员',
+  confirm: '第 4 步，确认创建',
+  success: '组织创建成功',
+};
+
 export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProps) {
   const [step, setStep] = useState<WizardStep>('basic');
   const [loading, setLoading] = useState(false);
@@ -22,6 +31,20 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [inviteEmail, setInviteEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  /* 切换步骤时：把弹窗滚动容器回顶，并把焦点移到（视觉隐藏的）步骤标题，
+     让键盘 / 读屏用户落在新步骤顶部，而不是停留在上一步的滚动偏移处。
+     滚动容器 = 共享 Modal 的 `.overflow-auto` 正文区（Modal.tsx 内 `flex-1 overflow-auto`）。
+     焦点在状态提交、DOM 重渲染后设置（rAF），确保标题已更新为下一步文案。
+     Modal 本身已锁 body 滚动并处理 Escape，这里不重复。 */
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const goToStep = useCallback((next: WizardStep) => {
+    setStep(next);
+    const dialog = document.querySelector('[role="dialog"]');
+    const scroller = dialog?.querySelector('.overflow-auto') as HTMLElement | null;
+    if (scroller) scroller.scrollTo({ top: 0 });
+    requestAnimationFrame(() => stepHeadingRef.current?.focus());
+  }, []);
 
   const handleNameChange = useCallback((value: string) => {
     setName(value);
@@ -50,13 +73,13 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
     setError(null);
     try {
       await onCreate({ name: name.trim(), slug: slug.trim(), description: description.trim() || undefined, plan });
-      setStep('success');
+      goToStep('success');
     } catch (err: any) {
       setError(err?.response?.data?.detail || err?.message || '创建失败，请重试');
     } finally {
       setLoading(false);
     }
-  }, [name, slug, description, plan, onCreate]);
+  }, [name, slug, description, plan, onCreate, goToStep]);
 
   const handleClose = useCallback(() => {
     setStep('basic');
@@ -85,13 +108,18 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
               }`}>
                 {['basic', 'details', 'members', 'confirm'].indexOf(step) > i ? <CheckCircle className="w-3.5 h-3.5" /> : i + 1}
               </div>
-              <span className={`text-xs ${step === s ? 'text-[var(--color-primary-text)] font-medium' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`}>
+              <span className={`hidden sm:inline text-xs ${step === s ? 'text-[var(--color-primary-text)] font-medium' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`}>
                 {i === 0 ? '基本信息' : i === 1 ? '详细设置' : i === 2 ? '邀请成员' : '确认创建'}
               </span>
               {i < 3 && <div className="w-5 h-px bg-[var(--border-color)]" />}
             </div>
           ))}
         </div>
+
+        {/* 切换步骤时的焦点锚点：视觉隐藏（sr-only），读屏 / 键盘用户落在此处（见 goToStep） */}
+        <h3 ref={stepHeadingRef} tabIndex={-1} className="sr-only focus:outline-none">
+          {STEP_TITLES[step]}
+        </h3>
 
         {step === 'basic' && (
           <div className="space-y-[var(--space-apple-md)]">
@@ -271,7 +299,7 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
         {/* 操作按钮（主次分明：主按钮用品牌 primary，次按钮用 ghost） */}
         <div className="flex justify-between gap-[var(--space-apple-sm)] pt-2">
           {step !== 'basic' && step !== 'success' ? (
-            <button onClick={() => { const steps: WizardStep[] = ['basic', 'details', 'members', 'confirm']; const idx = steps.indexOf(step); if (idx > 0) setStep(steps[idx - 1]); }} className="px-[var(--space-apple-md)] py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] transition-colors">
+            <button onClick={() => { const steps: WizardStep[] = ['basic', 'details', 'members', 'confirm']; const idx = steps.indexOf(step); if (idx > 0) goToStep(steps[idx - 1]); }} className="px-[var(--space-apple-md)] py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)] transition-colors">
               上一步
             </button>
           ) : <div />}
@@ -289,7 +317,7 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
               确认创建
             </button>
           ) : (
-            <button onClick={() => setStep(step === 'basic' ? 'details' : step === 'details' ? 'members' : 'confirm')} className="px-6 py-2 text-sm font-medium bg-[var(--color-primary)] text-white rounded-[var(--radius-Apple-sm)] hover:bg-[var(--color-primary)] transition-colors">
+            <button onClick={() => goToStep(step === 'basic' ? 'details' : step === 'details' ? 'members' : 'confirm')} className="px-6 py-2 text-sm font-medium bg-[var(--color-primary)] text-white rounded-[var(--radius-Apple-sm)] hover:bg-[var(--color-primary)] transition-colors">
               下一步
             </button>
           )}

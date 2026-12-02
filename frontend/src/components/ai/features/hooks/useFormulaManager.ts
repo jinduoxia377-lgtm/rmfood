@@ -57,6 +57,31 @@ function isValidTimestamp(value: unknown): value is number | string | Date {
   return false
 }
 
+/**
+ * v8.6 新增：把任意 parsedAt 值归一化为「有效 Date」。
+ *
+ * 背景 bug（e2e 实测 High 崩溃）：导入配方 JSON 走 JSON.parse，parsedAt 变成字符串；
+ * addFormula 原样保留（字符串真值不会走 `|| new Date()`），FormulaCard 直接调
+ * `parsedAt.toLocaleString()/toLocaleDateString()` → 字符串无此方法 → TypeError →
+ * ErrorBoundary 击穿整面板（显「⚠️ 页面出现问题」，无法再点「生成报告」）。
+ *
+ * 本函数保证返回值恒为有效 Date：
+ * - Date 且有效 → 原样返回（不破坏 AI 识别路径已正常的行为）
+ * - number/string → new Date(value)，有效才用
+ * - 缺失/无效（undefined / null / '' / 非法串 → Invalid Date）→ 兜底 new Date()
+ * 绝不返回 Invalid Date，避免下游 `.getTime()` / `.toLocaleXxx()` 再次崩。
+ */
+function normalizeParsedAt(value: unknown): Date {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? new Date() : value
+  }
+  if (typeof value === 'number' || typeof value === 'string') {
+    const d = new Date(value)
+    return Number.isNaN(d.getTime()) ? new Date() : d
+  }
+  return new Date()
+}
+
 const SAVE_DEBOUNCE_MS = 1000
 const UPDATE_DEBOUNCE_MS = 500
 
@@ -395,8 +420,15 @@ export function useFormulaManager(options: UseFormulaManagerOptions = {}): UseFo
     if (autoSave && isStorageAvailable()) {
       const savedIndex = loadFormulaIndex()
       if (savedIndex && savedIndex.size > 0) {
-        setFormulaIndex(savedIndex)
-        formulaCacheRef.current = savedIndex
+        // v8.6 修复：恢复路径同样归一化 parsedAt。loadFormulaIndex 虽已 new Date()，
+        // 但 undefined/非法值会得到 Invalid Date，仍会让卡片 .toLocaleXxx() 渲染异常。
+        // 这里兜底为有效 Date，保证刷新恢复的历史配方不会复现崩溃。
+        const normalizedIndex = new Map<string, AIRecognizedFormula>()
+        savedIndex.forEach((f, id) => {
+          normalizedIndex.set(id, { ...f, parsedAt: normalizeParsedAt(f.parsedAt) })
+        })
+        setFormulaIndex(normalizedIndex)
+        formulaCacheRef.current = normalizedIndex
         logger.info(`[FormulaManager] 📂 已从本地存储加载 ${savedIndex.size} 个配方`)
 
         // v8.2 修复：从持久化的 formulaIndex 重建 favorites / priorities，
@@ -535,7 +567,9 @@ export function useFormulaManager(options: UseFormulaManagerOptions = {}): UseFo
       const newIndex = new Map(prevIndex)
       newIndex.set(formula.id, {
         ...enhancedFormula,
-        parsedAt: formula.parsedAt || new Date(),
+        // v8.6 修复：导入/JSON 往返会把 parsedAt 变成字符串（真值不走 `||`），
+        // 原样写入会让 FormulaCard 调 .toLocaleString() 崩溃。这里统一归一化为有效 Date。
+        parsedAt: normalizeParsedAt(formula.parsedAt),
       })
 
       formulaCacheRef.current.set(formula.id, newIndex.get(formula.id)!)
@@ -955,9 +989,15 @@ export function useFormulaManager(options: UseFormulaManagerOptions = {}): UseFo
           if (success) {
             const newIndex = loadFormulaIndex()
             if (newIndex && newIndex.size > 0) {
-              setFormulaIndex(newIndex)
-              formulaCacheRef.current = newIndex
-              logger.info(`[FormulaManager] 📥 成功导入 ${newIndex.size} 个配方`)
+              // v8.6 修复：文件导入（JSON.parse）后从 storage 读回，同样归一化 parsedAt 为有效 Date，
+              // 避免字符串/Invalid Date 流入 formulaIndex 让 FormulaCard 崩溃。
+              const normalizedIndex = new Map<string, AIRecognizedFormula>()
+              newIndex.forEach((f, id) => {
+                normalizedIndex.set(id, { ...f, parsedAt: normalizeParsedAt(f.parsedAt) })
+              })
+              setFormulaIndex(normalizedIndex)
+              formulaCacheRef.current = normalizedIndex
+              logger.info(`[FormulaManager] 📥 成功导入 ${normalizedIndex.size} 个配方`)
             }
           } else {
             logger.error('[FormulaManager] ❌ 导入失败：数据格式无效或已损坏')

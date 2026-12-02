@@ -30,6 +30,7 @@ export {
 
 export { default as zhCNErrors } from '../i18n/zh-CN-error'
 export { default as enUSErrors } from '../i18n/en-US-error'
+export { default as deDEErrors } from '../i18n/de-DE-error'
 
 export const QUICK_ERRORS = {
   NETWORK: 1002,

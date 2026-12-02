@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { Button, Textarea, Badge, Card, Progress } from '@/components/ui'
 import { logger } from '@/utils/safeLogger'
+import { useTranslation } from 'react-i18next'
 
 /** 颜色名 → Tailwind 静态类名映射（JIT 无法解析动态类名） */
 const COLOR_CLASSES: Record<string, { bg100: string; text700: string; border300: string }> = {
@@ -109,18 +110,15 @@ interface OptimizationResult {
 
 const LEVEL_CONFIG = {
   basic: {
-    label: '基础分析',
-    description: '语法检查 + 结构评估',
+    label: 'ai.promptOpt.level.basic.label',
     color: 'blue',
   },
   advanced: {
-    label: '深度优化',
-    description: '全部分析 + LLM建议',
+    label: 'ai.promptOpt.level.advanced.label',
     color: 'purple',
   },
   expert: {
-    label: '专家级',
-    description: '完整优化 + 自动改写',
+    label: 'ai.promptOpt.level.expert.label',
     color: 'orange',
   },
 } as const
@@ -138,6 +136,7 @@ export function PromptOptimizer({
   onOptimizeComplete,
   className = '',
 }: PromptOptimizerProps) {
+  const { t } = useTranslation()
   const [content, setContent] = useState(initialContent)
   const [level, setLevel] = useState<OptimizationLevel>('advanced')
   const [isAnalyzing, setIsAnalyzing] = useState(false)
@@ -268,7 +267,7 @@ export function PromptOptimizer({
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
               <FileText size={16} />
-              待优化的提示词
+              {t('ai.promptOpt.promptTitle')}
             </h3>
 
             <div className="flex items-center gap-2">
@@ -282,7 +281,7 @@ export function PromptOptimizer({
                       : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 hover:bg-neutral-200'
                   }`}
                 >
-                  {LEVEL_CONFIG[lvl].label}
+                  {t(LEVEL_CONFIG[lvl].label)}
                 </button>
               ))}
             </div>
@@ -291,7 +290,7 @@ export function PromptOptimizer({
           <Textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="在此粘贴或输入需要优化的提示词..."
+            placeholder={t('ai.promptOpt.promptPlaceholder')}
             rows={8}
             className="font-mono text-sm"
             disabled={isAnalyzing}
@@ -299,19 +298,19 @@ export function PromptOptimizer({
 
           <div className="flex items-center justify-between pt-2">
             <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-              字符数: {content.length} · 建议长度: 200-1500字符
+              {t('ai.promptOpt.charCount', { count: content.length })}
             </p>
 
             <Button onClick={handleAnalyze} disabled={!content.trim() || isAnalyzing} variant="primary" size="sm">
               {isAnalyzing ? (
                 <>
                   <Loader2 size={16} className="animate-spin mr-1" />
-                  分析中...
+                  {t('ai.promptOpt.analyzing')}
                 </>
               ) : (
                 <>
                   <Wrench size={16} className="mr-1" />
-                  开始优化
+                  {t('ai.promptOpt.startOptimize')}
                 </>
               )}
             </Button>
@@ -325,21 +324,21 @@ export function PromptOptimizer({
           {/* 总览卡片 */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4 p-4 bg-gradient-to-r from-secondary-50 to-accent-50 dark:from-secondary-900/20 dark:to-accent-900/20 rounded-lg">
             <div className="text-center">
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">原始分数</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.promptOpt.originalScore')}</p>
               <p className={`text-2xl font-bold ${getScoreColor(result.overall_score_before)}`}>
                 {result.overall_score_before.toFixed(0)}
               </p>
             </div>
 
             <div className="text-center">
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">优化后预估</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.promptOpt.optimizedEstimate')}</p>
               <p className={`text-2xl font-bold ${getScoreColor(result.overall_score_after)}`}>
                 {result.overall_score_after.toFixed(0)}
               </p>
             </div>
 
             <div className="text-center">
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">提升幅度</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.promptOpt.improvement')}</p>
               <p className="text-2xl font-bold text-success-600 flex items-center justify-center gap-1">
                 <TrendingUp size={18} />
                 +{result.score_improvement.toFixed(0)}
@@ -358,7 +357,7 @@ export function PromptOptimizer({
               }`}
             >
               <Bug size={14} className="inline mr-1" />
-              问题 ({result.syntax_issues.length})
+              {t('ai.promptOpt.tab.issues', { count: result.syntax_issues.length })}
             </button>
 
             <button
@@ -370,7 +369,7 @@ export function PromptOptimizer({
               }`}
             >
               <Layout size={14} className="inline mr-1" />
-              结构 ({result.structure_report?.overall_score.toFixed(0) || '-'})
+              {t('ai.promptOpt.tab.structure', { score: result.structure_report?.overall_score.toFixed(0) || '-' })}
             </button>
 
             <button
@@ -382,7 +381,7 @@ export function PromptOptimizer({
               }`}
             >
               <BarChart3 size={14} className="inline mr-1" />
-              效果预测 ({result.effectiveness_prediction?.score.toFixed(0) || '-'})
+              {t('ai.promptOpt.tab.effectiveness', { score: result.effectiveness_prediction?.score.toFixed(0) || '-' })}
             </button>
 
             <button
@@ -394,7 +393,7 @@ export function PromptOptimizer({
               }`}
             >
               <Sparkles size={14} className="inline mr-1" />
-              建议 ({result.suggestions.length})
+              {t('ai.promptOpt.tab.suggestions', { count: result.suggestions.length })}
             </button>
           </div>
 
@@ -406,7 +405,7 @@ export function PromptOptimizer({
                 {result.syntax_issues.length === 0 ? (
                   <div className="text-center py-8 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                     <CheckCircle2 size={48} className="mx-auto mb-2 text-success-500" />
-                    <p>未发现语法问题 ✓</p>
+                    <p>{t('ai.promptOpt.noSyntaxIssues')} ✓</p>
                   </div>
                 ) : (
                   result.syntax_issues.map((issue, index) => (
@@ -428,7 +427,7 @@ export function PromptOptimizer({
                             {issue.message}
                           </p>
                           <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1 line-clamp-2">
-                            第{issue.line_number}行: {issue.snippet}
+                            {t('ai.promptOpt.lineNumber', { line: issue.line_number })}: {issue.snippet}
                           </p>
                           {selectedIssueIndex === index && issue.suggestion && (
                             <p className="text-xs text-secondary-600 mt-2 p-2 bg-secondary-50 rounded">
@@ -452,15 +451,15 @@ export function PromptOptimizer({
             {/* 结构分析 */}
             {activeTab === 'structure' && result.structure_report && (
               <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                   <div className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
-                    <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">结构类型</p>
+                    <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.promptOpt.structureType')}</p>
                     <p className="text-lg font-semibold capitalize">
                       {result.structure_report.structure_type.replace('_', ' ')}
                     </p>
                   </div>
                   <div className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
-                    <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">总体得分</p>
+                    <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.promptOpt.overallScore')}</p>
                     <p className={`text-lg font-semibold ${getScoreColor(result.structure_report.overall_score)}`}>
                       {result.structure_report.overall_score.toFixed(0)}/100
                     </p>
@@ -478,16 +477,16 @@ export function PromptOptimizer({
                           <XCircle size={16} className="text-error-600" />
                         )}
                         <span className="text-sm text-neutral-600">
-                          {section.is_present ? `${(section.quality_score * 100).toFixed(0)}%` : '缺失'}
+                          {section.is_present ? `${(section.quality_score * 100).toFixed(0)}%` : t('ai.promptOpt.missing')}
                         </span>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs font-semibold text-success-700 mb-2">✅ 优势</p>
+                    <p className="text-xs font-semibold text-success-700 mb-2">✅ {t('ai.promptOpt.strengths')}</p>
                     <ul className="space-y-1">
                       {result.structure_report.strengths.map((s, i) => (
                         <li key={i} className="text-xs text-neutral-600 pl-2">• {s}</li>
@@ -495,7 +494,7 @@ export function PromptOptimizer({
                     </ul>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-error-700 mb-2">⚠️ 不足</p>
+                    <p className="text-xs font-semibold text-error-700 mb-2">⚠️ {t('ai.promptOpt.weaknesses')}</p>
                     <ul className="space-y-1">
                       {result.structure_report.weaknesses.map((w, i) => (
                         <li key={i} className="text-xs text-neutral-600 pl-2">• {w}</li>
@@ -510,18 +509,18 @@ export function PromptOptimizer({
             {activeTab === 'effectiveness' && result.effectiveness_prediction && (
               <div className="space-y-4">
                 <div className="p-4 bg-gradient-to-r from-success-50 to-success-50 rounded-lg text-center">
-                  <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">综合效果评分</p>
+                  <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">{t('ai.promptOpt.overallEffectScore')}</p>
                   <p className={`text-4xl font-bold ${getScoreColor(result.effectiveness_prediction.score)}`}>
                     {result.effectiveness_prediction.score.toFixed(0)}
                   </p>
                   <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
-                    置信区间: [{result.effectiveness_prediction.confidence_interval[0]},{' '}
+                    {t('ai.promptOpt.confidenceInterval')} [{result.effectiveness_prediction.confidence_interval[0]},{' '}
                     {result.effectiveness_prediction.confidence_interval[1]}]
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold text-neutral-700 mb-2">特征得分详情</p>
+                  <p className="text-xs font-semibold text-neutral-700 mb-2">{t('ai.promptOpt.featureScoreDetails')}</p>
                   <div className="space-y-2">
                     {Object.entries(result.effectiveness_prediction.feature_scores).map(([feature, score]) => (
                       <div key={feature}>
@@ -535,9 +534,9 @@ export function PromptOptimizer({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-warning-50 rounded-lg">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 p-3 bg-warning-50 rounded-lg">
                   <div>
-                    <p className="text-xs font-semibold text-success-700 mb-1">✨ 优势特征</p>
+                    <p className="text-xs font-semibold text-success-700 mb-1">✨ {t('ai.promptOpt.strengthFeatures')}</p>
                     <ul className="space-y-0.5">
                       {result.effectiveness_prediction.strengths.map((s, i) => (
                         <li key={i} className="text-xs text-neutral-600">• {s}</li>
@@ -545,7 +544,7 @@ export function PromptOptimizer({
                     </ul>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-warning-700 mb-1">⚡ 提升空间</p>
+                    <p className="text-xs font-semibold text-warning-700 mb-1">⚡ {t('ai.promptOpt.improvementSpace')}</p>
                     <ul className="space-y-0.5">
                       {result.effectiveness_prediction.weaknesses.map((w, i) => (
                         <li key={i} className="text-xs text-neutral-600">• {w}</li>
@@ -562,13 +561,13 @@ export function PromptOptimizer({
                 {result.suggestions.length === 0 ? (
                   <div className="text-center py-8 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                     <Sparkles size={48} className="mx-auto mb-2 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
-                    <p>暂无优化建议，您的提示词已经很棒了！</p>
+                    <p>{t('ai.promptOpt.noSuggestions')}</p>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-neutral-600">
-                        可自动修复: {result.suggestions.filter((s) => s.is_auto_fixable).length}项
+                        {t('ai.promptOpt.autoFixable', { count: result.suggestions.filter((s) => s.is_auto_fixable).length })}
                       </p>
                       <Button
                         onClick={handleApplyAllAutoFixes}
@@ -577,7 +576,7 @@ export function PromptOptimizer({
                         disabled={appliedFixes.size === result.suggestions.filter((s) => s.is_auto_fixable).length}
                       >
                         <RefreshCw size={14} className="mr-1" />
-                        应用所有修复
+                        {t('ai.promptOpt.applyAllFixes')}
                       </Button>
                     </div>
 
@@ -598,7 +597,7 @@ export function PromptOptimizer({
                                 {suggestion.title}
                               </p>
                               {appliedFixes.has(suggestion.id) && (
-                                <Badge variant="success" size="sm">已修复</Badge>
+                                <Badge variant="success" size="sm">{t('ai.promptOpt.fixed')}</Badge>
                               )}
                             </div>
                             <p className="text-xs text-neutral-600 mb-2">{suggestion.description}</p>
@@ -617,7 +616,7 @@ export function PromptOptimizer({
 
                             {suggestion.impact_estimate && (
                               <p className="text-xs text-secondary-600 mt-2">
-                                📈 预期提升: {suggestion.impact_estimate}
+                                📈 {t('ai.promptOpt.expectedImpact')}: {suggestion.impact_estimate}
                               </p>
                             )}
                           </div>
@@ -628,7 +627,7 @@ export function PromptOptimizer({
                               variant="outline"
                               size="sm"
                             >
-                              应用
+                              {t('ai.promptOpt.apply')}
                             </Button>
                           )}
                         </div>
@@ -652,13 +651,13 @@ export function PromptOptimizer({
                     className="rounded"
                   />
                   <span className="text-sm font-medium text-neutral-900">
-                    查看LLM优化后的完整版本
+                    {t('ai.promptOpt.viewOptimized')}
                   </span>
                 </label>
 
                 <Button onClick={handleCopyOptimized} variant="outline" size="sm">
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? '已复制' : '复制'}
+                  {copied ? t('ai.promptOpt.copied') : t('ai.promptOpt.copy')}
                 </Button>
               </div>
 

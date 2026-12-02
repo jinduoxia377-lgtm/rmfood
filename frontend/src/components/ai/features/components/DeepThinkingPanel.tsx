@@ -1,6 +1,7 @@
 import React, { memo, useState, useCallback } from 'react'
 
 import { logger } from '@/utils/safeLogger';
+import { useTranslation } from 'react-i18next';
 import {
   Brain,
   X,
@@ -46,14 +47,15 @@ const KeywordTag: React.FC<{ keyword: string; index: number }> = memo(({ keyword
 KeywordTag.displayName = 'KeywordTag'
 
 const IntentBadge: React.FC<{ intent: string }> = memo(({ intent }) => {
+  const { t } = useTranslation()
   const intentType = intent as keyof typeof INTENT_LABELS
-  const label = INTENT_LABELS[intentType] || '未知'
+  const label = INTENT_LABELS[intentType] || 'ai.deepThinking.status.unknown'
   const colorConfig = INTENT_COLORS[intentType] || INTENT_COLORS.general
 
   return (
     <div className={`text-center p-2.5 ${colorConfig.bgColor} rounded-lg`}>
-      <div className={`text-xs ${colorConfig.color} mb-1 font-medium`}>意图</div>
-      <div className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{label}</div>
+      <div className={`text-xs ${colorConfig.color} mb-1 font-medium`}>{t('ai.deepThinking.intentLabel')}</div>
+      <div className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t(label)}</div>
     </div>
   )
 })
@@ -61,6 +63,7 @@ const IntentBadge: React.FC<{ intent: string }> = memo(({ intent }) => {
 IntentBadge.displayName = 'IntentBadge'
 
 const SentimentIndicator: React.FC<{ sentiment: 'positive' | 'negative' | 'neutral' }> = memo(({ sentiment }) => {
+  const { t } = useTranslation()
   const config = SENTIMENT_LABELS[sentiment]
 
   const getProgressWidth = () => {
@@ -74,8 +77,8 @@ const SentimentIndicator: React.FC<{ sentiment: 'positive' | 'negative' | 'neutr
 
   return (
     <div className={`${config.bgColor} rounded-lg p-2.5`}>
-      <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">情感</div>
-      <div className={`text-sm font-semibold mb-2 ${config.color}`}>{config.label}</div>
+      <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">{t('ai.deepThinking.sentimentLabel')}</div>
+      <div className={`text-sm font-semibold mb-2 ${config.color}`}>{t(config.label)}</div>
       <div className="w-full bg-neutral-200 dark:bg-neutral-600 rounded-full h-1.5">
         <div
           className={`h-1.5 rounded-full transition-all duration-500 ${
@@ -92,6 +95,7 @@ const SentimentIndicator: React.FC<{ sentiment: 'positive' | 'negative' | 'neutr
 SentimentIndicator.displayName = 'SentimentIndicator'
 
 const ComplexityGauge: React.FC<{ complexity: number }> = memo(({ complexity }) => {
+  const { t } = useTranslation()
   const percentage = Math.round(complexity * 100)
   const radius = 24
   const circumference = 2 * Math.PI * radius
@@ -107,7 +111,7 @@ const ComplexityGauge: React.FC<{ complexity: number }> = memo(({ complexity }) 
 
   return (
     <div className={`${colors.bg} rounded-lg p-2.5`}>
-      <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">复杂度</div>
+      <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-1.5 font-medium">{t('ai.deepThinking.complexityLabel')}</div>
       <div className="flex items-center justify-center">
         <div className="relative w-14 h-14">
           <svg className="w-14 h-14 transform -rotate-90" viewBox="0 0 56 56">
@@ -148,20 +152,23 @@ const SuggestedQuestionCard: React.FC<{
   question: string
   onApply: (question: string) => void
   index: number
-}> = memo(({ question, onApply }) => (
-  <button
-    onClick={() => onApply(question)}
-    className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-gradient-to-r hover:from-secondary-50 hover:to-accent-50 dark:hover:from-secondary-900/20 dark:hover:to-accent-900/20 rounded-lg transition-all duration-200 group border border-transparent hover:border-secondary-200 dark:hover:border-secondary-800"
-  >
-    <Zap className="w-3.5 h-3.5 text-warning-500 flex-shrink-0 group-hover:scale-110 transition-transform" />
-    <span className="flex-1 text-left truncate group-hover:text-secondary-600 dark:group-hover:text-secondary-400 transition-colors">
-      {question}
-    </span>
-    <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] opacity-0 group-hover:opacity-100 transition-opacity">
-      点击应用
-    </span>
-  </button>
-))
+}> = memo(({ question, onApply }) => {
+  const { t } = useTranslation()
+  return (
+    <button
+      onClick={() => onApply(question)}
+      className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-gradient-to-r hover:from-secondary-50 hover:to-accent-50 dark:hover:from-secondary-900/20 dark:hover:to-accent-900/20 rounded-lg transition-all duration-200 group border border-transparent hover:border-secondary-200 dark:hover:border-secondary-800"
+    >
+      <Zap className="w-3.5 h-3.5 text-warning-500 flex-shrink-0 group-hover:scale-110 transition-transform" />
+      <span className="flex-1 text-left truncate group-hover:text-secondary-600 dark:group-hover:text-secondary-400 transition-colors">
+        {question}
+      </span>
+      <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] opacity-0 group-hover:opacity-100 transition-opacity">
+        {t('ai.deepThinking.clickToApply')}
+      </span>
+    </button>
+  )
+})
 
 SuggestedQuestionCard.displayName = 'SuggestedQuestionCard'
 
@@ -200,6 +207,7 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
   onApplyQuestion,
   onClose,
 }) => {
+  const { t } = useTranslation()
   const [history, setHistory] = useState<AnalysisHistoryItem[]>([])
   const [showHistory, setShowHistory] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -225,7 +233,7 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
     if (!analysis) return
 
     try {
-      const text = `深度分析结果\n${'='.repeat(40)}\n\n关键词: ${analysis.keywords.join(', ')}\n意图: ${INTENT_LABELS[analysis.intent as keyof typeof INTENT_LABELS] || analysis.intent}\n情感: ${SENTIMENT_LABELS[analysis.sentiment].label}\n复杂度: ${Math.round(analysis.complexity * 100)}%\n\n推荐问题:\n${analysis.suggestedQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
+      const text = `${t('ai.deepThinking.copyResultTitle')}\n${'='.repeat(40)}\n\n${t('ai.deepThinking.keywordsLabel')}: ${analysis.keywords.join(', ')}\n${t('ai.deepThinking.intentLabel')}: ${t(INTENT_LABELS[analysis.intent as keyof typeof INTENT_LABELS] || analysis.intent)}\n${t('ai.deepThinking.sentimentLabel')}: ${t(SENTIMENT_LABELS[analysis.sentiment].label)}\n${t('ai.deepThinking.complexityLabel')}: ${Math.round(analysis.complexity * 100)}%\n\n${t('ai.deepThinking.suggestedQuestions')}:\n${analysis.suggestedQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
 
       await navigator.clipboard.writeText(text)
       setCopied(true)
@@ -233,7 +241,7 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
     } catch (err) {
       logger.error('复制失败:', err)
     }
-  }, [analysis])
+  }, [analysis, t])
 
   const handleExportJSON = useCallback(() => {
     if (!analysis) return
@@ -264,11 +272,11 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
     const diffMs = now.getTime() - date.getTime()
     const diffMins = Math.floor(diffMs / 60000)
 
-    if (diffMins < 1) return '刚刚'
-    if (diffMins < 60) return `${diffMins}分钟前`
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}小时前`
+    if (diffMins < 1) return t('ai.deepThinking.time.justNow')
+    if (diffMins < 60) return t('ai.deepThinking.time.minutesAgo', { count: diffMins })
+    if (diffMins < 1440) return t('ai.deepThinking.time.hoursAgo', { count: Math.floor(diffMins / 60) })
     return date.toLocaleDateString('zh-CN')
-  }, [])
+  }, [t])
 
   if (!isVisible) return null
 
@@ -283,11 +291,11 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
           <div className="p-1.5 bg-gradient-to-br from-secondary-500 to-accent-600 rounded-lg">
             <Brain className="w-4 h-4 text-white" />
           </div>
-          <span className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">深度分析</span>
+          <span className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('ai.deepThinking.title')}</span>
           {isAnalyzing && (
             <div className="flex items-center gap-1.5 text-xs text-secondary-500">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>正在分析...</span>
+              <span>{t('ai.deepThinking.analyzing')}</span>
             </div>
           )}
         </div>
@@ -298,16 +306,16 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
               <button
                 onClick={() => setShowHistory(!showHistory)}
                 className="p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded-lg transition-all hover:scale-110"
-                title="分析历史"
-                aria-label="查看分析历史"
+                title={t('ai.deepThinking.historyTitle')}
+                aria-label={t('ai.deepThinking.historyAria')}
               >
                 <History className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-secondary-500" />
               </button>
               <button
                 onClick={handleCopyToClipboard}
                 className="p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded-lg transition-all hover:scale-110"
-                title="复制分析结果"
-                aria-label="复制到剪贴板"
+                title={t('ai.deepThinking.copyTitle')}
+                aria-label={t('ai.deepThinking.copyAria')}
               >
                 {copied ? (
                   <Check className="w-4 h-4 text-success-500" />
@@ -318,8 +326,8 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
               <button
                 onClick={handleExportJSON}
                 className="p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded-lg transition-all hover:scale-110"
-                title="导出JSON报告"
-                aria-label="导出分析报告"
+                title={t('ai.deepThinking.exportTitle')}
+                aria-label={t('ai.deepThinking.exportAria')}
               >
                 <Download className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-secondary-500" />
               </button>
@@ -328,7 +336,7 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
           <button
             onClick={onClose}
             className="p-1.5 hover:bg-error-50 dark:hover:bg-error-900/20 rounded-lg transition-all hover:scale-110 ml-1"
-            aria-label="关闭深度分析"
+            aria-label={t('ai.deepThinking.closeAria')}
           >
             <X className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-error-500" />
           </button>
@@ -344,7 +352,7 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
           <div className="space-y-2">
             <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium flex items-center gap-2">
               <History className="w-3.5 h-3.5" />
-              分析历史（最近{MAX_HISTORY_ITEMS}次）
+              {t('ai.deepThinking.historyHeading', { count: MAX_HISTORY_ITEMS })}
             </div>
             {history.map((item) => (
               <div
@@ -357,7 +365,7 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
                   <span className={`text-xs font-medium ${
                     SENTIMENT_LABELS[item.analysis.sentiment].color
                   }`}>
-                    {SENTIMENT_LABELS[item.analysis.sentiment].label}
+                    {t(SENTIMENT_LABELS[item.analysis.sentiment].label)}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1">
@@ -377,7 +385,7 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
             <div>
               <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-2.5 font-medium flex items-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5" />
-                提取关键词
+                {t('ai.deepThinking.keywordsHeading')}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.keywords.map((keyword, i) => (
@@ -398,9 +406,9 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
               <div>
                 <div className="text-xs text-neutral-500 dark:text-neutral-400 mb-2.5 font-medium flex items-center gap-1.5">
                   <Zap className="w-3.5 h-3.5 text-warning-500" />
-                  推荐问题
+                  {t('ai.deepThinking.suggestedQuestions')}
                   <span className="ml-auto text-xs bg-secondary-100 text-secondary-600 dark:bg-secondary-300/25 dark:text-secondary-700 px-1.5 py-0.5 rounded-full">
-                    {analysis.suggestedQuestions.length}个
+                    {t('ai.deepThinking.questionCount', { count: analysis.suggestedQuestions.length })}
                   </span>
                 </div>
                 <div className="space-y-1.5">
@@ -418,11 +426,11 @@ const DeepThinkingPanel: React.FC<DeepThinkingPanelProps> = ({
 
             {/* Footer Hint */}
             <div className="pt-2 border-t border-neutral-100 dark:border-neutral-700 text-xs text-neutral-400 text-center flex items-center justify-center gap-3">
-              <span>点击问题自动填充</span>
+              <span>{t('ai.deepThinking.hintClickQuestion')}</span>
               <span>·</span>
-              <span>按 ESC 关闭</span>
+              <span>{t('ai.deepThinking.hintEscClose')}</span>
               <span>·</span>
-              <span>支持快捷操作</span>
+              <span>{t('ai.deepThinking.hintShortcuts')}</span>
             </div>
           </>
         )}

@@ -275,12 +275,16 @@ describe('归一化：/ai/generate 主端点响应（herb_combination + overall_
     best_score: 0.8,
   }
 
-  it('normalizeGenerateCandidate 补齐 score/safety_passed/ingredients 并保留原始字段', () => {
+  it('normalizeGenerateCandidate 补齐 score/ingredients 并保留原始字段；无裁定=灰态未校验', () => {
     const cand = normalizeGenerateCandidate(backendGenerateSample.candidates[0], 0)
 
     expect(cand.score).toBe(0.8) // score = overall_score
     expect(cand.overall_score).toBe(0.8)
-    expect(cand.safety_passed).toBe(true) // safety_score 0.88 >= 0.7
+    // 可信呈现·原则1：禁由 safety_score 反推 safety_passed。后端无 safety_verdict/
+    // safety_passed 时，safety_passed=undefined、safety_verdict=unverified（灰态）。
+    expect(cand.safety_passed).toBeUndefined()
+    expect(cand.safety_verdict?.status).toBe('unverified')
+    expect(cand.safety_verdict?.source).toBe('none')
     expect(cand.ingredients).toHaveLength(3)
     expect(cand.ingredients![0]).toMatchObject({ name: '黄芪', dosage: '12g', unit: 'g' })
     expect(cand.herb_combination).toHaveLength(3)
@@ -288,13 +292,82 @@ describe('归一化：/ai/generate 主端点响应（herb_combination + overall_
     expect(cand.generated_by).toBe('ga_optimizer')
   })
 
-  it('safety_score < 0.7 时 safety_passed 为 false', () => {
+  it('仅有 safety_score（无裁定）时不再反推 safety_passed，一律灰态未校验', () => {
     const cand = normalizeGenerateCandidate(
       { ...backendGenerateSample.candidates[0], safety_score: 0.5, overall_score: 0.6 },
       0,
     )
-    expect(cand.safety_passed).toBe(false)
+    // 旧实现：safety_score 0.5 < 0.7 → safety_passed=false（伪「需关注」）。
+    // 新实现：无裁定即未校验，不产出任何安全布尔结论。
+    expect(cand.safety_passed).toBeUndefined()
+    expect(cand.safety_verdict?.status).toBe('unverified')
     expect(cand.score).toBe(0.6)
+  })
+
+  it('后端 safety_verdict.status=pass 时推导为绿态 passed', () => {
+    const cand = normalizeGenerateCandidate(
+      {
+        ...backendGenerateSample.candidates[0],
+        safety_verdict: { status: 'pass', is_compliant: true, violations: [], warnings: [] },
+      },
+      0,
+    )
+    expect(cand.safety_passed).toBe(true)
+    expect(cand.safety_verdict?.status).toBe('passed')
+    expect(cand.safety_verdict?.source).toBe('backend_verdict')
+  })
+
+  it('后端 safety_verdict.status=needs_attention 时推导为黄态并透传原因', () => {
+    const cand = normalizeGenerateCandidate(
+      {
+        ...backendGenerateSample.candidates[0],
+        safety_verdict: { status: 'needs_attention', is_compliant: false, violations: ['附子超量'], warnings: [] },
+      },
+      0,
+    )
+    expect(cand.safety_passed).toBe(false)
+    expect(cand.safety_verdict?.status).toBe('needs_attention')
+    expect(cand.safety_verdict?.source).toBe('backend_verdict')
+    expect(cand.safety_verdict?.reason).toBe('附子超量')
+    expect(cand.safety_verdict?.violations).toEqual(['附子超量'])
+  })
+
+  it('后端 safety_verdict.status=rejected 映射为黄态 needs_attention（非绿态）', () => {
+    const cand = normalizeGenerateCandidate(
+      {
+        ...backendGenerateSample.candidates[0],
+        safety_verdict: { status: 'rejected', is_compliant: false, violations: ['十八反配伍'], warnings: [] },
+      },
+      0,
+    )
+    expect(cand.safety_verdict?.status).toBe('needs_attention')
+    expect(cand.safety_verdict?.source).toBe('backend_verdict')
+  })
+
+  it('仅显式 boolean safety_passed（无 verdict）时采信该布尔', () => {
+    const passed = normalizeGenerateCandidate(
+      { ...backendGenerateSample.candidates[0], safety_passed: true },
+      0,
+    )
+    expect(passed.safety_passed).toBe(true)
+    expect(passed.safety_verdict?.status).toBe('passed')
+    expect(passed.safety_verdict?.source).toBe('explicit_flag')
+
+    const failed = normalizeGenerateCandidate(
+      { ...backendGenerateSample.candidates[0], safety_passed: false },
+      0,
+    )
+    expect(failed.safety_passed).toBe(false)
+    expect(failed.safety_verdict?.status).toBe('needs_attention')
+    expect(failed.safety_verdict?.source).toBe('explicit_flag')
+  })
+
+  it('safety_score 缺失/null 时不补 0（缺失即缺失）', () => {
+    const cand = normalizeGenerateCandidate(
+      { ...backendGenerateSample.candidates[0], safety_score: null },
+      0,
+    )
+    expect(cand.safety_score).toBeUndefined()
   })
 
   it('兼容后端新字段 name_cn / dosage_g（字段改名后）', () => {
@@ -315,7 +388,9 @@ describe('归一化：/ai/generate 主端点响应（herb_combination + overall_
     )
     expect(cand.ingredients![0]).toMatchObject({ name: '茯苓', dosage: '15g', dosage_g: 15 })
     expect(cand.ingredients![1]).toMatchObject({ name: '山药', dosage: '12g', dosage_g: 12 })
-    expect(cand.safety_passed).toBe(true)
+    // 仅 safety_score 无裁定 → 灰态未校验，不反推 safety_passed
+    expect(cand.safety_passed).toBeUndefined()
+    expect(cand.safety_verdict?.status).toBe('unverified')
   })
 
   it('normalizeGenerateResponse 归一化整个响应并回填 total/generator', () => {
@@ -399,9 +474,47 @@ describe('API 方法接入归一化', () => {
       expect.anything(),
     )
     expect(result.candidates[0].score).toBe(0.78)
-    expect(result.candidates[0].safety_passed).toBe(true)
+    // 仅 safety_score 无裁定 → 灰态未校验（不再由 0.85>=0.7 反推为绿态）
+    expect(result.candidates[0].safety_passed).toBeUndefined()
+    expect(result.candidates[0].safety_verdict?.status).toBe('unverified')
     expect(result.candidates[0].ingredients?.[0]).toMatchObject({ name: '黄芪', dosage: '12g' })
     expect(result.generator).toBe('ga_optimizer')
+  })
+
+  it('generate 透传响应级 degraded/fallback_reason（可信呈现·原则2）', async () => {
+    const degradedSample = {
+      candidates: [
+        {
+          id: 'fallback_1',
+          name: '兜底方案',
+          herb_combination: [{ name: '茯苓', dosage: '10g' }],
+          overall_score: 0.6,
+          effects: ['健脾'],
+        },
+      ],
+      total: 1,
+      generator: 'rule_engine_fallback',
+      degraded: true,
+      fallback_reason: 'GA 优化引擎超时，已回退到规则引擎',
+    }
+    vi.mocked(api.post).mockResolvedValue({ data: degradedSample })
+
+    const result = await aiApi.generate(['健脾'])
+
+    expect(result.degraded).toBe(true)
+    expect(result.fallback_reason).toBe('GA 优化引擎超时，已回退到规则引擎')
+  })
+
+  it('normalizeGenerateResponse 无 degraded 字段时 degraded 为 undefined（正常路径）', () => {
+    const result = normalizeGenerateResponse({
+      candidates: [
+        { id: 'c1', name: '方案1', herb_combination: [{ name: '黄芪', dosage: '12g' }], overall_score: 0.8, effects: ['增强免疫'] },
+      ],
+      total: 1,
+      generator: 'ga_optimizer',
+    })
+    expect(result.degraded).toBeUndefined()
+    expect(result.fallback_reason).toBeUndefined()
   })
 
   it('generateGenetic 调用 /ai/generate/genetic 并返回归一化结果', async () => {

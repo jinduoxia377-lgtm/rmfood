@@ -144,14 +144,22 @@ export interface TermValidationRequest {
   strict_mode?: boolean
 }
 
-export interface TermValidationResponse {
-  is_valid: boolean
-  corrected_term?: string
-  suggestions?: string[]
-  category_match?: boolean
-  standard_match?: boolean
+export interface TermValidationAlternative {
+  term?: string
   confidence?: number
-  error?: string
+  term_id?: number
+  category_id?: number
+  [key: string]: unknown
+}
+
+export interface TermValidationResponse {
+  input_term: string
+  is_valid: boolean
+  confidence: number
+  matched_term?: Term
+  suggested_term?: string
+  correction_needed?: boolean
+  alternatives?: TermValidationAlternative[]
 }
 
 export interface BatchTermValidationRequest {
@@ -173,8 +181,18 @@ export interface TermSuggestionRequest {
   include_synonyms?: boolean
 }
 
+export interface TermSuggestionItem {
+  term: string
+  confidence?: number
+  is_synonym?: boolean
+  term_id?: number
+  category_id?: number
+  [key: string]: unknown
+}
+
 export interface TermSuggestionResponse {
-  suggestions: { term: string; similarity: number; is_standard: boolean }[]
+  suggestions: TermSuggestionItem[]
+  matched_term?: Record<string, unknown> | null
 }
 
 export interface TermStatistics {
@@ -183,6 +201,47 @@ export interface TermStatistics {
   total_variants: number
   total_validations: number
   category_stats: { category_id: number; category_name: string; term_count: number }[]
+}
+
+/** 单条导出术语（GET /export 返回结构，字段比 Term 精简） */
+export interface TermExportTerm {
+  id: number
+  term: string
+  term_en?: string
+  pinyin?: string
+  category?: string
+  definition?: string
+  synonyms?: string[]
+  related_terms?: string[]
+  source?: string
+  is_standard: boolean
+  confidence?: number
+  updated_at?: string
+}
+
+/** GET /export 响应体 */
+export interface TermExportResponse {
+  version: string
+  generated_at: string
+  total: number
+  terms: TermExportTerm[]
+}
+
+export interface ExportTermsParams {
+  category_id?: number
+  updated_since?: string
+}
+
+/** 批量删除请求体 */
+export interface BatchTermIdsRequest {
+  term_ids: number[]
+}
+
+/** 批量更新请求体（至少提供一个要更新的字段） */
+export interface BatchTermUpdateRequest {
+  term_ids: number[]
+  is_standard?: boolean
+  category_id?: number
 }
 
 export interface PaginatedResponse<T> {
@@ -195,7 +254,9 @@ export interface PaginatedResponse<T> {
 
 // ==================== API 调用 ====================
 
-const BASE_URL = '/api/v1/terminology'
+// axios 实例 baseURL 已含 /api/v1（见 @/api/client 与 config/env），
+// 故此处只挂 /terminology 子路径，避免拼出 /api/v1/api/v1/... 翻倍路径（后端 404）。
+const BASE_URL = '/terminology'
 
 // --- 分类 ---
 
@@ -227,6 +288,7 @@ export async function deleteCategory(id: number): Promise<void> {
 
 export async function getTerms(params: {
   category_id?: number
+  query?: string
   page?: number
   page_size?: number
   sort_by?: string
@@ -253,6 +315,42 @@ export async function updateTerm(id: number, payload: TermUpdate): Promise<Term>
 
 export async function deleteTerm(id: number): Promise<void> {
   await api.delete(`${BASE_URL}/terms/${id}`)
+}
+
+// --- 批量操作（写权限，契约对接：后端 task-3 并行开发中） ---
+
+/**
+ * 批量删除术语
+ * POST /terms/batch-delete  body {term_ids:number[]} → {deleted:number}
+ * ⚠️ 待后端 task-3 就绪后联调；前端已按契约定义类型与函数，UI 正常渲染。
+ */
+export async function batchDeleteTerms(payload: BatchTermIdsRequest): Promise<number> {
+  const { data } = await api.post(`${BASE_URL}/terms/batch-delete`, payload)
+  const d = (data.data ?? data) as { deleted?: number }
+  return d.deleted ?? 0
+}
+
+/**
+ * 批量更新术语（设为标准/非标准、批量改分类）
+ * POST /terms/batch-update  body {term_ids:number[], is_standard?:bool, category_id?:int} → {updated:number}
+ * ⚠️ 待后端 task-3 就绪后联调；前端已按契约定义类型与函数，UI 正常渲染。
+ */
+export async function batchUpdateTerms(payload: BatchTermUpdateRequest): Promise<number> {
+  const { data } = await api.post(`${BASE_URL}/terms/batch-update`, payload)
+  const d = (data.data ?? data) as { updated?: number }
+  return d.updated ?? 0
+}
+
+// --- 导出（读操作，GET /export 已存在） ---
+
+/**
+ * 导出术语
+ * GET /export?category_id=&updated_since= → {version,generated_at,total,terms:[]}
+ */
+export async function exportTerms(params?: ExportTermsParams): Promise<TermExportResponse> {
+  const { data } = await api.get(`${BASE_URL}/export`, { params })
+  const d = (data.data ?? data) as TermExportResponse
+  return { version: d.version ?? '', generated_at: d.generated_at ?? '', total: d.total ?? 0, terms: d.terms ?? [] }
 }
 
 // --- 验证 ---

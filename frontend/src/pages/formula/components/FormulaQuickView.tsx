@@ -6,6 +6,7 @@ import { useMemo, useRef } from 'react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { X, ArrowRight, Zap } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { formulaApi } from '@/api/formula';
 import { StatusBadge, Skeleton } from '@/components/ui/Common';
 import { Button, Badge } from '@/components/ui';
@@ -21,9 +22,12 @@ interface FormulaQuickViewProps {
 export function FormulaQuickView({ formulaId, onClose, onNavigate }: FormulaQuickViewProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, !!formulaId, onClose);
+  // locale 纳入 queryKey：本组件显示本地化字段（composition.ingredients role），
+  // key 含 locale → 切 locale 自动重取，避免"新标签+旧正文"穿帮。
+  const { i18n } = useTranslation();
 
   const { data: formula, isLoading } = useQuery({
-    queryKey: ['formula', formulaId],
+    queryKey: ['formula', formulaId, i18n.language],
     queryFn: () => formulaApi.get(formulaId!),
     enabled: !!formulaId,
   });
@@ -65,7 +69,7 @@ export function FormulaQuickView({ formulaId, onClose, onNavigate }: FormulaQuic
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-view-title"
-        className="relative w-full max-w-2xl max-h-[85vh] bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl max-h-[85dvh] bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
       >
         <div className="flex items-center justify-between px-[var(--space-apple-md)] py-[var(--space-apple-md)] border-b border-[var(--border-color)]">
           <div className="flex items-center gap-2">
@@ -73,7 +77,7 @@ export function FormulaQuickView({ formulaId, onClose, onNavigate }: FormulaQuic
               <Skeleton className="w-8 h-8 rounded-[var(--radius-Apple-sm)]" />
             ) : (
               <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-[var(--color-primary-container)] flex items-center justify-center">
-                <Zap size={16} className="text-[var(--color-primary-text)]0" />
+                <Zap size={16} className="text-[var(--color-primary-text)]" />
               </div>
             )}
             <div>

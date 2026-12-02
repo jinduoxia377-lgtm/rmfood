@@ -36,6 +36,18 @@ import {
   generateContentHash,
 } from '../utils/reportEngine'
 import { parseDosageToGramsOrZero } from '../utils/dosage'
+import {
+  exportReportClient,
+  printReportViaHtml,
+  buildExportBasename,
+} from '../utils/reportExporter'
+import type { ClientExportFormat } from '../utils/reportExporter'
+import {
+  analyzeFormulaReport,
+  generateReportAiSummary,
+  shouldFallbackToHeuristicSummary,
+} from '../services/reportAnalysisApi'
+import type { ReportAnalysisResult } from '../services/reportAnalysisApi'
 
 // ===== 类型定义 =====
 
@@ -82,6 +94,8 @@ interface ReportVersion {
   changes: string
   author: string
   hash: string
+  /** 该版本报告各章节的指纹快照（章节标题 → 内容哈希），用于两版本差异对比 */
+  snapshot: { title: string; hash: string }[]
 }
 
 interface RiskAssessment {
@@ -178,8 +192,15 @@ interface UseReportGeneratorReturn {
   // 导出增强
   exportToPDF: () => Promise<Blob>
   exportToWord: () => Promise<Blob>
-  exportToExcel: () => Promise<Blob>
   printReport: () => void
+
+  // 内容完整客户端导出（覆盖报告全部章节，零重型依赖）
+  exportReport: (format: ClientExportFormat) => string
+  exportToMarkdown: () => string
+  exportToHTML: () => string
+  exportToCSV: () => string
+  exportToJSON: () => string
+  exportToWordClient: () => string
 
   // 数字签名
   signReport: (signerInfo: { name: string; role: string }) => void
@@ -305,8 +326,8 @@ export interface ReportExportIngredient {
   dosage_mg: number
 }
 
-/** 导出格式（对应后端端点） */
-type ReportExportFormat = 'pdf' | 'docx' | 'markdown'
+/** 导出格式（对应后端端点）；Markdown 已改由客户端 reportExporter 内容完整生成，不再走后端 */
+type ReportExportFormat = 'pdf' | 'docx'
 
 /**
  * 从 AI 识别配方的 dosage 字符串中解析克数（"10g" / "500mg" / "10-15g" / "约15克"）。
@@ -420,17 +441,17 @@ function downloadBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url)
 }
 
-/** 各导出格式的下载文件名后缀与 MIME 类型 */
+/** 各导出格式的下载文件名后缀与 MIME 类型（pdf/docx 走后端端点） */
 const EXPORT_MEDIA_TYPES: Record<ReportExportFormat, { ext: string; mime: string }> = {
   pdf: { ext: '.pdf', mime: 'application/pdf' },
   docx: { ext: '.docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-  markdown: { ext: '.md', mime: 'text/markdown;charset=utf-8' },
 }
 
 /**
- * 调用真实后端报告导出端点。
- * 后端接口是 query/form 风格参数（FastAPI 函数参数），因此用 URLSearchParams 编码 POST。
- * pdf/docx 返回文件 Blob；markdown 返回 JSON（{ data: { markdown } }），转为 .md 文本 Blob。
+ * 调用真实后端报告导出端点（pdf / docx）。
+ * 后端接口是 query/form 风格参数（FastAPI 函数参数），因此用 URLSearchParams 编码 POST，返回文件 Blob。
+ * 注意：后端端点只接收 ingredients + target_effects，导出内容为成分/功效子集；
+ * 覆盖报告全部章节的完整导出走客户端 reportExporter（Markdown/HTML/Word/CSV/JSON）。
  */
 async function requestReportExport(
   format: ReportExportFormat,
@@ -445,16 +466,6 @@ async function requestReportExport(
   params.set('formula_name', formulaName)
   params.set('ingredients', JSON.stringify(ingredients))
   params.set('target_effects', JSON.stringify(targetEffects))
-
-  if (format === 'markdown') {
-    const response = await api.post<{ success: boolean; data: { markdown: string } }>(
-      '/reports/explainability/markdown',
-      params,
-      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
-    )
-    const markdown = response.data?.data?.markdown ?? ''
-    return new Blob([markdown], { type: EXPORT_MEDIA_TYPES.markdown.mime })
-  }
 
   const response = await api.post<Blob>(
     `/reports/explainability/${format}`,
@@ -504,8 +515,30 @@ export function useReportGenerator(
   const lastReportHash = useRef<string>('')
   const cacheHits = useRef<number>(0)
   const cacheMisses = useRef<number>(0)
+  // 最近一次后端真实分析结果（synergy/compatibility/sensory），供 AI 摘要复用；
+  // 后端不可用或未开启 AI 时为 null，届时降级到客户端启发式。
+  const lastAnalysisRef = useRef<ReportAnalysisResult | null>(null)
+  // 最新报告数据的同步镜像（ref）。handleGenerateReport 里 setReportData 后紧接调用
+  // generateAISummary()，此刻 reportData state 仍是旧值（React 批处理尚未重渲染），
+  // 若 generateAISummary 直接读 reportData 闭包会拿到 null 并提前 return ''，导致
+  // ai-summary 从未发起。改为读 reportDataRef.current（同步赋值，不受批处理影响），
+  // 保证无论是否已重渲染都能拿到最新报告。
+  const reportDataRef = useRef<ProfessionalReport | null>(null)
 
   // ===== 版本控制 =====
+
+  /** 从当前报告提取章节指纹快照（标题 + 内容哈希），供版本差异对比 */
+  function buildSectionSnapshot(report: ProfessionalReport | null): { title: string; hash: string }[] {
+    if (!report?.sections?.length) return []
+    return [...report.sections]
+      .sort((a, b) => a.order - b.order)
+      .map(section => ({
+        title: section.title,
+        hash: generateContentHash(typeof section.content === 'string'
+          ? section.content
+          : JSON.stringify(section.content ?? null)),
+      }))
+  }
 
   const createVersion = useCallback((changes: string): void => {
     const newVersion: ReportVersion = {
@@ -514,6 +547,7 @@ export function useReportGenerator(
       changes,
       author: 'current-user',
       hash: generateContentHash(JSON.stringify(reportData)),
+      snapshot: buildSectionSnapshot(reportData),
     }
 
     setVersions(prev => [...prev, newVersion])
@@ -581,9 +615,15 @@ export function useReportGenerator(
         }
 
         report = await generateComprehensiveReport(allFormulas)
+        // 综合路径与单配方路径对齐：接入后端真实分析引擎 + AI 摘要。
+        report = await enrichComprehensiveReport(report, allFormulas, enableAIAnalysis)
       }
 
       setReportData(report)
+      // 同步更新 ref 镜像：setReportData 是异步批处理，紧随其后的 generateAISummary()
+      // 在本次渲染周期内读取的 reportData state 仍是旧值（null），会让 AI 摘要提前
+      // return ''。先同步赋值 reportDataRef，generateAISummary 改读 ref 即可拿到最新报告。
+      reportDataRef.current = report
       setShowReportModal(true)
 
       // 自动保存版本
@@ -624,32 +664,235 @@ export function useReportGenerator(
   }, [formulaIndex, isGeneratingReport, cacheEnabled, onReportGenerated, onError])
 
   /**
-   * 增强型报告生成（整合 AI 分析、评分、风险评估）
+   * 增强型报告生成（整合后端真实分析引擎：synergy/compatibility/sensory）
+   *
+   * aiEnabled=true 时调用后端 /ai/formula/report/analyze，用真实引擎结果：
+   * 1) 把协同章节的 mechanismDescription 从"全 0 待评估"升级为含真实 SI/主导机制/兼容性/感官的叙事；
+   * 2) 标记真实后端 analysisVersion；
+   * 3) 把分析结果存入 lastAnalysisRef，供 generateAISummary 生成基于真实数据的 AI 执行摘要。
+   * 后端不可用/失败时优雅降级：保留客户端启发式报告，analysisVersion 标注 client。
+   * 诚实优先：雷达六维仍保持 value=0（后端 SI 是单一综合值，非六维实测），真实结论写入文本。
    */
-  async function generateEnhancedReport(formula: AIRecognizedFormula, template: ReportTemplate, _aiEnabled: boolean): Promise<ProfessionalReport> {
-    void _aiEnabled;
+  async function generateEnhancedReport(formula: AIRecognizedFormula, template: ReportTemplate, aiEnabled: boolean): Promise<ProfessionalReport> {
     const baseReport = generateSingleFormulaReport(formula)
+    lastAnalysisRef.current = null
+
+    let analysisVersion = 'client-heuristic'
+    let analysis: ReportAnalysisResult | null = null
+
+    if (aiEnabled) {
+      try {
+        const ingredients = formula.ingredients || []
+        if (ingredients.length > 0) {
+          analysis = await analyzeFormulaReport({
+            ingredients: ingredients.map(ing => ({
+              name: ing.name,
+              dosage: parseDosageToGramsOrZero(ing.dosage) || undefined,
+              efficacy: ing.efficacy || undefined,
+            })),
+            formula_name: formula.name,
+          })
+          if (analysis?.success) {
+            lastAnalysisRef.current = analysis
+            analysisVersion = 'backend-engine-1.0'
+            applyBackendAnalysisToSections(baseReport, analysis)
+          } else {
+            logger.warn('[ReportGenerator] 后端分析返回 success=false，降级到客户端启发式')
+            analysis = null
+          }
+        }
+      } catch (err) {
+        logger.warn('[ReportGenerator] 后端分析不可用，降级到客户端启发式:', err)
+        analysis = null
+      }
+    }
 
     return {
       ...baseReport,
       metadata: {
         ...baseReport.metadata,
-        analysisVersion: '9.0',
+        analysisVersion,
         projectName: template.name,
       },
+    }
+  }
+
+  /**
+   * 综合报告接入后端真实分析引擎（与单配方 generateEnhancedReport 对齐）。
+   *
+   * aiEnabled=true 时，把所有配方的成分合并（flatten 各 formula.ingredients，过滤空名，
+   * 跨配方同名成分保留——重复出现本身反映"成分复用"这一真实信号），作为一个"跨配方合并视角"
+   * 调用后端 /ai/formula/report/analyze，得到整体协同/兼容性/感官结论：
+   * 1) 成功 → 存入 lastAnalysisRef（使既有 generateAISummary 自动走真 LLM 摘要），
+   *    并复用 applyBackendAnalysisToSections 把真实结论追加到综合报告协同章节
+   *    （该章节已在 reportEngine.generateComprehensiveReport 补齐 mechanismDescription 占位）。
+   * 2) 失败/后端不可用 → 优雅降级：保留客户端综合报告，不 set lastAnalysisRef，
+   *    generateAISummary 自动降级到规则摘要。绝不编造后端未返回的维度。
+   *
+   * 取舍说明（诚实优先）：这里采用"跨配方合并视角"整体分析（而非逐配方分析），
+   * 因为综合报告本身是多配方横向对比，整体合并能反映跨配方复用成分的协同/兼容性全貌；
+   * 逐配方分析成本高且与"综合"定位不符。合并分析结论是"跨配方合并视角"，报告中已如实标注。
+   */
+  async function enrichComprehensiveReport(
+    report: ProfessionalReport,
+    formulas: AIRecognizedFormula[],
+    aiEnabled: boolean,
+  ): Promise<ProfessionalReport> {
+    lastAnalysisRef.current = null
+    if (!aiEnabled) return report
+
+    // 合并所有配方成分（过滤空名；跨配方同名成分保留，反映成分复用）
+    const mergedIngredients = formulas.flatMap(f => f.ingredients || []).filter(ing => ing.name && ing.name.trim().length > 0)
+    if (mergedIngredients.length === 0) return report
+
+    let analysis: ReportAnalysisResult | null = null
+    try {
+      analysis = await analyzeFormulaReport({
+        ingredients: mergedIngredients.map(ing => ({
+          name: ing.name,
+          dosage: parseDosageToGramsOrZero(ing.dosage) || undefined,
+          efficacy: ing.efficacy || undefined,
+        })),
+        formula_name: `综合报告(${formulas.length}个配方)`,
+      })
+    } catch (err) {
+      logger.warn('[ReportGenerator] 综合报告后端分析不可用，降级到客户端综合统计:', err)
+      return report
+    }
+
+    if (analysis?.success) {
+      lastAnalysisRef.current = analysis
+      applyBackendAnalysisToSections(report, analysis)
+      report.metadata = {
+        ...report.metadata,
+        analysisVersion: 'backend-engine-1.0',
+      }
+    } else {
+      logger.warn('[ReportGenerator] 综合报告后端分析返回 success=false，降级到客户端综合统计')
+    }
+
+    return report
+  }
+
+  /**
+   * 把后端真实分析结果写入报告章节（协同章节叙事 + 附录数据来源）。
+   * 只追加真实引擎产出，并在无实测数据处保留"待实测"诚实标注，绝不编造。
+   */
+  function applyBackendAnalysisToSections(report: ProfessionalReport, analysis: ReportAnalysisResult): void {
+    const lines: string[] = []
+
+    // 1) 协同效应：真实 SI 与主导机制
+    const syn = analysis.synergy
+    if (syn?.available && syn.pairs && syn.pairs.length > 0) {
+      lines.push('### 协同效应（后端引擎实测）\n')
+      const fmt = (v: number | null | undefined) => (typeof v === 'number' ? v.toFixed(3) : '待实测')
+      lines.push(`- 成分对数量：${syn.pair_count ?? syn.pairs.length} 对\n`)
+      lines.push(`- 平均协同指数 SI：${fmt(syn.mean_si)}（最高 ${fmt(syn.max_si)} / 最低 ${fmt(syn.min_si)}）\n`)
+      const dist = syn.dominant_mechanism_distribution
+      if (dist && Object.keys(dist).length > 0) {
+        const distText = Object.entries(dist).map(([k, n]) => `${k}×${n}`).join('、')
+        lines.push(`- 主导机制分布：${distText}\n`)
+      }
+      // Top 配对明细（按 SI 降序取前 3）
+      const topPairs = [...syn.pairs]
+        .filter(p => typeof p.overall_si === 'number')
+        .sort((a, b) => (b.overall_si ?? 0) - (a.overall_si ?? 0))
+        .slice(0, 3)
+      if (topPairs.length > 0) {
+        lines.push('\n**主要协同配对（SI 降序）**\n\n')
+        topPairs.forEach(p => {
+          const dom = p.dominant_mechanism_label || p.dominant_mechanism || '待实测'
+          const mechSrc = p.mechanisms?.filter(m => m.data_source === 'taste_predictor').length ?? 0
+          const cov = p.data_coverage?.note ? `（数据覆盖：${p.data_coverage.note}）` : ''
+          lines.push(`- ${p.ingredient_pair.join(' + ')}：SI ${fmt(p.overall_si)}，主导机制 ${dom}${mechSrc > 0 ? `，含味觉库实证机制 ${mechSrc} 项` : ''}${cov}\n`)
+        })
+      }
+      lines.push('\n> 说明：SI 为后端协同引擎基于味觉矩阵/网络药理学等可得数据计算的理论值，非人体实测；标注 pending 的机制缺少实测参数，不代表实测协同强度。\n')
+    } else if (syn && !syn.available) {
+      lines.push('### 协同效应\n\n- 成分不足或引擎不可用，未生成协同指数（待实测）。\n')
+    }
+
+    // 2) 兼容性检测
+    const comp = analysis.compatibility
+    if (comp?.available) {
+      lines.push('\n### 兼容性检测（后端引擎）\n')
+      lines.push(`- 综合得分：${typeof comp.overall_score === 'number' ? comp.overall_score.toFixed(1) : '待实测'} / 100`)
+      if (typeof comp.passed_checks === 'number' && typeof comp.total_checks === 'number') {
+        lines.push(`（通过 ${comp.passed_checks}/${comp.total_checks}）`)
+      }
+      lines.push('\n')
+      const issues = comp.issues || []
+      const errs = issues.filter(i => i.level === 'error').length
+      const warns = issues.filter(i => i.level === 'warning').length
+      if (errs > 0 || warns > 0) {
+        lines.push(`- 问题：错误 ${errs} 项，警告 ${warns} 项\n`)
+        issues.filter(i => i.level === 'error' || i.level === 'warning').slice(0, 5).forEach(i => {
+          lines.push(`  - [${i.level === 'error' ? '错误' : '警告'}/${i.category}] ${i.description} → ${i.suggestion}\n`)
+        })
+      } else {
+        lines.push('- 未检出错误或警告级兼容性问题\n')
+      }
+    }
+
+    // 3) 感官评价
+    const sen = analysis.sensory
+    if (sen?.available && sen.scores) {
+      lines.push('\n### 感官评价（后端引擎理论预测，非人体实测）\n')
+      lines.push(`- 综合评分：${sen.scores.overall.toFixed(1)}（味觉 ${sen.scores.taste.toFixed(1)} / 风味 ${sen.scores.flavor.toFixed(1)} / 口感 ${sen.scores.mouthfeel.toFixed(1)}）\n`)
+      if (sen.pros && sen.pros.length > 0) lines.push(`- 优点：${sen.pros.join('；')}\n`)
+      if (sen.cons && sen.cons.length > 0) lines.push(`- 不足：${sen.cons.join('；')}\n`)
+    }
+
+    // 4) 待实测维度（诚实标注）
+    if (analysis.pending_dimensions && analysis.pending_dimensions.length > 0) {
+      lines.push('\n### 待实测维度\n')
+      lines.push(`${analysis.pending_dimensions.join('、')}——当前无真实数据源，本报告不编造其数值。\n`)
+    }
+
+    if (lines.length === 0) return
+
+    const narrative = lines.join('')
+    const synSection = report.sections.find(s => s.type === 'synergy-assessment')
+    if (synSection && synSection.content) {
+      // 保留原诚实免责说明，追加后端真实引擎结论
+      const orig = typeof synSection.content.mechanismDescription === 'string' ? synSection.content.mechanismDescription : ''
+      synSection.content.mechanismDescription = orig + '\n\n---\n\n' + narrative
     }
   }
 
   // ===== AI 智能分析 =====
 
   const generateAISummary = useCallback(async (): Promise<string> => {
-    if (!reportData) return ''
+    // 读 ref 镜像而非 reportData state：本函数常在 handleGenerateReport 里紧跟
+    // setReportData 后被调用，此刻 state 闭包仍是旧值（null）。ref 已被同步赋值，
+    // 可拿到最新报告，避免提前 return '' 导致 ai-summary 从未发起。
+    const report = reportDataRef.current
+    if (!report) return ''
 
+    // 优先：基于后端真实分析结果调用 LLM 生成执行摘要/方解叙事
+    const analysis = lastAnalysisRef.current
+    if (analysis) {
+      try {
+        const res = await generateReportAiSummary({
+          analysis,
+          formula_name: currentFormula?.name || undefined,
+        })
+        if (!shouldFallbackToHeuristicSummary(res) && res.summary) {
+          setAiSummary(res.summary)
+          logger.info('[ReportGenerator] 🤖 真实 AI 摘要已生成（后端 LLM）')
+          return res.summary
+        }
+        logger.warn('[ReportGenerator] ⚠️ AI 摘要后端不可用，降级到规则摘要', res.error)
+      } catch (err) {
+        logger.warn('[ReportGenerator] ⚠️ AI 摘要调用失败，降级到规则摘要:', err)
+      }
+    }
+
+    // 降级：规则摘要（保留原启发式实现，LLM 不可用或未做后端分析时使用）
     try {
-      // 简化的 AI 摘要生成（实际项目中调用 GPT/Claude API）
       const summaryParts: string[] = []
 
-      summaryParts.push('## ' + reportData.title + '\n\n')
+      summaryParts.push('## ' + report.title + '\n\n')
       summaryParts.push('**配方名称**: ' + (currentFormula?.name || '未命名') + '\n\n')
       summaryParts.push('### 核心发现\n\n')
 
@@ -659,8 +902,8 @@ export function useReportGenerator(
 
       summaryParts.push('- **成分数量**: ' + ingredientCount + ' 种\n')
       summaryParts.push('- **识别置信度**: ' + (confidence * 100).toFixed(1) + '%\n')
-      summaryParts.push('- **报告章节**: ' + reportData.sections.length + ' 个\n')
-      summaryParts.push('- **生成时间**: ' + new Date(reportData.generatedAt).toLocaleString('zh-CN') + '\n\n')
+      summaryParts.push('- **报告章节**: ' + report.sections.length + ' 个\n')
+      summaryParts.push('- **生成时间**: ' + new Date(report.generatedAt).toLocaleString('zh-CN') + '\n\n')
 
       // 基于置信度的结论
       if (confidence >= 0.8) {
@@ -677,13 +920,13 @@ export function useReportGenerator(
       const summary = summaryParts.join('')
       setAiSummary(summary)
 
-      logger.info('[ReportGenerator] 🤖 AI 摘要已生成')
+      logger.info('[ReportGenerator] 🤖 规则摘要已生成（降级）')
       return summary
     } catch (error) {
       logger.error('[ReportGenerator] ❌ AI 摘要生成失败:', error)
       return ''
     }
-  }, [reportData, currentFormula])
+  }, [currentFormula])
 
   // ===== 多维评分系统 =====
 
@@ -1021,22 +1264,50 @@ export function useReportGenerator(
   // ===== 版本控制 =====
 
 
+  /**
+   * 两版本差异对比（基于 createVersion 时记录的章节指纹快照）。
+   * 旧版本可能没有 snapshot（升级前生成），此时回退到仅汇总 changes 文本。
+   */
   const compareVersions = useCallback((v1: number, v2: number): VersionDiff | null => {
     const version1 = versions.find(v => v.version === v1)
     const version2 = versions.find(v => v.version === v2)
 
     if (!version1 || !version2) return null
 
+    const snap1 = version1.snapshot ?? []
+    const snap2 = version2.snapshot ?? []
+
+    const titles1 = new Set(snap1.map(s => s.title))
+    const titles2 = new Set(snap2.map(s => s.title))
+
+    const addedSections = snap2.filter(s => !titles1.has(s.title)).map(s => s.title)
+    const removedSections = snap1.filter(s => !titles2.has(s.title)).map(s => s.title)
+
+    const hash1 = new Map(snap1.map(s => [s.title, s.hash]))
+    const modifiedSections = snap2
+      .filter(s => titles1.has(s.title) && hash1.get(s.title) !== s.hash)
+      .map(s => ({
+        section: s.title,
+        changes: ['章节内容发生变化（内容指纹不一致）'],
+      }))
+
+    const unchanged = snap2.filter(s => titles1.has(s.title) && hash1.get(s.title) === s.hash).length
+
+    const parts: string[] = []
+    if (addedSections.length) parts.push('新增章节: ' + addedSections.join('、'))
+    if (removedSections.length) parts.push('移除章节: ' + removedSections.join('、'))
+    if (modifiedSections.length) parts.push('修改章节: ' + modifiedSections.map(m => m.section).join('、'))
+    if (!parts.length) parts.push('章节结构与内容指纹一致')
+
     return {
       version1: v1,
       version2: v2,
-      addedSections: [],
-      removedSections: [],
-      modifiedSections: [{
-        section: 'main',
-        changes: [version2.changes],
-      }],
-      summary: '版本 ' + v1 + ' -> ' + v2 + ' 的变更：' + version2.changes,
+      addedSections,
+      removedSections,
+      modifiedSections,
+      summary: '版本 v' + v1 + ' → v' + v2 + '：' + parts.join('；')
+        + '（' + unchanged + ' 个章节未变化）'
+        + (version2.changes ? '。变更说明：' + version2.changes : ''),
     }
   }, [versions])
 
@@ -1080,124 +1351,39 @@ export function useReportGenerator(
     return blob
   }, [reportData, currentFormula])
 
-  // 后端未提供 Excel 端点，这里调用 markdown 可解释性报告并下载 .md（内容为完整报告）
-  const exportToExcel = useCallback(async (): Promise<Blob> => {
-    if (!reportData) throw new Error('没有可导出的报告')
-
-    const blob = await requestReportExport('markdown', reportData, currentFormula)
-    downloadBlob(blob, sanitizeFilename(currentFormula?.name || reportData.title) + EXPORT_MEDIA_TYPES.markdown.ext)
-
-    logger.info('[ReportGenerator] 📄 Markdown 导出完成（原 Excel 入口）:', {
-      formula: currentFormula?.name || reportData.title,
-      size: blob.size,
-    })
-    return blob
-  }, [reportData, currentFormula])
+  // 说明：原 exportToExcel（实为下载 .md，名不符实）已移除，改由内容完整的 exportToCSV
+  // 提供表格导出、exportToMarkdown 提供文档导出，语义清晰且覆盖报告全部章节。
 
   const printReport = useCallback((): void => {
     if (!reportData) return
 
-    const printWindow = window.open('', '_blank')
-    if (printWindow) {
-      printWindow.document.write(generateReportHTML(reportData, selectedTemplate, scores, riskAssessment ?? null))
-      printWindow.document.close()
-      printWindow.print()
+    // 内容完整打印视图：遍历全部章节（封面/摘要/详情/成分/协同/建议/附录），
+    // 浏览器「打印 → 另存为 PDF」即可得到与弹窗一致的完整 PDF，而非仅成分+功效。
+    const opened = printReportViaHtml(reportData)
+    if (!opened) {
+      logger.warn('[ReportGenerator] ⚠️ 打印窗口被浏览器拦截')
     }
   }, [reportData])
 
+  // ===== 内容完整客户端导出（覆盖报告全部章节，区别于后端端点的成分+功效子集）=====
+
+  /** 统一入口：按格式导出内容完整的报告文件（Markdown/HTML/Word/CSV/JSON），返回文件名 */
+  const exportReport = useCallback((format: ClientExportFormat): string => {
+    if (!reportData) throw new Error('没有可导出的报告')
+    return exportReportClient(reportData, format)
+  }, [reportData])
+
+  const exportToMarkdown = useCallback((): string => exportReport('markdown'), [exportReport])
+  const exportToHTML = useCallback((): string => exportReport('html'), [exportReport])
+  const exportToCSV = useCallback((): string => exportReport('csv'), [exportReport])
+  const exportToJSON = useCallback((): string => exportReport('json'), [exportReport])
+  const exportToWordClient = useCallback((): string => exportReport('word'), [exportReport])
+
   // ===== 辅助函数 =====
 
-  function generateReportHTML(report: ProfessionalReport, template: ReportTemplate, reportScores: ReportScores | null, risks: RiskAssessment | null): string {
-    const htmlContent = [
-      '<!DOCTYPE html>',
-      '<html lang="zh-CN">',
-      '<head>',
-      '  <meta charset="UTF-8">',
-      '  <title>' + report.title + '</title>',
-      '  <style>',
-      '    body { font-family: ' + template.styles.fontFamily + '; font-size: ' + template.styles.fontSize + 'px; margin: 40px; color: #333; }',
-      '    h1 { color: ' + template.styles.primaryColor + '; border-bottom: 2px solid ' + template.styles.primaryColor + '; padding-bottom: 10px; }',
-      '    h2 { color: ' + template.styles.primaryColor + '; margin-top: 30px; }',
-      '    .section { margin-bottom: 25px; page-break-inside: avoid; }',
-      '    table { width: 100%; border-collapse: collapse; margin: 15px 0; }',
-      '    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }',
-      '    th { background-color: ' + template.styles.primaryColor + '; color: white; }',
-      '    .score-badge { display: inline-block; padding: 4px 12px; border-radius: 16px; font-weight: bold; margin: 5px; }',
-      '    .score-A+, .score-A { background: #4CAF50; color: white; }',
-      '    .score-B+, .score-B { background: #FFC107; color: black; }',
-      '    .score-C { background: #FF9800; color: white; }',
-      '    .score-D, .score-F { background: #F44336; color: white; }',
-      '    @media print { body { margin: 0; } .no-print { display: none; } }',
-      '  </style>',
-      '</head>',
-      '<body>',
-      '  <div class="no-print" style="text-align: right; margin-bottom: 20px;">',
-      '    <button onclick="window.print()">🖨️ 打印</button>',
-      '  </div>',
-      '',
-      '  <h1>' + report.title + '</h1>',
-      '  <p><em>生成时间: ' + new Date(report.generatedAt).toLocaleString('zh-CN') + '</em></p>',
-      '',
-    ]
-
-    report.sections.forEach(section => {
-      htmlContent.push('    <div class="section">')
-      htmlContent.push('      <h2>' + section.title + '</h2>')
-      htmlContent.push('      ' + section.content)
-      htmlContent.push('    </div>')
-    })
-
-    htmlContent.push('')
-
-    if (reportScores) {
-      const isPending = (v: number | null): string => v === null ? '待实测' : String(v)
-      const hasPending = (reportScores.pending?.length ?? 0) > 0
-
-      htmlContent.push('  <h2>综合评分</h2>')
-      if (reportScores.overall === null || reportScores.grade === 'pending') {
-        htmlContent.push('  <p>总体评分: <span class="score-badge score-C">数据不足，待实测</span>（稳定性/合规性/成本效益待实测，暂不出具 A/B/C 等级）</p>')
-      } else {
-        htmlContent.push('  <p>总体评分: <span class="score-badge score-' + reportScores.grade + '">' + reportScores.overall + ' (' + reportScores.grade + ')</span></p>')
-      }
-      htmlContent.push('  <p><small>安全性 / 有效性为基于配方可见字段的启发式估计，非实测专业结论；稳定性 / 合规性 / 成本效益需真实测试、法规数据库与成本核算数据。</small></p>')
-      htmlContent.push('  <ul>')
-      htmlContent.push('    <li>安全性（启发式估计）: ' + isPending(reportScores.safety) + '</li>')
-      htmlContent.push('    <li>有效性（启发式估计）: ' + isPending(reportScores.efficacy) + '</li>')
-      htmlContent.push('    <li>稳定性: ' + isPending(reportScores.stability) + (reportScores.stability === null ? '（需稳定性测试数据）' : '') + '</li>')
-      htmlContent.push('    <li>合规性: ' + isPending(reportScores.compliance) + (reportScores.compliance === null ? '（需法规数据库比对）' : '') + '</li>')
-      htmlContent.push('    <li>成本效益: ' + isPending(reportScores.costEffectiveness) + (reportScores.costEffectiveness === null ? '（需成本核算模块）' : '') + '</li>')
-      htmlContent.push('  </ul>')
-      if (hasPending) {
-        htmlContent.push('  <p><small>待实测维度: ' + reportScores.pending.join('、') + '</small></p>')
-      }
-    }
-
-    htmlContent.push('')
-
-    if (risks && risks.risks.length > 0) {
-      htmlContent.push('  <h2>风险评估</h2>')
-      htmlContent.push('  <p>整体风险等级: <strong>' + risks.overallRiskLevel.toUpperCase() + '</strong></p>')
-      htmlContent.push('  <p><small>以下 probability / impact / score 为基于触发规则的启发式估计，非精确统计概率，仅用于相对排序。</small></p>')
-
-      risks.risks.forEach(risk => {
-        let riskColor = '#4CAF50'
-        if (risk.level === 'critical') riskColor = '#F44336'
-        else if (risk.level === 'high') riskColor = '#FF9800'
-        else if (risk.level === 'medium') riskColor = '#FFC107'
-
-        htmlContent.push('    <div style="margin: 10px 0; padding: 10px; border-left: 4px solid ' + riskColor + ';">')
-        htmlContent.push('      <strong>[' + risk.level.toUpperCase() + ']</strong> ' + risk.title + '<br>')
-        htmlContent.push('      <small>' + risk.description + '</small><br>')
-        htmlContent.push('      <em>缓解措施: ' + risk.mitigation + '</em>')
-        htmlContent.push('    </div>')
-      })
-    }
-
-    htmlContent.push('</body>')
-    htmlContent.push('</html>')
-
-    return htmlContent.join('\n')
-  }
+  // 说明：原内联 generateReportHTML（仅渲染 section.content 原始字符串、表格/图表丢失）
+  // 已由 utils/reportExporter.ts 的 generateReportHTML 取代——新版遍历全部章节并正确渲染
+  // 表格/列表，供 printReport 与 HTML/Word 导出共用。
 
   // ===== 数字签名（简化版）=====
 
@@ -1287,6 +1473,7 @@ export function useReportGenerator(
 
   const clearReport = useCallback(() => {
     setReportData(null)
+    reportDataRef.current = null // 保持 ref 镜像与 state 同步清理
     setShowReportModal(false)
     setAiSummary(null)
     setScores(null)
@@ -1343,8 +1530,15 @@ export function useReportGenerator(
     // 导出增强
     exportToPDF,
     exportToWord,
-    exportToExcel,
     printReport,
+
+    // 内容完整客户端导出（全部章节）
+    exportReport,
+    exportToMarkdown,
+    exportToHTML,
+    exportToCSV,
+    exportToJSON,
+    exportToWordClient,
 
     // 数字签名
     signReport,

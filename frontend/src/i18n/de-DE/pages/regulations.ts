@@ -59,6 +59,7 @@ export default {
     standardSummary: 'Zusammenfassung',
     detailedContent: 'Details',
     applicableFoodCategories: 'Anwendbare Lebensmittelkategorien',
+    status: 'Status',
     statusLatest: 'Aktuell',
     priorityCore: 'Kern',
     priorityImportant: 'Wichtig',

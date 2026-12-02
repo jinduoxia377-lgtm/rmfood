@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 组织自定义角色管理器
  * 加载/创建/更新/删除组织自定义角色，渲染 PermissionManager 编辑器。
  */
@@ -15,7 +15,7 @@ export interface OrgRole {
   permissions?: Record<string, unknown>
 }
 
-export const CustomRoleManager: React.FC<{ organizationId: number }> = ({ organizationId }) => {
+export const CustomRoleManager: React.FC<{ organizationId: number; canManage?: boolean }> = ({ organizationId, canManage = true }) => {
   const toast = useToast()
   const qc = useQueryClient()
 
@@ -74,6 +74,19 @@ export const CustomRoleManager: React.FC<{ organizationId: number }> = ({ organi
         <CardContent className="p-[var(--space-apple-lg)] space-y-[var(--space-apple-sm)]">
           <Skeleton className="h-5 w-1/3" />
           <Skeleton className="h-32 w-full rounded-[var(--radius-Apple-sm)]" />
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // Org P0-7：仅 owner/admin 可管理自定义角色（读仍是只读展示由 PermissionManager 承载）
+  if (!canManage) {
+    return (
+      <Card>
+        <CardContent className="p-[var(--space-apple-lg)]">
+          <p className="text-sm text-[var(--text-muted)]">
+            仅组织所有者/管理员可管理自定义角色。
+          </p>
         </CardContent>
       </Card>
     )

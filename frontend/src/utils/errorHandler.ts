@@ -13,7 +13,24 @@ import {
   ErrorCategory,
   ErrorLevel,
 } from '@/constants/errorCodes'
-import { zhCNErrors } from '@/constants'
+import { zhCNErrors, enUSErrors, deDEErrors } from '@/constants'
+import i18n from 'i18next'
+
+/**
+ * 按当前 i18n 语言返回对应的错误消息常量（用于 AppError 构造的兜底字面量）。
+ * 说明：这只是 rarely-shown 的字面量兜底；用户可见错误提示走 errorCodes.ts 的
+ * getUserMessage/getErrorMessage/getSolution（三语分支与德语字段需在 errorCodes.ts 扩展）。
+ */
+function localeFallbackErrors(): typeof zhCNErrors {
+  switch (i18n.language) {
+    case 'en-US':
+      return enUSErrors
+    case 'de-DE':
+      return deDEErrors
+    default:
+      return zhCNErrors
+  }
+}
 
 export interface AppErrorOptions {
   code?: string
@@ -38,7 +55,8 @@ export class AppError extends Error {
     const code = options.code ?? ERROR_CODES.COMMON_UNKNOWN
     const errorInfo = getErrorInfo(code)
 
-    const message = options.message || errorInfo?.message || zhCNErrors.errors.COMMON_UNKNOWN
+    const message =
+      options.message || errorInfo?.message || localeFallbackErrors().errors.COMMON_UNKNOWN
     super(message)
 
     this.name = 'AppError'
@@ -50,7 +68,7 @@ export class AppError extends Error {
     this.retryable = isRetryable(code)
     this.category = getErrorCategory(code)
     this.level = getErrorLevel(code)
-    this.userMessage = getUserMessage(code)
+    this.userMessage = getUserMessage(code, i18n.language)
     this.timestamp = Date.now()
 
     if (typeof Error.captureStackTrace === 'function') {

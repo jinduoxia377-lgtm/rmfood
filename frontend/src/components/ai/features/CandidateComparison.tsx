@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Radar as RechartsRadar,
@@ -84,6 +85,13 @@ export function CandidateComparison({
   onApply,
   className = '',
 }: CandidateComparisonProps) {
+  const { t } = useTranslation();
+  // 维度/视图显示映射：key 为数据访问符/内部标识，仅显示 label 走 i18n
+  const radarLabel = (key: string, fallback: string) =>
+    t(`ai.generate.candidateCompare.dim.${key}`, { defaultValue: fallback });
+  // Pareto 数据点显示名：useMemo 内不能调 t，先存原值，渲染时经 t 解析
+  const paretoName = (index: number) =>
+    t('ai.generate.candidateCompare.schemeN', { n: index + 1 });
   const [viewMode, setViewMode] = useState<'cards' | 'radar' | 'table' | 'pareto'>('cards');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('absolute');
   const [hoveredCandidateId, setHoveredCandidateId] = useState<string | null>(null);
@@ -128,7 +136,7 @@ export function CandidateComparison({
 
   const paretoData = useMemo(() => {
     return candidates.map((c) => ({
-      name: `方案${c.index + 1}`,
+      index: c.index,
       costIndex: c.costIndex,
       efficacy: c.scores.efficacy,
       safety: c.safetyScore,
@@ -208,7 +216,16 @@ export function CandidateComparison({
   const handleExportCSV = useCallback(() => {
     if (!onExport || candidates.length === 0) return;
 
-    const headers = ['方案名称', '总评分', '功效', '安全性', '稳定性', '成本效益', '感官品质', '合规性'];
+    const headers = [
+      t('ai.generate.candidateCompare.csv.name'),
+      t('ai.generate.candidateCompare.csv.overall'),
+      t('ai.generate.candidateCompare.csv.efficacy'),
+      t('ai.generate.candidateCompare.csv.safety'),
+      t('ai.generate.candidateCompare.csv.stability'),
+      t('ai.generate.candidateCompare.csv.cost'),
+      t('ai.generate.candidateCompare.csv.sensory'),
+      t('ai.generate.candidateCompare.csv.compliance'),
+    ];
     const rows = candidates.map((c) => [
       c.name,
       c.overallScore,
@@ -225,12 +242,12 @@ export function CandidateComparison({
     const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `配方对比_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `${t('ai.generate.candidateCompare.csv.filename')}_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
 
     onExport?.('csv');
-  }, [candidates, onExport]);
+  }, [candidates, onExport, t]);
 
   return (
     <div className={`space-y-6 ${className}`}>
@@ -238,10 +255,10 @@ export function CandidateComparison({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex bg-neutral-100 dark:bg-neutral-800 rounded-xl p-1 gap-1">
           {[
-            { mode: 'cards' as const, icon: <Star className="w-4 h-4" />, label: '卡片' },
-            { mode: 'radar' as const, icon: <LucideRadar className="w-4 h-4" />, label: '雷达图' },
-            { mode: 'table' as const, icon: <Table2 className="w-4 h-4" />, label: '成分对比' },
-            { mode: 'pareto' as const, icon: <GitCompare className="w-4 h-4" />, label: 'Pareto' },
+            { mode: 'cards' as const, icon: <Star className="w-4 h-4" />, label: t('ai.generate.candidateCompare.viewCards') },
+            { mode: 'radar' as const, icon: <LucideRadar className="w-4 h-4" />, label: t('ai.generate.candidateCompare.viewRadar') },
+            { mode: 'table' as const, icon: <Table2 className="w-4 h-4" />, label: t('ai.generate.candidateCompare.viewTable') },
+            { mode: 'pareto' as const, icon: <GitCompare className="w-4 h-4" />, label: t('ai.generate.candidateCompare.viewPareto') },
           ].map(({ mode, icon, label }) => (
             <button
               key={mode}
@@ -267,7 +284,7 @@ export function CandidateComparison({
                 sortBy === 'score' ? 'bg-white dark:bg-neutral-700 shadow-sm text-primary-700' : 'text-neutral-500'
               }`}
             >
-              评分 {sortBy === 'score' && (sortOrder === 'desc' ? '↓' : '↑')}
+              {t('ai.generate.candidateCompare.sortScore')} {sortBy === 'score' && (sortOrder === 'desc' ? '↓' : '↑')}
             </button>
             <button
               onClick={() => setSortBy('cost')}
@@ -275,7 +292,7 @@ export function CandidateComparison({
                 sortBy === 'cost' ? 'bg-white dark:bg-neutral-700 shadow-sm text-primary-700' : 'text-neutral-500'
               }`}
             >
-              成本 {sortBy === 'cost' && (sortOrder === 'desc' ? '↓' : '↑')}
+              {t('ai.generate.candidateCompare.sortCost')} {sortBy === 'cost' && (sortOrder === 'desc' ? '↓' : '↑')}
             </button>
           </div>
 
@@ -286,9 +303,9 @@ export function CandidateComparison({
               onChange={(e) => setDisplayMode(e.target.value as DisplayMode)}
               className="px-2 py-1.5 text-xs border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-900"
             >
-              <option value="absolute">绝对值</option>
-              <option value="percentage">百分比</option>
-              <option value="rank">排名</option>
+              <option value="absolute">{t('ai.generate.candidateCompare.dispAbsolute')}</option>
+              <option value="percentage">{t('ai.generate.candidateCompare.dispPercentage')}</option>
+              <option value="rank">{t('ai.generate.candidateCompare.dispRank')}</option>
             </select>
           )}
 
@@ -298,7 +315,7 @@ export function CandidateComparison({
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
           >
             <Download className="w-4 h-4" />
-            导出
+            {t('ai.generate.candidateCompare.export')}
           </button>
         </div>
       </div>
@@ -311,7 +328,7 @@ export function CandidateComparison({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
+            className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3 gap-5"
           >
             {sortedCandidates.map((candidate, index) => (
               <motion.div
@@ -333,7 +350,7 @@ export function CandidateComparison({
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                      方案 #{candidate.index + 1}
+                      {t('ai.generate.candidateCompare.schemeHash')} #{candidate.index + 1}
                     </span>
                     <h3 className="text-lg font-bold text-neutral-900 dark:text-white mt-1 line-clamp-1">
                       {candidate.name}
@@ -378,7 +395,7 @@ export function CandidateComparison({
 
                 {/* Top 5 成分 */}
                 <div className="space-y-2 mb-4">
-                  <h4 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider">主要成分</h4>
+                  <h4 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider">{t('ai.generate.candidateCompare.topIngredients')}</h4>
                   {candidate.ingredients.slice(0, 5).map((ing, i) => (
                     <div key={i} className="flex items-center justify-between text-sm">
                       <span className="text-neutral-700 dark:text-neutral-300 truncate flex-1">{ing.name}</span>
@@ -394,11 +411,11 @@ export function CandidateComparison({
                 <div className="flex gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
                   <button className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-secondary-600 bg-secondary-50 dark:bg-secondary-300/20 hover:bg-secondary-100 dark:hover:bg-secondary-900/30 rounded-lg transition-colors">
                     <Eye className="w-3 h-3" />
-                    详情
+                    {t('ai.generate.candidateCompare.detail')}
                   </button>
                   <button className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-accent-600 bg-accent-50 dark:bg-accent-300/20 hover:bg-accent-100 dark:hover:bg-accent-900/30 rounded-lg transition-colors">
                     <GitCompare className="w-3 h-3" />
-                    对比
+                    {t('ai.generate.candidateCompare.compare')}
                   </button>
                   <button
                     onClick={(e) => {
@@ -408,7 +425,7 @@ export function CandidateComparison({
                     className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-primary-700 bg-primary-50 dark:bg-primary-300/20 hover:bg-primary-100 dark:hover:bg-primary-900/30 rounded-lg transition-colors"
                   >
                     <CheckCircle2 className="w-3 h-3" />
-                    应用
+                    {t('ai.generate.candidateCompare.apply')}
                   </button>
                 </div>
 
@@ -435,7 +452,7 @@ export function CandidateComparison({
             exit={{ opacity: 0 }}
             className="p-6 bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800"
           >
-            <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">评分雷达图叠加对比</h3>
+            <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">{t('ai.generate.candidateCompare.radarTitle')}</h3>
             <div className="h-96">
               <ResponsiveContainer width="100%" height="100%">
                 <RechartsRadarChart data={radarData}>
@@ -485,18 +502,18 @@ export function CandidateComparison({
             className="overflow-x-auto"
           >
             <div className="min-w-full p-6 bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800">
-              <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">成分差异高亮表格</h3>
+              <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">{t('ai.generate.candidateCompare.diffTableTitle')}</h3>
 
               {selectedIds.length < 2 ? (
                 <div className="text-center py-8 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                   <Filter className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                  <p>请选择至少 2 个方案进行成分对比</p>
+                  <p>{t('ai.generate.candidateCompare.selectMinTwo')}</p>
                 </div>
               ) : (
                 <table className="min-w-full text-sm">
                   <thead>
                     <tr className="border-b border-neutral-200 dark:border-neutral-700">
-                      <th className="py-3 px-4 text-left font-semibold text-neutral-700 dark:text-neutral-300">成分名称</th>
+                      <th className="py-3 px-4 text-left font-semibold text-neutral-700 dark:text-neutral-300">{t('ai.generate.candidateCompare.ingredientName')}</th>
                       {candidates
                         .filter((c) => selectedIds.includes(c.id))
                         .map((c) => (
@@ -562,36 +579,36 @@ export function CandidateComparison({
             exit={{ opacity: 0 }}
             className="p-6 bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800"
           >
-            <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">Pareto 最优前沿分析</h3>
+            <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-4">{t('ai.generate.candidateCompare.paretoTitle')}</h3>
             <div className="h-96">
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
                   <XAxis
                     type="number"
                     dataKey="costIndex"
-                    name="成本指数"
+                    name={t('ai.generate.candidateCompare.costIndexAxis')}
                     domain={['dataMin - 5', 'dataMax + 5']}
-                    label={{ value: '成本指数', position: 'insideBottomRight', offset: -5 }}
+                    label={{ value: t('ai.generate.candidateCompare.costIndexAxis'), position: 'insideBottomRight', offset: -5 }}
                   />
                   <YAxis
                     type="number"
                     dataKey="efficacy"
-                    name="功效得分"
+                    name={t('ai.generate.candidateCompare.efficacyAxis')}
                     domain={['dataMin - 5', 'dataMax + 5']}
-                    label={{ value: '功效综合得分', angle: -90, position: 'insideLeft' }}
+                    label={{ value: t('ai.generate.candidateCompare.efficacyAxis'), angle: -90, position: 'insideLeft' }}
                   />
-                  <ZAxis type="number" dataKey="safety" range={[50, 400]} name="安全性" />
+                  <ZAxis type="number" dataKey="safety" range={[50, 400]} name={t('ai.generate.candidateCompare.safetyAxis')} />
                   <Tooltip
                     content={({ active, payload }) => {
                       if (active && payload?.length) {
                         const data = payload[0].payload;
                         return (
                           <div className="bg-white dark:bg-neutral-800 p-3 rounded-lg shadow-xl border border-neutral-200 dark:border-neutral-700 text-sm">
-                            <p className="font-bold text-neutral-900 dark:text-white">{data.name}</p>
-                            <p className="text-neutral-600 dark:text-neutral-400">成本指数: {data.costIndex}</p>
-                            <p className="text-neutral-600 dark:text-neutral-400">功效得分: {data.efficacy}</p>
-                            <p className="text-neutral-600 dark:text-neutral-400">安全性: {data.safety}</p>
-                            <p className="text-neutral-600 dark:text-neutral-400">综合评分: {data.score}</p>
+                            <p className="font-bold text-neutral-900 dark:text-white">{paretoName(data.index)}</p>
+                            <p className="text-neutral-600 dark:text-neutral-400">{t('ai.generate.candidateCompare.costIndexAxis')}: {data.costIndex}</p>
+                            <p className="text-neutral-600 dark:text-neutral-400">{t('ai.generate.candidateCompare.efficacyAxis')}: {data.efficacy}</p>
+                            <p className="text-neutral-600 dark:text-neutral-400">{t('ai.generate.candidateCompare.safetyAxis')}: {data.safety}</p>
+                            <p className="text-neutral-600 dark:text-neutral-400">{t('ai.generate.candidateCompare.paretoOverall')}: {data.score}</p>
                           </div>
                         );
                       }
@@ -613,7 +630,7 @@ export function CandidateComparison({
                     strokeDasharray="5 5"
                   />
 
-                  <Scatter name="方案" data={paretoData}>
+                  <Scatter name={t('ai.generate.candidateCompare.scheme')} data={paretoData}>
                     {paretoData.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
@@ -632,15 +649,15 @@ export function CandidateComparison({
             <div className="mt-4 flex flex-wrap items-center justify-center gap-6 text-sm text-neutral-600 dark:text-neutral-400">
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 rounded-full bg-secondary-500/60" />
-                <span>普通方案</span>
+                <span>{t('ai.generate.candidateCompare.legendNormal')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 rounded-full bg-primary-500" />
-                <span>已选中方案</span>
+                <span>{t('ai.generate.candidateCompare.legendSelected')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-8 h-0.5 bg-warning-500" style={{ borderTop: '2px dashed var(--color-warning, #FF9F0A)' }} />
-                <span>Pareto 最优边界</span>
+                <span>{t('ai.generate.candidateCompare.legendPareto')}</span>
               </div>
             </div>
           </motion.div>

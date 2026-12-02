@@ -150,7 +150,7 @@ const TeamTreeNode = memo(function TeamTreeNode({
           </span>
 
           {/* Action Buttons */}
-          <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-opacity">
+          <div className="flex items-center gap-0.5">
             <button
               onClick={(e) => { e.stopPropagation(); onCreateChild(team.id) }}
               className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--color-secondary-text)] hover:bg-[var(--color-secondary-container)] dark:hover:bg-[var(--color-secondary-container)]/20"
@@ -411,7 +411,7 @@ const TeamsTab = memo(({ teams, members, teamCount, teamsError, onCreateTeam, on
                   团队成员 ({selectedTeamMembers.length})
                 </h4>
                 {selectedTeamMembers.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                     {selectedTeamMembers.map((m) => (
                       <div
                         key={m.userId}

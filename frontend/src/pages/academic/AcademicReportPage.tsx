@@ -270,7 +270,7 @@ export default function AcademicReportPage() {
       </div>
 
       {/* ── 统计概览 ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
         <StatCard label={t('pages.academic.totalReports')} value={total} icon={FileText} variant="primary" />
         <StatCard label={t('pages.academic.draft')} value={draft} icon={Edit} variant="secondary" />
         <StatCard label={t('pages.academic.inReview')} value={inReview} icon={Filter} variant="warning" />

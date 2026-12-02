@@ -8,6 +8,7 @@ import {
 } from 'recharts'
 import { Card, CardHeader, CardTitle, CardContent, ChartSkeleton } from '@/components/ui'
 import { PieChartIcon } from 'lucide-react'
+import { useBreakpoint } from '@/hooks/useMobile'
 
 interface PieData {
   name: string
@@ -41,6 +42,13 @@ const tooltipStyle = {
 export const FormulaPieChart: FC<Props> = ({ data, loading }) => {
   const { t } = useTranslation()
   const title = t('pages.dashboard.cards.formulaStatusDistribution')
+  // R-04/UX-09：高度流式——移动端 160px，桌面 200px。
+  // UX-12：移动端改用「图例在下」的环形图。原实现 outerRadius=80 + 外部 name+%
+  //   标签 + 引线，在 ~288px 卡片内宽里被 .card{overflow:hidden} 硬裁掉（中文
+  //   状态名更甚），状态分布这一核心信息在手机上不可读。移动端改为 label={false}
+  //   + 缩小半径 + 下方紧凑 HTML 图例（色点+名称+数量），任何宽度都不会裁切。
+  const { isMobile } = useBreakpoint()
+  const chartHeight = isMobile ? 160 : 200
 
   if (loading) {
     return (
@@ -68,7 +76,7 @@ export const FormulaPieChart: FC<Props> = ({ data, loading }) => {
           </CardTitle>
         </CardHeader>
         <CardContent className="px-6 pb-6 pt-0">
-          <div className="h-[200px] flex items-center justify-center text-neutral-500 dark:text-neutral-400 text-sm">{t('pages.dashboard.cards.noFormulaDataShort')}</div>
+          <div className="h-[160px] sm:h-[200px] flex items-center justify-center text-neutral-500 dark:text-neutral-400 text-sm">{t('pages.dashboard.cards.noFormulaDataShort')}</div>
         </CardContent>
       </Card>
     )
@@ -83,11 +91,14 @@ export const FormulaPieChart: FC<Props> = ({ data, loading }) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
-        <ResponsiveContainer width="100%" height={200}>
+        <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
           <PieChart>
-            <Pie rootTabIndex={-1} data={data} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value"
-              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-              labelLine={{ stroke: 'var(--text-muted)', strokeWidth: 0.8, opacity: 0.5 }}>
+            {/* UX-12：移动端 label={false} 关闭外部标签（原外部 name+% 标签+引线在窄卡
+                内被 .card overflow:hidden 裁切），改由下方 HTML 图例承载名称+占比；
+                桌面保留外部标签。半径同步缩小以适配窄容器。 */}
+            <Pie rootTabIndex={-1} data={data} cx="50%" cy="50%" innerRadius={isMobile ? 38 : 50} outerRadius={isMobile ? 62 : 80} paddingAngle={3} dataKey="value"
+              label={isMobile ? false : ({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              labelLine={isMobile ? false : { stroke: 'var(--text-muted)', strokeWidth: 0.8, opacity: 0.5 }}>
               {data.map((entry) => (
                 <Cell key={entry.key} fill={COLORS[entry.key] ?? 'var(--color-neutral-500)'} />
               ))}
@@ -95,6 +106,22 @@ export const FormulaPieChart: FC<Props> = ({ data, loading }) => {
             <Tooltip {...tooltipStyle} />
           </PieChart>
         </ResponsiveContainer>
+        {/* UX-12：移动端紧凑图例（色点+名称+占比），两列网格，永不裁切 */}
+        {isMobile && (
+          <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5" aria-label={title}>
+            {data.map((entry) => {
+              const total = data.reduce((s, d) => s + d.value, 0) || 1
+              const pct = ((entry.value / total) * 100).toFixed(0)
+              return (
+                <li key={entry.key} className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-[var(--radius-pill)] shrink-0" style={{ backgroundColor: COLORS[entry.key] ?? 'var(--color-neutral-500)' }} aria-hidden="true" />
+                  <span className="text-xs text-[var(--text-secondary)] truncate">{entry.name}</span>
+                  <span className="text-xs text-[var(--text-muted)] ml-auto shrink-0 tabular-nums">{pct}%</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </CardContent>
     </Card>
   )

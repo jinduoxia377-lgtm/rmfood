@@ -33,6 +33,7 @@ export default {
     refresh: '刷新',
     refreshData: '刷新数据',
     refreshDashboardAria: '刷新仪表盘数据',
+    moreActions: '更多操作',
     layoutSettings: '布局设置',
     columns: '列',
     gap: '距',

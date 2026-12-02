@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 评论项组件 — 配方详情页评论系统的子组件
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -90,13 +90,13 @@ export function CommentItem({
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">
             {comment.content}
           </p>
-          <div className="flex items-center gap-[var(--space-apple-sm)] mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-[var(--space-apple-sm)] mt-1.5 transition-opacity">
             <button
               onClick={() => likeMut.mutate()}
               disabled={likeLoading}
               className={cn(
                 'flex items-center gap-1 text-xs transition-all duration-200',
-                isLiked ? 'text-[var(--color-error-text)]0 hover:text-[var(--color-error-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]0',
+                isLiked ? 'text-[var(--color-error-text)] hover:text-[var(--color-error-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]',
               )}
             >
               <Heart
@@ -114,7 +114,7 @@ export function CommentItem({
             {canDelete && (
               <button
                 onClick={() => onDelete(comment.id)}
-                className="flex items-center gap-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]0 transition-colors"
+                className="flex items-center gap-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] transition-colors"
               >
                 <Trash2 size={12} /> 删除
               </button>
@@ -156,7 +156,7 @@ export function CommentItem({
                       {canDeleteReply && (
                         <button
                           onClick={() => onDelete(reply.id)}
-                          className="flex items-center gap-1 mt-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]0 opacity-0 group-hover/reply:opacity-100 transition-all"
+                          className="flex items-center gap-1 mt-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] opacity-0 group-hover/reply:opacity-100 transition-all"
                         >
                           <Trash2 size={11} /> 删除
                         </button>

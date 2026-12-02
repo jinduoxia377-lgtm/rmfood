@@ -128,7 +128,7 @@ export function EffectPredictionChart({ data, showConfidenceBand = true, height 
       </div>
 
       {/* 核心指标卡片 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-5 gap-3 mb-6">
         {[
           { label: '达峰时间', value: `${data.peak_time.toFixed(1)}h`, icon: <Clock />, color: 'blue' },
           {
@@ -505,7 +505,7 @@ export function MultiFormulaComparison({ formulas, selectedFormulas = [], onForm
       )}
 
       {selectedFormulas.length > 0 && selectedFormulas.length <= 4 && (
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="mt-6 grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
           {formulas
             .filter((f) => selectedFormulas.includes(f.id))
             .map((f) => (

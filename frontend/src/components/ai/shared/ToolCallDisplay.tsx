@@ -4,6 +4,7 @@
  * 统一展示 Agent 调用的工具列表及其状态
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ToolCall } from './types';
 import { CheckCircle2, XCircle, Loader2, Wrench } from 'lucide-react';
 
@@ -13,6 +14,7 @@ interface ToolCallDisplayProps {
 }
 
 export function ToolCallDisplay({ tools, isLoading = false }: ToolCallDisplayProps) {
+  const { t } = useTranslation();
   if (tools.length === 0 && !isLoading) {
     return null;
   }
@@ -21,9 +23,9 @@ export function ToolCallDisplay({ tools, isLoading = false }: ToolCallDisplayPro
     <div className="mt-4 p-4 bg-neutral-50 dark:bg-neutral-900 rounded-lg">
       <div className="flex items-center gap-2 mb-3">
         <Wrench className="w-4 h-4 text-primary-500" />
-        <span className="text-sm font-medium">工具调用</span>
+        <span className="text-sm font-medium">{t('ai.chat.toolcall.title')}</span>
         {isLoading && (
-          <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] animate-pulse">执行中...</span>
+          <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] animate-pulse">{t('ai.chat.toolcall.running')}</span>
         )}
       </div>
 
@@ -63,7 +65,7 @@ export function ToolCallDisplay({ tools, isLoading = false }: ToolCallDisplayPro
         {tools.length === 0 && isLoading && (
           <div className="flex items-center gap-2 text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>准备调用工具...</span>
+            <span>{t('ai.chat.toolcall.preparing')}</span>
           </div>
         )}
       </div>

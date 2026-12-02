@@ -1376,6 +1376,17 @@
   background: var(--border-color, #e2e8f0);
 }
 
+/* 页脚备案号 — 内联在版权文案之后（login 左栏品牌面板，固定深色背景）
+   品牌面板无论明暗模式均为深墨绿实底，前景用白色（同版权行 --on-brand-subtle 白色系）。
+   不设 font-family，继承版权行 .rhine-brand-copyright 的字体，保证两段字体一致。 */
+.rhine-footer-icp {
+  display: inline-block;
+  margin-left: var(--space-2, 8px);
+  font-size: var(--text-caption, 0.75rem);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
 /* C5: 安全提示与页脚间距 16px (space-4), 底部不再拥挤 */
 .rhine-security-note {
   display: flex;

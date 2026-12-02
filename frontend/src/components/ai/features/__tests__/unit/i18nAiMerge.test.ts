@@ -363,17 +363,17 @@ describe('i18n AI 模块合并', () => {
     await i18n.changeLanguage('zh-CN')
     expect(i18n.t('pages.database.title')).toBe('数据库检索中心')
     expect(i18n.t('pages.database.tabHerbs')).toBe('中药材')
-    expect(i18n.t('pages.database.statHerbs')).toBe('中药材')
+    expect(i18n.t('pages.database.statGraphNodes')).toBe('图谱节点')
 
     await i18n.changeLanguage('en-US')
     expect(i18n.t('pages.database.title')).toBe('Database Search Center')
     expect(i18n.t('pages.database.tabHerbs')).toBe('Herbs')
-    expect(i18n.t('pages.database.statHerbs')).toBe('Herbs')
+    expect(i18n.t('pages.database.statGraphNodes')).toBe('Graph Nodes')
 
     await i18n.changeLanguage('de-DE')
     expect(i18n.t('pages.database.title')).toBe('Datenbanksuchzentrum')
     expect(i18n.t('pages.database.tabHerbs')).toBe('Kräuter')
-    expect(i18n.t('pages.database.statHerbs')).toBe('Kräuter')
+    expect(i18n.t('pages.database.statGraphNodes')).toBe('Graphknoten')
 
     await i18n.changeLanguage('zh-CN')
   })

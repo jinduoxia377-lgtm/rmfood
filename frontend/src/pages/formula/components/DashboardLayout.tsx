@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 仪表盘可拖拽卡片组件
  * 支持拖放重排、尺寸调整、编辑配置
  */
@@ -19,19 +19,23 @@ import type { CardConfig } from '@/config/dashboard'
 
 const DashColsContext = createContext<number>(4)
 
-/** 与 DashboardLayout 的断点类名保持一致：1 / sm:2 / lg:3 / xl:4 */
+/** 与 DashboardLayout 的断点类名保持一致：1 / min-[480px]:2 / lg:3 / xl:4
+ *  R-03：新增 480px 档返回 2 列——原来 2 列要到 640px(sm) 才生效，导致整个
+ *  480–639px 大屏手机/小平板区间被浪费在单列上。CSS 改成 min-[480px]:grid-cols-2
+ *  后，这里必须同步加 480px 查询，否则 DraggableCard 的 spanW/spanH clamp 会与
+ *  CSS 列数脱节（CSS 排 2 列但 JS 仍返回 1 → 跨列塌成 1，layout 错乱）。 */
 function useResponsiveCols(): number {
   const read = () => {
     if (typeof window === 'undefined' || !window.matchMedia) return 4
     if (window.matchMedia('(min-width: 1280px)').matches) return 4
     if (window.matchMedia('(min-width: 1024px)').matches) return 3
-    if (window.matchMedia('(min-width: 640px)').matches) return 2
+    if (window.matchMedia('(min-width: 480px)').matches) return 2
     return 1
   }
   const [cols, setCols] = useState<number>(read)
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
-    const qs = ['(min-width: 1280px)', '(min-width: 1024px)', '(min-width: 640px)'].map(window.matchMedia)
+    const qs = ['(min-width: 1280px)', '(min-width: 1024px)', '(min-width: 480px)'].map(window.matchMedia)
     const onChange = () => setCols(read())
     qs.forEach(q => q.addEventListener('change', onChange))
     return () => qs.forEach(q => q.removeEventListener('change', onChange))
@@ -70,6 +74,10 @@ export function DraggableCard({
   onExitEdit,
 }: DraggableCardProps) {
   const [isHovered, setIsHovered] = useState(false)
+  // 触屏可达性：编辑按钮原由 onMouseEnter 的 isHovered 门控，触摸永不触发 hover，
+  // 手机上没有任何入口进入卡片编辑态。补一个「触摸卡片」置位（配合下面的
+  // group-focus-within 与 pointer:coarse 常显兜底）。
+  const [isTouched, setIsTouched] = useState(false)
   const [localEditing, setLocalEditing] = useState(false)
   // L-05：外部受控优先；未受控时回退本地态
   const isEditing = externalEditing !== undefined ? externalEditing : localEditing
@@ -94,13 +102,17 @@ export function DraggableCard({
   /* A-18：跨列 clamp 到真实列数 —— 1 列网格里 span 2+ 会隐式造轨道，
      把 1fr 轨道挤成 0px（见文件头 A-18 注释）。 */
   const spanW = Math.max(1, Math.min(card.size.w, cols))
+  /* C-04：跨行同样 clamp —— 单列移动端 span 2+ 会横跨两行 auto 轨道，
+     配合 gridAutoFlow:'row dense' 拉出 374–978px 的超高/空卡片。
+     1 列时收敛为 auto（卡片按内容自适应高度），多列保留用户设定。 */
+  const spanH = cols === 1 ? 'auto' : `span ${card.size.h}`
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isSorting ? 0.3 : 1,
     zIndex: isSorting ? 50 : 'auto',
     gridColumn: `span ${spanW}`,
-    gridRow: `span ${card.size.h}`,
+    gridRow: spanH,
   }
 
   const handleSizeIncrease = () => {
@@ -157,6 +169,7 @@ export function DraggableCard({
       )}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      onTouchStart={() => setIsTouched(true)}
     >
       {/* 卡片操作栏 - 仅在编辑模式或悬停时显示 */}
       {isEditing && (
@@ -176,7 +189,7 @@ export function DraggableCard({
             <div className="flex items-center gap-1">
               <button
                 onClick={handleSizeDecrease}
-                className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="缩小"
               >
                 <Minimize2 size={14} />
@@ -186,7 +199,7 @@ export function DraggableCard({
               </span>
               <button
                 onClick={handleSizeIncrease}
-                className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="放大"
               >
                 <Maximize2 size={14} />
@@ -196,7 +209,7 @@ export function DraggableCard({
             {/* 高级设置 */}
             <button
               onClick={handleToggleAspectRatio}
-              className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               title={aspectRatioLocked ? "比例锁定" : "比例解锁"}
             >
               {aspectRatioLocked ? <Lock size={14} /> : <Unlock size={14} />}
@@ -206,7 +219,7 @@ export function DraggableCard({
             <div className="relative group">
               <button
                 onClick={() => setShowThemeOptions(!showThemeOptions)}
-                className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="主题设置"
               >
                 <Palette size={14} />
@@ -254,7 +267,7 @@ export function DraggableCard({
             {onDuplicate && (
               <button
                 onClick={() => onDuplicate(card.id)}
-                className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="复制卡片"
               >
                 <Copy size={14} />
@@ -264,7 +277,7 @@ export function DraggableCard({
             {onConfig && (
               <button
                 onClick={() => onConfig(card.id)}
-                className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="配置"
               >
                 <Settings size={14} />
@@ -273,7 +286,7 @@ export function DraggableCard({
 
             <button
               onClick={handleToggleVisibility}
-              className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               title="隐藏"
             >
               <EyeOff size={14} />
@@ -282,7 +295,7 @@ export function DraggableCard({
             {onRemove && (
               <button
                 onClick={() => onRemove(card.id)}
-                className="p-1 rounded hover:bg-[var(--color-error-container)] dark:hover:bg-[var(--color-error-container)]/30 text-[var(--color-error-text)]0 hover:text-[var(--color-error-text)]"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--color-error-container)] dark:hover:bg-[var(--color-error-container)]/30 text-[var(--color-error-text)] hover:text-[var(--color-error-text)]"
                 title="移除"
               >
                 <X size={14} />
@@ -303,11 +316,26 @@ export function DraggableCard({
         {children}
       </Card>
 
-      {/* 编辑按钮 - L-05：仅在本地（未受控）且非编辑模式时悬停显示；受控模式由页面横幅统一开关 */}
-      {!isEditing && externalEditing === undefined && (isHovered || isSorting) && (
+      {/* 编辑按钮 - L-05：仅在本地（未受控）且非编辑模式时显示；受控模式由页面横幅统一开关。
+          触屏可达性：原先只有 (isHovered || isSorting) 为真才【渲染】，而 isHovered 由
+          onMouseEnter 置位 —— 触摸设备永不触发，手机上没有任何入口进入卡片编辑态。
+          现改为单一按钮、始终渲染，可见性交给 CSS：
+            · ≥sm（桌面/平板）：保留原悬停淡入，并补「聚焦在卡片内」「拖动中」「触摸过」；
+            · <sm（手机）：常显；
+            · pointer:coarse（任意宽度的纯触屏）：常显。
+          桌面（鼠标、≥sm）首屏呈现与原实现一致：透明不可见、悬停才淡入。 */}
+      {!isEditing && externalEditing === undefined && (
         <button
           onClick={() => setIsEditing(true)}
-          className="absolute top-2 right-2 p-1.5 bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] shadow-sm border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--color-primary-text)] opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
+          aria-label={`编辑卡片 ${card.title}`}
+          className={cn(
+            'absolute top-2 right-2 p-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center',
+            'bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] shadow-sm border border-[var(--border-color)]',
+            'text-[var(--text-muted)] hover:text-[var(--color-primary-text)] transition-opacity duration-200 z-10',
+            'sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100',
+            '[@media(pointer:coarse)]:opacity-100 max-sm:opacity-100',
+            (isHovered || isSorting || isTouched) && 'opacity-100',
+          )}
         >
           <Settings size={16} />
         </button>
@@ -339,7 +367,7 @@ export function DashboardLayout({ children, columns = 4, gap = 16, responsive = 
         <div
           className={cn(
             'grid w-full',
-            useResponsiveCSS && 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+            useResponsiveCSS && 'grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
           )}
           style={{
             gridTemplateColumns: useResponsiveCSS ? undefined : `repeat(${columns}, 1fr)`,
@@ -490,11 +518,30 @@ export function LayoutEditor({ isOpen, onClose, availableCards, onAddCard, onApp
     onClose()
   }
 
+  /* Fix 2：抽屉打开时锁定 body 滚动 + Escape 关闭。
+     LayoutEditor 仅在 isOpen 为真时渲染（下方 `if (!isOpen) return null`），
+     故 effect 挂载即锁、unmount 即还原。
+     - 还原「进入前的」overflow 值而非盲目置 ''，避免覆盖外层已存在的滚动锁。
+     - StrictMode 双挂载：每次 mount 记录当前值、cleanup 还原同一值，成对抵消。 */
+  useEffect(() => {
+    if (!isOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isOpen, onClose])
+
   if (!isOpen) return null
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-end">
-      <div className="bg-[var(--bg-secondary)] w-96 h-full shadow-2xl overflow-y-auto">
+      <div className="bg-[var(--bg-secondary)] w-96 max-w-[100vw] h-full shadow-2xl overflow-y-auto">
         <div className="p-[var(--space-apple-lg)] border-b border-[var(--border-color)] dark:border-neutral-800">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">布局编辑器</h2>
@@ -678,7 +725,7 @@ export function LayoutSwitcher({
       {isOpen && (
         <>
           <div className="absolute inset-0 fixed z-40"  role="button" tabIndex={0} onClick={() => setIsOpen(false)} />
-          <div className="absolute top-full right-0 mt-2 w-72 bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-xl border border-[var(--border-color)] z-50 overflow-hidden">
+          <div className="absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-xl border border-[var(--border-color)] z-50 overflow-hidden">
             <div className="p-[var(--space-apple-sm)] border-b border-[var(--border-color)] dark:border-neutral-800">
               <p className="text-xs font-medium text-[var(--text-muted)]">保存的视图</p>
             </div>
@@ -717,7 +764,7 @@ export function LayoutSwitcher({
                           e.stopPropagation()
                           onSetDefault(layout.id)
                         }}
-                        className="p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                         title="设为默认"
                       >
                         <Star size={14} />
@@ -747,7 +794,7 @@ export function LayoutSwitcher({
                     value={newLayoutName}
                     onChange={(e) => setNewLayoutName(e.target.value)}
                     placeholder="视图名称"
-                    className="w-full px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    className="w-full min-h-[44px] px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                     onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
                     autoFocus
                   />
@@ -755,7 +802,7 @@ export function LayoutSwitcher({
                     <button
                       onClick={handleCreate}
                       disabled={!newLayoutName.trim()}
-                      className="flex-1 px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] bg-primary-container text-[var(--color-primary)] text-sm font-medium hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex-1 min-h-[44px] px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] bg-primary-container text-[var(--color-primary)] text-sm font-medium hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       创建
                     </button>
@@ -764,7 +811,7 @@ export function LayoutSwitcher({
                         setShowCreate(false)
                         setNewLayoutName('')
                       }}
-                      className="px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] text-[var(--text-secondary)] text-sm font-medium hover:bg-[var(--bg-secondary)]"
+                      className="min-h-[44px] px-[var(--space-apple-sm)] py-2 rounded-[var(--radius-Apple-sm)] text-[var(--text-secondary)] text-sm font-medium hover:bg-[var(--bg-secondary)]"
                     >
                       取消
                     </button>

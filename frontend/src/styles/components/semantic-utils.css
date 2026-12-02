@@ -29,6 +29,23 @@
    --color-primary-800(#d1fae5, 暗 ≈1.13:1) —— 后者比 D-50 本身的 1.52:1 更差。 */
 .surface-primary:hover    { background-color: var(--color-primary-surface-hover, #065f46); }
 
+/* ── accent / secondary 表面（实底 + 白字）— D-50 / GATE-14 ──
+   与 .surface-primary 同手法：实底取「不参与色阶反转」的 -surface 令牌，
+   前景固定白色，:hover 用专用 -surface-hover 令牌（亮色取更深档、暗色取略亮档，
+   两模式白字对比度均 ≥ AA 4.5:1）。
+   亮色对比度：accent  base accent-700 #6d28d9 → 7.10:1 / hover accent-800 #5b21b6 → 8.98:1
+               secondary base secondary-700 #1d4ed8 → 6.70:1 / hover secondary-800 #1e40af → 8.72:1
+   暗色对比度：accent  base accent-200 #5b21b6 → 8.98:1 / hover accent-300 #6d28d9 → 7.10:1
+               secondary base secondary-200 #1e40af → 8.72:1 / hover secondary-300 #1d4ed8 → 6.70:1
+   ⚠️ 历史回归 D-54 教训：hover 一律用 -surface-hover 令牌，绝不写
+   --color-accent-hover / --color-*-NNN 数字档（暗色下会反转成浅底白字）。 */
+.surface-accent           { background-color: var(--color-accent-surface, #6d28d9);
+                            color: var(--color-on-accent-surface, #ffffff); }
+.surface-accent:hover     { background-color: var(--color-accent-surface-hover, #5b21b6); }
+.surface-secondary        { background-color: var(--color-secondary-surface, #1d4ed8);
+                            color: var(--color-on-secondary-surface, #ffffff); }
+.surface-secondary:hover  { background-color: var(--color-secondary-surface-hover, #1e40af); }
+
 /* ── 实底横幅内部文字继承白色前景 ──
    P0-A 配套修复：typography.css 的 h1~h6 / p 元素规则现在位于 @layer base，
    会覆盖从 .surface-primary 继承来的 --color-on-primary-surface 白色，

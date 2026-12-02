@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { logger } from '@/utils/safeLogger';
@@ -72,25 +73,25 @@ interface FormulaWizardProps {
 }
 
 const EFFICACY_TYPES: EfficacyType[] = [
-  { id: 'moisturizing', label: '保湿', category: '基础护肤', icon: <Droplets className="w-4 h-4" /> },
-  { id: 'antioxidant', label: '抗氧化', category: '抗衰老', icon: <Shield className="w-4 h-4" /> },
-  { id: 'whitening', label: '美白', category: '美白祛斑', icon: <Sparkles className="w-4 h-4" /> },
-  { id: 'anti_inflammatory', label: '抗炎', category: '舒缓修护', icon: <AlertTriangle className="w-4 h-4" /> },
-  { id: 'repair', label: '修复', category: '屏障修护', icon: <Shield className="w-4 h-4" /> },
-  { id: 'anti_aging', label: '抗皱', category: '抗衰老', icon: <Gauge className="w-4 h-4" /> },
-  { id: 'oil_control', label: '控油', category: '毛孔护理', icon: <Droplets className="w-4 h-4" /> },
-  { id: 'acne_treatment', label: '祛痘', category: '痘痘护理', icon: <AlertTriangle className="w-4 h-4" /> },
-  { id: 'sun_protection', label: '防晒', category: '光防护', icon: <Shield className="w-4 h-4" /> },
-  { id: 'firming', label: '紧致', category: '抗衰老', icon: <Gauge className="w-4 h-4" /> },
-  { id: 'brightening', label: '提亮', category: '美白祛斑', icon: <Sparkles className="w-4 h-4" /> },
-  { id: 'soothing', label: '舒缓', category: '敏感肌', icon: <Leaf className="w-4 h-4" /> },
+  { id: 'moisturizing', label: 'ai.wizard.efficacy.moisturizing', category: 'ai.wizard.category.basic', icon: <Droplets className="w-4 h-4" /> },
+  { id: 'antioxidant', label: 'ai.wizard.efficacy.antioxidant', category: 'ai.wizard.category.antiAging', icon: <Shield className="w-4 h-4" /> },
+  { id: 'whitening', label: 'ai.wizard.efficacy.whitening', category: 'ai.wizard.category.whitening', icon: <Sparkles className="w-4 h-4" /> },
+  { id: 'anti_inflammatory', label: 'ai.wizard.efficacy.antiInflammatory', category: 'ai.wizard.category.soothing', icon: <AlertTriangle className="w-4 h-4" /> },
+  { id: 'repair', label: 'ai.wizard.efficacy.repair', category: 'ai.wizard.category.barrier', icon: <Shield className="w-4 h-4" /> },
+  { id: 'anti_aging', label: 'ai.wizard.efficacy.antiAging', category: 'ai.wizard.category.antiAging', icon: <Gauge className="w-4 h-4" /> },
+  { id: 'oil_control', label: 'ai.wizard.efficacy.oilControl', category: 'ai.wizard.category.pore', icon: <Droplets className="w-4 h-4" /> },
+  { id: 'acne_treatment', label: 'ai.wizard.efficacy.acne', category: 'ai.wizard.category.acne', icon: <AlertTriangle className="w-4 h-4" /> },
+  { id: 'sun_protection', label: 'ai.wizard.efficacy.sunProtection', category: 'ai.wizard.category.sunProtection', icon: <Shield className="w-4 h-4" /> },
+  { id: 'firming', label: 'ai.wizard.efficacy.firming', category: 'ai.wizard.category.antiAging', icon: <Gauge className="w-4 h-4" /> },
+  { id: 'brightening', label: 'ai.wizard.efficacy.brightening', category: 'ai.wizard.category.whitening', icon: <Sparkles className="w-4 h-4" /> },
+  { id: 'soothing', label: 'ai.wizard.efficacy.soothing', category: 'ai.wizard.category.sensitive', icon: <Leaf className="w-4 h-4" /> },
 ];
 
 const PRESET_CONFIGS: { id: string; name: string; description: string; config: Partial<WizardConfig> }[] = [
   {
     id: 'strong_moisture',
-    name: '强效保湿',
-    description: '高权重保湿 + 抗炎 + 修复',
+    name: 'ai.wizard.preset.strongMoisture.name',
+    description: 'ai.wizard.preset.strongMoisture.desc',
     config: {
       efficacies: [
         { id: 'moisturizing', weight: 80 },
@@ -101,8 +102,8 @@ const PRESET_CONFIGS: { id: string; name: string; description: string; config: P
   },
   {
     id: 'balanced',
-    name: '均衡配方',
-    description: '多功效均衡分配，适合日常使用',
+    name: 'ai.wizard.preset.balanced.name',
+    description: 'ai.wizard.preset.balanced.desc',
     config: {
       efficacies: [
         { id: 'moisturizing', weight: 50 },
@@ -114,8 +115,8 @@ const PRESET_CONFIGS: { id: string; name: string; description: string; config: P
   },
   {
     id: 'cost_priority',
-    name: '成本优先',
-    description: '低成本 + 基础功效配方',
+    name: 'ai.wizard.preset.costPriority.name',
+    description: 'ai.wizard.preset.costPriority.desc',
     config: {
       efficacies: [
         { id: 'moisturizing', weight: 60 },
@@ -129,12 +130,12 @@ const PRESET_CONFIGS: { id: string; name: string; description: string; config: P
 ];
 
 const ALLERGEN_OPTIONS = [
-  { id: 'nuts', label: '坚果类' },
-  { id: 'dairy', label: '乳制品' },
-  { id: 'gluten', label: '麸质' },
-  { id: 'soy', label: '大豆' },
-  { id: 'seafood', label: '海鲜' },
-  { id: 'eggs', label: '蛋类' },
+  { id: 'nuts', label: 'ai.wizard.allergen.nuts' },
+  { id: 'dairy', label: 'ai.wizard.allergen.dairy' },
+  { id: 'gluten', label: 'ai.wizard.allergen.gluten' },
+  { id: 'soy', label: 'ai.wizard.allergen.soy' },
+  { id: 'seafood', label: 'ai.wizard.allergen.seafood' },
+  { id: 'eggs', label: 'ai.wizard.allergen.eggs' },
 ];
 
 const STORAGE_KEY = 'formula_wizard_presets';
@@ -157,6 +158,7 @@ function savePresets(presets: PresetData[]): void {
 }
 
 export function FormulaWizard({ onComplete, onCancel, initialConfig, className = '' }: FormulaWizardProps) {
+  const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
   const [efficacies, setEfficacies] = useState<{ id: string; weight: number }[]>(initialConfig?.efficacies || []);
   const [constraints, setConstraints] = useState<ConstraintConfig>(
@@ -182,9 +184,9 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
   const [showPreview, setShowPreview] = useState(true);
 
   const steps = [
-    { title: '目标功效', icon: <Target className="w-5 h-5" />, description: '选择主要功效类型和权重' },
-    { title: '约束条件', icon: <Settings className="w-5 h-5" />, description: '配置物理化学约束' },
-    { title: '高级选项', icon: <Sliders className="w-5 h-5" />, description: '原料来源与认证要求' },
+    { title: t('ai.wizard.step.efficacy.title'), icon: <Target className="w-5 h-5" />, description: t('ai.wizard.step.efficacy.desc') },
+    { title: t('ai.wizard.step.constraints.title'), icon: <Settings className="w-5 h-5" />, description: t('ai.wizard.step.constraints.desc') },
+    { title: t('ai.wizard.step.advanced.title'), icon: <Sliders className="w-5 h-5" />, description: t('ai.wizard.step.advanced.desc') },
   ];
 
   const toggleEfficacy = useCallback((efficacyId: string) => {
@@ -226,7 +228,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
       const newPreset: PresetData = {
         id: `custom_${Date.now()}`,
         name,
-        description: `自定义预设 - ${new Date().toLocaleDateString('zh-CN')}`,
+        description: t('ai.wizard.preset.customDesc', { date: new Date().toLocaleDateString('zh-CN') }),
         config: { efficacies, constraints, advanced },
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -238,7 +240,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
         return updated;
       });
     },
-    [efficacies, constraints, advanced],
+    [efficacies, constraints, advanced, t],
   );
 
   const deletePreset = useCallback((presetId: string) => {
@@ -355,15 +357,15 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
               {currentStep === 0 && (
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-2">选择目标功效</h3>
+                    <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-2">{t('ai.wizard.selectEfficacyTitle')}</h3>
                     <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                      选择一个或多个功效类型，并调整各功效的权重（总和可超过100%）
+                      {t('ai.wizard.selectEfficacyHint')}
                     </p>
                   </div>
 
                   {/* 快捷预设 */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">快捷预设</label>
+                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.wizard.quickPresets')}</label>
                     <div className="flex flex-wrap gap-2">
                       {[...PRESET_CONFIGS, ...presets].map((preset) => (
                         <button
@@ -371,7 +373,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                           onClick={() => applyPreset(preset.id)}
                           className="px-3 py-1.5 text-xs rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-700 dark:hover:text-primary-600 transition-colors border border-transparent hover:border-success-200 dark:hover:border-success-800"
                         >
-                          {preset.name}
+                          {t(preset.name)}
                         </button>
                       ))}
                       <button
@@ -379,7 +381,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                         className="px-3 py-1.5 text-xs rounded-lg bg-secondary-50 dark:bg-secondary-300/20 text-secondary-600 dark:text-secondary-700 hover:bg-secondary-100 dark:hover:bg-secondary-900/30 transition-colors"
                       >
                         <FolderOpen className="w-3 h-3 inline mr-1" />
-                        管理预设
+                        {t('ai.wizard.managePresets')}
                       </button>
                     </div>
                   </div>
@@ -424,7 +426,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                             <span
                               className={`text-sm font-medium ${selected ? 'text-primary-700 dark:text-primary-700' : 'text-neutral-700 dark:text-neutral-300'}`}
                             >
-                              {type.label}
+                              {t(type.label)}
                             </span>
                           </div>
                           {selected && (
@@ -437,7 +439,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                                 onChange={(e) => updateEfficacyWeight(type.id, Number(e.target.value))}
                                 onClick={(e) => e.stopPropagation()}
                                 className="w-full h-1.5 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                                aria-label="功效权重"
+                                aria-label={t('ai.wizard.efficacyWeightAria')}
                               />
                               <span className="text-xs text-primary-700 font-medium">{selected.weight}%</span>
                             </div>
@@ -451,7 +453,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   {efficacies.length > 0 && (
                     <div className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
                       <span className="text-sm text-neutral-600 dark:text-neutral-400">
-                        已选 {efficacies.length} 种功效，总权重：
+                        {t('ai.wizard.weightSummary', { count: efficacies.length })}
                         <span className="font-semibold text-primary-700">{totalWeight}%</span>
                       </span>
                     </div>
@@ -463,15 +465,15 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
               {currentStep === 1 && (
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-2">约束条件配置</h3>
-                    <p className="text-sm text-neutral-500 dark:text-neutral-400">设置配方的物理化学约束和安全限制</p>
+                    <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-2">{t('ai.wizard.step2Title')}</h3>
+                    <p className="text-sm text-neutral-500 dark:text-neutral-400">{t('ai.wizard.step2Desc')}</p>
                   </div>
 
                   {/* pH 范围 */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Droplets className="w-4 h-4" />
-                      pH 范围: {constraints.phRange[0].toFixed(1)} - {constraints.phRange[1].toFixed(1)}
+                      {t('ai.wizard.phRange')}: {constraints.phRange[0].toFixed(1)} - {constraints.phRange[1].toFixed(1)}
                     </label>
                     <div className="flex items-center gap-4">
                       <input
@@ -487,7 +489,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                           }))
                         }
                         className="flex-1 accent-error-500"
-                        aria-label="pH 下限"
+                        aria-label={t('ai.wizard.phMin')}
                       />
                       <input
                         type="range"
@@ -502,7 +504,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                           }))
                         }
                         className="flex-1 accent-success-500"
-                        aria-label="pH 上限"
+                        aria-label={t('ai.wizard.phMax')}
                       />
                     </div>
                   </div>
@@ -511,7 +513,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Thermometer className="w-4 h-4" />
-                      温度要求
+                      {t('ai.wizard.temperature')}
                     </label>
                     <div className="flex gap-2">
                       {(['room', 'heated', 'refrigerated'] as const).map((temp) => (
@@ -524,7 +526,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                               : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                           }`}
                         >
-                          {{ room: '常温', heated: '加热', refrigerated: '冷藏' }[temp]}
+                          {t(`ai.wizard.temp.${temp}`)}
                         </button>
                       ))}
                     </div>
@@ -534,7 +536,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Gauge className="w-4 h-4" />
-                      粘度类型
+                      {t('ai.wizard.viscosity')}
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {(['watery', 'lotion', 'cream', 'solid'] as const).map((visc) => (
@@ -547,7 +549,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                               : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                           }`}
                         >
-                          {{ watery: '水状', lotion: '乳液', cream: '膏体', solid: '固体' }[visc]}
+                          {t(`ai.wizard.visc.${visc}`)}
                         </button>
                       ))}
                     </div>
@@ -557,14 +559,14 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Shield className="w-4 h-4" />
-                      刺激性限制
+                      {t('ai.wizard.irritationLabel')}
                     </label>
                     <div className="flex gap-2">
                       {(
                         [
-                          { value: 'none', label: '无刺激' },
-                          { value: 'low', label: '低刺激' },
-                          { value: 'acceptable', label: '可接受' },
+                          { value: 'none', label: t('ai.wizard.irritation.none') },
+                          { value: 'low', label: t('ai.wizard.irritation.low') },
+                          { value: 'acceptable', label: t('ai.wizard.irritation.acceptable') },
                         ] as const
                       ).map((level) => (
                         <button
@@ -586,7 +588,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4" />
-                      排除过敏原
+                      {t('ai.wizard.excludeAllergens')}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {ALLERGEN_OPTIONS.map((allergen) => (
@@ -609,7 +611,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                           {constraints.excludedAllergens.includes(allergen.id) && (
                             <Ban className="w-3 h-3 inline mr-1" />
                           )}
-                          {allergen.label}
+                          {t(allergen.label)}
                         </button>
                       ))}
                     </div>
@@ -619,7 +621,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <DollarSign className="w-4 h-4" />
-                      成本上限{constraints.maxCostPerKg ? `: ¥${constraints.maxCostPerKg}/kg` : ': 不限'}
+                      {t('ai.wizard.costCap')}{constraints.maxCostPerKg ? `: ¥${constraints.maxCostPerKg}/kg` : `: ${t('ai.wizard.noLimit')}`}
                     </label>
                     <div className="flex items-center gap-4">
                       <input
@@ -635,13 +637,13 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                           }))
                         }
                         className="flex-1 accent-warning-500"
-                        aria-label="成本上限"
+                        aria-label={t('ai.wizard.costCap')}
                       />
                       <button
                         onClick={() => setConstraints((prev) => ({ ...prev, maxCostPerKg: null }))}
                         className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-neutral-700 underline"
                       >
-                        清除
+                        {t('ai.wizard.clear')}
                       </button>
                     </div>
                   </div>
@@ -652,22 +654,22 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
               {currentStep === 2 && (
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-2">高级选项</h3>
-                    <p className="text-sm text-neutral-500 dark:text-neutral-400">配置原料来源偏好、认证要求和特殊工艺限制</p>
+                    <h3 className="text-lg font-semibold text-neutral-900 dark:text-white mb-2">{t('ai.wizard.step3Title')}</h3>
+                    <p className="text-sm text-neutral-500 dark:text-neutral-400">{t('ai.wizard.step3Desc')}</p>
                   </div>
 
                   {/* 原料来源 */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Leaf className="w-4 h-4" />
-                      原料来源偏好
+                      {t('ai.wizard.sourcePreference')}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {([
-                        { value: 'natural' as const, label: '天然' },
-                        { value: 'synthetic' as const, label: '合成' },
-                        { value: 'fermented' as const, label: '发酵' },
-                        { value: 'plant_extract' as const, label: '植物提取' },
+                        { value: 'natural' as const, label: t('ai.wizard.source.natural') },
+                        { value: 'synthetic' as const, label: t('ai.wizard.source.synthetic') },
+                        { value: 'fermented' as const, label: t('ai.wizard.source.fermented') },
+                        { value: 'plant_extract' as const, label: t('ai.wizard.source.plantExtract') },
                       ] as const).map((source) => (
                         <button
                           key={source.value}
@@ -698,11 +700,11 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Award className="w-4 h-4" />
-                      认证要求
+                      {t('ai.wizard.certifications')}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {([
-                        { value: 'organic' as const, label: '有机认证' },
+                        { value: 'organic' as const, label: t('ai.wizard.cert.organic') },
                         { value: 'gmp' as const, label: 'GMP' },
                         { value: 'iso' as const, label: 'ISO' },
                         { value: 'halal' as const, label: 'Halal' },
@@ -737,15 +739,15 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Globe className="w-4 h-4" />
-                      目标市场
+                      {t('ai.wizard.targetMarket')}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {([
-                        { value: 'china' as const, label: '中国' },
-                        { value: 'eu' as const, label: '欧盟' },
-                        { value: 'usa' as const, label: '美国' },
-                        { value: 'japan' as const, label: '日本' },
-                        { value: 'global' as const, label: '全球' },
+                        { value: 'china' as const, label: t('ai.wizard.market.china') },
+                        { value: 'eu' as const, label: t('ai.wizard.market.eu') },
+                        { value: 'usa' as const, label: t('ai.wizard.market.usa') },
+                        { value: 'japan' as const, label: t('ai.wizard.market.japan') },
+                        { value: 'global' as const, label: t('ai.wizard.market.global') },
                       ] as const).map((market) => (
                         <button
                           key={market.value}
@@ -776,13 +778,13 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                       <Ban className="w-4 h-4" />
-                      特殊工艺限制
+                      {t('ai.wizard.specialRestrictions')}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {([
-                        { value: 'no_preservative' as const, label: '无防腐剂' },
-                        { value: 'no_fragrance' as const, label: '无香精' },
-                        { value: 'no_colorant' as const, label: '无色素' },
+                        { value: 'no_preservative' as const, label: t('ai.wizard.restriction.noPreservative') },
+                        { value: 'no_fragrance' as const, label: t('ai.wizard.restriction.noFragrance') },
+                        { value: 'no_colorant' as const, label: t('ai.wizard.restriction.noColorant') },
                       ] as const).map((restriction) => (
                         <button
                           key={restriction.value}
@@ -826,7 +828,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
               <div className="flex items-center justify-between mb-4">
                 <h4 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
                   <Eye className="w-4 h-4" />
-                  配置预览
+                  {t('ai.wizard.previewTitle')}
                 </h4>
                 <button onClick={() => setShowPreview(false)} className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-neutral-600">
                   ✕
@@ -857,7 +859,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
               className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded-lg transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
-              上一步
+              {t('ai.wizard.prev')}
             </button>
           )}
 
@@ -866,7 +868,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
               onClick={handleSkip}
               className="text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 underline"
             >
-              跳过此步
+              {t('ai.wizard.skip')}
             </button>
           )}
         </div>
@@ -877,7 +879,7 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
               onClick={onCancel}
               className="px-4 py-2 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-700 rounded-lg transition-colors"
             >
-              取消
+              {t('ai.wizard.cancel')}
             </button>
           )}
 
@@ -895,11 +897,11 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
             {currentStep === steps.length - 1 ? (
               <>
                 <Check className="w-4 h-4" />
-                完成配置
+                {t('ai.wizard.finish')}
               </>
             ) : (
               <>
-                下一步
+                {t('ai.wizard.next')}
                 <ChevronRight className="w-4 h-4" />
               </>
             )}
@@ -911,11 +913,12 @@ export function FormulaWizard({ onComplete, onCancel, initialConfig, className =
 }
 
 function ConfigPreview({ data, currentStep }: { data: any; currentStep: number }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4 text-sm">
       {currentStep >= 0 && data.selectedEfficacies?.length > 0 && (
         <div>
-          <h5 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-2">目标功效</h5>
+          <h5 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-2">{t('ai.wizard.previewEfficacy')}</h5>
           <div className="space-y-1.5">
             {data.selectedEfficacies.slice(0, 5).map((e: any) => (
               <div key={e.id} className="flex items-center justify-between">
@@ -924,7 +927,7 @@ function ConfigPreview({ data, currentStep }: { data: any; currentStep: number }
               </div>
             ))}
             {data.selectedEfficacies.length > 5 && (
-              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">+{data.selectedEfficacies.length - 5} 更多...</div>
+              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.wizard.more', { count: data.selectedEfficacies.length - 5 })}</div>
             )}
           </div>
         </div>
@@ -932,35 +935,33 @@ function ConfigPreview({ data, currentStep }: { data: any; currentStep: number }
 
       {currentStep >= 1 && (
         <div>
-          <h5 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-2">约束条件</h5>
+          <h5 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-2">{t('ai.wizard.previewConstraints')}</h5>
           <div className="space-y-1 text-neutral-600 dark:text-neutral-400">
             <div>
               pH: {data.constraints?.phRange?.[0]}-{data.constraints?.phRange?.[1]}
             </div>
             <div>
-              温度:{' '}
-              {{ room: '常温', heated: '加热', refrigerated: '冷藏' }[data.constraints?.temperature as string] ?? '-'}
+              {t('ai.wizard.temperature')}:{' '}
+              {t(`ai.wizard.temp.${data.constraints?.temperature as string}`, { defaultValue: '-' })}
             </div>
             <div>
-              粘度:{' '}
-              {{ watery: '水状', lotion: '乳液', cream: '膏体', solid: '固体' }[
-                data.constraints?.viscosity as string
-              ] ?? '-'}
+              {t('ai.wizard.viscosity')}:{' '}
+              {t(`ai.wizard.visc.${data.constraints?.viscosity as string}`, { defaultValue: '-' })}
             </div>
-            {data.constraints?.maxCostPerKg && <div>成本上限: ¥{data.constraints.maxCostPerKg}/kg</div>}
+            {data.constraints?.maxCostPerKg && <div>{t('ai.wizard.costCap')}: ¥{data.constraints.maxCostPerKg}/kg</div>}
           </div>
         </div>
       )}
 
       {currentStep >= 2 && (
         <div>
-          <h5 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-2">高级选项</h5>
+          <h5 className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-2">{t('ai.wizard.step.advanced.title')}</h5>
           <div className="space-y-1 text-neutral-600 dark:text-neutral-400">
             {data.advanced?.sourcePreference?.length > 0 && (
-              <div>原料: {data.advanced.sourcePreference.join(', ')}</div>
+              <div>{t('ai.wizard.previewSource')}: {data.advanced.sourcePreference.join(', ')}</div>
             )}
-            {data.advanced?.certifications?.length > 0 && <div>认证: {data.advanced.certifications.join(', ')}</div>}
-            {data.advanced?.targetMarket?.length > 0 && <div>市场: {data.advanced.targetMarket.join(', ')}</div>}
+            {data.advanced?.certifications?.length > 0 && <div>{t('ai.wizard.previewCert')}: {data.advanced.certifications.join(', ')}</div>}
+            {data.advanced?.targetMarket?.length > 0 && <div>{t('ai.wizard.previewMarket')}: {data.advanced.targetMarket.join(', ')}</div>}
           </div>
         </div>
       )}
@@ -980,11 +981,12 @@ function PresetManager({
   onClose: () => void;
 }) {
   const [newPresetName, setNewPresetName] = useState('');
+  const { t } = useTranslation();
 
   return (
     <div className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-xl space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">管理自定义预设</h4>
+        <h4 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">{t('ai.wizard.manageCustomPresets')}</h4>
         <button onClick={onClose} className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-neutral-600 text-sm">
           ✕
         </button>
@@ -995,7 +997,7 @@ function PresetManager({
           type="text"
           value={newPresetName}
           onChange={(e) => setNewPresetName(e.target.value)}
-          placeholder="输入预设名称..."
+          placeholder={t('ai.wizard.presetNamePlaceholder')}
           className="flex-1 px-3 py-1.5 text-sm border border-neutral-300 dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-success-500"
         />
         <button
@@ -1006,7 +1008,7 @@ function PresetManager({
             }
           }}
           disabled={!newPresetName.trim()}
-          aria-label="保存预设"
+          aria-label={t('ai.wizard.savePreset')}
           className="px-3 py-1.5 bg-primary-container text-primary-main text-sm rounded-lg hover:bg-primary-container disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
@@ -1014,17 +1016,18 @@ function PresetManager({
       </div>
 
       {presets.length === 0 ? (
-        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center py-2">暂无自定义预设</p>
+        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center py-2">{t('ai.wizard.noCustomPresets')}</p>
       ) : (
         <div className="space-y-2 max-h-40 overflow-y-auto">
           {presets.map((preset) => (
             <div key={preset.id} className="flex items-center justify-between p-2 bg-white dark:bg-neutral-700 rounded-lg">
               <div>
-                <div className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{preset.name}</div>
-                <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{preset.description}</div>
+                <div className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t(preset.name)}</div>
+                <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t(preset.description)}</div>
               </div>
               <button
                 onClick={() => onDelete(preset.id)}
+                aria-label={t('ai.wizard.deletePreset')}
                 className="p-1 text-error-500 hover:bg-error-50 dark:hover:bg-error-900/20 rounded"
               >
                 <Trash2 className="w-4 h-4" />

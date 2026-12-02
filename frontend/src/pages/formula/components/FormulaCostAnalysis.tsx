@@ -48,7 +48,7 @@ export function FormulaCostAnalysis({ ingredients = [], totalWeight = 0 }: Formu
       <Card>
         <CardHeader>
           <CardTitle as="h3" className="text-base flex items-center gap-2">
-            <Calculator className="w-5 h-5 text-[var(--color-primary-text)]0" />
+            <Calculator className="w-5 h-5 text-[var(--color-primary-text)]" />
             成本与营养分析
           </CardTitle>
         </CardHeader>
@@ -158,7 +158,7 @@ export function FormulaCostAnalysis({ ingredients = [], totalWeight = 0 }: Formu
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle as="h3" className="text-base flex items-center gap-2">
-            <Calculator className="w-5 h-5 text-[var(--color-primary-text)]0" />
+            <Calculator className="w-5 h-5 text-[var(--color-primary-text)]" />
             成本与营养分析
           </CardTitle>
           <Badge variant={costLevel.color} size="sm">
@@ -272,7 +272,7 @@ export function FormulaCostAnalysis({ ingredients = [], totalWeight = 0 }: Formu
         {suggestions.length > 0 && (
           <div className="border-t border-[var(--border-color)] pt-[var(--space-apple-md)]">
             <h4 className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-2">
-              <Info size={14} className="text-[var(--color-secondary-text)]0" />
+              <Info size={14} className="text-[var(--color-secondary-text)]" />
               优化建议
             </h4>
             <div className="space-y-2">
@@ -281,7 +281,7 @@ export function FormulaCostAnalysis({ ingredients = [], totalWeight = 0 }: Formu
                   key={index}
                   className="flex items-start gap-2 p-2 bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/15 rounded-[var(--radius-Apple-sm)] text-sm"
                 >
-                  <AlertCircle size={14} className="text-[var(--color-secondary-text)]0 mt-0.5 shrink-0" />
+                  <AlertCircle size={14} className="text-[var(--color-secondary-text)] mt-0.5 shrink-0" />
                   <span className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]">{suggestion}</span>
                 </div>
               ))}

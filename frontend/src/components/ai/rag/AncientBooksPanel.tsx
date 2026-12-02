@@ -216,7 +216,7 @@ function DynastyChips({
     clsx(
       'px-2.5 py-1 rounded-full text-xs border transition-colors',
       isActive
-        ? 'bg-primary-700 text-white border-primary-700 dark:bg-primary-600 dark:border-primary-600'
+        ? 'surface-primary border-primary-700 dark:border-primary-600'
         : 'bg-white dark:bg-neutral-900 border-[var(--border-color)] text-[var(--text-secondary)] hover:border-primary-400 dark:hover:border-primary-600',
     )
 
@@ -279,7 +279,7 @@ function BookDetail({ book }: { book: KnowledgeSource }) {
       <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
         {t('ai.knowledge.bookDetail')}
       </p>
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <dl className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
         {fields.map((field) => (
           <div key={field.key} className="min-w-0 text-xs">
             <dt className="text-[var(--text-muted)]">{field.label}</dt>
@@ -444,7 +444,7 @@ export function AncientBooksPanel() {
                 void listQuery.refetch()
                 if (statsQuery.isError) void statsQuery.refetch()
               }}
-              className="mt-1 px-3 py-1.5 text-xs rounded-lg bg-primary-700 hover:bg-primary-600 text-white transition-colors"
+              className="mt-1 px-3 py-1.5 text-xs rounded-lg surface-primary transition-colors"
             >
               {t('ai.knowledge.retry')}
             </button>

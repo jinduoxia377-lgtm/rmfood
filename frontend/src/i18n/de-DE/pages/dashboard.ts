@@ -33,6 +33,7 @@ export default {
     refresh: 'Aktualisieren',
     refreshData: 'Daten aktualisieren',
     refreshDashboardAria: 'Dashboard-Daten aktualisieren',
+    moreActions: 'Weitere Aktionen',
     layoutSettings: 'Layout-Einstellungen',
     columns: 'Spalten',
     gap: 'Abstand',

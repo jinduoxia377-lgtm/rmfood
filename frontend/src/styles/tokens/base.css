@@ -111,6 +111,11 @@
      白字仅 3.6:1；且暗色下色阶反转(D-50)，靠调数字档位无法两态同时达标 ——
      必须由「按模式取值的语义令牌」承担。accent-700 → 白字 7.1:1 ✅ */
   --color-accent-surface: var(--color-accent-700, #6d28d9);
+  /* D-50 / GATE-14：accent 实底配白字语义类（.surface-accent）所需的固定前景与
+     悬停档。两者均【不参与色阶反转】：亮色 base=accent-700(白字 7.10:1)，
+     hover 取更深的 accent-800(白字 8.98:1)。 */
+  --color-on-accent-surface: #ffffff;
+  --color-accent-surface-hover: var(--color-accent-800, #5b21b6);
 
   /* ═══ Semantic Colors ═══ */
   --color-success: var(--color-success-700, #047857);      /* D-58：白字 4.83:1 ✅ */
@@ -122,6 +127,22 @@
   --color-error: var(--color-danger-700, #b91c1c);         /* D-58：白字 5.94:1 ✅ */
   --color-error-bg: var(--color-danger-50);
   --color-error-text: #991b1b;
+  /* ── 语义边框/次级文本别名（H1：消除「幻影令牌」──
+     DoePage 使用 border-[var(--color-primary-border)] /
+     border-[var(--color-warning-border)] / text-[var(--color-secondary-text)]，
+     此前这三枚令牌未在 :root/.dark 定义 → 亮色下解析为无效变量而回退继承色。 */
+  --color-primary-border: var(--color-primary);
+  --color-warning-border: var(--color-warning);
+  --color-secondary-text: var(--color-secondary);
+  /* GATE-08 补全（2026-11-12）：success/error/secondary/accent 的 -border 与 accent-text
+     被多页引用（AIAssistantPage/AcademicReportPage/BusinessInsightsTab/OverviewTab 等），
+     但此前未在 :root 声明 → 编译产物全文无声明，边框/文字透明。按同族 -border 取主色、
+     -text 取深色档（白底 AA）补齐；暗色对应值见 dark.css 同名块。 */
+  --color-success-border: var(--color-success);
+  --color-error-border: var(--color-error);
+  --color-secondary-border: var(--color-secondary);
+  --color-accent-border: var(--color-accent);
+  --color-accent-text: var(--color-accent-700, #6d28d9);
   /* D-56 同族：error 色阶缺 950 档（danger 族有），源码使用了 bg-error-950 */
   --color-error-950: var(--color-danger-950);
   --color-info: var(--color-info-500);
@@ -168,6 +189,10 @@
      全部 ≥ 4.5:1 AA。 */
   --color-secondary-surface: var(--color-secondary-700, #1d4ed8);
   --color-secondary-surface-deep: var(--color-secondary-800, #1e40af);
+  /* D-50 / GATE-14：secondary 实底配白字语义类（.surface-secondary）固定前景 + 悬停档。
+     亮色 base=secondary-700(白字 6.70:1)，hover 取更深的 secondary-800(白字 8.72:1)。 */
+  --color-on-secondary-surface: #ffffff;
+  --color-secondary-surface-hover: var(--color-secondary-800, #1e40af);
   --color-success-surface: var(--color-success-700, #047857);
   --color-success-surface-deep: var(--color-success-800, #065f46);
   --color-warning-surface: var(--color-warning-700, #b45309);
@@ -267,15 +292,20 @@
   --font-serif: 'Noto Serif SC', Georgia, 'Times New Roman', serif;
 
   /* ═══ Typography Scale — DESIGN.md v1.0 ═══ */
-  --text-h1: 2.25rem;    /* 36px — page heading */
-  --text-h1-line-height: 1.22;
+  --text-h1: 3.5rem;     /* 56px — page heading (desktop; mobile overridden at ≤640px) */
+  --text-h1-line-height: 1.1;
   --text-h1-font-weight: 600;
-  --text-h1-tracking: -0.015em;
+  --text-h1-tracking: -0.02em;
 
-  --text-h2: 1.75rem;    /* 28px — section heading */
-  --text-h2-line-height: 1.28;
+  --text-h2: 2rem;       /* 32px — section heading (desktop; mobile overridden at ≤640px) */
+  --text-h2-line-height: 1.25;
   --text-h2-font-weight: 600;
-  --text-h2-tracking: -0.01em;
+  --text-h2-tracking: -0.015em;
+
+  --text-h2-xl: 2.75rem; /* 44px — reserved large section heading */
+  --text-h2-xl-line-height: 1.15;
+  --text-h2-xl-font-weight: 600;
+  --text-h2-xl-tracking: -0.02em;
 
   --text-h3: 1.5rem;     /* 24px — sub-heading */
   --text-h3-line-height: 1.33;
@@ -394,6 +424,12 @@
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1.0);
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-elegant: cubic-bezier(0.16, 1, 0.3, 1);
+  /* 强 ease-out：入场/展开的收尾段（面板淡入、折叠展开）。此前组件无专用 ease-out
+     令牌，常错用 --ease-standard（标准 in-out）顶替；此处补一枚干净的 ease-out。 */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* iOS 抽屉曲线：原在 FoodMaterialDetailDrawer 内联 <style> 定义为局部 --ease-drawer，
+     提升为全局令牌（进入 240ms / 退出 200ms 共用此曲线）。 */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* ═══ Layout Variables ═══ */
   --sidebar-width: 176px;
@@ -405,6 +441,7 @@
   --z-sidebar: 301;       /* sidebar 在 overlay 之上 */
   --z-header: 100;        /* 顶栏在内容之上、overlay 之下 */
   --z-modal-backdrop: 1000;
+  --z-modal-content: 1001;  /* 模态内容层：高于 backdrop(1000)，低于 toast(1200)/tooltip(1300) */
   --z-toast: 1200;
   --z-tooltip: 1300;
   --z-dropdown: 500;        /* 下拉面板：高于 header(100)/sidebar(301)/overlay(300)，低于 modal(1000) */
@@ -563,8 +600,10 @@
   /* ── 骨架屏动画色 ── */
   --skeleton-start: rgba(209, 213, 219, 0.6);
   --skeleton-mid: rgba(229, 231, 235, 0.8);
+  --skeleton-end: rgba(241, 245, 249, 0.9);      /* 新增：shimmer 收尾亮档（slate-100 @ 90%），补全 start→mid→end */
   --skeleton-dark-start: rgba(55, 65, 81, 0.4);
   --skeleton-dark-mid: rgba(75, 85, 99, 0.5);
+  --skeleton-dark-end: rgba(107, 114, 128, 0.6); /* 新增：暗色 shimmer 收尾（slate-500 @ 60%） */
 }
 
 /* ═══ Dashboard 点状网格背景 ═══ */

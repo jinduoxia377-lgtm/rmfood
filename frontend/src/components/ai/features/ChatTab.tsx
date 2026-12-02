@@ -40,6 +40,7 @@ import { Button } from '@/components/ui'
 
 // ===== 专业内容组件（⚡ P3 性能优化：仅打开模态框时才下载，含 recharts 依赖） =====
 import type { ProfessionalReportProps as ProfessionalReportModalProps } from '@/components/ai/components/ProfessionalReport'
+import { ExportFormat } from '@/types/ai.types'
 const ProfessionalReportModal = React.lazy(() => import('@/components/ai/components/ProfessionalReport').then(m => ({ default: m.ProfessionalReport })))
 
 // ===== 新功能组件（⚡ P3 性能优化：均为条件渲染的模态框，改为懒加载缩小 ChatTab 首屏 bundle） =====
@@ -116,7 +117,7 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
     historySessions, activeSessionId, historyVisible,
     // UI
     highlightedMessageId,
-    detailsCall, detailsOpen,
+    detailsCall, detailsOpen, setDetailsCall, setDetailsOpen,
     // 引擎
     llmAvailable, llmModel, scenarioMode,
     assistantCount, elapsedSeconds,
@@ -137,6 +138,8 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
     showFormulaList, setShowFormulaList, searchQuery,
     // 报告
     showReportModal, setShowReportModal, reportData, isGeneratingReport,
+    reportVersions, currentReportVersion, compareReportVersions,
+    exportToPDF, exportToWord,
     // 思考过程
     thinkingSteps,
     // 方法
@@ -149,8 +152,7 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
   } = ctx
 
   // ===== 本地 UI 状态 =====
-  const [detailsCallLocal, setDetailsCall] = React.useState<typeof detailsCall>(null)
-  const [detailsOpenLocal, setDetailsOpen] = React.useState(false)
+  // 详情面板状态（detailsCall/detailsOpen/setDetailsCall/setDetailsOpen）已改由 context 驱动，见上方 ctx 解构。
 
   // ===== 新功能：设置/分享/搜索 =====
   const [showUserProfileSettings, setShowUserProfileSettings] = React.useState(false)
@@ -199,16 +201,6 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
     triggerRef: expandTriggerRef,
     onCollapse: () => setChatExpanded(false),
   })
-
-  // ── 同步 Context 状态到本地（用于回调）──
-  React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 镜像 Context 状态到本地，保持现有同步逻辑不变
-    if (detailsCall !== detailsCallLocal) setDetailsCall(detailsCall)
-  }, [detailsCall])
-  React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 镜像 Context 状态到本地，保持现有同步逻辑不变
-    if (detailsOpen !== detailsOpenLocal) setDetailsOpen(detailsOpen)
-  }, [detailsOpen])
 
   // ── 从结构化内容提取配方并真正保存到后端 /formulas ──
   // 保存前调用 AI 配方校验（/ai/formula/validate）：
@@ -658,10 +650,10 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
         </div>
 
         {/* Details 面板 — 移动端为全屏抽屉，sm+ 恢复为右侧内嵌列 */}
-        {detailsOpenLocal && detailsCallLocal && (
+        {detailsOpen && detailsCall && (
           <div className="fixed inset-y-0 right-0 z-50 w-full max-w-[320px] flex-shrink-0 border-l border-[var(--border-color)] overflow-hidden sm:static sm:z-auto sm:w-[320px] sm:max-w-none">
             <DetailsPanel
-              selectedCall={{ ...detailsCallLocal, arguments: detailsCallLocal.args } as unknown as ToolCall}
+              selectedCall={{ ...detailsCall, arguments: detailsCall.args } as unknown as ToolCall}
               onClose={() => setDetailsOpen(false)}
               title={t('ai.chat.toolCallDetail')}
             />
@@ -755,6 +747,18 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
             <ProfessionalReportModal
               report={reportData as ProfessionalReportModalProps['report']}
               isLoading={isGeneratingReport}
+              versions={reportVersions}
+              currentVersion={currentReportVersion}
+              compareVersions={compareReportVersions as React.ComponentProps<typeof ProfessionalReportModal>['compareVersions']}
+              onExport={async (format) => {
+                // PDF/Word 走后端端点（无客户端映射）；其余格式由 ProfessionalReport
+                // 内部 EXPORT_FORMAT_TO_CLIENT 优先处理，不会进入此 handler。
+                if (format === ExportFormat.PDF) {
+                  await exportToPDF()
+                } else if (format === ExportFormat.WORD) {
+                  await exportToWord()
+                }
+              }}
               onClose={() => setShowReportModal(false)}
             />
           </React.Suspense>

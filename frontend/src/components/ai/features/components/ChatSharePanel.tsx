@@ -27,6 +27,7 @@
  */
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Share2,
   Link2,
@@ -216,6 +217,7 @@ const SocialPlatformButton: React.FC<{
   shareData: ShareData;
   onClick: (platform: SocialPlatform) => void;
 }> = memo(({ platform, onClick }) => {
+  const { t } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -231,8 +233,8 @@ const SocialPlatformButton: React.FC<{
         focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500
         min-w-[72px]
       `}
-      title={`分享到 ${platform.name}`}
-      aria-label={`分享到 ${platform.name}`}
+      title={t('ai.chat.share.shareTo', { platform: platform.name })}
+      aria-label={t('ai.chat.share.shareTo', { platform: platform.name })}
     >
       {/* 图标 */}
       <div className={`text-white transition-transform ${isHovered ? 'scale-115' : ''}`}>{platform.icon}</div>
@@ -243,7 +245,7 @@ const SocialPlatformButton: React.FC<{
       {/* 悬浮提示 */}
       {isHovered && (
         <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-neutral-900 text-white text-xs rounded whitespace-nowrap opacity-100 animate-fade-in pointer-events-none">
-          {platform.needsPopup ? '点击查看' : '立即分享'}
+          {platform.needsPopup ? t('ai.chat.share.viewForPopup') : t('ai.chat.share.shareNow')}
         </div>
       )}
     </button>
@@ -261,11 +263,12 @@ const TabSwitcher: React.FC<{
   activeTab: PanelTab;
   onTabChange: (tab: PanelTab) => void;
 }> = ({ activeTab, onTabChange }) => {
+  const { t } = useTranslation();
   const tabs: { id: PanelTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'social', label: '社交平台', icon: <Share2 className="w-4 h-4" /> },
-    { id: 'link', label: '复制链接', icon: <Link2 className="w-4 h-4" /> },
-    { id: 'qrcode', label: '二维码', icon: <QrCode className="w-4 h-4" /> },
-    { id: 'export', label: '导出', icon: <Download className="w-4 h-4" /> },
+    { id: 'social', label: 'ai.chat.share.tabSocial', icon: <Share2 className="w-4 h-4" /> },
+    { id: 'link', label: 'ai.chat.share.tabLink', icon: <Link2 className="w-4 h-4" /> },
+    { id: 'qrcode', label: 'ai.chat.share.tabQrcode', icon: <QrCode className="w-4 h-4" /> },
+    { id: 'export', label: 'ai.chat.share.tabExport', icon: <Download className="w-4 h-4" /> },
   ];
 
   return (
@@ -285,7 +288,7 @@ const TabSwitcher: React.FC<{
           `}
         >
           {tab.icon}
-          <span className="hidden sm:inline">{tab.label}</span>
+          <span className="hidden sm:inline">{t(tab.label)}</span>
         </button>
       ))}
     </div>
@@ -334,6 +337,7 @@ export function ChatSharePanel({
   onShareComplete,
   className = '',
 }: ChatSharePanelProps) {
+  const { t } = useTranslation();
   // ===== 合并配置 =====
   const finalConfig = useMemo(() => ({ ...DEFAULT_CONFIG, ...config }), [config]);
 
@@ -395,7 +399,7 @@ export function ChatSharePanel({
       logger.debug('[ChatSharePanel] 分享链接已生成:', { link: link.substring(0, 50) + '...' });
     } catch (err) {
       logger.error('[ChatSharePanel] 生成分享链接失败:', err);
-      setError('生成链接失败，请重试');
+      setError(t('ai.chat.share.error.errLink'));
     }
   }, [shareData, finalConfig]);
 
@@ -429,7 +433,7 @@ export function ChatSharePanel({
       logger.info('[ChatSharePanel] 链接已复制到剪贴板');
     } catch (err) {
       logger.error('[ChatSharePanel] 复制失败:', err);
-      setError('复制失败，请手动选择文本复制');
+      setError(t('ai.chat.share.error.errCopy'));
 
       // 提供降级方案：选中文本
       const textarea = document.createElement('textarea');
@@ -463,7 +467,7 @@ export function ChatSharePanel({
           const newWindow = window.open(url, '_blank', 'width=600,height=400');
 
           if (!newWindow) {
-            setError('弹出窗口被阻止，请允许弹出窗口后重试');
+            setError(t('ai.chat.share.error.errPopupBlocked'));
             return;
           }
 
@@ -472,7 +476,7 @@ export function ChatSharePanel({
         }
       } catch (err) {
         logger.error(`[ChatSharePanel] 分享到 ${platform.name} 失败:`, err);
-        setError(`分享到 ${platform.name} 失败`);
+        setError(t('ai.chat.share.error.errShareFailed', { platform: platform.name }));
       }
     },
     [shareData, generatedLink, onShareComplete],
@@ -485,7 +489,7 @@ export function ChatSharePanel({
    */
   const handleGenerateQRCode = useCallback(async () => {
     if (!generatedLink) {
-      setError('请先生成分享链接');
+      setError(t('ai.chat.share.error.errNeedLink'));
       return;
     }
 
@@ -510,7 +514,7 @@ export function ChatSharePanel({
       logger.info('[ChatSharePanel] 二维码生成成功');
     } catch (err) {
       logger.error('[ChatSharePanel] 二维码生成失败:', err);
-      setError('二维码生成失败，请检查网络连接或刷新页面重试');
+      setError(t('ai.chat.share.error.errQr'));
     } finally {
       setIsGeneratingQR(false);
     }
@@ -533,7 +537,7 @@ export function ChatSharePanel({
       logger.info('[ChatSharePanel] 二维码已下载');
     } catch (err) {
       logger.error('[ChatSharePanel] 下载二维码失败:', err);
-      setError('下载失败，请右键保存图片');
+      setError(t('ai.chat.share.error.errDownload'));
     }
   }, [qrCodeDataUrl]);
 
@@ -560,7 +564,7 @@ export function ChatSharePanel({
             // 使用 html2canvas 将内容渲染为图片（需动态导入）
             // 注意：实际使用时需要传入要截图的 DOM 元素引用
             logger.warn('[ChatSharePanel] PNG 导出需要 html2canvas 库支持');
-            setError('PNG 导出功能开发中，敬请期待');
+            setError(t('ai.chat.share.error.errPngWip'));
             break;
           }
 
@@ -583,7 +587,7 @@ export function ChatSharePanel({
         logger.info(`[ChatSharePanel] 已导出为 ${format.toUpperCase()} 格式`);
       } catch (err) {
         logger.error(`[ChatSharePanel] 导出 ${format} 失败:`, err);
-        setError(`导出失败: ${err instanceof Error ? err.message : '未知错误'}`);
+        setError(t('ai.chat.share.error.errExport', { error: err instanceof Error ? err.message : t('ai.chat.share.error.errUnknown') }));
       } finally {
         setIsExporting(false);
       }
@@ -685,16 +689,16 @@ export function ChatSharePanel({
             </div>
             <div>
               <h3 id="share-panel-title" className="text-base font-semibold text-neutral-900 dark:text-white">
-                分享内容
+                {t('ai.chat.share.headerTitle')}
               </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">{shareData.title || '分享 AI 对话内容'}</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">{shareData.title || t('ai.chat.share.headerSubtitle')}</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
             className="p-2 rounded-lg hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500"
-            aria-label="关闭分享面板"
+            aria-label={t('ai.chat.share.closeAria')}
           >
             <X className="w-5 h-5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
           </button>
@@ -736,7 +740,7 @@ export function ChatSharePanel({
               {/* 快捷操作提示 */}
               <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800 rounded-lg px-3 py-2">
                 <Shield className="w-3.5 h-3.5" />
-                <span>所有分享均通过官方 API 进行，安全可靠</span>
+                <span>{t('ai.chat.share.secureNote')}</span>
               </div>
             </div>
           )}
@@ -746,14 +750,14 @@ export function ChatSharePanel({
             <div className="space-y-4 animate-fade-in">
               {/* 链接预览 */}
               <div className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-3">
-                <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2">分享链接</label>
+                <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2">{t('ai.chat.share.linkLabel')}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={generatedLink}
                     readOnly
                     className="flex-1 px-3 py-2 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-neutral-700 dark:text-neutral-300 font-mono truncate"
-        aria-label="分享链接"
+        aria-label={t('ai.chat.share.linkAria')}
       />
                   <button
                     onClick={handleCopyLink}
@@ -772,12 +776,12 @@ export function ChatSharePanel({
                     {copiedLink ? (
                       <>
                         <Check className="w-4 h-4" />
-                        <span>已复制</span>
+                        <span>{t('ai.chat.share.copied')}</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-4 h-4" />
-                        <span>复制</span>
+                        <span>{t('ai.chat.share.copy')}</span>
                       </>
                     )}
                   </button>
@@ -791,16 +795,16 @@ export function ChatSharePanel({
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
                       <Clock className="w-4 h-4" />
-                      <span>有效期</span>
+                      <span>{t('ai.chat.share.expiry')}</span>
                     </div>
                     <select
                       value={finalConfig.linkExpiresInDays}
                       disabled
                       className="px-2 py-1 text-xs bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md text-neutral-700 dark:text-neutral-300"
                     >
-                      <option value={0}>永久有效</option>
-                      <option value={7}>7 天</option>
-                      <option value={30}>30 天</option>
+                      <option value={0}>{t('ai.chat.share.expiryPermanent')}</option>
+                      <option value={7}>{t('ai.chat.share.expiryDays', { count: 7 })}</option>
+                      <option value={30}>{t('ai.chat.share.expiryDays', { count: 30 })}</option>
                     </select>
                   </div>
                 )}
@@ -809,7 +813,7 @@ export function ChatSharePanel({
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
                     <Eye className="w-4 h-4" />
-                    <span>访问次数</span>
+                    <span>{t('ai.chat.share.visits')}</span>
                   </div>
                   <span className="font-medium text-neutral-900 dark:text-white">0 次</span>
                 </div>
@@ -827,7 +831,7 @@ export function ChatSharePanel({
                   className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-lg transition-colors"
                 >
                   <FileText className="w-4 h-4" />
-                  仅复制文本内容（不含链接）
+                  {t('ai.chat.share.copyTextOnly')}
                 </button>
               </div>
             </div>
@@ -843,7 +847,7 @@ export function ChatSharePanel({
                     <QrCode className="w-10 h-10 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
                   </div>
                   <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4 text-center">
-                    生成二维码，方便手机扫码查看
+                    {t('ai.chat.share.qrHint')}
                   </p>
                   <button
                     onClick={handleGenerateQRCode}
@@ -853,12 +857,12 @@ export function ChatSharePanel({
                     {isGeneratingQR ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>生成中...</span>
+                        <span>{t('ai.chat.share.generating')}</span>
                       </>
                     ) : (
                       <>
                         <QrCode className="w-4 h-4" />
-                        <span>生成二维码</span>
+                        <span>{t('ai.chat.share.generateQr')}</span>
                       </>
                     )}
                   </button>
@@ -869,7 +873,7 @@ export function ChatSharePanel({
                   {/* 二维码图片 */}
                   <div className="relative group">
                     <div className="p-4 bg-white dark:bg-neutral-900 rounded-2xl shadow-inner border-2 border-dashed border-neutral-200">
-                      <img src={qrCodeDataUrl} alt="分享二维码" className="w-48 h-48 rounded-lg" />
+                      <img src={qrCodeDataUrl} alt={t('ai.chat.share.qrAlt')} className="w-48 h-48 rounded-lg" />
                     </div>
 
                     {/* 悬浮遮罩 */}
@@ -879,7 +883,7 @@ export function ChatSharePanel({
                         className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-neutral-900 text-neutral-900 rounded-lg font-medium shadow-lg transform scale-90 group-hover:scale-100 transition-transform"
                       >
                         <Download className="w-4 h-4" />
-                        <span>下载</span>
+                        <span>{t('ai.chat.share.download')}</span>
                       </button>
                     </div>
                   </div>
@@ -891,19 +895,19 @@ export function ChatSharePanel({
                       className="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-primary-700 bg-primary-50 dark:bg-primary-300/20 rounded-lg hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors"
                     >
                       <Download className="w-4 h-4" />
-                      下载二维码
+                      {t('ai.chat.share.downloadQr')}
                     </button>
                     <button
                       onClick={() => setShowQRCode(false)}
                       className="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-neutral-600 bg-neutral-100 dark:bg-neutral-800 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
                     >
-                      重新生成
+                      {t('ai.chat.regenerate')}
                     </button>
                   </div>
 
                   {/* 提示文字 */}
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 text-center">
-                    使用手机扫描二维码即可在移动端查看完整内容
+                    {t('ai.chat.share.scanHint')}
                   </p>
                 </div>
               )}
@@ -920,19 +924,19 @@ export function ChatSharePanel({
                     format: 'markdown' as ExportFormat,
                     label: 'Markdown',
                     icon: <FileText className="w-5 h-5" />,
-                    desc: '.md 文本文件',
+                    desc: t('ai.chat.share.fmtMdDesc'),
                   },
                   {
                     format: 'png' as ExportFormat,
-                    label: 'PNG 图片',
+                    label: t('ai.chat.share.fmtPng'),
                     icon: <Image className="w-5 h-5" />,
-                    desc: '高清图片',
+                    desc: t('ai.chat.share.fmtPngDesc'),
                   },
                   {
                     format: 'json' as ExportFormat,
-                    label: 'JSON 数据',
+                    label: t('ai.chat.share.fmtJson'),
                     icon: <Download className="w-5 h-5" />,
-                    desc: '结构化数据',
+                    desc: t('ai.chat.share.fmtJsonDesc'),
                   },
                 ].map((item) => (
                   <button
@@ -970,7 +974,7 @@ export function ChatSharePanel({
 
               {/* 导出预览 */}
               <div className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-3 max-h-32 overflow-y-auto">
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">导出内容预览：</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">{t('ai.chat.share.exportPreview')}</p>
                 <pre className="text-xs text-neutral-700 dark:text-neutral-300 font-mono line-clamp-3">
                   {shareData.text.substring(0, 200)}...
                 </pre>
@@ -985,12 +989,12 @@ export function ChatSharePanel({
                 {isExporting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>导出中...</span>
+                    <span>{t('ai.chat.share.exporting')}</span>
                   </>
                 ) : (
                   <>
                     <Download className="w-4 h-4" />
-                    <span>导出为 {selectedExportFormat.toUpperCase()}</span>
+                    <span>{t('ai.chat.share.exportAs', { format: selectedExportFormat.toUpperCase() })}</span>
                   </>
                 )}
               </button>
@@ -1003,7 +1007,7 @@ export function ChatSharePanel({
           <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
             <div className="flex items-center gap-1">
               <Shield className="w-3.5 h-3.5" />
-              <span>安全分享</span>
+              <span>{t('ai.chat.share.secureShare')}</span>
             </div>
             <span>RMFOOD 配方平台 v1.0</span>
           </div>
@@ -1019,7 +1023,7 @@ export function ChatSharePanel({
                 {popupPlatform.icon}
               </div>
               <div className="flex-1">
-                <h4 className="font-semibold text-neutral-900 dark:text-white mb-1">分享到 {popupPlatform.name}</h4>
+                <h4 className="font-semibold text-neutral-900 dark:text-white mb-1">{t('ai.chat.share.shareTo', { name: popupPlatform.name })}</h4>
                 <p className="text-sm text-neutral-600 dark:text-neutral-400">{popupPlatform.popupContent}</p>
               </div>
               <button
@@ -1034,7 +1038,7 @@ export function ChatSharePanel({
               {/* 二维码展示区域（如果需要） */}
               {showQRCode && qrCodeDataUrl && popupPlatform.id === 'wechat' && (
                 <div className="flex justify-center py-3">
-                  <img src={qrCodeDataUrl} alt="微信扫码" className="w-40 h-40 rounded-lg" />
+                  <img src={qrCodeDataUrl} alt={t('ai.chat.share.wechatScanAlt')} className="w-40 h-40 rounded-lg" />
                 </div>
               )}
 
@@ -1047,13 +1051,13 @@ export function ChatSharePanel({
                   }}
                   className="flex-1 py-2.5 text-sm font-medium bg-primary-container text-primary-main rounded-lg hover:bg-primary-container transition-colors"
                 >
-                  复制内容
+                  {t('ai.chat.share.copyContent')}
                 </button>
                 <button
                   onClick={() => setPopupPlatform(null)}
                   className="flex-1 py-2.5 text-sm font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
                 >
-                  关闭
+                  {t('ai.chat.close')}
                 </button>
               </div>
             </div>

@@ -1,4 +1,4 @@
-export interface NodeAnnotationEntry {
+﻿export interface NodeAnnotationEntry {
   id: string
   nodeId: string
   author: string
@@ -37,7 +37,7 @@ export default function AnnotationPanel({
         </div>
         <button onClick={onClose} className="w-5 h-5 rounded flex items-center justify-center hover:bg-danger-100 dark:hover:bg-danger-800/30 text-neutral-400">✕</button>
       </div>
-      <div className="p-3 space-y-2 max-h-[40vh] overflow-y-auto custom-scrollbar">
+      <div className="p-3 space-y-2 max-h-[40dvh] overflow-y-auto custom-scrollbar">
         {nodeAnnotations.length > 0 ? nodeAnnotations.map(ann => (
           <div key={ann.id} className={`rounded-lg p-2.5 ${ann.resolved ? 'bg-neutral-50/80 dark:bg-neutral-800/30 opacity-60' : 'bg-danger-50/50 dark:bg-danger-950/10'}`}>
             <div className="flex items-center justify-between mb-1">

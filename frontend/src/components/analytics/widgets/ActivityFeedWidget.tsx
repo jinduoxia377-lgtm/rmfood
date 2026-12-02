@@ -44,7 +44,7 @@ export const ActivityFeedWidget: React.FC<Props> = ({ title = '近期动态', li
         )}
       </div>
 
-      <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
+      <div className="space-y-3 max-h-[420px] overflow-y-auto overscroll-contain pr-1 custom-scrollbar">
         {items.length > 0 ? items.map((activity, idx) => {
           const cfg = TYPE_CONFIG[activity.type] || TYPE_CONFIG.formula
           const Icon = cfg.icon

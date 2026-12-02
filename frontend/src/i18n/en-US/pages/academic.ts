@@ -47,5 +47,7 @@ export default {
     deletedReports: 'Deleted {{count}} reports',
     reportDeleted: 'Report deleted',
     reportDuplicated: 'Report duplicated',
+    reportNotFound: 'Report not found',
+    reportNotFoundDesc: 'The report could not be found; it may have been deleted.',
   },
 }

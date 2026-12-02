@@ -146,7 +146,7 @@ export default function BusinessInsightsTab({ filters }: Props) {
     <div className="space-y-[var(--space-apple-md)]">
 
       {/* ── KPI 概览行 ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
         <StatCard
           label="药食同源占比"
           value={`${food_homology_ratio.ratio_percent}%`}

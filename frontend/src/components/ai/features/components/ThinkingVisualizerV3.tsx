@@ -62,6 +62,7 @@ import {
   DIMENSION_CONFIG,
 } from '../types/thinkingTypes'
 import type { ThinkingStep } from './ThinkingVisualizer'
+import { useTranslation } from 'react-i18next'
 
 const ICON_MAP: Record<string, React.ComponentType<any>> = {
   Brain, Search, GitBranch, Target, Sparkles, GitFork, Lightbulb,
@@ -89,10 +90,10 @@ interface ViewMode {
 }
 
 const VIEW_MODES: ViewMode[] = [
-  { type: 'tree', label: '树形路径', icon: GitBranch },
-  { type: 'timeline', label: '时间线', icon: Timer },
-  { type: 'decomposition', label: '问题拆解', icon: Network },
-  { type: 'dimensions', label: '维度分析', icon: Layers },
+  { type: 'tree', label: 'ai.thinking.view.tree', icon: GitBranch },
+  { type: 'timeline', label: 'ai.thinking.view.timeline', icon: Timer },
+  { type: 'decomposition', label: 'ai.thinking.view.decomposition', icon: Network },
+  { type: 'dimensions', label: 'ai.thinking.view.dimensions', icon: Layers },
 ]
 
 function ConfidenceBar({ confidence, size = 'sm' }: { confidence: number; size?: 'sm' | 'md' }) {
@@ -117,17 +118,18 @@ function ConfidenceBar({ confidence, size = 'sm' }: { confidence: number; size?:
 }
 
 function StatusDot({ status }: { status: ThinkingStepV3['status'] }) {
+  const { t } = useTranslation()
   const config = {
-    pending: { cls: 'bg-neutral-300 dark:bg-neutral-600', icon: null, label: '等待' },
-    processing: { cls: 'bg-secondary-500 animate-pulse', icon: Clock, label: '处理中' },
-    completed: { cls: 'bg-primary-500', icon: CheckCircle2, label: '完成' },
-    error: { cls: 'bg-error-500', icon: AlertTriangle, label: '错误' },
-    skipped: { cls: 'bg-neutral-400 dark:bg-neutral-500', icon: EyeOff, label: '跳过' },
-    revised: { cls: 'bg-warning-500', icon: RotateCcw, label: '已修订' },
-  }[status] || { cls: 'bg-neutral-300 dark:bg-neutral-600', icon: null, label: String(status || '未知') }
+    pending: { cls: 'bg-neutral-300 dark:bg-neutral-600', icon: null, label: 'ai.thinking.status.pending' },
+    processing: { cls: 'bg-secondary-500 animate-pulse', icon: Clock, label: 'ai.thinking.status.processing' },
+    completed: { cls: 'bg-primary-500', icon: CheckCircle2, label: 'ai.thinking.status.completed' },
+    error: { cls: 'bg-error-500', icon: AlertTriangle, label: 'ai.thinking.status.error' },
+    skipped: { cls: 'bg-neutral-400 dark:bg-neutral-500', icon: EyeOff, label: 'ai.thinking.status.skipped' },
+    revised: { cls: 'bg-warning-500', icon: RotateCcw, label: 'ai.thinking.status.revised' },
+  }[status] || { cls: 'bg-neutral-300 dark:bg-neutral-600', icon: null, label: 'ai.thinking.status.unknown' }
   const Icon = config.icon
   return (
-    <div className="flex items-center gap-1" title={config.label}>
+    <div className="flex items-center gap-1" title={t(config.label)}>
       <div className={`w-2.5 h-2.5 rounded-full ${config.cls}`} />
       {Icon && <Icon className="w-3 h-3 text-current" />}
     </div>
@@ -135,29 +137,31 @@ function StatusDot({ status }: { status: ThinkingStepV3['status'] }) {
 }
 
 function DimensionBadge({ dimension }: { dimension: ThinkingDimension }) {
-  const cfg = DIMENSION_CONFIG[dimension as keyof typeof DIMENSION_CONFIG] || DIMENSION_CONFIG['technical'] || { color: 'text-neutral-500', bgColor: 'bg-neutral-100 dark:bg-neutral-800', label: String(dimension || '未知'), icon: 'Tag' }
+  const { t } = useTranslation()
+  const cfg = DIMENSION_CONFIG[dimension as keyof typeof DIMENSION_CONFIG] || DIMENSION_CONFIG['technical'] || { color: 'text-neutral-500', bgColor: 'bg-neutral-100 dark:bg-neutral-800', label: 'ai.thinking.status.unknown', icon: 'Tag' }
   const DimIcon = ICON_MAP[cfg.icon] || Tag
   return (
     <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${cfg.color} ${cfg.bgColor}`}>
       <DimIcon className="w-2.5 h-2.5" />
-      {cfg.label}
+      {t(cfg.label)}
     </span>
   )
 }
 
 function StepTypeBadge({ type }: { type: ThinkingStepType }) {
-  const cfg = STEP_TYPE_CONFIG[type] || STEP_TYPE_CONFIG['analysis'] || { bgColor: 'bg-neutral-100 dark:bg-neutral-800', textColor: 'text-neutral-600', label: String(type || '未知'), icon: 'Brain' }
+  const { t } = useTranslation()
+  const cfg = STEP_TYPE_CONFIG[type] || STEP_TYPE_CONFIG['analysis'] || { bgColor: 'bg-neutral-100 dark:bg-neutral-800', textColor: 'text-neutral-600', label: 'ai.thinking.status.unknown', icon: 'Brain' }
   const TypeIcon = ICON_MAP[cfg.icon] || Brain
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.bgColor} ${cfg.textColor}`}>
       <TypeIcon className="w-3 h-3" />
-      {cfg.label}
+      {t(cfg.label)}
     </span>
   )
 }
 
 /** StepCardV3 内部错误边界 — 单个步骤渲染失败不影响整体 */
-class StepCardErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
+class StepCardErrorBoundary extends React.Component<{ children: React.ReactNode; renderErrorText?: string }, { hasError: boolean; error: Error | null }> {
   constructor(props: { children: React.ReactNode }) {
     super(props)
     this.state = { hasError: false, error: null }
@@ -171,7 +175,7 @@ class StepCardErrorBoundary extends React.Component<{ children: React.ReactNode 
         <div className="p-3 rounded-xl border border-warning-200 bg-warning-50/50 dark:border-warning-800 dark:bg-warning-950/20 ml-[var(--depth-px,0px)]">
           <div className="flex items-center gap-2 text-warning-600 dark:text-warning-700">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="text-xs">步骤渲染异常</span>
+            <span className="text-xs">{this.props.renderErrorText || 'Step render error'}</span>
           </div>
           <p className="text-xs text-warning-500 mt-1 font-mono">{this.state.error?.message}</p>
         </div>
@@ -190,6 +194,7 @@ const StepCardV3: React.FC<{
   onToggle: () => void
   onAction: (action: 'approve' | 'reject' | 'revise') => void
 }> = ({ step, isActive, depth, isExpanded, children, onToggle, onAction }) => {
+  const { t } = useTranslation()
   const typeCfg = STEP_TYPE_CONFIG[step.type] || STEP_TYPE_CONFIG['analysis']
   const TypeIcon = ICON_MAP[typeCfg?.icon] || Brain
 
@@ -198,7 +203,7 @@ const StepCardV3: React.FC<{
   const safeDimension = step.dimension && dimCfg ? step.dimension : 'technical'
 
   return (
-    <StepCardErrorBoundary>
+    <StepCardErrorBoundary renderErrorText={t('ai.thinking.renderError')}>
     <div className={``} style={{ marginLeft: `${depth * 20}px` }}>
       <div
         className={`group relative p-3.5 rounded-xl border transition-all duration-300 ${
@@ -213,7 +218,7 @@ const StepCardV3: React.FC<{
           <div className="absolute inset-0 bg-white/40 dark:bg-neutral-900/40 rounded-xl flex items-center justify-center z-10 backdrop-blur-[1px]">
             <div className="flex items-center gap-2 text-secondary-600 dark:text-secondary-700">
               <Clock className="w-4 h-4 animate-spin" />
-              <span className="text-xs font-medium">思考中...</span>
+              <span className="text-xs font-medium">{t('ai.thinking.thinkingInProgress')}</span>
             </div>
           </div>
         )}
@@ -238,7 +243,7 @@ const StepCardV3: React.FC<{
                 {(children && children.length > 0) && (
                   <button onClick={(e) => { e.stopPropagation(); onToggle() }}
                     className="p-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded transition-colors"
-                    title={isExpanded ? '收起子步骤' : '展开子步骤'}>
+                    title={isExpanded ? t('ai.thinking.collapseSub') : t('ai.thinking.expandSub')}>
                     {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" /> : <ChevronDown className="w-3.5 h-3.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />}
                   </button>
                 )}
@@ -257,7 +262,7 @@ const StepCardV3: React.FC<{
             <div className="flex items-center gap-2 mt-2">
               {step.evidence && Array.isArray(step.evidence) && step.evidence.length > 0 && (
                 <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] flex items-center gap-0.5">
-                  <FileText className="w-2.5 h-2.5" />{step.evidence.length} 条证据
+                  <FileText className="w-2.5 h-2.5" />{t('ai.thinking.evidenceCount', { count: step.evidence.length })}
                 </span>
               )}
               {step.metadata?.durationMs != null && (
@@ -267,7 +272,7 @@ const StepCardV3: React.FC<{
               )}
               {(step.childrenIds && step.childrenIds.length > 0) && !isExpanded && (
                 <span className="text-xs text-secondary-500 cursor-pointer hover:underline"  role="button" tabIndex={0} onClick={onToggle}>
-                  {step.childrenIds.length} 个子步骤 →
+                  {t('ai.thinking.subStepCount', { count: step.childrenIds.length })} →
                 </span>
               )}
             </div>
@@ -281,7 +286,7 @@ const StepCardV3: React.FC<{
             {isExpanded && step.evidence && Array.isArray(step.evidence) && step.evidence.length > 0 && (
               <div className="mt-3 pt-2.5 border-t border-neutral-100 dark:border-neutral-800 space-y-1.5">
                 <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 flex items-center gap-1 mb-1.5">
-                  <Database className="w-3 h-3" /> 证据链
+                  <Database className="w-3 h-3" /> {t('ai.thinking.evidenceChain')}
                 </div>
                 {step.evidence.map((ev, evIdx) => (
                   <div key={ev?.id || `ev-${evIdx}`} className="flex items-start gap-2 p-2 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-100 dark:border-neutral-800">
@@ -289,7 +294,7 @@ const StepCardV3: React.FC<{
                       (ev?.credibility ?? 0) >= 0.8 ? 'bg-primary-400' : (ev?.credibility ?? 0) >= 0.5 ? 'bg-warning-400' : 'bg-error-400'
                     }`} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300 truncate">{ev?.title || '未知证据'}</p>
+                      <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300 truncate">{ev?.title || t('ai.thinking.unknownEvidence')}</p>
                       {ev?.snippet && <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5 line-clamp-1">{ev.snippet}</p>}
                     </div>
                     <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] shrink-0">{Math.round((ev?.relevance ?? 0) * 100)}%</span>
@@ -301,14 +306,14 @@ const StepCardV3: React.FC<{
             {isExpanded && step.metadata?.userFeedback == null && step.status !== 'processing' && (
               <div className="mt-2.5 pt-2 border-t border-dashed border-neutral-200 dark:border-neutral-700">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">反馈:</span>
-                  <button onClick={() => onAction('approve')} className="p-1 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded transition-colors" title="批准此步骤">
+                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.thinking.feedback')}</span>
+                  <button onClick={() => onAction('approve')} className="p-1 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded transition-colors" title={t('ai.thinking.approve')}>
                     <ThumbsUp className="w-3 h-3 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-primary-500" />
                   </button>
-                  <button onClick={() => onAction('reject')} className="p-1 hover:bg-error-50 dark:hover:bg-error-900/30 rounded transition-colors" title="拒绝此步骤">
+                  <button onClick={() => onAction('reject')} className="p-1 hover:bg-error-50 dark:hover:bg-error-900/30 rounded transition-colors" title={t('ai.thinking.reject')}>
                     <ThumbsDown className="w-3 h-3 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-error-500" />
                   </button>
-                  <button onClick={() => onAction('revise')} className="p-1 hover:bg-warning-50 dark:hover:bg-warning-900/30 rounded transition-colors" title="请求修订">
+                  <button onClick={() => onAction('revise')} className="p-1 hover:bg-warning-50 dark:hover:bg-warning-900/30 rounded transition-colors" title={t('ai.thinking.revise')}>
                     <RotateCcw className="w-3 h-3 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-warning-500" />
                   </button>
                 </div>
@@ -328,6 +333,7 @@ const StepCardV3: React.FC<{
 }
 
 function DecompositionView({ decomposition }: { decomposition: ProblemDecompositionResult }) {
+  const { t } = useTranslation()
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const priorityColors = {
@@ -336,7 +342,7 @@ function DecompositionView({ decomposition }: { decomposition: ProblemDecomposit
     medium: 'border-l-warning-500 bg-warning-50/30 dark:bg-warning-950/20',
     low: 'border-l-green-500 bg-success-50/30 dark:bg-success-950/20',
   }
-  const priorityLabels = { critical: '关键', high: '高', medium: '中', low: '低' }
+  const priorityLabels: Record<string, string> = { critical: 'ai.thinking.priority.critical', high: 'ai.thinking.priority.high', medium: 'ai.thinking.priority.medium', low: 'ai.thinking.priority.low' }
   if (!decomposition || !decomposition.subProblems || !Array.isArray(decomposition.subProblems) || decomposition.subProblems.length === 0) {
     return null
   }
@@ -345,10 +351,10 @@ function DecompositionView({ decomposition }: { decomposition: ProblemDecomposit
     <div className="space-y-3 p-1">
       <div className="flex items-center justify-between px-1 mb-2">
         <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
-          拆解为 {decomposition.subProblems.length} 个子问题
+          {t('ai.thinking.decomposedInto', { count: decomposition.subProblems.length })}
         </div>
         <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-          总复杂度: {(decomposition.totalEstimatedComplexity * 100).toFixed(0)}%
+          {t('ai.thinking.totalComplexity')}: {(decomposition.totalEstimatedComplexity * 100).toFixed(0)}%
         </div>
       </div>
 
@@ -372,21 +378,21 @@ function DecompositionView({ decomposition }: { decomposition: ProblemDecomposit
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 mb-1">
                       <span className={`text-xs px-1.5 py-0.5 rounded font-semibold ${dimCfg.color} ${dimCfg.bgColor}`}>
-                        <DimIcon className="w-2.5 h-2.5 inline mr-0.5" />{dimCfg.label}
+                        <DimIcon className="w-2.5 h-2.5 inline mr-0.5" />{t(dimCfg.label)}
                       </span>
                       <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${
                         sp.priority === 'critical' ? 'bg-error-100 text-error-600' :
                         sp.priority === 'high' ? 'bg-warning-100 text-warning-600' :
                         sp.priority === 'medium' ? 'bg-warning-100 text-warning-700' : 'bg-success-100 text-success-600'
-                      }`}>{priorityLabels[sp.priority]}</span>
+                      }`}>{t(priorityLabels[sp.priority])}</span>
                     </div>
                     <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-200 truncate">{sp.title}</p>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-1 mt-0.5">{sp.description}</p>
                     <div className="flex items-center gap-3 mt-1.5">
-                      <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">复杂度 {(sp.estimatedComplexity * 100).toFixed(0)}%</span>
+                      <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.thinking.complexity')} {(sp.estimatedComplexity * 100).toFixed(0)}%</span>
                       {deps.length > 0 && (
                         <span className="text-xs text-secondary-500 flex items-center gap-0.5">
-                          <ArrowRight className="w-2.5 h-2.5" />依赖 {deps.length} 项
+                          <ArrowRight className="w-2.5 h-2.5" />{t('ai.thinking.dependsOn', { count: deps.length })}
                         </span>
                       )}
                     </div>
@@ -401,7 +407,7 @@ function DecompositionView({ decomposition }: { decomposition: ProblemDecomposit
                 <div className="px-3 pb-3 pt-0 border-t border-neutral-100 dark:border-neutral-800 mt-1">
                   {deps.length > 0 && (
                     <div className="mt-2 space-y-1">
-                      <div className="text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">依赖关系</div>
+                      <div className="text-xs font-medium text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.thinking.dependencies')}</div>
                       {deps.map((d, i) => {
                         const targetSp = decomposition.subProblems.find(s => s.id === d.to)
                         return (
@@ -409,7 +415,7 @@ function DecompositionView({ decomposition }: { decomposition: ProblemDecomposit
                             <ArrowRight className={`w-3 h-3 ${d.relation === 'requires' ? 'text-error-400' : 'text-secondary-400'}`} />
                             <span className="text-neutral-600 dark:text-neutral-400">{targetSp?.title || d.to}</span>
                             <span className={`text-xs ml-auto ${d.relation === 'requires' ? 'text-error-400' : 'text-secondary-400'}`}>
-                              {d.relation === 'requires' ? '必须完成' : '参考信息'}
+                              {d.relation === 'requires' ? t('ai.thinking.mustComplete') : t('ai.thinking.referenceInfo')}
                             </span>
                           </div>
                         )
@@ -427,6 +433,7 @@ function DecompositionView({ decomposition }: { decomposition: ProblemDecomposit
 }
 
 function DimensionsView({ steps }: { steps: ThinkingStepV3[] }) {
+  const { t } = useTranslation()
   const dimGroups = useMemo(() => {
     if (!steps || !Array.isArray(steps) || steps.length === 0) return []
     const groups: Record<string, ThinkingStepV3[]> = {
@@ -449,7 +456,7 @@ function DimensionsView({ steps }: { steps: ThinkingStepV3[] }) {
   }, [steps])
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-1">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-3 p-1">
       {dimGroups.map(({ dimension, items }) => {
         const cfg = DIMENSION_CONFIG[dimension as keyof typeof DIMENSION_CONFIG]
         const DimIcon = ICON_MAP[cfg.icon] || Tag
@@ -463,8 +470,8 @@ function DimensionsView({ steps }: { steps: ThinkingStepV3[] }) {
                 <DimIcon className={`w-4 h-4 ${cfg.color}`} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">{cfg.label}</p>
-                <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{completedCount}/{items.length} 完成</p>
+                <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">{t(cfg.label)}</p>
+                <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{completedCount}/{items.length} {t('ai.thinking.completed')}</p>
               </div>
               <div className="text-right">
                 <span className="text-xs font-bold text-neutral-600 dark:text-neutral-400">{Math.round(avgConfidence * 100)}%</span>
@@ -501,6 +508,7 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
   activeDimensionFilter = 'all',
   onDimensionFilterChange,
 }) => {
+  const { t } = useTranslation()
   const [viewMode, setViewMode] = useState<ViewMode['type']>('tree')
   const [expandedStepIds, setExpandedStepIds] = useState<Set<string>>(new Set())
   const containerRef = useRef<HTMLDivElement>(null)
@@ -566,14 +574,14 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
             <Brain className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-sm">AI 思考过程 V3</h3>
+            <h3 className="font-semibold text-sm">{t('ai.thinking.v3.title')}</h3>
             <p className="text-xs text-white/80">
-              {stats.total} 步骤 · {stats.completed} 完成 · {stats.dimensions.length} 维度
+              {t('ai.thinking.v3.stats', { total: stats.total, completed: stats.completed, dimensions: stats.dimensions.length })}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-white/70 hidden sm:inline">{stats.avgConfidence > 0 ? `均置信度 ${Math.round(stats.avgConfidence * 100)}%` : ''}</span>
+          <span className="text-xs text-white/70 hidden sm:inline">{stats.avgConfidence > 0 ? t('ai.thinking.v3.avgConfidence', { value: Math.round(stats.avgConfidence * 100) }) : ''}</span>
           <button onClick={onToggleVisibility} className="p-1.5 hover:bg-white dark:bg-neutral-900/10 rounded-lg transition-colors">
             <ChevronDown className="w-4 h-4 text-white/80" />
           </button>
@@ -597,9 +605,9 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
                     isDisabled ? 'text-neutral-300 dark:text-neutral-400 cursor-not-allowed' :
                     'text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300'
                   }`}
-                  title={vm.label}>
+                  title={t(vm.label)}>
                   <VmIcon className="w-3 h-3" />
-                  <span className="hidden md:inline">{vm.label}</span>
+                  <span className="hidden md:inline">{t(vm.label)}</span>
                 </button>
               )
             })}
@@ -611,14 +619,14 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
             <button onClick={() => onDimensionFilterChange?.('all')}
               className={`px-2 py-0.5 rounded text-xs font-medium transition-colors shrink-0 ${
                 activeDimensionFilter === 'all' ? 'bg-accent-100 text-accent-700 dark:bg-accent-300/25 dark:text-accent-700' : 'text-neutral-500 hover:text-neutral-700'
-              }`}>全部</button>
+              }`}>{t('ai.thinking.filterAll')}</button>
             {allDimensions.slice(0, 4).map(dim => {
               const cfg = DIMENSION_CONFIG[dim]
               return (
                 <button key={dim} onClick={() => onDimensionFilterChange?.(dim)}
                   className={`px-2 py-0.5 rounded text-xs font-medium transition-colors shrink-0 ${
                     activeDimensionFilter === dim ? `${cfg.bgColor} ${cfg.color}` : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-neutral-700'
-                  }`}>{cfg.label}</button>
+                  }`}>{t(cfg.label)}</button>
               )
             })}
           </div>
@@ -632,8 +640,8 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
             {rootSteps.length === 0 && !legacySteps?.length ? (
               <div className="text-center py-12 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                 <Brain className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                <p className="text-sm">AI 正在准备深度思考...</p>
-                <p className="text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">发送问题后，多维度思考过程将在此展示</p>
+                <p className="text-sm">{t('ai.thinking.v3.preparing')}</p>
+                <p className="text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.thinking.v3.preparingHint')}</p>
               </div>
             ) : (
               <>
@@ -646,7 +654,7 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
                 ))}
                 {legacySteps && legacySteps.length > 0 && (
                   <div className="pt-3 mt-3 border-t border-dashed border-neutral-200 dark:border-neutral-700">
-                    <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2 px-1">兼容模式 — 传统步骤</p>
+                    <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2 px-1">{t('ai.thinking.v3.legacyMode')}</p>
                     {legacySteps.map(ls => (
                       <div key={ls.id} className="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/30 border border-neutral-100 dark:border-neutral-800 ml-4">
                         <div className="flex items-center gap-2 mb-1">
@@ -705,8 +713,8 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
         {viewMode === 'decomposition' && !decomposition && (
           <div className="text-center py-12 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
             <Network className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">暂无问题拆解数据</p>
-            <p className="text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">复杂问题将自动拆解为子问题依赖图</p>
+            <p className="text-sm">{t('ai.thinking.v3.noDecomposition')}</p>
+            <p className="text-xs mt-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.thinking.v3.noDecompositionHint')}</p>
           </div>
         )}
 
@@ -721,9 +729,9 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
           <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 mb-1.5">
             <span className="flex items-center gap-2">
               <Zap className="w-3 h-3 text-accent-400" />
-              思考进度
+              {t('ai.thinking.v3.progress')}
             </span>
-            <span>{stats.completed} / {stats.total} 步骤完成</span>
+            <span>{t('ai.thinking.v3.progressCount', { completed: stats.completed, total: stats.total })}</span>
           </div>
           <div className="h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-full overflow-hidden">
             <div className="h-full bg-gradient-to-r from-accent-500 via-accent-500 to-danger-500 transition-all duration-700 ease-out rounded-full"
@@ -733,10 +741,10 @@ export const ThinkingVisualizerV3: React.FC<ThinkingVisualizerV3Props> = ({
             <div className="flex items-center gap-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               {stats.dimensions.slice(0, 5).map(d => {
                 const cfg = DIMENSION_CONFIG[d as keyof typeof DIMENSION_CONFIG]
-                return <span key={d} className={`${cfg.color}`}>{cfg.label}</span>
+                return <span key={d} className={`${cfg.color}`}>{t(cfg.label)}</span>
               })}
             </div>
-            <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">↑↓ 导航 · Enter 展开 · Tab 切换视图</span>
+            <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.thinking.v3.shortcuts')}</span>
           </div>
         </div>
       )}

@@ -542,7 +542,7 @@ export function FilterBuilder({
         <div className="border-t border-neutral-200 dark:border-neutral-700">
           <button
             onClick={() => setShowSavedPanel(!showSavedPanel)}
-            className="w-full flex items-center justify-between px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-750 transition-colors"
+            className="w-full flex items-center justify-between px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
           >
             <span>已保存的方案 ({savedFilters.length})</span>
             <svg
@@ -560,7 +560,7 @@ export function FilterBuilder({
               {savedFilters.map(filter => (
                 <div
                   key={filter.id}
-                  className="flex items-center justify-between px-3 py-2 text-xs bg-neutral-50 dark:bg-neutral-750 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors group"
+                  className="flex items-center justify-between px-3 py-2 text-xs bg-neutral-50 dark:bg-neutral-800 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors group"
                 >
                   <button
                     onClick={() => handleLoadFilter(filter)}
@@ -578,7 +578,7 @@ export function FilterBuilder({
                         e.stopPropagation();
                         onDeleteFilter(filter.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-error-600 transition-all ml-2"
+                      className="min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-error-600 transition-all ml-2"
                       title="删除此方案"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

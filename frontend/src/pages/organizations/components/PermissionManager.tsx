@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 权限精细化管理组件 - RBAC 权限矩阵 + 角色编辑器
  */
 import React, { memo, useState, useCallback } from 'react'
@@ -85,11 +85,18 @@ export const PermissionManager: React.FC<PermissionManagerProps> = memo(({
       {/* 权限矩阵 Tab */}
       {activeTab === 'matrix' && (
         <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px]">
+          <div className="w-full overflow-x-auto">
+            {/* ── 移动端列固定（P0）──
+                该矩阵共 1(角色) + 6 资源组 × 5 动作 = 31 列，min-w-[800px] 在 360px 手机上要滑 2.44 屏，
+                而"改权限"只看表头图标根本对不上号。窄屏策略：
+                · 角色列 sticky left-0：横向滑动时始终知道"当前是哪一行角色"；
+                · 每个资源组只保留其首个动作列（创建态即该组的"是否可改"），其余动作列 hidden sm:table-cell；
+                · 表头第二行给出组名首字 + 动作图标并列（窄屏专用），解决"图标无标签"的可读性。
+                sm(640px) 起恢复全部 31 列，md 及以上与改前完全一致。 */}
+            <table className="w-full min-w-0 md:min-w-[800px]">
               <thead className="bg-[var(--bg-tertiary)]">
                 <tr>
-                  <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase w-32">角色</th>
+                  <th className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] text-left text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase w-32 sticky left-0 z-20 bg-[var(--bg-tertiary)] border-r border-[var(--border-color)] shadow-[8px_0_12px_-8px_rgba(15,23,42,0.25)]">角色</th>
                   {RESOURCE_TYPES.map(resource => (
                     <th key={resource.key} colSpan={resource.actions.length} className="px-[var(--space-apple-sm)] py-[var(--space-apple-md)] text-center text-xs font-semibold text-[var(--text-muted)] uppercase border-l border-[var(--border-color)]">
                       {resource.label}
@@ -97,47 +104,87 @@ export const PermissionManager: React.FC<PermissionManagerProps> = memo(({
                   ))}
                 </tr>
                 <tr className="border-t border-[var(--border-color)]">
-                  <th className="px-[var(--space-apple-md)] py-2"></th>
-                  {RESOURCE_TYPES.flatMap(resource =>
-                    resource.actions.map(action => (
-                      <th key={`${resource.key}-${action}`} className="px-2 py-2 text-center text-xs text-[var(--text-muted)] border-l border-[var(--border-color)] w-10">
-                        {action === 'create' ? <Plus className="w-3.5 h-3.5 inline" aria-label="创建" /> : action === 'read' ? <Eye className="w-3.5 h-3.5 inline" aria-label="查看" /> : action === 'update' ? <Pencil className="w-3.5 h-3.5 inline" aria-label="更新" /> : action === 'delete' ? <Trash2 className="w-3.5 h-3.5 inline" aria-label="删除" /> : <Settings className="w-3.5 h-3.5 inline" aria-label="管理" />}
-                      </th>
-                    )),
+                  <th className="px-[var(--space-apple-md)] py-2 sticky left-0 z-20 bg-[var(--bg-tertiary)] border-r border-[var(--border-color)] shadow-[8px_0_12px_-8px_rgba(15,23,42,0.25)]"></th>
+                  {RESOURCE_TYPES.flatMap((resource, resIdx) =>
+                    resource.actions.map((action, actionIdx) => {
+                      // 窄屏（<sm）折叠：每组只保留首个动作列，用于表示该组「已授权动作数」。
+                      // 直接用 create 图标会误导——如 viewer 只有 read 权限，隐藏 read 后
+                      // 该格显示 ✗，读者会以为 viewer 对本组无任何权限。故首个动作列在窄屏
+                      // 改为显示「组内已授权数 / 总数」，≥sm 恢复逐个动作图标。
+                      const isFirst = actionIdx === 0
+                      return (
+                        <th key={`${resource.key}-${action}`} className={`px-2 py-2 text-center text-xs text-[var(--text-muted)] border-l border-[var(--border-color)] w-10 whitespace-nowrap ${isFirst ? '' : 'hidden sm:table-cell'}`}>
+                          {isFirst ? (
+                            <>
+                              <span className="sm:hidden mr-0.5 font-semibold text-[var(--text-secondary)]" title={resource.label}>{resIdx + 1}</span>
+                              <span className="max-sm:hidden">{action === 'create' ? <Plus className="w-3.5 h-3.5 inline" aria-label="创建" /> : action === 'read' ? <Eye className="w-3.5 h-3.5 inline" aria-label="查看" /> : action === 'update' ? <Pencil className="w-3.5 h-3.5 inline" aria-label="更新" /> : action === 'delete' ? <Trash2 className="w-3.5 h-3.5 inline" aria-label="删除" /> : <Settings className="w-3.5 h-3.5 inline" aria-label="管理" />}</span>
+                            </>
+                          ) : (
+                            action === 'create' ? <Plus className="w-3.5 h-3.5 inline" aria-label="创建" /> : action === 'read' ? <Eye className="w-3.5 h-3.5 inline" aria-label="查看" /> : action === 'update' ? <Pencil className="w-3.5 h-3.5 inline" aria-label="更新" /> : action === 'delete' ? <Trash2 className="w-3.5 h-3.5 inline" aria-label="删除" /> : <Settings className="w-3.5 h-3.5 inline" aria-label="管理" />
+                          )}
+                        </th>
+                      )
+                    }),
                   )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {[...SYSTEM_ROLES, ...roles].map(role => (
                   <tr key={role.code} className="hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)]/50">
-                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)]">
+                    <td className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] sticky left-0 z-10 bg-[var(--bg-secondary)] border-r border-[var(--border-color)] shadow-[8px_0_12px_-8px_rgba(15,23,42,0.25)]">
                       <div className="flex items-center gap-2">
-                        {role.icon && <role.icon className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />}
-                        <span className="font-medium text-[var(--text-primary)]">{role.name}</span>
+                        {role.icon && <role.icon className="w-4 h-4 shrink-0 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />}
+                        <span className="font-medium text-[var(--text-primary)] whitespace-nowrap">{role.name}</span>
                       </div>
                     </td>
-                    {RESOURCE_TYPES.flatMap(resource =>
-                      resource.actions.map(action => {
+                    {RESOURCE_TYPES.flatMap(resource => {
+                      const granted = resource.actions.filter(action =>
+                        role.code === 'owner' ||
+                        (role.code === 'admin' && !['delete'].includes(action)) ||
+                        (role.code === 'member' && ['read', 'update', 'create'].includes(action)) ||
+                        (role.code === 'viewer' && action === 'read')
+                      ).length
+                      const total = resource.actions.length
+                      return resource.actions.map((action, actionIdx) => {
                         const hasPermission = role.code === 'owner' ||
                           (role.code === 'admin' && !['delete'].includes(action)) ||
                           (role.code === 'member' && ['read', 'update', 'create'].includes(action)) ||
                           (role.code === 'viewer' && action === 'read')
 
                         return (
-                          <td key={`${resource.key}-${action}`} className="px-2 py-[var(--space-apple-md)] text-center border-l border-[var(--border-color)] dark:border-neutral-700">
-                            {hasPermission ? (
-                              <ShieldCheck className="w-4 h-4 mx-auto text-[var(--color-success-text)]0" />
+                          <td key={`${resource.key}-${action}`} className={`px-2 py-[var(--space-apple-md)] text-center border-l border-[var(--border-color)] dark:border-neutral-700 ${actionIdx === 0 ? '' : 'hidden sm:table-cell'}`}>
+                            {actionIdx === 0 ? (
+                              <>
+                                {/* 窄屏：以「已授权数/总数」聚合表达该组权限，避免只显示 create 造成误读 */}
+                                <span className="sm:hidden inline-flex items-center gap-0.5 tabular-nums" title={`${resource.label}：${granted}/${total} 项权限`}>
+                                  <span className={granted > 0 ? 'text-[var(--color-success-text)] font-semibold' : 'text-[color:var(--text-muted)]'}>{granted}</span>
+                                  <span className="text-[color:var(--text-muted)]">/{total}</span>
+                                </span>
+                                <span className="max-sm:hidden">
+                                  {hasPermission ? (
+                                    <ShieldCheck className="w-4 h-4 mx-auto text-[var(--color-success-text)]" />
+                                  ) : (
+                                    <ShieldOff className="w-4 h-4 mx-auto text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
+                                  )}
+                                </span>
+                              </>
+                            ) : hasPermission ? (
+                              <ShieldCheck className="w-4 h-4 mx-auto text-[var(--color-success-text)]" />
                             ) : (
                               <ShieldOff className="w-4 h-4 mx-auto text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
                             )}
                           </td>
                         )
-                      }),
-                    )}
+                      })
+                    })}
                   </tr>
                 ))}
               </tbody>
             </table>
+            {/* 窄屏图例补充：说明表头"组名首字 + 图标"的含义 */}
+            <div className="sm:hidden px-[var(--space-apple-sm)] py-2 border-t border-[var(--border-color)] text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+              窄屏每列显示各资源组的首个动作；左右滑动查看其余动作列。
+            </div>
           </div>
 
           {/* 图例 */}
@@ -158,7 +205,7 @@ export const PermissionManager: React.FC<PermissionManagerProps> = memo(({
           {/* 系统角色 */}
           <div>
             <h3 className="text-sm font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-wider mb-[var(--space-apple-sm)]">系统预定义角色</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4">
               {SYSTEM_ROLES.map(role => {
                 const Icon = role.icon
                 return (
@@ -210,7 +257,7 @@ export const PermissionManager: React.FC<PermissionManagerProps> = memo(({
                 <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">点击上方按钮创建符合业务需求的定制角色</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
                 {roles.map(role => (
                   <div
                     key={role.id || role.code}
@@ -307,7 +354,7 @@ const RoleEditorModal: React.FC<{
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] shadow-2xl max-w-2xl w-full mx-4 max-h-[90dvh] overflow-hidden flex flex-col">
         <div className="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
           <h3 className="text-lg font-semibold text-[var(--text-primary)]">
             {role ? '编辑角色' : '创建新角色'}
@@ -360,7 +407,7 @@ const RoleEditorModal: React.FC<{
                   <div className="bg-[var(--bg-tertiary)] px-[var(--space-apple-md)] py-2 border-b border-[var(--border-color)]">
                     <h4 className="text-sm font-semibold text-[var(--text-primary)] capitalize">{resource.label}</h4>
                   </div>
-                  <div className="p-[var(--space-apple-md)] grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-[var(--space-apple-sm)]">
+                  <div className="p-[var(--space-apple-md)] grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-[var(--space-apple-sm)]">
                     {resource.actions.map(action => {
                       const permKey = `${resource.key}:${action}`
                       const isChecked = selectedPermissions.includes(permKey)

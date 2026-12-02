@@ -238,7 +238,7 @@ const OverviewTab = memo(({ organizationId, members, memberCount, teamCount, org
       {/* Stats Grid */}
       <section aria-label="统计概览">
         <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">数据概览</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-5">
           {stats.map((stat) => (
             <StatCard key={stat.label} {...stat} />
           ))}

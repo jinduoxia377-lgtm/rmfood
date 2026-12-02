@@ -17,6 +17,7 @@ import {
   Edit3, Check, Loader2, AlertCircle, ChevronRight,
   BookOpen, BarChart3, FlaskConical, Network, Lightbulb,
   Archive, Target, Star, Users, ClipboardList, Sparkles,
+  FileCode, Globe, Copy, History,
 } from 'lucide-react'
 import type { ReportSection, ReportSectionType } from '@/types/ai.types'
 // 导入枚举值和接口（不仅是类型）
@@ -24,6 +25,10 @@ import { ExportFormat } from '@/types/ai.types'
 import type { ProfessionalReport as ProfessionalReportType } from '@/types/ai.types'
 import { FormulaTable } from './FormulaTable'
 import { SynergyRadarChart } from './SynergyRadarChart'
+import { ReportVersions } from './ReportVersions'
+import type { ReportVersionSummary, VersionDiffSummary } from './ReportVersions'
+import { exportReportClient, printReportViaHtml } from '../features/utils/reportExporter'
+import type { ClientExportFormat } from '../features/utils/reportExporter'
 
 // ==================== Types ====================
 
@@ -31,7 +36,12 @@ export interface ProfessionalReportProps {
   report: ProfessionalReportType | null
   isLoading?: boolean
   error?: string | null
+  /** 导出处理器（可选）：PDF/Word 走后端端点，其余格式客户端生成；未提供时全部客户端生成 */
   onExport?: (format: ExportFormat) => Promise<void>
+  /** 版本列表 + 差异对比（可选，传入才显示版本面板） */
+  versions?: ReportVersionSummary[]
+  currentVersion?: number
+  compareVersions?: (v1: number, v2: number) => VersionDiffSummary | null
   onEdit?: (updates: Partial<ProfessionalReportType>) => void
   onClose?: () => void
   editable?: boolean
@@ -72,6 +82,18 @@ const EXPORT_FORMAT_CONFIG: Record<ExportFormat, { icon: React.ReactNode; label:
   [ExportFormat.EXCEL]: { icon: <FileSpreadsheet className="w-4 h-4" />, label: 'Excel', color: 'text-success-600 hover:bg-success-50' },
   [ExportFormat.CSV]: { icon: <FileSpreadsheet className="w-4 h-4" />, label: 'CSV', color: 'text-accent-600 hover:bg-accent-50' },
   [ExportFormat.JSON]: { icon: <FileText className="w-4 h-4" />, label: 'JSON', color: 'text-warning-600 hover:bg-warning-50' },
+  [ExportFormat.MARKDOWN]: { icon: <FileCode className="w-4 h-4" />, label: 'Markdown', color: 'text-secondary-600 hover:bg-secondary-50' },
+  [ExportFormat.HTML]: { icon: <Globe className="w-4 h-4" />, label: 'HTML', color: 'text-accent-600 hover:bg-accent-50' },
+}
+
+/** ExportFormat → 客户端导出格式（PDF/Word 走后端端点，其余客户端内容完整生成） */
+const EXPORT_FORMAT_TO_CLIENT: Partial<Record<ExportFormat, ClientExportFormat>> = {
+  [ExportFormat.EXCEL]: 'csv',
+  [ExportFormat.CSV]: 'csv',
+  [ExportFormat.JSON]: 'json',
+  [ExportFormat.MARKDOWN]: 'markdown',
+  [ExportFormat.HTML]: 'html',
+  [ExportFormat.WORD]: 'word',
 }
 
 // ==================== Component ====================
@@ -81,6 +103,9 @@ export const ProfessionalReport: React.FC<ProfessionalReportProps> = ({
   isLoading = false,
   error,
   onExport,
+  versions,
+  currentVersion,
+  compareVersions,
   onEdit,
   onClose,
   editable = false,
@@ -140,35 +165,34 @@ export const ProfessionalReport: React.FC<ProfessionalReportProps> = ({
   }, [])
 
   const handleExport = useCallback(async (format: ExportFormat) => {
-    if (!onExport || exportState.isExporting) return
+    if (exportState.isExporting) return
 
-    setExportState({
-      isExporting: true,
-      format,
-      progress: 0,
-      error: null,
-    })
+    // PDF / Word 优先走后端端点（onExport 由调用方注入）；若未注入或为客户端格式，
+    // 直接用内容完整的客户端导出器生成文件，确保按钮永不「点了没反应」。
+    const clientFormat = EXPORT_FORMAT_TO_CLIENT[format]
+    const useBackend = !clientFormat && !!onExport
+
+    if (!useBackend && !clientFormat) {
+      // 既无后端处理器也无客户端映射（理论上不会发生）
+      setExportState({ isExporting: false, format: null, progress: 0, error: t('ai.report.professional.exportUnsupported') })
+      return
+    }
+
+    setExportState({ isExporting: true, format, progress: 10, error: null })
 
     try {
-      // Simulate progress
-      const progressInterval = setInterval(() => {
-        setExportState(prev => ({
-          ...prev,
-          progress: Math.min(prev.progress + 20, 90),
-        }))
-      }, 200)
+      if (useBackend) {
+        // 模拟进度（后端为异步请求）
+        const progressInterval = setInterval(() => {
+          setExportState(prev => ({ ...prev, progress: Math.min(prev.progress + 20, 90) }))
+        }, 200)
+        await onExport!(format)
+        clearInterval(progressInterval)
+      } else if (clientFormat && report) {
+        exportReportClient(report, clientFormat)
+      }
 
-      await onExport(format)
-
-      clearInterval(progressInterval)
-      setExportState({
-        isExporting: false,
-        format: null,
-        progress: 100,
-        error: null,
-      })
-
-      // Reset success state after 3 seconds
+      setExportState({ isExporting: false, format: null, progress: 100, error: null })
       setTimeout(() => {
         setExportState(prev => ({ ...prev, progress: 0 }))
       }, 3000)
@@ -180,11 +204,26 @@ export const ProfessionalReport: React.FC<ProfessionalReportProps> = ({
         error: err instanceof Error ? err.message : t('ai.report.professional.exportFailed'),
       })
     }
-  }, [onExport, exportState.isExporting, t])
+  }, [onExport, report, exportState.isExporting, t])
 
   const handlePrint = useCallback(() => {
-    window.print()
-  }, [])
+    // 内容完整打印视图：遍历全部章节渲染表格/列表，浏览器「打印→另存为 PDF」即得完整 PDF。
+    if (report) {
+      const opened = printReportViaHtml(report)
+      if (!opened) window.print() // 弹窗被拦截时退回当前页打印
+    } else {
+      window.print()
+    }
+  }, [report])
+
+  // ESC 关闭弹窗
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [handleClose])
 
   // ==================== Computed Values ====================
 
@@ -799,6 +838,17 @@ export const ProfessionalReport: React.FC<ProfessionalReportProps> = ({
                 ))}
               </ul>
             </div>
+
+            {/* 版本列表 + 两版本差异对比 */}
+            {versions && compareVersions && versions.length > 0 && (
+              <div className="px-4 pb-4">
+                <ReportVersions
+                  versions={versions}
+                  currentVersion={currentVersion ?? versions[versions.length - 1].version}
+                  compareVersions={compareVersions}
+                />
+              </div>
+            )}
           </nav>
 
           {/* Right Content */}

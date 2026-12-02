@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 文档智能提取页面 — 完整功能版
  * CoA/PDS/SD 文本提取 + PDF解析 + 提取历史 + 结果对比
  * 主题系统：对齐 Dashboard 设计系统规范（bg-grid + brand banner + Card/Button + design tokens）
@@ -36,7 +36,7 @@ const EXAMPLE_TEXTS: Record<DocumentType, string> = {
 5. 灰分：≤5.0%
 6. 重金属：铅≤2.0mg/kg，砷≤1.0mg/kg，汞≤0.5mg/kg
 7. 微生物：细菌总数≤1000cfu/g，霉菌≤100cfu/g，酵母菌≤50cfu/g，大肠杆菌阴性，沙门氏菌阴性
-结论：本品经检验，符合《中国药典》2020年版四部通则1185之规定，判定为合格。`,
+结论：本品经检验，符合《中国药典》2025年版四部通则1185之规定，判定为合格。`,
   pds: `产品安全数据表（PDS）
 产品名称：胶原蛋白肽粉
 供应商：XX生物科技股份有限公司
@@ -381,7 +381,7 @@ export default function DocumentExtractPage() {
                 <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide">{t('pages.document.compareResults', { count: compareResults.length })}</div>
                 <button onClick={() => { setCompareResults([]); setCompareMode(false) }} className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] dark:hover:text-[var(--text-muted)]">{t('pages.document.clearCompare')}</button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[var(--space-apple-sm)]">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-[var(--space-apple-sm)]">
                 {compareResults.map((cr, idx) => {
                   const c = cr.overall_confidence ?? 0
                   const cc = confClass(c)
@@ -693,7 +693,7 @@ export default function DocumentExtractPage() {
             <DialogTitle>{reviewArchiveId != null ? t('pages.document.reviewArchiveTitle', { id: reviewArchiveId }) : t('pages.document.reviewTitle')}</DialogTitle>
             <DialogDescription>{t('pages.document.reviewDesc', { suffix: reviewArchiveId != null ? t('pages.document.reviewDescArchive') : t('pages.document.reviewDescResult') })}</DialogDescription>
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-y-auto space-y-2 px-1">
+          <div className="max-h-[60dvh] overflow-y-auto space-y-2 px-1">
             {result && Object.entries(result.extracted_fields).map(([key, field]: [string, any]) => {
               const low = field.confidence < 0.7
               return (

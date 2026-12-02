@@ -172,7 +172,7 @@ function ConversationItem({
             e.stopPropagation()
           }}
           className={cn(
-            'p-1.5 rounded-md opacity-0 group-hover:opacity-100',
+            'p-1.5 rounded-md',
             'hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all',
           )}
           style={{ opacity: isSelected ? 1 : 0 }}

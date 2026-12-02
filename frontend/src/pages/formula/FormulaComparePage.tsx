@@ -57,7 +57,7 @@ export default function FormulaComparePage() {
       </div>
 
       {/* 选择器 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
         {/* 左侧配方选择 */}
         <Card>
           <CardContent className="p-[var(--space-apple-md)]">
@@ -66,7 +66,7 @@ export default function FormulaComparePage() {
               {leftId && (
                 <button
                   onClick={() => setLeftId(null)}
-                  className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]0 flex items-center gap-1"
+                  className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] flex items-center gap-1"
                 >
                   <X size={12} />
                   清除
@@ -118,11 +118,11 @@ export default function FormulaComparePage() {
                     <p className="text-sm font-medium text-[var(--color-primary-text)]">
                       {leftList.find((f: Formula) => f.id === leftId)?.name || `#${leftId}`}
                     </p>
-                    <p className="text-xs text-[var(--color-primary-text)]0">
+                    <p className="text-xs text-[var(--color-primary-text)]">
                       {leftList.find((f: Formula) => f.id === leftId)?.code}
                     </p>
                   </div>
-                  <CheckCircle2 size={18} className="text-[var(--color-primary-text)]0" />
+                  <CheckCircle2 size={18} className="text-[var(--color-primary-text)]" />
                 </div>
               </div>
             )}
@@ -149,7 +149,7 @@ export default function FormulaComparePage() {
               {rightId && (
                 <button
                   onClick={() => setRightId(null)}
-                  className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]0 flex items-center gap-1"
+                  className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] flex items-center gap-1"
                 >
                   <X size={12} />
                   清除
@@ -201,11 +201,11 @@ export default function FormulaComparePage() {
                     <p className="text-sm font-medium text-[var(--color-primary-text)]">
                       {rightList.find((f: Formula) => f.id === rightId)?.name || `#${rightId}`}
                     </p>
-                    <p className="text-xs text-[var(--color-primary-text)]0">
+                    <p className="text-xs text-[var(--color-primary-text)]">
                       {rightList.find((f: Formula) => f.id === rightId)?.code}
                     </p>
                   </div>
-                  <CheckCircle2 size={18} className="text-[var(--color-primary-text)]0" />
+                  <CheckCircle2 size={18} className="text-[var(--color-primary-text)]" />
                 </div>
               </div>
             )}

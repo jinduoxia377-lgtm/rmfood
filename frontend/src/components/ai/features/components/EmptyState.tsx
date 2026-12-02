@@ -1,5 +1,6 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
+import { useTranslation } from 'react-i18next'
 import { EmptyStateContent } from './EmptyStateContent'
 import { StartConversationCard } from './StartConversationCard'
 import '@/components/ai/features/styles/chat-core.css'
@@ -16,19 +17,22 @@ export interface EmptyStateProps {
 }
 
 export const EmptyState = React.forwardRef<HTMLElement, EmptyStateProps>(({
-  title = '暂无消息',
-  subtitle = '开始与 AI 助手对话',
+  title,
+  subtitle,
   showStartCard = true,
   onStartClick,
   suggestions,
   className,
 }, ref) => {
+  const { t } = useTranslation()
+  const resolvedTitle = title ?? t('ai.empty.title')
+  const resolvedSubtitle = subtitle ?? t('ai.empty.subtitle')
   return (
     <main
       id="empty-state-main"
       ref={ref}
       role="main"
-      aria-label="智能对话区域"
+      aria-label={t('ai.empty.chatAreaAria')}
       className={cn(
         'relative flex min-h-[40vh] flex-col items-center justify-center px-6 py-6',
         'sm:min-h-[45vh] sm:px-8 sm:py-7',
@@ -43,12 +47,12 @@ export const EmptyState = React.forwardRef<HTMLElement, EmptyStateProps>(({
       )}
     >
       {showStartCard ? (
-        <div className="w-full animate-[scaleIn_0.4s_ease-out_0.1s_both]" role="region" aria-label="快速开始操作">
+        <div className="w-full animate-[scaleIn_0.4s_ease-out_0.1s_both]" role="region" aria-label={t('ai.empty.quickStartAria')}>
           <StartConversationCard
             onClick={onStartClick}
             suggestions={suggestions}
-            title={title}
-            subtitle={subtitle}
+            title={resolvedTitle}
+            subtitle={resolvedSubtitle}
           />
         </div>
       ) : (
@@ -57,8 +61,8 @@ export const EmptyState = React.forwardRef<HTMLElement, EmptyStateProps>(({
           className="w-full animate-[fadeInUp_0.6s_ease-out_0.1s_both]"
         >
           <EmptyStateContent
-            title={title}
-            subtitle={subtitle}
+            title={resolvedTitle}
+            subtitle={resolvedSubtitle}
             className="w-full"
           />
         </section>
@@ -69,7 +73,7 @@ export const EmptyState = React.forwardRef<HTMLElement, EmptyStateProps>(({
         aria-atomic="true"
         className="es-live-region"
       >
-        {title && `当前状态：${title}`}
+        {title && t('ai.empty.currentStatus', { status: title })}
       </div>
     </main>
   )

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * BatchOperationBar - 批量操作栏组件 (v1.0)
  *
  * 职责：当用户选中1个或多个配方时，在面板底部显示的操作栏。
@@ -254,7 +254,7 @@ const BatchOperationBar = React.memo<BatchOperationBarProps>(({
               {showTagPicker && (
                 <div className={cn(
                   "bg-white dark:bg-neutral-800 rounded-lg shadow-xl border border-neutral-200 dark:border-neutral-700 p-4 z-20",
-                  "absolute bottom-full mb-2 right-0 sm:min-w-[280px] min-w-[260px] max-h-[80vh] overflow-y-auto",
+                  "absolute bottom-full mb-2 right-0 sm:min-w-[280px] min-w-[260px] max-h-[80dvh] overflow-y-auto",
                 )}>
                   <div className={`font-medium text-neutral-700 dark:text-neutral-300 mb-3 ${compact ? 'text-sm' : 'text-sm'}`}>
                     为选中配方添加标签

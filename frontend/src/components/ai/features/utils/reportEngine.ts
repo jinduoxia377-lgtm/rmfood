@@ -369,6 +369,26 @@ export function generateComprehensiveReport(formulas: AIRecognizedFormula[]): Pr
       content: {
         // 诚实化：跨配方协同潜力无实测/数据库依据，不给编造的 potentialScore 数字，
         // 仅作定性提示并标注"待验证"。
+        // radarData + mechanismDescription：与单配方协同章节保持同一渲染契约
+        // （ProfessionalReport.renderSynergyAssessment 读 radarData/mechananismDescription）。
+        // 六维 value 一律置 0（"待评估"占位），绝不编造看似专业的分数；radarData 缺失会让
+        // 组件落入 noSynergyData 空态。真实后端引擎结论由 useReportGenerator 的
+        // applyBackendAnalysisToSections 追加到 mechanismDescription 之后。
+        radarData: [
+          {
+            id: `comprehensive-${reportId}-synergy`,
+            name: `综合（${formulas.length}个配方）`,
+            scores: [
+              { dimension: 'synergyStrength' as SynergyDimension, value: 0 },
+              { dimension: 'bioavailabilityEnhancement' as SynergyDimension, value: 0 },
+              { dimension: 'efficacyMultiplication' as SynergyDimension, value: 0 },
+              { dimension: 'safetyIndex' as SynergyDimension, value: 0 },
+              { dimension: 'stabilityImprovement' as SynergyDimension, value: 0 },
+              { dimension: 'tasteBalance' as SynergyDimension, value: 0 },
+            ],
+          },
+        ],
+        mechanismDescription: `当前跨配方协同六维评分均为"待评估"占位（值 0），不代表实测结果。下列跨配方协同/优化机会为基于成分复用与功效标签分布的定性提示（待实验/数据库比对验证），非实测协同强度。成分种类总计（${totalIngredients}种）与平均识别置信度（${(avgConfidence * 100).toFixed(1)}%）为真实统计，但与协同强度无直接换算关系。`,
         crossFormulaSynergies: totalIngredients > formulas.length ? [
           {
             type: '成分复用',

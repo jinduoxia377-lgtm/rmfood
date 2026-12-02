@@ -258,7 +258,7 @@ export default function WorkflowPage() {
 
         {/* ── 统计卡片 ── */}
         {stats && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
             <StatCard
               label={t('pages.workflow.totalWorkflows')}
               value={stats.total}
@@ -293,7 +293,7 @@ export default function WorkflowPage() {
             <p className="text-xs text-[var(--text-muted)]">{t('pages.workflow.quickCreateDesc')}</p>
           </CardHeader>
           <CardContent className="px-6 pb-6 pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
               {QUICK_CREATE_CARDS.map((card) => {
                 const Icon = card.icon
                 return (

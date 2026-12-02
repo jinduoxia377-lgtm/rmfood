@@ -275,7 +275,7 @@ export default function LabelGeneratorPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="px-5 pb-5 pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-sm)]">
                 {TEMPLATE_PRESETS.map(p => (
                   <button key={p.nameKey} onClick={() => applyTemplate(p)}
                     className="p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] hover:border-[var(--color-secondary)] hover:bg-[var(--color-secondary-container)] dark:hover:bg-[var(--color-secondary-container)]/20 dark:hover:border-[var(--color-secondary)] text-left transition-colors">
@@ -296,7 +296,7 @@ export default function LabelGeneratorPage() {
                   <CardTitle as="h2" className="text-sm font-semibold">{t('pages.label.entityType')}</CardTitle>
                 </CardHeader>
                 <CardContent className="px-5 pb-5 pt-0">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                     {ENTITY_TYPES.map(item => (
                       <button key={item.value} onClick={() => setEntityType(item.value)}
                         className={`flex items-center gap-2 px-[var(--space-apple-sm)] py-2.5 rounded-[var(--radius-Apple-sm)] border text-sm transition-colors ${
@@ -407,7 +407,7 @@ export default function LabelGeneratorPage() {
                 <CardContent className="px-5 pb-5 pt-0 space-y-[var(--space-apple-md)]">
                   <div>
                     <label className="text-xs text-[var(--text-muted)] mb-2 block">{t('pages.label.labelSize')}</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-2">
                       {SIZE_OPTIONS.map(s => (
                         <button key={s.value} onClick={() => setLabelSize(s.value)}
                           className={`px-[var(--space-apple-sm)] py-2 text-sm rounded-[var(--radius-Apple-sm)] border transition-colors ${

@@ -133,8 +133,8 @@ export function ShareFormula({ formulaId, formulaName, open, onClose }: ShareFor
                 onClick={() => handleShare('mail')}
                 className="flex flex-col items-center gap-2 p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors"
               >
-                <div className="w-10 h-10 rounded-[var(--radius-pill)] bg-[var(--color-error-container)] dark:bg-[var(--color-error-container)]0/10 flex items-center justify-center">
-                  <Mail size={20} className="text-[var(--color-error-text)]0" />
+                <div className="w-10 h-10 rounded-[var(--radius-pill)] bg-[var(--color-error-container)] dark:bg-[var(--color-error-container)]/10 flex items-center justify-center">
+                  <Mail size={20} className="text-[var(--color-error-text)]" />
                 </div>
                 <span className="text-xs text-[var(--text-secondary)]">邮件</span>
               </button>
@@ -143,8 +143,8 @@ export function ShareFormula({ formulaId, formulaName, open, onClose }: ShareFor
                 onClick={() => handleShare('message')}
                 className="flex flex-col items-center gap-2 p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors"
               >
-                <div className="w-10 h-10 rounded-[var(--radius-pill)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]0/10 flex items-center justify-center">
-                  <MessageCircle size={20} className="text-[var(--color-success-text)]0" />
+                <div className="w-10 h-10 rounded-[var(--radius-pill)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/10 flex items-center justify-center">
+                  <MessageCircle size={20} className="text-[var(--color-success-text)]" />
                 </div>
                 <span className="text-xs text-[var(--text-secondary)]">短信</span>
               </button>
@@ -153,8 +153,8 @@ export function ShareFormula({ formulaId, formulaName, open, onClose }: ShareFor
                 onClick={handleCopyLink}
                 className="flex flex-col items-center gap-2 p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors"
               >
-                <div className="w-10 h-10 rounded-[var(--radius-pill)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]0/10 flex items-center justify-center">
-                  <Share2 size={20} className="text-[var(--color-secondary-text)]0" />
+                <div className="w-10 h-10 rounded-[var(--radius-pill)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/10 flex items-center justify-center">
+                  <Share2 size={20} className="text-[var(--color-secondary-text)]" />
                 </div>
                 <span className="text-xs text-[var(--text-secondary)]">更多</span>
               </button>

@@ -1105,7 +1105,7 @@ export default function DoePage() {
                     </div>
                   ) : (
                   <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-md)]">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-md)]">
                     <StatCard label={t('pages.doe.statR2', { name: modelRespName })} value={statVal(fitModel?.r_squared?.y ?? fitModel?.r_squared?.[modelRespName], 4)} icon={TrendingUp} variant="primary" />
                     <StatCard label={t('pages.doe.statAdjR2', { name: modelRespName })} value={statVal(fitModel?.adjusted_r_squared?.y ?? fitModel?.adjusted_r_squared?.[modelRespName], 4)} icon={TrendingUp} variant="secondary" />
                     <StatCard label={t('pages.doe.statRMSE', { name: modelRespName })} value={statVal(fitModel?.rmse?.y ?? fitModel?.rmse?.[modelRespName], 6)} icon={Search} variant="info" />
@@ -1276,7 +1276,7 @@ export default function DoePage() {
                     <div>⚠️ {t('pages.doe.searchNotConvergedWarning')}</div>
                   </div>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-md)]">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-[var(--space-apple-md)]">
                   <div className={`rounded-[var(--radius-Apple-sm)] p-[var(--space-apple-sm)] ${searchResult.converged ? 'bg-[var(--color-primary-container)] dark:bg-[var(--color-primary-container)]/30' : 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/30'}`}>
                     <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.doe.convergenceStatus')}</div>
                     <div className={`text-lg font-bold ${searchResult.converged ? 'text-[var(--color-primary-text)]' : 'text-[var(--color-warning-text)]'}`}>

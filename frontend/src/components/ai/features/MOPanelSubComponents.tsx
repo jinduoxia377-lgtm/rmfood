@@ -8,6 +8,7 @@
  * - MOCandidateCard（候选方案卡片）
  */
 import { useState, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Slider, Badge } from '@/components/ui'
 import { ChevronDown, ChevronUp, Info, Zap } from 'lucide-react'
@@ -45,6 +46,7 @@ export function ParallelCoordinatesChart({
   onSelectIdx,
   selectedIdx,
 }: ParallelCoordinatesChartProps) {
+  const { t } = useTranslation()
   const svgWidth = 500
   const svgHeight = 280
   const labelY = 18
@@ -72,7 +74,7 @@ export function ParallelCoordinatesChart({
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
         className="w-full overflow-visible"
         role="img"
-        aria-label={`平行坐标图，展示 ${candidates.length} 个候选方案在 ${objectives.length} 个目标维度上的权衡关系`}
+        aria-label={t('ai.generate.mo.parallel.aria', { candidates: candidates.length, objectives: objectives.length })}
       >
         {/* Y轴标签和轴线 */}
         {objectives.map((obj, i) => (
@@ -84,7 +86,7 @@ export function ParallelCoordinatesChart({
               className="text-xs fill-neutral-500 dark:fill-neutral-400"
               fill="currentColor"
             >
-              {obj.name}
+              {t('ai.generate.mo.obj.' + obj.key, { defaultValue: obj.name })}
             </text>
             <circle
               cx={axisXPositions[i] - 8}
@@ -132,7 +134,9 @@ export function ParallelCoordinatesChart({
                     onSelectIdx(idx)
                   }
                 }}
-                aria-label={`候选方案 ${idx + 1}, Pareto 排名-${cand.pareto_rank}${isSelected ? ' (已选中)' : ''}`}
+                aria-label={isSelected
+                  ? t('ai.generate.mo.parallel.candidateSelected', { n: idx + 1, rank: cand.pareto_rank })
+                  : t('ai.generate.mo.parallel.candidate', { n: idx + 1, rank: cand.pareto_rank })}
               />
               {(isHovered || isSelected) &&
                 objectives.map((obj, i) => {
@@ -148,7 +152,7 @@ export function ParallelCoordinatesChart({
                       strokeWidth={1.2}
                     >
                       <title>
-                        {`${obj.name}: ${(cand.objective_scores[obj.key] ?? 0).toFixed(4)} · 排名-${cand.pareto_rank}`}
+                        {`${t('ai.generate.mo.obj.' + obj.key, { defaultValue: obj.name })}: ${(cand.objective_scores[obj.key] ?? 0).toFixed(4)} · ${t('ai.generate.mo.parallel.rankShort', { rank: cand.pareto_rank })}`}
                       </title>
                     </circle>
                   )
@@ -162,11 +166,11 @@ export function ParallelCoordinatesChart({
           <foreignObject x={8} y={4} width={180} height={80}>
             <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg p-2 text-xs">
               <p className="font-semibold text-neutral-800 dark:text-neutral-200 mb-1">
-                方案 #{hoveredIdx + 1} · 排名 {candidates[hoveredIdx].pareto_rank}
+                {t('ai.generate.mo.parallel.schemeRank', { n: hoveredIdx + 1, rank: candidates[hoveredIdx].pareto_rank })}
               </p>
               {objectives.slice(0, 4).map((obj) => (
                 <p key={obj.key} className="text-neutral-600 dark:text-neutral-400 flex justify-between gap-2">
-                  <span>{obj.name}</span>
+                  <span>{t('ai.generate.mo.obj.' + obj.key, { defaultValue: obj.name })}</span>
                   <span className="font-mono">
                     {(candidates[hoveredIdx].objective_scores[obj.key] ?? 0).toFixed(3)}
                   </span>
@@ -185,10 +189,10 @@ export function ParallelCoordinatesChart({
               className="w-2.5 h-0.5 rounded-sm"
               style={{ backgroundColor: getParetoColor(rank), height: rank === 1 ? '3px' : '2px' }}
             />
-            排名 {rank}
+            {t('ai.generate.mo.parallel.rank')} {rank}
           </div>
         ))}
-        <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] ml-1">· 点击折线选中查看雷达图</span>
+        <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] ml-1">{t('ai.generate.mo.parallel.clickHint')}</span>
       </div>
     </div>
   )
@@ -208,6 +212,7 @@ export interface MOParamSliderProps {
 }
 
 export function MOParamSlider({ label, value, min, max, step, onChange, displayFormat, description }: MOParamSliderProps) {
+  const { t } = useTranslation()
   const displayValue = displayFormat ? displayFormat(value) : String(value)
 
   return (
@@ -224,7 +229,7 @@ export function MOParamSlider({ label, value, min, max, step, onChange, displayF
         max={max}
         step={step}
         onChange={onChange}
-        aria-label={`${label}，当前值 ${displayValue}，范围 ${min}-${max}`}
+        aria-label={t('ai.generate.mo.paramSlider.aria', { label, value: displayValue, min, max })}
       />
       {description && <p className="text-xs text-neutral-400 dark:text-neutral-400">{description}</p>}
     </div>
@@ -273,6 +278,7 @@ interface MOCandidateCardProps {
 }
 
 export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandidateCardProps) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
 
   const rankColor =
@@ -287,7 +293,7 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
   return (
     <article
       className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-sm hover:shadow-md hover:border-accent-200 dark:hover:border-accent-800 transition-all duration-200 overflow-hidden"
-      aria-label={`Pareto 方案第 ${rank} 名，排名-${candidate.pareto_rank}，适应度 ${candidate.overall_fitness.toFixed(4)}`}
+      aria-label={t('ai.generate.mo.candidate.aria', { rank, paretoRank: candidate.pareto_rank, fitness: candidate.overall_fitness.toFixed(4) })}
     >
       <button
         onClick={() => setExpanded(!expanded)}
@@ -302,7 +308,7 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
                   'inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold text-white',
                   `bg-gradient-to-br ${rankColor}`,
                 )}
-                aria-label={`排名第 ${rank}`}
+                aria-label={t('ai.generate.mo.candidate.rankAria', { rank })}
               >
                 {rank}
               </span>
@@ -319,14 +325,14 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
                   }
                   size="sm"
                 >
-                  {candidate.compliance_status === 'compliant' ? '✓ 营养合规' :
-                   candidate.compliance_status === 'warning' ? '⚠ 营养警告' : '✗ 营养违规'}
+                  {candidate.compliance_status === 'compliant' ? t('ai.generate.mo.candidate.compliant') :
+                   candidate.compliance_status === 'warning' ? t('ai.generate.mo.candidate.warning') : t('ai.generate.mo.candidate.violation')}
                 </Badge>
               )}
               <span className="text-lg font-bold tabular-nums text-neutral-900 dark:text-neutral-100">
                 {candidate.overall_fitness.toFixed(4)}
               </span>
-              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">拥挤度: {candidate.crowding_distance.toFixed(4)}</span>
+              <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.generate.mo.candidate.crowding')}: {candidate.crowding_distance.toFixed(4)}</span>
             </div>
 
             {/* 药材组成 */}
@@ -344,11 +350,11 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
           </div>
 
           {/* 目标分数条形图 */}
-          <div className="hidden sm:flex items-end gap-1 h-16 flex-shrink-0" aria-label="各目标分数可视化">
+          <div className="hidden sm:flex items-end gap-1 h-16 flex-shrink-0" aria-label={t('ai.generate.mo.candidate.scoreVisAria')}>
             {objectivesConfig.slice(0, 6).map((obj) => {
               const val = (candidate.objective_scores ?? {})[obj.key] ?? 0
               return (
-                <div key={obj.key} className="flex flex-col items-center gap-1" title={`${obj.name}: ${val.toFixed(4)}`}>
+                <div key={obj.key} className="flex flex-col items-center gap-1" title={`${t('ai.generate.mo.obj.' + obj.key, { defaultValue: obj.name })}: ${val.toFixed(4)}`}>
                   <div
                     className="w-3 rounded-t-sm opacity-80"
                     style={{
@@ -357,7 +363,7 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
                     }}
                   />
                   <span className="text-xs text-neutral-400 dark:text-neutral-400 whitespace-nowrap truncate w-8 text-center">
-                    {obj.name.slice(0, 3)}
+                    {t('ai.generate.mo.obj.' + obj.key, { defaultValue: obj.name })}
                   </span>
                 </div>
               )
@@ -373,7 +379,7 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
       {/* 展开详情 */}
       {expanded && (
         <div className="px-5 pb-5 border-t border-neutral-100 dark:border-neutral-800 pt-4 animate-in slide-in-from-top-2 duration-200">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">
             {objectivesConfig.map((obj) => {
               const val = candidate.objective_scores[obj.key] ?? 0
               return (
@@ -388,7 +394,7 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
                     )}
                   />
                   <div>
-                    <p className="text-xs text-neutral-400 dark:text-neutral-400">{obj.name}</p>
+                    <p className="text-xs text-neutral-400 dark:text-neutral-400">{t('ai.generate.mo.obj.' + obj.key, { defaultValue: obj.name })}</p>
                     <p className="text-sm font-semibold tabular-nums text-neutral-800 dark:text-neutral-200">
                       {val.toFixed(4)}
                     </p>
@@ -399,7 +405,7 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
             <div className="flex items-center gap-2 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg px-3 py-2">
               <Zap className="w-2 h-2 text-accent-500" />
               <div>
-                <p className="text-xs text-neutral-400 dark:text-neutral-400">拥挤距离</p>
+                <p className="text-xs text-neutral-400 dark:text-neutral-400">{t('ai.generate.mo.candidate.crowdingDistance')}</p>
                 <p className="text-sm font-semibold tabular-nums text-neutral-800 dark:text-neutral-200">
                   {candidate.crowding_distance.toFixed(4)}
                 </p>
@@ -411,7 +417,7 @@ export function MOCandidateCard({ candidate, rank, objectivesConfig }: MOCandida
             <div className="bg-accent-50 dark:bg-accent-300/15 rounded-lg p-4 border border-accent-100 dark:border-accent-900/20">
               <h5 className="text-xs font-semibold text-accent-600 dark:text-accent-700 mb-2 flex items-center gap-1.5">
                 <Info className="w-3.5 h-3.5" aria-hidden="true" />
-                方案解析
+                {t('ai.generate.mo.candidate.explanation')}
               </h5>
               <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-wrap">
                 {candidate.explanation}

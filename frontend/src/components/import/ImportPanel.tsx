@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ImportPanel — 数据导入面板
  *
  * 多步骤向导：上传 → 预览 → 字段映射 → 执行 → 结果
@@ -246,7 +246,7 @@ function MappingStep({
   return (
     <div className="space-y-4">
       {/* Target config */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1">目标表</label>
           <select
@@ -411,7 +411,7 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"  role="button" tabIndex={0} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-2xl w-full max-w-[560px] max-h-[90vh] overflow-hidden flex flex-col animate-fade-in">
+      <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-2xl w-full max-w-[560px] max-h-[90dvh] overflow-hidden flex flex-col animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-warning-50 to-warning-50 dark:from-warning-950/50 dark:to-warning-950/50 border-b border-warning-100/50 dark:border-warning-900/30 shrink-0">
           <div className="flex items-center gap-2">

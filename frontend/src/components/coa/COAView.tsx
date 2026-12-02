@@ -441,7 +441,7 @@ export const COACard: React.FC<{
 
 export const COAStatsPanel: React.FC<{ stats: { total: number; qualified: number; unqualified: number; pending: number; qualified_rate: number; peptide_types?: number; total_batches?: number } }>
 = ({ stats }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-3 mb-6">
     <div className="bg-white dark:bg-neutral-900 rounded-xl border border-[var(--border-subtle, #e2e8f0)] p-4">
       <div className="text-2xl font-bold text-[var(--text-primary, #1e293b)]">{stats.total}</div>
       <div className="text-xs text-[var(--text-muted, #94a3b8)] mt-1">总批次</div>

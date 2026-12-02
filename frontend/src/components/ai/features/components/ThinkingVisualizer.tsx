@@ -15,6 +15,7 @@
  */
 
 import React, { useEffect, useState, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Brain,
   Search,
@@ -61,7 +62,7 @@ const stepTypeConfig = {
     bgColor: 'bg-secondary-50',
     borderColor: 'border-secondary-200',
     textColor: 'text-secondary-700',
-    label: '语义分析',
+    label: 'ai.thinking.legacy.analysis',
   },
   retrieval: {
     icon: Search,
@@ -69,7 +70,7 @@ const stepTypeConfig = {
     bgColor: 'bg-success-50',
     borderColor: 'border-success-200',
     textColor: 'text-success-700',
-    label: '信息检索',
+    label: 'ai.thinking.legacy.retrieval',
   },
   reasoning: {
     icon: GitBranch,
@@ -77,7 +78,7 @@ const stepTypeConfig = {
     bgColor: 'bg-accent-50',
     borderColor: 'border-accent-200',
     textColor: 'text-accent-700',
-    label: '逻辑推理',
+    label: 'ai.thinking.legacy.reasoning',
   },
   decision: {
     icon: Target,
@@ -85,7 +86,7 @@ const stepTypeConfig = {
     bgColor: 'bg-warning-50',
     borderColor: 'border-warning-200',
     textColor: 'text-warning-700',
-    label: '决策制定',
+    label: 'ai.thinking.legacy.decision',
   },
   generation: {
     icon: Sparkles,
@@ -93,7 +94,7 @@ const stepTypeConfig = {
     bgColor: 'bg-danger-50',
     borderColor: 'border-danger-200',
     textColor: 'text-danger-700',
-    label: '内容生成',
+    label: 'ai.thinking.legacy.generation',
   },
 }
 
@@ -125,6 +126,7 @@ const ThinkingStepCard: React.FC<{
   isExpanded: boolean
   onToggle: () => void
 }> = ({ step, isActive, isExpanded, onToggle }) => {
+  const { t } = useTranslation()
   const config = stepTypeConfig[step.type]
   const Icon = config.icon
 
@@ -138,7 +140,7 @@ const ThinkingStepCard: React.FC<{
         <div className="absolute inset-0 bg-white dark:bg-neutral-900/50 rounded-xl flex items-center justify-center z-10">
           <div className="flex items-center gap-2 text-neutral-600">
             <Clock className="w-4 h-4 animate-spin" />
-            <span className="text-sm font-medium">处理中...</span>
+            <span className="text-sm font-medium">{t('ai.thinking.legacy.processing')}</span>
           </div>
         </div>
       )}
@@ -152,7 +154,7 @@ const ThinkingStepCard: React.FC<{
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${config.bgColor} ${config.textColor}`}>
-                {config.label}
+                {t(config.label)}
               </span>
               {step.status === 'completed' && (
                 <CheckCircle2 className="w-4 h-4 text-success-500" />
@@ -185,7 +187,7 @@ const ThinkingStepCard: React.FC<{
             <div className="mt-4 pt-4 border-t border-neutral-200 dark:border-neutral-700">
               <div className="text-xs font-semibold text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2 flex items-center gap-1">
                 <Database className="w-3 h-3" />
-                相关资料
+                {t('ai.thinking.legacy.relatedData')}
               </div>
               <div className="space-y-2">
                 {step.relatedData.map((item, index) => (
@@ -202,7 +204,7 @@ const ThinkingStepCard: React.FC<{
                         </p>
                       )}
                       {item.source && (
-                        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">来源: {item.source}</p>
+                        <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('ai.thinking.legacy.source')}: {item.source}</p>
                       )}
                     </div>
                   </div>
@@ -222,6 +224,7 @@ export const ThinkingVisualizer: React.FC<ThinkingVisualizerProps> = ({
   onToggleVisibility,
   currentStepIndex = -1,
 }) => {
+  const { t } = useTranslation()
   const [expandedStepId, setExpandedStepId] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -250,15 +253,15 @@ export const ThinkingVisualizer: React.FC<ThinkingVisualizerProps> = ({
             <Brain className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-semibold">AI思考过程</h3>
+            <h3 className="font-semibold">{t('ai.thinking.legacy.title')}</h3>
             <p className="text-xs text-white/80">
-              {steps.length > 0 ? `${steps.length} 个思考步骤` : '等待开始...'}
+              {steps.length > 0 ? t('ai.thinking.legacy.stepCount', { count: steps.length }) : t('ai.thinking.legacy.waitingStart')}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-white/80">
-            {isVisible ? '点击收起' : '点击展开'}
+            {isVisible ? t('ai.thinking.legacy.clickCollapse') : t('ai.thinking.legacy.clickExpand')}
           </span>
           {isVisible ? (
             <ChevronDown className="w-4 h-4 text-white/80" />
@@ -274,7 +277,7 @@ export const ThinkingVisualizer: React.FC<ThinkingVisualizerProps> = ({
           {steps.length === 0 ? (
             <div className="text-center py-8 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               <Zap className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p>AI正在准备思考...</p>
+              <p>{t('ai.thinking.legacy.preparing')}</p>
             </div>
           ) : (
             steps.map((step, index) => (
@@ -294,7 +297,7 @@ export const ThinkingVisualizer: React.FC<ThinkingVisualizerProps> = ({
       {isVisible && steps.length > 0 && (
         <div className="px-4 py-3 bg-neutral-50 dark:bg-neutral-800 border-t border-neutral-100">
           <div className="flex items-center justify-between text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-            <span>思考进度</span>
+            <span>{t('ai.thinking.v3.progress')}</span>
             <span>
               {steps.filter(s => s.status === 'completed').length} / {steps.length}
             </span>

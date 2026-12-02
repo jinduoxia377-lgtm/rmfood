@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle,
   XCircle,
@@ -82,7 +83,7 @@ const PROVIDERS: ProviderConfig[] = [
     keyPattern: /^[a-f0-9]{32}$/,
   },
   { id: 'qwen', name: '通义千问', icon: '💬', baseUrl: 'https://dashscope.aliyuncs.com/api/v1', keyPattern: /^sk-/ },
-  { id: 'custom', name: '自定义', icon: '⚙️', baseUrl: '', keyPattern: /.+/ },
+  { id: 'custom', name: 'custom', icon: '⚙️', baseUrl: '', keyPattern: /.+/ },
 ];
 
 function maskKey(key: string): string {
@@ -97,6 +98,7 @@ interface ApiKeyConfigCenterProps {
 
 const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '', onConfigChange }) => {
   const { aiConfig, setAIConfig, auth } = useGlobalStore();
+  const { t } = useTranslation();
 
   const [apiKeys, setApiKeys] = useState<APIKeyData[]>([]);
   const [selectedProvider, setSelectedProvider] = useState<AIProvider>('deepseek');
@@ -150,26 +152,26 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
         logger.info(`[ApiKeyConfigCenter] 已保存 ${keys.length} 个密钥`);
       } catch (error) {
         logger.error('[ApiKeyConfigCenter] 保存失败:', error);
-        setErrors({ global: '保存失败，请重试' });
+        setErrors({ global: t('ai.config.center.saveFailed') });
       } finally {
         setIsSaving(false);
       }
     },
-    [onConfigChange, aiConfig.provider, setAIConfig],
+    [onConfigChange, aiConfig.provider, setAIConfig, t],
   );
 
   const validateKey = useCallback(
     (key: string, provider: AIProvider): string | null => {
-      if (!key.trim()) return 'API Key 不能为空';
-      if (key.length < 20) return 'API Key 长度不足（至少 20 字符）';
+      if (!key.trim()) return t('ai.config.center.errEmptyKey');
+      if (key.length < 20) return t('ai.config.center.errShortKey');
       const providerConfig = PROVIDERS.find((p) => p.id === provider);
       if (providerConfig && providerConfig.id !== 'custom' && !providerConfig.keyPattern.test(key)) {
-        return `${providerConfig.name} API Key 格式不正确`;
+        return t('ai.config.center.errBadFormat', { provider: providerConfig.name });
       }
-      if (apiKeys.some((k) => k.key === key)) return '该 API Key 已存在';
+      if (apiKeys.some((k) => k.key === key)) return t('ai.config.center.errDuplicate');
       return null;
     },
-    [apiKeys],
+    [apiKeys, t],
   );
 
   const handleAddKey = useCallback(async () => {
@@ -214,7 +216,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
 
       try {
         const provider = PROVIDERS.find((p) => p.id === keyData.provider);
-        if (!provider?.baseUrl) throw new Error('未配置 Base URL');
+        if (!provider?.baseUrl) throw new Error(t('ai.config.center.errNoBaseUrl'));
 
         const response = await fetch(`${provider.baseUrl}/models`, {
           headers: { Authorization: `Bearer ${keyData.key}` },
@@ -224,7 +226,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
         const responseTime = Math.round(performance.now() - startTime);
 
         if (response.ok) {
-          const result: ConnectionTestResult = { success: true, responseTime, message: `连接成功 (${responseTime}ms)` };
+          const result: ConnectionTestResult = { success: true, responseTime, message: t('ai.config.center.testSuccess', { ms: responseTime }) };
           setTestResults((prev) => ({ ...prev, [keyId]: result }));
           setApiKeys((prev) => prev.map((k) => (k.id === keyId ? { ...k, isValid: true } : k)));
           logger.info(`[ApiKeyConfigCenter] 测试成功: ${keyData.provider}`);
@@ -234,9 +236,9 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
       } catch (error) {
         const responseTime = Math.round(performance.now() - startTime);
         const err = error instanceof Error ? error : new Error(String(error));
-        let suggestion = '请检查 API Key 是否正确';
-        if (err.message.includes('timeout')) suggestion = '网络超时，请检查网络连接';
-        else if (err.message.includes('401') || err.message.includes('403')) suggestion = 'API Key 无效或已过期';
+        let suggestion = t('ai.config.center.suggestCheckKey');
+        if (err.message.includes('timeout')) suggestion = t('ai.config.center.suggestTimeout');
+        else if (err.message.includes('401') || err.message.includes('403')) suggestion = t('ai.config.center.suggestInvalidKey');
 
         setTestResults((prev) => ({
           ...prev,
@@ -247,12 +249,12 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
         setTestingId(null);
       }
     },
-    [apiKeys],
+    [apiKeys, t],
   );
 
   const handleDeleteKey = useCallback(
     async (keyId: string) => {
-      if (!window.confirm('确定要删除此 API Key 吗？')) return;
+      if (!window.confirm(t('ai.config.center.confirmDelete'))) return;
       await saveKeys(apiKeys.filter((k) => k.id !== keyId));
       setTestResults((prev) => {
         const next = { ...prev };
@@ -265,7 +267,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
         return next;
       });
     },
-    [apiKeys, saveKeys],
+    [apiKeys, saveKeys, t],
   );
 
   const fetchUsage = useCallback(async (keyId: string) => {
@@ -279,6 +281,9 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
   }, []);
 
   const currentProvider = useMemo(() => PROVIDERS.find((p) => p.id === selectedProvider), [selectedProvider]);
+  // 品牌名（OpenAI/DeepSeek/智谱AI/通义千问）保留原值不译；custom 走 t 显示本地化名
+  const providerName = (p?: ProviderConfig): string =>
+    p ? (p.id === 'custom' ? t('ai.config.center.provider.custom', { defaultValue: '自定义' }) : p.name) : '';
 
   return (
     <div
@@ -289,16 +294,16 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
             <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-primary-700" />
-            API Key 配置中心
+            {t('ai.config.center.title')}
           </h2>
           <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            管理 AI 服务密钥 · AES-256-GCM 加密存储 · 已配置 {apiKeys.length} 个
+            {t('ai.config.center.subtitle', { count: apiKeys.length })}
           </p>
         </div>
         {auth.isLoggedIn && (
           <span className="text-xs bg-success-100 text-success-700 px-2 py-1 rounded-full flex items-center gap-1 w-fit">
             <Server className="w-3 h-3" />
-            已登录
+            {t('ai.config.center.loggedIn')}
           </span>
         )}
       </div>
@@ -316,7 +321,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
         <div className="space-y-4">
           <h3 className="font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
             <Plus className="w-5 h-5" />
-            添加新密钥
+            {t('ai.config.center.addNewKey')}
           </h3>
 
           {/* 提供商选择 */}
@@ -335,7 +340,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
                 }`}
               >
                 <span className="text-lg sm:text-2xl">{provider.icon}</span>
-                <div className="text-xs sm:text-xs font-medium mt-1 hidden sm:block">{provider.name}</div>
+                <div className="text-xs sm:text-xs font-medium mt-1 hidden sm:block">{providerName(provider)}</div>
               </button>
             ))}
           </div>
@@ -344,7 +349,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
           <div className="space-y-3">
             <div>
               <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                API Key <span className="text-error-500">*</span>
+                {t('ai.config.center.apiKeyLabel')} <span className="text-error-500">*</span>
               </label>
               <div className="relative">
                 <input
@@ -354,7 +359,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
                     setInputKey(e.target.value);
                     setErrors({} as Record<string, string>);
                   }}
-                  placeholder={`${currentProvider?.name} API Key...`}
+                  placeholder={`${providerName(currentProvider)} API Key...`}
                   className={`w-full px-3 py-2 pr-10 border rounded-lg bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white font-mono text-sm focus:ring-2 focus:ring-primary-500 ${
                     errors.input ? 'border-error-300' : 'border-neutral-300 dark:border-neutral-600'
                   }`}
@@ -383,12 +388,12 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  保存中...
+                  {t('ai.config.center.saving')}
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  添加密钥
+                  {t('ai.config.center.addKey')}
                 </>
               )}
             </button>
@@ -396,11 +401,11 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
 
           {/* 帮助提示 */}
           <div className="text-xs text-neutral-500 dark:text-neutral-400 space-y-1 p-3 bg-neutral-50 dark:bg-neutral-700/50 rounded-lg">
-            <p className="font-medium">💡 安全提示</p>
+            <p className="font-medium">{t('ai.config.center.securityTitle')}</p>
             <ul className="list-disc list-inside space-y-0.5 ml-1">
-              <li>所有密钥使用 AES-256-GCM 军事级加密</li>
-              <li>仅存储在本地浏览器，不会上传至服务器</li>
-              <li>支持多提供商、多环境隔离管理</li>
+              <li>{t('ai.config.center.securityEncrypted')}</li>
+              <li>{t('ai.config.center.securityLocal')}</li>
+              <li>{t('ai.config.center.securityMultiProvider')}</li>
             </ul>
           </div>
         </div>
@@ -410,7 +415,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
           <h3 className="font-semibold text-neutral-900 dark:text-white flex items-center justify-between">
             <span className="flex items-center gap-2">
               <Shield className="w-5 h-5" />
-              已配置 ({apiKeys.length})
+              {t('ai.config.center.configured', { count: apiKeys.length })}
             </span>
           </h3>
 
@@ -418,8 +423,8 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
             {apiKeys.length === 0 ? (
               <div className="text-center py-12 text-neutral-400 dark:text-neutral-400">
                 <Shield className="w-12 h-12 mx-auto mb-2 opacity-30" />
-                <p className="text-sm">暂未配置 API Key</p>
-                <p className="text-xs mt-1">请在左侧添加您的第一个密钥</p>
+                <p className="text-sm">{t('ai.config.center.emptyTitle')}</p>
+                <p className="text-xs mt-1">{t('ai.config.center.emptyHint')}</p>
               </div>
             ) : (
               apiKeys.map((keyData) => {
@@ -442,7 +447,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
                         <span className="text-lg sm:text-xl">{provider?.icon}</span>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium text-neutral-900 dark:text-white truncate">
-                            {provider?.name} / {keyData.model}
+                            {providerName(provider)} / {keyData.model}
                           </div>
                           <code className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
                             {maskKey(keyData.key)}
@@ -453,14 +458,14 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
                         <button
                           onClick={() => navigator.clipboard.writeText(keyData.key)}
                           className="p-1.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-secondary-600"
-                          title="复制"
+                          title={t('ai.config.center.copy')}
                         >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteKey(keyData.id)}
                           className="p-1.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-error-600"
-                          title="删除"
+                          title={t('ai.config.center.delete')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -477,12 +482,12 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
                         {testingId === keyData.id ? (
                           <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            测试中...
+                            {t('ai.config.center.testing')}
                           </>
                         ) : (
                           <>
                             <TestTube className="w-3.5 h-3.5" />
-                            测试连接
+                            {t('ai.config.center.testConnection')}
                           </>
                         )}
                       </button>
@@ -518,18 +523,18 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
                             className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-primary-700 flex items-center gap-1"
                           >
                             <Activity className="w-3.5 h-3.5" />
-                            查看用量
+                            {t('ai.config.center.viewUsage')}
                           </button>
                         ) : (
                           <div className="space-y-2">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-neutral-600 dark:text-neutral-400">
+                            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-4 gap-y-1 text-xs text-neutral-600 dark:text-neutral-400">
                               <div className="flex items-center gap-1">
                                 <Activity className="w-3 h-3" />
-                                调用: {usage.monthlyCalls}/{usage.limit}
+                                {t('ai.config.center.calls')}: {usage.monthlyCalls}/{usage.limit}
                               </div>
                               <div className="flex items-center gap-1">
                                 <DollarSign className="w-3 h-3" />
-                                费用: ¥{usage.estimatedCost.toFixed(2)}
+                                {t('ai.config.center.cost')}: ¥{usage.estimatedCost.toFixed(2)}
                               </div>
                               <div className="flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
@@ -537,7 +542,7 @@ const ApiKeyConfigCenter: React.FC<ApiKeyConfigCenterProps> = ({ className = '',
                               </div>
                               <div className="flex items-center gap-1">
                                 <RefreshCw className="w-3 h-3" />
-                                重置: 下月1日
+                                {t('ai.config.center.reset')}: {t('ai.config.center.resetNextMonth')}
                               </div>
                             </div>
                             <div className="w-full bg-neutral-200 dark:bg-neutral-600 rounded-full h-1.5">

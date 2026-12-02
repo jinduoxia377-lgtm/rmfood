@@ -239,7 +239,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </div>
 
             {/* 操作按钮 */}
-            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex items-center gap-2 transition-opacity">
               {onQuickReuse && (
                 <button
                   onClick={(e) => handleQuickReuse(item, e)}

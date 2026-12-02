@@ -1,4 +1,4 @@
-import { GraphNode } from '../types'
+﻿import { GraphNode } from '../types'
 import type { ExternalData } from '../hooks/useGraphState'
 
 // 兼容旧引用：外部数据条目即 useGraphState 的 ExternalData
@@ -55,7 +55,7 @@ export default function ExternalDataPanel({
           <button onClick={onClose} className="w-5 h-5 rounded flex items-center justify-center hover:bg-info-100 dark:hover:bg-info-800/30 text-neutral-400">✕</button>
         </div>
       </div>
-      <div className="p-3 max-h-[55vh] overflow-y-auto custom-scrollbar">
+      <div className="p-3 max-h-[55dvh] overflow-y-auto custom-scrollbar">
         {externalLoadingId === selectedNode.label ? (
           <div className="flex flex-col items-center py-6 gap-2">
             <div className="w-6 h-6 border-2 border-info-200 border-t-info-500 rounded-full animate-spin" />

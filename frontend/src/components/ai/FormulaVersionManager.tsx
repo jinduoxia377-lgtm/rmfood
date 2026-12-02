@@ -1,8 +1,9 @@
-/**
+﻿/**
  * 配方历史版本管理组件
  * 支持配方版本的时间线展示、对比和回滚
  */
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui'
 import {
   History, GitBranch, RotateCcw, ChevronRight, Clock,
@@ -55,6 +56,7 @@ export function FormulaVersionManager({
   maxVersions = 100,
 }: FormulaVersionManagerProps) {
   const [selectedVersions, setSelectedVersions] = useState<string[]>([])
+  const { t } = useTranslation()
   const [editingRemark, setEditingRemark] = useState<string | null>(null)
   const [remarkText, setRemarkText] = useState('')
   const [rollbackConfirm, setRollbackConfirm] = useState<FormulaVersion | null>(null)
@@ -128,14 +130,14 @@ export function FormulaVersionManager({
 
   const handleAddRemark = useCallback((versionId: string) => {
     if (remarkText.length > 200) {
-      showFeedback('error', '备注不能超过200字')
+      showFeedback('error', t('ai.version.remarkTooLong'))
       return
     }
     onAddRemark?.(versionId, remarkText)
     setEditingRemark(null)
     setRemarkText('')
-    showFeedback('success', '备注已保存')
-  }, [remarkText, onAddRemark, showFeedback])
+    showFeedback('success', t('ai.version.remarkSaved'))
+  }, [remarkText, onAddRemark, showFeedback, t])
 
   const handleRollbackWithConfirm = useCallback((version: FormulaVersion) => {
     setRollbackConfirm(version)
@@ -144,23 +146,23 @@ export function FormulaVersionManager({
   const confirmRollback = useCallback(() => {
     if (rollbackConfirm) {
       onRollback?.(rollbackConfirm)
-      showFeedback('success', `已回滚到版本 ${rollbackConfirm.versionNumber}`)
+      showFeedback('success', t('ai.version.rolledBack', { version: rollbackConfirm.versionNumber }))
       setRollbackConfirm(null)
     }
-  }, [rollbackConfirm, onRollback, showFeedback])
+  }, [rollbackConfirm, onRollback, showFeedback, t])
 
   const handleExport = useCallback((version: FormulaVersion, format: ExportFormat) => {
-    const filename = `${typeof version.formulaName === 'string' ? version.formulaName : '未知配方'}_v${version.versionNumber}`
+    const filename = `${typeof version.formulaName === 'string' ? version.formulaName : t('ai.version.unknown.formula')}_v${version.versionNumber}`
 
     if (format === 'json') {
       const jsonContent = JSON.stringify({
-        formulaName: typeof version.formulaName === 'string' ? version.formulaName : '未知配方',
+        formulaName: typeof version.formulaName === 'string' ? version.formulaName : t('ai.version.unknown.formula'),
         versionNumber: version.versionNumber,
-        effects: Array.isArray(version.effects) ? version.effects.map(e => typeof e === 'string' ? e : '未知功效') : [],
+        effects: Array.isArray(version.effects) ? version.effects.map(e => typeof e === 'string' ? e : t('ai.version.unknown.effect')) : [],
         ingredients: Array.isArray(version.ingredients) ? version.ingredients.map(ing => ({
-          name: typeof ing.name === 'string' ? ing.name : '未知药材',
-          dosage: typeof ing.dosage === 'string' ? ing.dosage : '未知剂量',
-          role: typeof ing.role === 'string' ? ing.role : '未知角色',
+          name: typeof ing.name === 'string' ? ing.name : t('ai.version.unknown.herb'),
+          dosage: typeof ing.dosage === 'string' ? ing.dosage : t('ai.version.unknown.dosage'),
+          role: typeof ing.role === 'string' ? ing.role : t('ai.version.unknown.role'),
         })) : [],
         scores: version.scores,
         createdAt: new Date(version.createdAt).toLocaleString('zh-CN'),
@@ -168,20 +170,20 @@ export function FormulaVersionManager({
         changeLog: [],
       }, null, 2)
       downloadFile(`${filename}.json`, jsonContent, 'application/json')
-      showFeedback('success', 'JSON 导出成功')
+      showFeedback('success', t('ai.version.export.jsonSuccess'))
     } else if (format === 'markdown') {
-      const mdContent = generateMarkdown(version)
+      const mdContent = generateMarkdown(version, t)
       downloadFile(`${filename}.md`, mdContent, 'text/markdown')
-      showFeedback('success', 'Markdown 导出成功')
+      showFeedback('success', t('ai.version.export.markdownSuccess'))
     } else if (format === 'pdf') {
-      const mdContent = generateMarkdown(version)
+      const mdContent = generateMarkdown(version, t)
       try {
         const htmlContent = `
           <!DOCTYPE html>
           <html>
           <head>
             <meta charset="utf-8">
-            <title>${typeof filename === 'string' ? filename : '未知配方'}</title>
+            <title>${typeof filename === 'string' ? filename : t('ai.version.unknown.formula')}</title>
             <style>
               body { font-family: 'Source Han Serif SC', 'SimSun', serif; padding: 40px; }
               h1 { color: #333; border-bottom: 2px solid #14B8A6; }
@@ -201,13 +203,13 @@ export function FormulaVersionManager({
           printWindow.document.close()
           printWindow.print()
         }
-        showFeedback('success', 'PDF 打印窗口已打开')
+        showFeedback('success', t('ai.version.export.pdfSuccess'))
       } catch {
-        showFeedback('error', 'PDF 导出失败，请使用 Markdown 格式导出后自行转换')
+        showFeedback('error', t('ai.version.export.pdfFail'))
       }
     }
     setShowExportMenu(null)
-  }, [showFeedback])
+  }, [showFeedback, t])
 
   if (versions.length === 0) {
     return (
@@ -216,8 +218,8 @@ export function FormulaVersionManager({
           <div className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-3">
             <History className="w-6 h-6 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
           </div>
-          <h3 className="font-medium text-neutral-700 dark:text-neutral-300 mb-1">暂无版本记录</h3>
-          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">配方修改后将自动创建版本</p>
+          <h3 className="font-medium text-neutral-700 dark:text-neutral-300 mb-1">{t('ai.version.emptyTitle')}</h3>
+          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.version.emptyDesc')}</p>
         </div>
       </Card>
     )
@@ -244,27 +246,27 @@ export function FormulaVersionManager({
                 <AlertTriangle className="w-5 h-5 text-warning-600 dark:text-warning-700" />
               </div>
               <div>
-                <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">确认回滚</h3>
-                <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">版本 {rollbackConfirm.versionNumber}</p>
+                <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">{t('ai.version.confirmRollback')}</h3>
+                <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.version.version')} {rollbackConfirm.versionNumber}</p>
               </div>
             </div>
             <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6">
-              确定要回滚到版本 <strong>v{rollbackConfirm.versionNumber}</strong> 吗？<br/>
-              当前版本的内容将被替换。
+              {t('ai.version.rollbackConfirmMsg', { version: rollbackConfirm.versionNumber })}<br/>
+              {t('ai.version.rollbackReplaceWarning')}
             </p>
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setRollbackConfirm(null)}
                 className="px-4 py-2 text-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
               >
-                取消
+                {t('ai.version.cancel')}
               </button>
               <button
                 onClick={confirmRollback}
                 className="px-4 py-2 text-sm bg-success-500 text-white rounded-lg hover:bg-success-600 transition-colors flex items-center gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                确认回滚
+                {t('ai.version.confirmRollback')}
               </button>
             </div>
           </Card>
@@ -287,7 +289,7 @@ export function FormulaVersionManager({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-secondary-600 dark:text-secondary-700" />
-              <span className="font-medium text-secondary-700 dark:text-secondary-700">版本历史</span>
+              <span className="font-medium text-secondary-700 dark:text-secondary-700">{t('ai.version.history')}</span>
               <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">({versions.length}/{maxVersions})</span>
             </div>
             {selectedVersions.length === 2 && (
@@ -296,7 +298,7 @@ export function FormulaVersionManager({
                 className="flex items-center gap-1 px-2 py-1 text-xs bg-secondary-100 dark:bg-secondary-300/30 text-secondary-600 dark:text-secondary-700 rounded-lg hover:bg-secondary-200 dark:hover:bg-secondary-900/60 transition-colors"
               >
                 <ArrowRightLeft className="w-3 h-3" />
-                对比
+                {t('ai.version.compareButton')}
                 <ChevronRight className="w-3 h-3" />
               </button>
             )}
@@ -427,6 +429,7 @@ function VersionItem({
 }: VersionItemProps) {
   const [autoSaveTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
   const [isSaving] = useState(false)
+  const { t } = useTranslation()
 
   useEffect(() => {
     return () => {
@@ -462,11 +465,11 @@ function VersionItem({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <h4 className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
-              {typeof version.formulaName === 'string' ? version.formulaName : '未知配方'}
+              {typeof version.formulaName === 'string' ? version.formulaName : t('ai.version.unknown.formula')}
             </h4>
             {isCurrent && (
               <span className="text-xs px-1.5 py-0.5 bg-success-100 dark:bg-success-300/30 text-success-600 dark:text-success-600 rounded">
-                当前
+                {t('ai.version.current')}
               </span>
             )}
             {isBranch && (
@@ -498,7 +501,7 @@ function VersionItem({
                 minute: '2-digit',
               })}
             </div>
-            <span>评分: {version.scores.overall.toFixed(2)}</span>
+            <span>{t('ai.version.score')}: {version.scores.overall.toFixed(2)}</span>
           </div>
 
           {isEditing ? (
@@ -507,7 +510,7 @@ function VersionItem({
                 <textarea
                   value={remarkText}
                   onChange={(e) => onRemarkChange(e.target.value)}
-                  placeholder="添加版本说明..."
+                  placeholder={t('ai.version.remarkPlaceholder')}
                   className="w-full px-2 py-1.5 text-xs border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-900 resize-none"
                   rows={3}
                 />
@@ -518,7 +521,7 @@ function VersionItem({
                   {isSaving && (
                     <span className="text-xs text-secondary-500 flex items-center gap-1">
                       <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                      自动保存中...
+                      {t('ai.version.autoSaving')}
                     </span>
                   )}
                 </div>
@@ -529,13 +532,13 @@ function VersionItem({
                   className="px-2 py-1 text-xs bg-secondary-container text-secondary-main rounded hover:bg-secondary-container flex items-center gap-1"
                 >
                   <Save className="w-2.5 h-2.5" />
-                  保存
+                  {t('ai.version.save')}
                 </button>
                 <button
                   onClick={onCancelEdit}
                   className="px-2 py-1 text-xs bg-neutral-100 dark:bg-neutral-800 rounded hover:bg-neutral-200 dark:hover:bg-neutral-700"
                 >
-                  取消
+                  {t('ai.version.cancel')}
                 </button>
               </div>
             </div>
@@ -553,7 +556,7 @@ function VersionItem({
                   }}
                   className="text-xs px-1.5 py-0.5 text-secondary-600 dark:text-secondary-700 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded transition-colors"
                 >
-                  查看
+                  {t('ai.version.view')}
                 </button>
                 {!isCurrent && (
                   <>
@@ -565,7 +568,7 @@ function VersionItem({
                       className="text-xs px-1.5 py-0.5 text-success-600 dark:text-success-600 hover:bg-success-50 dark:hover:bg-success-900/20 rounded transition-colors flex items-center gap-0.5"
                     >
                       <RotateCcw className="w-2.5 h-2.5" />
-                      回滚
+                      {t('ai.version.rollback')}
                     </button>
                     <button
                       onClick={(e) => {
@@ -575,7 +578,7 @@ function VersionItem({
                       className="text-xs px-1.5 py-0.5 text-accent-600 dark:text-accent-700 hover:bg-accent-50 dark:hover:bg-accent-900/20 rounded transition-colors flex items-center gap-0.5"
                     >
                       <GitBranch className="w-2.5 h-2.5" />
-                      分支
+                      {t('ai.version.branch')}
                     </button>
                   </>
                 )}
@@ -588,7 +591,7 @@ function VersionItem({
                     className="text-xs px-1.5 py-0.5 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded transition-colors flex items-center gap-0.5"
                   >
                     <Download className="w-2.5 h-2.5" />
-                    导出
+                    {t('ai.version.export.title')}
                   </button>
                   {showExportMenu && (
                     <div className="absolute top-full left-0 mt-1 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg z-20 overflow-hidden min-w-[120px]">
@@ -600,7 +603,7 @@ function VersionItem({
                         className="w-full px-3 py-2 text-xs text-left hover:bg-neutral-50 dark:hover:bg-neutral-700 flex items-center gap-2"
                       >
                         <FileJson className="w-3.5 h-3.5 text-success-500" />
-                        JSON 格式
+                        {t('ai.version.export.jsonFormat')}
                       </button>
                       <button
                         onClick={(e) => {
@@ -610,7 +613,7 @@ function VersionItem({
                         className="w-full px-3 py-2 text-xs text-left hover:bg-neutral-50 dark:hover:bg-neutral-700 flex items-center gap-2"
                       >
                         <FileText className="w-3.5 h-3.5 text-secondary-500" />
-                        Markdown 格式
+                        {t('ai.version.export.markdownFormat')}
                       </button>
                       <button
                         onClick={(e) => {
@@ -620,7 +623,7 @@ function VersionItem({
                         className="w-full px-3 py-2 text-xs text-left hover:bg-neutral-50 dark:hover:bg-neutral-700 flex items-center gap-2"
                       >
                         <FileType className="w-3.5 h-3.5 text-error-500" />
-                        PDF 格式
+                        {t('ai.version.export.pdfFormat')}
                       </button>
                     </div>
                   )}
@@ -633,7 +636,7 @@ function VersionItem({
                   className="text-xs px-1.5 py-0.5 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded transition-colors flex items-center gap-0.5"
                 >
                   <Edit3 className="w-2.5 h-2.5" />
-                  备注
+                  {t('ai.version.remark')}
                 </button>
               </div>
             </>
@@ -651,6 +654,7 @@ interface VersionComparePanelProps {
 }
 
 export function VersionComparePanel({ version1, version2, onClose }: VersionComparePanelProps) {
+  const { t } = useTranslation()
   const compareIngredients = useMemo(() => {
     const v1Ingredients = new Map(version1.ingredients.map((i) => [i.name, i]))
     const v2Ingredients = new Map(version2.ingredients.map((i) => [i.name, i]))
@@ -696,10 +700,10 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
 
   const compareScores = useMemo(() => {
     return [
-      { dimension: '协同', v1: version1.scores.synergy, v2: version2.scores.synergy, diff: version2.scores.synergy - version1.scores.synergy },
-      { dimension: '口感', v1: version1.scores.taste, v2: version2.scores.taste, diff: version2.scores.taste - version1.scores.taste },
-      { dimension: '稳定性', v1: version1.scores.stability, v2: version2.scores.stability, diff: version2.scores.stability - version1.scores.stability },
-      { dimension: '综合', v1: version1.scores.overall, v2: version2.scores.overall, diff: version2.scores.overall - version1.scores.overall },
+      { dimension: 'ai.version.compare.dimension.synergy', v1: version1.scores.synergy, v2: version2.scores.synergy, diff: version2.scores.synergy - version1.scores.synergy },
+      { dimension: 'ai.version.compare.dimension.taste', v1: version1.scores.taste, v2: version2.scores.taste, diff: version2.scores.taste - version1.scores.taste },
+      { dimension: 'ai.version.compare.dimension.stability', v1: version1.scores.stability, v2: version2.scores.stability, diff: version2.scores.stability - version1.scores.stability },
+      { dimension: 'ai.version.compare.dimension.overall', v1: version1.scores.overall, v2: version2.scores.overall, diff: version2.scores.overall - version1.scores.overall },
     ]
   }, [version1, version2])
 
@@ -709,15 +713,15 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-      <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6">
+      <Card className="w-full max-w-4xl max-h-[90dvh] overflow-y-auto p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-secondary-500 to-accent-500 flex items-center justify-center">
               <ArrowRightLeft className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg">版本对比</h3>
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">详细对比两个版本的内容差异</p>
+              <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg">{t('ai.version.compare.title')}</h3>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.version.compare.subtitle')}</p>
             </div>
           </div>
           {onClose && (
@@ -734,9 +738,9 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
           <div className="flex-1 p-4 bg-gradient-to-br from-secondary-50 to-accent-50 dark:from-secondary-900/20 dark:to-accent-900/20 rounded-xl border border-secondary-200 dark:border-secondary-800">
             <div className="flex items-center gap-2 mb-2">
               <span className="px-2 py-0.5 bg-secondary-container text-secondary-main text-xs font-bold rounded">v{version1.versionNumber}</span>
-              <span className="text-xs text-secondary-600 dark:text-secondary-700">旧版本</span>
+              <span className="text-xs text-secondary-600 dark:text-secondary-700">{t('ai.version.compare.oldVersion')}</span>
             </div>
-            <div className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1">{typeof version1.formulaName === 'string' ? version1.formulaName : '未知配方'}</div>
+            <div className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1">{typeof version1.formulaName === 'string' ? version1.formulaName : t('ai.version.unknown.formula')}</div>
             <div className="flex items-center gap-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               <Clock className="w-3 h-3" />
               {new Date(version1.createdAt).toLocaleString('zh-CN')}
@@ -755,9 +759,9 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
           <div className="flex-1 p-4 bg-gradient-to-br from-accent-50 to-danger-50 dark:from-accent-900/20 dark:to-danger-900/20 rounded-xl border border-accent-200 dark:border-accent-800">
             <div className="flex items-center gap-2 mb-2">
               <span className="px-2 py-0.5 bg-accent-container text-accent-main text-xs font-bold rounded">v{version2.versionNumber}</span>
-              <span className="text-xs text-accent-600 dark:text-accent-700">新版本</span>
+              <span className="text-xs text-accent-600 dark:text-accent-700">{t('ai.version.compare.newVersion')}</span>
             </div>
-            <div className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1">{typeof version2.formulaName === 'string' ? version2.formulaName : '未知配方'}</div>
+            <div className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1">{typeof version2.formulaName === 'string' ? version2.formulaName : t('ai.version.unknown.formula')}</div>
             <div className="flex items-center gap-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               <Clock className="w-3 h-3" />
               {new Date(version2.createdAt).toLocaleString('zh-CN')}
@@ -773,12 +777,12 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
         <div className="mb-6">
           <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3 flex items-center gap-2">
             <BarChart3 className="w-4 h-4" />
-            评分对比
+            {t('ai.version.compare.scoreComparison')}
           </h4>
           <div className="space-y-3">
             {compareScores.map((score) => (
               <div key={score.dimension} className="flex items-center gap-3">
-                <span className="w-14 text-xs text-neutral-600 dark:text-neutral-400 font-medium">{score.dimension}</span>
+                <span className="w-14 text-xs text-neutral-600 dark:text-neutral-400 font-medium">{t(score.dimension)}</span>
                 <div className="flex-1 flex items-center gap-2">
                   <span className="w-10 text-xs text-secondary-600 dark:text-secondary-700 font-medium text-right">{score.v1.toFixed(2)}</span>
                   <div className="flex-1 h-3 bg-neutral-100 dark:bg-neutral-800 rounded-full relative overflow-hidden">
@@ -812,11 +816,11 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
         <div className="mb-6">
           <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3 flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
-            功效对比
+            {t('ai.version.compare.effectComparison')}
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3 bg-success-50 dark:bg-success-300/20 rounded-lg border border-success-200 dark:border-success-800">
-              <div className="text-xs text-success-600 dark:text-success-600 mb-1">新增功效</div>
+              <div className="text-xs text-success-600 dark:text-success-600 mb-1">{t('ai.version.compare.addedEffects')}</div>
               <div className="flex flex-wrap gap-1">
                 {compareEffects.added.length > 0 ? (
                   compareEffects.added.map(e => (
@@ -825,12 +829,12 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">无</span>
+                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.version.compare.none')}</span>
                 )}
               </div>
             </div>
             <div className="p-3 bg-error-50 dark:bg-error-300/20 rounded-lg border border-error-200 dark:border-error-800">
-              <div className="text-xs text-error-600 dark:text-error-600 mb-1">移除功效</div>
+              <div className="text-xs text-error-600 dark:text-error-600 mb-1">{t('ai.version.compare.removedEffects')}</div>
               <div className="flex flex-wrap gap-1">
                 {compareEffects.removed.length > 0 ? (
                   compareEffects.removed.map(e => (
@@ -839,12 +843,12 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">无</span>
+                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.version.compare.none')}</span>
                 )}
               </div>
             </div>
             <div className="p-3 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-200 dark:border-neutral-700">
-              <div className="text-xs text-neutral-600 dark:text-neutral-400 mb-1">不变功效</div>
+              <div className="text-xs text-neutral-600 dark:text-neutral-400 mb-1">{t('ai.version.compare.unchangedEffects')}</div>
               <div className="flex flex-wrap gap-1">
                 {compareEffects.unchanged.length > 0 ? (
                   compareEffects.unchanged.map(e => (
@@ -853,7 +857,7 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">无</span>
+                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.version.compare.none')}</span>
                 )}
               </div>
             </div>
@@ -864,25 +868,25 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-2">
               <GitMerge className="w-4 h-4" />
-              药材组成对比
+              {t('ai.version.compare.ingredientComparison')}
             </h4>
             <div className="flex items-center gap-3 text-xs">
               {addedCount > 0 && (
                 <span className="flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-success-500"></span>
-                  <span className="text-success-600 dark:text-success-600">+{addedCount} 新增</span>
+                  <span className="text-success-600 dark:text-success-600">+{addedCount} {t('ai.version.compare.added')}</span>
                 </span>
               )}
               {removedCount > 0 && (
                 <span className="flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-error-500"></span>
-                  <span className="text-error-600 dark:text-error-600">-{removedCount} 移除</span>
+                  <span className="text-error-600 dark:text-error-600">-{removedCount} {t('ai.version.compare.removed')}</span>
                 </span>
               )}
               {modifiedCount > 0 && (
                 <span className="flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-warning-500"></span>
-                  <span className="text-warning-600 dark:text-warning-700">±{modifiedCount} 修改</span>
+                  <span className="text-warning-600 dark:text-warning-700">±{modifiedCount} {t('ai.version.compare.modified')}</span>
                 </span>
               )}
             </div>
@@ -891,13 +895,13 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-neutral-50 dark:bg-neutral-800/50">
-                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">药材</th>
-                  <th className="px-3 py-2 text-center text-xs font-medium text-secondary-600 dark:text-secondary-700 border border-neutral-200 dark:border-neutral-700">v{version1.versionNumber} 用量</th>
-                  <th className="px-3 py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">角色</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">{t('ai.version.compare.herb')}</th>
+                  <th className="px-3 py-2 text-center text-xs font-medium text-secondary-600 dark:text-secondary-700 border border-neutral-200 dark:border-neutral-700">v{version1.versionNumber} {t('ai.version.compare.dosage')}</th>
+                  <th className="px-3 py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">{t('ai.version.compare.role')}</th>
                   <th className="px-3 py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700"></th>
-                  <th className="px-3 py-2 text-center text-xs font-medium text-accent-600 dark:text-accent-700 border border-neutral-200 dark:border-neutral-700">v{version2.versionNumber} 用量</th>
-                  <th className="px-3 py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">角色</th>
-                  <th className="px-3 py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">状态</th>
+                  <th className="px-3 py-2 text-center text-xs font-medium text-accent-600 dark:text-accent-700 border border-neutral-200 dark:border-neutral-700">v{version2.versionNumber} {t('ai.version.compare.dosage')}</th>
+                  <th className="px-3 py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">{t('ai.version.compare.role')}</th>
+                  <th className="px-3 py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">{t('ai.version.compare.status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -944,12 +948,12 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
                         }`}
                       >
                         {item.status === 'added'
-                          ? '新增'
+                          ? t('ai.version.compare.added')
                           : item.status === 'removed'
-                          ? '移除'
+                          ? t('ai.version.compare.removed')
                           : item.status === 'modified'
-                          ? '修改'
-                          : '不变'}
+                          ? t('ai.version.compare.modified')
+                          : t('ai.version.compare.unchanged')}
                       </span>
                     </td>
                   </tr>
@@ -964,7 +968,7 @@ export function VersionComparePanel({ version1, version2, onClose }: VersionComp
             onClick={onClose}
             className="px-4 py-2 text-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
           >
-            关闭
+            {t('ai.version.close')}
           </button>
         </div>
       </Card>
@@ -984,34 +988,34 @@ function downloadFile(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url)
 }
 
-function generateMarkdown(version: FormulaVersion): string {
+function generateMarkdown(version: FormulaVersion, t: (key: string) => string): string {
   const lines = [
-    `# ${typeof version.formulaName === 'string' ? version.formulaName : '未知配方'}`,
+    `# ${typeof version.formulaName === 'string' ? version.formulaName : t('ai.version.unknown.formula')}`,
     '',
-    `## 版本信息`,
+    `## ${t('ai.version.markdown.versionInfo')}`,
     '',
-    `- **版本号**: v${version.versionNumber}`,
-    `- **创建时间**: ${new Date(version.createdAt).toLocaleString('zh-CN')}`,
-    `- **备注**: ${typeof version.remark === 'string' ? version.remark : '无'}`,
+    `- **${t('ai.version.markdown.versionNumber')}**: v${version.versionNumber}`,
+    `- **${t('ai.version.markdown.createdAt')}**: ${new Date(version.createdAt).toLocaleString('zh-CN')}`,
+    `- **${t('ai.version.markdown.remark')}**: ${typeof version.remark === 'string' ? version.remark : '-'}`,
     '',
-    `## 功效`,
+    `## ${t('ai.version.markdown.effects')}`,
     '',
-    (Array.isArray(version.effects) ? version.effects : []).map(e => `- ${typeof e === 'string' ? e : '未知功效'}`).join('\n'),
+    (Array.isArray(version.effects) ? version.effects : []).map(e => `- ${typeof e === 'string' ? e : t('ai.version.unknown.effect')}`).join('\n'),
     '',
-    `## 配方评分`,
+    `## ${t('ai.version.markdown.scores')}`,
     '',
-    `| 指标 | 评分 |`,
+    `| ${t('ai.version.markdown.metric')} | ${t('ai.version.markdown.score')} |`,
     `|------|------|`,
-    `| 协同评分 | ${version.scores.synergy.toFixed(4)} |`,
-    `| 口感评分 | ${version.scores.taste.toFixed(4)} |`,
-    `| 稳定性评分 | ${version.scores.stability.toFixed(4)} |`,
-    `| 综合评分 | ${version.scores.overall.toFixed(4)} |`,
+    `| ${t('ai.version.compare.dimension.synergy')} | ${version.scores.synergy.toFixed(4)} |`,
+    `| ${t('ai.version.compare.dimension.taste')} | ${version.scores.taste.toFixed(4)} |`,
+    `| ${t('ai.version.compare.dimension.stability')} | ${version.scores.stability.toFixed(4)} |`,
+    `| ${t('ai.version.compare.dimension.overall')} | ${version.scores.overall.toFixed(4)} |`,
     '',
-    `## 药材组成`,
+    `## ${t('ai.version.markdown.ingredients')}`,
     '',
-    `| 药材 | 用量 | 角色 |`,
+    `| ${t('ai.version.compare.herb')} | ${t('ai.version.compare.dosage')} | ${t('ai.version.compare.role')} |`,
     `|------|------|------|`,
-    ...(Array.isArray(version.ingredients) ? version.ingredients : []).map(ing => `| ${typeof ing.name === 'string' ? ing.name : '未知药材'} | ${typeof ing.dosage === 'string' ? ing.dosage : '未知剂量'} | ${typeof ing.role === 'string' ? ing.role : '未知角色'} |`),
+    ...(Array.isArray(version.ingredients) ? version.ingredients : []).map(ing => `| ${typeof ing.name === 'string' ? ing.name : t('ai.version.unknown.herb')} | ${typeof ing.dosage === 'string' ? ing.dosage : t('ai.version.unknown.dosage')} | ${typeof ing.role === 'string' ? ing.role : t('ai.version.unknown.role')} |`),
     '',
     `---`,
     `*本报告由 RMFOOD 配方设计平台生成*`,

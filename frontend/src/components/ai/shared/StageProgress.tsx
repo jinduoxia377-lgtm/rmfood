@@ -4,6 +4,7 @@
  * 展示工作流或 Agent 执行的各个阶段及其状态
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ExecutionStage } from './types';
 import {
   CheckCircle2,
@@ -19,6 +20,7 @@ interface StageProgressProps {
 }
 
 export function StageProgress({ stages, isRunning = false }: StageProgressProps) {
+  const { t } = useTranslation();
   if (stages.length === 0 && !isRunning) {
     return null;
   }
@@ -27,9 +29,9 @@ export function StageProgress({ stages, isRunning = false }: StageProgressProps)
     <div className="mt-4 p-4 bg-neutral-50 dark:bg-neutral-900 rounded-lg">
       <div className="flex items-center gap-2 mb-3">
         <Clock className="w-4 h-4 text-primary-500" />
-        <span className="text-sm font-medium">执行阶段</span>
+        <span className="text-sm font-medium">{t('ai.chat.stage.title')}</span>
         {isRunning && (
-          <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] animate-pulse">进行中...</span>
+          <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] animate-pulse">{t('ai.chat.stage.running')}</span>
         )}
       </div>
 
@@ -83,7 +85,7 @@ export function StageProgress({ stages, isRunning = false }: StageProgressProps)
         {stages.length === 0 && isRunning && (
           <div className="flex items-center gap-2 text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>初始化执行阶段...</span>
+            <span>{t('ai.chat.stage.initializing')}</span>
           </div>
         )}
       </div>

@@ -11,6 +11,7 @@
  * 3. 字体：统一正文 14px + 宽松行高，消息气泡带边框/品牌实底，层级清晰。
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { AgentMessage } from './types';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { RealAIAvatar } from './RealAIAvatar';
@@ -32,14 +33,15 @@ export function AgentMessageList({
   executedCount = 0,
   'data-testid': dataTestId,
 }: AgentMessageListProps) {
+  const { t } = useTranslation();
   if (messages.length === 0 && !isRunning) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-neutral-400 dark:text-neutral-400">
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-neutral-200 to-neutral-300 dark:from-neutral-700 dark:to-neutral-800 flex items-center justify-center mb-4">
           <RealAIAvatar size="md" />
         </div>
-        <p className="text-lg font-medium">开始新的对话</p>
-        <p className="text-sm mt-2">输入您的问题，AI Agent 将自动调用工具完成分析</p>
+        <p className="text-lg font-medium">{t('ai.chat.agent.startTitle')}</p>
+        <p className="text-sm mt-2">{t('ai.chat.agent.startDesc')}</p>
       </div>
     );
   }
@@ -81,7 +83,7 @@ export function AgentMessageList({
                 )}
                 {msg.executionId && (
                   <div className={`mt-1 text-xs opacity-70 ${isUser ? 'text-white/80' : 'text-muted-foreground'}`}>
-                    执行ID: {msg.executionId.slice(0, 8)}...
+                    {t('ai.chat.agent.executionId')} {msg.executionId.slice(0, 8)}...
                   </div>
                 )}
                 {/* 时间戳（气泡内右下角小字） */}
@@ -102,7 +104,7 @@ export function AgentMessageList({
       {isRunning && (
         <div className="flex items-center gap-2 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Agent 正在执行...</span>
+          <span>{t('ai.chat.agent.agentRunning')}</span>
         </div>
       )}
 
@@ -110,7 +112,7 @@ export function AgentMessageList({
       {executedCount > 0 && (
         <div className="flex items-center gap-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] pt-2 border-t">
           <CheckCircle2 className="w-3 h-3 text-success-500" />
-          <span>已完成 {executedCount} 次执行</span>
+          <span>{t('ai.chat.agent.completedCount', { count: executedCount })}</span>
         </div>
       )}
     </div>

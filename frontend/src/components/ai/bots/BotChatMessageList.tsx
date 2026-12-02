@@ -108,7 +108,7 @@ export function BotChatMessageList({ bot, messages, isStreaming, onCopyMessage }
                     <button
                       type="button"
                       onClick={() => onCopyMessage(msg.content)}
-                      className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground opacity-0 pointer-events-none shadow-sm transition-opacity hover:text-foreground group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
+                      className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:pointer-events-auto"
                       title={t('pages.agent.botChatCopy')}
                       aria-label={t('pages.agent.botChatCopy')}
                     >

@@ -1,6 +1,13 @@
 /**
  * 合规检查 API 客户端
+ *
+ * P0 修复（P1-C1）：此前全量裸 `fetch` + 硬编码 `/api/v1/compliance`，绕过全局 axios 客户端——
+ * 未注入 X-CSRF-Token（POST /check/realtime|bulk、/fix 可能 403）、未接 401 刷新/403 配额事件、
+ * 未显式 credentials。现收敛到全局 axios client（baseURL 已含 /api/v1，故路径省略该前缀），
+ * 自动注入 CSRF、接入 401 刷新链、403 派发 ai-quota-exceeded、withCredentials 携带会话 Cookie。
  */
+
+import api from './client'
 
 export interface Ingredient {
   name: string;
@@ -17,7 +24,9 @@ export interface ComplianceViolation {
 
 export interface ComplianceResult {
   score: number;
-  status: 'compliant' | 'warning' | 'non_compliant';
+  // P2-C4 对齐：compliance 检查端点返回 non_compliant；部分公式优化端点(api/ai.ts)用 violation。
+  // 二者同义（都表示「不合规」），前端消费处用 else 分支兜底，故联合类型兼容两者。
+  status: 'compliant' | 'warning' | 'non_compliant' | 'violation';
   violations: ComplianceViolation[];
   warnings: string[];
   suggestions: string[];
@@ -47,23 +56,19 @@ export interface AutoFixResult {
   fixed_ingredients: Ingredient[];
 }
 
-const BASE = '/api/v1/compliance';
-
 export const complianceApi = {
   /** 实时合规检查（配方编辑时调用） */
   realtimeCheck(
     ingredients: Ingredient[],
     options: { newIngredient?: Ingredient; population?: string } = {},
   ): Promise<{ success: boolean; data: ComplianceResult | RealtimeFeedback }> {
-    return fetch(`${BASE}/check/realtime`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    return api
+      .post<{ success: boolean; data: ComplianceResult | RealtimeFeedback }>('/compliance/check/realtime', {
         current_ingredients: ingredients,
         new_ingredient: options.newIngredient,
         population: options.population ?? 'adults',
-      }),
-    }).then(r => r.json());
+      })
+      .then((r) => r.data);
   },
 
   /** 批量合规检查 */
@@ -71,11 +76,9 @@ export const complianceApi = {
     ingredients: Ingredient[],
     population = 'adults',
   ): Promise<{ success: boolean; data: ComplianceResult }> {
-    return fetch(`${BASE}/check/bulk`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ingredients, population }),
-    }).then(r => r.json());
+    return api
+      .post<{ success: boolean; data: ComplianceResult }>('/compliance/check/bulk', { ingredients, population })
+      .then((r) => r.data);
   },
 
   /** 自动修复配方 */
@@ -83,48 +86,62 @@ export const complianceApi = {
     ingredients: Ingredient[],
     population = 'adults',
   ): Promise<{ success: boolean; data: AutoFixResult }> {
-    return fetch(`${BASE}/fix`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ingredients, population }),
-    }).then(r => r.json());
+    return api
+      .post<{ success: boolean; data: AutoFixResult }>('/compliance/fix', { ingredients, population })
+      .then((r) => r.data);
   },
 
   /** 查询药食同源目录限量 */
   getLimits(): Promise<{ success: boolean; data: { limits: Record<string, number> } }> {
-    return fetch(`${BASE}/limits`).then(r => r.json());
+    return api
+      .get<{ success: boolean; data: { limits: Record<string, number> } }>('/compliance/limits')
+      .then((r) => r.data);
   },
 
   /** 查询禁忌搭配 */
   getProhibited(): Promise<{ success: boolean; data: { combinations: Array<{ pair: string[]; rule: string }> } }> {
-    return fetch(`${BASE}/prohibited`).then(r => r.json());
+    return api
+      .get<{ success: boolean; data: { combinations: Array<{ pair: string[]; rule: string }> } }>('/compliance/prohibited')
+      .then((r) => r.data);
   },
 
   /** 查询GB 2760食品添加剂使用标准 */
   getGB2760(): Promise<{ success: boolean; data: { source: string; additives: Array<{ name: string; max_usage: string; categories: string[] }> } }> {
-    return fetch(`${BASE}/gb2760`).then(r => r.json());
+    return api
+      .get<{ success: boolean; data: { source: string; additives: Array<{ name: string; max_usage: string; categories: string[] }> } }>('/compliance/gb2760')
+      .then((r) => r.data);
   },
 
   /** 查询GB 14880营养强化剂使用标准 */
   getGB14880(): Promise<{ success: boolean; data: { source: string; enrichers: Array<{ name: string; min: string; max: string; categories: string[] }> } }> {
-    return fetch(`${BASE}/gb14880`).then(r => r.json());
+    return api
+      .get<{ success: boolean; data: { source: string; enrichers: Array<{ name: string; min: string; max: string; categories: string[] }> } }>('/compliance/gb14880')
+      .then((r) => r.data);
   },
 
   /** 查询中国食品安全禁用品清单 */
   getGBProhibited(): Promise<{ success: boolean; data: { source: string; items: string[] } }> {
-    return fetch(`${BASE}/gb-prohibited`).then(r => r.json());
+    return api
+      .get<{ success: boolean; data: { source: string; items: string[] } }>('/compliance/gb-prohibited')
+      .then((r) => r.data);
   },
 
   /** 查询食品安全国家标准目录（支持分类筛选） */
   getStandards(category?: string): Promise<{ success: boolean; data: { source: string; count: number; standards: any[] } }> {
-    const params = category ? `?category=${encodeURIComponent(category)}` : '';
-    return fetch(`${BASE}/standards${params}`).then(r => r.json());
+    return api
+      .get<{ success: boolean; data: { source: string; count: number; standards: any[] } }>('/compliance/standards', {
+        params: category ? { category } : undefined,
+      })
+      .then((r) => r.data);
   },
 
   /** 查询药食同源目录完整信息 */
   getFoodHomology(name?: string): Promise<{ success: boolean; data: { source: string; count: number; materials: any[] } }> {
-    const params = name ? `?name=${encodeURIComponent(name)}` : '';
-    return fetch(`${BASE}/food-homology${params}`).then(r => r.json());
+    return api
+      .get<{ success: boolean; data: { source: string; count: number; materials: any[] } }>('/compliance/food-homology', {
+        params: name ? { name } : undefined,
+      })
+      .then((r) => r.data);
   },
 };
 

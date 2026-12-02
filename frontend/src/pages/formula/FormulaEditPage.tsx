@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 配方编辑页 - 独立组件（增强版）
  * 加载现有配方数据到表单，支持修改后保存
  * 复用 FormulaNewPage 的表单逻辑（成分搜索、AI推荐、功效标签）
@@ -52,6 +52,16 @@ import { FormulaFormSkeleton } from './components/FormulaFormSkeleton';
 
 type ZoomLevel = 50 | 75 | 100 | 125;
 
+/** 将剂量字符串（如 "5g"、"100mg"、"3片"）解析为 {amount, unit}，供结构化成分条目落库 */
+function parseDosage(dosage?: string): { amount?: number; unit?: string } {
+  if (!dosage) return { amount: undefined, unit: 'g' };
+  const m = /^([\d.]+)\s*([a-zA-Z\u4e00-\u9fa5]*)/.exec(dosage.trim());
+  if (m) {
+    return { amount: parseFloat(m[1]) || undefined, unit: m[2] || 'g' };
+  }
+  return { amount: parseFloat(dosage) || undefined, unit: 'g' };
+}
+
 interface PreviewData {
   name: string;
   description: string;
@@ -86,7 +96,7 @@ export default function FormulaEditPage() {
   const [effects, setEffects] = useState<string[]>([]);
   const [effectInput, setEffectInput] = useState('');
   const [ingredients, setIngredients] = useState<
-    { name: string; category: string; is_food_homology: boolean; id: number; dosage?: string }[]
+    { name: string; category: string; is_food_homology: boolean; id: number; dosage?: string; role?: string; percentage?: number }[]
   >([]);
   const [herbSearch, setHerbSearch] = useState('');
   const [showHerbSearch, setShowHerbSearch] = useState(false);
@@ -158,6 +168,8 @@ export default function FormulaEditPage() {
                 is_food_homology: item.is_food_homology === true || item.is_medical_food === true,
                 id: (item.id as number) ?? Date.now() + idx,
                 dosage: (item.dosage ?? item.amount ?? '') as string,
+                role: (item.role as string) || undefined,
+                percentage: typeof item.percentage === 'number' ? item.percentage : undefined,
               })),
             );
           }
@@ -461,6 +473,19 @@ export default function FormulaEditPage() {
         tag_ids: tagIds.length > 0 ? tagIds : undefined,
         version_notes: versionNotes || undefined,
         original_updated_at: originalUpdatedAt || undefined,
+        // P1-1：结构化成分条目，随 ingredient_ids 落库剂量/百分比/角色
+        ingredient_ids: ingredients.map((ing) => ing.id),
+        ingredients: ingredients.map((ing, idx) => {
+          const { amount, unit } = parseDosage(ing.dosage);
+          return {
+            ingredient_id: ing.id,
+            amount,
+            unit: unit || 'g',
+            percentage: ing.percentage,
+            role: ing.role || undefined,
+            sort_order: idx,
+          };
+        }),
       });
       toast.success('配方保存成功');
 
@@ -510,6 +535,19 @@ export default function FormulaEditPage() {
         tag_ids: tagIds.length > 0 ? tagIds : undefined,
         version_notes: versionNotes || undefined,
         force: true,
+        // P1-1：结构化成分条目，随 ingredient_ids 落库剂量/百分比/角色
+        ingredient_ids: ingredients.map((ing) => ing.id),
+        ingredients: ingredients.map((ing, idx) => {
+          const { amount, unit } = parseDosage(ing.dosage);
+          return {
+            ingredient_id: ing.id,
+            amount,
+            unit: unit || 'g',
+            percentage: ing.percentage,
+            role: ing.role || undefined,
+            sort_order: idx,
+          };
+        }),
       });
       toast.success('配方已强制覆盖保存');
       navigate(`/formulas/${formulaId}`);
@@ -540,7 +578,7 @@ export default function FormulaEditPage() {
     const msg = getFieldError(fieldErrors, field);
     if (!msg) return null;
     return (
-      <p className="text-xs text-[var(--color-error-text)]0 mt-1 flex items-center gap-1">
+      <p className="text-xs text-[var(--color-error-text)] mt-1 flex items-center gap-1">
         <AlertCircle size={12} className="shrink-0" />
         {msg}
       </p>
@@ -558,7 +596,7 @@ export default function FormulaEditPage() {
     return (
       <div className="max-w-3xl mx-auto text-center py-20 space-y-[var(--space-apple-md)]">
         <div className="w-16 h-16 rounded-2xl bg-[var(--color-warning-container)] flex items-center justify-center mx-auto">
-          <AlertTriangle size={32} className="text-[var(--color-warning-text)]0" />
+          <AlertTriangle size={32} className="text-[var(--color-warning-text)]" />
         </div>
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">无法编辑此配方</h2>
         <p className="text-sm text-[var(--text-muted)]">
@@ -639,7 +677,7 @@ export default function FormulaEditPage() {
                 <div className="space-y-5">
                   <div>
                     <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-                      配方名称 <span className="text-[var(--color-error-text)]0 ml-0.5">*</span>
+                      配方名称 <span className="text-[var(--color-error-text)] ml-0.5">*</span>
                     </label>
                     <Input
                       data-field="name"
@@ -677,7 +715,7 @@ export default function FormulaEditPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-                    目标功效 <span className="text-[var(--color-error-text)]0 ml-0.5">*</span>
+                    目标功效 <span className="text-[var(--color-error-text)] ml-0.5">*</span>
                   </label>
                   <div className="flex gap-2 mb-2">
                     <Input
@@ -714,7 +752,7 @@ export default function FormulaEditPage() {
                     {effects.map((eff, i) => (
                       <Badge key={i} variant="primary">
                         {eff}
-                        <button type="button" onClick={() => removeEffect(i)} className="ml-1 hover:text-[var(--color-error-text)]0" aria-label="移除功效">
+                        <button type="button" onClick={() => removeEffect(i)} className="ml-1 hover:text-[var(--color-error-text)]" aria-label="移除功效">
                           <X size={12} />
                         </button>
                       </Badge>
@@ -739,7 +777,7 @@ export default function FormulaEditPage() {
                 {showRecommendations && (
                   <div className="border border-[var(--color-primary-border)] dark:border-[var(--color-primary)] rounded-[var(--radius-Apple-md)] p-[var(--space-apple-md)] bg-[var(--color-primary-container)]/50 dark:bg-[var(--color-primary-container)]/15">
                     <h3 className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-1.5">
-                      <Sparkles size={14} className="text-[var(--color-primary-text)]0" />
+                      <Sparkles size={14} className="text-[var(--color-primary-text)]" />
                       AI 成分推荐
                     </h3>
                     {recLoading ? (
@@ -774,7 +812,7 @@ export default function FormulaEditPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-                    配方成分 <span className="text-[var(--color-error-text)]0 ml-0.5">*</span>
+                    配方成分 <span className="text-[var(--color-error-text)] ml-0.5">*</span>
                   </label>
                   {/* eslint-disable-next-line react-hooks/static-components */}
                   <FieldErrorText field="ingredients" />
@@ -787,7 +825,7 @@ export default function FormulaEditPage() {
                           <button
                             type="button"
                             onClick={() => removeIngredient(ing.id)}
-                            className="ml-1 hover:text-[var(--color-error-text)]0"
+                            className="ml-1 hover:text-[var(--color-error-text)]"
                           >
                             <X size={12} />
                           </button>
@@ -818,7 +856,7 @@ export default function FormulaEditPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-6 gap-y-5">
                   <div>
                     <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
                       服用剂量
@@ -892,7 +930,7 @@ export default function FormulaEditPage() {
                 </div>
 
                 <div className="pt-[var(--space-apple-md)] border-t border-[var(--border-color)]">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted)]">
+                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)] text-xs text-[var(--text-muted)]">
                     <div>
                       <span className="font-medium">配方编号</span>
                       <p className="text-[var(--text-primary)] mt-0.5">{formula.code}</p>
@@ -1053,7 +1091,7 @@ export default function FormulaEditPage() {
                       <h3 className="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wide mb-2">
                         配方参数
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-apple-sm)] text-sm">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)] text-sm">
                         <div>
                           <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">剂量</span>
                           <p className="text-[var(--text-primary)]">{previewData.dosage || '-'}</p>
@@ -1084,16 +1122,16 @@ export default function FormulaEditPage() {
           <div className="mt-[var(--space-apple-md)]">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-medium text-[var(--text-muted)] flex items-center gap-1">
-                <FlaskConical size={12} className="text-[var(--color-accent-text)]0" />
+                <FlaskConical size={12} className="text-[var(--color-accent-text)]" />
                 深度分析
               </h3>
               {isRunningAnalysis && (
-                <span className="text-xs text-[var(--color-accent-text)]0 flex items-center gap-0.5">
+                <span className="text-xs text-[var(--color-accent-text)] flex items-center gap-0.5">
                   <RefreshCw size={10} className="animate-spin" /> 分析中...
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
               {analysisSynergy && (
                 <div className="p-2 rounded-[var(--radius-Apple-sm)] bg-[var(--color-accent-container)] border border-[var(--color-accent-border)] dark:border-[var(--color-accent)]">
                   <p className="text-xs text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]">协同指数 SI</p>
@@ -1135,8 +1173,8 @@ export default function FormulaEditPage() {
         size="xl"
         className="max-w-4xl"
       >
-        <div className="border border-[var(--border-color)] rounded-[var(--radius-Apple-md)] bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)] overflow-auto max-h-[70vh]">
-          <div className="p-[var(--space-apple-lg)] space-y-6 min-w-[400px]">
+        <div className="border border-[var(--border-color)] rounded-[var(--radius-Apple-md)] bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)] overflow-auto max-h-[70dvh]">
+          <div className="p-[var(--space-apple-lg)] space-y-6">
             <div>
               <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
                 {previewData.name || '配方名称'}
@@ -1187,7 +1225,7 @@ export default function FormulaEditPage() {
               <h3 className="text-sm font-medium text-[var(--text-muted)] uppercase tracking-wide mb-[var(--space-apple-sm)]">
                 配方参数
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">剂量</span>
                   <p className="text-[var(--text-primary)] mt-1">{previewData.dosage || '-'}</p>

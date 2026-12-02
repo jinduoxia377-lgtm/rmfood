@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   ReportSection,
 } from '../../../types/report.types';
@@ -22,27 +23,27 @@ interface AvailableSection {
 }
 
 const defaultAvailableSections: AvailableSection[] = [
-  { type: SectionType.COVER, title: '封面', icon: '📄', description: '文档封面页' },
-  { type: SectionType.TABLE_OF_CONTENTS, title: '目录', icon: '📑', description: '章节目录' },
-  { type: SectionType.EXECUTIVE_SUMMARY, title: '摘要/执行摘要', icon: '📝', description: '内容概要' },
-  { type: SectionType.INTRODUCTION, title: '引言', icon: '🚀', description: '背景介绍' },
-  { type: SectionType.BACKGROUND, title: '背景', icon: '📚', description: '研究背景' },
-  { type: SectionType.LITERATURE_REVIEW, title: '文献综述', icon: '📖', description: '相关研究' },
-  { type: SectionType.OBJECTIVES, title: '目标与假设', icon: '🎯', description: '研究目标' },
-  { type: SectionType.METHODOLOGY, title: '方法', icon: '⚙️', description: '研究方法' },
-  { type: SectionType.MATERIALS, title: '材料', icon: '🧪', description: '实验材料' },
-  { type: SectionType.EXPERIMENTAL_PROCEDURE, title: '实验步骤', icon: '📋', description: '操作流程' },
-  { type: SectionType.DATA_COLLECTION, title: '数据收集', icon: '📊', description: '数据记录' },
-  { type: SectionType.RESULTS, title: '结果', icon: '✅', description: '实验结果' },
-  { type: SectionType.ANALYSIS, title: '分析', icon: '📈', description: '数据分析' },
-  { type: SectionType.DISCUSSION, title: '讨论', icon: '💬', description: '结果讨论' },
-  { type: SectionType.CONCLUSION, title: '结论', icon: '🏁', description: '总结结论' },
-  { type: SectionType.RECOMMENDATIONS, title: '建议', icon: '💡', description: '改进建议' },
-  { type: SectionType.REFERENCES, title: '参考文献', icon: '📚', description: '引用列表' },
-  { type: SectionType.APPENDICES, title: '附录', icon: '📎', description: '补充材料' },
-  { type: SectionType.CHARTS_AND_GRAPHS, title: '图表', icon: '📊', description: '可视化图表' },
-  { type: SectionType.TABLES, title: '表格', icon: '📋', description: '数据表格' },
-  { type: SectionType.CUSTOM_CONTENT, title: '自定义内容', icon: '✏️', description: '自由编辑区域' },
+  { type: SectionType.COVER, title: 'ai.structure.section.cover', icon: '📄', description: 'ai.structure.section.coverDesc' },
+  { type: SectionType.TABLE_OF_CONTENTS, title: 'ai.structure.section.toc', icon: '📑', description: 'ai.structure.section.tocDesc' },
+  { type: SectionType.EXECUTIVE_SUMMARY, title: 'ai.structure.section.summary', icon: '📝', description: 'ai.structure.section.summaryDesc' },
+  { type: SectionType.INTRODUCTION, title: 'ai.structure.section.introduction', icon: '🚀', description: 'ai.structure.section.introductionDesc' },
+  { type: SectionType.BACKGROUND, title: 'ai.structure.section.background', icon: '📚', description: 'ai.structure.section.backgroundDesc' },
+  { type: SectionType.LITERATURE_REVIEW, title: 'ai.structure.section.literature', icon: '📖', description: 'ai.structure.section.literatureDesc' },
+  { type: SectionType.OBJECTIVES, title: 'ai.structure.section.objectives', icon: '🎯', description: 'ai.structure.section.objectivesDesc' },
+  { type: SectionType.METHODOLOGY, title: 'ai.structure.section.methodology', icon: '⚙️', description: 'ai.structure.section.methodologyDesc' },
+  { type: SectionType.MATERIALS, title: 'ai.structure.section.materials', icon: '🧪', description: 'ai.structure.section.materialsDesc' },
+  { type: SectionType.EXPERIMENTAL_PROCEDURE, title: 'ai.structure.section.procedure', icon: '📋', description: 'ai.structure.section.procedureDesc' },
+  { type: SectionType.DATA_COLLECTION, title: 'ai.structure.section.dataCollection', icon: '📊', description: 'ai.structure.section.dataCollectionDesc' },
+  { type: SectionType.RESULTS, title: 'ai.structure.section.results', icon: '✅', description: 'ai.structure.section.resultsDesc' },
+  { type: SectionType.ANALYSIS, title: 'ai.structure.section.analysis', icon: '📈', description: 'ai.structure.section.analysisDesc' },
+  { type: SectionType.DISCUSSION, title: 'ai.structure.section.discussion', icon: '💬', description: 'ai.structure.section.discussionDesc' },
+  { type: SectionType.CONCLUSION, title: 'ai.structure.section.conclusion', icon: '🏁', description: 'ai.structure.section.conclusionDesc' },
+  { type: SectionType.RECOMMENDATIONS, title: 'ai.structure.section.recommendations', icon: '💡', description: 'ai.structure.section.recommendationsDesc' },
+  { type: SectionType.REFERENCES, title: 'ai.structure.section.references', icon: '📚', description: 'ai.structure.section.referencesDesc' },
+  { type: SectionType.APPENDICES, title: 'ai.structure.section.appendices', icon: '📎', description: 'ai.structure.section.appendicesDesc' },
+  { type: SectionType.CHARTS_AND_GRAPHS, title: 'ai.structure.section.charts', icon: '📊', description: 'ai.structure.section.chartsDesc' },
+  { type: SectionType.TABLES, title: 'ai.structure.section.tables', icon: '📋', description: 'ai.structure.section.tablesDesc' },
+  { type: SectionType.CUSTOM_CONTENT, title: 'ai.structure.section.custom', icon: '✏️', description: 'ai.structure.section.customDesc' },
 ];
 
 const StructureEditor: React.FC<StructureEditorProps> = ({
@@ -50,6 +51,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
   onChange,
   availableSections = defaultAvailableSections,
 }) => {
+  const { t } = useTranslation();
   const structure = useReportStructure(initialSections);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [, setShowLibrary] = useState(false);
@@ -92,7 +94,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
       // eslint-disable-next-line react-hooks/purity
       id: `section-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       type: sectionType,
-      title: availableSections.find(s => s.type === sectionType)?.title || '新章节',
+      title: t(availableSections.find(s => s.type === sectionType)?.title || 'ai.structure.section.newChapter'),
       required: false,
       order: structure.sections.length,
       level: 1,
@@ -108,7 +110,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
   return (
     <div className="flex h-[600px] bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-neutral-200">
       <div className="w-64 border-r border-neutral-200 dark:border-neutral-700 p-4 overflow-y-auto">
-        <h3 className="text-sm font-semibold text-neutral-900 mb-3">章节库</h3>
+        <h3 className="text-sm font-semibold text-neutral-900 mb-3">{t('ai.structure.library')}</h3>
         <div className="space-y-1">
           {availableSections.map((section) => (
             <button
@@ -118,9 +120,9 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
             >
               <div className="flex items-center space-x-2">
                 <span className="text-lg">{section.icon}</span>
-                <span className="text-sm text-neutral-700 group-hover:text-neutral-900">{section.title}</span>
+                <span className="text-sm text-neutral-700 group-hover:text-neutral-900">{t(section.title)}</span>
               </div>
-              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5 ml-7">{section.description}</p>
+              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5 ml-7">{t(section.description)}</p>
             </button>
           ))}
         </div>
@@ -128,16 +130,16 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
 
       <div className="flex-1 flex flex-col">
         <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-neutral-900">报告结构</h3>
+          <h3 className="text-sm font-semibold text-neutral-900">{t('ai.structure.reportStructure')}</h3>
           <div className="flex items-center space-x-2">
             <button
               onClick={() => structure.resetToTemplate(initialSections)}
               className="px-3 py-1.5 text-xs font-medium text-neutral-700 bg-neutral-100 dark:bg-neutral-800 rounded-md hover:bg-neutral-200"
             >
-              重置模板
+              {t('ai.structure.resetTemplate')}
             </button>
             <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-              共 {structure.getVisibleSections().length} 个可见章节
+              {t('ai.structure.visibleCount', { count: structure.getVisibleSections().length })}
             </span>
           </div>
         </div>
@@ -148,7 +150,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
               <svg className="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              <p className="text-sm">从左侧章节库添加章节开始构建报告结构</p>
+              <p className="text-sm">{t('ai.structure.emptyHint')}</p>
             </div>
           ) : (
             <div className="space-y-1">
@@ -182,12 +184,12 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
 
                     {!section.required && (
                       <span className="px-1.5 py-0.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-500 text-xs rounded">
-                        可选
+                        {t('ai.structure.optional')}
                       </span>
                     )}
 
                     <span className="px-1.5 py-0.5 bg-secondary-50 text-secondary-600 text-xs rounded ml-auto">
-                      {getDetailLevelLabel(section.detailLevel)}
+                      {t(getDetailLevelLabelKey(section.detailLevel))}
                     </span>
                   </div>
 
@@ -198,7 +200,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
                         structure.toggleSectionVisibility(section.id);
                       }}
                       className="p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-secondary-600 rounded"
-                      title={section.visible ? '隐藏' : '显示'}
+                      title={section.visible ? t('ai.structure.hide') : t('ai.structure.show')}
                     >
                       {section.visible ? (
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -219,7 +221,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
                       }}
                       disabled={index === 0}
                       className="p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-secondary-600 rounded disabled:opacity-30"
-                      title="上移"
+                      title={t('ai.structure.moveUp')}
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
@@ -233,7 +235,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
                       }}
                       disabled={index === structure.sections.length - 1}
                       className="p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-secondary-600 rounded disabled:opacity-30"
-                      title="下移"
+                      title={t('ai.structure.moveDown')}
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -246,7 +248,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
                         structure.duplicateSection(section.id);
                       }}
                       className="p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-success-600 rounded"
-                      title="复制"
+                      title={t('ai.structure.duplicate')}
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -261,7 +263,7 @@ const StructureEditor: React.FC<StructureEditorProps> = ({
                           setSelectedSectionId(null);
                         }}
                         className="p-1 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-error-600 rounded"
-                        title="删除"
+                        title={t('ai.structure.delete')}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -294,32 +296,33 @@ interface SectionPropertyPanelProps {
 }
 
 const SectionPropertyPanel: React.FC<SectionPropertyPanelProps> = ({ section, onUpdate }) => {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
-      <h4 className="text-sm font-semibold text-neutral-900">章节属性</h4>
+      <h4 className="text-sm font-semibold text-neutral-900">{t('ai.structure.properties')}</h4>
 
       <div>
-        <label className="block text-xs font-medium text-neutral-700 mb-1">标题</label>
+        <label className="block text-xs font-medium text-neutral-700 mb-1">{t('ai.structure.titleLabel')}</label>
         <input
           type="text"
           value={section.title}
           onChange={(e) => onUpdate({ title: e.target.value })}
           className="w-full px-2 py-1.5 text-sm border border-neutral-300 dark:border-neutral-700 rounded focus:outline-none focus:ring-1 focus:ring-secondary-500"
-        aria-label="标题"
+        aria-label={t('ai.structure.titleLabel')}
       />
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-neutral-700 mb-1">详细程度</label>
+        <label className="block text-xs font-medium text-neutral-700 mb-1">{t('ai.structure.detailLevel')}</label>
         <select
           value={section.detailLevel}
           onChange={(e) => onUpdate({ detailLevel: e.target.value as DetailLevel })}
           className="w-full px-2 py-1.5 text-sm border border-neutral-300 dark:border-neutral-700 rounded focus:outline-none focus:ring-1 focus:ring-secondary-500"
         >
-          <option value={DetailLevel.BRIEF}>简略</option>
-          <option value={DetailLevel.STANDARD}>标准</option>
-          <option value={DetailLevel.DETAILED}>详细</option>
-          <option value={DetailLevel.COMPREHENSIVE}>全面</option>
+          <option value={DetailLevel.BRIEF}>{t('ai.structure.detail.brief')}</option>
+          <option value={DetailLevel.STANDARD}>{t('ai.structure.detail.standard')}</option>
+          <option value={DetailLevel.DETAILED}>{t('ai.structure.detail.detailed')}</option>
+          <option value={DetailLevel.COMPREHENSIVE}>{t('ai.structure.detail.comprehensive')}</option>
         </select>
       </div>
 
@@ -331,7 +334,7 @@ const SectionPropertyPanel: React.FC<SectionPropertyPanelProps> = ({ section, on
             onChange={(e) => onUpdate({ visible: e.target.checked })}
             className="w-4 h-4 text-secondary-600 rounded focus:ring-secondary-500"
           />
-          <span className="text-sm text-neutral-700">可见</span>
+          <span className="text-sm text-neutral-700">{t('ai.structure.visible')}</span>
         </label>
 
         <label className="flex items-center space-x-2 cursor-pointer">
@@ -343,7 +346,7 @@ const SectionPropertyPanel: React.FC<SectionPropertyPanelProps> = ({ section, on
             })}
             className="w-4 h-4 text-secondary-600 rounded focus:ring-secondary-500"
           />
-          <span className="text-sm text-neutral-700">包含表格</span>
+          <span className="text-sm text-neutral-700">{t('ai.structure.includeTables')}</span>
         </label>
 
         <label className="flex items-center space-x-2 cursor-pointer">
@@ -355,19 +358,19 @@ const SectionPropertyPanel: React.FC<SectionPropertyPanelProps> = ({ section, on
             })}
             className="w-4 h-4 text-secondary-600 rounded focus:ring-secondary-500"
           />
-          <span className="text-sm text-neutral-700">包含图表</span>
+          <span className="text-sm text-neutral-700">{t('ai.structure.includeCharts')}</span>
         </label>
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-neutral-700 mb-1">最大字数（可选）</label>
+        <label className="block text-xs font-medium text-neutral-700 mb-1">{t('ai.structure.maxWords')}</label>
         <input
           type="number"
           value={section.config?.maxWords || ''}
           onChange={(e) => onUpdate({
             config: { ...section.config, maxWords: e.target.value ? Number(e.target.value) : undefined },
           })}
-          placeholder="不限"
+          placeholder={t('ai.structure.noLimit')}
           className="w-full px-2 py-1.5 text-sm border border-neutral-300 dark:border-neutral-700 rounded focus:outline-none focus:ring-1 focus:ring-secondary-500"
         />
       </div>
@@ -375,12 +378,12 @@ const SectionPropertyPanel: React.FC<SectionPropertyPanelProps> = ({ section, on
   );
 };
 
-function getDetailLevelLabel(level: DetailLevel): string {
+function getDetailLevelLabelKey(level: DetailLevel): string {
   switch (level) {
-    case DetailLevel.BRIEF: return '简略';
-    case DetailLevel.STANDARD: return '标准';
-    case DetailLevel.DETAILED: return '详细';
-    case DetailLevel.COMPREHENSIVE: return '全面';
+    case DetailLevel.BRIEF: return 'ai.structure.detail.brief';
+    case DetailLevel.STANDARD: return 'ai.structure.detail.standard';
+    case DetailLevel.DETAILED: return 'ai.structure.detail.detailed';
+    case DetailLevel.COMPREHENSIVE: return 'ai.structure.detail.comprehensive';
     default: return level;
   }
 }

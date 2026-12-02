@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { ViewMode } from '@/types/organization.types';
 import type { Organization } from '@/hooks/useOrganizations';
+import { canManageOrg } from '../orgAccess';
 
 interface OrganizationListProps {
   organizations: Organization[];
@@ -211,7 +212,7 @@ const OrganizationCard = memo(
               >
                 管理
               </button>
-              {onClone && (
+              {onClone && canManageOrg(org.myRole) && (
                 <button
                   onClick={() => onClone(Number(org.id))}
                   title="克隆组织"

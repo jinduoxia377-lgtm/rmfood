@@ -380,7 +380,7 @@ export default function ExperimentEditPage() {
                   <span className="text-sm text-[var(--text-muted)] flex-1 truncate">{String(value)}</span>
                   <button
                     onClick={() => removeParam(key)}
-                    className="p-1 rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] opacity-0 group-hover:opacity-100 transition-all"
+                    className="p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] transition-all"
                   >
                     <Trash2 size={12} />
                   </button>
@@ -450,7 +450,7 @@ export default function ExperimentEditPage() {
                   </div>
                   <button
                     onClick={() => removeMaterial(idx)}
-                    className="p-1 rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] opacity-0 group-hover:opacity-100 transition-all"
+                    className="p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] transition-all"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -491,7 +491,7 @@ export default function ExperimentEditPage() {
                   </Badge>
                   <button
                     onClick={() => removeEquipment(idx)}
-                    className="p-1 rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] opacity-0 group-hover:opacity-100 transition-all"
+                    className="p-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] transition-all"
                   >
                     <Trash2 size={14} />
                   </button>

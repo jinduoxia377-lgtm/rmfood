@@ -281,7 +281,7 @@ export function ImportModal({ open, onClose, onImportComplete }: ImportModalProp
 
             {isParsing ? (
               <div className="space-y-[var(--space-apple-sm)]">
-                <Loader2 className="w-12 h-12 text-[var(--color-primary-text)]0 animate-spin mx-auto" />
+                <Loader2 className="w-12 h-12 text-[var(--color-primary-text)] animate-spin mx-auto" />
                 <p className="text-sm text-[var(--text-secondary)]">正在解析文件...</p>
               </div>
             ) : (
@@ -289,7 +289,7 @@ export function ImportModal({ open, onClose, onImportComplete }: ImportModalProp
                 <div className={`w-16 h-16 rounded-[var(--radius-pill)] mx-auto mb-[var(--space-apple-md)] flex items-center justify-center ${
                   isDragging ? 'bg-[var(--color-primary-container)]' : 'bg-[var(--bg-tertiary)]'
                 }`}>
-                  <Upload className={`w-8 h-8 ${isDragging ? 'text-[var(--color-primary-text)]0' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`} />
+                  <Upload className={`w-8 h-8 ${isDragging ? 'text-[var(--color-primary-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`} />
                 </div>
 
                 <p className="text-base font-medium text-[var(--text-primary)]">
@@ -304,13 +304,13 @@ export function ImportModal({ open, onClose, onImportComplete }: ImportModalProp
 
           {parseError && (
             <div className="flex items-start gap-2 p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)]">
-              <AlertCircle className="w-5 h-5 text-[var(--color-error-text)]0 mt-0.5 flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 text-[var(--color-error-text)] mt-0.5 flex-shrink-0" />
               <p className="text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">{parseError}</p>
             </div>
           )}
 
           <div className="flex items-start gap-2 p-[var(--space-apple-sm)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20 border border-[var(--color-secondary-border)] dark:border-[var(--color-secondary)] rounded-[var(--radius-Apple-sm)]">
-            <Lightbulb className="w-5 h-5 text-[var(--color-secondary-text)]0 mt-0.5 flex-shrink-0" />
+            <Lightbulb className="w-5 h-5 text-[var(--color-secondary-text)] mt-0.5 flex-shrink-0" />
             <div className="text-sm text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]">
               还没有模板？
               <button
@@ -335,7 +335,7 @@ export function ImportModal({ open, onClose, onImportComplete }: ImportModalProp
         <div className="space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
-              <FileSpreadsheet className="w-5 h-5 text-[var(--color-primary-text)]0" />
+              <FileSpreadsheet className="w-5 h-5 text-[var(--color-primary-text)]" />
               数据预览
             </h3>
             <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">共 {stats.total} 条</span>
@@ -367,9 +367,9 @@ export function ImportModal({ open, onClose, onImportComplete }: ImportModalProp
                     }
                   >
                     <td className="px-[var(--space-apple-sm)] py-2">
-                      {row.severity === 'valid' && <Check className="w-4 h-4 text-[var(--color-primary-text)]0" />}
-                      {row.severity === 'warning' && <AlertTriangle className="w-4 h-4 text-[var(--color-warning-text)]0" />}
-                      {row.severity === 'error' && <XCircle className="w-4 h-4 text-[var(--color-error-text)]0" />}
+                      {row.severity === 'valid' && <Check className="w-4 h-4 text-[var(--color-primary-text)]" />}
+                      {row.severity === 'warning' && <AlertTriangle className="w-4 h-4 text-[var(--color-warning-text)]" />}
+                      {row.severity === 'error' && <XCircle className="w-4 h-4 text-[var(--color-error-text)]" />}
                     </td>
                     {displayHeaders.map((header, idx) => (
                       <td key={idx} className="px-[var(--space-apple-sm)] py-2 max-w-[180px] truncate text-[var(--text-primary)]">
@@ -454,7 +454,7 @@ export function ImportModal({ open, onClose, onImportComplete }: ImportModalProp
 
           {importError && (
             <div className="flex items-start gap-2 p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)]">
-              <AlertCircle className="w-5 h-5 text-[var(--color-error-text)]0 mt-0.5 flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 text-[var(--color-error-text)] mt-0.5 flex-shrink-0" />
               <p className="text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">{importError}</p>
             </div>
           )}
@@ -493,7 +493,7 @@ export function ImportModal({ open, onClose, onImportComplete }: ImportModalProp
         <div className="space-y-6 py-4">
           <div className="text-center space-y-[var(--space-apple-sm)]">
             <div className="w-16 h-16 bg-[var(--color-primary-container)] rounded-[var(--radius-pill)] flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-9 h-9 text-[var(--color-primary-text)]0" />
+              <CheckCircle2 className="w-9 h-9 text-[var(--color-primary-text)]" />
             </div>
             <h3 className="text-xl font-bold text-[var(--text-primary)]">
               导入{importResult && importResult.failed > 0 ? '完成' : '成功'}！

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TaskCenter — 研发任务中心（v3.3 任务驱动自动建群）
  *
  * - 新建任务对话框：输入任务描述 → 系统自动配人+建群+派单
@@ -27,8 +27,15 @@ const TASK_STATUS_KEY: Record<string, string> = {
   archived: 'taskStatus.archived',
 };
 
+/** P3-36：任务时间显示 locale——随界面语言（zh-CN/en-US/de-DE），不再用系统 locale */
+const TASK_LOCALE: Record<string, string> = {
+  'zh-CN': 'zh-CN',
+  'en-US': 'en-US',
+  'de-DE': 'de-DE',
+};
+
 export function TaskCenter({ bots }: TaskCenterProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   /** 解析任务状态为本地化标签；未知状态回退原始值 */
   const statusLabel = (status: string) =>
     TASK_STATUS_KEY[status] ? t(`pages.agent.${TASK_STATUS_KEY[status]}`) : status;
@@ -137,18 +144,30 @@ export function TaskCenter({ bots }: TaskCenterProps) {
 
   const handleArchive = async () => {
     if (!selected) return;
-    await taskApi.archive(selected.id);
-    await loadTasks();
-    const item = await taskApi.get(selected.id);
-    setSelected(item);
+    // P1-4：归档是破坏性操作，加确认
+    if (!window.confirm(t('pages.agent.taskArchiveConfirm', { content: selected.task_content }))) return;
+    setError(null);
+    try {
+      await taskApi.archive(selected.id);
+      await loadTasks();
+      const item = await taskApi.get(selected.id);
+      setSelected(item);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('pages.agent.taskArchiveFailed'));
+    }
   };
 
   const handleRestore = async () => {
     if (!selected) return;
-    await taskApi.restore(selected.id);
-    await loadTasks();
-    const item = await taskApi.get(selected.id);
-    setSelected(item);
+    setError(null);
+    try {
+      await taskApi.restore(selected.id);
+      await loadTasks();
+      const item = await taskApi.get(selected.id);
+      setSelected(item);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('pages.agent.taskRestoreFailed'));
+    }
   };
 
   const handleRetry = async () => {
@@ -219,9 +238,10 @@ export function TaskCenter({ bots }: TaskCenterProps) {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
+                aria-pressed={filter === f}
                 className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
                   filter === f
-                    ? 'bg-primary-600 text-white'
+                    ? 'surface-primary'
                     : 'bg-muted text-muted-foreground hover:bg-muted/70'
                 }`}
               >
@@ -255,7 +275,9 @@ export function TaskCenter({ bots }: TaskCenterProps) {
                       {statusLabel(t.status)}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
-                      {t.created_at ? new Date(t.created_at).toLocaleString().slice(0, 16) : ''}
+                      {t.created_at
+                        ? new Date(t.created_at).toLocaleString(TASK_LOCALE[i18n.language] ?? i18n.language).slice(0, 16)
+                        : ''}
                     </span>
                   </div>
                   {t.status === 'failed' && t.error_message && (
@@ -345,8 +367,9 @@ export function TaskCenter({ bots }: TaskCenterProps) {
           </DialogHeader>
           <div className="space-y-3 px-6 py-2">
             <div className="space-y-1.5">
-              <span className="text-sm font-medium text-foreground">{t('pages.agent.taskDescLabel')}</span>
+              <label htmlFor="task-desc" className="text-sm font-medium text-foreground">{t('pages.agent.taskDescLabel')}</label>
               <Textarea
+                id="task-desc"
                 value={taskInput}
                 onChange={(e) => setTaskInput(e.target.value)}
                 rows={4}
@@ -379,7 +402,7 @@ export function TaskCenter({ bots }: TaskCenterProps) {
           {addExpertError && (
             <div className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{addExpertError}</div>
           )}
-          <div className="max-h-[50vh] space-y-2 overflow-y-auto px-6 py-2">
+          <div className="max-h-[50dvh] space-y-2 overflow-y-auto px-6 py-2">
             {(() => {
               const memberIds = new Set(group?.members.map((m) => m.bot_id) ?? []);
               const candidates = bots.filter((b) => !memberIds.has(b.id) && !b.is_chief);

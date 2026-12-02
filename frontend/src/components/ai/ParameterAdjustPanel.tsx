@@ -3,6 +3,7 @@
  * 支持精细化的剂量、口感、安全性等参数配置
  */
 import { useState, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui'
 import { Sliders, Save, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react'
 import { useUserPreferenceStore } from '@/stores/userPreferenceStore'
@@ -60,6 +61,7 @@ export function ParameterAdjustPanel({
   expanded = false,
   onToggle,
 }: ParameterAdjustPanelProps) {
+  const { t } = useTranslation()
   const { preferences, updatePreferences } = useUserPreferenceStore()
 
   const [tasteProfile, setTasteProfile] = useState<TasteProfile>({
@@ -111,9 +113,9 @@ export function ParameterAdjustPanel({
   }, [onParameterChange, updatePreferences])
 
   const handleSaveTemplate = useCallback(() => {
-    const name = `模板 ${savedTemplates.length + 1}`
+    const name = t('ai.paramAdjust.templateName', { index: savedTemplates.length + 1 })
     setSavedTemplates((prev) => [...prev, { name, taste: tasteProfile, safety }])
-  }, [tasteProfile, safety, savedTemplates.length])
+  }, [tasteProfile, safety, savedTemplates.length, t])
 
   const handleLoadTemplate = useCallback((template: { name: string; taste: TasteProfile; safety: SafetyConfig }) => {
     setTasteProfile(template.taste)
@@ -135,7 +137,7 @@ export function ParameterAdjustPanel({
       >
         <div className="flex items-center gap-2">
           <Sliders className="w-4 h-4 text-accent-600 dark:text-accent-700" />
-          <span className="font-medium text-accent-700 dark:text-accent-700">多维度参数调整</span>
+          <span className="font-medium text-accent-700 dark:text-accent-700">{t('ai.paramAdjust.title')}</span>
         </div>
         {expanded ? (
           <ChevronUp className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
@@ -148,28 +150,28 @@ export function ParameterAdjustPanel({
         <div className="p-4 space-y-6 animate-fade-in">
           {/* 口感偏好 */}
           <div>
-            <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">口感偏好</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">{t('ai.paramAdjust.taste')}</h4>
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <TasteSlider
-                label="甜度"
+                label={t('ai.paramAdjust.dim.sweetness')}
                 value={tasteProfile.sweetness}
                 onChange={(v) => handleTasteChange('sweetness', v)}
                 color="emerald"
               />
               <TasteSlider
-                label="苦度"
+                label={t('ai.paramAdjust.dim.bitterness')}
                 value={tasteProfile.bitterness}
                 onChange={(v) => handleTasteChange('bitterness', v)}
                 color="amber"
               />
               <TasteSlider
-                label="涩度"
+                label={t('ai.paramAdjust.dim.astringency')}
                 value={tasteProfile.astringency}
                 onChange={(v) => handleTasteChange('astringency', v)}
                 color="orange"
               />
               <TasteSlider
-                label="鲜度"
+                label={t('ai.paramAdjust.dim.umami')}
                 value={tasteProfile.umami}
                 onChange={(v) => handleTasteChange('umami', v)}
                 color="blue"
@@ -177,7 +179,7 @@ export function ParameterAdjustPanel({
             </div>
             <div className="mt-3 p-2 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">综合口感评分</span>
+                <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.paramAdjust.tasteScore')}</span>
                 <span className="font-medium text-accent-600 dark:text-accent-700">
                   {tasteScore.toFixed(2)}
                 </span>
@@ -193,10 +195,10 @@ export function ParameterAdjustPanel({
 
           {/* 安全性偏好 */}
           <div>
-            <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">安全性偏好</h4>
+            <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">{t('ai.paramAdjust.safety')}</h4>
             <div className="space-y-3">
               <SafetySlider
-                label="安全等级"
+                label={t('ai.paramAdjust.safetyLevel')}
                 value={safety.level}
                 onChange={(v) => handleSafetyChange({ level: v })}
               />
@@ -207,10 +209,10 @@ export function ParameterAdjustPanel({
                   onChange={(e) => handleSafetyChange({ excludeRestricted: e.target.checked })}
                   className="rounded border-neutral-300 dark:border-neutral-700 text-error-500 focus:ring-error-500"
                 />
-                <span>排除受限制成分</span>
+                <span>{t('ai.paramAdjust.excludeRestricted')}</span>
               </label>
               <div className="flex items-center gap-2 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                <span>最低安全评分：</span>
+                <span>{t('ai.paramAdjust.minSafetyScore')}</span>
                 <span className="font-medium">{safety.minSafetyScore.toFixed(1)}</span>
               </div>
             </div>
@@ -218,14 +220,14 @@ export function ParameterAdjustPanel({
 
           {/* 成本控制 */}
           <div>
-            <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">成本控制</h4>
+            <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">{t('ai.paramAdjust.cost')}</h4>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <input
                   type="number"
                   value={cost.minCost}
                   onChange={(e) => handleCostChange({ minCost: parseFloat(e.target.value) || 0 })}
-                  placeholder="最低"
+                  placeholder={t('ai.paramAdjust.min')}
                   className="w-24 px-2 py-1.5 text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                 />
                 <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">-</span>
@@ -233,7 +235,7 @@ export function ParameterAdjustPanel({
                   type="number"
                   value={cost.maxCost}
                   onChange={(e) => handleCostChange({ maxCost: parseFloat(e.target.value) || 1000 })}
-                  placeholder="最高"
+                  placeholder={t('ai.paramAdjust.max')}
                   className="w-24 px-2 py-1.5 text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                 />
                 <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">元/kg</span>
@@ -245,7 +247,7 @@ export function ParameterAdjustPanel({
                   onChange={(e) => handleCostChange({ optimizeCost: e.target.checked })}
                   className="rounded border-neutral-300 dark:border-neutral-700 text-accent-500 focus:ring-accent-500"
                 />
-                <span>优化成本（保持功效下降低成本）</span>
+                <span>{t('ai.paramAdjust.optimizeCost')}</span>
               </label>
             </div>
           </div>
@@ -257,14 +259,14 @@ export function ParameterAdjustPanel({
               className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              重置
+              {t('ai.paramAdjust.reset')}
             </button>
             <button
               onClick={handleSaveTemplate}
               className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-accent-600 dark:text-accent-700 hover:bg-accent-50 dark:hover:bg-accent-900/20 rounded-lg transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
-              保存模板
+              {t('ai.paramAdjust.saveTemplate')}
             </button>
             {savedTemplates.length > 0 && (
               <select
@@ -274,10 +276,10 @@ export function ParameterAdjustPanel({
                 }}
                 className="ml-auto px-2 py-1.5 text-sm border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800"
               >
-                <option value="">加载模板...</option>
-                {savedTemplates.map((t, i) => (
+                <option value="">{t('ai.paramAdjust.loadTemplate')}</option>
+                {savedTemplates.map((tmpl, i) => (
                   <option key={i} value={i}>
-                    {t.name}
+                    {tmpl.name}
                   </option>
                 ))}
               </select>
@@ -297,6 +299,7 @@ interface TasteSliderProps {
 }
 
 function TasteSlider({ label, value, onChange, color }: TasteSliderProps) {
+  const { t } = useTranslation()
   const colorClasses = {
     emerald: 'bg-primary-500',
     amber: 'bg-warning-500',
@@ -320,7 +323,7 @@ function TasteSlider({ label, value, onChange, color }: TasteSliderProps) {
         className="w-full h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-full appearance-none cursor-pointer accent-accent-500"
         style={{
           background: `linear-gradient(to right, ${colorClasses[color]} 0%, ${colorClasses[color]} ${value * 100}%, #d1d5db ${value * 100}%, #d1d5db 100%)`,
-        }} aria-label="滑块" />
+        }} aria-label={t('ai.paramAdjust.slider')} />
     </div>
   )
 }
@@ -332,12 +335,13 @@ interface SafetySliderProps {
 }
 
 function SafetySlider({ label, value, onChange }: SafetySliderProps) {
+  const { t } = useTranslation()
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
         <span className="text-xs text-neutral-600 dark:text-neutral-400">{label}</span>
         <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-          {value < 0.4 ? '低' : value < 0.7 ? '中' : '高'}
+          {value < 0.4 ? t('ai.paramAdjust.level.low') : value < 0.7 ? t('ai.paramAdjust.level.medium') : t('ai.paramAdjust.level.high')}
         </span>
       </div>
       <input

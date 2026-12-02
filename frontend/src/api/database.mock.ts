@@ -223,7 +223,7 @@ const mockDashboardOverview: DashboardOverview = {
   summary: {
     total_herbs: 317,
     total_peptides: 7540,
-    food_homology_count: 104,
+    food_homology_count: 106,
     total_graph_nodes: 0,
     high_quality_herbs: 8,
     high_activity_peptides: 1862,
@@ -370,7 +370,7 @@ const mockDataQuality: DataQualityReport = {
     health_indicators: {
       with_compounds: 425,
       with_targets: 380,
-      food_homology_mapped: 104,
+      food_homology_mapped: 106,
       high_quality_records: 420,
     },
   },
@@ -410,7 +410,7 @@ const mockSearchSuggestions = [
 const mockSyncStats = {
   tcmsp: {
     total_herbs: 317,
-    food_homology_count: 104,
+    food_homology_count: 106,
     kb_total: 317,
     categories: {},
     last_sync: null,
@@ -430,13 +430,13 @@ const mockSyncStats = {
     total_diseases: 296,
     total_peptides: 7540,
     total_proteins: 131,
-    total_foods: 104,
+    total_foods: 106,
     herb_categories: [],
     peptide_activity_types: [],
     herb_interactions: 221,
     synergy_count: 206,
     antagonism_count: 15,
-    food_homology_herbs: 104,
+    food_homology_herbs: 106,
     estimated_total_edges: 851,
     node_type_breakdown: {
       herb: 317,
@@ -445,7 +445,7 @@ const mockSyncStats = {
       disease: 296,
       peptide: 7540,
       protein: 131,
-      food: 104,
+      food: 106,
     },
     total_nodes: 42098,
   },

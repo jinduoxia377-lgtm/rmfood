@@ -744,7 +744,7 @@ export function AnalyticsDashboard() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-4">
             {/* Category Filter */}
             <div>
               <label className="block text-sm font-medium mb-2" style={{ color: colors.textSecondary }}>
@@ -884,7 +884,7 @@ export function AnalyticsDashboard() {
 
       {/* KPI Cards Grid */}
       {data?.kpi && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {data.kpi.slice(0, 5).map((kpi, index) => (
             <div
               key={kpi.id}
@@ -1288,7 +1288,7 @@ export function AnalyticsDashboard() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3 gap-6">
             {[
               { label: 'CPU 使用率', value: data.system_health.cpu_usage_percent, unit: '%', warning: 80, icon: 'cpu' },
               { label: '内存使用率', value: data.system_health.memory_usage_percent, unit: '%', warning: 85, icon: 'memory' },

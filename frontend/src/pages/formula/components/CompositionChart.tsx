@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts'
 import { getChartThemeColors, getRoleColor } from '../../../utils/chartTheme'
 import { useIsDarkMode } from '@/theme'
+import { useBreakpoint } from '@/hooks/useMobile'
 
 interface Ingredient {
   name: string
@@ -35,6 +36,7 @@ function getDosageUnit(dosage: string): string {
 export function CompositionChart({ ingredients, compact = false }: CompositionChartProps) {
   // D-43 修复：原为 useMemo(..., []) 空依赖 —— 切主题后图表颜色不会更新
   const isDark = useIsDarkMode()
+  const { isMobile } = useBreakpoint()
   const colors = useMemo(() => getChartThemeColors(), [isDark])
   const tooltipBg = colors.tooltipBg || 'var(--card-bg-solid, #FFFFFF)'
   const tooltipBorder = colors.tooltipBorder || 'var(--border-subtle, rgba(0,0,0,0.06))'
@@ -145,18 +147,22 @@ export function CompositionChart({ ingredients, compact = false }: CompositionCh
         <div>
           <h5 className="text-xs font-medium text-[var(--text-muted)] mb-2">君臣佐使分布</h5>
           <div className="flex items-center gap-4">
-            <div className="w-28 h-28 shrink-0">
+            <div className="w-28 h-28 sm:w-36 sm:h-36 shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
+                  {/* 可读性 P0：112px 容器里 r=44 的外环周长 ≈276px，4 个角色时每个
+                      弧段仅 ~69px，而「君100%」这类 label 至少 ≈48px —— 必撞。
+                      移动端关闭外部标签与引线（名称+占比已由下方 HTML 图例承载），
+                      半径也按容器缩小；≥sm 维持原有桌面呈现。 */}
                   <Pie rootTabIndex={-1}
                     data={roleData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={24}
-                    outerRadius={44}
+                    innerRadius={isMobile ? 20 : 24}
+                    outerRadius={isMobile ? 38 : 44}
                     paddingAngle={3}
                     dataKey="value"
-                    label={({ name, percent }) => `${name}${Math.round(percent * 100)}%`}
+                    label={isMobile ? false : ({ name, percent }) => `${name}${Math.round(percent * 100)}%`}
                     labelLine={false}
                   >
                     {roleData.map((entry, index) => (

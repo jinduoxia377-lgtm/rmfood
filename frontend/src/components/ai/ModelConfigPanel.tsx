@@ -8,6 +8,7 @@
  * - 权限控制和操作审计
  */
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Card,
@@ -55,6 +56,7 @@ interface ModelConfigPanelProps {
 
 export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanelProps) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<ModelType>('formula_gpt');
   const [configs, setConfigs] = useState<Record<ModelType, ModelConfig>>({} as Record<ModelType, ModelConfig>);
@@ -94,7 +96,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       // Token 通过 HttpOnly Cookie 存储，不检查 localStorage
       // 只需确认用户已通过 Zustand store 认证
       if (!isAuthenticated) {
-        setError('⚠️ 请先登录后再修改配置');
+        setError(`⚠️ ${t('ai.config.model.loginRequired')}`);
         logger.warn('未认证用户尝试访问配置管理');
         return false;
       }
@@ -251,7 +253,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       setValidationErrors({});
     } catch (err: any) {
       logger.error('[ModelConfigPanel] 加载配置失败:', err);
-      setError(`加载配置失败: ${err.message}`);
+      setError(`${t('ai.config.model.loadConfigFailed')}: ${err.message}`);
     }
   };
 
@@ -260,7 +262,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
 
     if (!apiKey || apiKey.trim() === '') {
       if (showErrors) {
-        setValidationErrors((prev) => ({ ...prev, apiKey: 'API 密钥不能为空' }));
+        setValidationErrors((prev) => ({ ...prev, apiKey: t('ai.config.model.apiKeyEmpty') }));
       }
       logger.warn('API密钥验证失败: 密钥为空');
       return false;
@@ -272,7 +274,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       if (showErrors) {
         setValidationErrors((prev) => ({
           ...prev,
-          apiKey: `API 密钥长度不足 (${trimmedKey.length}/40+ 字符)。请确保完整复制密钥，通常以 "sk-" 开头`,
+          apiKey: t('ai.config.model.apiKeyTooShort', { length: trimmedKey.length }),
         }));
       }
       logger.warn(`API密钥验证失败: 长度不足 (${trimmedKey.length}/40)`);
@@ -347,22 +349,22 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
             logger.info(`✅ API Key 已同步到 ${successCount}/2 个存储位置（安全模式已启用）`);
 
             if (successCount === 2) {
-              setSuccess('配置已保存！API Key 已使用 AES-256-GCM 加密存储 🔒');
+              setSuccess(t('ai.config.model.savedEncrypted'));
             } else if (successCount === 1) {
-              setSuccess('配置已保存（部分同步成功）');
+              setSuccess(t('ai.config.model.savedPartialSync'));
             }
           } catch (syncError) {
             logger.warn('⚠️ 同步到安全存储失败（已回退到传统存储）:', syncError);
-            setSuccess('配置已保存（使用传统存储模式）');
+            setSuccess(t('ai.config.model.savedTraditional'));
           }
         } else {
           logger.info('ℹ️ 安全模式未启用，API Key 仅保存到传统存储');
-          setSuccess('✅ 配置保存成功！（建议启用安全加密存储以获得更好保护）');
+          setSuccess(t('ai.config.model.savedSuggestSecure'));
         }
       } else if (modelType === 'llm') {
-        setSuccess('⚠️ 配置已保存，但 API Key 长度不足，可能无法正常使用');
+        setSuccess(t('ai.config.model.savedKeyTooShort'));
       } else {
-        setSuccess('配置保存成功');
+        setSuccess(t('ai.config.model.savedSuccess'));
       }
 
       // 当保存 LLM 或 FormulaGPT 模型配置时，更新后端配置
@@ -382,7 +384,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
             if (r.success) {
               logger.info('✅ 个人 LLM 密钥已保存到后端');
             } else {
-              backendSyncError = r.message || '个人密钥保存失败';
+              backendSyncError = r.message || t('ai.config.model.personalKeySaveFailed');
             }
           } else {
             // formula_gpt 仍走全局有参端点（ADMIN）
@@ -408,14 +410,14 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
               const data = await response.json();
               logger.info('✅ 更新后端配置成功:', data);
             } else if (response.status === 401) {
-              backendSyncError = 'Token 已过期，请重新登录后再保存配置';
+              backendSyncError = t('ai.config.model.tokenExpired');
             } else {
               const errorData = await response.json().catch(() => ({}));
-              backendSyncError = `后端配置更新失败 (${response.status}): ${errorData?.detail || '未知错误'}`;
+              backendSyncError = `${t('ai.config.model.backendUpdateFailed')} (${response.status}): ${errorData?.detail || t('ai.config.model.unknownError')}`;
             }
           }
         } catch (apiError: any) {
-          backendSyncError = `后端服务不可达 (${apiError?.message || '网络错误'})`;
+          backendSyncError = `${t('ai.config.model.backendUnreachable')} (${apiError?.message || t('ai.config.model.networkError')})`;
           logger.warn('[ModelConfigPanel] ℹ️ 后端配置更新不可达，前端配置已成功保存');
         }
       }
@@ -432,19 +434,19 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       }
 
       // 构建清晰的保存结果信息
-      const parts = [`✅ 本地配置已保存（${modelType}）`];
+      const parts = [t('ai.config.model.localSaved', { modelType })];
       if (backendSyncError) {
         if (backendSyncError.includes('403')) {
-          parts.push('⚠️ 后端同步失败：当前用户无管理员权限，仅本地保存生效。请切换 admin 账号登录后重试。');
+          parts.push(t('ai.config.model.backend403'));
         } else {
-          parts.push(`⚠️ 后端同步失败: ${backendSyncError}`);
+          parts.push(`${t('ai.config.model.backendSyncFailed')}: ${backendSyncError}`);
         }
       } else {
-        parts.push('✅ 后端配置已同步');
+        parts.push(t('ai.config.model.backendSynced'));
       }
       setSuccess(parts.join('\n'));
     } catch (err: any) {
-      setError(`保存配置失败: ${err.message}`);
+      setError(`${t('ai.config.model.saveConfigFailed')}: ${err.message}`);
     } finally {
       setIsSaving(false);
     }
@@ -456,9 +458,9 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       ConfigManager.resetModelConfig(modelType);
       loadConfigs();
       setError(null);
-      setSuccess('配置已重置');
+      setSuccess(t('ai.config.model.configReset'));
     } catch (err: any) {
-      setError(`重置配置失败: ${err.message}`);
+      setError(`${t('ai.config.model.resetConfigFailed')}: ${err.message}`);
     }
   };
 
@@ -487,15 +489,15 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
 
       if (!apiKey || apiKey.trim() === '') {
         const errorMsg =
-          'API 密钥未配置。请在上方输入框中输入有效的 API 密钥，然后点击"保存配置"按钮后再测试连接。\n\n获取 DeepSeek API 密钥: https://platform.deepseek.com/';
+          t('ai.config.model.apiKeyNotConfigured');
         setError(errorMsg);
         throw new Error(errorMsg);
       }
 
       const validationResult = validateApiKey(apiKey);
       if (!validationResult) {
-        const currentError = validationErrors.apiKey || 'API 密钥格式无效';
-        const detailedError = `API 密钥验证失败: ${currentError}\n\n请检查:\n1. 密钥是否完整复制（无多余空格）\n2. 密钥长度是否足够（通常20-60字符）\n3. 密钥格式是否正确（通常以 sk- 开头）`;
+        const currentError = validationErrors.apiKey || t('ai.config.model.apiKeyInvalid');
+        const detailedError = t('ai.config.model.apiKeyValidationFailed', { error: currentError });
         setError(detailedError);
         throw new Error(detailedError);
       }
@@ -512,7 +514,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
           const currentConfig = configs[modelType] || ConfigManager.getModelConfig('llm');
 
           if (!currentConfig?.apiKey || currentConfig.apiKey.trim() === '') {
-            syncError = 'API Key 未配置，请先输入 API Key 后再测试。';
+            syncError = t('ai.config.model.apiKeyRequiredForTest');
           } else {
             logger.info('🔄 通过用户级密钥通道验活...');
             const testResult = await ConfigManager.testUserLlmKey({
@@ -524,12 +526,12 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
             if (testResult.success) {
               logger.info('✅ 用户级密钥验活通过');
             } else {
-              syncError = testResult.detail || '验活失败，请检查密钥或网络';
+              syncError = testResult.detail || t('ai.config.model.verificationFailedCheckKey');
               logger.warn('[ModelConfigPanel] 验活失败:', syncError);
             }
           }
         } catch (syncErr) {
-          syncError = `验活失败: ${syncErr instanceof Error ? syncErr.message : '未知错误'}`;
+          syncError = `${t('ai.config.model.verificationFailed')}: ${syncErr instanceof Error ? syncErr.message : t('ai.config.model.unknownError')}`;
           logger.warn('验活失败（将继续测试）:', syncErr);
         }
       }
@@ -547,26 +549,26 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       logger.info(`模型 ${modelType} 状态:`, modelState);
 
       if (syncError) {
-        setError(`⚠️ ${syncError}\n\n本地配置已保存，但后端未更新。请检查网络连接或重新登录后重试。`);
+        setError(`${t('ai.config.model.syncErrorLocalSaved')}\n\n${syncError}`);
         setIsLoading(false);
         return modelState;
       }
 
       if (modelState?.status === 'active') {
-        setSuccess('✅ 连接测试成功！API 密钥有效，模型已激活');
+        setSuccess(t('ai.config.model.connectionTestSuccess'));
         logger.info('连接测试成功');
       } else if (modelState?.status === 'unconfigured') {
-        setError(`⚠️ 模型未配置。请确保已正确保存 API Key 配置。\n\n当前状态: ${modelState?.note || '未配置'}`);
+        setError(`${t('ai.config.model.modelNotConfigured')}\n\n${t('ai.config.model.currentState')}: ${modelState?.note || t('ai.config.model.notConfigured')}`);
         logger.warn('模型状态: unconfigured');
       } else if (modelState?.status === 'error') {
-        setError(`❌ 后端服务错误\n\n${modelState?.note || ''}${modelState?.suggestion ? `\n建议: ${modelState.suggestion}` : ''}`);
+        setError(`${t('ai.config.model.backendServiceError')}\n\n${modelState?.note || ''}${modelState?.suggestion ? `\n${t('ai.config.model.suggestion')}: ${modelState.suggestion}` : ''}`);
       } else {
-        setError(`⚠️ 连接测试完成但模型状态异常: ${modelState?.status || 'unknown'}\n详情: ${modelState?.note || '无'}`);
+        setError(`${t('ai.config.model.statusAbnormal', { status: modelState?.status || 'unknown' })}\n${t('ai.config.model.details')}: ${modelState?.note || t('ai.config.model.none')}`);
       }
 
       return modelState;
     } catch (err: any) {
-      let errorMessage = err.message || '未知错误';
+      let errorMessage = err.message || t('ai.config.model.unknownError');
 
       // 确保 errorMessage 是字符串类型
       if (typeof errorMessage !== 'string') {
@@ -575,9 +577,9 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
 
       logger.error(`测试连接失败 [${modelType}]:`, errorMessage);
 
-      if (!errorMessage.includes('API 密钥') && !errorMessage.includes('401') && !errorMessage.includes('429')) {
+      if (!errorMessage.includes(t('ai.config.model.apiKeyWord')) && !errorMessage.includes('401') && !errorMessage.includes('429')) {
         setError(
-          `❌ 测试连接失败: ${errorMessage}\n\n可能的原因:\n1. 网络连接问题\n2. API 服务暂时不可用\n3. 防火墙或代理设置阻止了请求`,
+          `${t('ai.config.model.testConnectionFailed')}: ${errorMessage}\n\n${t('ai.config.model.possibleCauses')}`,
         );
       }
 
@@ -598,9 +600,9 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       a.download = `rmfood-config-${new Date().toISOString().split('T')[0]}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setSuccess('配置导出成功');
+      setSuccess(t('ai.config.model.exportSuccess'));
     } catch (err: any) {
-      setError(`导出配置失败: ${err.message}`);
+      setError(`${t('ai.config.model.exportFailed')}: ${err.message}`);
     }
   };
 
@@ -619,12 +621,12 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
             const success = ConfigManager.importConfig(configStr);
             if (success) {
               loadConfigs();
-              setSuccess('配置导入成功');
+              setSuccess(t('ai.config.model.importSuccess'));
             } else {
-              setError('导入配置失败: 无效的配置文件');
+              setError(`${t('ai.config.model.importFailed')}: ${t('ai.config.model.invalidConfigFile')}`);
             }
           } catch (err: any) {
-            setError(`导入配置失败: ${err.message}`);
+            setError(`${t('ai.config.model.importFailed')}: ${err.message}`);
           }
         };
         reader.readAsText(file);
@@ -649,12 +651,12 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
           [modelType]: newConfig,
         }));
 
-        setSuccess(`已应用 ${template.name} 配置模板`);
+        setSuccess(t('ai.config.model.templateApplied', { name: template.name }));
       } else {
-        setError(`该模型类型暂无可应用的模板`);
+        setError(t('ai.config.model.noTemplateAvailable'));
       }
     } catch (err: any) {
-      setError(`应用模板失败: ${err.message}`);
+      setError(`${t('ai.config.model.applyTemplateFailed')}: ${err.message}`);
     }
   };
 
@@ -723,12 +725,12 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
   };
 
   const modelTabs = [
-    { value: 'formula_gpt', label: 'FormulaGPT', description: '配方生成模型' },
-    { value: 'llm', label: 'LLM', description: '大语言模型' },
-    { value: 'synergy_net', label: 'SynergyNet', description: '协同分析模型' },
-    { value: 'safety_checker', label: 'SafetyChecker', description: '安全检查模型' },
-    { value: 'taste_predictor', label: 'TastePredictor', description: '口感预测模型' },
-    { value: 'stability_model', label: 'StabilityModel', description: '稳定性预测模型' },
+    { value: 'formula_gpt', label: 'FormulaGPT', description: 'ai.config.model.tabDesc.formulaGpt' },
+    { value: 'llm', label: 'LLM', description: 'ai.config.model.tabDesc.llm' },
+    { value: 'synergy_net', label: 'SynergyNet', description: 'ai.config.model.tabDesc.synergyNet' },
+    { value: 'safety_checker', label: 'SafetyChecker', description: 'ai.config.model.tabDesc.safetyChecker' },
+    { value: 'taste_predictor', label: 'TastePredictor', description: 'ai.config.model.tabDesc.tastePredictor' },
+    { value: 'stability_model', label: 'StabilityModel', description: 'ai.config.model.tabDesc.stabilityModel' },
   ] as const;
 
   return (
@@ -737,9 +739,9 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
         <div>
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <Settings className="w-5 h-5 text-primary-500" />
-            模型配置管理
+            {t('ai.config.model.title')}
           </h2>
-          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">配置模型的 API 密钥、参数和连接设置</p>
+          <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('ai.config.model.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -747,27 +749,27 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
             size="sm"
             onClick={handleExportConfig}
             icon={<Download className="w-4 h-4" />}
-            title="导出配置"
+            title={t('ai.config.model.exportTitle')}
           >
-            导出
+            {t('ai.config.model.export')}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={handleImportConfig}
             icon={<Upload className="w-4 h-4" />}
-            title="导入配置"
+            title={t('ai.config.model.importTitle')}
           >
-            导入
+            {t('ai.config.model.import')}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={loadConfigs}
             icon={<RefreshCw className="w-4 h-4" />}
-            title="刷新配置"
+            title={t('ai.config.model.refreshTitle')}
           >
-            刷新
+            {t('ai.config.model.refresh')}
           </Button>
         </div>
       </div>
@@ -775,7 +777,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       {error && (
         <Alert variant="destructive" className="mb-6">
           <AlertTriangle className="w-4 h-4" />
-          <AlertTitle>错误</AlertTitle>
+          <AlertTitle>{t('ai.config.model.error')}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -786,7 +788,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
           className="mb-6 bg-success-50 border-success-200 text-success-700 dark:bg-success-500/10 dark:border-success-500/20 dark:text-success-600"
         >
           <Check className="w-4 h-4 text-success-500" />
-          <AlertTitle>成功</AlertTitle>
+          <AlertTitle>{t('ai.config.model.success')}</AlertTitle>
           <AlertDescription>{success}</AlertDescription>
         </Alert>
       )}
@@ -796,14 +798,14 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
         <div className="mb-4 p-3 rounded-lg bg-success-50 dark:bg-success-300/20 border border-success-200 dark:border-success-800/40">
           <p className="text-xs text-success-700 dark:text-success-700 flex items-center gap-2">
             <Check className="w-3 h-3" />
-            本地存储中已保存 API 密钥（长度：{configs[activeTab].apiKey.length} 字符）
+            {t('ai.config.model.localKeySaved', { length: configs[activeTab].apiKey.length })}
           </p>
         </div>
       )}
       {!configs[activeTab]?.apiKey && activeTab === 'llm' && (
         <div className="mb-4 p-3 rounded-lg bg-warning-50 dark:bg-warning-300/20 border border-warning-200 dark:border-warning-800/40">
           <p className="text-xs text-warning-700 dark:text-warning-700">
-            ⚠️ 当前 LLM 配置中无 API 密钥，请在上方输入框中输入并保存
+            ⚠️ {t('ai.config.model.noKeyInLlm')}
           </p>
         </div>
       )}
@@ -812,16 +814,16 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
       <div className="mb-6 p-4 rounded-lg bg-warning-50 dark:bg-warning-300/15 border border-warning-200 dark:border-warning-800/40">
         <p className="text-sm font-medium text-warning-700 dark:text-warning-700 mb-2 flex items-center gap-1">
           <Info className="w-4 h-4" />
-          这是<strong>高级配置</strong>入口（适合开发者/高级用户）
+          {t('ai.config.model.advancedPrefix')}<strong>{t('ai.config.model.advancedConfigName')}</strong>{t('ai.config.model.advancedSuffix')}
         </p>
         <ul className="text-xs text-warning-600 dark:text-warning-700 space-y-1 list-disc list-inside mb-2">
-          <li>✅ 支持多模型管理 (DeepSeek/OpenAI/智谱/通义等)</li>
-          <li>✅ 可调整高级参数 (temperature/timeout/max_tokens)</li>
-          <li>✅ 适合需要精细控制的场景</li>
+          <li>✅ {t('ai.config.model.advMultiModel')}</li>
+          <li>✅ {t('ai.config.model.advParams')}</li>
+          <li>✅ {t('ai.config.model.advFineControl')}</li>
         </ul>
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-warning-200 dark:border-warning-800/40">
           <p className="text-xs text-warning-500 dark:text-warning-700">
-            📌 如果只是想快速开始使用，可在<strong>"智能对话"</strong>页面底部快速配置。
+            📌 {t('ai.config.model.quickStartPrefix')}<strong>{t('ai.config.model.quickStartPage')}</strong>{t('ai.config.model.quickStartSuffix')}
           </p>
           <Button
             size="sm"
@@ -837,7 +839,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
             }}
             icon={<Shield className="w-3 h-3" />}
           >
-            升级为安全存储
+            {t('ai.config.model.upgradeSecureStorage')}
           </Button>
         </div>
       </div>
@@ -866,7 +868,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
             <div className="space-y-6">
               <div className="p-4 rounded-lg bg-primary-50 dark:bg-primary-300/15 border border-primary-200 dark:border-primary-800/40">
                 <h3 className="font-medium text-primary-700 dark:text-primary-700 mb-2">{tab.label}</h3>
-                <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{tab.description}</p>
+                <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t(tab.description)}</p>
               </div>
 
               <div className="space-y-4">
@@ -876,7 +878,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                       <div className="flex items-center space-x-2">
                         <Shield className="w-5 h-5 text-secondary-600 dark:text-secondary-700" />
                         <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300 cursor-pointer">
-                          启用 AES-256-GCM 安全加密存储
+                          {t('ai.config.model.enableSecureStorage')}
                         </label>
                       </div>
                       <Switch
@@ -894,7 +896,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                     </div>
                     {useSecureStorage && (
                       <p className="text-xs text-secondary-600 dark:text-secondary-700 mt-2 ml-7">
-                        ✨ API Key 将使用军事级加密算法存储，即使浏览器缓存被窃取也无法解密。
+                        ✨ {t('ai.config.model.secureStorageHint')}
                       </p>
                     )}
                   </div>
@@ -902,7 +904,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
 
                 {tab.value === 'llm' && (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                       {/* Provider 选择 */}
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Provider</label>
@@ -932,13 +934,13 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                     </div>
                     {/* API 密钥 */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">API 密钥</label>
+                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.config.model.apiKeyLabel')}</label>
                       <div className="relative">
                         <Input
                           type={showPassword ? 'text' : 'password'}
                           value={configs[tab.value]?.apiKey || ''}
                           onChange={(e) => handleConfigChange(tab.value, 'apiKey', e.target.value)}
-                          placeholder={`输入 ${llmProviderPresets[llmProvider]?.label || 'LLM'} API 密钥`}
+                          placeholder={`${t('ai.config.model.apiKeyPlaceholderPrefix')} ${llmProviderPresets[llmProvider]?.label || 'LLM'} ${t('ai.config.model.apiKeyPlaceholderSuffix')}`}
                           className={`w-full ${validationErrors.apiKey ? 'border-danger-300 dark:border-danger-500' : ''}`}
                         />
                         <button
@@ -953,24 +955,24 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                         <p className="text-xs text-danger-600 dark:text-danger-600">{validationErrors.apiKey}</p>
                       )}
                       <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                        {llmProvider === 'deepseek' && '获取 DeepSeek API 密钥: https://platform.deepseek.com'}
-                        {llmProvider === 'openai' && '获取 OpenAI API 密钥: https://platform.openai.com/api-keys'}
-                        {llmProvider === 'zhipu' && '获取智谱 AI API 密钥: https://open.bigmodel.cn'}
-                        {llmProvider === 'qwen' && '获取通义千问 API 密钥: https://help.aliyun.com/zh/dashscope'}
-                        {llmProvider === 'anthropic' && '获取 Anthropic API 密钥: https://console.anthropic.com'}
+                        {llmProvider === 'deepseek' && t('ai.config.model.getKey.deepseek')}
+                        {llmProvider === 'openai' && t('ai.config.model.getKey.openai')}
+                        {llmProvider === 'zhipu' && t('ai.config.model.getKey.zhipu')}
+                        {llmProvider === 'qwen' && t('ai.config.model.getKey.qwen')}
+                        {llmProvider === 'anthropic' && t('ai.config.model.getKey.anthropic')}
                       </p>
                     </div>
                     {/* Base URL */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">API 基础 URL</label>
+                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.config.model.baseUrlLabel')}</label>
                       <Input
                         value={configs[tab.value]?.baseUrl || llmProviderPresets[llmProvider]?.baseUrl || ''}
                         onChange={(e) => handleConfigChange(tab.value, 'baseUrl', e.target.value)}
-                        placeholder="输入 API 基础 URL"
+                        placeholder={t('ai.config.model.baseUrlPlaceholder')}
                         className="w-full"
                       />
                       <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                        当前默认: {llmProviderPresets[llmProvider]?.baseUrl || 'https://api.deepseek.com/v1'}
+                        {t('ai.config.model.currentDefault')}: {llmProviderPresets[llmProvider]?.baseUrl || 'https://api.deepseek.com/v1'}
                       </p>
                     </div>
                   </>
@@ -978,13 +980,13 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                 {tab.value !== 'llm' && (
                   <>
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">API 密钥</label>
+                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.config.model.apiKeyLabel')}</label>
                       <div className="relative">
                         <Input
                           type={showPassword ? 'text' : 'password'}
                           value={configs[tab.value]?.apiKey || ''}
                           onChange={(e) => handleConfigChange(tab.value, 'apiKey', e.target.value)}
-                          placeholder="输入 API 密钥"
+                          placeholder={t('ai.config.model.apiKeyPlaceholder')}
                           className={`w-full ${validationErrors.apiKey ? 'border-danger-300 dark:border-danger-500' : ''}`}
                         />
                         <button
@@ -998,24 +1000,24 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                       {validationErrors.apiKey && (
                         <p className="text-xs text-danger-600 dark:text-danger-600">{validationErrors.apiKey}</p>
                       )}
-                      <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">API 密钥（可选，部分模型无需密钥）</p>
+                      <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.config.model.apiKeyOptional')}</p>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">API 基础 URL</label>
+                      <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.config.model.baseUrlLabel')}</label>
                       <Input
                         value={configs[tab.value]?.baseUrl || ''}
                         onChange={(e) => handleConfigChange(tab.value, 'baseUrl', e.target.value)}
-                        placeholder="输入 API 基础 URL"
+                        placeholder={t('ai.config.model.baseUrlPlaceholder')}
                         className="w-full"
                       />
-                      <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">留空使用内置默认值</p>
+                      <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.config.model.baseUrlBlankDefault')}</p>
                     </div>
                   </>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">超时时间 (ms)</label>
+                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.config.model.timeoutLabel')}</label>
                     <Input
                       type="number"
                       value={configs[tab.value]?.timeout || 30000}
@@ -1027,7 +1029,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">最大重试次数</label>
+                    <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.config.model.maxRetriesLabel')}</label>
                     <Input
                       type="number"
                       value={configs[tab.value]?.maxRetries || 3}
@@ -1040,7 +1042,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">并发限制</label>
+                  <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.config.model.concurrencyLabel')}</label>
                   <Slider
                     value={configs[tab.value]?.concurrencyLimit ?? 3}
                     min={1}
@@ -1064,21 +1066,21 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                   icon={<Save className="w-4 h-4" />}
                   className="flex-1"
                 >
-                  保存配置
+                  {t('ai.config.model.saveConfig')}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={() => applyModelTemplate(tab.value)}
                   icon={<RefreshCw className="w-4 h-4" />}
                 >
-                  应用模板
+                  {t('ai.config.model.applyTemplate')}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={() => handleResetConfig(tab.value)}
                   icon={<Trash2 className="w-4 h-4" />}
                 >
-                  重置
+                  {t('ai.config.model.reset')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -1086,7 +1088,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                   loading={isLoading}
                   icon={<Send className="w-4 h-4" />}
                 >
-                  测试连接
+                  {t('ai.config.model.testConnection')}
                 </Button>
               </div>
             </div>
@@ -1101,7 +1103,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
           className="flex items-center gap-2 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-primary-700 dark:hover:text-primary-600 transition-colors"
         >
           <History className="w-4 h-4" />
-          配置变更审计日志
+          {t('ai.config.model.auditLogTitle')}
           {auditLogs.length > 0 && (
             <Badge variant="neutral" className="text-xs">{auditLogs.length}</Badge>
           )}
@@ -1109,11 +1111,11 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
         {showAuditLog && (
           <div className="mt-3 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/30 max-h-80 overflow-y-auto">
             {auditLogs.length === 0 ? (
-              <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center py-4">暂无变更记录</p>
+              <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-center py-4">{t('ai.config.model.noAuditRecords')}</p>
             ) : (
               <>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">最近 {auditLogs.length} 条记录</span>
+                  <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.config.model.recentRecords', { count: auditLogs.length })}</span>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1121,7 +1123,7 @@ export function ModelConfigPanel({ className, onConfigChange }: ModelConfigPanel
                     onClick={clearAuditLog}
                   >
                     <Trash2 className="w-3 h-3 mr-1" />
-                    清空日志
+                    {t('ai.config.model.clearLog')}
                   </Button>
                 </div>
                 <div className="space-y-2">

@@ -71,10 +71,15 @@ export interface ChatState {
   /** 显示/关闭配方列表面板 */
   setShowFormulaList: (show: boolean) => void
   searchQuery: string
+  setSearchQuery: (q: string) => void
   highlightedMessageId: string | null
+  setHighlightedMessageId: (id: string | null) => void
   detailsCall: { id: string; name: string; args: Record<string, unknown>; result?: string; status: string; durationMs?: number } | null
+  setDetailsCall: React.Dispatch<React.SetStateAction<{ id: string; name: string; args: Record<string, unknown>; result?: string; status: string; durationMs?: number } | null>>
   detailsOpen: boolean
+  setDetailsOpen: (open: boolean) => void
   showKBPanel: boolean
+  setShowKBPanel: (show: boolean) => void
 
   // ===== 引擎状态 =====
   llmAvailable: boolean
@@ -169,6 +174,29 @@ export interface ChatState {
   setShowReportModal: (show: boolean) => void
   reportData: unknown
   isGeneratingReport: boolean
+  /** 报告版本列表（用于弹窗内版本对比） */
+  reportVersions: {
+    version: number
+    timestamp: Date
+    changes: string
+    author: string
+    hash: string
+  }[]
+  /** 当前报告版本号 */
+  currentReportVersion: number
+  /** 两版本差异对比（基于章节指纹快照） */
+  compareReportVersions: (v1: number, v2: number) => {
+    version1: number
+    version2: number
+    addedSections: string[]
+    removedSections: string[]
+    modifiedSections: { section: string; changes: string[] }[]
+    summary: string
+  } | null
+  /** 导出报告为 PDF（走后端 /reports/explainability/pdf，下载 .pdf）。供报告弹窗 onExport 注入。 */
+  exportToPDF: () => Promise<Blob>
+  /** 导出报告为 Word（走后端 /reports/explainability/docx，下载 .docx）。供报告弹窗 onExport 注入。 */
+  exportToWord: () => Promise<Blob>
 
   // ===== 操作方法 =====
   handleSendMessage: (content: string) => Promise<void>

@@ -165,7 +165,8 @@ describe('repairTruncatedJson', () => {
     ].join('\n')
     const repaired = repairTruncatedJson(truncated)
     expect(repaired).not.toBeNull()
-    expect(repaired!.trim().endsWith('```')).toBe(true)
+    // P0-4：修复结果必须是可解析的 JSON（契约是「返回可渲染 JSON 主体」，无需补全围栏）
+    expect(() => JSON.parse(repaired as string)).not.toThrow()
     const result = extractStructuredFallback(repaired!)
     expect(result).not.toBeNull()
     expect(result!.blocks.length).toBeGreaterThanOrEqual(2)
@@ -176,16 +177,19 @@ describe('repairTruncatedJson', () => {
     expect(repairTruncatedJson(content)).toBeNull()
   })
 
-  it('不以 ```json 开头的内容返回 null', () => {
+  it('不以 ```json 开头的内容：完整 JSON 应返回自身（供渲染），非 JSON 返回 null', () => {
     expect(repairTruncatedJson('纯文本')).toBeNull()
-    expect(repairTruncatedJson('{"a":1}')).toBeNull()
+    // P0-4：完整合法 JSON 是「可渲染内容」，应返回自身而非 null（调用方据此渲染配方卡）
+    expect(repairTruncatedJson('{"a":1}')).toBe('{"a":1}')
     expect(repairTruncatedJson('')).toBeNull()
     expect(repairTruncatedJson(null as unknown as string)).toBeNull()
   })
 
-  it('括号不匹配（无法安全修复）时返回 null', () => {
+  it('括号不匹配但可自动补插修复时返回修复后的 JSON（P0-4 改进）', () => {
     const content = '```json\n{"a": [1, 2}\n'
-    expect(repairTruncatedJson(content)).toBeNull()
+    const repaired = repairTruncatedJson(content)
+    expect(repaired).not.toBeNull()
+    expect(JSON.parse(repaired as string)).toEqual({ a: [1, 2] })
   })
 
   it('修复后的内容可被 detectStructuredContent 正常解析渲染', async () => {

@@ -269,7 +269,7 @@ export default function ExperimentListPage() {
       </div>
 
       {/* ── 统计概览 ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
         <button type="button" onClick={() => handleFilter('planned')} className="w-full text-left" aria-label={t('pages.experiment.statAria', { label: t('pages.experiment.planned'), count: statusCounts.planned ?? 0 })}>
           <StatCard label={t('pages.experiment.planned')} value={statusCounts.planned ?? 0} icon={Clock} variant="secondary" />
         </button>
@@ -554,6 +554,11 @@ export default function ExperimentListPage() {
                       <span className="text-sm font-medium text-[var(--text-primary)] truncate group-hover:text-[var(--color-primary-text)] transition-colors">
                         <Highlight text={exp.title} keyword={search} />
                       </span>
+                      {/* 状态徽章始终可见（移动端原先 hidden md:block 导致状态完全丢失）：
+                          与标题同行右对齐 shrink-0，标题 truncate 让位。桌面端渲染不变。 */}
+                      <span className="shrink-0 ml-auto">
+                        <StatusBadge status={exp.status} />
+                      </span>
                     </div>
                     {exp.description && (
                       <p className="text-xs text-[var(--text-muted)] line-clamp-1">
@@ -572,11 +577,6 @@ export default function ExperimentListPage() {
                   {/* 编号 */}
                   <div className="hidden sm:block text-xs font-mono text-[var(--text-muted)] shrink-0">
                     {exp.code ?? `#${exp.id}`}
-                  </div>
-
-                  {/* 状态 */}
-                  <div className="hidden md:block shrink-0">
-                    <StatusBadge status={exp.status} />
                   </div>
 
                   {/* 关联配方 */}

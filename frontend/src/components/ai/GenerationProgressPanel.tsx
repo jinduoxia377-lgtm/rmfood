@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import type { GenerationProgress } from '@/hooks/useGenerationProgress'
 import { Loader2, X, CheckCircle2, AlertCircle, Clock } from 'lucide-react'
@@ -12,55 +13,55 @@ interface GenerationProgressPanelProps {
 
 const STAGE_CONFIG = {
   idle: {
-    label: '等待中',
+    label: 'ai.generate.progress.stageIdle',
     color: 'bg-neutral-400',
     gradient: 'from-neutral-400 to-neutral-500',
     icon: null,
   },
   preparing: {
-    label: '准备中',
+    label: 'ai.generate.progress.stagePreparing',
     color: 'bg-secondary-500',
     gradient: 'from-secondary-400 to-secondary-600',
     icon: Loader2,
   },
   generating: {
-    label: '生成配方',
+    label: 'ai.generate.progress.stageGenerating',
     color: 'bg-info-500',
     gradient: 'from-info-400 to-info-600',
     icon: Loader2,
   },
   optimizing: {
-    label: '优化方案',
+    label: 'ai.generate.progress.stageOptimizing',
     color: 'bg-warning-500',
     gradient: 'from-warning-400 to-warning-600',
     icon: Loader2,
   },
   validating: {
-    label: '验证安全',
+    label: 'ai.generate.progress.stageValidating',
     color: 'bg-accent-500',
     gradient: 'from-accent-400 to-accent-600',
     icon: Loader2,
   },
   complete: {
-    label: '生成完成',
+    label: 'ai.generate.progress.stageComplete',
     color: 'bg-success-500',
     gradient: 'from-success-400 to-success-600',
     icon: CheckCircle2,
   },
   error: {
-    label: '生成失败',
+    label: 'ai.generate.progress.stageError',
     color: 'bg-error-500',
     gradient: 'from-error-400 to-error-600',
     icon: AlertCircle,
   },
 }
 
-function formatTime(seconds?: number): string {
+function formatTime(seconds: number | undefined, t: (key: string, opts?: Record<string, unknown>) => string): string {
   if (!seconds) return ''
-  if (seconds < 60) return `${Math.round(seconds)}秒`
+  if (seconds < 60) return t('ai.generate.progress.timeSeconds', { n: Math.round(seconds) })
   const mins = Math.floor(seconds / 60)
   const secs = Math.round(seconds % 60)
-  return `${mins}分${secs}秒`
+  return t('ai.generate.progress.timeMinSec', { m: mins, s: secs })
 }
 
 export function GenerationProgressPanel({
@@ -69,6 +70,7 @@ export function GenerationProgressPanel({
   showCancelButton = true,
   className,
 }: GenerationProgressPanelProps) {
+  const { t } = useTranslation()
   const config = STAGE_CONFIG[progress.stage]
   const isActive = progress.stage !== 'idle' && progress.stage !== 'complete' && progress.stage !== 'error'
   const [announcement, setAnnouncement] = useState('')
@@ -79,13 +81,13 @@ export function GenerationProgressPanel({
     if (previousStage.current !== progress.stage) {
       if (progress.stage === 'complete') {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setAnnouncement('配方生成完成')
+        setAnnouncement(t('ai.generate.progress.announceComplete'))
       } else if (progress.stage === 'error') {
-         
-        setAnnouncement('配方生成失败')
+
+        setAnnouncement(t('ai.generate.progress.announceFailed'))
       } else if (progress.stage === 'generating') {
-         
-        setAnnouncement('正在生成配方')
+
+        setAnnouncement(t('ai.generate.progress.announceGenerating'))
       }
       previousStage.current = progress.stage
     }
@@ -124,7 +126,7 @@ export function GenerationProgressPanel({
           100% { transform: translateX(400%); }
         }
       `}</style>
-      <span id="progress-panel-title" className="sr-only">配方生成进度面板</span>
+      <span id="progress-panel-title" className="sr-only">{t('ai.generate.progress.title')}</span>
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
@@ -152,7 +154,7 @@ export function GenerationProgressPanel({
             )}
             <div>
               <span className="font-semibold text-neutral-900 dark:text-neutral-100">
-                {config.label}
+                {t(config.label)}
               </span>
               {progress.message && (
                 <span className="ml-2 text-sm text-neutral-500 dark:text-neutral-400">
@@ -166,7 +168,7 @@ export function GenerationProgressPanel({
             {progress.estimatedTimeRemaining && isActive && (
               <div className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                 <Clock className="w-3.5 h-3.5" />
-                <span>约剩余 {formatTime(progress.estimatedTimeRemaining)}</span>
+                <span>{t('ai.generate.progress.etaRemaining', { time: formatTime(progress.estimatedTimeRemaining, t) })}</span>
               </div>
             )}
 
@@ -182,10 +184,10 @@ export function GenerationProgressPanel({
                   'transition-colors duration-200',
                   'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2',
                 )}
-                aria-label="取消配方生成"
+                aria-label={t('ai.generate.progress.cancelAria')}
               >
                 <X className="w-3.5 h-3.5" />
-                取消
+                {t('ai.generate.progress.cancel')}
               </button>
             )}
           </div>
@@ -197,8 +199,8 @@ export function GenerationProgressPanel({
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuetext={progress.indeterminate ? '处理中（无法预估剩余时间）' : `${progress.progress}%`}
-            aria-label={progress.indeterminate ? '配方生成进度：处理中' : `配方生成进度: ${progress.progress}%`}
+            aria-valuetext={progress.indeterminate ? t('ai.generate.progress.indeterminateValue') : `${progress.progress}%`}
+            aria-label={progress.indeterminate ? t('ai.generate.progress.progressAriaIndeterminate') : t('ai.generate.progress.progressAria', { p: progress.progress })}
           >
             {progress.indeterminate ? (
               // P1-1：不确定进度 —— 滑动动画条，不伪造百分比
@@ -221,7 +223,7 @@ export function GenerationProgressPanel({
           <div className="flex justify-between text-xs text-neutral-500 dark:text-neutral-400">
             <span>{progress.message}</span>
             {progress.indeterminate ? (
-              <span className="font-medium text-primary-700 dark:text-primary-700">处理中...</span>
+              <span className="font-medium text-primary-700 dark:text-primary-700">{t('ai.generate.progress.processing')}</span>
             ) : (
               <span className="font-medium text-primary-700 dark:text-primary-700">{progress.progress}%</span>
             )}
@@ -229,7 +231,7 @@ export function GenerationProgressPanel({
 
           <div className="flex justify-between mt-1.5">
             <span className="text-xs text-neutral-500 dark:text-neutral-400">
-              {progress.indeterminate ? '正在等待服务响应' : (progress.progress < 100 ? `${progress.progress}%` : '100%')}
+              {progress.indeterminate ? t('ai.generate.progress.waitingResponse') : (progress.progress < 100 ? `${progress.progress}%` : '100%')}
             </span>
             <div className="flex gap-1">
               {['preparing', 'generating', 'optimizing', 'validating'].map((stage) => {
@@ -263,14 +265,14 @@ export function GenerationProgressPanel({
         {progress.stage === 'complete' && (
           <div className="flex items-center gap-2 text-sm text-success-600 dark:text-success-600">
             <CheckCircle2 className="w-4 h-4" />
-            <span>{progress.message || '配方生成成功'}</span>
+            <span>{progress.message || t('ai.generate.progress.success')}</span>
           </div>
         )}
 
         {progress.stage === 'error' && (
           <div className="flex items-center gap-2 text-sm text-error-600 dark:text-error-600">
             <AlertCircle className="w-4 h-4" />
-            <span>{progress.message || '生成失败，请重试'}</span>
+            <span>{progress.message || t('ai.generate.progress.failedRetry')}</span>
           </div>
         )}
       </div>

@@ -285,7 +285,7 @@ function RecommendationPanel({
             <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
               选择算法
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-2">
               {algorithms.map(algo => (
                 <button
                   key={algo.id}
@@ -424,7 +424,7 @@ function RecommendationPanel({
                       >
                         加载预设 ({presets.length})
                       </Button>
-                      <div className="absolute top-full left-0 mt-1 w-48 bg-white dark:bg-neutral-800 rounded-lg shadow-xl border border-neutral-200 dark:border-neutral-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
+                      <div className="absolute top-full left-0 mt-1 w-48 bg-white dark:bg-neutral-800 rounded-lg shadow-xl border border-neutral-200 dark:border-neutral-700 transition-all z-10">
                         {presets.map((preset, idx) => (
                           <button
                             key={idx}

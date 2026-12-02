@@ -31,27 +31,37 @@ const EXPERIMENT_TYPES = [
 ]
 
 // ── 参数模板 ──
-const PARAM_TEMPLATES: Record<string, { key: string; label: string; default_value: string }[]> = {
+// numeric: 纯数值参数（温度/湿度/间隔/样本量等）。渲染为 type="text" + inputMode="decimal"，
+// 使移动端唤起带小数点的数字键盘（iOS 的 number 键盘部分版本无小数点，且原生微调箭头触控目标过小不可点）。
+// 非数值参数（如"低/中/高"、"甜度/苦度"）保持默认文本键盘，避免用户无法输入括号/斜杠等字符。
+interface ParamTemplate {
+  key: string
+  label: string
+  default_value: string
+  numeric?: boolean
+}
+
+const PARAM_TEMPLATES: Record<string, ParamTemplate[]> = {
   stability: [
-    { key: 'temperature', label: '储存温度 (°C)', default_value: '25' },
-    { key: 'humidity', label: '相对湿度 (%)', default_value: '60' },
+    { key: 'temperature', label: '储存温度 (°C)', default_value: '25', numeric: true },
+    { key: 'humidity', label: '相对湿度 (%)', default_value: '60', numeric: true },
     { key: 'light_condition', label: '光照条件', default_value: '避光' },
-    { key: 'test_interval_days', label: '检测间隔 (天)', default_value: '30' },
+    { key: 'test_interval_days', label: '检测间隔 (天)', default_value: '30', numeric: true },
   ],
   efficacy: [
-    { key: 'sample_size', label: '样本量', default_value: '30' },
+    { key: 'sample_size', label: '样本量', default_value: '30', numeric: true },
     { key: 'control_group', label: '对照组', default_value: '空白对照' },
-    { key: 'duration_weeks', label: '实验周期 (周)', default_value: '8' },
+    { key: 'duration_weeks', label: '实验周期 (周)', default_value: '8', numeric: true },
   ],
   safety: [
     { key: 'animal_model', label: '动物模型', default_value: 'SPF级小鼠' },
     { key: 'dose_groups', label: '剂量分组', default_value: '低/中/高' },
-    { key: 'observation_days', label: '观察周期 (天)', default_value: '28' },
+    { key: 'observation_days', label: '观察周期 (天)', default_value: '28', numeric: true },
   ],
   composition: [
     { key: 'target_compound', label: '目标化合物', default_value: '' },
     { key: 'method', label: '检测方法', default_value: 'HPLC' },
-    { key: 'replicates', label: '平行样数', default_value: '3' },
+    { key: 'replicates', label: '平行样数', default_value: '3', numeric: true },
   ],
   process: [
     { key: 'temperature_range', label: '温度范围 (°C)', default_value: '' },
@@ -59,7 +69,7 @@ const PARAM_TEMPLATES: Record<string, { key: string; label: string; default_valu
     { key: 'ph_range', label: 'pH 范围', default_value: '' },
   ],
   taste: [
-    { key: 'panel_size', label: '评价人数', default_value: '10' },
+    { key: 'panel_size', label: '评价人数', default_value: '10', numeric: true },
     { key: 'scale_type', label: '评分标度', default_value: '9分制' },
     { key: 'attributes', label: '评价指标', default_value: '甜度/苦度/涩度/整体接受度' },
   ],
@@ -621,6 +631,9 @@ export default function ExperimentNewPage() {
                         value={(form.parameters as Record<string, string>)?.[param.key] || ''}
                         onChange={(e) => updateParam(param.key, e.target.value)}
                         placeholder={param.default_value || '请输入'}
+                        type={param.numeric ? 'text' : undefined}
+                        inputMode={param.numeric ? 'decimal' : undefined}
+                        enterKeyHint="next"
                         size="sm"
                       />
                     </div>
@@ -744,7 +757,7 @@ export default function ExperimentNewPage() {
                       <button
                         type="button"
                         onClick={() => handleRemoveObjective(i)}
-                        className="ml-1 opacity-0 group-hover:opacity-100 hover:text-[var(--color-error-text)] transition-all"
+                        className="ml-1 hover:text-[var(--color-error-text)] transition-all"
                       >
                         <X size={12} />
                       </button>
@@ -875,8 +888,8 @@ export default function ExperimentNewPage() {
             </div>
           )}
 
-          {/* ── 提交 ── */}
-          <div className="flex items-center justify-between pt-2">
+          {/* ── 提交（≥768px；<768px 见下方常驻底栏） ── */}
+          <div className="hidden md:flex items-center justify-between pt-2">
             <Link
               to="/experiments"
               className="px-[var(--space-apple-md)] py-2 min-h-[44px] inline-flex items-center text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] dark:hover:text-white transition-colors"
@@ -913,6 +926,50 @@ export default function ExperimentNewPage() {
               </Button>
             </div>
           </div>
+
+          {/* ── 移动端常驻提交条（<768px）──
+              缺陷：390×844 实测「创建实验」在 top≈2748px（约 3.3 屏），必须长滚动到底
+              才能提交。这里给移动端一条 sticky 底栏，主操作常驻可达。
+              1) 位置：sticky bottom 让出底部导航的 64px + 安全区（导航 fixed bottom-0、
+                 height:64px、paddingBottom:var(--safe-area-inset-bottom)；本栏直接吃
+                 env()，与导航同值）。
+              2) 为什么是 <div> 而非 <Card>：.card 是 overflow:hidden 且带 16px 内边距，
+                 会把动作条裁切/内缩；直接子 div 还会被 mobile.css 的
+                 `main .card > div { padding-left/right: 0 !important }` 抹掉 px-4。
+              3) 防双按钮：上方动作行整行 `hidden md:flex`，本栏 `md:hidden`，在 768px
+                 处精确交接，任一时刻只有一套提交按钮可见；≥768px 桌面外观不变。
+              4) 提交行为复用：同处 <form onSubmit={handleSubmit}> 内、type="submit"、
+                 同一 createMut.isPending / disabled 条件，未新增提交路径。
+              5) 留白补偿：下方 md:hidden 等高占位块让最后一个卡片能滚出栏底。 */}
+          <div
+            data-testid="experiment-new-sticky-actions"
+            className="md:hidden sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] z-30 flex items-center gap-3 border-t border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3"
+          >
+            {/* 取消：不用 <Button asChild>——Button 内 `{loading && <svg/>}{children}`
+                在 loading 为 false 时会产出 [false, child] 数组，Radix Slot 要求单一
+                React 元素，会抛 "Slot failed to slot onto its children" 使整页白屏。
+                这里直接用 Link + 按钮样式，行为与视觉一致且无 Slot 参与。 */}
+            <Link
+              to="/experiments"
+              className="inline-flex h-11 items-center justify-center rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-tertiary)]"
+            >
+              {t('pages.experimentForm.cancelForm')}
+            </Link>
+            <Button
+              type="submit"
+              variant="primary"
+              icon={<Save size={16} />}
+              loading={createMut.isPending}
+              disabled={!form.title.trim() || !selectedType}
+              className="h-11 flex-1"
+              size="md"
+            >
+              {t('pages.experimentForm.saveExperiment')}
+            </Button>
+          </div>
+
+          {/* 等高占位：让最后一个卡片能滚出 sticky 栏，避免底部内容被遮挡 */}
+          <div aria-hidden="true" className="md:hidden min-h-[68px]" />
 
           {createMut.isError && (
             <div className="px-[var(--space-apple-md)] py-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] bg-[var(--color-error-container)] text-[var(--color-error-text)] dark:text-[var(--color-error-text)] text-sm">

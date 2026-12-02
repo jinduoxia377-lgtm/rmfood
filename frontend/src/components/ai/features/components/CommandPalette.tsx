@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CommandPalette - 命令面板组件 (v7.0)
  *
  * 职责：
@@ -17,6 +17,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { Search, Sparkles, MessageSquare, Settings, Download, Upload, Trash2, Bookmark, RotateCcw, HelpCircle, FileText, Zap, BookOpen, Wand2 } from 'lucide-react'
 import { logger } from '@/utils/safeLogger'
+import { useTranslation } from 'react-i18next'
 
 // ===== 类型定义 =====
 
@@ -48,18 +49,18 @@ export interface CommandPaletteProps {
 // ===== 常量定义 =====
 
 const DEFAULT_QUICK_QUESTIONS = [
-  '帮我设计一个补气养血的配方',
-  '分析这个配方的安全性',
-  '推荐一些针对降血压的原料',
-  '预测这个配方的口感评分',
-  '评估配方的稳定性',
+  'ai.command.quickQ.blood',
+  'ai.command.quickQ.safety',
+  'ai.command.quickQ.ingredient',
+  'ai.command.quickQ.taste',
+  'ai.command.quickQ.stability',
 ]
 
 const COMMAND_CATEGORIES = {
-  quick: '快捷问题',
-  actions: '操作',
-  tools: '工具',
-  help: '帮助',
+  quick: 'ai.command.category.quick',
+  actions: 'ai.command.category.actions',
+  tools: 'ai.command.category.tools',
+  help: 'ai.command.category.help',
 }
 
 // ===== 主组件 =====
@@ -78,6 +79,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onShowSettings,
   onShowHelp,
 }) => {
+  const { t } = useTranslation()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
 
@@ -87,8 +89,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     quickQuestions.forEach((question, index) => {
       items.push({
         id: `quick-${index}`,
-        label: question,
-        description: '发送快捷问题',
+        label: t(question),
+        description: t('ai.command.quickQ.description'),
         icon: <Sparkles className="w-4 h-4 text-warning-500" />,
         category: COMMAND_CATEGORIES.quick,
         action: () => {
@@ -101,8 +103,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onGenerateReport) {
       items.push({
         id: 'generate-report',
-        label: '生成专业报告',
-        description: '基于当前对话生成学术报告',
+        label: t('ai.command.generateReport.label'),
+        description: t('ai.command.generateReport.description'),
         icon: <FileText className="w-4 h-4 text-secondary-500" />,
         category: COMMAND_CATEGORIES.actions,
         shortcut: ['R'],
@@ -116,8 +118,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onRetryLast) {
       items.push({
         id: 'retry-last',
-        label: '重试上一条消息',
-        description: '重新发送并获取新的回复',
+        label: t('ai.command.retryLast.label'),
+        description: t('ai.command.retryLast.description'),
         icon: <RotateCcw className="w-4 h-4 text-success-500" />,
         category: COMMAND_CATEGORIES.actions,
         shortcut: ['Shift', 'R'],
@@ -131,8 +133,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onShowBookmarks) {
       items.push({
         id: 'show-bookmarks',
-        label: '查看书签',
-        description: '查看收藏的重要消息',
+        label: t('ai.command.bookmarks.label'),
+        description: t('ai.command.bookmarks.description'),
         icon: <Bookmark className="w-4 h-4 text-warning-500" />,
         category: COMMAND_CATEGORIES.tools,
         shortcut: ['B'],
@@ -146,8 +148,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onExportChat) {
       items.push({
         id: 'export-chat',
-        label: '导出对话',
-        description: '将对话历史导出为文件',
+        label: t('ai.command.exportChat.label'),
+        description: t('ai.command.exportChat.description'),
         icon: <Download className="w-4 h-4 text-success-500" />,
         category: COMMAND_CATEGORIES.tools,
         shortcut: ['E'],
@@ -161,8 +163,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onImportChat) {
       items.push({
         id: 'import-chat',
-        label: '导入对话',
-        description: '从文件导入对话历史',
+        label: t('ai.command.importChat.label'),
+        description: t('ai.command.importChat.description'),
         icon: <Upload className="w-4 h-4 text-info-500" />,
         category: COMMAND_CATEGORIES.tools,
         shortcut: ['I'],
@@ -176,8 +178,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onClearChat) {
       items.push({
         id: 'clear-chat',
-        label: '清空对话',
-        description: '清除当前会话的所有消息',
+        label: t('ai.command.clearChat.label'),
+        description: t('ai.command.clearChat.description'),
         icon: <Trash2 className="w-4 h-4 text-error-500" />,
         category: COMMAND_CATEGORIES.actions,
         shortcut: ['Shift', 'D'],
@@ -191,8 +193,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onShowSettings) {
       items.push({
         id: 'show-settings',
-        label: '打开设置',
-        description: '配置对话偏好和模型参数',
+        label: t('ai.command.settings.label'),
+        description: t('ai.command.settings.description'),
         icon: <Settings className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />,
         category: COMMAND_CATEGORIES.help,
         shortcut: ['S'],
@@ -206,8 +208,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onShowHelp) {
       items.push({
         id: 'show-help',
-        label: '帮助中心',
-        description: '查看使用指南和常见问题',
+        label: t('ai.command.helpCenter.label'),
+        description: t('ai.command.helpCenter.description'),
         icon: <HelpCircle className="w-4 h-4 text-accent-500" />,
         category: COMMAND_CATEGORIES.help,
         shortcut: ['?'],
@@ -220,8 +222,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     items.push({
       id: 'new-chat',
-      label: '新建对话',
-      description: '开始新的对话会话',
+      label: t('ai.command.newChat.label'),
+      description: t('ai.command.newChat.description'),
       icon: <MessageSquare className="w-4 h-4 text-primary-500" />,
       category: COMMAND_CATEGORIES.actions,
       shortcut: ['N'],
@@ -233,8 +235,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     items.push({
       id: 'ai-guide',
-      label: 'AI 能力介绍',
-      description: '了解 AI 助手能做什么',
+      label: t('ai.command.aiGuide.label'),
+      description: t('ai.command.aiGuide.description'),
       icon: <Wand2 className="w-4 h-4 text-danger-500" />,
       category: COMMAND_CATEGORIES.help,
       action: () => {
@@ -245,8 +247,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     items.push({
       id: 'knowledge-base',
-      label: '知识库',
-      description: '浏览配方知识库',
+      label: t('ai.command.knowledgeBase.label'),
+      description: t('ai.command.knowledgeBase.description'),
       icon: <BookOpen className="w-4 h-4 text-warning-500" />,
       category: COMMAND_CATEGORIES.tools,
       action: () => {
@@ -257,8 +259,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     items.push({
       id: 'quick-actions',
-      label: '快捷操作',
-      description: '常用功能快速访问',
+      label: t('ai.command.quickActions.label'),
+      description: t('ai.command.quickActions.description'),
       icon: <Zap className="w-4 h-4 text-warning-400" />,
       category: COMMAND_CATEGORIES.tools,
       action: () => {
@@ -268,7 +270,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     })
 
     return items
-  }, [quickQuestions, onQuickQuestion, onGenerateReport, onClearChat, onExportChat, onImportChat, onRetryLast, onShowBookmarks, onShowSettings, onShowHelp, onClose])
+  }, [quickQuestions, onQuickQuestion, onGenerateReport, onClearChat, onExportChat, onImportChat, onRetryLast, onShowBookmarks, onShowSettings, onShowHelp, onClose, t])
 
   const filteredCommands = useMemo(() => {
     if (!searchQuery.trim()) {
@@ -369,7 +371,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               setSearchQuery(e.target.value)
               setSelectedIndex(0)
             }}
-            placeholder="搜索命令或输入问题..."
+            placeholder={t('ai.command.searchPlaceholder')}
             className="flex-1 bg-transparent text-neutral-800 dark:text-neutral-200 placeholder-neutral-400 outline-none text-sm"
             autoFocus
           />
@@ -379,12 +381,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Results */}
-        <div className="max-h-[50vh] overflow-y-auto">
+        <div className="max-h-[50dvh] overflow-y-auto">
           {filteredCommands.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
               <Search className="w-12 h-12 mb-4 opacity-50" />
-              <p className="text-sm">未找到匹配的命令</p>
-              <p className="text-xs mt-1">尝试其他关键词</p>
+              <p className="text-sm">{t('ai.command.noMatch')}</p>
+              <p className="text-xs mt-1">{t('ai.command.noMatchHint')}</p>
             </div>
           ) : (
             Object.entries(groupedCommands).map(([category, items]) => {
@@ -392,7 +394,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               return (
                 <div key={category} className="py-2">
                   <div className="px-4 py-2 text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-                    {category}
+                    {t(category)}
                   </div>
                   {items.map((command) => {
                     const globalIndex = filteredCommands.indexOf(command)
@@ -442,15 +444,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1">
               <span className="px-1.5 py-0.5 bg-neutral-100 dark:bg-neutral-800 rounded">↑↓</span>
-              导航
+              {t('ai.command.nav.navigate')}
             </span>
             <span className="flex items-center gap-1">
               <span className="px-1.5 py-0.5 bg-neutral-100 dark:bg-neutral-800 rounded">Enter</span>
-              执行
+              {t('ai.command.nav.execute')}
             </span>
             <span className="flex items-center gap-1">
               <span className="px-1.5 py-0.5 bg-neutral-100 dark:bg-neutral-800 rounded">ESC</span>
-              关闭
+              {t('ai.command.nav.close')}
             </span>
           </div>
           <span className="text-primary-500 font-medium">RMFOOD AI</span>

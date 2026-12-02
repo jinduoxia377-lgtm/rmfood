@@ -239,7 +239,7 @@ export function SynergyHeatmap({ data, onCellClick, showLabels = true, size = 'm
           <h4 className="font-semibold text-sm text-primary-900 dark:text-primary-100 mb-2">
             📊 {selectedCell.pair[0]} ↔ {selectedCell.pair[1]}
           </h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <div>
               <span className="text-neutral-600">综合协同指数:</span>
               <span className="ml-2 font-mono font-bold text-primary-700">

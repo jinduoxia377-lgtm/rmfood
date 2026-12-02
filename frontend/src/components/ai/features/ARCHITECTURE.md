@@ -36,7 +36,7 @@
 │  │  ├─ useChatMessages           │ 消息状态管理                    │   │
 │  │  ├─ useFormulaManager         │ 配方数据管理                    │   │
 │  │  ├─ useReportGenerator        │ 报告生成引擎                    │   │
-│  │  ├─ useChatSessions           │ 会话管理                        │   │
+│  │  ├─ useChatCallbacks          │ 会话回调（委托 sessionCapability）│   │
 │  │  └─ useSafetyChecker          │ 安全合规检查                    │   │
 │  └─────────────────────────────────────────────────────────────────┘   │
 │                              ↕                                         │
@@ -112,14 +112,14 @@ src/components/ai/features/
 │       ├── MessageList.tsx              # 消息列表 (~480行)
 │       ├── FormulaPanel.tsx             # 配方面板 (~720行)
 │       ├── ChatInputArea.tsx            # 输入区域 (~320行)
-│       ├── SessionSidebar.tsx           # 会话侧边栏
+│       ├── pro/ChatHistory.tsx          # 对话历史侧栏（唯一会话 UI，真源 sessionCapability）
 │       └── RecommendationPanel.tsx      # 推荐面板
 │
 ├── hooks/                               # 业务逻辑Hooks
 │   ├── useChatMessages.ts               # 消息状态管理 (~450行)
 │   ├── useFormulaManager.ts             # 配方数据管理 (~550行)
 │   ├── useReportGenerator.ts            # 报告生成引擎 (~420行)
-│   ├── useChatSessions.ts               # 会话管理 (~280行)
+│   ├── useChatCallbacks.ts              # 会话回调（委托 sessionCapability；useChatSessions/SessionSidebar 已退役）
 │   ├── useSafetyChecker.ts              # 安全合规检查 (~320行)
 │   ├── useExportManager.ts              # 导出管理 (~250行)
 │   ├── useFocusTrap.ts                  # 焦点陷阱

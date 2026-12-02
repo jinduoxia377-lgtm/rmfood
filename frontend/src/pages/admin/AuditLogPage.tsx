@@ -87,7 +87,7 @@ export default function AuditLogPage() {
       </div>
 
       {/* 统计摘要 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-[var(--space-apple-sm)]">
         {[
           { label: t('pages.auditLog.statTotal'), value: total, icon: Activity, color: 'from-neutral-500 to-neutral-600' },
           { label: t('pages.auditLog.statToday'), value: logs.filter((l) => l.created_at?.startsWith(new Date().toISOString().slice(0, 10))).length, icon: Clock, color: 'from-primary-500 to-primary-600' },
@@ -119,7 +119,7 @@ export default function AuditLogPage() {
             prefix={<Search className="w-4 h-4" />}
           />
         </div>
-        <div className="flex items-center gap-1 p-1 rounded-[var(--radius-Apple-md)] bg-[var(--bg-tertiary)]">
+        <div className="flex flex-wrap items-center gap-1 p-1 rounded-[var(--radius-Apple-md)] bg-[var(--bg-tertiary)]">
           <button
             onClick={() => setActionFilter('')}
             className={cn(
@@ -176,6 +176,7 @@ export default function AuditLogPage() {
             >
               {/* 时间 */}
               <div className="col-span-2 text-xs text-[var(--text-muted)]">
+                <span className="text-xs text-[var(--text-muted)] sm:hidden">{t('pages.auditLog.thTime')}：</span>
                 {log.created_at
                   ? new Date(log.created_at).toLocaleString(i18n.language, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
                   : '-'}
@@ -185,6 +186,7 @@ export default function AuditLogPage() {
               <div className="col-span-2">
                 <div className="flex items-center gap-1.5">
                   <User size={12} className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
+                  <span className="text-xs text-[var(--text-muted)] sm:hidden">{t('pages.auditLog.thUser')}：</span>
                   <span className="text-sm text-[var(--text-primary)] font-medium">
                     {log.username || `ID:${log.user_id}`}
                   </span>
@@ -193,6 +195,7 @@ export default function AuditLogPage() {
 
               {/* 操作 */}
               <div className="col-span-2">
+                <span className="text-xs text-[var(--text-muted)] sm:hidden">{t('pages.auditLog.thAction')}：</span>
                 <span className={cn(
                   'inline-flex px-2 py-0.5 rounded-[var(--radius-Apple-sm)] text-xs font-medium',
                   ACTION_COLORS[log.action] || 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] dark:bg-[var(--bg-tertiary)] dark:text-[var(--text-muted)]',
@@ -203,22 +206,40 @@ export default function AuditLogPage() {
 
               {/* 实体 */}
               <div className="col-span-2 text-sm text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-muted)] sm:hidden">{t('pages.auditLog.thEntity')}：</span>
                 {log.entity_type ? `${log.entity_type}${log.entity_id ? ` #${log.entity_id}` : ''}` : '-'}
               </div>
 
               {/* 详情 */}
-              <div className="col-span-2 text-xs text-[var(--text-muted)] truncate">
+              <div
+                className="col-span-2 text-xs text-[var(--text-muted)] line-clamp-2 sm:truncate"
+                title={log.details ? JSON.stringify(log.details) : '-'}
+              >
+                <span className="text-xs text-[var(--text-muted)] sm:hidden">{t('pages.auditLog.thDetails')}：</span>
                 {log.details ? (
                   <span className="font-mono">
-                    {Object.entries(log.details).slice(0, 2).map(([k, v]) => `${k}:${typeof v === 'string' ? v.slice(0, 20) : v}`).join(' ')}
+                    {Object.entries(log.details).slice(0, 4).map(([k, v]) => `${k}:${typeof v === 'string' ? v.slice(0, 120) : v}`).join(' ')}
                   </span>
                 ) : '-'}
               </div>
 
               {/* IP */}
               <div className="col-span-2 text-xs text-[var(--text-muted)] font-mono">
+                <span className="text-xs text-[var(--text-muted)] sm:hidden">{t('pages.auditLog.thIp')}：</span>
                 {log.ip_address || '-'}
               </div>
+
+              {/* P2-3: 移动端可展开完整详情 JSON（sm:hidden → 桌面端完全不渲染，网格不变） */}
+              {log.details && Object.keys(log.details).length > 0 && (
+                <details className="sm:hidden col-span-1 mt-1">
+                  <summary className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] cursor-pointer select-none min-h-[44px] flex items-center">
+                    {t('pages.auditLog.thDetails')} ▾
+                  </summary>
+                  <pre className="mt-2 p-3 rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)] dark:bg-[var(--bg-tertiary)]/50 border border-[var(--border-color)]/40 dark:border-neutral-800/40 text-xs font-mono text-[var(--text-secondary)] dark:text-[var(--text-secondary)] overflow-x-auto whitespace-pre-wrap break-words">
+{JSON.stringify(log.details, null, 2)}
+                  </pre>
+                </details>
+              )}
             </div>
           ))
         )}

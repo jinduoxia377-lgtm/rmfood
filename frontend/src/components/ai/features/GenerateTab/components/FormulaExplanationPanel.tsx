@@ -265,7 +265,8 @@ export function FormulaExplanationPanel({ candidate, targetEffects, onClose }: F
           )}
 
           {interp.disclaimer && (
-            <p className="text-caption text-muted-foreground border-t border-border pt-2">{interp.disclaimer}</p>
+            // 免责声明内容走前端 i18n（固定合规文案），不再渲染后端注入的中文 disclaimer
+            <p className="text-caption text-muted-foreground border-t border-border pt-2">{t('ai.formula.generateTab.disclaimerText')}</p>
           )}
         </div>
       )}

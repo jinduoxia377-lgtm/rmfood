@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Sparkles, FlaskConical } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { formulaApi } from '@/api/formula'
 import { StatusBadge, Skeleton } from '@/components/ui/Common'
 import { Badge, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
@@ -95,14 +96,17 @@ function parseSynergy(formula: ParsedFormula | null): number | null {
 
 export function FormulaCompare({ leftId, rightId }: FormulaCompareProps) {
   const [showAnalysis, setShowAnalysis] = useState(false)
+  // locale 纳入 queryKey：本组件显示本地化字段（description/processing_method/role），
+  // key 含 locale → 切 locale 自动重取，避免"新标签+旧正文"穿帮。
+  const { i18n } = useTranslation()
 
   const { data: leftRaw, isLoading: leftLoading } = useQuery({
-    queryKey: ['formula', leftId],
+    queryKey: ['formula', leftId, i18n.language],
     queryFn: () => formulaApi.get(leftId!),
     enabled: !!leftId,
   })
   const { data: rightRaw, isLoading: rightLoading } = useQuery({
-    queryKey: ['formula', rightId],
+    queryKey: ['formula', rightId, i18n.language],
     queryFn: () => formulaApi.get(rightId!),
     enabled: !!rightId,
   })
@@ -403,7 +407,7 @@ export function FormulaCompare({ leftId, rightId }: FormulaCompareProps) {
                   <div className="flex items-center gap-2">
                     {data.is_safe ? (
                       <>
-                        <span className="text-[var(--color-success-text)]0">✓</span>
+                        <span className="text-[var(--color-success-text)]">✓</span>
                         <span className="text-sm font-medium text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">安全</span>
                       </>
                     ) : (
@@ -428,11 +432,11 @@ export function FormulaCompare({ leftId, rightId }: FormulaCompareProps) {
         <div className="bg-[var(--bg-tertiary)]/50 rounded-[var(--radius-Apple-sm)] p-[var(--space-apple-sm)] text-center">
           <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-1.5">安全检查</p>
           <div className="flex justify-center gap-[var(--space-apple-sm)]">
-            <span className={leftSafety.passed === true ? 'text-[var(--color-success-text)]0' : leftSafety.passed === false ? 'text-[var(--color-error-text)]0' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}>
+            <span className={leftSafety.passed === true ? 'text-[var(--color-success-text)]' : leftSafety.passed === false ? 'text-[var(--color-error-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}>
               {leftSafety.passed === null ? '-' : leftSafety.passed ? '通过' : '未通过'}
             </span>
             <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">vs</span>
-            <span className={rightSafety.passed === true ? 'text-[var(--color-success-text)]0' : rightSafety.passed === false ? 'text-[var(--color-error-text)]0' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}>
+            <span className={rightSafety.passed === true ? 'text-[var(--color-success-text)]' : rightSafety.passed === false ? 'text-[var(--color-error-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}>
               {rightSafety.passed === null ? '-' : rightSafety.passed ? '通过' : '未通过'}
             </span>
           </div>

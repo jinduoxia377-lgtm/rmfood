@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 合规标准页面 — 独立页面版（仪表盘框架升级）
  * 展示国家标准（GB 2760/GB 14880/药食同源）、禁忌搭配、合规检查
  *
@@ -53,7 +53,7 @@ function DetailModal({
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-[var(--space-apple-md)]">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm"  role="button" tabIndex={0} onClick={onClose} aria-hidden="true" />
-      <div className="relative w-full max-w-2xl max-h-[85vh] bg-[var(--bg-secondary)] rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[var(--border-color)]">
+      <div className="relative w-full max-w-2xl max-h-[85dvh] bg-[var(--bg-secondary)] rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[var(--border-color)]">
         <div className={`flex items-center justify-between px-6 py-3.5 bg-gradient-to-r ${headerBg} text-white shrink-0`}>
           <div className="flex items-center gap-2.5 min-w-0">
             {titleIcon}
@@ -69,7 +69,7 @@ function DetailModal({
             const s = item
             return (
               <div className="space-y-[var(--space-apple-md)]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
                   <InfoBlock label={t('pages.regulations.thStandardCode')} value={s.standard_code} />
                   <InfoBlock label={t('pages.regulations.status')} value={<Badge variant={s.status === t('pages.regulations.statusLatest') ? 'default' : 'outline'}>{s.status}</Badge>} />
                   <InfoBlock label={t('pages.regulations.thApprovalDate')} value={s.publish_date} />
@@ -99,7 +99,7 @@ function DetailModal({
             const a = item
             return (
               <div className="space-y-[var(--space-apple-md)]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
                   <InfoBlock label={t('pages.regulations.thName')} value={a.name} />
                   <InfoBlock label={t('pages.regulations.thFunction')} value={<Badge variant="outline" className="text-xs">{a.function}</Badge>} />
                   <InfoBlock label="CAS号" value={a.cas || '—'} />
@@ -131,7 +131,7 @@ function DetailModal({
             const e = item
             return (
               <div className="space-y-[var(--space-apple-md)]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
                   <InfoBlock label={t('pages.regulations.thName')} value={e.name} />
                   <InfoBlock label={t('pages.regulations.thFunction')} value={<Badge variant="outline" className="text-xs">{e.function}</Badge>} />
                   <InfoBlock label="CAS号" value={e.cas || '—'} />
@@ -163,7 +163,7 @@ function DetailModal({
             const p = item
             return (
               <div className="space-y-[var(--space-apple-md)]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-[var(--space-apple-sm)]">
                   <InfoBlock label={t('pages.regulations.thName')} value={<span className="font-semibold text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">{p.name}</span>} />
                   <InfoBlock label={t('pages.regulations.thCategory')} value={<Badge variant="destructive" className="text-xs">{p.category}</Badge>} />
                   <InfoBlock label={t('pages.regulations.viewOfficialStandard')} value={p.source_law} />
@@ -467,7 +467,7 @@ export default function RegulationsPage() {
         {/* ════════════════════════════════════════════ */}
         {/*  KPI 统计卡片行（参照 DashboardPage）         */}
         {/* ════════════════════════════════════════════ */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {statCards.map((card, idx) => (
             <StatCard
               key={idx}
@@ -707,7 +707,7 @@ export default function RegulationsPage() {
             </div>
 
             {homologyLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[1, 2, 3].map(i => (
                   <Card key={i} className="animate-pulse">
                     <CardContent className="p-5 space-y-[var(--space-apple-sm)]">
@@ -725,7 +725,7 @@ export default function RegulationsPage() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
                 {sortedHomology.map((m: any, i: number) => (
                   <Card key={i} className="group hover:shadow-md transition-shadow">
                     <CardContent className="p-5">
@@ -975,7 +975,7 @@ export default function RegulationsPage() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm font-semibold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
                     <Pill aria-hidden="true" className="w-4 h-4 text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
-                    药食同源目录限量参考（2023版）
+                    药食同源目录限量参考（2024版）
                   </CardTitle>
                   <Button variant="ghost" size="sm" icon={<Download aria-hidden="true" className="w-3.5 h-3.5" />}
                     onClick={() => exportCSV(
@@ -1014,7 +1014,7 @@ export default function RegulationsPage() {
                           <tr key={i} className="border-b border-[var(--border-color)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-tertiary)] transition-colors">
                             <td className="px-[var(--space-apple-md)] py-2.5 font-medium text-[var(--text-primary)]">{name}</td>
                             <td className="px-[var(--space-apple-md)] py-2.5 tabular-nums font-semibold text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">{Number(mg).toLocaleString()}</td>
-                            <td className="px-[var(--space-apple-md)] py-2.5 text-[var(--text-muted)] text-xs">卫健委药食同源目录（2023版）</td>
+                            <td className="px-[var(--space-apple-md)] py-2.5 text-[var(--text-muted)] text-xs">卫健委药食同源目录（2024版）</td>
                           </tr>
                         ))
                       }

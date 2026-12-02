@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FeedbackModal — 配方效果反馈模态框（二期「反馈闭环」）
  *
  * 能力：
@@ -131,7 +131,7 @@ export function FeedbackModal({ formulaId, formulaName, onClose }: FeedbackModal
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="配方效果反馈">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-lg bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl
-        border border-neutral-200 dark:border-neutral-700 overflow-hidden animate-fade-in-up max-h-[90vh] flex flex-col">
+        border border-neutral-200 dark:border-neutral-700 overflow-hidden animate-fade-in-up max-h-[90dvh] flex flex-col">
 
         {/* 头部 */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 shrink-0">

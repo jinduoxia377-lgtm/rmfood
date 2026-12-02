@@ -344,7 +344,7 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
               >
                 {/* 未读指示 */}
                 {!notification.isRead && (
-                  <div className="absolute top-[var(--space-apple-md)] left-4 w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]0" />
+                  <div className="absolute top-[var(--space-apple-md)] left-4 w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]" />
                 )}
 
                 <div className="flex items-start gap-[var(--space-apple-sm)] pl-6">
@@ -377,7 +377,7 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
                     </p>
 
                     {/* 操作按钮 */}
-                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-2 transition-opacity">
                       {notification.actionUrl && (
                         <a href={notification.actionUrl}>
                           <Button variant="secondary" size="sm">
@@ -443,7 +443,7 @@ export function NotificationBadge({ count, onClick }: NotificationBadgeProps) {
     >
       <Bell size={20} className="text-[var(--text-secondary)]" />
       {count > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-5 h-5 px-1 rounded-[var(--radius-pill)] bg-[var(--color-error-container)]0 text-white text-xs font-semibold" aria-hidden="true">
+        <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-5 h-5 px-1 rounded-[var(--radius-pill)] bg-[var(--color-error-container)] text-white text-xs font-semibold" aria-hidden="true">
           {count > 99 ? '99+' : count}
         </span>
       )}

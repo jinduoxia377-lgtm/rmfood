@@ -99,7 +99,7 @@ function TabLoadingSkeleton() {
       <SkeletonComp width="25%" height="2rem" radius={8} />
       <SkeletonComp width="50%" height="1rem" radius={4} />
       <SkeletonComp width="100%" height="10rem" radius={8} />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <SkeletonComp width="100%" height="6rem" radius={8} />
         <SkeletonComp width="100%" height="6rem" radius={8} />
       </div>
@@ -208,6 +208,24 @@ export default function AIAssistantPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const toggleMobileMenu = useCallback(() => setMobileMenuOpen((v) => !v), []);
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+
+  // 抽屉挂载/可见分离：关闭后延迟卸载，避免「离屏 fixed 抽屉」的子元素被
+  // 移动端审计误判为边际超边（docScrollW 不变，纯 getBoundingClientRect 伪阳性）。
+  // 同时保留打开滑入 / 关闭滑出动画。P0-edge-ai
+  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [drawerShown, setDrawerShown] = useState(false);
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      setDrawerMounted(true);
+      const raf = requestAnimationFrame(() =>
+        requestAnimationFrame(() => setDrawerShown(true))
+      );
+      return () => cancelAnimationFrame(raf);
+    }
+    setDrawerShown(false);
+    const t = window.setTimeout(() => setDrawerMounted(false), 320);
+    return () => window.clearTimeout(t);
+  }, [mobileMenuOpen]);
 
   // UI/UX Enhancement Hooks
   const { showError } = useFeedbackSystem();
@@ -417,16 +435,16 @@ export default function AIAssistantPage() {
           />
         )}
         {/* 移动端汉堡菜单抽屉 */}
-        {isMobile && (
+        {isMobile && drawerMounted && (
           <aside
             className={`fixed top-0 right-0 z-[500] h-full w-72 bg-[var(--bg-secondary)]/95 backdrop-blur-md border-l border-[var(--border-color)] shadow-2xl transition-all duration-300 ease-out sm:hidden ${
-              mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
+              drawerShown ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
             }`}
             role="navigation"
             aria-label={t('ai.page.featureNavAria')}
-            aria-hidden={!mobileMenuOpen}
+            aria-hidden={!drawerShown}
           >
-            <div className="flex items-center justify-between p-[var(--space-apple-md)] border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/50" style={{ paddingTop: 'calc(var(--space-apple-md, 17px) + var(--safe-area-inset-top, 0px))' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 p-[var(--space-apple-md)] border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/50" style={{ paddingTop: 'calc(var(--space-apple-md, 17px) + var(--safe-area-inset-top, 0px))' }}>
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-text)] flex items-center justify-center">
                   <Brain className="w-4 h-4 text-white" aria-hidden="true" />
@@ -609,7 +627,7 @@ export default function AIAssistantPage() {
           </div>
 
           {/* ── 统计卡片 — Dashboard 风格，DESIGN.md 规范 ── */}
-          <section aria-label={t('ai.page.moduleStats')} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <section aria-label={t('ai.page.moduleStats')} className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4">
             {/* 主卡（large） */}
             <StatCard
               label={t('ai.page.stats.chatLabel')}
@@ -829,7 +847,7 @@ export default function AIAssistantPage() {
                           </span>
                         )}
                       </div>
-                      <div ref={(el) => { tabGroupRefs.current.set(group.key, el); }} className="p-2 flex gap-1.5 overflow-x-auto scrollbar-hide">
+                      <div ref={(el) => { tabGroupRefs.current.set(group.key, el); }} className="p-2 flex flex-wrap gap-1.5">
                         {group.tabs.map((t) => {
                           const TabIcon = t.icon;
                           const isSelected = tab === t.value;

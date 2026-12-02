@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 引文管理面板组件
  */
 import React, { useState, useEffect, useMemo } from 'react';
@@ -467,7 +467,7 @@ function CitationForm({ citation, onSubmit, onClose }: CitationFormProps) {
   };
 
   return (<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-    <div className="bg-white dark:bg-neutral-900 rounded-xl p-4 w-full max-w-lg mx-4 max-h-[80vh] overflow-y-auto">
+    <div className="bg-white dark:bg-neutral-900 rounded-xl p-4 w-full max-w-lg mx-4 max-h-[80dvh] overflow-y-auto">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
           {citation ? '编辑引文' : '添加引文'}
@@ -542,7 +542,7 @@ function CitationForm({ citation, onSubmit, onClose }: CitationFormProps) {
 <input aria-label="年份" type="number" value={formData.year} onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) || new Date().getFullYear() })} className="w-full px-3 py-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="年份"/>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
               卷号
@@ -557,7 +557,7 @@ function CitationForm({ citation, onSubmit, onClose }: CitationFormProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
               DOI

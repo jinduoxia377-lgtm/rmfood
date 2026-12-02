@@ -178,12 +178,12 @@ export const QuickActions: FC = () => {
         </div>
       </CardHeader>
       <CardContent className="px-6 pb-6 pt-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2.5">
           {actions.map((action, idx) => (
             <div key={action.to} className="relative group">
               <Link
                 to={action.to}
-                className="flex items-center gap-3 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:border-neutral-200 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors duration-200 cursor-pointer"
+                className="flex items-center gap-3 p-3 min-h-[44px] rounded-lg border border-neutral-100 dark:border-neutral-800 hover:border-neutral-200 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors duration-200 cursor-pointer"
               >
                 <div className={`w-9 h-9 rounded-lg ${action.iconBg} flex items-center justify-center shrink-0`}>
                   <action.icon size={16} className={action.iconColor} />
@@ -197,7 +197,10 @@ export const QuickActions: FC = () => {
               {editMode && (
                 <button
                   onClick={(e) => { e.preventDefault(); handleDelete(idx) }}
-                  className="absolute top-1 right-1 p-1 rounded bg-error-100 dark:bg-error-300/30 text-error-600 dark:text-error-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                  /* UX-14：删除按钮原先 opacity-0 + group-hover 才显现，触屏无 hover
+                     → 编辑模式下自定义快捷入口在手机上根本无法删除。editMode 下改为
+                     常显（touch 可达），桌面仍靠 hover 之外也可见，不影响非编辑态。 */
+                  className="absolute top-1 right-1 min-w-[44px] min-h-[44px] flex items-center justify-center p-1 rounded bg-error-100 dark:bg-error-300/30 text-error-600 dark:text-error-600 opacity-100 transition-opacity"
                   title={t('pages.dashboard.cards.delete')}
                 >
                   <Trash2 size={12} />

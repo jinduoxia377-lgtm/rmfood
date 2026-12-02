@@ -6,6 +6,7 @@ import {
 import { CHART_TYPOGRAPHY } from '../../../utils/typography'
 import { getChartThemeColors } from '../../../utils/chartTheme'
 import { useIsDarkMode } from '@/theme'
+import { useBreakpoint } from '@/hooks/useMobile'
 
 export interface ChartComponentProps {
   type: 'line' | 'bar' | 'pie'
@@ -25,6 +26,8 @@ export function ChartComponent({ type, data, options }: ChartComponentProps) {
   // 当前模式（.dark / data-mode），空依赖会使**切主题后图表颜色永不更新**。
   const isDark = useIsDarkMode()
   const colors = useMemo(() => getChartThemeColors(), [isDark])
+  const { isMobile } = useBreakpoint()
+  const chartHeight = isMobile ? 200 : 300
 
   const tooltipStyle = {
     backgroundColor: colors.tooltipBg,
@@ -44,7 +47,7 @@ export function ChartComponent({ type, data, options }: ChartComponentProps) {
       return (
         <div className="my-4 p-4 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
           <h4 className="text-sm font-medium mb-3">{options.title || '折线图'}</h4>
-          <ResponsiveContainer width="100%" height={300}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
               <XAxis dataKey={options.xAxisKey || 'name'} tick={axisTickStyle} />
@@ -62,7 +65,7 @@ export function ChartComponent({ type, data, options }: ChartComponentProps) {
       return (
         <div className="my-4 p-4 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
           <h4 className="text-sm font-medium mb-3">{options.title || '柱状图'}</h4>
-          <ResponsiveContainer width="100%" height={300}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
             <BarChart data={data}>
               <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
               <XAxis dataKey={options.xAxisKey || 'name'} tick={axisTickStyle} />
@@ -80,7 +83,7 @@ export function ChartComponent({ type, data, options }: ChartComponentProps) {
       return (
         <div className="my-4 p-4 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
           <h4 className="text-sm font-medium mb-3">{options.title || '饼图'}</h4>
-          <ResponsiveContainer width="100%" height={300}>
+          <ResponsiveContainer width="100%" height={chartHeight} minWidth={280}>
             <PieChart>
               <Pie rootTabIndex={-1}
                 data={data}

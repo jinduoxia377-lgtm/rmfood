@@ -298,7 +298,7 @@ export default function ComplianceCheckPage() {
 
         {/* 标签页 — 对齐设计系统 Apple Segmented Control 规范 */}
         <div className="mt-[var(--space-apple-md)]">
-          <div className="tabs-list w-fit" role="tablist" aria-label={t('pages.compliance.title')}>
+          <div className="tabs-list w-fit max-w-full" role="tablist" aria-label={t('pages.compliance.title')}>
             {[
               { key: 'check' as const, label: t('pages.compliance.tabCheck'), icon: Scale },
               { key: 'prohibited' as const, label: t('pages.compliance.tabProhibited'), icon: AlertTriangle },
@@ -410,7 +410,7 @@ export default function ComplianceCheckPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="px-5 pb-5 pt-0 space-y-[var(--space-apple-md)]">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
                         {/* 雷达图为纯视觉呈现，右侧明细列表已提供等价文本，故对 SR 隐藏 */}
                         <div className="h-64" aria-hidden="true">
                           <ResponsiveContainer width="100%" height="100%">

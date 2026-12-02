@@ -383,7 +383,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* 统计概览行 — 使用 StatCard 风格 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-[var(--space-apple-sm)]">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-[var(--space-apple-sm)]">
         {[
           { label: t('pages.analytics.statTotalFormulas'), value: stats?.total_formulas ?? 0, icon: FlaskConical as LucideIcon, variant: 'primary' as const },
           { label: t('pages.analytics.statExperiments'), value: stats?.total_experiments ?? 0, icon: Activity as LucideIcon, variant: 'secondary' as const },

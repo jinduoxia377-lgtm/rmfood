@@ -47,5 +47,7 @@ export default {
     deletedReports: '{{count}} Berichte gelöscht',
     reportDeleted: 'Bericht gelöscht',
     reportDuplicated: 'Bericht dupliziert',
+    reportNotFound: 'Bericht nicht gefunden',
+    reportNotFoundDesc: 'Der Bericht wurde nicht gefunden; er wurde möglicherweise gelöscht.',
   },
 }

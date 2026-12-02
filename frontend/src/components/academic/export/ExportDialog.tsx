@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 导出对话框组件
  * 支持多种格式导出学术报告
  */
@@ -100,7 +100,7 @@ export function ExportDialog({ report }: ExportDialogProps) {
 
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xl max-w-lg w-full mx-4 max-h-[90vh] overflow-auto">
+          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xl max-w-lg w-full mx-4 max-h-[90dvh] overflow-auto">
             <div className="flex items-center justify-between p-4 border-b border-neutral-200 dark:border-neutral-700">
               <h2 className="text-lg font-semibold">导出学术报告</h2>
               <button

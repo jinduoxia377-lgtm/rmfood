@@ -14,6 +14,7 @@ export default {
     items: {
       dashboard: 'Übersicht',
       formulas: 'Formeln',
+      caseLibrary: 'Fallbibliothek',
       batches: 'Chargen',
       experiments: 'Experimente',
       doe: 'DoE',

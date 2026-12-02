@@ -122,10 +122,23 @@ label {
   /* 页标题在移动端不超过 22px */
   main h1 { font-size: 20px !important; }
   main h2 { font-size: 18px !important; }
+  /* UX-04：卡片标题被上面的 main h2→18px 误伤。卡片标题组件是 CardTitle as="h2"
+     + text-sm(14px)，但这条 !important 让全部 ~10 张卡的标题都膨胀到 18px——
+     与分区标题同级，压平了视觉层级（title ≈ heading），密集卡片显得"喊叫"。
+     此处把 .card 内的 h2 回收到 15px：20(h1) / 18(分区) / 15(卡片标题) / 14(正文)
+     / 13(meta) 形成清晰层级，卡片标题既有分量又不与分区标题混淆。 */
+  main .card h2 { font-size: 15px !important; }
   /* 卡片内边距收窄到 16px（仅常见卡片容器，避免影响表格） */
   main .card,
   main [class*='CardContent'],
   main [class*='card p-'] { padding: 16px !important; }
+  /* C-01：消除卡片双层横向内边距。CardHeader/CardContent 是 .card 的直接子 div，
+     组件层自带 px-6(24px)，叠加 .card 的 16px 后单列 320px 卡片内容只剩 ~240px，
+     是"文字早换行→卡片虚高(374~978px)→图表被挤"的根因。此处把直接子 div 的
+     横向内边距归零，交由 .card 的 16px 单一负责（注意：Card 组件渲染出的 class
+     是合并后的 Tailwind 串，字面量不含 "CardContent"，故 [class*='CardContent']
+     永不匹配——必须用 .card > div 才能真正命中内层）。 */
+  main .card > div { padding-left: 0 !important; padding-right: 0 !important; }
   /* 12px 辅助文本在移动端提升至 13px（审计建议，全站生效：含侧边栏/页脚/表格，避免手机上小字难读；桌面不变） */
   .text-xs,
   .text-\[12px\] { font-size: 13px !important; }

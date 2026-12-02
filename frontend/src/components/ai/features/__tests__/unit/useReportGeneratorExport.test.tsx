@@ -1,11 +1,11 @@
 /**
  * useReportGenerator 报告导出真实化测试
  *
- * 验证 exportToPDF / exportToWord / exportToExcel 调用真实后端端点：
+ * 验证 exportToPDF / exportToWord 调用真实后端端点：
  * - POST /reports/explainability/pdf    → 下载 .pdf
  * - POST /reports/explainability/docx   → 下载 .docx
- * - POST /reports/explainability/markdown → 下载 .md（原 Excel 入口）
  * 同时覆盖成分/功效提取辅助函数的缺省兜底行为。
+ * 注：Markdown/HTML/CSV/JSON/Word 走客户端 reportExporter（内容完整），另行覆盖。
  */
 import '@testing-library/jest-dom'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
@@ -87,7 +87,10 @@ describe('useReportGenerator 导出真实端点', () => {
       expect.any(URLSearchParams),
       expect.objectContaining({ responseType: 'blob' }),
     )
-    const params = postMock.mock.calls[0][1] as URLSearchParams
+    // handleGenerateReport 可能先调用后端 /report/analyze（真实分析），
+    // 故按 URL 定位导出调用，而非假定其为首个 post。
+    const exportCall = postMock.mock.calls.find(c => c[0] === '/reports/explainability/pdf')!
+    const params = exportCall[1] as URLSearchParams
     expect(params.get('formula_name')).toBe('补气方')
     expect(JSON.parse(params.get('ingredients')!)).toEqual([
       { name: '黄芪', dosage_mg: 15000 },
@@ -120,37 +123,9 @@ describe('useReportGenerator 导出真实端点', () => {
       expect.any(URLSearchParams),
       expect.objectContaining({ responseType: 'blob' }),
     )
-    const params = postMock.mock.calls[0][1] as URLSearchParams
+    const exportCall = postMock.mock.calls.find(c => c[0] === '/reports/explainability/docx')!
+    const params = exportCall[1] as URLSearchParams
     expect(params.get('formula_name')).toBe('补气方')
-  })
-
-  it('exportToExcel 调用 POST /reports/explainability/markdown 并下载 .md', async () => {
-    const mdResponse = {
-      success: true,
-      data: { markdown: '# 配方可解释性报告\n\n**配方名称**：补气方', formula_name: '补气方' },
-    }
-    const postMock = vi.mocked(api.post).mockResolvedValue({ data: mdResponse })
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-
-    const { result } = renderHook(() => useReportGenerator(new Map([['f1', formula]])))
-
-    await act(async () => {
-      await result.current.handleGenerateReport('f1')
-    })
-
-    let blob: Blob | undefined
-    await act(async () => {
-      blob = await result.current.exportToExcel()
-    })
-
-    expect(postMock).toHaveBeenCalledWith(
-      '/reports/explainability/markdown',
-      expect.any(URLSearchParams),
-      expect.objectContaining({ headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }),
-    )
-    // 返回的是 .md 文本 Blob
-    expect(blob!.type).toBe('text/markdown;charset=utf-8')
-    expect(await blob!.text()).toContain('# 配方可解释性报告')
   })
 
   it('没有报告数据时导出应抛出错误', async () => {
@@ -158,7 +133,7 @@ describe('useReportGenerator 导出真实端点', () => {
 
     await expect(result.current.exportToPDF()).rejects.toThrow('没有可导出的报告')
     await expect(result.current.exportToWord()).rejects.toThrow('没有可导出的报告')
-    await expect(result.current.exportToExcel()).rejects.toThrow('没有可导出的报告')
+    expect(() => result.current.exportReport('markdown')).toThrow('没有可导出的报告')
   })
 })
 

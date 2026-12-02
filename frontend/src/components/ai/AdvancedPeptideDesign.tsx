@@ -229,7 +229,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
             cache_enabled: false,
           },
           models_loaded: [],
-          last_error: err.message || '服务连接失败',
+          last_error: err.message || t('ai.peptideDesign.errors.networkFailedShort'),
         } as PepinventStatusResponse)
       } else if (err?.response?.status === 401) {
         logger.warn('[AdvancedPeptideDesign] 未登录状态，跳过服务状态检查')
@@ -254,7 +254,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
 
   const handleGenerate = async () => {
     if (selectedEffects.length === 0) {
-      setError('请至少选择一个目标功效')
+      setError(t('ai.peptideDesign.errors.noTargetEffect'))
       return
     }
 
@@ -274,15 +274,15 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
         })
         onPeptidesGenerated?.(response.data.peptides)
       } else {
-        setError('生成失败：服务返回异常状态')
+        setError(t('ai.peptideDesign.errors.generateFailedStatus'))
       }
     } catch (err: any) {
       const status = err?.response?.status
       if (status === 405) {
-        setError('接口错误 (405): API路径配置不正确，请检查前后端路由是否匹配')
+        setError(t('ai.peptideDesign.errors.apiPathMismatch'))
         logger.error('[AdvancedPeptideDesign] HTTP 405 Method Not Allowed - 路由不匹配', { url: '/ai/peptide/generate', method: 'POST' })
       } else if (status === 422) {
-        setError('参数错误 (422): 请检查输入参数是否符合要求（如目标功效、序列长度等）')
+        setError(t('ai.peptideDesign.errors.paramInvalid'))
         logger.warn('[AdvancedPeptideDesign] 参数验证失败', { detail: err?.response?.data })
       } else if (status === 503) {
         logger.warn('[AdvancedPeptideDesign] PepINVERT 服务不可用，切换到模拟生成模式')
@@ -301,8 +301,8 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
       } else if (err?.code === 'ERR_NETWORK') {
         setError(t('ai.peptideDesign.errors.networkFailed'))
       } else {
-        const errorMsg = err?.response?.data?.detail || err.message || '生成过程中发生未知错误'
-        setError(`生成失败: ${errorMsg}`)
+        const errorMsg = err?.response?.data?.detail || err.message || t('ai.peptideDesign.errors.optimizeUnknown')
+        setError(t('ai.peptideDesign.errors.optimizeFailed', { error: errorMsg }))
         logger.error('[AdvancedPeptideDesign] 生成肽序列失败', err)
       }
     } finally {
@@ -314,7 +314,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
     const seedInput = document.getElementById('seed-sequence') as HTMLInputElement | null
     const seedSequence = seedInput?.value || ''
     if (!seedSequence || seedSequence.length < 2) {
-      setError('请输入有效的种子序列（至少2个氨基酸）')
+      setError(t('ai.peptideDesign.errors.seedInvalid'))
       return
     }
 
@@ -336,7 +336,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
     try {
 
       if (Object.keys(goals).length === 0) {
-        setError('请至少设置一个优化目标权重')
+        setError(t('ai.peptideDesign.errors.noOptimizeGoal'))
         setLoading(false)
         return
       }
@@ -352,15 +352,15 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
           processingTime: response.data.processing_time_ms,
         })
       } else {
-        setError('优化失败：服务返回异常状态')
+        setError(t('ai.peptideDesign.errors.optimizeFailedStatus'))
       }
     } catch (err: any) {
       const status = err?.response?.status
       if (status === 405) {
-        setError('接口错误 (405): API路径配置不正确，请检查前后端路由是否匹配')
+        setError(t('ai.peptideDesign.errors.apiPathMismatch'))
         logger.error('[AdvancedPeptideDesign] HTTP 405 Method Not Allowed', { url: '/ai/peptide/optimize', method: 'POST' })
       } else if (status === 422) {
-        setError('参数错误 (422): 种子序列格式错误或优化目标权重设置不当')
+        setError(t('ai.peptideDesign.errors.optimizeParamInvalid'))
         logger.warn('[AdvancedPeptideDesign] 参数验证失败', { detail: err?.response?.data })
       } else if (status === 503) {
         logger.warn('[AdvancedPeptideDesign] 优化服务不可用，切换到模拟优化模式')
@@ -426,10 +426,10 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
     } catch (err: any) {
       const status = err?.response?.status
       if (status === 405) {
-        setError('接口错误 (405): API路径配置不正确，请检查前后端路由是否匹配')
+        setError(t('ai.peptideDesign.errors.apiPathMismatch'))
         logger.error('[AdvancedPeptideDesign] HTTP 405 Method Not Allowed', { url: '/ai/peptide/sample', method: 'POST' })
       } else if (status === 422) {
-        setError('参数错误 (422): 采样参数超出范围（采样数量:1-100, 温度:0.1-5.0）')
+        setError(t('ai.peptideDesign.errors.sampleParamOutOfRange'))
         logger.warn('[AdvancedPeptideDesign] 采样参数验证失败', { detail: err?.response?.data })
       } else if (status === 503) {
         logger.warn('[AdvancedPeptideDesign] 采样服务不可用，切换到模拟采样模式')
@@ -569,7 +569,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
                   {projectList.map((project) => (
                     <div
                       key={project.id}
@@ -598,7 +598,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
                       </div>
 
                       {/* 统计信息 */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-center text-sm mb-3">
+                      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2 text-center text-sm mb-3">
                         <div className="bg-neutral-50 dark:bg-neutral-800 rounded p-2">
                           <div className="font-bold text-accent-600">{project.total_candidates}</div>
                           <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.peptideDesign.projects.candidates')}</div>
@@ -752,7 +752,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
               <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">
                 {t('ai.peptideDesign.optimize.goalsWeightHint')}
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                 {OPTIMIZATION_GOALS.map(goal => (
                   <div key={goal.id}>
                     <div className="flex justify-between text-sm mb-1">
@@ -877,7 +877,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
                 ) : (
                   <>
                     <Save className="w-5 h-5 text-warning-600" />
-                    <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">设计完成，可保存为项目</span>
+                    <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.peptideDesign.designCompleteHint')}</span>
                   </>
                 )}
               </div>
@@ -890,7 +890,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
                     className="px-4 py-2 bg-success-600 text-white rounded-lg hover:bg-success-700 disabled:opacity-50 flex items-center gap-2 text-sm"
                   >
                     {savingProject ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    保存为项目
+                    {t('ai.peptideDesign.saveAsProject')}
                   </button>
                 )}
 
@@ -899,7 +899,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
                   className="px-3 py-2 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 flex items-center gap-1.5 text-sm"
                 >
                   <FolderOpen className="w-4 h-4" />
-                  查看所有项目
+                  {t('ai.peptideDesign.viewAllProjects')}
                 </button>
               </div>
             </div>
@@ -907,11 +907,11 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
             <div className="flex items-center justify-between">
               <h4 className="font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
                 <CheckCircle className="w-5 h-5 text-success-500" />
-                生成结果
+                {t('ai.peptideDesign.generationResult')}
               </h4>
               <div className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                {results.generationMethod && <span className="mr-3">方法: {results.generationMethod}</span>}
-                {results.processingTime && <span>耗时: {results.processingTime}ms</span>}
+                {results.generationMethod && <span className="mr-3">{t('ai.peptideDesign.method')}: {results.generationMethod}</span>}
+                {results.processingTime && <span>{t('ai.peptideDesign.processingTime')}: {results.processingTime}ms</span>}
               </div>
             </div>
 
@@ -919,15 +919,15 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-accent-600">{((results.diversityMetrics.diversity_score ?? 0) * 100).toFixed(1)}%</div>
-                  <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">多样性得分</div>
+                  <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.peptideDesign.results.diversityScore')}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-secondary-600">{results.diversityMetrics.unique_count}</div>
-                  <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">唯一序列数</div>
+                  <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.peptideDesign.results.uniqueSequences')}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-success-600">{((results.diversityMetrics.average_similarity ?? 0) * 100).toFixed(1)}%</div>
-                  <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">平均相似度</div>
+                  <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.peptideDesign.results.avgSimilarity')}</div>
                 </div>
               </div>
             )}
@@ -959,9 +959,9 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
 
                     {showDetails[`peptide-${idx}`] && (
                       <div className="px-4 pb-4 pt-2 bg-neutral-50 dark:bg-neutral-800/50 border-t border-neutral-200 dark:border-neutral-700">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           <div>
-                            <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">分子量</span>
+                            <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.peptideDesign.results.molecularWeight')}</span>
                             <div className="font-semibold">{('molecular_weight' in peptide ? peptide.molecular_weight : 0).toFixed(1)} Da</div>
                           </div>
                           <div>
@@ -973,13 +973,13 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
                             <div className="font-semibold">{('tpsa' in peptide ? peptide.tpsa : 0).toFixed(1)} Å²</div>
                           </div>
                           <div>
-                            <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">长度</span>
+                            <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('ai.peptideDesign.results.length')}</span>
                             <div className="font-semibold">{seq.length} AA</div>
                           </div>
                         </div>
                         {'activity_scores' in peptide && Object.keys(peptide.activity_scores).length > 0 && (
                           <div className="mt-3 pt-3 border-t border-neutral-200 dark:border-neutral-600">
-                            <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">活性预测</div>
+                            <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">{t('ai.peptideDesign.results.activityPrediction')}</div>
                             <div className="flex flex-wrap gap-2">
                               {Object.entries(peptide.activity_scores).map(([key, val]: [string, number]) => (
                                 <span key={key} className="px-2 py-1 bg-secondary-100 dark:bg-secondary-300/25 text-secondary-700 dark:text-secondary-700 rounded text-xs">

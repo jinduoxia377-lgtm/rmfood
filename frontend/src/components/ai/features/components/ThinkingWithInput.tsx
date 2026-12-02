@@ -20,6 +20,7 @@ import { Copy, Check, Clock, Loader2, XCircle, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { ChatInputArea } from './ChatInputArea'
 import { logger } from '@/utils/safeLogger'
+import { useTranslation } from 'react-i18next'
 
 // =============== 类型定义 ===============
 
@@ -126,6 +127,7 @@ const ThinkingStepItem: React.FC<{
   typewriterEnabled: boolean
   showTimestamp: boolean
 }> = ({ step, isActive, typewriterEnabled, showTimestamp }) => {
+  const { t } = useTranslation()
   const { copied, copy } = useCopyToClipboard()
   const displayContent = useTypewriter(step.content, typewriterEnabled && step.status === 'processing')
 
@@ -175,7 +177,7 @@ const ThinkingStepItem: React.FC<{
                 </span>
               )}
               <span className="text-xs">
-                置信度: {Math.round(step.confidence * 100)}%
+                {t('ai.thinking.confidence')}: {Math.round(step.confidence * 100)}%
               </span>
             </div>
           </div>
@@ -212,7 +214,7 @@ const ThinkingStepItem: React.FC<{
                 onClick={() => copy(step.code!)}
               >
                 {copied ? <Check className="w-3 h-3 mr-1" /> : <Copy className="w-3 h-3 mr-1" />}
-                复制
+                {t('ai.thinking.copy')}
               </Button>
             </div>
             <pre className="bg-neutral-900 text-neutral-100 p-4 rounded-b-lg text-sm font-mono overflow-x-auto border border-neutral-700">
@@ -238,7 +240,7 @@ export const ThinkingWithInput: React.FC<ThinkingWithInputProps> = ({
   onSend,
   isStreaming,
   disabled = false,
-  placeholder = '请输入您的问题...',
+  placeholder,
   maxLength = 2000,
   showTypewriter = true,
   showTimestamps = true,
@@ -250,6 +252,8 @@ export const ThinkingWithInput: React.FC<ThinkingWithInputProps> = ({
   error,
   onClearError,
 }) => {
+  const { t } = useTranslation()
+  const resolvedPlaceholder = placeholder ?? t('ai.thinking.inputPlaceholder')
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // 自动滚动到最新思考步骤
@@ -279,10 +283,10 @@ export const ThinkingWithInput: React.FC<ThinkingWithInputProps> = ({
                 ${isThinking ? 'bg-secondary-500 animate-pulse' : 'bg-neutral-400'}
               `} />
               <h3 className="font-semibold text-neutral-800 dark:text-neutral-200">
-                {isThinking ? 'AI正在思考...' : 'AI思考过程'}
+                {isThinking ? t('ai.thinking.thinkingInProgress') : t('ai.thinking.legacy.title')}
               </h3>
               <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                ({thinkingSteps.length} 个步骤)
+                ({t('ai.thinking.stepCount', { count: thinkingSteps.length })})
               </span>
             </div>
           </div>
@@ -294,7 +298,7 @@ export const ThinkingWithInput: React.FC<ThinkingWithInputProps> = ({
           >
             {thinkingSteps.length === 0 ? (
               <div className="text-center py-8 text-neutral-500 dark:text-neutral-400">
-                <p>发送消息后，AI的思考过程将在这里显示</p>
+                <p>{t('ai.thinking.emptyHint')}</p>
               </div>
             ) : (
               thinkingSteps.map((step, index) => (
@@ -342,7 +346,7 @@ export const ThinkingWithInput: React.FC<ThinkingWithInputProps> = ({
           onSend={onSend}
           isStreaming={isStreaming}
           disabled={disabled}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           maxLength={maxLength}
           deepThinking={deepThinking}
           smartSearch={smartSearch}
@@ -356,16 +360,16 @@ export const ThinkingWithInput: React.FC<ThinkingWithInputProps> = ({
       <div className="px-4 py-2 bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
           <div className="flex items-center gap-4">
-            <span>字数: {charCount}/{maxLength}</span>
+            <span>{t('ai.thinking.charCount')}: {charCount}/{maxLength}</span>
             {isOverLimit && (
               <span className="text-error-500 flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />
-                超出字数限制
+                {t('ai.thinking.overLimit')}
               </span>
             )}
           </div>
           <div className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-            按 Enter 发送，Shift+Enter 换行
+            {t('ai.thinking.enterHint')}
           </div>
         </div>
       </div>

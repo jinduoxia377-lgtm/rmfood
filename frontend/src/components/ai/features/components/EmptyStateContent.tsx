@@ -1,6 +1,7 @@
 import React from 'react'
 import { MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useTranslation } from 'react-i18next'
 
 export interface EmptyStateContentProps {
   icon?: React.ReactNode
@@ -11,10 +12,13 @@ export interface EmptyStateContentProps {
 
 export const EmptyStateContent = React.forwardRef<HTMLDivElement, EmptyStateContentProps>(({
   icon,
-  title = '暂无消息',
-  subtitle = '开始与 AI 助手对话',
+  title,
+  subtitle,
   className,
 }, ref) => {
+  const { t } = useTranslation()
+  const resolvedTitle = title ?? t('ai.empty.title')
+  const resolvedSubtitle = subtitle ?? t('ai.empty.subtitle')
   const defaultIcon = (
     <MessageSquare
       className="h-16 w-16 opacity-60 sm:h-16 sm:w-16 md:h-16 md:w-16"
@@ -44,7 +48,7 @@ export const EmptyStateContent = React.forwardRef<HTMLDivElement, EmptyStateCont
         }}
         aria-hidden="true"
         role="img"
-        aria-label="空状态图标"
+        aria-label={t('ai.empty.iconAria')}
       >
         {icon || defaultIcon}
       </div>
@@ -57,7 +61,7 @@ export const EmptyStateContent = React.forwardRef<HTMLDivElement, EmptyStateCont
         )}
         style={{ color: 'var(--a11y-text-secondary)' }}
       >
-        {title}
+        {resolvedTitle}
       </h2>
 
       <p
@@ -67,7 +71,7 @@ export const EmptyStateContent = React.forwardRef<HTMLDivElement, EmptyStateCont
         role="note"
         style={{ color: 'var(--a11y-text-tertiary)' }}
       >
-        {subtitle}
+        {resolvedSubtitle}
       </p>
     </div>
   )
