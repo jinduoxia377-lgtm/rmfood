@@ -114,9 +114,9 @@ export default {
         },
         {
           label: 'Neo4j Knowledge Graph',
-          value: '14.7K',
+          value: '1,215',
           unit: 'nodes',
-          desc: 'Knowledge-graph entities and associations; compatibility mechanisms explorable and traceable',
+          desc: 'Herb–component–target entities and association edges; compatibility mechanisms explorable and traceable',
         },
         {
           label: 'Food-Medicine Homology Entries',
@@ -155,7 +155,7 @@ export default {
         {
           tag: 'Knowledge Graph',
           title: 'Herb–Component–Target Knowledge Graph',
-          desc: 'A Neo4j graph visualizing approx. 14.7K entities and 240,000 association edges, making pairing mechanisms explorable and traceable.',
+          desc: 'A Neo4j graph visualizing herb–component–target entities and association edges, making pairing mechanisms explorable and traceable.',
         },
       ],
       empty: 'Featured case studies coming soon',
@@ -250,9 +250,7 @@ export default {
     seo: {
       title: 'RMFOOD — AI Formula R&D Platform for Food-Medicine Homology',
       description:
-        'The RMFOOD formula design platform combines traditional food-medicine homology wisdom with modern molecular-biology ' +
-        'databases and optimization algorithms, supporting research institutions and enterprises in scientific, precise, ' +
-        'quantifiable and personalized functional-food formula R&D.',
+        'RMFOOD is an AI-driven, data-powered platform for food-medicine homology formula R&D — precise, quantifiable functional-food formula development.',
       keywords:
         'RMFOOD,food-medicine homology,AI formula R&D,functional foods,TCMSP,bioactive peptides,knowledge graph,formula optimization,compliance screening,research collaboration',
       author: 'RMFOOD R&D Team',

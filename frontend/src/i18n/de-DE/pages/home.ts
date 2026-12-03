@@ -117,9 +117,9 @@ export default {
         },
         {
           label: 'Neo4j-Wissensgraph',
-          value: '14,7K',
+          value: '1.215',
           unit: 'Knoten',
-          desc: 'Wissensgraph-Entitäten und Verknüpfungen; Kombinationsmechanismen erkundbar und nachvollziehbar',
+          desc: 'Kraut–Bestandteil–Target-Entitäten und Verknüpfungskanten; Kombinationsmechanismen erkundbar und nachvollziehbar',
         },
         {
           label: 'Arznei-Lebensmittel-Homologie-Einträge',
@@ -158,7 +158,7 @@ export default {
         {
           tag: 'Wissensgraph',
           title: 'Wissensgraph Kraut–Bestandteil–Target',
-          desc: 'Ein Neo4j-Graph mit ca. 14,7K Entitäten und 240.000 Verknüpfungskanten macht Kombinationsmechanismen erkundbar und nachverfolgbar.',
+          desc: 'Ein Neo4j-Graph visualisiert Kraut–Bestandteil–Target-Entitäten und Verknüpfungskanten und macht Kombinationsmechanismen erkundbar und nachverfolgbar.',
         },
       ],
       empty: 'Ausgewählte Fallstudien in Vorbereitung',
@@ -254,9 +254,7 @@ export default {
     seo: {
       title: 'RMFOOD — KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie',
       description:
-        'Die RMFOOD-Rezepturdesignplattform verbindet traditionelles Wissen der Arznei-Lebensmittel-Homologie mit modernen ' +
-        'molekularbiologischen Datenbanken und Optimierungsalgorithmen und unterstützt Forschungseinrichtungen und Unternehmen ' +
-        'bei wissenschaftlicher, präziser, quantifizierbarer und personalisierter F&E funktioneller Lebensmittel.',
+        'RMFOOD ist eine KI-gestützte Plattform für F&E zu Rezepturen der Arznei-Lebensmittel-Homologie – datenbasiert, präzise und quantifizierbar.',
       keywords:
         'RMFOOD,Arznei-Lebensmittel-Homologie,KI-Rezeptur-F&E,funktionelle Lebensmittel,TCMSP,bioaktive Peptide,Wissensgraph,Rezepturoptimierung,Konformitätsprüfung,Forschungskooperation',
       author: 'RMFOOD F&E-Team',
