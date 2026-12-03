@@ -34,14 +34,17 @@
 - vite-plugin-prerender（方案 A）：依赖 Puppeteer 下载 Chromium，构建重、CI 易失败——**否决**。
 - 升级 Next.js/Remix SSR：与现有 nginx 纯静态 + 无 Node 运行时部署架构根本冲突——**否决**。
 
-### D2：多语言 URL 化（hreflang 前置）📋 列为后续
+### D2：多语言 URL 化（hreflang 前置）✅ 已实施（2026-12-03）
 
 现状：三语（zh-CN/en-US/de-DE）共用同一 URL `http://rmfood.cn/`，靠 `i18n.changeLanguage` 前端切换。搜索引擎抓取的静态 HTML 永远是中文，en/de 内容只在 JS 执行后存在。**即使补 hreflang 标签，因缺 per-language 独立可索引 URL 也无效。**
 
-后续路径（独立任务排期，动手前需再次评审）：
-1. 引入路径前缀式语言 URL（`/`、`/en`、`/de`），各自作为独立可索引地址。
-2. 在 `head.ts` 增加 `setAlternates` 助手，输出 hreflang 三方互指 + `x-default`。
-3. `Organization`/`WebSite` 的 `@id` 保持语言无关根锚点（`http://rmfood.cn/#organization`），仅 `WebSite.url`/`inLanguage`/文案随语言变。
+已实施（仅首页三语，登录后功能页对 AI 爬虫无意义故不做全站）：
+1. **三语预渲染**：`home-snapshot.mjs` 扩展为循环产出 `dist/index.html`(zh)、`dist/en/index.html`、`dist/de/index.html`，各自 canonical 自指、注入 hreflang 四标签（zh-CN/en-US/de-DE + x-default→zh）、og:locale:alternate、`<html lang>` 对应。
+2. **nginx 精确 location**：`deploy/nginx/nginx.conf` 仿 `/landing` 加 `location = /en`、`= /de`（+ `/en/`→301 `/en` 规范化），直吐对应静态页，请求不进 SPA。随 `Dockerfile COPY frontend/dist/` 自动进镜像。
+3. **SPA 接管两处补修**（消除真人访客语言跳变）：`App.tsx` 加 `/en` `/de` 路由（指向 RootRoute，绕开通配 `*`→/404）；`i18n.ts` 初始语言读 URL 路径（`langFromPath()`，/en→en-US、/de→de-DE，URL 权威于 localStorage）。
+4. **语言切换同步 URL**：`HomePage.tsx` 的 `change()` 切英/德走 `window.location.assign('/en'|'/de')` 整页加载（拿对应预渲染页），切中回 `/`。
+
+验证：`/`、`/en`、`/de` 生产各返回 200 + 正确 canonical + hreflang×4 + JSON-LD + 对应 `<html lang>`；`/landing`、`/api/health` 回归 200。
 
 ## 已落地的 GEO 修正（本次一并完成）
 
