@@ -349,6 +349,18 @@ const router = createBrowserRouter([
     path: '/',
     element: <RootRoute />,
   },
+  // 公开路由 — 多语言首页静态 URL（GEO hreflang：/en /de 为声明给 AI 引擎的独立语言 URL）。
+  // 与 / 等价、仅初始语言不同：i18n.ts 初始语言读 URL 路径（/en→en-US、/de→de-DE），
+  // RootRoute 内部分流同 /（游客→英文/德文 HomePage，已登录→/dashboard）。
+  // 构建期 home-snapshot.mjs 为 /en /de 各产出预渲染静态页，AI 爬虫不执行 JS 也能读到对应语言全文。
+  {
+    path: '/en',
+    element: <RootRoute />,
+  },
+  {
+    path: '/de',
+    element: <RootRoute />,
+  },
 
   // 受保护路由 — 无 path 的布局路由，仅提供 AuthGuard + MainLayout 外壳
   // 子路由均使用绝对路径（/dashboard、/formulas …），布局本身不占用路径段。

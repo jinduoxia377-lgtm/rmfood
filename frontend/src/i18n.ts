@@ -12,8 +12,20 @@ import deDE from './i18n/de-DE/index'
 const savedLanguage =
   typeof window !== 'undefined' ? localStorage.getItem('rmfood-language') : null
 
+// 语言路径权威：/en、/de 是 hreflang 声明的独立语言 URL（GEO），其语义是
+// 「此 URL 即此语言」。因此初始语言优先取 URL 路径前缀，其次才是 localStorage。
+// 这样真人访客打开 /en 会全程英文，不会因 localStorage=zh 被重渲染成中文。
+function langFromPath(): string | null {
+  if (typeof window === 'undefined') return null
+  const seg = window.location.pathname.split('/')[1] // '' | 'en' | 'de' | 其它
+  if (seg === 'en') return 'en-US'
+  if (seg === 'de') return 'de-DE'
+  return null // '/' 或其它路径 → 走 localStorage / 默认
+}
+const initialLng = langFromPath() || savedLanguage || 'zh-CN'
+
 i18n.use(initReactI18next).init({
-  lng: savedLanguage || 'zh-CN',
+  lng: initialLng,
   fallbackLng: ['zh-CN', 'en-US'],
   supportedLngs: ['zh-CN', 'en-US', 'de-DE'],
   interpolation: { escapeValue: false },

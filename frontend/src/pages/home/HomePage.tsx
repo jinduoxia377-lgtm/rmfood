@@ -80,9 +80,19 @@ function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile' }) {
     };
   }, [open]);
 
+  // 切换语言：更新 i18n 状态 + 同步 URL 到对应语言路径（hreflang 语义：此 URL 即此语言）。
+  // 跨语言用整页加载（window.location.assign）而非 SPA navigate：/en /de 有 nginx 直出的
+  // 预渲染静态页，整页加载可让首屏/AI 立即拿到对应语言 HTML；SPA 内切回中文则回根路径 /。
+  const LANG_PATH: Record<string, string> = { 'zh-CN': '/', 'en-US': '/en', 'de-DE': '/de' };
   const change = async (code: string) => {
     await i18n.changeLanguage(code); // i18n.languageChanged 持久化到 rmfood-language
     setOpen(false);
+    const target = LANG_PATH[code];
+    const seg = window.location.pathname.split('/')[1];
+    const currentPrefix = seg === 'en' || seg === 'de' ? `/${seg}` : '/';
+    if (target && target !== currentPrefix) {
+      window.location.assign(target);
+    }
   };
 
   if (variant === 'mobile') {
