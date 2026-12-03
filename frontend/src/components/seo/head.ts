@@ -42,8 +42,11 @@ export function setCanonical(url: string) {
 }
 
 export function setJsonLd(data: object) {
-  // 先移除旧的 JSON-LD（通过 data-seo-script 标记识别）
-  document.querySelectorAll('script[data-seo-script]').forEach((el) => el.remove());
+  // 先移除旧的 JSON-LD：同时识别运行时标记(data-seo-script)与构建期预渲染标记(data-prerendered)，
+  // 否则 home-snapshot.mjs 注入的构建期 ld+json 清理不到，会与运行时块叠加成 2 份重复 @graph。
+  document
+    .querySelectorAll('script[data-seo-script], script[data-prerendered]')
+    .forEach((el) => el.remove());
 
   const script = document.createElement('script');
   script.setAttribute('type', 'application/ld+json');

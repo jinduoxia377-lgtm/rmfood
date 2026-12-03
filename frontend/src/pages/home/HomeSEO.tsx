@@ -13,8 +13,14 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setMeta, setMetaProperty, setCanonical, setJsonLd } from '@/components/seo/head';
 
-// 首页 canonical：根域（首页即站点主入口）
-const SITE_URL = 'http://rmfood.cn/';
+// 首页 canonical：按语言各自自指（与 home-snapshot.mjs 的 LANGS 映射逐字段对齐）。
+// 关键：不能硬编码根域——否则 JS 接管后会把构建期注入的 /en·/de 自指 canonical
+// 覆盖回 /，与 hreflang(en→/en, de→/de) 矛盾，击穿"每语言独立可索引 URL"（ADR-047 D2）。
+const LANG_CANONICAL: Record<string, string> = {
+  'zh-CN': 'http://rmfood.cn/',
+  'en-US': 'http://rmfood.cn/en',
+  'de-DE': 'http://rmfood.cn/de',
+};
 
 // og:locale 需下划线格式（zh_CN），与 i18n.language（zh-CN）不同
 const OG_LOCALE: Record<string, string> = {
@@ -32,6 +38,8 @@ export default function HomeSEO() {
     const homeDescription = t('pages.home.seo.description');
     const homeKeywords = t('pages.home.seo.keywords');
     const siteName = t('pages.home.seo.siteName');
+    // canonical 按当前语言自指（与 home-snapshot.mjs LANGS 对齐）；og:url 同步。
+    const canonical = LANG_CANONICAL[i18n.language] ?? 'http://rmfood.cn/';
 
     // ── JSON-LD：站点级身份（Organization + WebSite + SoftwareApplication）────────
     // 由渲染期 t() 组装，随语言切换更新。
@@ -42,7 +50,7 @@ export default function HomeSEO() {
           '@type': 'Organization',
           '@id': 'http://rmfood.cn/#organization',
           name: siteName,
-          url: SITE_URL,
+          url: 'http://rmfood.cn/',
           logo: {
             '@type': 'ImageObject',
             url: 'http://rmfood.cn/logo.png',
@@ -62,7 +70,7 @@ export default function HomeSEO() {
         {
           '@type': 'WebSite',
           '@id': 'http://rmfood.cn/#website',
-          url: SITE_URL,
+          url: 'http://rmfood.cn/',
           name: siteName,
           description: t('pages.home.seo.websiteDescription'),
           publisher: { '@id': 'http://rmfood.cn/#organization' },
@@ -72,7 +80,7 @@ export default function HomeSEO() {
           '@type': 'SoftwareApplication',
           '@id': 'http://rmfood.cn/#software',
           name: t('pages.home.seo.appName'),
-          url: SITE_URL,
+          url: 'http://rmfood.cn/',
           applicationCategory: 'BusinessApplication',
           operatingSystem: 'Web',
           description: t('pages.home.seo.appDescription'),
@@ -92,7 +100,7 @@ export default function HomeSEO() {
     setMetaProperty('og:title', homeTitle);
     setMetaProperty('og:description', homeDescription);
     setMetaProperty('og:type', 'website');
-    setMetaProperty('og:url', SITE_URL);
+    setMetaProperty('og:url', canonical);
     setMetaProperty('og:locale', ogLocale);
     setMetaProperty('og:site_name', siteName);
     setMetaProperty('og:image', 'http://rmfood.cn/og-cover.png');
@@ -101,7 +109,7 @@ export default function HomeSEO() {
     setMetaProperty('og:image:height', '630');
     setMetaProperty('og:image:type', 'image/png');
 
-    setCanonical(SITE_URL);
+    setCanonical(canonical);
 
     setMeta('twitter:card', 'summary_large_image');
     setMeta('twitter:title', homeTitle);

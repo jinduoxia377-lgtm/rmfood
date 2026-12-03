@@ -198,6 +198,7 @@ function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL) {
   const metas = [
     ['name', 'description', description],
     ['name', 'keywords', keywords],
+    ['name', 'application-name', siteName],
     ['name', 'author', seo.author],
     ['name', 'robots', 'index, follow, max-image-preview:large'],
     ['property', 'og:title', title],
@@ -294,6 +295,14 @@ export function injectHomeSnapshot(html, langEntry, home) {
   next = next.replace(/<link rel="canonical"[^>]*data-prerendered[^>]*>(\n|\r)?/g, '');
   next = next.replace(/<link rel="alternate" hreflang="[^"]*" data-prerendered[^>]*>(\n|\r)?/g, '');
   next = next.replace(/<div data-prerendered="home-[^"]*">[\s\S]*?<\/footer>\s*<\/div>/g, '');
+
+  // ── 剥除 base 模板硬编码的原生 meta（避免与下方注入的本地化版本重复）──
+  // index.html:12 硬编码了中文 description/keywords/application-name，注入器只增不删会导致：
+  //   ① 每页 2 条 description；② en/de 页残留中文描述（爬虫先读到中文摘要）；③ 旧措辞合规风险。
+  // 注入块 metaHtml 已含本地化的 description/keywords/application-name，故此处安全剥除原生版本。
+  next = next.replace(/<meta[^>]*name="description"[^>]*>(\n|\r)?/gi, '');
+  next = next.replace(/<meta[^>]*name="keywords"[^>]*>(\n|\r)?/gi, '');
+  next = next.replace(/<meta[^>]*name="application-name"[^>]*>(\n|\r)?/gi, '');
 
   // ── <html lang>：en/de 覆盖为对应主语言（供 JS 接管前爬虫与无障碍读取）──
   next = next.replace(/<html lang="[^"]*">/, `<html lang="${htmlLang}">`);
