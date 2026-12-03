@@ -51,13 +51,12 @@ export default function HomeSEO() {
           },
           description: t('pages.home.seo.orgDescription'),
           foundingDate: '2018',
-          sameAs: ['https://github.com/rmfood'],
           contactPoint: {
             '@type': 'ContactPoint',
             contactType: 'customer service',
             email: 'contact@rmfood.cn',
             areaServed: 'CN',
-            availableLanguage: ['zh-CN'],
+            availableLanguage: ['zh-CN', 'en-US', 'de-DE'],
           },
         },
         {
@@ -74,7 +73,7 @@ export default function HomeSEO() {
           '@id': 'http://rmfood.cn/#software',
           name: t('pages.home.seo.appName'),
           url: SITE_URL,
-          applicationCategory: 'MedicalApplication',
+          applicationCategory: 'BusinessApplication',
           operatingSystem: 'Web',
           description: t('pages.home.seo.appDescription'),
           publisher: { '@id': 'http://rmfood.cn/#organization' },
