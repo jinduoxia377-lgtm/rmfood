@@ -38,9 +38,18 @@ function useReveal<T extends HTMLElement>() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const els = Array.from(el.querySelectorAll<HTMLElement>('.hp-reveal'));
+
+    // 显现引擎：把元素加入 IntersectionObserver，进入视口即加 hp-visible（只触发一次）。
+    const reveal = (node: Element, io: IntersectionObserver) => {
+      if (!node.classList.contains('hp-visible')) io.observe(node);
+    };
+
+    // 异步内容（如「精选故事」API 返回后挂载的卡片）在首次 effect 跑完后才带 .hp-reveal
+    // 进入 DOM，若只在挂载时 querySelectorAll 一次，这些卡片永不被 observe → 停在 opacity:0
+    // 不显现。故用 MutationObserver 监听后续新增的 .hp-reveal 并补观察（只关注子树增删，
+    // attributes 不监听，避免 hp-visible 类变更触发死循环）。
     if (!('IntersectionObserver' in window)) {
-      els.forEach((e) => e.classList.add('hp-visible'));
+      el.querySelectorAll<HTMLElement>('.hp-reveal').forEach((e) => e.classList.add('hp-visible'));
       return;
     }
     const io = new IntersectionObserver(
@@ -54,8 +63,23 @@ function useReveal<T extends HTMLElement>() {
       },
       { rootMargin: '0px 0px -80px 0px' },
     );
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    el.querySelectorAll<HTMLElement>('.hp-reveal').forEach((e) => reveal(e, io));
+
+    const mo = new MutationObserver((mutations) => {
+      mutations.forEach((m) => {
+        m.addedNodes.forEach((n) => {
+          if (!(n instanceof HTMLElement)) return;
+          if (n.classList.contains('hp-reveal')) reveal(n, io);
+          n.querySelectorAll<HTMLElement>('.hp-reveal').forEach((e) => reveal(e, io));
+        });
+      });
+    });
+    mo.observe(el, { childList: true, subtree: true });
+
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+    };
   }, []);
   return ref;
 }
