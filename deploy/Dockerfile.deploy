@@ -79,6 +79,10 @@ RUN rm -rf /etc/nginx/conf.d/default.conf /usr/share/nginx/html/*
 COPY --from=prebuilt-dist / /usr/share/nginx/html
 COPY deploy/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY frontend/landing-static/ /usr/share/nginx/html/landing-static/
+# GEO：robots.txt / sitemap.xml 置于 public/（非 dist 构建产物），显式 COPY 保证始终进镜像
+# 供 AI 爬虫（GPTBot/ClaudeBot/PerplexityBot 等）按约定路径抓取；location / 的 try_files 会直接服务
+COPY frontend/public/robots.txt  /usr/share/nginx/html/robots.txt
+COPY frontend/public/sitemap.xml /usr/share/nginx/html/sitemap.xml
 
 RUN chown -R nginx:nginx /usr/share/nginx/html && \
     chmod -R 755 /usr/share/nginx/html && \
