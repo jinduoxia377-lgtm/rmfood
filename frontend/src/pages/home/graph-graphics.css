@@ -1,0 +1,116 @@
+/**
+ * graph-graphics.css — /about-platform「图谱深度」模块 · 网络母题专属图形层
+ * 归属：graphic-network 轨道（GraphDepthSection.tsx 独占）。不依赖 / 不改动 about.css / about-motion.css。
+ *
+ * 设计要点（对应美术总监诊断）：
+ *   1. 去掉整体 opacity 0.28 —— 改用「颜色明度」做层级（君实色 / 臣 85% / 佐 60% / 使 35%）。
+ *   2. 释放画幅 —— 覆盖 about.css 的 height:72px 扁条，给独立 band（≥240px 高、力导向 2D 散布）。
+ *   3. 半径分级 4 : 2.5 : 1.6 : 1 —— 肉眼可读的君臣佐使层级。
+ *   4. 六边形 = 结构容器 —— 君居中心，臣/佐落于顶点，使向外出枝，锚与网融为一体。
+ *   5. 边权重三档制 —— 主通路(化合物-靶点) 2.5px 实线 + 箭头；次要关系 1px 虚线。
+ *
+ * 零新色零依赖：全部 var(--*) 令牌 + color-mix 明度变体。
+ */
+
+/* 覆盖 about.css .hp-about-netmotif 的 height:72px / opacity:.28 两个病根。
+   用更高特异性（.hp-section 前缀）压过单类选择器，无需 !important。 */
+.hp-section .hp-about-netmotif {
+  width: 100%;
+  height: auto;              /* 让 viewBox 决定高度，摆脱 72px 扁条 */
+  opacity: 1;                /* 去掉装饰性自首，图形真正出场 */
+  stroke: none;              /* 由 .net-edge / .net-hex / 节点各自接管描边 */
+  fill: none;
+}
+
+.hp-about-netmotif {
+  max-width: 880px;          /* 全宽 band 但不失控，居中 */
+  margin-inline: auto;
+  display: block;
+  overflow: visible;         /* 阴影/发光不被裁切 */
+}
+
+/* ---------- 边：三档权重制（不是十档 opacity） ---------- */
+.hp-about-netmotif .net-edge {
+  fill: none;
+  stroke-linecap: round;
+}
+/* 主通路（化合物-靶点）：2.5px 实线，主色，带流向箭头 */
+.hp-about-netmotif .net-edge--main {
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+}
+/* 次要关系：1px 虚线，主色 55% 明度 */
+.hp-about-netmotif .net-edge--minor {
+  stroke: color-mix(in srgb, var(--color-primary) 55%, var(--bg-canvas));
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+/* 力导向「轨道」参考环：极淡主色，暗示节点被中心引力约束，非随手散布 */
+.hp-about-netmotif .net-orbit {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-primary) 14%, var(--bg-canvas));
+  stroke-width: 1;
+}
+/* 力导向「引力井」：核心节点下方极淡径向晕，制造 2D 势场纵深 */
+.hp-about-netmotif .net-field {
+  fill: url(#netFieldGradient);
+  stroke: none;
+}
+
+/* ---------- 六边形结构容器 ---------- */
+.hp-about-netmotif .net-hex {
+  fill: color-mix(in srgb, var(--color-primary) 4%, var(--bg-canvas));
+  stroke: color-mix(in srgb, var(--color-primary) 45%, var(--bg-canvas));
+  stroke-width: 1.2;
+}
+
+/* ---------- 节点：明度层级 + 白描边收口 ---------- */
+.hp-about-netmotif circle {
+  stroke: var(--bg-canvas);          /* 白(画布)描边收口，脱离平涂圆点感 */
+  stroke-width: 2;
+}
+/* 君：核心，实色 + 径向渐变（立体） */
+.hp-about-netmotif .net-node--jun {
+  fill: url(#netCoreGradient);
+  stroke-width: 2.5;
+}
+/* 臣：主靶点（分子/紫），明度 85% */
+.hp-about-netmotif .net-node--chen {
+  fill: color-mix(in srgb, var(--color-accent) 85%, var(--bg-canvas));
+}
+/* 佐：次级，明度 60% */
+.hp-about-netmotif .net-node--zuo {
+  fill: color-mix(in srgb, var(--color-primary) 60%, var(--bg-canvas));
+}
+/* 使：末梢，明度 35% */
+.hp-about-netmotif .net-node--shi {
+  fill: color-mix(in srgb, var(--color-primary) 35%, var(--bg-canvas));
+}
+
+/* 关系类型微标签：三字体分工里的「等宽=可计算」，克制不抢图形 */
+.hp-about-netmotif .net-label {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  fill: var(--text-tertiary, #94a3b8);
+}
+
+/* 节点微投影：给整组节点一层柔和落地影（专业信息图表质感） */
+.hp-about-netmotif .net-nodes {
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary) 18%, transparent));
+}
+
+/* 主通路流向微光：主边下垫一层模糊主色，制造淡淡「能量流」纵深 */
+.hp-about-netmotif .net-main-glow {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  filter: blur(4px);
+}
+
+/* 动效层尊重系统降级（与 about-motion.css 精神一致，独立成层） */
+@media (prefers-reduced-motion: reduce) {
+  .hp-about-netmotif .net-main-glow { display: none; }
+}

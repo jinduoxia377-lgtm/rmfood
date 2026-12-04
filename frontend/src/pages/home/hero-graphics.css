@@ -1,0 +1,106 @@
+/**
+ * hero-graphics.css — /about-platform 图腾本轨专属图形样式
+ *
+ * 所有权：仅服务 AboutSection.tsx 的 HeroMoleculeMotif 与 AboutCTA.tsx 的 CtaMotif。
+ * 不触碰 about.css / about-motion.css（其它轨所有）。本文件只做「深度工艺」与
+ * 「容器级构图」两件事，SVG 几何全部内联在组件里（便于精确控制线重三档制）。
+ *
+ * 词汇升级（对应美术总监诊断）：
+ *   G1 真实深度工艺 —— 径向渐变光斑底层 + ring 投影(filter drop-shadow) + 节点微投影，
+ *      告别"零深度平涂"。
+ *   G2 双层描边（外实色 + 内 hairline 高光）= 徽章化收口的 CSS 侧支撑。
+ *   G3 容器构图 —— Hero 图腾轻微右移形成负空间呼吸；CTA 母题提存在感（0.2→0.5）
+ *      并放大出血，让龟背纹场真正溢出 band 右下被裁切。
+ *   G4 reduced-motion 安全：所有工艺为静态，不引入动画（动效归 about-motion.css）。
+ *
+ * 令牌纪律：只用现有 var(--color-primary* / --color-accent*)，零新色、零依赖。
+ * 兼容性：color-mix 与 filter 均为渐进增强，不支持时回退到 SVG 内联 opacity。
+ */
+
+/* ═══════════════════════════════════════════════════════════════
+   G1 · Hero 分子图腾 —— 深度工艺 + 构图呼吸
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 图腾容器：右移 12px 制造左负空间，让标题侧呼吸；overflow visible 让
+   "贯穿大轨道弧出血到 viewBox 外"成立（about.css 已设 svg overflow:visible）。 */
+.hp-about-hero-motif {
+  transform: translateX(12px);
+}
+
+/* 底层极淡径向渐变光斑（绿 6%→0）：给整幅图一个"光源"，
+   让线重与节点有了落地感，而非漂浮在纯白上。 */
+.hp-motif-glow {
+  fill: url(#heroGlow);
+}
+
+/* 主环墨绿 4px 实色 + 淡投影：线条终于有了"重量"，
+   投影让主骨架从纸面浮起（真实深度工艺，非平涂）。 */
+.hp-ring-main {
+  stroke: var(--color-primary-800, #065f46);
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary-900, #064e3b) 22%, transparent));
+}
+
+/* 君节点徽章：微投影 + 高光点，PowerPoint 圆点 → 立体徽章。 */
+.hp-node-king {
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--color-primary-900, #064e3b) 30%, transparent));
+}
+.hp-node-hilite {
+  fill: color-mix(in srgb, #ffffff 82%, var(--color-primary-100, #d1fae5));
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   G3 · CTA 龟背纹/冰裂纹场 —— 提存在感 + 真出血
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 容器级：about.css 把 .hp-about-cta-motif 压到 opacity:0.2（水印级）。
+   收尾锚点要有重量 → 提到 0.5（场本身仍克制，靠 SVG 内分层补层次）。
+   同时放大到 60% 并右下出血，配合 band 的 overflow:hidden 实现"体系延展"裁切。 */
+.hp-about-cta-band .hp-about-cta-motif {
+  width: 60%;
+  max-width: 720px;
+  right: -9%;
+  top: 46%;
+  opacity: 0.5;
+}
+
+/* 龟背纹场：白色 lattice 主网（1.4px / 0.5），比原 0.5~0.62 细线更有结构重量。 */
+.hp-lattice-main {
+  stroke: #ffffff;
+  stroke-width: 1.4;
+  fill: none;
+  opacity: 0.5;
+}
+/* 冰裂纹：不规则折线（真裂纹，非错位副本），更细更淡，制造层叠深度。 */
+.hp-lattice-crack {
+  stroke: #ffffff;
+  stroke-width: 1;
+  fill: none;
+  opacity: 0.3;
+}
+/* 部分单元格填充：疏密节奏的关键——实心/描边/缺失三态交替。 */
+.hp-cell-fill {
+  fill: #ffffff;
+  stroke: none;
+  opacity: 0.08;
+}
+.hp-cell-fill-strong {
+  fill: #ffffff;
+  stroke: none;
+  opacity: 0.13;
+}
+/* 龟背纹里的双色语义节点（呼应 Hero 君臣佐使）：绿=本草根基，紫=分子活性位点。 */
+.hp-ctanode-root {
+  fill: var(--color-primary-400, #34d399);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-primary-400, #34d399) 55%, transparent));
+}
+.hp-ctanode-site {
+  fill: var(--color-accent-400, #c084fc);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-accent-400, #c084fc) 55%, transparent));
+}
+
+@media (max-width: 1024px) {
+  /* 移动端回退构图位移，避免与 about.css 的 display:none 冲突时产生偏移 */
+  .hp-about-hero-motif {
+    transform: none;
+  }
+}

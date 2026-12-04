@@ -1,0 +1,200 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   data-graphics.css — /about-platform 数据信息图形重做（证据强度条 + 时间轴）
+   配套 EvidenceGradingSection / DataProvenanceSection 与 brand 图标库。
+
+   重做目标（美术总监诊断）：
+     · 证据强度条：从 4.8px「下划线」→ 5 格「信号强度仪表」，看得见分级递进。
+     · 时间轴：从 1px「带刻度分割线」→ 3px 圆角轨道 + 长中短三级刻度 + 渐隐历史点
+       + 双层 halo 当前点，形成「时间走到现在」的叙事。
+   令牌纪律：零新色零依赖，只用现有 var(--*)。双色语义：绿=本草/自然，紫=分子/现代。
+   注意：本文件不碰 about.css（轨道A所有）。这些类名是新增独立命名空间（hp-evg / hp-dpv），
+   与 about.css 的旧 .hp-about-strength / .hp-about-timeline 并存但已被组件停用。
+   ═════════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   D2 · 证据强度 5 格仪表（从「下划线」变「仪表」）
+   每格 12×20px，填充格数 = 证据等级（lv1 文献确证填最多 5/5，lv3 待归类最少 1/5）。
+   颜色双色语义：lv1 墨绿 → lv2 紫 → lv3 灰绿（绝不掉纯灰）。叠罗马等级标签 I/II/III。
+   ═══════════════════════════════════════════════════════════════════════════ */
+.hp-evg-meter {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: var(--space-apple-md, 1rem);
+}
+
+/* 5 格刻度本体：每格 12×20px 竖条，像信号强度。 */
+.hp-evg-cells {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.hp-evg-cell {
+  width: 12px;
+  height: 20px;
+  border-radius: 3px;
+  /* 未填充格：极淡轨道（border-color 兜底，几乎不可见的"空格"） */
+  background: color-mix(in srgb, var(--border-color, #e2e8f0) 55%, transparent);
+}
+
+/* 各级填充色（双色语义递进：墨绿→紫→灰绿） */
+.hp-evg-cell.is-on.lv1 { background: var(--color-primary-800, var(--color-primary, #065f46)); }
+.hp-evg-cell.is-on.lv2 { background: var(--color-accent); }
+.hp-evg-cell.is-on.lv3 {
+  /* 灰绿：primary 混白，绝不掉纯灰，仍读作"证据更低"而非"不重要" */
+  background: color-mix(in srgb, var(--color-primary) 38%, var(--bg-canvas, #ffffff));
+}
+
+/* 罗马等级标签（I/II/III，语言中立数字，非可译文案）：mono + 与格底对齐 */
+.hp-evg-grade {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  padding-bottom: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.hp-evg-grade.lv1 { color: var(--color-primary-800, var(--color-primary, #065f46)); }
+.hp-evg-grade.lv2 { color: var(--color-accent); }
+.hp-evg-grade.lv3 { color: color-mix(in srgb, var(--color-primary) 45%, var(--text-tertiary, #94a3b8)); }
+
+/* 无障碍：屏幕阅读器读文案，仪表图形 aria-hidden，但补一个可视外描述。 */
+.hp-evg-meter[aria-hidden="true"] { speak: none; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   D3 · 真时间轴（从「分割线」变「真时间轴」）
+   3px 圆角轨道 + 长中短三级刻度（年/月/日粒度）+ 渐隐历史同步点（由大到小、
+   由深到浅）+ 当前点放大 15px + 双层 halo + 极短引线挂 mono 真实同步日期。
+   形成「时间走到现在」的叙事。
+   ═══════════════════════════════════════════════════════════════════════════ */
+.hp-dpv-timeline {
+  position: relative;
+  height: 46px;
+  margin: var(--space-apple-lg, 1.5rem) 0 var(--space-apple-xs, 0.5rem);
+}
+
+/* 轨道：3px 圆角进度条。已走过部分主色，未走部分极淡轨道。 */
+.hp-dpv-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16px;
+  height: 3px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--border-color, #e2e8f0) 70%, transparent);
+  overflow: hidden;
+}
+/* 已走过进度（到当前点 ~78%）：墨绿实色，圆角右端。 */
+.hp-dpv-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 78%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-primary) 45%, var(--bg-canvas, #ffffff)),
+    var(--color-primary)
+  );
+}
+
+/* 三级刻度（长=年 / 中=月 / 短=日）：三层 repeating-gradient 精确绘制，
+   叠在轨道下方，长短分明 → 读作时间粒度而非等距分割线。 */
+.hp-dpv-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 10px;
+  /* 短刻度（日粒度，最密、最矮 3px）：每 5% 一根 */
+  background-image:
+    /* 中刻度（月粒度，中等 6px）：每 25% 一根 */
+    repeating-linear-gradient(90deg, var(--border-color, #e2e8f0) 0 1px, transparent 1px 25%),
+    /* 长刻度（年粒度，最长 10px）：每 50% 一根，主色 */
+    repeating-linear-gradient(90deg, var(--color-primary) 0 1.5px, transparent 1.5px 50%);
+  background-size: 100% 4px, 100% 7px, 100% 10px;
+  background-position: left top, left top, left top;
+  background-repeat: repeat-x;
+  opacity: 0.55;
+}
+
+/* 历史同步点：3-4 个由大到小、由深到浅的渐隐旧点（沿已走过轨道分布）。 */
+.hp-dpv-node {
+  position: absolute;
+  top: 17.5px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+.hp-dpv-node.n1 { left: 18%; width: 7px; height: 7px; opacity: 0.22; }
+.hp-dpv-node.n2 { left: 38%; width: 6px; height: 6px; opacity: 0.34; }
+.hp-dpv-node.n3 { left: 56%; width: 5px; height: 5px; opacity: 0.5; }
+
+/* 当前点：15px + 双层 halo（外柔环 + 内亮环），墨绿实心，压在轨道右端 78%。 */
+.hp-dpv-now {
+  position: absolute;
+  top: 17.5px;
+  left: 78%;
+  transform: translate(-50%, -50%);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow:
+    /* 内亮环：浅绿贴边 */
+    0 0 0 3px var(--bg-surface-container, #f8fafc),
+    /* 外柔环：主色低透明度扩散 */
+    0 0 0 6px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+/* 极短引线：自当前点向上竖线，挂 mono 真实同步日期。 */
+.hp-dpv-leader {
+  position: absolute;
+  left: 78%;
+  top: 2px;
+  transform: translateX(-50%);
+  width: 1px;
+  height: 8px;
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.hp-dpv-date {
+  position: absolute;
+  left: 78%;
+  top: -6px;
+  transform: translateX(-50%);
+  padding-left: 8px;
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--color-primary-800, var(--color-primary, #065f46));
+  font-variant-numeric: tabular-nums;
+}
+/* 日期挂在引线右侧，避免与点重叠：用一个小横臂连接。 */
+.hp-dpv-date::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 6px;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+
+/* 无「最近同步」占位态（持续更新中）：不画当前点/进度，只留轨道+刻度，诚实降级。 */
+.hp-dpv-timeline.is-ongoing .hp-dpv-progress { display: none; }
+.hp-dpv-timeline.is-ongoing .hp-dpv-node,
+.hp-dpv-timeline.is-ongoing .hp-dpv-now,
+.hp-dpv-timeline.is-ongoing .hp-dpv-leader,
+.hp-dpv-timeline.is-ongoing .hp-dpv-date { display: none; }
+
+/* 减少 motion：数据图形保持静态（遵循全站 reduce-motion 纪律）。 */
+@media (prefers-reduced-motion: reduce) {
+  .hp-evg-cells,
+  .hp-dpv-timeline { transition: none; animation: none; }
+}

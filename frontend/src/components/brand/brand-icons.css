@@ -1,0 +1,50 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   brand-icons.css — 定制品牌图标库样式（本草×分子）
+   配套 components/brand/icons.tsx。
+
+   收敛纪律（解决「七档尺寸 × 六档 opacity = 没有图标系统」）：
+     · 尺寸只留 3 档：16 / 20 / 24（.bi-16 / .bi-20 / .bi-24）。
+     · opacity 只留 3 档：1 / 0.7 / 0.45（.bi-op-1 / .bi-op-70 / .bi-op-45）。
+     · 图标默认 currentColor 继承文字色；.bi-aux / .bi-aux-f 把辅助元素切到紫色语义
+       （紫=分子/现代，与 Hero 图腾 A4 一致）。
+   零新色、零依赖：只用现有 var(--*)。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 基础：图标块级、继承文字色、与文字基线光学对齐。 */
+.bi {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  color: currentColor;
+  overflow: visible;
+}
+
+/* ── 尺寸三档（唯一允许的图标尺寸）────────────────────────────────────────── */
+.bi-16 { width: 16px; height: 16px; }
+.bi-20 { width: 20px; height: 20px; }
+.bi-24 { width: 24px; height: 24px; }
+
+/* ── opacity 三档（唯一允许的图标浓度）────────────────────────────────────── */
+.bi-op-1  { opacity: 1; }
+.bi-op-70 { opacity: 0.7; }
+.bi-op-45 { opacity: 0.45; }
+
+/* ── 双色语义：辅助元素（分子/现代/计算位点）切紫色 ────────────────────────── */
+/* .bi-aux  → 紫色描边元素   .bi-aux-f → 紫色填充元素 */
+.bi .bi-aux   { stroke: var(--color-accent); }
+.bi .bi-aux-f { fill:   var(--color-accent); }
+
+/* 主元素（本草/自然）如需显式锁绿（一般走 currentColor，无需加）。 */
+.bi .bi-main   { stroke: var(--color-primary); }
+.bi .bi-main-f { fill:   var(--color-primary); }
+
+/* 等宽数字（RankBadge 徽记）：mono=可计算的现代科学语义（A2 三字体分工）。 */
+.bi text {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 减少 motion：图标不做任何位移动画（保持静态，遵循全站 reduce-motion）。 */
+@media (prefers-reduced-motion: reduce) {
+  .bi { transition: none; }
+}

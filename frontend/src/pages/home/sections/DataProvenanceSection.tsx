@@ -10,18 +10,58 @@
  *     回落 i18n「持续更新中」占位（不带伪造日期）；快照 ID 缺失 → 隐藏该行。
  *   - label/unit/desc 一律 t()（项目铁律：后端只回数字/时间戳/快照 ID）。
  *
+ * 品牌化（美术总监 P1/P2）：
+ *   - 图标全部换成 components/brand/icons.tsx 定制品牌图标（本草×分子同语言），弃用 lucide。
+ *   - 新鲜度时间轴从 1px「带刻度分割线」重做为 3px 圆角轨道 + 长中短三级刻度 + 渐隐历史点
+ *     + 双层 halo 当前点 + 引线挂 mono 真实同步日期（见 data-graphics.css D3）。
+ *
  * i18n：消费 pages.about.dataProvenance.*（另一路 about-new-i18n 建键，本组件不建键）。
- * CSS：hp-section/hp-eyebrow/hp-h2/hp-lead/hp-card/hp-kpi-*（HomePage.css，经 about.css 兜底）。
+ * CSS：hp-* 骨架（HomePage.css / about.css 兜底）+ brand-icons.css + data-graphics.css。
  */
 import { useTranslation } from 'react-i18next';
-import { Database, Dna, Clock, Fingerprint } from 'lucide-react';
 import { useReveal } from '../useReveal';
 import { useSyncStats, formatKpiNumber, formatSyncDate } from '../aboutData';
+import {
+  HexLeafIcon,
+  PeptideChainIcon,
+  TimelineFreshIcon,
+  CrackleIcon,
+} from '../../../components/brand/icons';
+import '../../../components/brand/brand-icons.css';
+import '../data-graphics.css';
 import '../about.css';
 
 /** 数字字段缺 0/缺失时不显示 0 当卖点。 */
 function fmt(n: number | undefined): string | null {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? formatKpiNumber(n) : null;
+}
+
+/**
+ * D3 真时间轴（纯装饰，aria-hidden）：
+ * 3px 圆角轨道 + 长中短三级刻度 + 渐隐历史点 + 双层 halo 当前点 + 引线挂 mono 真实日期。
+ * lastSync 为 null/无效 → is-ongoing：只留轨道+刻度，不画进度/当前点（诚实降级，不伪造时点）。
+ */
+function FreshnessTimeline({ lastSync }: { lastSync: string | null }) {
+  return (
+    <div
+      className={`hp-dpv-timeline${lastSync ? '' : ' is-ongoing'}`}
+      aria-hidden="true"
+    >
+      <div className="hp-dpv-track">
+        <div className="hp-dpv-progress" />
+      </div>
+      {/* 长中短三级刻度（年/月/日粒度） */}
+      <div className="hp-dpv-ticks" />
+      {/* 渐隐历史同步点（由大到小、由深到浅） */}
+      <span className="hp-dpv-node n1" />
+      <span className="hp-dpv-node n2" />
+      <span className="hp-dpv-node n3" />
+      {/* 当前点（双层 halo）+ 极短引线 + mono 真实同步日期 */}
+      <span className="hp-dpv-now" />
+      <span className="hp-dpv-leader" />
+      {lastSync && <span className="hp-dpv-date">{lastSync}</span>}
+    </div>
+  );
 }
 
 export function DataProvenanceSection() {
@@ -32,9 +72,11 @@ export function DataProvenanceSection() {
   const tcmsp = stats?.tcmsp;
   const dfbp = stats?.dfbp;
 
+  // 品牌图标映射（本草×分子同语言）：TCMSP(本草系统药理学)=HexLeaf；DFBP(肽库)=PeptideChain；
+  // 最近同步=TimelineFresh；快照指纹=Crackle(东方几何指纹)。
   const sources = [
     {
-      icon: Database,
+      Icon: HexLeafIcon,
       name: t('pages.about.dataProvenance.sources.tcmsp.name'),
       desc: t('pages.about.dataProvenance.sources.tcmsp.desc'),
       count: fmt(tcmsp?.total_herbs),
@@ -43,7 +85,7 @@ export function DataProvenanceSection() {
       snapshotId: tcmsp?.snapshot_id ?? null,
     },
     {
-      icon: Dna,
+      Icon: PeptideChainIcon,
       name: t('pages.about.dataProvenance.sources.dfbp.name'),
       desc: t('pages.about.dataProvenance.sources.dfbp.desc'),
       count: fmt(dfbp?.total_peptides),
@@ -71,7 +113,7 @@ export function DataProvenanceSection() {
 
         <div className="grid sm:grid-cols-2 gap-6">
           {sources.map((src, i) => {
-            const Icon = src.icon;
+            const { Icon } = src;
             return (
               <div key={src.name} className={`hp-card p-6 hp-reveal hp-reveal-delay-${(i % 2) + 1}`}>
                 <div className="flex items-start justify-between mb-4">
@@ -79,7 +121,8 @@ export function DataProvenanceSection() {
                     <h3 className="text-h5 font-semibold" style={{ color: 'var(--text-primary)' }}>{src.name}</h3>
                     <p className="text-body-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{src.desc}</p>
                   </div>
-                  <Icon size={22} className="text-[var(--color-primary)] opacity-60 shrink-0" />
+                  {/* 定制品牌图标：尺寸 20 档、opacity 0.7 档 */}
+                  <Icon className="bi bi-20 bi-op-70 shrink-0" style={{ color: 'var(--color-primary)' }} />
                 </div>
 
                 {/* 记录数（0/缺失 → 隐藏，不显示 0 当卖点） */}
@@ -93,15 +136,13 @@ export function DataProvenanceSection() {
                   </div>
                 )}
 
-                {/* 新鲜度刻度时间轴：hairline 主线 + 均分刻度 + 主色「最近同步」当前点 */}
-                <div className="hp-about-timeline" aria-hidden="true">
-                  <span className="hp-about-timeline-dot" />
-                </div>
+                {/* D3 真时间轴：3px 轨道 + 三级刻度 + 渐隐历史点 + 双层 halo 当前点 + mono 真实日期 */}
+                <FreshnessTimeline lastSync={src.lastSync} />
 
                 <div className="mt-4 space-y-2">
                   {/* 最近同步时点：null/无效 →「持续更新中」占位 */}
                   <div className="flex items-center gap-2 text-body-sm">
-                    <Clock size={15} className="text-[var(--color-primary)] opacity-70 shrink-0" />
+                    <TimelineFreshIcon className="bi bi-16 bi-op-70 shrink-0" style={{ color: 'var(--color-primary)' }} />
                     <span style={{ color: 'var(--text-secondary)' }}>
                       {t('pages.about.dataProvenance.labels.lastSync')}
                     </span>
@@ -112,7 +153,7 @@ export function DataProvenanceSection() {
                   {/* 快照 ID（缺失 → 隐藏整行） */}
                   {src.snapshotId && (
                     <div className="flex items-center gap-2 text-body-sm">
-                      <Fingerprint size={15} className="text-[var(--color-accent)] opacity-70 shrink-0" />
+                      <CrackleIcon className="bi bi-16 bi-op-70 shrink-0" style={{ color: 'var(--color-accent)' }} />
                       <span style={{ color: 'var(--text-secondary)' }}>
                         {t('pages.about.dataProvenance.labels.snapshot')}
                       </span>

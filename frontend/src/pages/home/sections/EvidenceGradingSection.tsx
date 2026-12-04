@@ -11,18 +11,47 @@
  *   - 数字字段缺失/0 → 隐藏该数字（不显示 0 当卖点）；食源分区缺项隐藏对应徽标。
  *   - label/unit/desc 一律 t()（项目铁律：后端只回数字）。
  *
+ * 品牌化（美术总监 P1）：
+ *   - 图标全部换成 components/brand/icons.tsx 定制品牌图标（本草×分子同语言），弃用 lucide。
+ *   - 证据强度条从 4.8px「下划线」重做为 5 格「信号强度仪表」（见 data-graphics.css D2）。
+ *
  * i18n：消费 pages.about.evidence.*（另一路 about-new-i18n 建键，本组件不建键）。
- * CSS：hp-section/hp-eyebrow/hp-h2/hp-lead/hp-card/hp-kpi-*（HomePage.css，经 about.css 兜底）。
+ * CSS：hp-* 骨架（HomePage.css / about.css 兜底）+ brand-icons.css + data-graphics.css。
  */
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Microscope, FlaskConical, Leaf, Ban, CircleDashed } from 'lucide-react';
 import { useReveal } from '../useReveal';
 import { useTypeStats, formatKpiNumber } from '../aboutData';
+import {
+  HexLeafIcon,
+  MoleculeRingIcon,
+  PeptideChainIcon,
+  CrackleIcon,
+} from '../../../components/brand/icons';
+import '../../../components/brand/brand-icons.css';
+import '../data-graphics.css';
 import '../about.css';
 
 /** 数字字段缺 0/缺失时不显示 0 当卖点：返回 null 由调用方隐藏。（纯函数，非 hook） */
 function fmtLevel(n: number | undefined): string | null {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? formatKpiNumber(n) : null;
+}
+
+/** 单枚 5 格强度仪表：filled = 填充格数（1–5），lv = 配色语义档（1/2/3）。（纯组件） */
+function StrengthMeter({ filled, lv }: { filled: number; lv: 1 | 2 | 3 }) {
+  const grade = lv === 1 ? 'I' : lv === 2 ? 'II' : 'III';
+  return (
+    <div className="hp-evg-meter" aria-hidden="true">
+      <div className="hp-evg-cells">
+        {Array.from({ length: 5 }, (_, k) => (
+          <span
+            key={k}
+            className={`hp-evg-cell lv${lv}${k < filled ? ' is-on' : ''}`}
+          />
+        ))}
+      </div>
+      <span className={`hp-evg-grade lv${lv}`}>{grade}</span>
+    </div>
+  );
 }
 
 export function EvidenceGradingSection() {
@@ -34,21 +63,26 @@ export function EvidenceGradingSection() {
   const food = stats?.food_partition;
 
   // 三级证据：lit_confirmed / pubmed_audited / synthetic_unverified
+  // 品牌图标映射（本草×分子同语言）：文献=HexLeaf(本草)；PubMed核验=MoleculeRing(现代分子)；
+  // 合成未验证=PeptideChain(氨基酸序列，诚实标注)。
   const levels = [
     {
-      icon: BookOpen,
+      Icon: HexLeafIcon,
+      filled: 5,
       value: fmtLevel(totals?.lit_confirmed),
       label: t('pages.about.evidence.levels.litConfirmed.label'),
       desc: t('pages.about.evidence.levels.litConfirmed.desc'),
     },
     {
-      icon: Microscope,
+      Icon: MoleculeRingIcon,
+      filled: 3,
       value: fmtLevel(totals?.pubmed_audited),
       label: t('pages.about.evidence.levels.pubmedAudited.label'),
       desc: t('pages.about.evidence.levels.pubmedAudited.desc'),
     },
     {
-      icon: FlaskConical,
+      Icon: PeptideChainIcon,
+      filled: 1,
       value: fmtLevel(totals?.synthetic_unverified),
       label: t('pages.about.evidence.levels.syntheticUnverified.label'),
       desc: t('pages.about.evidence.levels.syntheticUnverified.desc'),
@@ -56,10 +90,11 @@ export function EvidenceGradingSection() {
   ];
 
   // 食源三分区（缺项隐藏，unresolved 诚实展示）
+  // 品牌图标映射：真食源=HexLeaf(本草)；非食源=MoleculeRing(合成/现代)；待归类=Crackle(待定/未知)。
   const partitions = [
-    { icon: Leaf, value: fmtLevel(food?.food_derived), label: t('pages.about.evidence.food.foodDerived') },
-    { icon: Ban, value: fmtLevel(food?.non_food), label: t('pages.about.evidence.food.nonFood') },
-    { icon: CircleDashed, value: fmtLevel(food?.unresolved), label: t('pages.about.evidence.food.unresolved') },
+    { Icon: HexLeafIcon, value: fmtLevel(food?.food_derived), label: t('pages.about.evidence.food.foodDerived') },
+    { Icon: MoleculeRingIcon, value: fmtLevel(food?.non_food), label: t('pages.about.evidence.food.nonFood') },
+    { Icon: CrackleIcon, value: fmtLevel(food?.unresolved), label: t('pages.about.evidence.food.unresolved') },
   ].filter((p) => p.value !== null); // 缺 0/缺失 → 隐藏徽标
 
   return (
@@ -75,7 +110,9 @@ export function EvidenceGradingSection() {
         {/* 三级证据强度网格 */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {levels.map((lv, i) => {
-            const Icon = lv.icon;
+            const { Icon } = lv;
+            // A4 紫色语义：文献确证(HexLeaf)=本草墨绿；现代科学核验(MoleculeRing/PeptideChain)=紫
+            const iconColor = i === 0 ? 'var(--color-primary)' : 'var(--color-accent)';
             return (
               <div key={lv.label} className={`hp-card p-6 hp-reveal hp-reveal-delay-${(i % 3) + 1}`}>
                 <div className="flex items-start justify-between">
@@ -89,13 +126,11 @@ export function EvidenceGradingSection() {
                     <div className="hp-kpi-label">{lv.label}</div>
                     <div className="hp-kpi-desc">{lv.desc}</div>
                   </div>
-                  {/* A4 紫色语义：文献确证(BookOpen)=本草墨绿；现代科学核验(Microscope/FlaskConical)=紫 */}
-                  <Icon size={22} className={`shrink-0 ${i === 0 ? 'text-[var(--color-primary)]' : 'text-[var(--color-accent)]'} opacity-60`} />
+                  {/* 定制品牌图标：尺寸 20 档、opacity 0.7 档（收敛自七档尺寸/六档 opacity） */}
+                  <Icon className="bi bi-20 bi-op-70 shrink-0" style={{ color: iconColor }} />
                 </div>
-                {/* 递进强度条：宽度递减 + 颜色深浅递进，让「分级递进」看得见 */}
-                <div className="hp-about-strength" aria-hidden="true">
-                  <div className={`hp-about-strength-fill lv${i + 1}`} />
-                </div>
+                {/* D2 证据强度 5 格仪表：填充格数递减(5/3/1) + 双色语义递进，让「分级递进」看得见 */}
+                <StrengthMeter filled={lv.filled} lv={(i + 1) as 1 | 2 | 3} />
               </div>
             );
           })}
@@ -109,7 +144,7 @@ export function EvidenceGradingSection() {
             </p>
             <div className="flex flex-wrap gap-2.5">
               {partitions.map((p) => {
-                const Icon = p.icon;
+                const { Icon } = p;
                 return (
                   <span
                     key={p.label}
@@ -121,7 +156,7 @@ export function EvidenceGradingSection() {
                       borderRadius: 'var(--radius-Apple-sm)',
                     }}
                   >
-                    <Icon size={14} className="text-[var(--color-primary)] opacity-70" />
+                    <Icon className="bi bi-16 bi-op-70" style={{ color: 'var(--color-primary)' }} />
                     {p.label} · {p.value}
                   </span>
                 );

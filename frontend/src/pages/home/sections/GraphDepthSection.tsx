@@ -18,6 +18,7 @@ import { Handshake, Scale, Route, Link2, Stethoscope, Apple } from 'lucide-react
 import { useReveal } from '../useReveal';
 import { useSyncStats, formatKpiNumber } from '../aboutData';
 import '../about.css';
+import '../graph-graphics.css'; // 本轨专属：网络母题图形层（覆盖 about.css 的扁条/整体 opacity）
 
 /** 数字字段缺 0/缺失时不显示 0 当卖点。 */
 function fmt(n: number | undefined): string | null {
@@ -55,43 +56,76 @@ export function GraphDepthSection() {
           <p className="hp-lead">{t('pages.about.graphDepth.lead')}</p>
         </div>
 
-        {/* 关系网络图元：低对比「六节点 + 连线」，呼应图谱主题。
-            轨道B 升级——把网络锚定在一枚六边形（本草×分子共享几何母题）上，
-            中心节点=君（最大绿实心），主靶点=臣（紫），其余=佐使（递减）；
-            绿=本草节点 / 紫=分子靶点，双色语义与全页一致。stroke 继承 .hp-about-netmotif。 */}
-        <svg className="hp-about-netmotif mb-8" viewBox="0 0 600 72" aria-hidden="true" focusable="false">
-          {/* 六边形锚（围绕中心君节点，本草×分子共享母题） */}
+        {/* 关系网络母题：独立 band（viewBox 720×280，力导向 2D 散布）。
+            结构：一枚六边形（本草×分子共享几何母题）作「结构容器」——
+              君居中心（核心药材），臣落于顶点（化合物/分子·紫），佐落于相邻顶点（靶点/疾病），
+              使沿六边形外沿向外出枝（协同/拮抗末梢）。锚与网融为一体。
+            层级：半径 4:2.5:1.6:1 + 颜色明度（君实色/臣85%/佐60%/使35%），不用整体 opacity。
+            边权重三档：主通路(药材→化合物→靶点) 2.5px 实线+箭头；次要关系 1px 虚线。
+            CSS 见 graph-graphics.css（本轨专属）。 */}
+        <svg className="hp-about-netmotif mb-8" viewBox="0 0 720 280" aria-hidden="true" focusable="false">
+          <defs>
+            {/* 力导向「引力井」：核心节点径向晕，制造 2D 势场纵深 */}
+            <radialGradient id="netFieldGradient">
+              <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+            </radialGradient>
+            {/* 君节点立体渐变：顶部高光 → 主色球体 */}
+            <radialGradient id="netCoreGradient" cx="38%" cy="32%" r="72%">
+              <stop offset="0%" stopColor="var(--bg-canvas)" stopOpacity="0.55" />
+              <stop offset="45%" stopColor="var(--color-primary)" stopOpacity="1" />
+              <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="1" />
+            </radialGradient>
+            {/* 主通路流向箭头 */}
+            <marker id="netArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="var(--color-primary)" />
+            </marker>
+          </defs>
+
+          {/* 力导向势场 + 轨道参考环：节点被中心引力约束，非随手散布 */}
+          <circle className="net-field" cx="360" cy="146" r="170" />
+          <circle className="net-orbit" cx="360" cy="146" r="106" />
+          <circle className="net-orbit" cx="360" cy="146" r="160" />
+
+          {/* 六边形结构容器：君臣佐的骨架（顶点即节点锚位） */}
           <polygon
-            points={[0, 60, 120, 180, 240, 300].map((d) => {
-              const a = (Math.PI / 180) * (d - 30);
-              return `${(280 + 26 * Math.cos(a)).toFixed(1)},${(44 + 26 * Math.sin(a)).toFixed(1)}`;
-            }).join(' ')}
-            fill="none"
-            stroke="var(--color-primary)"
-            strokeWidth="1.2"
-            opacity="0.9"
+            className="net-hex"
+            points="360,40 451.8,93 451.8,199 360,252 268.2,199 268.2,93"
           />
-          <g>
-            <line x1="60" y1="36" x2="170" y2="18" />
-            <line x1="170" y1="18" x2="280" y2="44" />
-            <line x1="280" y1="44" x2="390" y2="22" />
-            <line x1="390" y1="22" x2="470" y2="50" />
-            <line x1="470" y1="50" x2="545" y2="26" />
-            <line x1="60" y1="36" x2="280" y2="44" />
-            <line x1="280" y1="44" x2="470" y2="50" />
-            <line x1="170" y1="18" x2="390" y2="22" />
+
+          {/* 次要关系（1px 虚线）：药材-疾病 / 药材-化合物 / 协同 / 拮抗 */}
+          <g className="net-edges">
+            <path className="net-edge net-edge--minor" d="M360,146 Q300,108 268.2,93" />
+            <path className="net-edge net-edge--minor" d="M360,146 Q300,184 268.2,199" />
+            <path className="net-edge net-edge--minor" d="M451.8,93 Q512,56 543.6,40" />
+            <path className="net-edge net-edge--minor" d="M268.2,93 Q208,132 176.4,146" />
           </g>
-          <g>
-            {/* 君：中心核心，最大，绿实心（本草根基） */}
-            <circle cx="280" cy="44" r="9" fill="var(--color-primary)" />
-            {/* 臣：主靶点/活性位点，次大，紫实心（分子） */}
-            <circle cx="390" cy="22" r="7.5" fill="var(--color-accent)" />
-            {/* 佐：次级，绿紫各一 */}
-            <circle cx="170" cy="18" r="6.5" fill="var(--color-primary)" />
-            <circle cx="470" cy="50" r="6" fill="var(--color-accent)" />
-            {/* 使：更小，低对比 */}
-            <circle cx="60" cy="36" r="5" fill="var(--color-primary)" />
-            <circle cx="545" cy="26" r="5" fill="var(--color-accent)" />
+
+          {/* 主通路（2.5px 实线 + 箭头）：药材→化合物→靶点，端点收进节点边以露箭头 */}
+          <path className="net-main-glow" d="M387.7,130 Q411,112 434.5,103" />
+          <path className="net-main-glow" d="M451.8,113 Q456,150 451.8,186.2" />
+          <g className="net-edges">
+            <path className="net-edge net-edge--main" d="M387.7,130 Q411,112 434.5,103" markerEnd="url(#netArrow)" />
+            <path className="net-edge net-edge--main" d="M451.8,113 Q456,150 451.8,186.2" markerEnd="url(#netArrow)" />
+          </g>
+
+          {/* 关系类型微标签（等宽=可计算，克制点缀，不抢图形；复用现有 i18n 键） */}
+          <text className="net-label" x="462" y="152">{t('pages.about.graphDepth.relations.compoundTargetPaths')}</text>
+          <text className="net-label" x="543.6" y="28" textAnchor="middle">{t('pages.about.graphDepth.relations.synergy')}</text>
+          <text className="net-label" x="176.4" y="170" textAnchor="middle">{t('pages.about.graphDepth.relations.antagonism')}</text>
+
+          {/* 节点：君臣佐使半径 4:2.5:1.6:1，白描边收口，明度做层级 */}
+          <g className="net-nodes">
+            {/* 使（35% 明度）：协同/拮抗末梢，向外出枝 */}
+            <circle className="net-node--shi" cx="543.6" cy="40" r="8" />
+            <circle className="net-node--shi" cx="176.4" cy="146" r="8" />
+            {/* 佐（60% 明度）：靶点 / 疾病，落六边形顶点 */}
+            <circle className="net-node--zuo" cx="451.8" cy="199" r="12.8" />
+            <circle className="net-node--zuo" cx="268.2" cy="93" r="12.8" />
+            {/* 臣（紫 85% 明度）：化合物/分子，落六边形顶点 */}
+            <circle className="net-node--chen" cx="451.8" cy="93" r="20" />
+            {/* 君（实色 + 立体渐变）：核心药材，居六边形中心 */}
+            <circle className="net-node--jun" cx="360" cy="146" r="32" />
           </g>
         </svg>
 
