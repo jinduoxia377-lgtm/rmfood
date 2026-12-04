@@ -3,7 +3,7 @@
  *
  * 定位：可信科研机构官网的「前门」，独立于促销落地页（/landing）。
  * 结构纪律（本次拆分后）：
- *   - 共用外壳（HomeNav / HomeFooter / HomeLanguageSwitcher）→ HomeChrome.tsx
+ *   - 共用外壳（HomeNav / HomeLanguageSwitcher）→ HomeChrome.tsx；统一页脚 → SiteFooter
  *   - 共用布局壳（skip-link + nav + main reveal + footer）→ SectionLayout.tsx
  *   - reveal-on-scroll hook → useReveal.ts
  *   - 各内容 section（About/Pillars/Innovation/DataAssets/Stories）→ sections/*.tsx
@@ -24,7 +24,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import HomeSEO from './HomeSEO';
 import { useReveal } from './useReveal';
-import { HomeNav, HomeFooter } from './HomeChrome';
+import { HomeNav } from './HomeChrome';
+import SiteFooter from '@/components/layout/SiteFooter';
 import './HomePage.css';
 
 // ── Hero ───────────────────────────────────────────────────────
@@ -507,7 +508,7 @@ export default function HomePage() {
         <PlatformOverview />
         <Collaborate />
       </main>
-      <HomeFooter />
+      <SiteFooter variant="marketing" tone="light" />
     </div>
   );
 }

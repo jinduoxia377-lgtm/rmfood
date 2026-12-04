@@ -1,5 +1,5 @@
 /**
- * HomeChrome — 企业门户首页共用外壳（导航 + 语言切换器 + 页脚）
+ * HomeChrome — 企业门户首页共用外壳（导航 + 语言切换器；统一页脚改由 SiteFooter 承担）
  *
  * 从 HomePage.tsx 原样搬移，供精简首页与各 section 独立路由页（经 SectionLayout）复用。
  * 纯结构性搬移：i18n key、CSS 类名、渲染结构一律不变。
@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@/components/ai/features/i18n';
-import { Beaker, ArrowRight, Menu, X, Globe, Mail } from 'lucide-react';
+import { Beaker, ArrowRight, Menu, X, Globe } from 'lucide-react';
 
 // ── 语言切换器（游客可见；桌面 globe 下拉，移动端为菜单内选择行） ──
 export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile' }) {
@@ -211,84 +211,3 @@ export function HomeNav() {
   );
 }
 
-// ── 页脚（链接指向各 section 独立路由页 + 站内页） ───────────────────
-export function HomeFooter() {
-  const { t } = useTranslation();
-  const year = new Date().getFullYear();
-  const cols = [
-    {
-      title: t('pages.home.footer.columns.platform.title'),
-      links: [
-        { label: t('pages.home.footer.columns.platform.links.platform'), href: '/platform' },
-        { label: t('pages.home.footer.columns.platform.links.innovation'), href: '/innovation' },
-        { label: t('pages.home.footer.columns.platform.links.data'), href: '/data' },
-        { label: t('pages.home.footer.columns.platform.links.landing'), href: '/landing' },
-      ],
-    },
-    {
-      title: t('pages.home.footer.columns.resources.title'),
-      links: [
-        { label: t('pages.home.footer.columns.resources.links.docs'), href: '/docs' },
-        { label: t('pages.home.footer.columns.resources.links.api'), href: '/api-docs' },
-        { label: t('pages.home.footer.columns.resources.links.faqs'), href: '/faqs' },
-      ],
-    },
-    {
-      title: t('pages.home.footer.columns.company.title'),
-      links: [
-        { label: t('pages.home.footer.columns.company.links.about'), href: '/about' },
-        { label: t('pages.home.footer.columns.company.links.careers'), href: '/careers' },
-        { label: t('pages.home.footer.columns.company.links.privacy'), href: '/privacy' },
-        { label: t('pages.home.footer.columns.company.links.terms'), href: '/terms' },
-      ],
-    },
-  ];
-  return (
-    <footer aria-label={t('pages.home.footer.ariaFooter')} className="hp-footer">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          <div className="col-span-2 md:col-span-1">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center" style={{ background: 'var(--color-primary-surface)' }}>
-                <Beaker size={13} color="white" strokeWidth={2.2} />
-              </div>
-              <span className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>{t('pages.home.brand.name')}</span>
-            </div>
-            <p className="text-body-sm leading-[1.7]" style={{ color: 'var(--text-secondary)' }}>
-              {t('pages.home.brand.slogan')}
-            </p>
-          </div>
-          {cols.map((col) => (
-            <div key={col.title}>
-              <h3 className="text-overline font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-primary)' }}>{col.title}</h3>
-              <ul className="space-y-2">
-                {col.links.map((l) => (
-                  <li key={l.label}>
-                    {l.href.startsWith('#') ? (
-                      <a href={l.href} className="text-body-sm hover:text-[var(--color-primary)] transition-colors" style={{ color: 'var(--text-secondary)' }}>{l.label}</a>
-                    ) : (
-                      <Link to={l.href} className="text-body-sm hover:text-[var(--color-primary)] transition-colors" style={{ color: 'var(--text-secondary)' }}>{l.label}</Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          <div>
-            <h3 className="text-overline font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-primary)' }}>{t('pages.home.footer.contactTitle')}</h3>
-            <ul className="space-y-2 text-body-sm" style={{ color: 'var(--text-secondary)' }}>
-              <li className="flex items-center gap-2"><Mail size={14} className="opacity-60" /> contact@rmfood.cn</li>
-              <li>{t('pages.home.footer.address')}</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-      <div className="hp-footer-bottom py-5">
-        <div className="max-w-6xl mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-caption" style={{ color: 'var(--text-secondary)' }}>
-          <p>&copy; {year} {t('pages.home.brand.copyrightYear', { year })}</p>
-          <p>{t('pages.home.footer.disclaimer')}</p>
-        </div>
-      </div>
-    </footer>
-  );
-}

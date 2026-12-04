@@ -273,21 +273,6 @@
 .hp-nav-mobile-divider {
   border-top: 1px solid var(--border-color);
 }
-.hp-footer {
-  background: var(--bg-surface-container);
-  border-top: 1px solid var(--border-color);
-}
-.hp-footer-bottom {
-  border-top: 1px solid var(--border-color);
-}
-/* 页脚文字链接的触控目标（WCAG 2.5.8 ≥24px）：视觉字号不变（text-body-sm），
-   仅用 min-height + 行高把可点击区域抬到 24px。 */
-.hp-footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  line-height: 24px;
-}
 
 /* ── 减少动效 ── */
 @media (prefers-reduced-motion: reduce) {
@@ -402,10 +387,4 @@
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
   border-radius: var(--radius-Apple-sm);
-}
-
-/* ── 页脚链接触控目标提到 44px（WCAG 2.5.5） ── */
-.hp-footer a {
-  min-height: 44px;
-  line-height: 44px;
 }

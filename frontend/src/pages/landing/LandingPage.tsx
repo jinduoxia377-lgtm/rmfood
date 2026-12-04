@@ -23,7 +23,7 @@ import { lazy } from 'react';
 import SEO from './SEO';
 import Navbar from './sections/Navbar';
 import Hero from './sections/Hero';
-import Footer from './sections/Footer';
+import SiteFooter from '@/components/layout/SiteFooter';
 import { LazySection } from './shared/LazySection';
 import './LandingPage.css';
 
@@ -68,7 +68,7 @@ export default function LandingPage() {
         <LazySection><FAQ /></LazySection>
         <LazySection><CTABanner /></LazySection>
       </main>
-      <Footer />
+      <SiteFooter variant="marketing" tone="dark" />
     </div>
   );
 }

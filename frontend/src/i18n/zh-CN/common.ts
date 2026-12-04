@@ -120,5 +120,48 @@ export default {
       statusFoodHomology: '药食同源',
       statusTcm: '中药材',
     },
+
+    // 全站统一页脚（SiteFooter）— 品牌名/全称/邮箱/官网来自 app.config，不做 i18n
+    footer: {
+      ariaLabel: '页脚 — 品牌信息与导航',
+      nav: {
+        platformTitle: '平台',
+        resourcesTitle: '资源',
+        companyTitle: '公司',
+        platform: '产品平台',
+        innovation: '创新能力',
+        data: '数据资产',
+        docs: '使用文档',
+        api: 'API 参考',
+        faqs: '常见问题',
+        about: '关于我们',
+        careers: '加入我们',
+        privacy: '隐私政策',
+        terms: '服务条款',
+      },
+      contact: {
+        title: '联系我们',
+        emailLabel: '邮箱',
+        siteLabel: '官网',
+        address: '福建省厦门市思明区',
+      },
+      social: {
+        github: 'GitHub',
+        wechat: '微信',
+      },
+      certifications: {
+        title: '安全合规',
+        class3: { name: '等保三级设计', desc: '已按网络安全等级保护三级要求开展架构设计与数据治理；未取得第三方认证' },
+        iso27001: { name: 'ISO 27001 设计', desc: '已按 ISO 27001 要求开展信息安全管理体系设计；未取得第三方认证' },
+        soc2: { name: 'SOC 2 设计', desc: '已按 SOC 2 Type II 要求开展安全与合规治理设计；未取得第三方认证' },
+        pipl: { name: 'PIPL 要求遵循', desc: '按《个人信息保护法》要求开展数据治理与合规设计；未取得官方合规认证' },
+        disclaimer: '以下为平台按相关标准/法规要求开展的架构设计与数据治理工作，不代表已取得对应第三方认证证书；如取得认证将另行公示。',
+      },
+      disclaimer: '本平台为配方研发辅助工具，所提供内容不构成医疗建议，不能替代医师诊断与治疗；证据不足处采用测量性表述。',
+      copyright: {
+        allRightsReserved: '保留所有权利',
+        businessLicense: '公安备案信息以官网公示为准',
+      },
+    },
   },
 }

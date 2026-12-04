@@ -119,5 +119,48 @@ export default {
       statusFoodHomology: 'Food homology',
       statusTcm: 'TCM herb',
     },
+
+    // Unified site footer (SiteFooter) — brand name/full name/email/site come from app.config, not i18n
+    footer: {
+      ariaLabel: 'Footer — brand info and navigation',
+      nav: {
+        platformTitle: 'Platform',
+        resourcesTitle: 'Resources',
+        companyTitle: 'Company',
+        platform: 'Product Platform',
+        innovation: 'Innovation',
+        data: 'Data Assets',
+        docs: 'Documentation',
+        api: 'API Reference',
+        faqs: 'FAQs',
+        about: 'About Us',
+        careers: 'Careers',
+        privacy: 'Privacy Policy',
+        terms: 'Terms of Service',
+      },
+      contact: {
+        title: 'Contact Us',
+        emailLabel: 'Email',
+        siteLabel: 'Website',
+        address: 'Siming District, Xiamen, Fujian, China',
+      },
+      social: {
+        github: 'GitHub',
+        wechat: 'WeChat',
+      },
+      certifications: {
+        title: 'Security & Compliance',
+        class3: { name: 'MLPS Level 3 Design', desc: 'Architecture and data governance carried out per China MLPS Level 3 requirements; no third-party certification obtained' },
+        iso27001: { name: 'ISO 27001 Design', desc: 'Information security management system designed per ISO 27001 requirements; no third-party certification obtained' },
+        soc2: { name: 'SOC 2 Design', desc: 'Security and compliance governance designed per SOC 2 Type II requirements; no third-party certification obtained' },
+        pipl: { name: 'PIPL Compliance', desc: 'Data governance and compliance designed per China Personal Information Protection Law; no official certification obtained' },
+        disclaimer: 'The following reflects architecture and data-governance work designed with reference to the relevant standards and regulations; it does not indicate that the corresponding third-party certification has been obtained. Any certification will be announced separately.',
+      },
+      disclaimer: 'This platform is an aid to formulation R&D. Its content does not constitute medical advice and cannot replace a physician\'s diagnosis or treatment; where evidence is limited, measured language is used.',
+      copyright: {
+        allRightsReserved: 'All rights reserved',
+        businessLicense: 'Public security filing information as published on the official website',
+      },
+    },
   },
 }

@@ -627,47 +627,6 @@ section[id] {
 
 /* ── Hero 区域背景网格 ── 重复定义已删除，保留上方点阵版 .lp-grid-bg */
 
-/* ── Footer 样式 — 使用设计系统 token ── */
-.lp-footer {
-  background: var(--color-neutral-900);
-  color: var(--color-neutral-400);
-}
-.lp-footer a {
-  color: var(--color-neutral-400);
-  text-decoration: none;
-  transition: color var(--duration-fast);
-}
-.lp-footer a:hover {
-  color: var(--color-neutral-200);
-}
-.lp-footer-label {
-  font-size: var(--text-overline);
-  font-weight: var(--text-overline-font-weight);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-neutral-400);
-}
-.lp-footer-desc {
-  font-size: var(--text-caption);
-  line-height: 1.65;
-  color: var(--color-neutral-400);
-}
-.lp-footer-link {
-  font-size: var(--text-body);
-  color: var(--color-neutral-400);
-  transition: color var(--duration-fast);
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-.lp-footer-link:hover {
-  color: var(--color-neutral-200);
-}
-.lp-footer-bottom {
-  border-color: var(--color-neutral-800);
-}
-
 /* ── 数据底座 — 聚合统计横幅 — 使用设计系统 token ── */
 .lp-data-panel {
   background: var(--color-neutral-900);
@@ -1177,11 +1136,6 @@ section[id] {
 .dark .lp-metric-card:hover,
 .dark .lp-data-card:hover {
   box-shadow: 0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.2);
-}
-
-/* ── Footer 暗色（进一步压暗，与画布产生层次） ── */
-.dark .lp-footer {
-  background: #000000;
 }
 
 /* ─────────────────────────────────────────────────────────────

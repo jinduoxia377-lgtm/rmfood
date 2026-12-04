@@ -30,7 +30,6 @@ import { ThemeSwitcher } from '@/theme';
 import CommandPalette from '@/components/ui/CommandPalette';
 import { useShortcutHelp } from '@/hooks/useKeyboardShortcuts.tsx';
 import { useBreakpoint, useSwipe } from '@/hooks/useMobile';
-import { envConfig } from '@/config/env';
 import { NotificationCenter } from '@/components/notification/NotificationCenter';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
 import { AppSidebar } from '@/components/layout/AppSidebar';
@@ -40,6 +39,7 @@ import {
   filterNavByRole,
   isActive as isNavActive,
 } from '@/components/layout/navConfig';
+import SiteFooter from '@/components/layout/SiteFooter';
 
 // ── 跳转链接（无障碍） ──
 function SkipLink() {
@@ -570,40 +570,10 @@ export default function MainLayout() {
         </main>
       </div>
 
-      {/* ── 站点页脚（A-14）──
-          此前全站没有 contentinfo 地标，屏幕阅读器缺少「页面底部信息」定位点。
-          补一条窄条：<footer> 是 <div> 的直接子元素（不在 main / section / article 内），
-          因此自动获得 contentinfo 角色。
-
-          P0 修复（390×844 实测）：页脚 top 709 / bottom 844，而底部导航
-          top 780 / 高 64 → 有 64px 落在固定导航栏下面。此前用 paddingBottom
-          往页脚内部加 64px，只把文字顶上去，页脚块本身仍然延伸到导航栏背后。
-          现在 <768px 直接 `hidden`：页脚只有 ICP 备案号 + 版权，而 64px 导航
-          已占手机屏高约 8%。display:none 的块不参与 flex 布局、不占空间，
-          因此隐藏后不会留下任何布局空隙；≥768px（md）保持原有 flex 布局不变。 */}
-      <footer
-        className="shrink-0 hidden md:flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2"
-        style={{
-          /* 768–1023px 平板档同时有页脚与底部导航（导航见 :611）。
-             页脚是静态元素、导航是 fixed 覆盖层，故此处需为其让出 64px，
-             否则页脚文字会被导航栏压住。≥1024px 无底部导航，余量为 0。 */
-          paddingBottom: isDesktop ? undefined : 'calc(64px + var(--safe-area-inset-bottom, 0px))',
-          fontSize: 'var(--text-caption, 12px)',
-          color: 'var(--text-secondary, #64748b)',
-        }}
-      >
-        <span className="inline-flex flex-wrap items-center gap-x-2">
-          <span>RMFOOD · {t('nav.platformName')}</span>
-          <span
-            className="rounded border border-neutral-300/60 px-1.5 py-px font-medium leading-none tracking-wide dark:border-neutral-700/60"
-            title={t('common.info')}
-          >
-            v{envConfig.app.version}
-          </span>
-          <span className="text-neutral-400 dark:text-neutral-600">闽ICP备2025096032号</span>
-        </span>
-        <span>© {new Date().getFullYear()} 莱茵分子</span>
-      </footer>
+      {/* ── 站点页脚（A-14）── 统一窄条 contentinfo（替换原内联窄条页脚）。
+          <footer> 是 <div> 的直接子元素（不在 main/section/article 内），
+          自动获得 contentinfo 角色。移动端高度由 SiteFooter bare 自身控制。 */}
+      <SiteFooter variant="bare" />
 
       {/* ── 底部导航栏（<1024px：手机 + 平板） ──
           P1 修复（820px 实测）：原条件 `isMobile`(<768) 与桌面侧边栏(≥1024)

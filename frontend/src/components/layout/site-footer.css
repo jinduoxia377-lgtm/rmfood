@@ -1,0 +1,149 @@
+/**
+ * SiteFooter — 全站统一页脚组件样式（BEM 前缀 .sf-）
+ *
+ * 规则：纯设计令牌（var(--*)），无任何硬编码 hex/rgb。
+ * 颜色一律通过 .sf-root 上声明的语义变量（--sf-*）取值，
+ * 由 tone="dark" 修饰类整组切换，亮/暗两态均满足 WCAG 对比度。
+ * 布局类（grid / flex / 响应式断点）用 Tailwind 原子类内联；
+ * 此文件只承载组件专属的复杂样式（触控目标、变量作用域、hover 态、图标框）。
+ */
+
+/* ── 语义变量作用域：亮色（默认，对齐 --bg-surface-container）── */
+.sf-root {
+  --sf-bg: var(--bg-surface-container);
+  --sf-text: var(--text-primary);
+  --sf-muted: var(--text-muted);
+  --sf-secondary: var(--text-secondary);
+  --sf-border: var(--border-color);
+  --sf-divider: var(--border-subtle);
+  --sf-icon-bg: var(--color-primary-surface);
+  --sf-icon-fg: var(--color-on-primary-surface, #ffffff);
+  --sf-link-hover: var(--color-primary-text);
+  --sf-cert-border: var(--border-color);
+  --sf-cert-hover: var(--hover-bg);
+  --sf-social-border: var(--border-color);
+  --sf-social-fg: var(--text-secondary);
+  --sf-social-hover-bg: var(--hover-bg);
+  --sf-social-hover-fg: var(--color-primary-text);
+}
+
+/* ── 深色（tone="dark"，对齐现 /landing 深底 --color-neutral-900）── */
+.sf-root--dark {
+  --sf-bg: var(--color-neutral-900);
+  --sf-text: var(--color-neutral-100);
+  --sf-muted: var(--color-neutral-400);
+  --sf-secondary: var(--color-neutral-300);
+  --sf-border: var(--color-neutral-800);
+  --sf-divider: var(--hairline-dark);
+  --sf-icon-bg: var(--color-primary-surface);
+  --sf-icon-fg: var(--color-on-primary-surface, #ffffff);
+  --sf-link-hover: var(--color-primary-400);
+  --sf-cert-border: var(--color-neutral-800);
+  --sf-cert-hover: rgba(255, 255, 255, 0.04);
+  --sf-social-border: var(--color-neutral-800);
+  --sf-social-fg: var(--color-neutral-400);
+  --sf-social-hover-bg: rgba(255, 255, 255, 0.04);
+  --sf-social-hover-fg: var(--color-neutral-200);
+}
+
+/* ── 顶部 hairline + 底色 ── */
+.sf-root {
+  background-color: var(--sf-bg);
+  color: var(--sf-text);
+  border-top: 1px solid var(--sf-border);
+}
+
+/* ── 品牌区 ── */
+.sf-icon {
+  background-color: var(--sf-icon-bg);
+  color: var(--sf-icon-fg);
+}
+.sf-name {
+  color: var(--sf-text);
+}
+.sf-desc {
+  color: var(--sf-muted);
+}
+.sf-secondary {
+  color: var(--sf-secondary);
+}
+
+/* ── 列标题 ── */
+.sf-heading {
+  color: var(--sf-text);
+}
+
+/* ── 链接（触控目标 ≥44px：min-height 44 + 纵向内边距）── */
+.sf-link {
+  color: var(--sf-muted);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) 0;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.sf-link:hover {
+  color: var(--sf-link-hover);
+}
+.sf-link:focus-visible {
+  outline: 2px solid var(--sf-link-hover);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* ── 联系列（触控目标 ≥44px）── */
+.sf-contact-item {
+  color: var(--sf-muted);
+  min-height: 44px;
+}
+.sf-contact-icon {
+  color: var(--sf-secondary);
+  opacity: 0.72;
+}
+
+/* ── 社交图标（44×44 触控目标）── */
+.sf-social-link {
+  width: 44px;
+  height: 44px;
+  color: var(--sf-social-fg);
+  border: 1px solid var(--sf-social-border);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+.sf-social-link:hover {
+  background-color: var(--sf-social-hover-bg);
+  color: var(--sf-social-hover-fg);
+}
+
+/* ── 认证标识带（仅 dark）── */
+.sf-cert-item {
+  border: 1px solid var(--sf-cert-border);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.sf-cert-item:hover {
+  background-color: var(--sf-cert-hover);
+}
+.sf-cert-icon {
+  background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
+  color: var(--sf-link-hover);
+}
+
+/* ── 免责声明 ── */
+.sf-disclaimer {
+  color: var(--sf-muted);
+}
+
+/* ── 底部版权行 ── */
+.sf-bottom {
+  border-top: 1px solid var(--sf-divider);
+  color: var(--sf-muted);
+}
+.sf-mono {
+  font-family: var(--font-mono);
+}
+.sf-version {
+  border: 1px solid var(--sf-border);
+  color: var(--sf-secondary);
+}

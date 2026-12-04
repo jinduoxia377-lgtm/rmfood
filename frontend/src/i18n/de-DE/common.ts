@@ -119,5 +119,48 @@ export default {
       statusFoodHomology: 'Lebensmittelhomologie',
       statusTcm: 'TCM-Kräuter',
     },
+
+    // Vereinheitlichter Website-Footer (SiteFooter) — Markenname/Vollname/E-Mail/Website stammen aus app.config, nicht i18n
+    footer: {
+      ariaLabel: 'Fußzeile — Markeninformationen und Navigation',
+      nav: {
+        platformTitle: 'Plattform',
+        resourcesTitle: 'Ressourcen',
+        companyTitle: 'Unternehmen',
+        platform: 'Produktplattform',
+        innovation: 'Innovation',
+        data: 'Datenassets',
+        docs: 'Dokumentation',
+        api: 'API-Referenz',
+        faqs: 'FAQ',
+        about: 'Über uns',
+        careers: 'Karriere',
+        privacy: 'Datenschutz',
+        terms: 'Nutzungsbedingungen',
+      },
+      contact: {
+        title: 'Kontakt',
+        emailLabel: 'E-Mail',
+        siteLabel: 'Website',
+        address: 'Siming-Bezirk, Xiamen, Fujian, China',
+      },
+      social: {
+        github: 'GitHub',
+        wechat: 'WeChat',
+      },
+      certifications: {
+        title: 'Sicherheit & Compliance',
+        class3: { name: 'MLPS Stufe 3 Design', desc: 'Architektur und Datengovernance nach den Anforderungen der chinesischen MLPS Stufe 3 gestaltet; keine Drittanbieter-Zertifizierung erlangt' },
+        iso27001: { name: 'ISO 27001 Design', desc: 'Managementsystem für Informationssicherheit nach ISO 27001 gestaltet; keine Drittanbieter-Zertifizierung erlangt' },
+        soc2: { name: 'SOC 2 Design', desc: 'Sicherheits- und Compliance-Governance nach SOC 2 Type II gestaltet; keine Drittanbieter-Zertifizierung erlangt' },
+        pipl: { name: 'PIPL-Konformität', desc: 'Datengovernance und Compliance nach dem chinesischen Gesetz zum Schutz personenbezogener Daten gestaltet; keine behördliche Zertifizierung erlangt' },
+        disclaimer: 'Die folgenden Angaben beschreiben Architektur- und Datengovernance-Arbeiten, die mit Bezug auf die einschlägigen Standards und Vorschriften gestaltet wurden; sie bedeuten nicht, dass die entsprechende Drittanbieter-Zertifizierung bereits erlangt wurde. Etwaige Zertifizierungen werden gesondert bekannt gegeben.',
+      },
+      disclaimer: 'Diese Plattform ist ein Hilfsmittel für die Formulierungs-F&E. Ihre Inhalte stellen keine medizinische Beratung dar und können die Diagnose oder Behandlung durch einen Arzt nicht ersetzen; bei begrenzter Evidenz wird eine messende Sprache verwendet.',
+      copyright: {
+        allRightsReserved: 'Alle Rechte vorbehalten',
+        businessLicense: 'Informationen zur Sicherheitsregistrierung gemäß Veröffentlichung auf der offiziellen Website',
+      },
+    },
   },
 }
