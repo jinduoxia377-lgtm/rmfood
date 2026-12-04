@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@/components/ai/features/i18n';
 import { Beaker, ArrowRight, Menu, X, Globe, Mail } from 'lucide-react';
 
@@ -102,24 +102,12 @@ export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile
 // ── 导航 ───────────────────────────────────────────────────────
 export function HomeNav() {
   const { t } = useTranslation();
+  const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  // ScrollSpy：跟踪当前视口所在区块，高亮对应锚点导航
-  const [activeId, setActiveId] = useState<string>('');
 
   useEffect(() => {
-    const sectionIds = ['about', 'platform', 'innovation', 'data', 'stories'];
-    const onScroll = () => {
-      setScrolled(window.scrollY > 60);
-      // 取顶部最靠近 nav 阈值（96px）且已进入视口的区块
-      const threshold = 96;
-      let current = '';
-      for (const id of sectionIds) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= threshold) current = id;
-      }
-      setActiveId(current);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 60);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -132,12 +120,19 @@ export function HomeNav() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // 拆分多路由页后导航为路由跳转：高亮按当前 pathname 匹配（剥掉可选 /en /de 语言前缀）。
+  // / → '/'；/platform → '/platform'；/en/data → '/data'；/de → '/'（首页）。
+  const segs = location.pathname.split('/').filter(Boolean);
+  const rest = segs[0] === 'en' || segs[0] === 'de' ? segs.slice(1) : segs;
+  const currentPath = '/' + rest.join('/');
+  const isActive = (to: string) => currentPath === to;
+
   const navLinks = [
-    { label: t('pages.home.nav.links.about'), href: '#about' },
-    { label: t('pages.home.nav.links.platform'), href: '#platform' },
-    { label: t('pages.home.nav.links.innovation'), href: '#innovation' },
-    { label: t('pages.home.nav.links.data'), href: '#data' },
-    { label: t('pages.home.nav.links.stories'), href: '#stories' },
+    { label: t('pages.home.nav.links.about'), to: '/about-platform' },
+    { label: t('pages.home.nav.links.platform'), to: '/platform' },
+    { label: t('pages.home.nav.links.innovation'), to: '/innovation' },
+    { label: t('pages.home.nav.links.data'), to: '/data' },
+    { label: t('pages.home.nav.links.stories'), to: '/stories' },
   ];
 
   return (
@@ -159,14 +154,14 @@ export function HomeNav() {
 
         <div className="hidden md:flex items-center gap-1">
           {navLinks.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              className={`hp-nav-link${activeId === l.href.slice(1) ? ' hp-nav-link-active' : ''}`}
-              aria-current={activeId === l.href.slice(1) ? 'true' : undefined}
+            <Link
+              key={l.to}
+              to={l.to}
+              className={`hp-nav-link${isActive(l.to) ? ' hp-nav-link-active' : ''}`}
+              aria-current={isActive(l.to) ? 'page' : undefined}
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -192,16 +187,16 @@ export function HomeNav() {
         <div className="hp-nav-mobile md:hidden">
           <div className="px-6 py-4 space-y-1">
             {navLinks.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
+              <Link
+                key={l.to}
+                to={l.to}
                 onClick={() => setOpen(false)}
-                className={`block text-body-lg font-medium py-3 min-h-[44px] flex items-center${activeId === l.href.slice(1) ? ' hp-nav-mobile-link-active' : ''}`}
+                className={`block text-body-lg font-medium py-3 min-h-[44px] flex items-center${isActive(l.to) ? ' hp-nav-mobile-link-active' : ''}`}
                 style={{ color: 'var(--text-primary)' }}
-                aria-current={activeId === l.href.slice(1) ? 'true' : undefined}
+                aria-current={isActive(l.to) ? 'page' : undefined}
               >
                 {l.label}
-              </a>
+              </Link>
             ))}
             <div className="hp-nav-mobile-divider pt-2 mt-2">
               <Link to="/login" className="hp-cta-primary w-full justify-center">
@@ -216,7 +211,7 @@ export function HomeNav() {
   );
 }
 
-// ── 页脚（首页专用，链接指向本页锚点 + 站内页） ───────────────────
+// ── 页脚（链接指向各 section 独立路由页 + 站内页） ───────────────────
 export function HomeFooter() {
   const { t } = useTranslation();
   const year = new Date().getFullYear();
@@ -224,9 +219,9 @@ export function HomeFooter() {
     {
       title: t('pages.home.footer.columns.platform.title'),
       links: [
-        { label: t('pages.home.footer.columns.platform.links.platform'), href: '#platform' },
-        { label: t('pages.home.footer.columns.platform.links.innovation'), href: '#innovation' },
-        { label: t('pages.home.footer.columns.platform.links.data'), href: '#data' },
+        { label: t('pages.home.footer.columns.platform.links.platform'), href: '/platform' },
+        { label: t('pages.home.footer.columns.platform.links.innovation'), href: '/innovation' },
+        { label: t('pages.home.footer.columns.platform.links.data'), href: '/data' },
         { label: t('pages.home.footer.columns.platform.links.landing'), href: '/landing' },
       ],
     },
