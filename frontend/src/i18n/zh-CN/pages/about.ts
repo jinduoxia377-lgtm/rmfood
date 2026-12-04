@@ -27,6 +27,72 @@ export default {
         },
       ],
     },
+    dataProvenance: {
+      eyebrow: '数据来源',
+      title: '权威数据库直连，时点可追溯',
+      lead: '核心数据持续从公开权威来源同步，并保留可追溯的同步快照。',
+      sources: {
+        tcmsp: {
+          name: 'TCMSP 中药材数据库',
+          desc: '中药材及其成分、靶点的基础数据来源。',
+          countLabel: '条记录',
+        },
+        dfbp: {
+          name: 'DFBP 生物活性肽数据库',
+          desc: '生物活性肽序列与活性 annotation 的数据来源。',
+          countLabel: '条记录',
+        },
+      },
+      labels: {
+        lastSync: '最近同步',
+        ongoing: '持续更新中',
+        snapshot: '可追溯快照',
+      },
+      scopeNote: '数据持续从权威来源同步，所列时点为最近一次更新，仅供研发参考。',
+    },
+    graphDepth: {
+      eyebrow: '关系深度',
+      title: '不止于节点总数，呈现关系类型的构成',
+      lead: '在图谱规模之外，进一步拆解协同、拮抗与通路等关系类型的分布。',
+      relations: {
+        synergy: '协同配伍关系',
+        antagonism: '拮抗配伍关系',
+        compoundTargetPaths: '化合物-靶点-疾病通路',
+        herbInteractions: '药材配伍关系',
+        diseases: '覆盖疾病',
+        foods: '覆盖食材',
+      },
+      noData: '关系构成数据暂不可用',
+      scopeNote: '此处呈现关系类型构成，区别于节点/边总数；覆盖疾病与通路为数据覆盖范围的中性描述，不含疗效暗示。',
+    },
+    evidence: {
+      eyebrow: '证据分级',
+      title: '以证据等级标注每一条记录',
+      lead: '对不同确证程度的记录分级呈现，证据不足处如实标注。',
+      levels: {
+        litConfirmed: {
+          label: '文献逐条确证',
+          desc: '经逐条文献 DOI 核验的记录。',
+        },
+        pubmedAudited: {
+          label: 'PubMed 审计',
+          desc: '经 PubMed 文献库交叉审计的记录。',
+        },
+        syntheticUnverified: {
+          label: '合成未验证',
+          desc: '计算预测或合成来源，尚未经实验确证。',
+        },
+      },
+      food: {
+        foodDerived: '食源活性肽',
+        nonFood: '非食源',
+        unresolved: '待归类',
+        scopeNote: '食源与非食源按来源属性划分，待归类项如实保留。',
+      },
+      noData: '暂无数据',
+      unitEntries: '条',
+      scopeNote: '证据不足处标注为潜力，不向消费者做医疗承诺。',
+    },
     seo: {
       title: '药食同源 配方研发平台 关于 — 莱茵分子 RMFOOD',
       description:

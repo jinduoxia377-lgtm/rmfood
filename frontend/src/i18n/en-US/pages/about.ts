@@ -28,6 +28,72 @@ export default {
         },
       ],
     },
+    dataProvenance: {
+      eyebrow: 'Data provenance',
+      title: 'Connected to authoritative databases, with traceable sync points',
+      lead: 'Core data is continuously synchronized from public authoritative sources, with traceable sync snapshots retained.',
+      sources: {
+        tcmsp: {
+          name: 'TCMSP medicinal-herb database',
+          desc: 'Source of herb data with their constituents and targets.',
+          countLabel: 'records',
+        },
+        dfbp: {
+          name: 'DFBP bioactive-peptide database',
+          desc: 'Source of bioactive-peptide sequences and activity annotations.',
+          countLabel: 'records',
+        },
+      },
+      labels: {
+        lastSync: 'Last sync',
+        ongoing: 'Continuously updated',
+        snapshot: 'Traceable snapshot',
+      },
+      scopeNote: 'Data is continuously synchronized from authoritative sources; the timestamps shown reflect the most recent update and are provided for research reference only.',
+    },
+    graphDepth: {
+      eyebrow: 'Relation depth',
+      title: 'Beyond total node counts — the composition of relation types',
+      lead: 'Beyond graph scale, break down how synergy, antagonism and pathway relations are distributed.',
+      relations: {
+        synergy: 'Synergistic pairings',
+        antagonism: 'Antagonistic pairings',
+        compoundTargetPaths: 'Compound–target–disease pathways',
+        herbInteractions: 'Herb–herb interactions',
+        diseases: 'Diseases covered',
+        foods: 'Ingredients covered',
+      },
+      noData: 'Relation-composition data currently unavailable',
+      scopeNote: 'These figures describe the composition of relation types and differ from total node/edge counts; covered diseases and pathways are neutral descriptions of data scope, with no therapeutic implication.',
+    },
+    evidence: {
+      eyebrow: 'Evidence grading',
+      title: 'Every record labeled by its level of evidence',
+      lead: 'Records are presented by degree of confirmation, with insufficient evidence stated as such.',
+      levels: {
+        litConfirmed: {
+          label: 'Literature-confirmed',
+          desc: 'Records verified against individual literature DOIs.',
+        },
+        pubmedAudited: {
+          label: 'PubMed-audited',
+          desc: 'Records cross-audited against the PubMed corpus.',
+        },
+        syntheticUnverified: {
+          label: 'Synthetic, unverified',
+          desc: 'Computationally predicted or synthetic in origin, not yet experimentally confirmed.',
+        },
+      },
+      food: {
+        foodDerived: 'Food-derived peptides',
+        nonFood: 'Non-food-derived',
+        unresolved: 'Unclassified',
+        scopeNote: 'Food-derived and non-food-derived are partitioned by source; unclassified entries are stated as such.',
+      },
+      noData: 'No data',
+      unitEntries: 'entries',
+      scopeNote: 'Where evidence is insufficient, findings are labeled as potential; no medical claims are made to consumers.',
+    },
     seo: {
       title: 'Food-Medicine Homology Formula R&D Platform — About | RMFOOD',
       description:
