@@ -57,6 +57,14 @@ const PrivacyPage = lazyWithPreload(() => import('@/pages/public/PrivacyPage'));
 const TermsPage = lazyWithPreload(() => import('@/pages/public/TermsPage'));
 const WhitelistApplyPage = lazyWithPreload(() => import('@/pages/whitelist/WhitelistApplyPage'));
 
+// 企业首页拆分出的 section 独立路由页（公开、多语言 URL）。
+// 懒加载对齐上方公开信息页风格；HomePage 仍同步加载（首屏根入口）。
+const PlatformPage = lazyWithPreload(() => import('@/pages/PlatformPage'));
+const InnovationPage = lazyWithPreload(() => import('@/pages/InnovationPage'));
+const DataPage = lazyWithPreload(() => import('@/pages/DataPage'));
+const StoriesPage = lazyWithPreload(() => import('@/pages/StoriesPage'));
+const AboutPlatformPage = lazyWithPreload(() => import('@/pages/AboutPlatformPage'));
+
 // 页面懒加载
 const FormulaListPage = lazyWithPreload(() => import('@/pages/formula/FormulaListPage'));
 const FormulaNewPage = lazyWithPreload(() => import('@/pages/formula/FormulaNewPage'));
@@ -283,6 +291,16 @@ function RootRoute() {
    路由配置 (react-router-dom v7)
    ═══════════════════════════════════════════ */
 
+// 企业首页 section 独立路由页的 (路径 → 元素) 表，用于生成 /en/* /de/* 多语言前缀路由。
+// 与 zh 默认路由共用同一懒加载组件；i18n.ts 依 pathname 首段推导初始语言。
+const SECTION_LANG_ROUTES = [
+  { path: '/platform', element: <Suspense fallback={<LoadingComponent />}><PlatformPage /></Suspense> },
+  { path: '/innovation', element: <Suspense fallback={<LoadingComponent />}><InnovationPage /></Suspense> },
+  { path: '/data', element: <Suspense fallback={<LoadingComponent />}><DataPage /></Suspense> },
+  { path: '/stories', element: <Suspense fallback={<LoadingComponent />}><StoriesPage /></Suspense> },
+  { path: '/about-platform', element: <Suspense fallback={<LoadingComponent />}><AboutPlatformPage /></Suspense> },
+];
+
 const router = createBrowserRouter([
   // 公开路由 — 登录页
   {
@@ -341,6 +359,23 @@ const router = createBrowserRouter([
   { path: '/careers', element: <CareersPage /> },
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/terms',   element: <TermsPage /> },
+
+  // 公开路由 — 企业首页 section 独立路由页（zh 默认路径）。
+  // 各页 = SectionLayout 包裹对应 section + 页级 SEO（canonical 自指，hreflang 互指 /en /de）。
+  // 需 Suspense 包裹（lazyWithPreload），对齐其它懒加载公开页。
+  { path: '/platform',       element: <Suspense fallback={<LoadingComponent />}><PlatformPage /></Suspense> },
+  { path: '/innovation',     element: <Suspense fallback={<LoadingComponent />}><InnovationPage /></Suspense> },
+  { path: '/data',           element: <Suspense fallback={<LoadingComponent />}><DataPage /></Suspense> },
+  { path: '/stories',        element: <Suspense fallback={<LoadingComponent />}><StoriesPage /></Suspense> },
+  { path: '/about-platform', element: <Suspense fallback={<LoadingComponent />}><AboutPlatformPage /></Suspense> },
+
+  // 公开路由 — section 页多语言 URL（/en/* /de/*）。
+  // i18n.ts 的 langFromPath() 读 pathname 首段（/en/x→en-US、/de/x→de-DE），
+  // 因此这些前缀页初始语言自动正确，无需改 i18n.ts。路由本身与 zh 版渲染同一组件。
+  ...SECTION_LANG_ROUTES.flatMap(({ path, element }) => [
+    { path: `/en${path}`, element },
+    { path: `/de${path}`, element },
+  ]),
 
   // 公开路由 — 企业官网首页（未登录访客的站点根入口）
   // / 不再被 AuthGuard 包裹：AuthGuard 会把未登录访客弹到 /login，

@@ -1,26 +1,26 @@
 /**
- * HomeSEO — 企业官网首页元信息
+ * HomeSEO — 企业官网首页 / 各 section 独立路由页 元信息
  *
- * 首页持有站点级身份（canonical = http://rmfood.cn/），
- * 与落地页（canonical = http://rmfood.cn/landing）互不争抢。
+ * 首页（不传 seoPath）持有站点级身份：canonical = http://rmfood.cn/。
+ * section 页（传 seoPath，如 '/platform'）持有该页 canonical，与首页/落地页互不争抢。
  *
- * i18n：title / description / keywords / JSON-LD 文案均经 t('pages.home.seo.*') 路由；
+ * i18n：title / description / keywords / JSON-LD 文案均经 t() 路由。
+ *   - 首页用 pages.home.seo.*。
+ *   - section 页复用现有 section 标题/导语 key（不新增 i18n key），见 SECTION_SEO。
  *   og:locale 由 i18n.language 动态映射（zh-CN→zh_CN / en-US→en_US / de-DE→de_DE）。
  *
- * 协议纪律：所有 URL 一律 http://（生产 https 不可达），严禁混入 https。
+ * canonical / og:url 按「页×语言」推导（BASE = http://rmfood.cn，全程 http:// + apex）：
+ *   zh → BASE + seoPath        en → BASE + /en + seoPath        de → BASE + /de + seoPath
+ *   首页 seoPath=''：zh → /    en → /en    de → /de（回到既有自指）。
+ * hreflang：每页一组互指（zh→{path}、en→/en{path}、de→/de{path}、x-default→zh）。
+ *
+ * 协议纪律：所有 URL 一律 http://（生产 https 不可达），严禁混入 https / www。
  */
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setMeta, setMetaProperty, setCanonical, setJsonLd } from '@/components/seo/head';
 
-// 首页 canonical：按语言各自自指（与 home-snapshot.mjs 的 LANGS 映射逐字段对齐）。
-// 关键：不能硬编码根域——否则 JS 接管后会把构建期注入的 /en·/de 自指 canonical
-// 覆盖回 /，与 hreflang(en→/en, de→/de) 矛盾，击穿"每语言独立可索引 URL"（ADR-047 D2）。
-const LANG_CANONICAL: Record<string, string> = {
-  'zh-CN': 'http://rmfood.cn/',
-  'en-US': 'http://rmfood.cn/en',
-  'de-DE': 'http://rmfood.cn/de',
-};
+const BASE = 'http://rmfood.cn';
 
 // og:locale 需下划线格式（zh_CN），与 i18n.language（zh-CN）不同
 const OG_LOCALE: Record<string, string> = {
@@ -29,20 +29,74 @@ const OG_LOCALE: Record<string, string> = {
   'de-DE': 'de_DE',
 };
 
-export default function HomeSEO() {
+// 语言前缀：zh 无前缀，en/de 各自独立语言 URL（hreflang 语义）
+const LANG_PREFIX: Record<string, string> = {
+  'zh-CN': '',
+  'en-US': '/en',
+  'de-DE': '/de',
+};
+
+// section 页的 title/description 兜底 key：全部复用现有 i18n key，不新增。
+// 首页（seoPath 为空/未传）不走此表，用 pages.home.seo.*。
+// descKeys 为候选链：取第一个非空翻译（pillars/stories 无 lead，回落到 eyebrow/title）。
+const SECTION_SEO: Record<string, { titleKey: string; descKeys: string[] }> = {
+  '/about-platform': {
+    titleKey: 'pages.home.about.title',
+    descKeys: ['pages.home.about.lead'],
+  },
+  '/platform': {
+    titleKey: 'pages.home.pillars.title',
+    descKeys: ['pages.home.pillars.eyebrow', 'pages.home.pillars.title'],
+  },
+  '/innovation': {
+    titleKey: 'pages.home.innovation.title',
+    descKeys: ['pages.home.innovation.lead'],
+  },
+  '/data': {
+    titleKey: 'pages.home.dataAssets.title',
+    descKeys: ['pages.home.dataAssets.lead'],
+  },
+  '/stories': {
+    titleKey: 'pages.home.stories.title',
+    descKeys: ['pages.home.stories.eyebrow', 'pages.home.stories.title'],
+  },
+};
+
+export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
   const { t, i18n } = useTranslation();
   const ogLocale = OG_LOCALE[i18n.language] ?? 'zh_CN';
 
   useEffect(() => {
-    const homeTitle = t('pages.home.seo.title');
-    const homeDescription = t('pages.home.seo.description');
-    const homeKeywords = t('pages.home.seo.keywords');
     const siteName = t('pages.home.seo.siteName');
-    // canonical 按当前语言自指（与 home-snapshot.mjs LANGS 对齐）；og:url 同步。
-    const canonical = LANG_CANONICAL[i18n.language] ?? 'http://rmfood.cn/';
+
+    // canonical 按「页×语言」自指；og:url 同步。首页 seoPath='' 回到 /、/en、/de。
+    const prefix = LANG_PREFIX[i18n.language] ?? '';
+    const canonical = `${BASE}${prefix}${seoPath}`;
+
+    // hreflang：每页一组互指（x-default 指向中文页）
+    const hreflang = [
+      { lang: 'zh-CN', href: `${BASE}${seoPath}` },
+      { lang: 'en-US', href: `${BASE}/en${seoPath}` },
+      { lang: 'de-DE', href: `${BASE}/de${seoPath}` },
+      { lang: 'x-default', href: `${BASE}${seoPath}` },
+    ];
+
+    // 标题/描述：section 页复用现有 key 兜底，首页用 seo.*。
+    // description 走 descKeys 候选链，取第一个非空翻译。
+    const sectionSeo = SECTION_SEO[seoPath];
+    const title = sectionSeo ? t(sectionSeo.titleKey) : t('pages.home.seo.title');
+    let description = t('pages.home.seo.description');
+    if (sectionSeo) {
+      for (const k of sectionSeo.descKeys) {
+        const v = t(k);
+        if (v && v !== k) { description = v; break; }
+      }
+    }
+    const keywords = t('pages.home.seo.keywords');
 
     // ── JSON-LD：站点级身份（Organization + WebSite + SoftwareApplication）────────
-    // 由渲染期 t() 组装，随语言切换更新。
+    // Organization / WebSite 为站点级共用节点（@id 固定、url 持根域）；
+    // SoftwareApplication 的 url 用当前页 canonical，使每页身份可区分。
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -80,7 +134,7 @@ export default function HomeSEO() {
           '@type': 'SoftwareApplication',
           '@id': 'http://rmfood.cn/#software',
           name: t('pages.home.seo.appName'),
-          url: 'http://rmfood.cn/',
+          url: canonical,
           applicationCategory: 'BusinessApplication',
           operatingSystem: 'Web',
           description: t('pages.home.seo.appDescription'),
@@ -90,15 +144,19 @@ export default function HomeSEO() {
       ],
     };
 
-    document.title = homeTitle;
+    document.title = title;
 
-    setMeta('description', homeDescription);
-    setMeta('keywords', homeKeywords);
+    setMeta('description', description);
+    setMeta('keywords', keywords);
     setMeta('author', t('pages.home.seo.author'));
     setMeta('robots', 'index, follow, max-image-preview:large');
 
-    setMetaProperty('og:title', homeTitle);
-    setMetaProperty('og:description', homeDescription);
+    // hreflang 互指：setMeta 复用同一 <link rel=alternate>？—— head.ts 的 setMeta 针对
+    // <meta> 标签，hreflang 需 <link rel=alternate hreflang>，故单独写。
+    setHreflang(hreflang);
+
+    setMetaProperty('og:title', title);
+    setMetaProperty('og:description', description);
     setMetaProperty('og:type', 'website');
     setMetaProperty('og:url', canonical);
     setMetaProperty('og:locale', ogLocale);
@@ -112,15 +170,31 @@ export default function HomeSEO() {
     setCanonical(canonical);
 
     setMeta('twitter:card', 'summary_large_image');
-    setMeta('twitter:title', homeTitle);
-    setMeta('twitter:description', homeDescription);
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
     setMeta('twitter:creator', '@rmfood');
     setMeta('twitter:image', 'http://rmfood.cn/og-cover.png');
     setMeta('twitter:image:alt', t('pages.home.seo.ogImageAlt'));
 
     setJsonLd(jsonLd);
-  }, [t, i18n.language, ogLocale]);
+  }, [t, i18n.language, ogLocale, seoPath]);
 
   // SEO 组件不渲染任何可见内容
   return null;
+}
+
+/**
+ * 写入一组 <link rel="alternate" hreflang>。
+ * 先清理本组件此前写入的（data-hreflang 标记），避免语言切换/页间导航叠加重复标签。
+ */
+function setHreflang(entries: Array<{ lang: string; href: string }>) {
+  document.querySelectorAll('link[rel="alternate"][data-hreflang]').forEach((el) => el.remove());
+  for (const { lang, href } of entries) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', lang);
+    link.setAttribute('href', href);
+    link.setAttribute('data-hreflang', 'true');
+    document.head.appendChild(link);
+  }
 }

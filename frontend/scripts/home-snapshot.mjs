@@ -1,21 +1,27 @@
 #!/usr/bin/env node
 /* eslint-disable no-console */
 /**
- * home-snapshot.mjs — 首页 `/` 预渲染快照生成器（方案 B：无浏览器、构建期内联）
+ * home-snapshot.mjs — 首页 `/` + 5 个 section 子页 的预渲染快照生成器
+ * （方案 B：无浏览器、构建期内联）
  *
- * 背景（GEO P0）：首页所有 GEO 信号原本锁在 HomeSEO.tsx 的 useEffect +
+ * 背景（GEO P0）：所有 GEO 信号原本锁在 HomeSEO.tsx 的 useEffect +
  *   head.ts 的 document.createElement 注入里，初始 HTML 是空 <div id="root">，
  *   不执行 JS 的 AI 爬虫（GPTBot / ClaudeBot / PerplexityBot / Google-Extended）
  *   抓 http://rmfood.cn/ 只能拿到空白壳，零结构化信号。
  *
  * 本模块职责（Vite build 之后，由 `npm run build` 末尾的 post-build 步骤调用 main()）：
- *   1. 加载 src/i18n/zh-CN/pages/home.ts 的真实 zh-CN 文案对象
+ *   1. 加载 src/i18n/{dir}/pages/home.ts 的真实文案对象
  *      （单一事实来源，不复制字符串，杜绝与源翻译漂移）。
  *   2. 组装 <head> GEO 信号：title / description / keywords / canonical /
- *      og:* 全系列 / twitter:* / JSON-LD（Organization + WebSite + SoftwareApplication）。
+ *      og:* 全系列 / twitter:* / hreflang / JSON-LD（Organization + WebSite + SoftwareApplication）。
  *      与 HomeSEO.tsx 逐字段对齐；所有 URL 一律 http://（生产 https 不可达）。
- *   3. 组装 #root 内的首屏可见快照（hero 标题/副标题 + about 段落 + 6 个数据资产
- *      label/value + 平台能力要点 + 页脚品牌）。
+ *   3. 组装 #root 内的首屏可见快照（每页取对应 section 的正文）。
+ *
+ * 产出（3 首页 + 5 子页 × 3 语言 = 18 静态页）：
+ *   首页    —— dist/index.html、dist/en/index.html、dist/de/index.html（保持既有产出不变）
+ *   section —— dist/{platform|innovation|data|stories|about-platform}/index.html
+ *              dist/en/{...}/index.html、dist/de/{...}/index.html
+ *              canonical 自指 http://rmfood.cn[/{en|de}]/{page}，hreflang 每页一组互指。
  *
  * hydration 纪律：React 的 createRoot().render() 会**清空 #root 既有 children 再挂载**，
  *   因此静态快照在 JS 加载后被正常接管、不会触发 hydration mismatch 报错。
@@ -29,19 +35,37 @@ import { spawn } from 'node:child_process';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.resolve(__dirname, '..');
 
-// 多语言首页配置：每语言各自的可索引 URL（GEO hreflang 前提 = 每语言独立 URL）。
-//   canonical  —— 该语言页的自指规范地址（hreflang 语义：此 URL 即此语言）
-//   htmlLang   —— <html lang> 取值（en/de 用主语言标签，与 Google hreflang 区域格式一致）
-//   outDir     —— 相对 dist 的输出子目录（zh 为 '' → dist/index.html）
+// 多语言配置：每语言各自的可索引 URL（GEO hreflang 前提 = 每语言独立 URL）。
+//   canonical —— 首页该语言的自指规范地址（seoPath='' 时使用）
+//   base      —— 该语言的前缀基址（section 页 canonical = base + seoPath）
+//   htmlLang  —— <html lang> 取值（en/de 用主语言标签，与 Google hreflang 区域格式一致）
+//   outDir    —— 相对 dist 的输出子目录（zh 为 '' → dist/index.html）
 const LANGS = [
-  { code: 'zh-CN', dir: 'zh-CN', outDir: '',   canonical: 'http://rmfood.cn/',   htmlLang: 'zh-CN' },
-  { code: 'en-US', dir: 'en-US', outDir: 'en', canonical: 'http://rmfood.cn/en', htmlLang: 'en' },
-  { code: 'de-DE', dir: 'de-DE', outDir: 'de', canonical: 'http://rmfood.cn/de', htmlLang: 'de' },
+  { code: 'zh-CN', dir: 'zh-CN', outDir: '',   canonical: 'http://rmfood.cn/',   base: 'http://rmfood.cn',     htmlLang: 'zh-CN' },
+  { code: 'en-US', dir: 'en-US', outDir: 'en', canonical: 'http://rmfood.cn/en', base: 'http://rmfood.cn/en',  htmlLang: 'en' },
+  { code: 'de-DE', dir: 'de-DE', outDir: 'de', canonical: 'http://rmfood.cn/de', base: 'http://rmfood.cn/de',  htmlLang: 'de' },
 ];
 // x-default 指向中文（站点默认语言）
 const X_DEFAULT_CANONICAL = LANGS[0].canonical;
 
 const SITE_URL = 'http://rmfood.cn/';
+
+/**
+ * 5 个 section 子页配置（与 App.tsx 路由 + HomeSEO SECTION_SEO 对齐）。
+ *   slug     —— dist 输出子目录名（= 路由段）
+ *   seoPath  —— 该页 canonical 路径（自指，无尾斜杠，对齐 nginx 301 目标）
+ *   titleKey —— title 取值 key（相对 home 对象）
+ *   descKeys —— description 候选链：取第一个非空翻译（pillars/stories 无 lead，
+ *               回落到 eyebrow/title，与 HomeSEO SECTION_SEO 逐字段一致）。
+ *   body     —— 该页静态正文快照构造器（从 home 文案树取对应 section 文案）。
+ */
+const SECTIONS = [
+  { slug: 'platform',       seoPath: '/platform',       titleKey: 'pillars.title',    descKeys: ['pillars.eyebrow', 'pillars.title'],    body: bodyPlatform },
+  { slug: 'innovation',     seoPath: '/innovation',     titleKey: 'innovation.title', descKeys: ['innovation.lead'],                     body: bodyInnovation },
+  { slug: 'data',           seoPath: '/data',           titleKey: 'dataAssets.title', descKeys: ['dataAssets.lead'],                     body: bodyData },
+  { slug: 'stories',        seoPath: '/stories',        titleKey: 'stories.title',    descKeys: ['stories.eyebrow', 'stories.title'],    body: bodyStories },
+  { slug: 'about-platform', seoPath: '/about-platform', titleKey: 'about.title',      descKeys: ['about.lead'],                          body: bodyAbout },
+];
 
 function homeTsPath(dir) {
   return path.join(FRONTEND, 'src', 'i18n', dir, 'pages', 'home.ts');
@@ -50,6 +74,16 @@ function homeTsPath(dir) {
 /** og:locale 下划线格式（与 i18n.language 的连字符格式不同）。 */
 const OG_LOCALE = { 'zh-CN': 'zh_CN', 'en-US': 'en_US', 'de-DE': 'de_DE' };
 
+/** 某语言在某 seoPath 上的自指 canonical：seoPath 为空 → 首页 canonical；否则 base+seoPath。 */
+function canonForLang(seoPath, lang) {
+  return seoPath ? `${lang.base}${seoPath}` : lang.canonical;
+}
+
+/** 取 home 文案树上的 dotted key 值（如 'pillars.title'）。 */
+function pick(tree, dotted) {
+  return String(dotted).split('.').reduce((o, k) => (o == null ? undefined : o[k]), tree);
+}
+
 function extractHome(tree) {
   const home = tree?.home;
   if (!home) throw new Error('[home-snapshot] 无法从 home.ts 解析出 home 文案树');
@@ -57,7 +91,7 @@ function extractHome(tree) {
 }
 
 /**
- * 一次性加载三语首页文案树（单一事实来源 = src/i18n/{dir}/pages/home.ts）。
+ * 一次性加载三语文案树（单一事实来源 = src/i18n/{dir}/pages/home.ts）。
  *
  * home.ts 是纯对象字面量（零 import、零类型注解），因此最稳的加载方式是
  * Node 22 原生 `--experimental-strip-types`，完全不依赖 esbuild / rolldown。
@@ -134,17 +168,24 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
-/** 组装 hreflang 四标签（三语互指 + x-default→zh）。三页此块完全相同，形成闭环。 */
-function buildHreflang() {
+/**
+ * 组装 hreflang 四标签（三语互指 + x-default→zh）。同一 seoPath 的各语言页此块
+ * 完全相同，形成闭环；不同 seoPath 的组互不相同（每页独立一组）。
+ */
+function buildHreflang(seoPath = '') {
   const tags = LANGS.map(
-    (l) => `    <link rel="alternate" hreflang="${l.htmlLang}" href="${l.canonical}" data-prerendered />`,
+    (l) => `    <link rel="alternate" hreflang="${l.htmlLang}" href="${canonForLang(seoPath, l)}" data-prerendered />`,
   );
-  tags.push(`    <link rel="alternate" hreflang="x-default" href="${X_DEFAULT_CANONICAL}" data-prerendered />`);
+  tags.push(`    <link rel="alternate" hreflang="x-default" href="${canonForLang(seoPath, LANGS[0])}" data-prerendered />`);
   return tags.join('\n');
 }
 
-/** 组装 <head> GEO 信号（返回要注入的 HTML 片段）。canonical/og:url 随语言自指。 */
-function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL) {
+/**
+ * 组装 <head> GEO 信号（返回要注入的 HTML 片段）。canonical/og:url 随语言+页自指。
+ * appUrl：SoftwareApplication 节点的 url。首页保持持根域（SITE_URL，与既有产出一致），
+ *         section 页持该页 canonical（对齐 HomeSEO：app url = 当前页 canonical）。
+ */
+function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL, appUrl = SITE_URL) {
   const title = seo.title;
   const description = seo.description;
   const keywords = seo.keywords;
@@ -185,7 +226,7 @@ function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL) {
         '@type': 'SoftwareApplication',
         '@id': 'http://rmfood.cn/#software',
         name: seo.appName,
-        url: SITE_URL,
+        url: appUrl,
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
         description: seo.appDescription,
@@ -230,6 +271,128 @@ function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL) {
     `    <script type="application/ld+json" data-prerendered>${JSON.stringify(jsonLd)}</script>`;
 
   return { title, metaHtml, jsonLdHtml };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 正文快照构造器（每个 section 一份）。风格对齐既有 buildBodySnapshot（hp-* class）。
+// 仅静态内容：stories/data 若走异步 API，这里只放静态兜底（i18n items 是构建期已知的
+// 静态文案），绝不把「空状态/加载中」当最终内容交给爬虫索引。
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** 通用页脚（各 section 复用，与首页一致）。入参为 home.brand 对象。 */
+function footerHtml(brand) {
+  return `      <footer class="hp-footer"><span>${esc(brand.name)}</span> · ${esc(brand.slogan)}</footer>`;
+}
+
+/** /platform —— 平台能力 = pillars（eyebrow + title + 4 张能力卡）。 */
+function bodyPlatform(home, code) {
+  const { pillars, brand } = home;
+  const items = pillars.items
+    .map((p) => `        <div class="hp-card"><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p></div>`)
+    .join('\n');
+  return `<div data-prerendered="section-platform-${code}">
+      <section class="hp-section" aria-labelledby="hp-platform-title">
+        <span class="hp-eyebrow">${esc(pillars.eyebrow)}</span>
+        <h1 id="hp-platform-title" class="hp-h2">${esc(pillars.title)}</h1>
+      </section>
+      <section class="hp-section hp-section-alt">
+${items}
+      </section>
+${footerHtml(brand)}
+    </div>`;
+}
+
+/** /innovation —— 研发创新 = innovation（eyebrow + title + lead + 流程 chips + 7 算法）。 */
+function bodyInnovation(home, code) {
+  const { innovation, brand } = home;
+  const pipelineSteps = Object.values(innovation.pipeline || {})
+    .map((s) => `<span>${esc(s)}</span>`)
+    .join('');
+  const algorithms = (innovation.algorithms || [])
+    .map((a) => `        <li>${esc(a)}</li>`)
+    .join('\n');
+  return `<div data-prerendered="section-innovation-${code}">
+      <section class="hp-section" aria-labelledby="hp-innovation-title">
+        <span class="hp-eyebrow">${esc(innovation.eyebrow)}</span>
+        <h1 id="hp-innovation-title" class="hp-h2">${esc(innovation.title)}</h1>
+        <p class="hp-lead">${esc(innovation.lead)}</p>
+        <div class="hp-badges">${pipelineSteps}</div>
+      </section>
+      <section class="hp-section hp-section-alt" aria-labelledby="hp-algorithms-title">
+        <h2 id="hp-algorithms-title" class="hp-h2">${esc(innovation.algorithmsHeading)}</h2>
+        <ul>
+${algorithms}
+        </ul>
+      </section>
+${footerHtml(brand)}
+    </div>`;
+}
+
+/** /data —— 数据资产 = dataAssets（title + lead + 6 个 KPI 卡）。 */
+function bodyData(home, code) {
+  const { dataAssets, brand } = home;
+  const items = (dataAssets.items || [])
+    .map(
+      (d) =>
+        `        <div class="hp-card"><div class="hp-kpi-value">${esc(d.value)}<span class="hp-kpi-unit">${esc(d.unit)}</span></div><div class="hp-kpi-label">${esc(d.label)}</div><div class="hp-kpi-desc">${esc(d.desc)}</div></div>`,
+    )
+    .join('\n');
+  return `<div data-prerendered="section-data-${code}">
+      <section class="hp-section" aria-labelledby="hp-data-title">
+        <span class="hp-eyebrow">${esc(dataAssets.eyebrow)}</span>
+        <h1 id="hp-data-title" class="hp-h2">${esc(dataAssets.title)}</h1>
+        <p class="hp-lead">${esc(dataAssets.lead)}</p>
+      </section>
+      <section class="hp-section hp-section-alt">
+${items}
+      </section>
+${footerHtml(brand)}
+    </div>`;
+}
+
+/**
+ * /stories —— 精选案例 = stories（title + 3 张静态案例卡）。
+ * 静态兜底纪律：stories.items 是构建期已知的静态文案，直接渲染；只有当 items 为空
+ * （极端异常）时才回落到 stories.empty，绝不把空状态当最终内容交给爬虫索引。
+ */
+function bodyStories(home, code) {
+  const { stories, brand } = home;
+  const list = stories.items && stories.items.length
+    ? stories.items
+        .map(
+          (s) =>
+            `        <div class="hp-card"><span class="hp-eyebrow">${esc(s.tag)}</span><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`,
+        )
+        .join('\n')
+    : `        <div class="hp-card"><p>${esc(stories.empty)}</p></div>`;
+  return `<div data-prerendered="section-stories-${code}">
+      <section class="hp-section" aria-labelledby="hp-stories-title">
+        <span class="hp-eyebrow">${esc(stories.eyebrow)}</span>
+        <h1 id="hp-stories-title" class="hp-h2">${esc(stories.title)}</h1>
+      </section>
+      <section class="hp-section hp-section-alt">
+${list}
+      </section>
+${footerHtml(brand)}
+    </div>`;
+}
+
+/** /about-platform —— 关于平台 = about（eyebrow + title + lead + 3 徽章）。 */
+function bodyAbout(home, code) {
+  const { about, brand } = home;
+  return `<div data-prerendered="section-about-platform-${code}">
+      <section class="hp-section" aria-labelledby="hp-about-title">
+        <span class="hp-eyebrow">${esc(about.eyebrow)}</span>
+        <h1 id="hp-about-title" class="hp-h2">${esc(about.title)}</h1>
+        <p class="hp-lead">${esc(about.lead)}</p>
+        <div class="hp-badges">
+          <span>${esc(about.badges.evidence)}</span>
+          <span>${esc(about.badges.quantified)}</span>
+          <span>${esc(about.badges.compliant)}</span>
+        </div>
+      </section>
+${footerHtml(brand)}
+    </div>`;
 }
 
 /** 组装 #root 内的首屏可见静态快照（覆盖爬虫可读的关键正文）。根节点标记随语言。 */
@@ -279,22 +442,77 @@ ${dataItems}
 }
 
 /**
- * 就地改造一份 dist/index.html（字符串 → 改造后的字符串）。
- * 纯函数：每轮都以 vite 产出的原始 index.html 为输入，避免多语言循环互相污染。
- * 幂等：先剥除已注入的 data-prerendered 片段再重新注入。
+ * section 页的 SEO：复用该语言 home.seo 的公共字段（keywords/author/siteName/JSON-LD 文案），
+ * 仅按 HomeSEO SECTION_SEO 覆盖 title / description（description 走 descKeys 候选链）。
  */
-export function injectHomeSnapshot(html, langEntry, home) {
-  const { code, canonical, htmlLang } = langEntry;
-  const { title, metaHtml, jsonLdHtml } = buildHeadTags(home.seo, code, canonical);
-  const hreflangHtml = buildHreflang();
-  const bodySnapshot = buildBodySnapshot(home, code);
+function sectionSeo(home, section) {
+  const title = pick(home, section.titleKey) ?? home.seo.title;
+  let description = home.seo.description;
+  for (const k of section.descKeys) {
+    const v = pick(home, k);
+    if (v && v !== k) { description = v; break; }
+  }
+  return { ...home.seo, title, description };
+}
 
-  // ── 幂等清理：移除上一次注入的片段 ──
-  let next = html.replace(/<script type="application\/ld\+json" data-prerendered>[\s\S]*?<\/script>/g, '');
-  next = next.replace(/<meta [^>]*data-prerendered\s*\/?>(\n|\r)?/g, '');
-  next = next.replace(/<link rel="canonical"[^>]*data-prerendered[^>]*>(\n|\r)?/g, '');
-  next = next.replace(/<link rel="alternate" hreflang="[^"]*" data-prerendered[^>]*>(\n|\r)?/g, '');
-  next = next.replace(/<div data-prerendered="home-[^"]*">[\s\S]*?<\/footer>\s*<\/div>/g, '');
+/**
+ * 就地改造一份 dist/index.html（字符串 → 改造后的字符串）。首页与 section 页共用。
+ * 纯函数：每轮都以 vite 产出的原始 index.html 为输入，避免多语言循环互相污染。
+ * 幂等：先剥除已注入的 data-prerendered 片段（按 marker 精确匹配本页标记）再重新注入。
+ *
+ * ctx = { code, htmlLang, canonical, seoPath }
+ * marker = 快照根节点 data-prerendered 值（home-* 或 section-*），供幂等清理定位。
+ */
+/**
+ * 剥除一份 HTML 里「所有」data-prerendered 注入块（不分 marker / 语言 / 页），使其回到
+ * vite 产出的干净模板态。
+ *
+ * 必要性：baseHtml 取自 dist/index.html，而本脚本自身会把注入后的首页写回 dist/index.html。
+ * 若下一轮直接以被注入的首页为模板，platform/data 等非首页会继承首页正文（跨页污染）。
+ * 生产流程「vite build → 单次 snapshot」不受影响（vite emptyOutDir 给出干净模板），但要让
+ * 脚本满足 f(f(x)) == f(x) 的幂等定义、可安全重复执行，必须先把任意残留注入块全部剥除。
+ */
+function stripAllPrerender(html) {
+  let next = html;
+  // head 注入块：build-time prerender 注释 → 块末 JSON-LD </script>，整块移除（含包裹空白）。
+  next = next.replace(
+    /\n[ \t]*<!-- ⬇️ build-time prerender[\s\S]*?<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\n?[ \t]*/g,
+    '',
+  );
+  // #root 正文块：任意 marker，连同包裹缩进/换行一并移除，使 #root 回到空壳。
+  next = next.replace(
+    /\n[ \t]*<div data-prerendered="[^"]*">[\s\S]*?<\/footer>[\s\S]*?<\/div>\n?[ \t]*/g,
+    '',
+  );
+  return next;
+}
+
+export function injectSnapshot(html, ctx, seo, bodySnapshot, marker) {
+  const { code, htmlLang, canonical, seoPath = '' } = ctx;
+  // SoftwareApplication.url：首页持根域（保持既有产出），section 页持本页 canonical。
+  const appUrl = seoPath ? canonical : SITE_URL;
+  const { title, metaHtml, jsonLdHtml } = buildHeadTags(seo, code, canonical, appUrl);
+  const hreflangHtml = buildHreflang(seoPath);
+
+  // ── 幂等清理：整块剥除上一次注入的片段（连注入时包裹的缩进/换行一并移除）──
+  // 必须整块剥除且吃掉前后包裹的空白，否则重复执行会在 </head> 前 / #root 内残留孤立空行，
+  // 逐轮累积导致体积膨胀（内容不变、f(f(x)) != f(x)，破坏幂等）。
+  const markerRe = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let next = html;
+  // head 注入块：从 build-time prerender 注释起，到块末 JSON-LD 的 </script> 止，整块移除。
+  // 块内含 meta / hreflang / canonical / ld+json；块内除 JSON-LD 外无其它 <script>，非贪婪即止于 ld+json。
+  next = next.replace(
+    /\n[ \t]*<!-- ⬇️ build-time prerender[\s\S]*?<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\n?[ \t]*/g,
+    '',
+  );
+  // #root 正文块：连同包裹的缩进/换行一并移除，使 #root 回到空壳 <div id="root"></div>。
+  next = next.replace(
+    new RegExp(
+      `\\n[ \\t]*<div data-prerendered="${markerRe}">[\\s\\S]*?<\\/footer>[\\s\\S]*?<\\/div>\\n?[ \\t]*`,
+      'g',
+    ),
+    '',
+  );
 
   // ── 剥除 base 模板硬编码的原生 meta（避免与下方注入的本地化版本重复）──
   // index.html:12 硬编码了中文 description/keywords/application-name，注入器只增不删会导致：
@@ -308,7 +526,7 @@ export function injectHomeSnapshot(html, langEntry, home) {
   next = next.replace(/<html lang="[^"]*">/, `<html lang="${htmlLang}">`);
 
   // ── <head>：在 </head> 前注入 meta 块 + hreflang + canonical + JSON-LD ──
-  const headBlock = `\n    <!-- ⬇️ build-time prerender (home-snapshot.mjs, ${code})：供不执行 JS 的 AI 爬虫读取 -->\n${metaHtml}\n${hreflangHtml}\n    <link rel="canonical" href="${canonical}" data-prerendered />\n${jsonLdHtml}\n  `;
+  const headBlock = `\n    <!-- ⬇️ build-time prerender (home-snapshot.mjs, ${code}${seoPath})：供不执行 JS 的 AI 爬虫读取 -->\n${metaHtml}\n${hreflangHtml}\n    <link rel="canonical" href="${canonical}" data-prerendered />\n${jsonLdHtml}\n  `;
   next = next.replace('</head>', `${headBlock}</head>`);
 
   // ── <title>：对齐 HomeSEO 的 document.title ──
@@ -324,16 +542,33 @@ export function injectHomeSnapshot(html, langEntry, home) {
   return next;
 }
 
+/** 兼容保留：首页快照注入（等价 injectSnapshot + home marker）。 */
+export function injectHomeSnapshot(html, langEntry, home) {
+  return injectSnapshot(
+    html,
+    { ...langEntry, seoPath: '' },
+    home.seo,
+    buildBodySnapshot(home, langEntry.code),
+    `home-${langEntry.code}`,
+  );
+}
+
 /**
- * 主入口：以 vite 产出的原始 dist/index.html 为模板，循环注入三语快照。
- * zh → dist/index.html；en → dist/en/index.html；de → dist/de/index.html。
+ * 主入口：以 vite 产出的原始 dist/index.html 为模板，注入 3 首页 + 15 section 页。
+ *   首页    —— zh → dist/index.html；en → dist/en/index.html；de → dist/de/index.html。
+ *   section —— dist[/{en|de}]/{slug}/index.html，各页 canonical 自指、hreflang 独立成组。
  * 由 `npm run build` 末尾的 `node scripts/home-snapshot.mjs` 调用。
+ * 幂等：每页均以未污染的 baseHtml 为输入，重跑覆盖同名产物。
  */
 export async function main() {
   const homes = await loadAllHomeI18n();
   const distIndex = path.join(FRONTEND, 'dist', 'index.html');
-  const baseHtml = readFileSync(distIndex, 'utf8'); // 始终以未污染的原始产物为模板
+  // dist/index.html 既是模板、也是本脚本首页循环的写回目标。先用 stripAllPrerender 把
+  // 可能残留的注入块全部剥除，得到等价于 vite 干净产出的 baseHtml，再统一注入各页 ——
+  // 这样无论 dist/index.html 是干净模板还是上一轮的注入产物，结果都一致（幂等）。
+  const baseHtml = stripAllPrerender(readFileSync(distIndex, 'utf8'));
 
+  // ── 1) 首页三语（保持既有产出不变）──
   for (const langEntry of LANGS) {
     const outPath = langEntry.outDir
       ? path.join(FRONTEND, 'dist', langEntry.outDir, 'index.html')
@@ -342,8 +577,35 @@ export async function main() {
     const out = injectHomeSnapshot(baseHtml, langEntry, homes[langEntry.code]);
     writeFileSync(outPath, out, 'utf8');
     const kb = (out.length / 1024).toFixed(1);
-    console.log(`[home-snapshot] ✅ ${langEntry.code} → ${path.relative(FRONTEND, outPath)}（${kb} KB）`);
+    console.log(`[home-snapshot] ✅ home ${langEntry.code} → ${path.relative(FRONTEND, outPath)}（${kb} KB）`);
   }
+
+  // ── 2) 5 section 子页 × 3 语言 = 15 静态页 ──
+  for (const section of SECTIONS) {
+    for (const langEntry of LANGS) {
+      const home = homes[langEntry.code];
+      const outPath = path.join(FRONTEND, 'dist', langEntry.outDir, section.slug, 'index.html');
+      mkdirSync(path.dirname(outPath), { recursive: true });
+      const ctx = {
+        code: langEntry.code,
+        htmlLang: langEntry.htmlLang,
+        canonical: canonForLang(section.seoPath, langEntry),
+        seoPath: section.seoPath,
+      };
+      const out = injectSnapshot(
+        baseHtml,
+        ctx,
+        sectionSeo(home, section),
+        section.body(home, langEntry.code),
+        `section-${section.slug}-${langEntry.code}`,
+      );
+      writeFileSync(outPath, out, 'utf8');
+      const kb = (out.length / 1024).toFixed(1);
+      console.log(`[home-snapshot] ✅ ${section.seoPath} ${langEntry.code} → ${path.relative(FRONTEND, outPath)}（${kb} KB）`);
+    }
+  }
+
+  console.log(`[home-snapshot] 🎉 完成：3 首页 + ${SECTIONS.length}×${LANGS.length}=15 子页 = ${3 + SECTIONS.length * LANGS.length} 静态页`);
 }
 
 // 直接执行本文件时运行（ESM：比较 argv[1] 与本文件路径）
