@@ -37,14 +37,23 @@ export default function AboutPlatformPage() {
       <HomeSEO seoPath="/about-platform" />
       <SectionLayout>
         <AboutSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <IngredientSearchSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <NetworkPharmacologySection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <RankingBrowserSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <PeptideExplorerSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <EvidenceGradingSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <DataProvenanceSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <GraphDepthSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <UseCasesSection />
+        <div className="hp-about-divider" aria-hidden="true" />
         <AboutCTA />
       </SectionLayout>
     </>

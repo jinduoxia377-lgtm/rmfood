@@ -16,8 +16,9 @@ import '../about.css';
 export function AboutCTA() {
   const { t } = useTranslation();
   return (
-    <section className="hp-section hp-section-alt" aria-labelledby="hp-about-cta-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
+    <section className="hp-section hp-section-alt hp-about-section--roomy" aria-labelledby="hp-about-cta-title">
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
+        <span className="hp-about-bignum" aria-hidden="true">10</span>
         <div className="max-w-2xl">
           <h2 id="hp-about-cta-title" className="hp-h2">{t('pages.home.collaborate.title')}</h2>
           <p className="hp-lead">{t('pages.home.collaborate.paragraph')}</p>

@@ -230,8 +230,9 @@ export function PeptideExplorerSection() {
   }
 
   return (
-    <section ref={ref} id="about-platform-peptides" className="hp-section" aria-labelledby="hp-platform-peptides-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
+    <section ref={ref} id="about-platform-peptides" className="hp-section hp-about-section--compact" aria-labelledby="hp-platform-peptides-title">
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
+        <span className="hp-about-bignum" aria-hidden="true">05</span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.peptideExplorer.eyebrow')}</span>
           <h2 id="hp-platform-peptides-title" className="hp-h2">{t('pages.about.peptideExplorer.title')}</h2>

@@ -41,13 +41,36 @@ export function GraphDepthSection() {
   ].filter((r) => r.value !== null); // 缺 0/缺失 → 隐藏徽标
 
   return (
-    <section ref={ref} id="about-graph-depth" className="hp-section" aria-labelledby="hp-about-graph-depth-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
+    <section ref={ref} id="about-graph-depth" className="hp-section hp-about-grid-bg hp-about-section--compact" aria-labelledby="hp-about-graph-depth-title">
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
+        <span className="hp-about-bignum" aria-hidden="true">08</span>
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.graphDepth.eyebrow')}</span>
           <h2 id="hp-about-graph-depth-title" className="hp-h2">{t('pages.about.graphDepth.title')}</h2>
           <p className="hp-lead">{t('pages.about.graphDepth.lead')}</p>
         </div>
+
+        {/* 关系网络图元：低对比「六节点 + 连线」，呼应图谱主题（复用 StoryMotif network 手法） */}
+        <svg className="hp-about-netmotif mb-8" viewBox="0 0 600 72" aria-hidden="true" focusable="false">
+          <g>
+            <line x1="60" y1="36" x2="170" y2="18" />
+            <line x1="170" y1="18" x2="280" y2="44" />
+            <line x1="280" y1="44" x2="390" y2="22" />
+            <line x1="390" y1="22" x2="470" y2="50" />
+            <line x1="470" y1="50" x2="545" y2="26" />
+            <line x1="60" y1="36" x2="280" y2="44" />
+            <line x1="280" y1="44" x2="470" y2="50" />
+            <line x1="170" y1="18" x2="390" y2="22" />
+          </g>
+          <g>
+            <circle cx="60" cy="36" r="7" />
+            <circle cx="170" cy="18" r="6" />
+            <circle cx="280" cy="44" r="8" />
+            <circle cx="390" cy="22" r="6" />
+            <circle cx="470" cy="50" r="7" />
+            <circle cx="545" cy="26" r="6" />
+          </g>
+        </svg>
 
         {relations.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">

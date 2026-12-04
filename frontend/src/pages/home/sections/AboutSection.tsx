@@ -30,18 +30,21 @@ export function AboutSection() {
     <section
       ref={ref}
       id="about"
-      className="hp-section hp-section-alt hp-reveal"
+      className="hp-section hp-section-alt hp-about-section--roomy hp-reveal"
       aria-labelledby="hp-about-title"
     >
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
+        <span className="hp-about-bignum" aria-hidden="true">01</span>
         <div className="max-w-3xl">
           <span className="hp-eyebrow">{t('pages.home.about.eyebrow')}</span>
-          <h2 id="hp-about-title" className="hp-h2">{t('pages.home.about.title')}</h2>
+          <h2 id="hp-about-title" className="hp-h2 hp-about-hero-title">
+            <span className="hp-about-gradient-text">{t('pages.home.about.title')}</span>
+          </h2>
           <p className="hp-lead">{t('pages.home.about.lead')}</p>
-          <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+          <div className="mt-6 flex flex-wrap gap-x-3 gap-y-3">
             {BADGES.map(({ icon: Icon, key }) => (
-              <span key={key} className="inline-flex items-center gap-2 text-body-sm" style={{ color: 'var(--text-secondary)' }}>
-                <Icon size={16} className="text-[var(--color-primary)]" />
+              <span key={key} className="hp-about-highlight text-body-sm px-3 py-1.5 gap-2">
+                <Icon size={16} />
                 {t(`pages.home.about.badges.${key}`)}
               </span>
             ))}

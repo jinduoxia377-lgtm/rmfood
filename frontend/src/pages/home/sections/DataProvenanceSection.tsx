@@ -57,11 +57,12 @@ export function DataProvenanceSection() {
     <section
       ref={ref}
       id="about-provenance"
-      className="hp-section"
+      className="hp-section hp-about-grid-bg"
       style={{ background: 'var(--bg-surface-container, #f8fafc)' }}
       aria-labelledby="hp-about-provenance-title"
     >
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
+        <span className="hp-about-bignum" aria-hidden="true">07</span>
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.dataProvenance.eyebrow')}</span>
           <h2 id="hp-about-provenance-title" className="hp-h2">{t('pages.about.dataProvenance.title')}</h2>
@@ -90,6 +91,11 @@ export function DataProvenanceSection() {
                     </span>
                   </div>
                 )}
+
+                {/* 新鲜度刻度时间轴：hairline 主线 + 均分刻度 + 主色「最近同步」当前点 */}
+                <div className="hp-about-timeline" aria-hidden="true">
+                  <span className="hp-about-timeline-dot" />
+                </div>
 
                 <div className="mt-4 space-y-2">
                   {/* 最近同步时点：null/无效 →「持续更新中」占位 */}

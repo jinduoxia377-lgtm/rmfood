@@ -63,8 +63,9 @@ export function EvidenceGradingSection() {
   ].filter((p) => p.value !== null); // 缺 0/缺失 → 隐藏徽标
 
   return (
-    <section ref={ref} id="about-evidence" className="hp-section" aria-labelledby="hp-about-evidence-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
+    <section ref={ref} id="about-evidence" className="hp-section hp-about-grid-bg" aria-labelledby="hp-about-evidence-title">
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
+        <span className="hp-about-bignum" aria-hidden="true">06</span>
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.evidence.eyebrow')}</span>
           <h2 id="hp-about-evidence-title" className="hp-h2">{t('pages.about.evidence.title')}</h2>
@@ -89,6 +90,10 @@ export function EvidenceGradingSection() {
                     <div className="hp-kpi-desc">{lv.desc}</div>
                   </div>
                   <Icon size={22} className="text-[var(--color-primary)] opacity-60 shrink-0" />
+                </div>
+                {/* 递进强度条：宽度递减 + 颜色深浅递进，让「分级递进」看得见 */}
+                <div className="hp-about-strength" aria-hidden="true">
+                  <div className={`hp-about-strength-fill lv${i + 1}`} />
                 </div>
               </div>
             );

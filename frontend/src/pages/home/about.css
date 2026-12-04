@@ -423,3 +423,171 @@
 }
 .hp-pe-pager-btn:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); outline: none; }
 .hp-pe-pager-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   美学增强层（P0–P8）— 线条感 + 编辑式节奏
+   一律复用现有设计令牌：颜色 var(--color-primary)/var(--border-color)/color-mix 派生，
+   间距 var(--space-apple-*)，圆角 var(--radius-Apple-*)，字号 var(--text-*)。
+   不引入外部依赖、不新增任何颜色。线条/网格/描边均为「精致」而非「炫技」。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 内容壳：作为描边序号/网络母题的定位上下文，并抬升到网格底纹之上 */
+.hp-about-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* P8 留白节奏：打破 80/80 单一值。头尾（Hero/CTA）呼吸更大，数据密集模块更紧凑 */
+.hp-about-section--roomy { padding: calc(var(--space-apple-section, 80px) * 1.4) 0; }
+.hp-about-section--compact { padding: calc(var(--space-apple-section, 80px) * 0.72) 0; }
+@media (max-width: 768px) {
+  .hp-about-section--roomy { padding: calc(var(--space-apple-section, 80px) * 0.9) 0; }
+  .hp-about-section--compact { padding: calc(var(--space-apple-section, 80px) * 0.5) 0; }
+}
+
+/* P0 section 间 hairline 渐变短线：64px 主色居中发丝线，消解相邻 section 生硬切换 */
+.hp-about-divider {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.hp-about-divider::before {
+  content: "";
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+}
+
+/* P1 装饰性描边大序号：--font-mono + 透明填充 + primary-container 1px 描边。
+   低对比（#d1fae5 极浅绿），只建立编辑式排版节奏，绝不与正文争焦点。 */
+.hp-about-bignum {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: calc(var(--text-h2-xl, 2.75rem) * 1.6);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-primary-container);
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 768px) {
+  .hp-about-bignum {
+    font-size: var(--text-h2-xl, 2.75rem);
+    top: calc(var(--space-apple-xs, 0.25rem) * -1);
+  }
+}
+
+/* P2 Hero 真渐变强调：background-clip:text + --gradient-text-primary。
+   ⚠️ 手写绕开 .text-gradient-* 的白字陷阱：必须 color/text-fill-color 皆 transparent。 */
+.hp-about-gradient-text {
+  background: var(--gradient-text-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+/* Hero 标题升级：--text-h2-xl(44px) 打破 h2 恒 32px 的单调 */
+.hp-about-hero-title {
+  font-size: var(--text-h2-xl, 2.75rem);
+  line-height: var(--text-h2-xl-line-height, 1.15);
+  letter-spacing: var(--text-h2-xl-tracking, -0.02em);
+}
+
+/* P3 坐标纸网格底纹：复用 .hp-story-figure::before 手法（主色 7%、24px 网格），
+   作数据/科研类 section 的底层质感。配合 .hp-about-shell(z-index:1) 让内容浮于网格之上。 */
+.hp-about-grid-bg { position: relative; }
+.hp-about-grid-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-primary) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+/* P4 网络药理 三段「节点—连线—节点」轨道：节点用 hp-about-link-node，
+   连线用 flex-1 虚线 + 线上 chevron。全页唯一名正言顺画流程线处。 */
+.hp-about-track {
+  flex: 1 1 auto;
+  min-width: 2.5rem;
+  display: flex;
+  align-items: center;
+}
+.hp-about-track-line {
+  flex: 1 1 auto;
+  border-top: 1px dashed var(--border-color, #e2e8f0);
+}
+.hp-about-track-chevron {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+  margin: 0 -2px;
+}
+
+/* P5 证据分级 递进强度条：宽度递减 + 颜色深浅递进（primary 实色 → primary 混白 → 中性），
+   让「三级证据分级递进」看得见。呼应 .hp-pe-evid 双色条（同 0.3rem 高、圆角 pill）。 */
+.hp-about-strength {
+  margin-top: var(--space-apple-md, 1rem);
+  height: 0.3rem;
+  border-radius: 9999px;
+  background: var(--border-color, #e2e8f0);
+  overflow: hidden;
+}
+.hp-about-strength-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+.hp-about-strength-fill.lv1 { width: 100%; background: var(--color-primary); }
+.hp-about-strength-fill.lv2 { width: 62%; background: color-mix(in srgb, var(--color-primary) 55%, var(--bg-canvas)); }
+.hp-about-strength-fill.lv3 { width: 34%; background: var(--text-tertiary, #94a3b8); opacity: 0.55; }
+
+/* P6 图谱深度 关系网络图元：低对比「六节点 + 连线」SVG，呼应 StoryMotif 的 network 骨架
+   （同 1.4px、opacity .28 主色）。作 section 装饰带，让「图谱」主题不再零图形。 */
+.hp-about-netmotif {
+  display: block;
+  width: 100%;
+  height: 72px;
+  stroke: var(--color-primary);
+  stroke-width: 1.4;
+  fill: none;
+  opacity: 0.28;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hp-about-netmotif circle { fill: var(--color-primary); stroke: none; }
+
+/* P7 数据来源 新鲜度刻度时间轴：hairline 主线 + 均分刻度 + 主色「最近同步」当前点，
+   呼应「数据溯源」主题。纯装饰刻度，不标注虚构时间数值。 */
+.hp-about-timeline {
+  position: relative;
+  height: 1px;
+  margin: var(--space-apple-lg, 1.5rem) 0 var(--space-apple-sm, 0.75rem);
+  background: var(--border-color, #e2e8f0);
+}
+.hp-about-timeline::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -3px;
+  height: 7px;
+  background-image: repeating-linear-gradient(90deg, var(--border-color, #e2e8f0) 0 1px, transparent 1px 25%);
+  opacity: 0.7;
+}
+.hp-about-timeline-dot {
+  position: absolute;
+  top: 50%;
+  left: 80%;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-50, #ecfdf5);
+}

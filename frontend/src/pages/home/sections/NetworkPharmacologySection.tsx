@@ -142,7 +142,8 @@ export function NetworkPharmacologySection() {
 
   return (
     <section ref={ref} id="about-platform-explore" className="hp-section hp-section-alt" aria-labelledby="hp-platform-explore-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
+        <span className="hp-about-bignum" aria-hidden="true">03</span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
           <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>
@@ -197,6 +198,7 @@ export function NetworkPharmacologySection() {
           {!loading && herb && (
             <div className="mt-6">
               <div className="flex flex-wrap items-center gap-3">
+                {/* 节点 1：药材 */}
                 <span className="hp-about-link-node text-body-sm px-4 py-2">
                   <span className="font-semibold">{herb.name_cn}</span>
                   {herb.name_latin && (
@@ -205,11 +207,32 @@ export function NetworkPharmacologySection() {
                     </span>
                   )}
                 </span>
-                <ArrowRight size={20} className="hp-about-link-arrow" />
-                <span className="text-body-sm" style={{ color: 'var(--text-secondary)' }}>
+                {/* 轨道 1：药材 → 化合物（虚线 + 线上 chevron） */}
+                <span className="hp-about-track" aria-hidden="true">
+                  <span className="hp-about-track-line" />
+                  <ArrowRight size={14} className="hp-about-track-chevron" />
+                  <span className="hp-about-track-line" />
+                </span>
+                {/* 节点 2：化合物 */}
+                <span className="hp-about-link-node text-body-sm px-4 py-2">
                   {herb.compound_count !== undefined
                     ? t('pages.about.platform.explore.compoundsCount', { count: formatNumber(herb.compound_count) })
                     : t('pages.about.platform.explore.compoundNode')}
+                </span>
+                {/* 轨道 2：化合物 → 相关肽 */}
+                <span className="hp-about-track" aria-hidden="true">
+                  <span className="hp-about-track-line" />
+                  <ArrowRight size={14} className="hp-about-track-chevron" />
+                  <span className="hp-about-track-line" />
+                </span>
+                {/* 节点 3：相关肽 */}
+                <span className="hp-about-link-node text-body-sm px-4 py-2">
+                  {t('pages.about.platform.explore.relatedPeptidesTitle')}
+                  {relatedPeptides.length > 0 && (
+                    <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
+                      {formatNumber(relatedPeptides.length)}
+                    </span>
+                  )}
                 </span>
               </div>
               {herb.effects && (
