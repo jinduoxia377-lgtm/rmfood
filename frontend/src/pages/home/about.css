@@ -458,28 +458,40 @@
   background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
 }
 
-/* P1 装饰性描边大序号：--font-mono + 透明填充 + primary-container 1px 描边。
-   低对比（#d1fae5 极浅绿），只建立编辑式排版节奏，绝不与正文争焦点。 */
+/* P1 → T3 竖排边注轴（margin-as-structure）：
+   原为「透明描边大序号」水印（右上、70px、3% 可见度），现改造为**可见实色 mono 竖排序号**，
+   落在**左边距列 x=144**（shell 左 padding 沟槽），writing-mode:vertical-rl 贴着页边距向下走，
+   成为贯穿全页的**第二根编辑轴**。序号从 3% 水印 → 结构元素（实色主色、mono、可读）。
+   若某轨给 .hp-about-bignum 加 data-label 属性，::after 会把 section 名一并竖排（i18n 安全：
+   文本仍来自 tsx 的 t()，CSS 只负责排版，绝不硬编码文案）。 */
 .hp-about-bignum {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0; /* x=144 边注轴：shell 左边距沟槽（lg px-8=32px 内），内容主轴 x=176 之左 */
+  writing-mode: vertical-rl;
+  text-orientation: mixed; /* 数字沿竖轴旋转 90°，读作一条向下的序号脊 */
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: calc(var(--text-h2-xl, 2.75rem) * 1.6);
+  font-size: 0.875rem; /* 14px：小而清晰的边注，不再是大水印 */
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.02em;
-  color: transparent;
-  /* A6：原 primary-container(#d1fae5 极浅绿)≈隐身 → 主色 30% 混透明，落在可见甜区 */
-  -webkit-text-stroke: 1px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  letter-spacing: 0.18em;
+  color: var(--color-primary); /* 实色主色：从「隐身」到「结构可见」的关键一跃 */
+  background: none;
+  -webkit-text-stroke: 0; /* 清除原透明描边 */
   pointer-events: none;
   user-select: none;
 }
-@media (max-width: 768px) {
-  .hp-about-bignum {
-    font-size: var(--text-h2-xl, 2.75rem);
-    top: calc(var(--space-apple-xs, 0.25rem) * -1);
-  }
+/* 竖排 section 名（可选钩子）：仅当 tsx 提供 data-label 时出现，纯 i18n 安全。 */
+.hp-about-bignum::after {
+  content: attr(data-label);
+  margin-block-start: 0.75em; /* 序号下方接排 section 名，同一条竖轴 */
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+@media (max-width: 1023px) {
+  /* 移动端边距沟槽太窄，竖排脊会挤占内容 → 收起竖排脊，保持单栏干净 */
+  .hp-about-bignum { display: none; }
 }
 
 /* P2 Hero 真渐变强调：background-clip:text + --gradient-text-primary。
@@ -493,11 +505,12 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-/* Hero 标题升级：--text-h1(56px) 编辑式大标题，建立强排版锚点（非 h2=32px） */
+/* Hero 标题升级：从 56px(--text-h1) 提到 **88–96px display 巨字**（Noto Serif SC，见 A1），
+   建立全页最高排版锚点。clamp(2.75rem,6vw,6rem)=44→96px，移动端自动收到 44px 不爆版。 */
 .hp-about-hero-title {
-  font-size: var(--text-h1, 3.5rem);
-  line-height: var(--text-h1-line-height, 1.1);
-  letter-spacing: var(--text-h1-tracking, -0.02em);
+  font-size: clamp(2.75rem, 6vw, 6rem); /* 44 → 96px 戏剧性 Hero display */
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 
 /* ── Hero 非对称双栏：左侧编辑式大标题，右侧大型分子结构图腾（视觉锚点）── */
@@ -546,16 +559,17 @@
   color: #ffffff;
 }
 .hp-about-cta-band .hp-about-bignum {
-  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.85); /* CTA 深绿带上竖排边注脊用白，与白字标题同调 */
+  -webkit-text-stroke: 0;
 }
 .hp-about-cta-band .hp-eyebrow { color: var(--color-primary-200, #a7f3d0); }
-/* A1+A2：CTA 标题启用衬线（典籍厚重）+ 升到 --text-h1(56px)，与 Hero 首尾尺度对称 */
+/* A1+A2：CTA 标题启用衬线（典籍厚重）+ 升到 **80–88px display**，与 Hero 首尾尺度对称收尾 */
 .hp-about-cta-band .hp-h2 {
   color: #ffffff;
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: var(--text-h1, 3.5rem);
-  line-height: var(--text-h1-line-height, 1.1);
-  letter-spacing: var(--text-h1-tracking, -0.02em);
+  font-size: clamp(2.75rem, 5.5vw, 5.5rem); /* 44 → 88px CTA display 巨字 */
+  line-height: 1.08;
+  letter-spacing: -0.025em;
 }
 .hp-about-cta-band .hp-lead { color: rgba(255, 255, 255, 0.88); }
 .hp-about-cta-band .hp-about-cta-motif {
@@ -704,11 +718,10 @@
 }
 .hp-about-cta-band .hp-h2 { color: #ffffff; } /* CTA 深绿渐变带上保持白字 */
 
-/* A6 dark 模式适配：描边大序号在暗色下用浅绿描边才可见。
-   说明：色阶在暗色下整体反转，亮色侧的 primary-300(#6ee7b7) 对应暗色侧的 primary-600，
-   故此处取 primary-600（等价于任务所述「primary-300 的可见浅绿」），保证暗底上隐约可见。 */
+/* A6 dark 模式适配：竖排边注轴在暗色下用浅绿实色才可见（色阶反转，亮侧 primary-300
+   对应暗侧 primary-600）。原描边方案已随 T3 改为实色，这里改调 color 而非 text-stroke。 */
 .dark .hp-about-bignum {
-  -webkit-text-stroke: 1px var(--color-primary-600);
+  color: var(--color-primary-600);
 }
 
 /* A4 紫色语义化：--color-accent(紫)=分子/现代/计算旗手。只点在数据快照模块「最该跳出来的
@@ -718,7 +731,7 @@
 /* A5 数据英雄数字：44px 主数，从 hp-kpi-value(封顶 40px、几乎与 32px 标题同尺度)拉开落差。
    主数 primary-metric 用 .hp-about-kpi-hero；图谱深度最大关系数用 .hp-about-kpi-hero-xl。 */
 .hp-about-kpi-hero {
-  font-size: var(--text-h2-xl, 2.75rem); /* 44px */
+  font-size: clamp(3rem, 4.5vw, 4rem); /* 48→64px 主数（原 44px），与 32px 从数拉开落差 */
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -726,10 +739,10 @@
   color: var(--color-accent); /* 主数即「现代科学可计算」语义，紫色出场 */
 }
 .hp-about-kpi-hero-xl {
-  font-size: clamp(2.75rem, 5vw, 3.5rem); /* 44px→56px，图谱最大关系数占半栏 */
-  line-height: 1.02;
+  font-size: clamp(3.5rem, 7vw, 6rem); /* 56→96px 图形化巨数，跨栏成「数字地形」 */
+  line-height: 0.98;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--color-accent);
 }
@@ -754,4 +767,137 @@
 .hp-about-graph-hero {
   border-left: 3px solid var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 5%, var(--bg-canvas, #ffffff));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   T1 · 真正的 12 栏编辑栅格（提供「动态非对称」snap 点）
+   内容区 1152px（.hp-about-shell max-w-6xl）= 12 栏 + 11 沟槽(24px)。
+   左主轴 x=176=第 1 栏；新增边注轴 x=144=页边距列（见 .hp-about-bignum 竖排脊）。
+   snap 点 = 176 + n×92（col 68 + gutter 24），暴露为 --hp-about-col-unit 供参考；
+   实际布局用 fr 栅格（响应式稳健），col-span 工具类让 section 敢占不同栏宽组合。
+   作用域：全部限定 .hp-about-shell 内，绝不污染共用 .hp-h2/.hp-lead 的其它页面。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 栅格令牌挂在 shell 上：gap=24px，单一栏位节拍 92px(68+24)，基线节奏 26px */
+.hp-about-shell {
+  --hp-about-cols: 12;
+  --hp-about-gap: 24px;      /* 沟槽 */
+  --hp-about-col-unit: 92px; /* snap 节拍 = col + gutter，供绝对定位/参考 */
+  --hp-about-baseline: 26px; /* 垂直节奏基线（正文 16/26） */
+}
+
+/* 12 栏栅格容器：内容区铺满 12 栏，沟槽 24px */
+.hp-about-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--hp-about-cols, 12), minmax(0, 1fr));
+  column-gap: var(--hp-about-gap, 24px);
+  align-items: start;
+}
+
+/* 栏宽工具类：.hp-about-col-N = 占 N 栏（N=1..12），section 可自由组合非对称栏宽 */
+.hp-about-col-1  { grid-column: span 1; }
+.hp-about-col-2  { grid-column: span 2; }
+.hp-about-col-3  { grid-column: span 3; }
+.hp-about-col-4  { grid-column: span 4; }
+.hp-about-col-5  { grid-column: span 5; }
+.hp-about-col-6  { grid-column: span 6; }
+.hp-about-col-7  { grid-column: span 7; }
+.hp-about-col-8  { grid-column: span 8; }
+.hp-about-col-9  { grid-column: span 9; }
+.hp-about-col-10 { grid-column: span 10; }
+.hp-about-col-11 { grid-column: span 11; }
+.hp-about-col-12 { grid-column: span 12; }
+
+/* 起始栏工具类（可选，用于精确落位到某一 snap 列） */
+.hp-about-start-1  { grid-column-start: 1; }
+.hp-about-start-4  { grid-column-start: 4; }
+.hp-about-start-7  { grid-column-start: 7; }
+.hp-about-start-10 { grid-column-start: 10; }
+
+/* Hero 非对称双栏 → 真正的 12 栏编辑栅格：标题占 1–7 栏，分子图腾占 8–12 栏。
+   这是 12 栏栅格的「结构性首次调用」：右侧空间不再闲置。 */
+.hp-about-hero {
+  display: grid;
+  grid-template-columns: repeat(var(--hp-about-cols, 12), minmax(0, 1fr));
+  column-gap: var(--hp-about-gap, 24px);
+  align-items: center;
+}
+.hp-about-hero > div:first-child { grid-column: span 7; }  /* 标题块 1–7 栏 */
+.hp-about-hero-motif { grid-column: span 5; }              /* 图腾 8–12 栏 */
+
+/* 平板/移动端：Hero 塌回单栏并收起大图腾（保留 ≤1024 旧意图：小屏让文字当焦点）；
+   12 栏栅格塌成单栏，所有 col-span 归位 auto，避免小屏爆版 */
+@media (max-width: 1023px) {
+  .hp-about-hero { grid-template-columns: 1fr; }
+  .hp-about-hero > div:first-child,
+  .hp-about-hero-motif { grid-column: auto; }
+  .hp-about-hero-motif { display: none; } /* 同旧版：≤1024 收起大图腾，保留文字焦点 */
+}
+@media (max-width: 767px) {
+  .hp-about-grid { grid-template-columns: 1fr; }
+  .hp-about-grid > [class*='hp-about-col-'],
+  .hp-about-grid > [class*='hp-about-start-'] {
+    grid-column: auto;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   T2 · 戏剧性尺度阶梯（可感知跨度 4.6× → ~10×）
+   阶梯（桌面 / 移动 clamp 下限）：
+     display-xl 120px ← 签名瞬间（衬线）      |  caption/eyebrow 12px
+     display-lg  96px ← Hero/CTA 巨字（衬线） |  → 120/12 = 10× 可感知跨度
+     display-md  72px ← 强调小标题（衬线）
+     figure-xl  128px ← 图形化巨数（mono/tabular，「数字地形」）
+     kpi-hero    64px ← KPI 主数            kpi-sub 32px ← KPI 从数
+     section h2  44px ← 解放 8 个恒定 32px   lead 18px ← 正文编辑感
+   全部 clamp 收缩，移动端落到下限不爆版。只用现有令牌色，零新色零依赖。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* Display 阶梯类：供 Hero/CTA/签名模块显式调用（衬线 = 典籍厚重） */
+.hp-about-display-xl {
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
+  font-size: clamp(4.25rem, 10vw, 7.5rem); /* 68 → 120px 签名巨字 */
+  line-height: 1.0;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+.hp-about-display-lg {
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
+  font-size: clamp(3.25rem, 8vw, 6rem); /* 52 → 96px */
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.hp-about-display-md {
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
+  font-size: clamp(2.5rem, 6vw, 4.5rem); /* 40 → 72px */
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+/* 图形化巨数：Inter/mono tabular，跨栏排成「数字地形」（≠ 衬线 display 的语义） */
+.hp-about-figure-xl {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: clamp(4rem, 9vw, 8rem); /* 64 → 128px 巨数 */
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* section h2 解放：8 个模块恒定 32px → 44px(--text-h2-xl)，打破中段尺度坍塌。
+   :not(.hp-about-hero-title) 把 Hero 巨字排除在外（Hero 已单独 96px）；
+   CTA h2 在 .hp-about-inner 非 shell，不受此规则影响（已单独 88px）。
+   特异性 (0,3,0) > 共用 .hp-h2 (0,1,0)，且作用域锁死 .hp-about-shell，不污染其它页。 */
+.hp-about-shell .hp-h2:not(.hp-about-hero-title) {
+  font-size: var(--text-h2-xl, 2.75rem); /* 44px */
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: calc(var(--hp-about-baseline, 26px) * 1); /* 基线节奏 */
+}
+
+/* 正文 lead 编辑感：16px → 18px / lh 1.7。仅作用域 .hp-about-shell，不动共用 .hp-lead。 */
+.hp-about-shell .hp-lead {
+  font-size: 1.125rem; /* 18px */
+  line-height: 1.7;
 }

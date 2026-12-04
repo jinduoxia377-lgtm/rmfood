@@ -13,6 +13,30 @@
  */
 export default {
   about: {
+    // Akteneinleitungen der Fünf-Akt-Erzählung (II–V; Akt I = das Hero selbst, ohne separate Einleitung).
+    // Spiegelt die Act-Gruppierung in AboutPlatformPage.tsx; Texte in i18n, alle drei Sprachen.
+    acts: {
+      trust: {
+        marker: 'II',
+        label: 'Warum es vertrauenswürdig ist',
+        intro: 'Zuerst: wie wir ehrlich mit Evidenz umgehen – gestuft, herkunftsverfolgt und Eintrag für Eintrag nachprüfbar.',
+      },
+      method: {
+        marker: 'III',
+        label: 'Wie wir es tun',
+        intro: 'Wir verbinden die Kombinationslogik von Jun-Chen-Zuo-Shi mit Methoden der Netzwerkpharmakologie und übersetzen Kombinationserfahrung in berechenbare molekulare Ketten.',
+      },
+      capability: {
+        marker: 'IV',
+        label: 'Sichtbare Fähigkeiten',
+        intro: 'Diese Fähigkeiten sind in der öffentlichen Vorschau bedienbar – Suche, Rangliste und Drilldown sind repräsentative Ausschnitte echter Daten.',
+      },
+      audience: {
+        marker: 'V',
+        label: 'Mit wem wir zusammenarbeiten',
+        intro: 'Diese Methode dient drei Arten von F&E-Teams – von der Inhaltsstoff-Auswahl bis zur Konformitätsdokumentation; unterschiedliche Partner, unterschiedliche Ausgangspunkte.',
+      },
+    },
     useCases: {
       eyebrow: 'Für wen',
       title: 'F&E-Unterstützung für drei Arten von Forschungsteams',
@@ -106,8 +130,8 @@ export default {
     },
     platform: {
       search: {
-        eyebrow: 'Suche',
-        title: 'Echtzeitsuche für Arznei-Lebensmittel-Homologie-Inhaltsstoffe',
+        eyebrow: 'Klassiker & Normen',
+        title: 'Arznei-Lebensmittel-Homologie-Inhaltsstoffe suchen – aus Klassikern und nationalen Normen',
         subtitle: 'Inhaltsstoff per Name suchen und sofort Kategorie, Sicherheitsstufe sowie verwandte Wirkstoffe abrufen.',
         placeholder: 'Arznei-Lebensmittel-Homologie-Inhaltsstoffe suchen, z. B. Goji, chinesische Yamswurzel…',
         searchHint: 'Ergebnisse erscheinen beim Tippen; mit Enter gezielt aufrufen',
@@ -129,8 +153,8 @@ export default {
         effectsLabel: 'Wirkung',
       },
       explore: {
-        eyebrow: 'Erkunden',
-        title: 'Kräuter–Verbindung-Ketten der Netzwerkpharmakologie',
+        eyebrow: 'Jun-Chen-Zuo-Shi × Netzwerkpharmakologie',
+        title: 'Kombinationserfahrung in berechenbare Kräuter–Verbindung-Ketten übersetzen',
         subtitle: 'Heilkraut eingeben, dessen chemische Inhaltsstoffe zu sehen und Kandidaten für aktive Stoffe nach gängigen Schwellenwerten zu markieren – als Hilfe zur Priorisierung der Forschung.',
         placeholder: 'Heilkrautnamen eingeben, z. B. Chrysantheme, Ingwer',
         popularLabel: 'Beliebte Heilkräuter',
@@ -166,8 +190,8 @@ export default {
         hdonLabel: 'H-Brückendonatoren',
       },
       ranking: {
-        eyebrow: 'Rangliste',
-        title: 'Rangliste bioaktiver Peptide / Beliebtheit der Arznei-Lebensmittel-Homologie',
+        eyebrow: 'Berechenbare Aktivitätsstärke',
+        title: 'Aktivitätsstärke in eine vergleichbare Karte ordnen',
         subtitle: 'Hochaktive Peptide und die Beliebtheit von Homologie-Inhaltsstoffen in einer öffentlichen Schlankansicht ansehen; die vollständige Rangliste ist nach Anmeldung verfügbar.',
         tabPeptides: 'Hochaktive Peptide',
         tabHerbs: 'Beliebtheit der Homologie',
@@ -199,8 +223,8 @@ export default {
       },
     },
     peptideExplorer: {
-      eyebrow: 'Peptid-Facetten-Explorer',
-      title: 'Aktive-Peptid-Facetten-Browser',
+      eyebrow: 'Facette für Facette',
+      title: 'Die Karte bioaktiver Peptide nach Typ, Kettenlänge und Herkunft aufschlüsseln',
       subtitle: 'Die vollständige Bibliothek bioaktiver Peptide nach 27 Peptidtypen, Kettenlänge, Herkunft und Aktivität explorieren – öffentliche Miniaturansicht.',
       typeTree: 'Peptidtypen (nach Familie)',
       typeTreeDegraded: 'Typstatistik nicht verfügbar; Aktivitätsfilter bleibt nutzbar.',

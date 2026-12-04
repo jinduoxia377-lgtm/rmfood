@@ -1,20 +1,28 @@
 /**
  * AboutPlatformPage — 关于平台独立路由页（/about-platform）
  *
- * 深度开发 v3：从"静态展示"升级为"真实交互功能"。纵向叙事：
- *   定位(Hero) → 原料实时检索(功能) → 证据分级 → 数据来源与新鲜度
- *   → 药材→化合物网络药理(功能) → 活性肽/药食同源排行(功能)
- *   → 图谱关系深度 → 为谁服务 → 下一步(CTA)。
+ * 信息架构 v4：从「功能清单」重排为「五幕叙事弧线」（起承转合 + 展）。
+ * 不删任何功能，只重排 section 顺序 / 分组 / 加幕引，把「可操作的数据库工具」
+ * 从主角降为「可计算的能力」一章内的代表性切片。
+ *
+ * 五幕（Act）：
+ *   起·我们从哪来   → AboutSection（Hero 典籍宣言；自身即开篇，不加幕引）
+ *   承·凭什么可信   → 证据分级 + 数据来源 + 关系深度（信任根基，前置）
+ *   转·我们怎么做   → 药材—化合物网络药理（君臣佐使 × 网络药理方法论，视觉高潮）
+ *   展·看得见的能力 → 原料检索 + [活性排行 + 肽浏览器]（收拢为一章紧凑展示，工具降权）
+ *   合·与谁同行     → 适用对象 + CTA
  *
  * 真实交互功能（公开轻量预览 + 登录引导，均实测 200 有真数据，与受保护 /databases 页去重）：
  *   - IngredientSearchSection：药食同源原料实时检索 + 详情(关联确证活性肽+DOI)，接 food-materials
  *   - NetworkPharmacologySection：药材→化合物两跳链路(OB/DL/MW)，接 cross-search(KG 全谱需鉴权故用此替代)
  *   - RankingBrowserSection：高活性肽/药食同源热度排行，接 ranking/*
- * 独有数据模块（不复用首页 KPI 总数）：
- *   - EvidenceGradingSection(证据分级/type-stats)、DataProvenanceSection(数据来源时点/sync-stats)、
- *     GraphDepthSection(图谱关系类型/sync-stats)
+ *   - PeptideExplorerSection：活性肽分面下钻(27 肽型/链长/溯源/活性)
+ * 独有数据模块：EvidenceGradingSection(证据分级)、DataProvenanceSection(数据来源时点)、
+ *   GraphDepthSection(图谱关系类型)。
  * SEO：canonical http://rmfood.cn/about-platform，独立 pages.about.seo.* + AboutPage JSON-LD。
  */
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SectionLayout } from './home/SectionLayout';
 import { AboutSection } from './home/sections/AboutSection';
 import { IngredientSearchSection } from './home/sections/IngredientSearchSection';
@@ -33,31 +41,86 @@ import './home/HomePage.css';
 // 微交互/动效工艺层（轨道 C）：reveal spring、stagger、按压、focus 光晕、链路连通描线。
 // 独立于 about.css（静态美学层），只加动效与视觉反馈。
 import './home/about-motion.css';
+// 五幕叙事分组层（信息架构轨）：幕容器 + 幕引 + 工具降权（可计算能力一章紧凑化）。
+// 独立于 about.css，只用 hp-about-act* / hp-about-capability* 命名空间。
+import './home/about-acts.css';
+
+/** 五幕标识（不含「起」——Hero 自身即开篇，避免幕引与宣言重复）。 */
+type ActName = 'trust' | 'method' | 'capability' | 'audience';
+
+/**
+ * 幕引（章回标记）：起承转合的大字 marker + label + 一句幕引。
+ * 文案走 i18n（pages.about.acts.*），三语言同步；label 一律 t()。
+ */
+function ActIntro({ name }: { name: ActName }) {
+  const { t } = useTranslation();
+  return (
+    <header className="hp-about-act__intro">
+      <span className="hp-about-act__marker" aria-hidden="true">
+        {t(`pages.about.acts.${name}.marker`)}
+      </span>
+      <div>
+        <p className="hp-about-act__label">{t(`pages.about.acts.${name}.label`)}</p>
+        <p className="hp-about-act__lead">{t(`pages.about.acts.${name}.intro`)}</p>
+      </div>
+    </header>
+  );
+}
+
+/** 幕容器：把若干 section 收拢为一幕，附幕引。 */
+function Act({ name, children }: { name: ActName; children: ReactNode }) {
+  return (
+    <div className={`hp-about-act hp-about-act--${name}`}>
+      <ActIntro name={name} />
+      {children}
+    </div>
+  );
+}
 
 export default function AboutPlatformPage() {
   return (
     <>
       <HomeSEO seoPath="/about-platform" />
       <SectionLayout>
-        <AboutSection />
+        {/* 起·我们从哪来 —— Hero 典籍宣言即开篇，不加幕引 */}
+        <div className="hp-about-act hp-about-act--origin">
+          <AboutSection />
+        </div>
+
         <div className="hp-about-divider" aria-hidden="true" />
-        <IngredientSearchSection />
+
+        {/* 承·凭什么可信 —— 先讲如何诚实对待证据（信任根基前置） */}
+        <Act name="trust">
+          <EvidenceGradingSection />
+          <DataProvenanceSection />
+          <GraphDepthSection />
+        </Act>
+
         <div className="hp-about-divider" aria-hidden="true" />
-        <NetworkPharmacologySection />
+
+        {/* 转·我们怎么做 —— 君臣佐使 × 网络药理方法论（视觉高潮） */}
+        <Act name="method">
+          <NetworkPharmacologySection />
+        </Act>
+
         <div className="hp-about-divider" aria-hidden="true" />
-        <RankingBrowserSection />
+
+        {/* 展·看得见的能力 —— 检索 + [排行 + 肽浏览器] 收拢为一章，工具降权 */}
+        <Act name="capability">
+          <IngredientSearchSection />
+          <div className="hp-about-capability__slices">
+            <RankingBrowserSection />
+            <PeptideExplorerSection />
+          </div>
+        </Act>
+
         <div className="hp-about-divider" aria-hidden="true" />
-        <PeptideExplorerSection />
-        <div className="hp-about-divider" aria-hidden="true" />
-        <EvidenceGradingSection />
-        <div className="hp-about-divider" aria-hidden="true" />
-        <DataProvenanceSection />
-        <div className="hp-about-divider" aria-hidden="true" />
-        <GraphDepthSection />
-        <div className="hp-about-divider" aria-hidden="true" />
-        <UseCasesSection />
-        <div className="hp-about-divider" aria-hidden="true" />
-        <AboutCTA />
+
+        {/* 合·与谁同行 —— 适用对象 + CTA */}
+        <Act name="audience">
+          <UseCasesSection />
+          <AboutCTA />
+        </Act>
       </SectionLayout>
     </>
   );

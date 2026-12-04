@@ -11,6 +11,30 @@
  */
 export default {
   about: {
+    // Five-act narrative act intros (II–V; act I = the Hero itself, no separate intro).
+    // Mirrors the Act grouping in AboutPlatformPage.tsx; copy lives in i18n, all three locales.
+    acts: {
+      trust: {
+        marker: 'II',
+        label: 'Why it can be trusted',
+        intro: 'First, how we treat evidence honestly — graded, provenance-tracked and inspectable record by record.',
+      },
+      method: {
+        marker: 'III',
+        label: 'How we do it',
+        intro: 'We overlay the jun-chen-zuo-shi pairing logic with network-pharmacology methods, translating pairing experience into computable molecular chains.',
+      },
+      capability: {
+        marker: 'IV',
+        label: 'Capabilities you can see',
+        intro: 'These capabilities are operable in public preview — search, rankings and drill-down are representative slices of real data.',
+      },
+      audience: {
+        marker: 'V',
+        label: 'Who we work with',
+        intro: 'This method serves three kinds of R&D teams — from ingredient screening to compliance documentation; different partners, different starting points.',
+      },
+    },
     useCases: {
       eyebrow: 'Who it serves',
       title: 'Research-support capabilities for three kinds of R&D teams',
@@ -104,8 +128,8 @@ export default {
     },
     platform: {
       search: {
-        eyebrow: 'Search',
-        title: 'Real-time food-medicine homology ingredient search',
+        eyebrow: 'Classics & standards',
+        title: 'Search food-medicine homology ingredients — from classics and national standards',
         subtitle: 'Search an ingredient by name for instant access to its category, safety grade and related active constituents.',
         placeholder: 'Search food-medicine homology ingredients, e.g. goji, Chinese yam…',
         searchHint: 'Results update as you type; press Enter to locate precisely',
@@ -127,8 +151,8 @@ export default {
         effectsLabel: 'Effects',
       },
       explore: {
-        eyebrow: 'Explore',
-        title: 'Herb–compound network-pharmacology chain explorer',
+        eyebrow: 'Jun-chen-zuo-shi × network pharmacology',
+        title: 'Translating pairing experience into computable herb–compound chains',
         subtitle: 'Enter an herb to view its chemical constituents and flag candidate active ones by common thresholds, helping you set research priorities.',
         placeholder: 'Enter an herb name, e.g. chrysanthemum, ginger',
         popularLabel: 'Popular herbs',
@@ -164,8 +188,8 @@ export default {
         hdonLabel: 'H-bond donors',
       },
       ranking: {
-        eyebrow: 'Rankings',
-        title: 'Bioactive peptide / food-medicine homology heat browser',
+        eyebrow: 'Computable activity intensity',
+        title: 'Ranking activity strength into a comparable map',
         subtitle: 'Browse high-activity peptides and food-medicine homology ingredient heat in a public lightweight preview; the full ranking opens after sign-in.',
         tabPeptides: 'High-activity peptides',
         tabHerbs: 'Food-medicine homology heat',
@@ -197,8 +221,8 @@ export default {
       },
     },
     peptideExplorer: {
-      eyebrow: 'Peptide Facet Explorer',
-      title: 'Bioactive Peptide Facet Explorer',
+      eyebrow: 'Facet by facet',
+      title: 'Drill the bioactive-peptide map by type, chain length and provenance',
       subtitle: 'Drill down the full bioactive-peptide library by 27 peptide types, chain length, provenance and activity — a public lightweight preview.',
       typeTree: 'Peptide types (by family)',
       typeTreeDegraded: 'Type statistics unavailable; activity-type filter still works.',

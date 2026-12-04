@@ -1,0 +1,104 @@
+/**
+ * about-acts.css — /about-platform 五幕叙事「分组层」（信息架构轨新增）
+ *
+ * 只新增 hp-about-act* / hp-about-capability* 命名空间，不修改 about.css /
+ * about-motion.css / 各 section 组件内部。与 about.css 通过更高特异性选择器
+ * (.hp-about-act .hp-section 等) 组合，覆盖其恒定竖向 padding，不使用 !important。
+ *
+ * 三件事：
+ *   1) 幕容器 .hp-about-act —— 把 10 个平铺 section 收成有「章回」的叙事分组；
+ *   2) 幕引 .hp-about-act__intro —— 衬线大字 marker(起承转合) + 无衬线 label + 克制 lead，
+ *      用编辑尺度对比（marker 远大于正文、低透明度水印）给每幕一个「起」；
+ *   3) 工具降权 —— 「展·可计算的能力」整章紧凑化；排行 + 肽浏览器作为代表性切片
+ *      进一步降权（原各占约 20% 页高），顶部发丝线提示同属一章，而非独立大模块。
+ */
+
+/* 幕容器：纯结构性分组，不做背景，避免与 section 自身 grid-bg 冲突 */
+.hp-about-act {
+  display: block;
+}
+
+/* 幕引（章回标记）。左右两栏：marker + 文本；与 section 的 max-w-6xl 内容壳对齐 */
+.hp-about-act__intro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1.5rem;
+  align-items: baseline;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.5rem calc(var(--space-apple-section, 80px) * 0.42);
+}
+
+/* marker：起承转合章回字。衬线、大尺度、低透明度——结构性水印，不抢内容 */
+.hp-about-act__marker {
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--color-primary);
+  opacity: 0.34;
+  user-select: none;
+}
+
+.hp-about-act__label {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+.hp-about-act__lead {
+  margin: 0.4rem 0 0;
+  max-width: 56ch;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+/* 幕内 section 竖向节奏收拢：打破原先 160px 恒定「节拍器」padding */
+.hp-about-act .hp-section {
+  padding: calc(var(--space-apple-section, 80px) * 0.82) 0;
+}
+
+/* 展·可计算的能力：整章紧凑化——三工具收拢为一章，不再各占一幕 */
+.hp-about-act--capability .hp-section {
+  padding: calc(var(--space-apple-section, 80px) * 0.56) 0;
+}
+
+/* 排行 + 肽浏览器：代表性能力切片，进一步降权（原各占约 20% 页高） */
+.hp-about-capability__slices .hp-section {
+  padding: calc(var(--space-apple-section, 80px) * 0.42) 0;
+}
+
+/* 切片之间一根发丝线：提示「同属一章的连续切片」，而非彼此独立的大模块 */
+.hp-about-capability__slices .hp-section + .hp-section {
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+@media (max-width: 768px) {
+  .hp-about-act__intro {
+    column-gap: 1rem;
+    padding: 0 1.5rem calc(var(--space-apple-section, 80px) * 0.3);
+  }
+  .hp-about-act__marker {
+    font-size: 2rem;
+  }
+  .hp-about-act .hp-section {
+    padding: calc(var(--space-apple-section, 80px) * 0.5) 0;
+  }
+  .hp-about-act--capability .hp-section {
+    padding: calc(var(--space-apple-section, 80px) * 0.4) 0;
+  }
+  .hp-about-capability__slices .hp-section {
+    padding: calc(var(--space-apple-section, 80px) * 0.32) 0;
+  }
+}
+
+/* 降低动效偏好：幕引随内容一起静态呈现即可，无需额外动画 */
+@media (prefers-reduced-motion: reduce) {
+  .hp-about-act__marker {
+    opacity: 0.4;
+  }
+}

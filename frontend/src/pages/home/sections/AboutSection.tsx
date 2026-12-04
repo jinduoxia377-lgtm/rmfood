@@ -1,20 +1,31 @@
 /**
  * AboutSection — /about-platform 页级 Hero（M1 平台定位）
  *
- * 美学重设计：从"左对齐纯文字单列"升级为**非对称双栏编辑式 Hero**——
- *   左栏：eyebrow → 主色粗强调下划线 → 56px 渐变大标题 → lead → 3 药丸徽章
- *   右栏：大型分子结构图腾（融合六元环 + 化学键 + accent 节点 + 轨道环），
- *         作为第一屏的**视觉锚点**（StoryMotif 手法的 Hero 级放大版）。
- * 移动端（≤1024px）收起右栏图腾，保留文字焦点。
+ * 「满视口签名瞬间」重做（top-hero 轨道）—— One Idea：**一行典籍，译成一张图谱**。
+ * 把两千年的本草智慧，实时翻译成可计算的分子关系；整屏为这一句话服务。
  *
- * 令牌纪律：只用现有 var(--*)（--color-primary/-accent/-container、--gradient-text-primary、
- * --text-h1、--space-apple-*），不新增颜色、不引依赖。i18n 复用现有 pages.home.about.* 键。
+ *   H1 满视口：min-height:100svh（svh 处理移动地址栏，vh 兜底），flex 垂直居中，
+ *      第一屏完全属于品牌宣言，下一模块不再探进首屏。
+ *   H2 签名瞬间「翻译之线」：一条连续笔触从左侧衬线本草名「茯苓」起笔，横向行进中
+ *      断裂成节点 → 收拢成紫色六元环分子网络 → 止于右端一枚发光活性位点。加载播一次
+ *      （≈2.6s，stroke-dashoffset 生长 + 节点 stagger pop），prefers-reduced-motion
+ *      降级为静态「字与图已融合」合成图。全页唯一 bold moment。
+ *   H3 衬线宣言：大尺度 Noto Serif SC 品牌宣言（文案为本文件常量，不改 i18n json），
+ *      与 12px eyebrow 形成 ~8× 戏剧跳跃。
+ *   H4 物质感与光：径向渐变光斑 + drop-shadow 投影，签名瞬间有物质存在感。
+ *
+ * 文件所有权：本文件 + hero-signature.css（本轨独占）。不碰 about.css / hero-graphics.css /
+ * about-motion.css / 其它 section / AboutPlatformPage.tsx / i18n json。
+ * 令牌纪律：只用现有 var(--*)（--color-primary/-800/--color-accent/--font-serif/--ease-*），
+ * 零新色、零依赖。
  */
 import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
 import { Microscope, Calculator, ShieldCheck } from 'lucide-react';
 import { useReveal } from '../useReveal';
 import '../about.css';
 import '../hero-graphics.css';
+import '../hero-signature.css';
 
 /** 3 徽章与其图标绑定（label 用现有 i18n 键） */
 const BADGES = [
@@ -23,166 +34,95 @@ const BADGES = [
   { icon: ShieldCheck, key: 'compliant' },
 ] as const;
 
+/* ── 品牌宣言（本文件常量，不改 i18n json）。立「传承×验证」的魂，非产品类目名。
+   英文为 en/de 语种回退，与中文一字一字对应，走 i18n 现有机制之外的纯常量。 ── */
+const MANIFESTO_L1 = '把典籍里的配伍智慧，';
+const MANIFESTO_L2 = '交给可验证的现代科学';
+const HERB_NAME = '茯苓';          // 药食同源原料，与平台真实数据呼应
+const HERB_CODEX = '中华本草 · 食疗';
+
+/* ── 「翻译之线」几何：单条连续 path，从字形右端起到六元环左缘中点，再触达活性位点。
+   节点 n1–n5 落在笔触路径上（笔画断裂成节点处）。六元环为三个共享竖边的正六边形
+   （pointy-top，R=60，相邻环心距 R·√3≈103.9），坐标精确计算使相邻环真正共边（菲式骨架）。 ── */
+const STROKE_PATH =
+  'M330 158 C420 150, 470 164, 530 158 S660 152, 740 158 L828 158';
+const STROKE_TAIL = 'M1140 158 L1162 158';
+const HEX_PATHS = [
+  'M880 98 L932 128 L932 188 L880 218 L828 188 L828 128 Z',   // 左环
+  'M984 98 L1036 128 L1036 188 L984 218 L932 188 L932 128 Z',  // 中环（与左环共享 x≈932 竖边）
+  'M1088 98 L1140 128 L1140 188 L1088 218 L1036 188 L1036 128 Z',// 右环（与中环共享 x≈1036 竖边）
+];
+const STROKE_NODES = [
+  { cx: 392, cy: 155 }, { cx: 458, cy: 160 }, { cx: 530, cy: 158 },
+  { cx: 600, cy: 155 }, { cx: 668, cy: 158 },
+];
+const SITE = { cx: 1180, cy: 158, r: 8 }; // 末端发光活性位点
+/* 六元环顶点小节点（显影后成为「图谱」端点；去重相邻环共享的竖边顶点） */
+const HEX_DOTS = [
+  { cx: 880, cy: 98 }, { cx: 932, cy: 128 }, { cx: 932, cy: 188 },
+  { cx: 880, cy: 218 }, { cx: 828, cy: 188 }, { cx: 828, cy: 128 },
+  { cx: 984, cy: 98 }, { cx: 1036, cy: 128 }, { cx: 1036, cy: 188 },
+  { cx: 984, cy: 218 },
+  { cx: 1088, cy: 98 }, { cx: 1140, cy: 128 }, { cx: 1140, cy: 188 },
+  { cx: 1088, cy: 218 },
+];
+
 /**
- * Hero 大型「本草×分子」融合图腾 —— 美术总监验收版。
- *
- * 换词汇（非调参）：受控线重三档制 + 节点徽章化 + 真实深度工艺 + 非对称构图。
- *
- *   L1 线重三档制（只此三档，告别十档 opacity）：
- *      主环 4px 实色墨绿 primary-800 @ opacity 1（骨架立起来）
- *      次级键 2px @ 0.6（悬挂键 / 芳香双键）
- *      轨道 / 叶脉 / hairline 0.75px @ 0.25
- *   L2 节点徽章化，半径比 6:3:2:1.3（18/9/6/3.9），君臣佐使收口各异一眼可读：
- *      君=双色环(外紫内绿)+中心高光+halo+微投影；臣=实心紫+外环；佐=实心；使=空心。
- *   L3 叶尖真正有机化：本地坐标画整片叶（50~56px），弓形主脉 + 4 条侧脉，
- *      边缘非对称贝塞尔，绿侧键末长真叶 → "本草"这条腿立住。
- *   L4 非对称构图：整骨架倾斜 15°，左环大叶 / 右侧短叶，一枚贯穿大轨道弧
- *      出血到 viewBox 外（overflow:visible）→ "系统在运动"。
- *   L5 真实深度：底层径向渐变光斑(heroGlow 绿 6%→0) + 主环 drop-shadow + 节点微投影。
- *   L6 双色语义：绿=本草/根基(左)，紫=分子/活性位点(右)。
- * 全用现有令牌色（--color-primary-800 / --color-primary / --color-accent），零新色零依赖。
+ * 签名瞬间「翻译之线」—— 一行典籍 → 一张图谱。
+ * 用一个 state 标记 .is-drawn 触发 CSS 描线/stagger 动画；prefers-reduced-motion
+ * 由 hero-signature.css 在媒体查询内直接呈现最终态，无需 JS 分支。
  */
-
-/** 在本地坐标（基点在原点、叶尖沿 −y）画一片有机叶，再整体 rotate+translate 落位。
- *  非对称：上缘 Q 控制点偏 c 倍宽度、下缘偏 −c，主脉弓向 +x，侧脉交错。 */
-function leafGeometry(len: number, c: number) {
-  const w = len * 0.34;                 // 半宽
-  // 边缘：下缘两段贝塞尔（不对称），上缘单段大弧回基点
-  const outline =
-    `M0 0 Q${-w * 0.62} ${-len * 0.16} ${-w * 0.96} ${-len * 0.5} ` +
-    `Q${-w * 0.72 * c} ${-len * 0.8} 0 ${-len} ` +
-    `Q${w * 1.1 * c} ${-len * 0.72} ${w * 0.9} ${-len * 0.46} ` +
-    `Q${w * 0.5} ${-len * 0.14} 0 0 Z`;
-  const midrib = `M0 0 Q${len * 0.1} ${-len * 0.5} 0 ${-len}`; // 弓形主脉
-  // 4 条侧脉：沿主脉取点，弓向外缘
-  const veins = [
-    { t: 0.26, side: 1, k: 0.6 }, { t: 0.42, side: -1, k: 0.58 },
-    { t: 0.58, side: 1, k: 0.5 }, { t: 0.72, side: -1, k: 0.4 },
-  ].map(({ t, side, k }) => {
-    const bx = len * 0.2 * (1 - t) * t; // 主脉 x(t)：弓形二次贝塞尔
-    const y = -len * t;
-    const reach = w * (1 - t) * k * side;
-    return `M${bx.toFixed(1)} ${y.toFixed(1)} Q${(bx + reach * 0.5).toFixed(1)} ${(y - len * 0.03).toFixed(1)} ${(bx + reach).toFixed(1)} ${(y - len * 0.06).toFixed(1)}`;
-  }).join(' ');
-  return { outline, midrib, veins };
-}
-
-function HeroMoleculeMotif() {
-  const P = 'var(--color-primary)';        // 绿 = 本草 / 自然
-  const P8 = 'var(--color-primary-800)';   // 墨绿 = 主骨架
-  const A = 'var(--color-accent)';         // 紫 = 分子 / 活性位点
-
-  // 三个融合六元环（菲式骨架），整组随后倾斜 15°
-  const centers = [
-    { cx: 128, cy: 220 },
-    { cx: 246, cy: 220 },
-    { cx: 364, cy: 220 },
-  ];
-  const R = 62;
-  const hexes = centers.map(({ cx, cy }) =>
-    Array.from({ length: 6 }, (_, k) => {
-      const a = (Math.PI / 180) * (60 * k - 30);
-      return { x: +(cx + R * Math.cos(a)).toFixed(2), y: +(cy + R * Math.sin(a)).toFixed(2) };
-    }),
-  );
-  const hexPath = (hex: { x: number; y: number }[]) =>
-    hex.map((p, k) => `${k === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ') + ' Z';
-
-  // 悬挂键末端（官能团）
-  const endA = { x: hexes[0][0].x - 34, y: hexes[0][0].y - 42 }; // 左上（绿·本草，长叶）
-  const endD = { x: hexes[0][3].x - 30, y: hexes[0][3].y + 40 }; // 左下（绿·本草）
-  const endB = { x: hexes[2][1].x + 28, y: hexes[2][1].y - 23 }; // 右上（紫·分子，短叶）
-  const endC = { x: hexes[2][3].x + 26, y: hexes[2][3].y + 38 }; // 右下（紫·分子）
-
-  // 两片真叶：左大叶（len 56）+ 右短叶（len 44），各带弓形主脉 + 4 侧脉
-  const leafL = leafGeometry(56, 1.0);
-  const leafR = leafGeometry(44, 1.18);
-
+function SignatureLine() {
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    // 首帧先挂载隐藏态，下一帧再加 .is-drawn → 触发 transition（避免挂载即跳到终态）。
+    const id = window.setTimeout(() => setDrawn(true), 60);
+    return () => window.clearTimeout(id);
+  }, []);
   return (
-    <svg viewBox="0 0 500 420" role="img" aria-label="" focusable="false">
+    <svg
+      className={`hp-sig-svg${drawn ? ' is-drawn' : ''}`}
+      viewBox="0 0 1280 316"
+      role="img"
+      aria-label={`${HERB_NAME}：从典籍字形到分子图谱`}
+    >
       <defs>
-        {/* L5 底层极淡径向渐变光斑（绿 6%→0）：给全图一个光源 */}
-        <radialGradient id="heroGlow" cx="50%" cy="48%" r="62%">
-          <stop offset="0%" stopColor={P} stopOpacity="0.06" />
-          <stop offset="60%" stopColor={P} stopOpacity="0.02" />
-          <stop offset="100%" stopColor={P} stopOpacity="0" />
-        </radialGradient>
+        {/* 笔触描边横向渐变：绿（本草/字形）→ 紫（分子/图谱），语义化颜色行进 */}
+        <linearGradient id="sigStrokeGrad" gradientUnits="userSpaceOnUse" x1="330" y1="0" x2="1140" y2="0">
+          <stop offset="0%" stopColor="var(--color-primary-800, #065f46)" />
+          <stop offset="55%" stopColor="var(--color-primary, #10b981)" />
+          <stop offset="100%" stopColor="var(--color-accent, #7c3aed)" />
+        </linearGradient>
       </defs>
 
-      {/* 光斑 + 出血轨道（不随骨架倾斜，稳住构图重心） */}
-      <circle className="hp-motif-glow" cx="250" cy="205" r="235" />
-      <ellipse cx="250" cy="205" rx="248" ry="150" fill="none" stroke={P}
-        strokeWidth="0.75" strokeDasharray="2 10" opacity="0.25"
-        transform="rotate(-22 250 205)" />
-      {/* 贯穿大轨道弧：出血到 viewBox 外 → 系统在运动 */}
-      <path d="M-40 360 Q250 60 560 330" fill="none" stroke={P}
-        strokeWidth="0.75" opacity="0.25" />
+      {/* 左端：衬线本草名（典籍之声）+ 出处 hairline */}
+      <text className="hp-sig-glyph hp-sig-fade" x="36" y="200">{HERB_NAME}</text>
+      <text className="hp-sig-codex hp-sig-fade" x="40" y="252">{HERB_CODEX}</text>
 
-      {/* 整骨架倾斜 15°（L4 非对称构图 / 张力） */}
-      <g transform="rotate(15 246 220)">
-        {/* L1 主环 4px 实色墨绿 @1 + 投影（线条终于有重量） */}
-        <g fill="none" stroke={P8} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"
-          className="hp-ring-main">
-          <path d={hexPath(hexes[0])} />
-          <path d={hexPath(hexes[1])} />
-          <path d={hexPath(hexes[2])} />
-        </g>
+      {/* 连续笔触：字形起笔 → 行进中断裂 → 触达六元环；尾段从环右顶点触达活性位点 */}
+      <path className="hp-sig-stroke hp-sig-draw hp-sig-draw-d1" pathLength={1000} d={STROKE_PATH} />
+      <path className="hp-sig-stroke hp-sig-draw hp-sig-draw-d2" pathLength={1000} d={STROKE_TAIL} />
 
-        {/* L1 次级键 2px @0.6：芳香双键(绿) + 悬挂键(左绿右紫) */}
-        <g fill="none" strokeWidth="2" strokeLinecap="round" opacity="0.6">
-          <path d={`M${hexes[1][0].x} ${hexes[1][0].y} L${hexes[1][1].x} ${hexes[1][1].y}`} stroke={P} />
-          <path d={`M${hexes[1][3].x} ${hexes[1][3].y} L${hexes[1][4].x} ${hexes[1][4].y}`} stroke={P} />
-          <path d={`M${hexes[0][0].x} ${hexes[0][0].y} L${endA.x} ${endA.y}`} stroke={P} />
-          <path d={`M${hexes[0][3].x} ${hexes[0][3].y} L${endD.x} ${endD.y}`} stroke={P} />
-          <path d={`M${hexes[2][1].x} ${hexes[2][1].y} L${endB.x} ${endB.y}`} stroke={A} />
-          <path d={`M${hexes[2][3].x} ${hexes[2][3].y} L${endC.x} ${endC.y}`} stroke={A} />
-        </g>
+      {/* 笔画断裂成的节点（沿线 stagger pop） */}
+      {STROKE_NODES.map((n, i) => (
+        <circle key={i} className={`hp-sig-node hp-sig-node-n${i + 1}`} cx={n.cx} cy={n.cy} r="4.6" />
+      ))}
 
-        {/* L3 真叶：绿键末长出有机叶（轮廓 1.4@0.6 + 主脉/侧脉 hairline@0.25） */}
-        <g transform={`translate(${endA.x} ${endA.y}) rotate(-8)`}>
-          <path d={leafL.outline} fill={P} fillOpacity="0.07" stroke={P}
-            strokeWidth="1.4" strokeLinejoin="round" opacity="0.6" />
-          <path d={leafL.midrib} fill="none" stroke={P} strokeWidth="0.75" opacity="0.4" />
-          <path d={leafL.veins} fill="none" stroke={P} strokeWidth="0.75" opacity="0.25" />
-        </g>
-        <g transform={`translate(${endB.x} ${endB.y}) rotate(46)`}>
-          <path d={leafR.outline} fill={A} fillOpacity="0.06" stroke={A}
-            strokeWidth="1.4" strokeLinejoin="round" opacity="0.55" />
-          <path d={leafR.midrib} fill="none" stroke={A} strokeWidth="0.75" opacity="0.4" />
-          <path d={leafR.veins} fill="none" stroke={A} strokeWidth="0.75" opacity="0.25" />
-        </g>
+      {/* 六元环分子网络（紫）：三环依次描线收拢 */}
+      {HEX_PATHS.map((d, i) => (
+        <path key={i} className={`hp-sig-hex hp-sig-hex-h${i + 1}`} pathLength={1000} d={d} />
+      ))}
+      {/* 分子网络端点小节点 */}
+      {HEX_DOTS.map((n, i) => (
+        <circle key={i} className="hp-sig-dot" cx={n.cx} cy={n.cy} r="3.4" />
+      ))}
 
-        {/* L2 君臣佐使节点徽章化（半径比 18:9:6:3.9 ≈ 6:3:2:1.3） */}
-        {/* 君：双色环(外紫内绿) + 中心高光 + halo + 微投影 */}
-        <g>
-          <circle cx={centers[1].cx} cy={centers[1].cy} r="30" fill={A} opacity="0.1" />
-          <circle cx={centers[1].cx} cy={centers[1].cy} r="24" fill="none" stroke={A}
-            strokeWidth="2" opacity="0.75" />
-          <circle cx={centers[1].cx} cy={centers[1].cy} r="18" fill={P}
-            className="hp-node-king" />
-          <circle cx={centers[1].cx - 5} cy={centers[1].cy - 6} r="4" className="hp-node-hilite" />
-        </g>
-        {/* 臣：实心紫 + hairline 外环（活性位点，右环顶） */}
-        <g>
-          <circle cx={hexes[1][1].x} cy={hexes[1][1].y} r="13" fill="none" stroke={A}
-            strokeWidth="0.75" opacity="0.35" />
-          <circle cx={hexes[1][1].x} cy={hexes[1][1].y} r="9" fill={A} opacity="0.95" />
-        </g>
-        {/* 佐：实心收口，绿紫各一 */}
-        <circle cx={hexes[0][0].x} cy={hexes[0][0].y} r="6" fill={P} opacity="0.85" />
-        <circle cx={hexes[2][1].x} cy={hexes[2][1].y} r="6" fill={A} opacity="0.85" />
-        {/* 使：空心环收口（最弱层级，让出焦点） */}
-        <circle cx={hexes[0][3].x} cy={hexes[0][3].y} r="3.9" fill="none" stroke={A}
-          strokeWidth="1.4" opacity="0.6" />
-        <circle cx={hexes[2][3].x} cy={hexes[2][3].y} r="3.9" fill="none" stroke={P}
-          strokeWidth="1.4" opacity="0.6" />
-        {/* 官能团末端（hairline 键 + 小实心点，画完整） */}
-        <g fill="none" strokeWidth="0.75" opacity="0.25">
-          <path d={`M${hexes[0][0].x} ${hexes[0][0].y} L${endD.x} ${endD.y}`} stroke={P} />
-        </g>
-        <circle cx={endD.x} cy={endD.y} r="2.5" fill={P} opacity="0.45" />
-        <circle cx={endC.x} cy={endC.y} r="2.5" fill={A} opacity="0.45" />
+      {/* 末端发光活性位点（收口焦点） */}
+      <g className="hp-sig-site">
+        <circle className="hp-sig-site-halo" cx={SITE.cx} cy={SITE.cy} r={SITE.r * 2.4} />
+        <circle className="hp-sig-site-core" cx={SITE.cx} cy={SITE.cy} r={SITE.r} />
       </g>
+      <circle className="hp-sig-site-ring" cx={SITE.cx} cy={SITE.cy} r={SITE.r * 1.6} />
     </svg>
   );
 }
@@ -199,25 +139,26 @@ export function AboutSection() {
     >
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <span className="hp-about-bignum" aria-hidden="true">01</span>
-        <div className="hp-about-hero">
-          <div>
-            <span className="hp-eyebrow">{t('pages.home.about.eyebrow')}</span>
-            <hr className="hp-about-hero-rule" aria-hidden="true" />
-            <h2 id="hp-about-title" className="hp-h2 hp-about-hero-title">
-              <span className="hp-about-gradient-text">{t('pages.home.about.title')}</span>
-            </h2>
-            <p className="hp-lead">{t('pages.home.about.lead')}</p>
-            <div className="mt-6 flex flex-wrap gap-x-3 gap-y-3">
-              {BADGES.map(({ icon: Icon, key }) => (
-                <span key={key} className="hp-about-highlight text-body-sm px-3 py-1.5 gap-2">
-                  <Icon size={16} />
-                  {t(`pages.home.about.badges.${key}`)}
-                </span>
-              ))}
-            </div>
+        <div className="hp-sig">
+          <span className="hp-sig-eyebrow">{t('pages.home.about.eyebrow')}</span>
+          <h1 id="hp-about-title" className="hp-about-hero-title">
+            {MANIFESTO_L1}
+            <br />
+            <span className="hp-sig-line2">{MANIFESTO_L2}</span>
+          </h1>
+
+          {/* 签名瞬间「翻译之线」：一行典籍 → 一张图谱 */}
+          <div className="hp-sig-visual" aria-hidden="true">
+            <SignatureLine />
           </div>
-          <div className="hp-about-hero-motif" aria-hidden="true">
-            <HeroMoleculeMotif />
+
+          <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-3">
+            {BADGES.map(({ icon: Icon, key }) => (
+              <span key={key} className="hp-about-highlight text-body-sm px-3 py-1.5 gap-2">
+                <Icon size={16} />
+                {t(`pages.home.about.badges.${key}`)}
+              </span>
+            ))}
           </div>
         </div>
       </div>

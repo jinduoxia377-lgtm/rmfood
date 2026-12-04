@@ -10,6 +10,30 @@
  */
 export default {
   about: {
+    // 五幕叙事幕引（承转展合；「起」= Hero 自身，不另设幕引）。
+    // 与 AboutPlatformPage.tsx 的 Act 分组一一对应；文案走 i18n，三语言同步。
+    acts: {
+      trust: {
+        marker: '承',
+        label: '凭什么可信',
+        intro: '先讲我们如何诚实对待证据——分级、溯源、关系构成，逐条可查。',
+      },
+      method: {
+        marker: '转',
+        label: '我们怎么做',
+        intro: '以「君臣佐使」的配伍逻辑叠加网络药理方法，把配伍经验译成可计算的分子链路。',
+      },
+      capability: {
+        marker: '展',
+        label: '看得见的能力',
+        intro: '这些能力已在公开预览中可操作——检索、排行、下钻，都是真实数据的代表性切片。',
+      },
+      audience: {
+        marker: '合',
+        label: '与谁同行',
+        intro: '这套方法服务于三类研发主体——从原料筛选到合规出具，同行者不同，起点各异。',
+      },
+    },
     useCases: {
       eyebrow: '为谁服务',
       title: '面向三类研发主体的辅助研发能力',
@@ -105,8 +129,8 @@ export default {
     },
     platform: {
       search: {
-        eyebrow: '原料检索',
-        title: '药食同源原料实时检索器',
+        eyebrow: '典籍与标准',
+        title: '检索药食同源原料——从典籍与国家标准出发',
         subtitle: '输入原料名即时检索，快速获取分类、安全等级与关联活性成分等基础信息。',
         placeholder: '搜索药食同源原料，如 枸杞、山药…',
         searchHint: '输入即时检索，回车可精确定位',
@@ -128,8 +152,8 @@ export default {
         effectsLabel: '功效',
       },
       explore: {
-        eyebrow: '链路探索',
-        title: '药材—化合物网络药理链路探索',
+        eyebrow: '君臣佐使 × 网络药理',
+        title: '把配伍经验，译成药材—化合物的可计算链路',
         subtitle: '输入药材查看其化学成分，按常用阈值提示潜在活性成分，辅助确定研究优先级。',
         placeholder: '输入药材名，如 菊花、生姜',
         popularLabel: '热门药材',
@@ -165,8 +189,8 @@ export default {
         hdonLabel: '氢键供体',
       },
       ranking: {
-        eyebrow: '活性排行',
-        title: '活性肽 / 药食同源热度排行浏览器',
+        eyebrow: '可计算的活性强度',
+        title: '把活性强度，排成一张可比较的图谱',
         subtitle: '在公开轻量预览中浏览高活性肽与药食同源原料热度，完整排行登录后开放。',
         tabPeptides: '高活性肽',
         tabHerbs: '药食同源热度',
@@ -198,8 +222,8 @@ export default {
       },
     },
     peptideExplorer: {
-      eyebrow: '活性肽分面下钻',
-      title: '活性肽分面下钻浏览器',
+      eyebrow: '逐层下钻',
+      title: '沿肽型、链长与溯源，逐层下钻活性肽图谱',
       subtitle: '按 27 类肽型、链长、溯源与活性逐层下钻全库活性肽，公开轻量预览。',
       typeTree: '肽类型（按家族分层）',
       typeTreeDegraded: '类型统计暂不可用，可用活性类型筛选。',
