@@ -87,12 +87,16 @@ const TIMEOUT_MS = 3000;
 async function fetchJsonSafe<T>(url: string): Promise<T | null> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+  // settled：收到响应（无论 ok 与否）即置 true，finally 仅在「未 settle（超时）」时才 abort，
+  // 避免成功请求也在网络层记一条 net::ERR_ABORTED 噪音。
+  let settled = false;
   try {
     const res = await fetch(url, {
       method: 'GET',
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
+    settled = true; // 已拿到响应 → 请求已完整结束，无需 abort
     if (!res.ok) return null; // 非 200（含 404 未上线）→ 回落 null
     return ((await res.json()) as T) ?? null; // JSON 解析失败走 catch → null
   } catch {
@@ -100,7 +104,7 @@ async function fetchJsonSafe<T>(url: string): Promise<T | null> {
     return null;
   } finally {
     window.clearTimeout(timeoutId);
-    controller.abort();
+    if (!settled) controller.abort(); // 仅超时未 settle 时才 abort，成功不产生 ERR_ABORTED
   }
 }
 
@@ -216,17 +220,41 @@ function parseKnowledgeGraph(v: unknown): KnowledgeGraphStats | undefined {
 }
 
 /* ═══════════ 挂载即拉取的 Hooks（组件只消费，不重复写 effect） ═══════════ */
-/* 抄 useHomeKpis：mount 拉取一次、cancelled 旗标防竞态、失败保持 null，组件始终有静态可渲染。 */
+/* 抄 useHomeKpis / peptideExplorerApi.usePeptideExplorerStatic：mount 拉取一次、cancelled 旗标防竞态、
+ *    失败保持 null，组件始终有静态可渲染。
+ * 模块级缓存（M4 去重）：sync/stats 被 DataProvenance + GraphDepth 两个 section 各挂一次，
+ *   type-stats 亦可能多处消费；用「模块级结果缓存 + in-flight Promise 去重」保证同端点一次进页只拉一次：
+ *   - 命中结果缓存 → 直接复用，零请求；
+ *   - 首次未 settle → 缓存 in-flight Promise，并发挂载共享同一次请求（不会各发一条）；
+ *   - 失败（null）→ 结果缓存保持 undefined、in-flight 清空，后续挂载可重试。 */
+
+/** 证据分级结果缓存：undefined=未拉过，null=已拉过但失败，对象=成功。 */
+let typeStatsCache: TypeStats | null | undefined;
+let typeStatsInflight: Promise<TypeStats | null> | null = null;
+
+function loadTypeStats(): Promise<TypeStats | null> {
+  if (typeStatsCache !== undefined) return Promise.resolve(typeStatsCache);
+  if (!typeStatsInflight) {
+    typeStatsInflight = fetchTypeStats()
+      .then((data) => {
+        typeStatsCache = data;
+        return data;
+      })
+      .finally(() => {
+        typeStatsInflight = null; // 让失败后可重试；成功已写入 typeStatsCache
+      });
+  }
+  return typeStatsInflight;
+}
 
 /** 证据分级（EvidenceGradingSection 用）。返回 TypeStats | null。 */
 export function useTypeStats(): TypeStats | null {
-  const [stats, setStats] = useState<TypeStats | null>(null);
+  const [stats, setStats] = useState<TypeStats | null>(typeStatsCache ?? null);
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const data = await fetchTypeStats();
+    loadTypeStats().then((data) => {
       if (!cancelled) setStats(data);
-    })();
+    });
     return () => {
       cancelled = true;
     };
@@ -234,15 +262,33 @@ export function useTypeStats(): TypeStats | null {
   return stats;
 }
 
+/** 新鲜度 + 图谱深度结果缓存：undefined=未拉过，null=已拉过但失败，对象=成功。 */
+let syncStatsCache: SyncStatsData | null | undefined;
+let syncStatsInflight: Promise<SyncStatsData | null> | null = null;
+
+function loadSyncStats(): Promise<SyncStatsData | null> {
+  if (syncStatsCache !== undefined) return Promise.resolve(syncStatsCache);
+  if (!syncStatsInflight) {
+    syncStatsInflight = fetchSyncStats()
+      .then((data) => {
+        syncStatsCache = data;
+        return data;
+      })
+      .finally(() => {
+        syncStatsInflight = null; // 让失败后可重试；成功已写入 syncStatsCache
+      });
+  }
+  return syncStatsInflight;
+}
+
 /** 新鲜度 + 图谱深度（DataProvenance / GraphDepth 两 section 共用一次调用）。返回 SyncStatsData | null。 */
 export function useSyncStats(): SyncStatsData | null {
-  const [stats, setStats] = useState<SyncStatsData | null>(null);
+  const [stats, setStats] = useState<SyncStatsData | null>(syncStatsCache ?? null);
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const data = await fetchSyncStats();
+    loadSyncStats().then((data) => {
       if (!cancelled) setStats(data);
-    })();
+    });
     return () => {
       cancelled = true;
     };

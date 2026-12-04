@@ -213,9 +213,15 @@ export function NetworkPharmacologySection() {
                 </span>
               </div>
               {herb.effects && (
-                <p className="text-caption mt-2" style={{ color: 'var(--text-secondary)' }}>
-                  {herb.effects}
-                </p>
+                <>
+                  <p className="text-caption mt-2" style={{ color: 'var(--text-secondary)' }}>
+                    {herb.effects}
+                  </p>
+                  {/* 传统功效免责（对齐检索器 effectsNote 口径）：就近呈现，循证克制、非医疗承诺 */}
+                  <p className="text-caption mt-1" style={{ color: 'var(--text-tertiary)' }}>
+                    {t('pages.about.platform.search.effectsNote')}
+                  </p>
+                </>
               )}
             </div>
           )}

@@ -183,12 +183,16 @@ async function fetchJsonSafe<T>(url: string, signal?: AbortSignal): Promise<T | 
     signal.addEventListener('abort', onExternalAbort);
   }
   const timeoutId = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+  // settled：收到响应（无论 ok 与否）即置 true，finally 仅在「未 settle（超时/竞态）」时才 abort，
+  // 避免成功请求也在网络层记一条 net::ERR_ABORTED 噪音。
+  let settled = false;
   try {
     const res = await fetch(url, {
       method: 'GET',
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
+    settled = true; // 已拿到响应 → 请求已完整结束，无需 abort
     if (!res.ok) return null; // 非 200（含 404 未上线/原料待审）→ 回落 null
     return ((await res.json()) as T) ?? null; // JSON 解析失败走 catch → null
   } catch {
@@ -197,7 +201,7 @@ async function fetchJsonSafe<T>(url: string, signal?: AbortSignal): Promise<T | 
   } finally {
     window.clearTimeout(timeoutId);
     signal?.removeEventListener('abort', onExternalAbort);
-    controller.abort();
+    if (!settled) controller.abort(); // 仅超时/竞态未 settle 时才 abort，成功不产生 ERR_ABORTED
   }
 }
 

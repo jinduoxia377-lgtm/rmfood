@@ -207,7 +207,7 @@ function buildHreflang(seoPath = '') {
  * appUrl：SoftwareApplication 节点的 url。首页保持持根域（SITE_URL，与既有产出一致），
  *         section 页持该页 canonical（对齐 HomeSEO：app url = 当前页 canonical）。
  */
-function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL, appUrl = SITE_URL) {
+function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL, appUrl = SITE_URL, seoPath = '') {
   const title = seo.title;
   const description = seo.description;
   const keywords = seo.keywords;
@@ -216,46 +216,64 @@ function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL, appUrl = S
   const ogImage = 'http://rmfood.cn/og-cover.png';
   const logoUrl = 'http://rmfood.cn/logo.png';
 
+  const graph = [
+    {
+      '@type': 'Organization',
+      '@id': 'http://rmfood.cn/#organization',
+      name: siteName,
+      url: SITE_URL,
+      logo: { '@type': 'ImageObject', url: logoUrl, width: 512, height: 512 },
+      description: seo.orgDescription,
+      foundingDate: '2018',
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer service',
+        email: 'contact@rmfood.cn',
+        areaServed: 'CN',
+        availableLanguage: ['zh-CN', 'en-US', 'de-DE'],
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'http://rmfood.cn/#website',
+      url: SITE_URL,
+      name: siteName,
+      description: seo.websiteDescription,
+      publisher: { '@id': 'http://rmfood.cn/#organization' },
+      inLanguage: language,
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': 'http://rmfood.cn/#software',
+      name: seo.appName,
+      url: appUrl,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      description: seo.appDescription,
+      publisher: { '@id': 'http://rmfood.cn/#organization' },
+      featureList: seo.featureList,
+    },
+  ];
+
+  // about 页专属 AboutPage 节点：与运行时 HomeSEO.tsx 对 /about-platform 的注入逐字段一致
+  // （name/description 走 pages.about.seo.*，url 持本页 canonical，mainEntity 指向 #software）。
+  // 预渲染 head 与运行时 head 必须一致，否则爬虫先读到的 JSON-LD 与 JS 接管后不同（M1）。
+  if (seoPath === '/about-platform') {
+    graph.push({
+      '@type': 'AboutPage',
+      '@id': `${canonical}#aboutpage`,
+      name: seo.title,
+      description: seo.description,
+      url: canonical,
+      inLanguage: language,
+      publisher: { '@id': 'http://rmfood.cn/#organization' },
+      mainEntity: { '@id': 'http://rmfood.cn/#software' },
+    });
+  }
+
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': 'http://rmfood.cn/#organization',
-        name: siteName,
-        url: SITE_URL,
-        logo: { '@type': 'ImageObject', url: logoUrl, width: 512, height: 512 },
-        description: seo.orgDescription,
-        foundingDate: '2018',
-        contactPoint: {
-          '@type': 'ContactPoint',
-          contactType: 'customer service',
-          email: 'contact@rmfood.cn',
-          areaServed: 'CN',
-          availableLanguage: ['zh-CN', 'en-US', 'de-DE'],
-        },
-      },
-      {
-        '@type': 'WebSite',
-        '@id': 'http://rmfood.cn/#website',
-        url: SITE_URL,
-        name: siteName,
-        description: seo.websiteDescription,
-        publisher: { '@id': 'http://rmfood.cn/#organization' },
-        inLanguage: language,
-      },
-      {
-        '@type': 'SoftwareApplication',
-        '@id': 'http://rmfood.cn/#software',
-        name: seo.appName,
-        url: appUrl,
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web',
-        description: seo.appDescription,
-        publisher: { '@id': 'http://rmfood.cn/#organization' },
-        featureList: seo.featureList,
-      },
-    ],
+    '@graph': graph,
   };
 
   const metas = [
@@ -399,9 +417,39 @@ ${footerHtml(brand)}
     </div>`;
 }
 
-/** /about-platform —— 关于平台 = about（eyebrow + title + lead + 3 徽章）。 */
-function bodyAbout(home, code) {
-  const { about, brand } = home;
+/**
+ * /about-platform —— 关于平台 = 10 个模块的静态可见文案全量内联（修 GEO 缺陷 S1）。
+ *
+ * 不执行 JS 的 AI 爬虫原本只能抓到 AboutSection 一句定位；这里按页面实际顺序内联全部
+ * 10 个模块的静态 i18n 文案（取自 pages.home.about / pages.about.* 真实文案树，单一事实
+ * 来源，esc 转义）。交互结果（检索结果/化合物/肽表/分级统计）是异步拉的、快照无法内联，
+ * 但模块 eyebrow/title/subtitle 等静态能力文案必须内联，让爬虫知道本页具备这些能力。
+ *
+ * 顺序严格对齐 AboutPlatformPage.tsx 的 SectionLayout 子节点顺序。
+ * aboutTree 为本语言 pages.about 树（含 platform/peptideExplorer/evidence/dataProvenance/
+ * graphDepth/useCases）；AboutSection 与 CTA 复用 pages.home.about / pages.home.collaborate。
+ */
+function bodyAbout(home, code, aboutTree) {
+  const { about, brand, collaborate, hero } = home;
+  const a = aboutTree || {};
+  const search = a.platform?.search ?? {};
+  const explore = a.platform?.explore ?? {};
+  const ranking = a.platform?.ranking ?? {};
+  const peptide = a.peptideExplorer ?? {};
+  const evidence = a.evidence ?? {};
+  const provenance = a.dataProvenance ?? {};
+  const graph = a.graphDepth ?? {};
+  const useCases = a.useCases ?? {};
+
+  // GraphDepth 关系类型标签：协同/拮抗/通路/疾病/食材等关键能力词
+  const graphRelations = graph.relations
+    ? Object.values(graph.relations).map((r) => `<span>${esc(r)}</span>`).join('')
+    : '';
+  // UseCases 三类主体 items（"为谁服务"重要内容）
+  const useCaseItems = (useCases.items || [])
+    .map((u) => `        <div class="hp-card"><h3>${esc(u.title)}</h3><p>${esc(u.desc)}</p></div>`)
+    .join('\n');
+
   return `<div data-prerendered="section-about-platform-${code}">
       <section class="hp-section" aria-labelledby="hp-about-title">
         <span class="hp-eyebrow">${esc(about.eyebrow)}</span>
@@ -412,6 +460,54 @@ function bodyAbout(home, code) {
           <span>${esc(about.badges.quantified)}</span>
           <span>${esc(about.badges.compliant)}</span>
         </div>
+      </section>
+      <section class="hp-section hp-section-alt" aria-labelledby="hp-about-search-title">
+        <span class="hp-eyebrow">${esc(search.eyebrow)}</span>
+        <h2 id="hp-about-search-title" class="hp-h2">${esc(search.title)}</h2>
+        <p class="hp-lead">${esc(search.subtitle)}</p>
+      </section>
+      <section class="hp-section" aria-labelledby="hp-about-explore-title">
+        <span class="hp-eyebrow">${esc(explore.eyebrow)}</span>
+        <h2 id="hp-about-explore-title" class="hp-h2">${esc(explore.title)}</h2>
+        <p class="hp-lead">${esc(explore.subtitle)}</p>
+      </section>
+      <section class="hp-section hp-section-alt" aria-labelledby="hp-about-ranking-title">
+        <span class="hp-eyebrow">${esc(ranking.eyebrow)}</span>
+        <h2 id="hp-about-ranking-title" class="hp-h2">${esc(ranking.title)}</h2>
+        <p class="hp-lead">${esc(ranking.subtitle)}</p>
+      </section>
+      <section class="hp-section" aria-labelledby="hp-about-peptide-title">
+        <span class="hp-eyebrow">${esc(peptide.eyebrow)}</span>
+        <h2 id="hp-about-peptide-title" class="hp-h2">${esc(peptide.title)}</h2>
+        <p class="hp-lead">${esc(peptide.subtitle)}</p>
+      </section>
+      <section class="hp-section hp-section-alt" aria-labelledby="hp-about-evidence-title">
+        <span class="hp-eyebrow">${esc(evidence.eyebrow)}</span>
+        <h2 id="hp-about-evidence-title" class="hp-h2">${esc(evidence.title)}</h2>
+        <p class="hp-lead">${esc(evidence.lead)}</p>
+      </section>
+      <section class="hp-section" aria-labelledby="hp-about-provenance-title">
+        <span class="hp-eyebrow">${esc(provenance.eyebrow)}</span>
+        <h2 id="hp-about-provenance-title" class="hp-h2">${esc(provenance.title)}</h2>
+        <p class="hp-lead">${esc(provenance.lead)}</p>
+      </section>
+      <section class="hp-section hp-section-alt" aria-labelledby="hp-about-graph-title">
+        <span class="hp-eyebrow">${esc(graph.eyebrow)}</span>
+        <h2 id="hp-about-graph-title" class="hp-h2">${esc(graph.title)}</h2>
+        <p class="hp-lead">${esc(graph.lead)}</p>
+        <div class="hp-badges">${graphRelations}</div>
+      </section>
+      <section class="hp-section" aria-labelledby="hp-about-usecases-title">
+        <span class="hp-eyebrow">${esc(useCases.eyebrow)}</span>
+        <h2 id="hp-about-usecases-title" class="hp-h2">${esc(useCases.title)}</h2>
+      </section>
+      <section class="hp-section hp-section-alt">
+${useCaseItems}
+      </section>
+      <section class="hp-section" aria-labelledby="hp-about-cta-title">
+        <h2 id="hp-about-cta-title" class="hp-h2">${esc(collaborate.title)}</h2>
+        <p class="hp-lead">${esc(collaborate.paragraph)}</p>
+        <p class="hp-cta-hint"><a href="/login">${esc(collaborate.enterPlatform)}</a> · <a href="/innovation">${esc(hero.ctaSecondary)}</a></p>
       </section>
 ${footerHtml(brand)}
     </div>`;
@@ -517,7 +613,7 @@ export function injectSnapshot(html, ctx, seo, bodySnapshot, marker) {
   const { code, htmlLang, canonical, seoPath = '' } = ctx;
   // SoftwareApplication.url：首页持根域（保持既有产出），section 页持本页 canonical。
   const appUrl = seoPath ? canonical : SITE_URL;
-  const { title, metaHtml, jsonLdHtml } = buildHeadTags(seo, code, canonical, appUrl);
+  const { title, metaHtml, jsonLdHtml } = buildHeadTags(seo, code, canonical, appUrl, seoPath);
   const hreflangHtml = buildHreflang(seoPath);
 
   // ── 幂等清理：整块剥除上一次注入的片段（连注入时包裹的缩进/换行一并移除）──
@@ -624,7 +720,7 @@ export async function main() {
         baseHtml,
         ctx,
         sectionSeo(home, section, aboutTree),
-        section.body(home, langEntry.code),
+        section.body(home, langEntry.code, aboutTree),
         `section-${section.slug}-${langEntry.code}`,
       );
       writeFileSync(outPath, out, 'utf8');

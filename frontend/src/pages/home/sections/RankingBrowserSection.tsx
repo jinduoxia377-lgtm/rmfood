@@ -309,6 +309,13 @@ export function RankingBrowserSection() {
             </ol>
           )}
 
+          {/* M1 数据口径提示：活性值可能同质（同值并列），避免被误读为精排名 */}
+          {!loading && showPeptides && sortedPeptides.length > 0 && (
+            <p className="text-caption mt-3" style={{ color: 'var(--text-tertiary)' }}>
+              {t('pages.about.platform.ranking.activityTieNote')}
+            </p>
+          )}
+
           {!loading && !showPeptides && sortedHerbs.length > 0 && (
             <ol className="mt-5 flex flex-col gap-2">
               {sortedHerbs.map((h, i) => {
@@ -385,6 +392,18 @@ export function RankingBrowserSection() {
                 );
               })}
             </ol>
+          )}
+
+          {/* M3 药材传统功效免责 + M2 OB 口径提示（就近呈现，循证克制） */}
+          {!loading && !showPeptides && sortedHerbs.length > 0 && (
+            <div className="mt-3 flex flex-col gap-1">
+              <p className="text-caption" style={{ color: 'var(--text-tertiary)' }}>
+                {t('pages.about.platform.search.effectsNote')}
+              </p>
+              <p className="text-caption" style={{ color: 'var(--text-tertiary)' }}>
+                {t('pages.about.platform.ranking.obRawNote')}
+              </p>
+            </div>
           )}
 
           {/* 空态：端点失败 / 无数据降级 */}

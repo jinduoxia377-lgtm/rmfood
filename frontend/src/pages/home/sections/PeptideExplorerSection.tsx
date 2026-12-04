@@ -436,9 +436,12 @@ export function PeptideExplorerSection() {
 
           {/* ── 排序 + 计数 ── */}
           <div className="hp-pe-toolbar">
-            <p className="text-caption" style={{ color: 'var(--text-secondary)' }}>
-              {t('pages.about.peptideExplorer.resultCount', { count: formatPeptideNumber(total) })}
-            </p>
+            {/* 失败降级（list=null）时不显示计数，避免「共 0 条」被误读为空库 */}
+            {!showUnavailable && (
+              <p className="text-caption" style={{ color: 'var(--text-secondary)' }}>
+                {t('pages.about.peptideExplorer.resultCount', { count: formatPeptideNumber(total) })}
+              </p>
+            )}
             <label className="hp-pe-sort">
               <ArrowUpDown size={13} aria-hidden="true" />
               <span className="text-caption">{t('pages.about.peptideExplorer.sort.label')}</span>
