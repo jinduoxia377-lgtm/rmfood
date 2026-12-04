@@ -505,13 +505,8 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-/* Hero 标题升级：从 56px(--text-h1) 提到 **88–96px display 巨字**（Noto Serif SC，见 A1），
-   建立全页最高排版锚点。clamp(2.75rem,6vw,6rem)=44→96px，移动端自动收到 44px 不爆版。 */
-.hp-about-hero-title {
-  font-size: clamp(2.75rem, 6vw, 6rem); /* 44 → 96px 戏剧性 Hero display */
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-}
+/* Hero 标题字号由 hero-signature.css 统一为 clamp 50→92px（满视口签名宣言）。
+   此处不再重复设 font-size/line-height，避免与签名轨双写靠加载顺序侥幸收口的裸冲突。 */
 
 /* ── Hero 非对称双栏：左侧编辑式大标题，右侧大型分子结构图腾（视觉锚点）── */
 .hp-about-hero {

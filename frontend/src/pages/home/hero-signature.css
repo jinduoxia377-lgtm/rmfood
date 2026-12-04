@@ -50,7 +50,7 @@ section.hp-section.hp-about-section--roomy#about {
   text-transform: uppercase;
   color: var(--color-primary-800, #065f46);
 }
-.dark .hp-sig-eyebrow { color: var(--color-primary-200, #a7f3d0); }
+
 
 /* ═══════════════════════════════════════════════════════════════
    S3 · 衬线宣言（H3）—— 典籍之声
@@ -66,7 +66,7 @@ section.hp-section.hp-about-section--roomy#about {
   color: var(--color-primary-800, #065f46);
   text-wrap: balance;
 }
-.dark .hp-about-hero-title { color: var(--color-primary-200, #a7f3d0); }
+
 /* 宣言第二行「现代科学」落「分子/可计算」紫语义，克制出场（唯一紫色文字）。 */
 .hp-sig-line2 { color: var(--color-accent, #7c3aed); }
 
@@ -77,6 +77,9 @@ section.hp-section.hp-about-section--roomy#about {
   position: relative;
   width: 100%;
   margin: var(--space-apple-xl, 3rem) 0 var(--space-apple-lg, 1.5rem);
+  /* 光斑 ::before 宽 150% 会左右外扩，768 断点撑破文档（实测溢出 56px）。
+     clip 而非 hidden：只裁横向溢出，不建 BFC、不裁签名 SVG 纵向发光。 */
+  overflow-x: clip;
 }
 /* 底层径向光斑：中心（六元环落点）最亮，向四周消散，给线与节点一个「光源」。 */
 .hp-sig-visual::before {
@@ -118,7 +121,6 @@ section.hp-section.hp-about-section--roomy#about {
   letter-spacing: 0.06em;
   fill: var(--color-primary-800, #065f46);
 }
-.dark .hp-sig-glyph { fill: var(--color-primary-200, #a7f3d0); }
 
 /* 典籍出处 hairline：极弱 mono 小字，建立「有出处的典籍」质感，绝不与主视觉争焦点。 */
 .hp-sig-codex {
