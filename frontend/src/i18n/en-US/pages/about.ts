@@ -1,8 +1,9 @@
 /**
  * English "About the platform" page (/about-platform) module translations.
  *
- * Only /about-platform-specific keys live here: useCases (who it serves) and
- * seo (standalone SEO). Other sections reuse pages.home.* (about / pillars /
+ * Only /about-platform-specific keys live here: useCases (who it serves),
+ * platform (interactive features: ingredient search / chain exploration /
+ * activity ranking) and seo (standalone SEO). Other sections reuse pages.home.* (about / pillars /
  * innovation / dataAssets / stories / collaborate) and are not redefined.
  *
  * Tone: scientific, restrained, evidence-led. Research-support positioning;
@@ -100,6 +101,56 @@ export default {
         'RMFOOD is an AI-driven food-medicine homology formula R&D platform for R&D institutions, functional-food companies and research teams. It integrates medicinal herbs, bioactive peptides, knowledge graphs and food-safety standards with multi-objective optimization to turn traditional pairing experience into a computable, verifiable research workflow.',
       keywords:
         'food-medicine homology,formula R&D platform,food-medicine homology formulas,functional foods,formula optimization,multi-objective optimization,TCMSP,bioactive peptides,knowledge graph,compliance documentation,research collaboration,RMFOOD',
+    },
+    platform: {
+      search: {
+        eyebrow: 'Search',
+        title: 'Real-time food-medicine homology ingredient search',
+        subtitle: 'Search an ingredient by name for instant access to its category, safety grade and related active constituents.',
+        placeholder: 'Search food-medicine homology ingredients, e.g. goji, Chinese yam…',
+        searchHint: 'Results update as you type; press Enter to locate precisely',
+        resultsEmpty: 'No matching ingredient found',
+        viewDetail: 'View detail',
+        categoryLabel: 'Category',
+        foodHomologyBadge: 'Food-medicine homology',
+        safetyLabel: 'Safety grade',
+        relatedPeptides: 'Related bioactive peptides',
+        peptideTraceability: 'Literature traceability (DOI)',
+        effectsNote: 'Traditional efficacy description, for R&D reference only — not a medical claim.',
+        loginForFull: 'Sign in to unlock advanced filtering, export and formula integration',
+      },
+      explore: {
+        eyebrow: 'Explore',
+        title: 'Herb–compound network-pharmacology chain explorer',
+        subtitle: 'Enter an herb to view its chemical constituents and flag candidate active ones by common thresholds, helping you set research priorities.',
+        placeholder: 'Enter an herb name, e.g. chrysanthemum, ginger',
+        popularLabel: 'Popular herbs',
+        herbNode: 'Herb',
+        compoundNode: 'Compound',
+        obLabel: 'Oral bioavailability (OB)',
+        dlLabel: 'Drug-likeness (DL)',
+        mwLabel: 'Molecular weight',
+        potentialActive: 'Candidate active compounds',
+        potentialHint: 'Based on common network-pharmacology thresholds (OB≥30%, DL≥0.18); indicates research priority only, not efficacy.',
+        emptyHint: 'Herb not found — try a popular herb',
+        compoundsCount: '{{count}} compounds',
+        loginForGraph: 'Sign in to view the full graph with centrality and community analysis',
+      },
+      ranking: {
+        eyebrow: 'Rankings',
+        title: 'Bioactive peptide / food-medicine homology heat browser',
+        subtitle: 'Browse high-activity peptides and food-medicine homology ingredient heat in a public lightweight preview; the full ranking opens after sign-in.',
+        tabPeptides: 'High-activity peptides',
+        tabHerbs: 'Food-medicine homology heat',
+        sequence: 'Peptide sequence',
+        activityLabel: 'Activity',
+        sourceProtein: 'Source protein',
+        molWeight: 'Molecular weight',
+        heatScore: 'Heat',
+        rankLabel: 'Rank',
+        inVitroNote: 'In vitro / predicted activity — not human efficacy.',
+        loginForRanking: 'Sign in to view the full ranking with drill-down',
+      },
     },
   },
 }

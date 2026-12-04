@@ -43,3 +43,100 @@
 }
 
 /* ── M4 适用对象 / M5 CTA 卡片内边距统一走 hp-card + Tailwind p-6，无需额外类 ── */
+
+/* ── 三个交互功能（检索器 / 链路探索 / 排行浏览器）共用补强样式 ──
+   hp-* 基础类覆盖不到的交互件：受控输入框、可点结果行、chips、双跳链路、Tab。
+   一律纯设计令牌：颜色 var(--text-*)/var(--color-*)/var(--border-color)，
+   圆角 var(--radius-Apple-*)，间距 Tailwind 刻度 + var(--space-apple-*)。禁硬编码 px 字号。 */
+
+/* 受控检索输入框（功能 A / B 共用） */
+.hp-about-search-input {
+  width: 100%;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.hp-about-search-input::placeholder {
+  color: var(--text-tertiary, var(--text-secondary));
+}
+.hp-about-search-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-50, rgba(16, 185, 129, 0.12));
+}
+
+/* 可点击结果行（检索结果列表） */
+.hp-about-result-row {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.hp-about-result-row:hover,
+.hp-about-result-row:focus-visible {
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+  border-color: var(--border-color, #e2e8f0);
+  outline: none;
+}
+
+/* 热门药材 chip（功能 B） */
+.hp-about-chip {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 9999px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.hp-about-chip:hover,
+.hp-about-chip:focus-visible {
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.08));
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+/* 两跳链路（功能 B）：药材节点 → 化合物节点，箭头连接 */
+.hp-about-link-node {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-primary);
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+}
+.hp-about-link-arrow {
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+/* Tab 切换（功能 C） */
+.hp-about-tab {
+  cursor: pointer;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.hp-about-tab[aria-selected='true'] {
+  color: var(--color-primary);
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.08));
+  border-color: var(--color-primary);
+}
+
+/* 高亮徽标：潜在活性化合物 / 药食同源标记 */
+.hp-about-highlight {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-primary);
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.1));
+  border: 1px solid var(--color-primary);
+  border-radius: 9999px;
+}

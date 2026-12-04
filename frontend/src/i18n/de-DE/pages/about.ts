@@ -1,7 +1,9 @@
 /**
  * Deutsche Übersetzungen für die Seite „Über die Plattform" (/about-platform).
  *
- * Nur seitenbezogene Schlüssel: useCases (Zielgruppen) und seo (eigenständiges SEO).
+ * Nur seitenbezogene Schlüssel: useCases (Zielgruppen), platform (interaktive
+ * Funktionen: Inhaltsstoffsuche / Kettenexploration / Aktivitätsrangliste)
+ * und seo (eigenständiges SEO).
  * Übrige Abschnitte wiederverwenden pages.home.* (about / pillars / innovation /
  * dataAssets / stories / collaborate) und werden hier nicht dupliziert.
  *
@@ -101,6 +103,56 @@ export default {
         'RMFOOD ist eine KI-gestützte F&E-Plattform für Rezepturen der Arznei-Lebensmittel-Homologie – für F&E-Institutionen, Hersteller funktioneller Lebensmittel und Forschungsteams. Sie integriert Heilkräuter, bioaktive Peptide, Wissensgraphen und Lebensmittelsicherheitsstandards mit Mehrzieloptimierung und überführt traditionelle Kombinationserfahrung in einen berechenbaren, überprüfbaren Forschungsprozess.',
       keywords:
         'Arznei-Lebensmittel-Homologie,Rezeptur-F&E-Plattform,Arznei-Lebensmittel-Homologie-Rezepturen,funktionelle Lebensmittel,Rezepturoptimierung,Mehrzieloptimierung,TCMSP,bioaktive Peptide,Wissensgraph,Konformitätsdokumentation,Forschungskooperation,RMFOOD',
+    },
+    platform: {
+      search: {
+        eyebrow: 'Suche',
+        title: 'Echtzeitsuche für Arznei-Lebensmittel-Homologie-Inhaltsstoffe',
+        subtitle: 'Inhaltsstoff per Name suchen und sofort Kategorie, Sicherheitsstufe sowie verwandte Wirkstoffe abrufen.',
+        placeholder: 'Arznei-Lebensmittel-Homologie-Inhaltsstoffe suchen, z. B. Goji, chinesische Yamswurzel…',
+        searchHint: 'Ergebnisse erscheinen beim Tippen; mit Enter gezielt aufrufen',
+        resultsEmpty: 'Kein passender Inhaltsstoff gefunden',
+        viewDetail: 'Details ansehen',
+        categoryLabel: 'Kategorie',
+        foodHomologyBadge: 'Arznei-Lebensmittel-Homologie',
+        safetyLabel: 'Sicherheitsstufe',
+        relatedPeptides: 'Verwandte bioaktive Peptide',
+        peptideTraceability: 'Literaturnachweis (DOI)',
+        effectsNote: 'Traditionelle Wirkbeschreibung, nur zur F&E-Referenz – keine medizinische Zusage.',
+        loginForFull: 'Anmelden für erweiterte Filter, Export und Rezepturintegration',
+      },
+      explore: {
+        eyebrow: 'Erkunden',
+        title: 'Kräuter–Verbindung-Ketten der Netzwerkpharmakologie',
+        subtitle: 'Heilkraut eingeben, dessen chemische Inhaltsstoffe zu sehen und Kandidaten für aktive Stoffe nach gängigen Schwellenwerten zu markieren – als Hilfe zur Priorisierung der Forschung.',
+        placeholder: 'Heilkrautnamen eingeben, z. B. Chrysantheme, Ingwer',
+        popularLabel: 'Beliebte Heilkräuter',
+        herbNode: 'Heilkraut',
+        compoundNode: 'Verbindung',
+        obLabel: 'Orale Bioverfügbarkeit (OB)',
+        dlLabel: 'Drug-Likeness (DL)',
+        mwLabel: 'Molekulargewicht',
+        potentialActive: 'Kandidaten für aktive Verbindungen',
+        potentialHint: 'Auf gängigen Schwellenwerten der Netzwerkpharmakologie basierend (OB≥30 %, DL≥0,18); weist nur auf Forschungspriorität hin, nicht auf Wirkung.',
+        emptyHint: 'Heilkraut nicht gefunden – beliebtes Heilkraut versuchen',
+        compoundsCount: '{{count}} Verbindungen',
+        loginForGraph: 'Anmelden für den vollständigen Graphen mit Zentralitäts- und Community-Analyse',
+      },
+      ranking: {
+        eyebrow: 'Rangliste',
+        title: 'Rangliste bioaktiver Peptide / Beliebtheit der Arznei-Lebensmittel-Homologie',
+        subtitle: 'Hochaktive Peptide und die Beliebtheit von Homologie-Inhaltsstoffen in einer öffentlichen Schlankansicht ansehen; die vollständige Rangliste ist nach Anmeldung verfügbar.',
+        tabPeptides: 'Hochaktive Peptide',
+        tabHerbs: 'Beliebtheit der Homologie',
+        sequence: 'Peptidsequenz',
+        activityLabel: 'Aktivität',
+        sourceProtein: 'Quellprotein',
+        molWeight: 'Molekulargewicht',
+        heatScore: 'Beliebtheit',
+        rankLabel: 'Rang',
+        inVitroNote: 'In-vitro-/vorhergesagte Aktivität – keine Wirksamkeit am Menschen.',
+        loginForRanking: 'Anmelden für die vollständige Rangliste mit Drilldown',
+      },
     },
   },
 }

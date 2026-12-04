@@ -1,7 +1,8 @@
 /**
  * 中文「关于平台」页（/about-platform）模块翻译
  *
- * 仅承载 /about-platform 专属键：useCases（适用对象）与 seo（独立 SEO）。
+ * 仅承载 /about-platform 专属键：useCases（适用对象）、platform（交互功能：原料检索 /
+ * 链路探索 / 活性排行）与 seo（独立 SEO）。
  * 其余 section 复用 pages.home.*（about / pillars / innovation / dataAssets /
  * stories / collaborate），不在此重复定义。
  *
@@ -101,6 +102,56 @@ export default {
         '可验证的数字化研发流程，为从配方设计到合规出具的全链路提供数据与算法支撑。',
       keywords:
         '药食同源,配方研发平台,药食同源配方,功能性食品,配方优化,多目标优化,TCMSP,活性肽,知识图谱,合规出具,科研合作,莱茵分子,RMFOOD',
+    },
+    platform: {
+      search: {
+        eyebrow: '原料检索',
+        title: '药食同源原料实时检索器',
+        subtitle: '输入原料名即时检索，快速获取分类、安全等级与关联活性成分等基础信息。',
+        placeholder: '搜索药食同源原料，如 枸杞、山药…',
+        searchHint: '输入即时检索，回车可精确定位',
+        resultsEmpty: '未找到匹配原料',
+        viewDetail: '查看详情',
+        categoryLabel: '分类',
+        foodHomologyBadge: '药食同源',
+        safetyLabel: '安全等级',
+        relatedPeptides: '关联活性肽',
+        peptideTraceability: '文献溯源（DOI）',
+        effectsNote: '传统功效描述，辅助研发参考，非医疗承诺。',
+        loginForFull: '登录解锁高级筛选、导出与配方集成',
+      },
+      explore: {
+        eyebrow: '链路探索',
+        title: '药材—化合物网络药理链路探索',
+        subtitle: '输入药材查看其化学成分，按常用阈值提示潜在活性成分，辅助确定研究优先级。',
+        placeholder: '输入药材名，如 菊花、生姜',
+        popularLabel: '热门药材',
+        herbNode: '药材',
+        compoundNode: '化合物',
+        obLabel: '口服生物利用度 OB',
+        dlLabel: '类药性 DL',
+        mwLabel: '分子量',
+        potentialActive: '潜在活性化合物',
+        potentialHint: '基于网络药理学常用阈值（OB≥30%、DL≥0.18），仅提示研究优先级，不代表疗效。',
+        emptyHint: '未找到该药材，试试热门药材',
+        compoundsCount: '含 {{count}} 个化合物',
+        loginForGraph: '登录查看全谱图谱、中心性与社区分析',
+      },
+      ranking: {
+        eyebrow: '活性排行',
+        title: '活性肽 / 药食同源热度排行浏览器',
+        subtitle: '在公开轻量预览中浏览高活性肽与药食同源原料热度，完整排行登录后开放。',
+        tabPeptides: '高活性肽',
+        tabHerbs: '药食同源热度',
+        sequence: '肽序列',
+        activityLabel: '活性',
+        sourceProtein: '来源蛋白',
+        molWeight: '分子量',
+        heatScore: '热度',
+        rankLabel: '排名',
+        inVitroNote: '体外/预测活性，非人体疗效。',
+        loginForRanking: '登录查看完整排行与下钻',
+      },
     },
   },
 }
