@@ -490,12 +490,85 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-/* Hero 标题升级：--text-h2-xl(44px) 打破 h2 恒 32px 的单调 */
+/* Hero 标题升级：--text-h1(56px) 编辑式大标题，建立强排版锚点（非 h2=32px） */
 .hp-about-hero-title {
-  font-size: var(--text-h2-xl, 2.75rem);
-  line-height: var(--text-h2-xl-line-height, 1.15);
-  letter-spacing: var(--text-h2-xl-tracking, -0.02em);
+  font-size: var(--text-h1, 3.5rem);
+  line-height: var(--text-h1-line-height, 1.1);
+  letter-spacing: var(--text-h1-tracking, -0.02em);
 }
+
+/* ── Hero 非对称双栏：左侧编辑式大标题，右侧大型分子结构图腾（视觉锚点）── */
+.hp-about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: calc(var(--space-apple-lg, 24px) * 2);
+  align-items: center;
+}
+@media (max-width: 1024px) {
+  .hp-about-hero { grid-template-columns: 1fr; gap: var(--space-apple-lg, 24px); }
+  .hp-about-hero-motif { display: none; } /* 移动端收起大图腾，保留文字焦点 */
+}
+/* Hero 标题下的主色粗强调下划线（编辑式 accent，非发丝线） */
+.hp-about-hero-rule {
+  width: 88px;
+  height: 4px;
+  border: 0;
+  border-radius: var(--radius-pill, 9999px);
+  background: var(--gradient-text-primary);
+  margin: 0 0 var(--space-apple-md, 17px);
+}
+/* Hero 大型分子图腾：右侧视觉锚点，用主色/强调色多层透明度营造深度 */
+.hp-about-hero-motif {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.hp-about-hero-motif svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  overflow: visible;
+}
+
+/* ── CTA 全出血深色渐变带：强收尾视觉，白字 + 超大装饰母题 ── */
+.hp-about-cta-band {
+  position: relative;
+  overflow: hidden;
+  padding: calc(var(--space-apple-section, 80px) * 1.5) 0;
+  background:
+    radial-gradient(120% 140% at 85% 15%, rgba(255, 255, 255, 0.08), transparent 55%),
+    linear-gradient(135deg, var(--color-primary-surface, #047857), var(--color-primary, #047857) 55%, #065f46);
+  color: #ffffff;
+}
+.hp-about-cta-band .hp-about-bignum {
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22);
+}
+.hp-about-cta-band .hp-eyebrow { color: var(--color-primary-200, #a7f3d0); }
+.hp-about-cta-band .hp-h2 { color: #ffffff; }
+.hp-about-cta-band .hp-lead { color: rgba(255, 255, 255, 0.88); }
+.hp-about-cta-band .hp-about-cta-motif {
+  position: absolute;
+  right: -6%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46%;
+  max-width: 540px;
+  opacity: 0.2;
+  pointer-events: none;
+  color: #ffffff;
+}
+.hp-about-cta-band .hp-cta-primary {
+  background: #ffffff;
+  color: var(--color-primary-surface, #047857);
+  border-color: #ffffff;
+}
+.hp-about-cta-band .hp-cta-outline {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.hp-about-cta-band .hp-cta-outline:hover { border-color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+.hp-about-inner { position: relative; z-index: 1; }
 
 /* P3 坐标纸网格底纹：复用 .hp-story-figure::before 手法（主色 7%、24px 网格），
    作数据/科研类 section 的底层质感。配合 .hp-about-shell(z-index:1) 让内容浮于网格之上。 */
