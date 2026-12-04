@@ -156,10 +156,12 @@ export default {
         pipl: { name: 'PIPL-Konformität', desc: 'Datengovernance und Compliance nach dem chinesischen Gesetz zum Schutz personenbezogener Daten gestaltet; keine behördliche Zertifizierung erlangt' },
         disclaimer: 'Die folgenden Angaben beschreiben Architektur- und Datengovernance-Arbeiten, die mit Bezug auf die einschlägigen Standards und Vorschriften gestaltet wurden; sie bedeuten nicht, dass die entsprechende Drittanbieter-Zertifizierung bereits erlangt wurde. Etwaige Zertifizierungen werden gesondert bekannt gegeben.',
       },
-      disclaimer: 'Diese Plattform ist ein Hilfsmittel für die Formulierungs-F&E. Ihre Inhalte stellen keine medizinische Beratung dar und können die Diagnose oder Behandlung durch einen Arzt nicht ersetzen; bei begrenzter Evidenz wird eine messende Sprache verwendet.',
+      disclaimer: 'Haftungsausschluss: Diese Website soll die Ziele und die Vision des Unternehmens darstellen und Besuchern grundlegende Unternehmensinformationen sowie Updates zum Forschungsfortschritt bereitstellen. Diese Informationen dienen ausschließlich zur Referenz, es besteht keine Absicht zur Produktbewerbung, und sie stellen weder eine Werbung für noch eine Empfehlung eines Arzneimittels oder eines diagnostischen bzw. therapeutischen Verfahrens dar. Das Unternehmen kann diese Website im Einklang mit seiner tatsächlichen Geschäftsentwicklung von Zeit zu Zeit aktualisieren; bitte beachten Sie die jeweils aktuellste Version.',
+      audienceNotice: 'Die Inhalte dieser Website sind ausschließlich zur Referenz für Gesundheitsfachkräfte weltweit bestimmt.',
       copyright: {
         allRightsReserved: 'Alle Rechte vorbehalten',
         businessLicense: 'Informationen zur Sicherheitsregistrierung gemäß Veröffentlichung auf der offiziellen Website',
+        icpLabel: 'Netzregistrierung der öffentlichen Sicherheit',
       },
     },
   },

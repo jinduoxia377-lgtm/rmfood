@@ -156,10 +156,12 @@ export default {
         pipl: { name: 'PIPL Compliance', desc: 'Data governance and compliance designed per China Personal Information Protection Law; no official certification obtained' },
         disclaimer: 'The following reflects architecture and data-governance work designed with reference to the relevant standards and regulations; it does not indicate that the corresponding third-party certification has been obtained. Any certification will be announced separately.',
       },
-      disclaimer: 'This platform is an aid to formulation R&D. Its content does not constitute medical advice and cannot replace a physician\'s diagnosis or treatment; where evidence is limited, measured language is used.',
+      disclaimer: 'Disclaimer: This website is intended to present the company\'s goals and vision and to provide visitors with basic corporate information and updates on research progress. Such information is provided for reference only, reflects no intention to promote any product, and constitutes neither promotion of nor recommendation for any drug or therapeutic approach. The company may update this website from time to time in line with its actual business; please refer to the most recent version.',
+      audienceNotice: 'The content of this website is intended solely for reference by healthcare professionals worldwide.',
       copyright: {
         allRightsReserved: 'All rights reserved',
         businessLicense: 'Public security filing information as published on the official website',
+        icpLabel: 'Public security network filing',
       },
     },
   },

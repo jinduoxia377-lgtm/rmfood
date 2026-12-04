@@ -59,17 +59,35 @@ const CONTACT_ITEMS: { icon: LucideIcon; text: string; href?: string }[] = [
   { icon: Globe, text: 'rmfood.cn', href: 'https://rmfood.cn' },
 ];
 
-/* ── 版权行（共享：© year 全称 + ICP + 经营备案）── */
+/* ── 底部合规区（受众声明 + 免责声明，共享于 marketing/info）── */
+function ComplianceNotice() {
+  const { t } = useTranslation();
+  return (
+    <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 pt-6">
+      <p className="sf-disclaimer text-center text-[var(--text-caption)] leading-relaxed max-w-3xl mx-auto">
+        {t('common.footer.audienceNotice')}
+      </p>
+      <p className="sf-disclaimer mt-3 text-center text-[var(--text-caption)] leading-relaxed max-w-3xl mx-auto">
+        {t('common.footer.disclaimer')}
+      </p>
+    </div>
+  );
+}
+
+/* ── 版权行（共享：受众声明 + 免责 + © year 全称 + ICP + 经营备案）── */
 function CopyrightRow() {
   const { t } = useTranslation();
   const year = new Date().getFullYear();
   return (
     <div className="sf-bottom">
+      <ComplianceNotice />
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-[var(--text-caption)]">
             © {year} {RHINE_BRAND_CONFIG.fullName}
-            <span className="sf-mono ml-2 whitespace-nowrap text-[var(--text-caption)]">{ICP_CONFIG.icp}</span>
+            <span className="sf-mono ml-2 whitespace-nowrap text-[var(--text-caption)]">
+              {t('common.footer.copyright.icpLabel')} {ICP_CONFIG.icp}
+            </span>
           </p>
           <span className="text-[var(--text-caption)]">{t('common.footer.copyright.businessLicense')}</span>
         </div>
@@ -250,16 +268,7 @@ export default function SiteFooter({ variant, tone = 'light' }: SiteFooterProps)
       {/* 认证标识带（仅 marketing dark） */}
       {isDark && <CertificationBand />}
 
-      {/* 通用合规免责声明（浅底/信息页；深底由认证带内声明覆盖） */}
-      {!isDark && (
-        <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 pb-6">
-          <p className="sf-disclaimer text-center text-[var(--text-caption)] leading-relaxed max-w-3xl mx-auto">
-            {t('common.footer.disclaimer')}
-          </p>
-        </div>
-      )}
-
-      {/* 版权行 */}
+      {/* 受众声明 + 免责声明 + 版权行（ComplianceNotice 统一渲染，全 variant 一致） */}
       <CopyrightRow />
     </footer>
   );
