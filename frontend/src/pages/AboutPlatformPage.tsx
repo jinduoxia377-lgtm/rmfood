@@ -22,6 +22,7 @@ import { EvidenceGradingSection } from './home/sections/EvidenceGradingSection';
 import { DataProvenanceSection } from './home/sections/DataProvenanceSection';
 import { NetworkPharmacologySection } from './home/sections/NetworkPharmacologySection';
 import { RankingBrowserSection } from './home/sections/RankingBrowserSection';
+import { PeptideExplorerSection } from './home/sections/PeptideExplorerSection';
 import { GraphDepthSection } from './home/sections/GraphDepthSection';
 import { UseCasesSection } from './home/sections/UseCasesSection';
 import { AboutCTA } from './home/sections/AboutCTA';
@@ -39,6 +40,7 @@ export default function AboutPlatformPage() {
         <IngredientSearchSection />
         <NetworkPharmacologySection />
         <RankingBrowserSection />
+        <PeptideExplorerSection />
         <EvidenceGradingSection />
         <DataProvenanceSection />
         <GraphDepthSection />

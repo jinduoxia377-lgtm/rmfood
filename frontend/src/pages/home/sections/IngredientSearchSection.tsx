@@ -2,20 +2,39 @@
  * IngredientSearchSection — /about-platform「功能 A：药食同源原料实时检索器」
  *
  * 真实交互（非展示）：受控输入框 → 300ms 防抖（useFoodMaterialSearch）→ 实时结果列表
- *   → 点击行展开详情（关联确证活性肽 + DOI 溯源）。公开轻量预览，底部登录引导，不重复 /databases。
+ *   → 点击行展开「原料档案」多分区详情：身份（拉丁名/英文名/别名/分类）、安全分级、活性成分、
+ *   适应症（配循证免责）、GB 标准、功效（配免责）、关联确证活性肽（仅带 DOI）。字段缺失→隐藏该分区。
+ * 公开轻量预览，底部登录引导，不重复 /databases。
+ *
+ * URL 状态同步（GEO/可分享）：useSearchParams 双向绑定检索词（?q=枸杞）与展开原料 id（?focus=15），
+ *   replace 方式改 URL 不刷页；外部改 ?q（如排行页跨模块带入）→ 读同步 effect 回灌输入框。
  *
  * 数据纪律：复用 aboutPlatformApi（AbortController + 3000ms 超时 + 300ms 防抖 + 结果缓存防限流 60/min，
  *   永不 throw/hang）。端点失败/超时 → 友好空态 + 登录引导。详情 404（pending/review 原料）→
  *   返回 null → 渲染「暂不可用」而非报错。
- * 合规：effects 仅作传统功效描述 + 免责说明；确证肽仅展示带 DOI 的条目；循证克制语气。
+ * 合规：effects/indications 仅作传统功效描述 + 免责说明；确证肽仅展示带 DOI 的条目；循证克制语气。
  *
- * i18n：消费 pages.about.platform.search.*（另一路 about-func-i18n 建键，本组件不建键）。
+ * i18n：消费 pages.about.platform.search.*（本组件不建键，新增键由 lead 统一补）。
  * CSS：hp-section/hp-eyebrow/hp-h2/hp-lead/hp-card + about.css 的 hp-about-search-input/hp-about-result-row/hp-about-highlight。
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { Search, ChevronDown, ChevronRight, Loader2, Leaf, ShieldCheck, Dna, ExternalLink, LogIn } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Search,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
+  Leaf,
+  ShieldCheck,
+  Dna,
+  ExternalLink,
+  LogIn,
+  Tag,
+  FlaskConical,
+  Info,
+  BadgeCheck,
+} from 'lucide-react';
 import { useReveal } from '../useReveal';
 import {
   useFoodMaterialSearch,
@@ -32,43 +51,114 @@ type DetailState =
   | { kind: 'unavailable' }
   | { kind: 'ready'; data: FoodMaterialDetail };
 
+/** 原料档案单分区（标题 + 内容）。内容为空由调用方保证不渲染。 */
+function ProfileBlock({
+  icon,
+  label,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <p className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--text-primary)' }}>
+        {icon}
+        {label}
+      </p>
+      <div className="mt-1 text-caption" style={{ color: 'var(--text-secondary)' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function IngredientSearchSection() {
   const { t } = useTranslation();
   const ref = useReveal<HTMLElement>();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [query, setQuery] = useState('');
+  // 检索词：初始化自 ?q=（深链），双向同步 URL
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
   const { data: results, loading } = useFoodMaterialSearch(query);
 
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+  // 展开的原料 id：初始化自 ?focus=（深链）
+  const [expandedId, setExpandedId] = useState<number | null>(() => {
+    const f = searchParams.get('focus');
+    if (!f) return null;
+    const n = Number(f);
+    return Number.isFinite(n) ? n : null;
+  });
+
+  // 详情状态 + 缓存（ref 避免缓存更新触发 effect 重跑）
   const [detail, setDetail] = useState<DetailState>({ kind: 'idle' });
-  // 已请求过详情的 id → 结果，避免重复打端点（限流防护）
-  const [detailCache, setDetailCache] = useState<Map<number, DetailState>>(new Map());
+  const detailCacheRef = useRef<Map<number, DetailState>>(new Map());
   // 用 ref 跟踪当前展开 id，避免异步回调里读到过期闭包值
   const expandedIdRef = useRef<number | null>(null);
   expandedIdRef.current = expandedId;
 
-  async function toggleExpand(item: FoodMaterial) {
-    const id = item.id;
-    if (id === undefined) return;
-    // 再次点击已展开行 → 收起
-    if (expandedId === id) {
-      setExpandedId(null);
+  // 读同步：外部改 ?q（排行页跨模块带入）→ 回灌输入框（相同则 no-op，避免与写同步打架）
+  useEffect(() => {
+    const q = searchParams.get('q') ?? '';
+    setQuery((cur) => (cur === q ? cur : q));
+  }, [searchParams]);
+
+  // 写同步：检索词 → ?q=（replace 不刷页）
+  useEffect(() => {
+    setSearchParams((prev) => {
+      const q = query.trim();
+      const cur = prev.get('q') ?? '';
+      if (q === cur) return prev;
+      if (q) prev.set('q', q);
+      else prev.delete('q');
+      return prev;
+    }, { replace: true });
+  }, [query, setSearchParams]);
+
+  // 写同步：展开 id → ?focus=（replace 不刷页）
+  useEffect(() => {
+    setSearchParams((prev) => {
+      const next = expandedId !== null ? String(expandedId) : '';
+      const cur = prev.get('focus') ?? '';
+      if (cur === next) return prev;
+      if (next) prev.set('focus', next);
+      else prev.delete('focus');
+      return prev;
+    }, { replace: true });
+  }, [expandedId, setSearchParams]);
+
+  // 详情拉取：由 expandedId 驱动（点击/深链同一入口），命中 ref 缓存即时返回
+  useEffect(() => {
+    const id = expandedId;
+    if (id === null) {
       setDetail({ kind: 'idle' });
       return;
     }
-    setExpandedId(id);
-    // 命中缓存 → 即时展示
-    const cached = detailCache.get(id);
+    const cached = detailCacheRef.current.get(id);
     if (cached) {
       setDetail(cached);
       return;
     }
+    let cancelled = false;
     setDetail({ kind: 'loading' });
-    const data = await fetchFoodMaterialDetail(id);
-    // 404（待审原料）与失败统一 → unavailable，非报错
-    const next: DetailState = data ? { kind: 'ready', data } : { kind: 'unavailable' };
-    if (expandedIdRef.current === id) setDetail(next);
-    setDetailCache((m) => new Map(m).set(id, next));
+    void (async () => {
+      const data = await fetchFoodMaterialDetail(id);
+      if (cancelled) return;
+      // 404（待审原料）与失败统一 → unavailable，非报错
+      const next: DetailState = data ? { kind: 'ready', data } : { kind: 'unavailable' };
+      if (expandedIdRef.current === id) setDetail(next);
+      detailCacheRef.current.set(id, next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [expandedId]);
+
+  function toggleExpand(item: FoodMaterial) {
+    const id = item.id;
+    if (id === undefined) return;
+    setExpandedId((cur) => (cur === id ? null : id));
   }
 
   const hasQuery = query.trim().length > 0;
@@ -150,7 +240,7 @@ export function IngredientSearchSection() {
                       </span>
                     </button>
 
-                    {/* 展开详情：关联确证活性肽 + DOI 溯源 */}
+                    {/* 展开详情：原料档案多分区（字段缺失→隐藏分区，不显示空） */}
                     {isOpen && (
                       <div className="mt-2 mb-1 ml-6 mr-2 p-4 text-body-sm" style={{ borderLeft: '2px solid var(--color-primary)', color: 'var(--text-secondary)' }}>
                         {detail.kind === 'loading' && (
@@ -163,25 +253,121 @@ export function IngredientSearchSection() {
                           <span>{t('pages.about.platform.search.resultsEmpty')}</span>
                         )}
                         {detail.kind === 'ready' && (
-                          <div className="flex flex-col gap-3">
-                            {detail.data.effects && (
-                              <p>
-                                <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                                  {t('pages.about.platform.search.effectsNote')}
-                                </span>{' '}
-                                {detail.data.effects}
-                              </p>
-                            )}
-                            {/* 确证活性肽：仅展示带 DOI 的（已在 api 层过滤） */}
-                            {detail.data.bioactive_peptides && detail.data.bioactive_peptides.length > 0 ? (
+                          <div className="flex flex-col gap-4">
+                            {/* 身份：拉丁名 / 英文名 / 别名 / 分类 / 子类 */}
+                            {(detail.data.name_latin ||
+                              detail.data.name_en ||
+                              (detail.data.aliases && detail.data.aliases.length > 0) ||
+                              detail.data.category ||
+                              detail.data.sub_category) && (
                               <div>
                                 <p className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--text-primary)' }}>
-                                  <Dna size={14} className="text-[var(--color-primary)]" />
-                                  {t('pages.about.platform.search.relatedPeptides')}
+                                  <Tag size={14} className="text-[var(--color-primary)]" />
+                                  {detail.data.name_cn}
                                 </p>
-                                <ul className="mt-2 flex flex-col gap-2">
+                                <dl className="mt-1 flex flex-col gap-0.5 text-caption" style={{ color: 'var(--text-secondary)' }}>
+                                  {detail.data.name_latin && (
+                                    <div>
+                                      <dt className="inline">{t('pages.about.platform.search.latinName')}: </dt>
+                                      <dd className="inline italic" style={{ color: 'var(--text-primary)' }}>{detail.data.name_latin}</dd>
+                                    </div>
+                                  )}
+                                  {detail.data.name_en && (
+                                    <div>
+                                      <dt className="inline">{t('pages.about.platform.search.englishName')}: </dt>
+                                      <dd className="inline" style={{ color: 'var(--text-primary)' }}>{detail.data.name_en}</dd>
+                                    </div>
+                                  )}
+                                  {detail.data.aliases && detail.data.aliases.length > 0 && (
+                                    <div>
+                                      <dt className="inline">{t('pages.about.platform.search.aliasesLabel')}: </dt>
+                                      <dd className="inline">{detail.data.aliases.join('、')}</dd>
+                                    </div>
+                                  )}
+                                  {(detail.data.category || detail.data.sub_category) && (
+                                    <div>
+                                      <dt className="inline">{t('pages.about.platform.search.categoryLabel')}: </dt>
+                                      <dd className="inline">
+                                        {detail.data.category ?? '—'}
+                                        {detail.data.sub_category ? ` · ${detail.data.sub_category}` : ''}
+                                      </dd>
+                                    </div>
+                                  )}
+                                </dl>
+                              </div>
+                            )}
+
+                            {/* 安全分级 */}
+                            {detail.data.toxicity_class && (
+                              <ProfileBlock
+                                icon={<ShieldCheck size={14} className="text-[var(--color-primary)]" />}
+                                label={t('pages.about.platform.search.safetyLabel')}
+                              >
+                                {detail.data.toxicity_class}
+                              </ProfileBlock>
+                            )}
+
+                            {/* 活性成分 */}
+                            {detail.data.active_ingredients && detail.data.active_ingredients.length > 0 && (
+                              <ProfileBlock
+                                icon={<FlaskConical size={14} className="text-[var(--color-primary)]" />}
+                                label={t('pages.about.platform.search.activeIngredientsLabel')}
+                              >
+                                <span className="flex flex-wrap gap-1.5">
+                                  {detail.data.active_ingredients.map((ing, i) => (
+                                    <span
+                                      key={`${ing}-${i}`}
+                                      className="text-caption px-2 py-0.5"
+                                      style={{ border: '1px solid var(--border-color,#e2e8f0)', borderRadius: 'var(--radius-Apple-sm)', color: 'var(--text-secondary)' }}
+                                    >
+                                      {ing}
+                                    </span>
+                                  ))}
+                                </span>
+                              </ProfileBlock>
+                            )}
+
+                            {/* 适应症（配循证免责） */}
+                            {detail.data.indications && (
+                              <ProfileBlock
+                                icon={<Info size={14} className="text-[var(--color-primary)]" />}
+                                label={t('pages.about.platform.search.indicationsLabel')}
+                              >
+                                {detail.data.indications}
+                                <span className="block mt-0.5">{t('pages.about.platform.search.effectsNote')}</span>
+                              </ProfileBlock>
+                            )}
+
+                            {/* GB 标准 */}
+                            {detail.data.gb_code && (
+                              <ProfileBlock
+                                icon={<BadgeCheck size={14} className="text-[var(--color-primary)]" />}
+                                label={t('pages.about.platform.search.gbCodeLabel')}
+                              >
+                                {detail.data.gb_code}
+                              </ProfileBlock>
+                            )}
+
+                            {/* 功效（配循证免责） */}
+                            {detail.data.effects && (
+                              <ProfileBlock
+                                icon={<Leaf size={14} className="text-[var(--color-primary)]" />}
+                                label={t('pages.about.platform.search.effectsLabel')}
+                              >
+                                {detail.data.effects}
+                                <span className="block mt-0.5">{t('pages.about.platform.search.effectsNote')}</span>
+                              </ProfileBlock>
+                            )}
+
+                            {/* 关联确证活性肽：仅展示带 DOI 的（已在 api 层过滤） */}
+                            {detail.data.bioactive_peptides && detail.data.bioactive_peptides.length > 0 ? (
+                              <ProfileBlock
+                                icon={<Dna size={14} className="text-[var(--color-primary)]" />}
+                                label={t('pages.about.platform.search.relatedPeptides')}
+                              >
+                                <ul className="flex flex-col gap-2">
                                   {detail.data.bioactive_peptides.map((p, i) => (
-                                    <li key={`${p.sequence}-${i}`} className="text-caption" style={{ color: 'var(--text-secondary)' }}>
+                                    <li key={`${p.sequence}-${i}`} className="text-caption">
                                       <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{p.sequence}</span>
                                       {p.activity_type && <span> · {p.activity_type}</span>}
                                       {p.literature_doi && (
@@ -201,9 +387,11 @@ export function IngredientSearchSection() {
                                     </li>
                                   ))}
                                 </ul>
-                              </div>
+                              </ProfileBlock>
                             ) : (
-                              <p className="text-caption">{t('pages.about.platform.search.relatedPeptides')}: —</p>
+                              <p className="text-caption">
+                                {t('pages.about.platform.search.relatedPeptides')}: —
+                              </p>
                             )}
                           </div>
                         )}

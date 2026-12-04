@@ -5,8 +5,8 @@
  *   A 检索器：GET /api/v1/databases/food-materials?name={q}&limit=8
  *             GET /api/v1/databases/food-materials/{id}  （详情，含确证活性肽）
  *   B 链路  ：GET /api/v1/databases/cross-search?herb_name={name}   （仅此端点公开；KG 全谱需鉴权）
- *   C 排行  ：GET /api/v1/databases/ranking/active-peptides?limit=10
- *             GET /api/v1/databases/ranking/food-homology?limit=10
+ *   C 排行  ：GET /api/v1/databases/ranking/active-peptides?limit=25
+ *             GET /api/v1/databases/ranking/food-homology?limit=25
  *
  * 设计纪律（抄 aboutData.ts / useHomeKpis.ts，绝不 hang、绝不 throw）：
  *   - AbortController + 3000ms 超时；超时/网络错误/非 200（含 404）/JSON 解析失败一律静默回落 null。
@@ -67,19 +67,47 @@ export interface CrossSearchHerb {
   compound_count?: number;
 }
 
-/** cross-search 的化合物节点（ob/dl/mw 用于「潜在活性化合物」阈值高亮）。 */
+/** cross-search 的化合物节点（ob/dl/mw 用于「潜在活性化合物」阈值高亮；caco2/alogp/bbb/hacc/hdon 供卡片展开详情）。 */
 export interface CrossSearchCompound {
   name?: string;
   mol_id?: string;
   ob?: number;
   dl?: number;
   mw?: number;
+  /** 以下 ADME/类药性字段实测响应含，缺失即 undefined，展开详情时按需隐藏。 */
+  caco2?: number;
+  alogp?: number;
+  bbb?: number;
+  hacc?: number;
+  hdon?: number;
+}
+
+/** cross-search 的相关肽节点（related_peptides，实测响应含；与化合物并列呈现）。 */
+export interface CrossSearchPeptide {
+  sequence?: string;
+  source_protein?: string;
+  source_organism?: string;
+  activity_type?: string;
+  /** 实测可为 number 或 string（含 null），归一为 number|string，缺失 undefined。 */
+  activity_value?: number | string;
+  molecular_weight?: number;
+  hydrolysis_enzyme?: string;
+  relevance_score?: number;
+}
+
+/** cross-search 的匹配摘要（match_summary，实测响应含）。 */
+export interface CrossSearchMatchSummary {
+  total_compounds?: number;
+  matched_peptides?: number;
+  high_relevance_peptides?: number;
 }
 
 /** GET /databases/cross-search 的可用载荷。 */
 export interface CrossSearchResult {
   herb?: CrossSearchHerb;
   compounds?: CrossSearchCompound[];
+  related_peptides?: CrossSearchPeptide[];
+  match_summary?: CrossSearchMatchSummary;
 }
 
 /** 排行榜·高活性肽条目。 */
@@ -95,6 +123,9 @@ export interface RankingPeptide {
   hydrolysis?: string;
   hydrolysis_enzyme?: string;
   activity_type?: string;
+  /** 实测响应含：序列长度与测量类型，供下钻详情展示。 */
+  seq_length?: number;
+  measure_type?: string;
   rank?: number;
 }
 
@@ -129,6 +160,17 @@ function strArray(v: unknown): string[] | undefined {
 }
 function bool(v: unknown): boolean | undefined {
   return typeof v === 'boolean' ? v : undefined;
+}
+/** effects 后端实测可能回 string 或 string[]（详情端点为对象数组），统一归一为 string（数组用「、」连接）。 */
+function strOrJoined(v: unknown): string | undefined {
+  if (typeof v === 'string' && v.length > 0) return v;
+  if (Array.isArray(v)) {
+    const joined = v
+      .filter((x): x is string => typeof x === 'string' && x.length > 0)
+      .join('、');
+    return joined.length > 0 ? joined : undefined;
+  }
+  return undefined;
 }
 
 /* ═══════════ 统一「带超时 GET + JSON 解析」，永不 throw：任何失败返回 null ═══════════ */
@@ -189,7 +231,7 @@ function parseFoodMaterial(v: unknown): FoodMaterial | undefined {
   if (toxicity_class) out.toxicity_class = toxicity_class;
   const active_ingredients = strArray(v.active_ingredients);
   if (active_ingredients) out.active_ingredients = active_ingredients;
-  const effects = str(v.effects);
+  const effects = strOrJoined(v.effects);
   if (effects) out.effects = effects;
   const indications = str(v.indications);
   if (indications) out.indications = indications;
@@ -284,18 +326,58 @@ export async function fetchCrossSearch(
         ob: num(c.ob),
         dl: num(c.dl),
         mw: num(c.mw),
+        caco2: num(c.caco2),
+        alogp: num(c.alogp),
+        bbb: num(c.bbb),
+        hacc: num(c.hacc),
+        hdon: num(c.hdon),
       }))
       .filter((c) => c.name !== undefined || c.mol_id !== undefined);
     if (list.length > 0) compounds = list;
   }
 
-  if (!herb && !compounds) return null;
-  return { herb, compounds };
+  // related_peptides：与化合物并列的「相关肽」节点（序列/来源/活性/相关性）
+  let relatedPeptides: CrossSearchPeptide[] | undefined;
+  if (Array.isArray(raw.related_peptides)) {
+    const list = raw.related_peptides
+      .filter(isRecord)
+      .map((p): CrossSearchPeptide => ({
+        sequence: str(p.sequence),
+        source_protein: str(p.source_protein),
+        source_organism: str(p.source_organism),
+        activity_type: str(p.activity_type),
+        activity_value:
+          typeof p.activity_value === 'number' && Number.isFinite(p.activity_value)
+            ? p.activity_value
+            : str(p.activity_value),
+        molecular_weight: num(p.molecular_weight),
+        hydrolysis_enzyme: str(p.hydrolysis_enzyme),
+        relevance_score: num(p.relevance_score),
+      }))
+      .filter((p) => p.sequence !== undefined);
+    if (list.length > 0) relatedPeptides = list;
+  }
+
+  // match_summary：匹配摘要（化合物总数/匹配肽数/高相关肽数）
+  let matchSummary: CrossSearchMatchSummary | undefined;
+  if (isRecord(raw.match_summary)) {
+    const m: CrossSearchMatchSummary = {};
+    const tc = num(raw.match_summary.total_compounds);
+    if (tc !== undefined) m.total_compounds = tc;
+    const mp = num(raw.match_summary.matched_peptides);
+    if (mp !== undefined) m.matched_peptides = mp;
+    const hr = num(raw.match_summary.high_relevance_peptides);
+    if (hr !== undefined) m.high_relevance_peptides = hr;
+    if (Object.keys(m).length > 0) matchSummary = m;
+  }
+
+  if (!herb && !compounds && !relatedPeptides && !matchSummary) return null;
+  return { herb, compounds, related_peptides: relatedPeptides, match_summary: matchSummary };
 }
 
 /* ═══════════ C) 排行榜（两个端点，Tab 切换各取一次） ═══════════ */
 export async function fetchRankingPeptides(
-  limit = 10,
+  limit = 25,
   signal?: AbortSignal,
 ): Promise<RankingPeptide[] | null> {
   const raw = await fetchJsonSafe<unknown>(
@@ -317,6 +399,8 @@ export async function fetchRankingPeptides(
       hydrolysis: str(v.hydrolysis),
       hydrolysis_enzyme: str(v.hydrolysis_enzyme),
       activity_type: str(v.activity_type),
+      seq_length: num(v.seq_length),
+      measure_type: str(v.measure_type),
       rank: num(v.rank),
     }))
     .filter((p) => p.sequence !== undefined);
@@ -324,7 +408,7 @@ export async function fetchRankingPeptides(
 }
 
 export async function fetchRankingFoodHomology(
-  limit = 10,
+  limit = 25,
   signal?: AbortSignal,
 ): Promise<RankingHerb[] | null> {
   const raw = await fetchJsonSafe<unknown>(

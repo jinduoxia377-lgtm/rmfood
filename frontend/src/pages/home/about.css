@@ -140,3 +140,286 @@
   border: 1px solid var(--color-primary);
   border-radius: 9999px;
 }
+
+/* ── 功能 D：活性肽分面下钻浏览器（PeptideExplorer）专属补强样式 ──
+   类型树（parent_code 分层可折叠 + 循证双色条）、筛选条（select / 可搜索下拉）、
+   结果表（行点击展开详情抽屉）、溯源徽章、分页。一律纯设计令牌：颜色 var(--text-*)/
+   var(--color-*)/var(--border-color)，圆角 var(--radius-Apple-*)，字号走语义排版类禁 px。 */
+
+/* 类型树容器：紧凑滚动区，区别于卡片主体 */
+.hp-pe-tree {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: var(--space-apple-sm, 0.5rem);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  margin-bottom: var(--space-apple-md, 1rem);
+}
+.hp-pe-type-group { margin-top: var(--space-apple-xs, 0.25rem); }
+/* 父分组行（parent_code），仅做折叠开关 */
+.hp-pe-parent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  padding: 0.2rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.hp-pe-parent:hover { color: var(--color-primary); outline: none; }
+.hp-pe-type-children {
+  display: flex;
+  flex-direction: column;
+  margin-left: 0.75rem;
+}
+/* 类型叶节点：名称 + 循证双色条 + count_all */
+.hp-pe-type-node {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  padding: 0.25rem 0.5rem;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.hp-pe-type-node:hover,
+.hp-pe-type-node:focus-visible {
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+  color: var(--text-primary);
+  outline: none;
+}
+.hp-pe-type-node.is-active {
+  color: var(--color-primary);
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.1));
+  border-color: var(--color-primary);
+}
+.hp-pe-type-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-pe-type-count {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+/* 循证双色条：文献确证(primary) vs 合成未验证(neutral)，宽度按计数比例 */
+.hp-pe-evid {
+  flex: 0 0 2.5rem;
+  display: flex;
+  height: 0.3rem;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--border-color, #e2e8f0);
+}
+.hp-pe-evid-lit { background: var(--color-primary); }
+.hp-pe-evid-syn { background: var(--text-tertiary, #94a3b8); opacity: 0.5; }
+
+/* 选中类型定义（循证克制，原样呈现） */
+.hp-pe-typedef {
+  padding: var(--space-apple-xs, 0.25rem) var(--space-apple-sm, 0.5rem);
+  margin-bottom: var(--space-apple-md, 1rem);
+  color: var(--text-secondary);
+  border-left: 2px solid var(--color-primary);
+}
+
+/* 筛选条：链长 / 溯源 / Kingdom / 活性类型 */
+.hp-pe-filters {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-apple-sm, 0.75rem);
+  padding-top: var(--space-apple-sm, 0.5rem);
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+.hp-pe-filter-icon { color: var(--text-tertiary, var(--text-secondary)); align-self: center; }
+.hp-pe-filter { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.hp-pe-filter-label { color: var(--text-tertiary, var(--text-secondary)); }
+/* 受控下拉（链长/溯源/Kingdom/排序共用） */
+.hp-pe-select {
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  padding: 0.4rem 0.6rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.hp-pe-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-50, rgba(16, 185, 129, 0.12));
+}
+
+/* 活性类型可搜索下拉（combobox） */
+.hp-pe-combo { position: relative; }
+.hp-pe-combo-input { width: 12rem; padding-right: 1.6rem; }
+.hp-pe-combo-clear {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: var(--text-tertiary, var(--text-secondary));
+  background: transparent;
+  border: none;
+  line-height: 1;
+}
+.hp-pe-combo-clear:hover { color: var(--color-primary); outline: none; }
+.hp-pe-combo-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  width: 16rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  color: var(--text-primary);
+  background: var(--background-color, #fff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+.hp-pe-combo-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  padding: 0.35rem 0.6rem;
+}
+.hp-pe-combo-opt:hover,
+.hp-pe-combo-opt:focus-visible {
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.08));
+  outline: none;
+}
+.hp-pe-combo-count {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+.hp-pe-combo-empty { padding: 0.4rem 0.6rem; color: var(--text-tertiary, var(--text-secondary)); }
+
+/* 工具条：结果计数 + 排序 */
+.hp-pe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-apple-sm, 0.75rem);
+  margin-top: var(--space-apple-md, 1rem);
+}
+.hp-pe-sort { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-secondary); }
+.hp-pe-order {
+  cursor: pointer;
+  color: var(--color-primary);
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  padding: 0.2rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.hp-pe-order:hover { border-color: var(--color-primary); outline: none; }
+
+/* 结果表 */
+.hp-pe-table-wrap {
+  margin-top: var(--space-apple-sm, 0.5rem);
+  overflow-x: auto;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+}
+.hp-pe-table { width: 100%; border-collapse: collapse; }
+.hp-pe-table thead th {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  color: var(--text-tertiary, var(--text-secondary));
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.04));
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  white-space: nowrap;
+}
+.hp-pe-row { cursor: pointer; transition: background-color 0.15s ease; }
+.hp-pe-row:hover,
+.hp-pe-row:focus-visible { background: var(--color-primary-50, rgba(16, 185, 129, 0.05)); outline: none; }
+.hp-pe-row.is-open { background: var(--color-primary-50, rgba(16, 185, 129, 0.06)); }
+.hp-pe-cell { padding: 0.5rem 0.75rem; color: var(--text-secondary); vertical-align: top; }
+.hp-pe-seq {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.hp-pe-seq svg { color: var(--text-tertiary, var(--text-secondary)); flex: 0 0 auto; }
+.hp-pe-row:hover .hp-pe-seq svg,
+.hp-pe-row.is-open .hp-pe-seq svg { color: var(--color-primary); }
+.hp-pe-organism { color: var(--text-tertiary, var(--text-secondary)); }
+
+/* 溯源徽章：doi（外链）/ database / none */
+.hp-pe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  white-space: nowrap;
+}
+.hp-pe-badge-doi {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.1));
+  text-decoration: none;
+}
+.hp-pe-badge-doi:hover { background: var(--color-primary); color: #fff; }
+.hp-pe-badge-db { color: var(--text-secondary); }
+.hp-pe-badge-none { color: var(--text-tertiary, var(--text-secondary)); border-style: dashed; }
+
+/* 详情抽屉（行内展开）：机理 / DOI / 证据原样呈现 */
+.hp-pe-detail-row > td {
+  padding: 0 0.75rem 0.75rem;
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.04));
+}
+.hp-pe-detail {
+  border-left: 2px solid var(--color-primary);
+  padding: var(--space-apple-sm, 0.5rem) var(--space-apple-md, 1rem);
+}
+.hp-pe-detail-body { display: flex; flex-direction: column; gap: 0.4rem; color: var(--text-secondary); }
+
+/* 分页 */
+.hp-pe-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-apple-sm, 0.75rem);
+  margin-top: var(--space-apple-md, 1rem);
+}
+.hp-pe-pager-btn {
+  cursor: pointer;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  padding: 0.3rem 0.8rem;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.hp-pe-pager-btn:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); outline: none; }
+.hp-pe-pager-btn:disabled { opacity: 0.4; cursor: not-allowed; }
