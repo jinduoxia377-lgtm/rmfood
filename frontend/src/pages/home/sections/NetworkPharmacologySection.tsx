@@ -30,7 +30,6 @@ import {
   Network,
   LogIn,
   Dna,
-  ChevronDown,
   ChevronRight,
   FlaskConical,
 } from 'lucide-react';
@@ -349,11 +348,10 @@ export function NetworkPharmacologySection() {
                         className="inline-flex items-center gap-1 text-left text-body-sm font-medium"
                         style={{ color: 'var(--text-primary)' }}
                       >
-                        {isOpen ? (
-                          <ChevronDown size={14} className="shrink-0 text-[var(--color-primary)]" />
-                        ) : (
-                          <ChevronRight size={14} className="shrink-0 text-[var(--text-tertiary,var(--text-secondary))]" />
-                        )}
+                        <ChevronRight
+                          size={14}
+                          className={`hp-about-chevron shrink-0 ${isOpen ? 'open text-[var(--color-primary)]' : 'text-[var(--text-tertiary,var(--text-secondary))]'}`}
+                        />
                         {c.name}
                       </button>
                       {isPotentialFlag && (

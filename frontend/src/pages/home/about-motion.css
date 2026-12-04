@@ -1,0 +1,233 @@
+/**
+ * about-motion.css — /about-platform 微交互与动效工艺层（轨道 C）
+ *
+ * 仅负责「该动的地方动得利落」：reveal 弹簧浮现、stagger 补齐、卡片/交互件按压与 focus 光晕、
+ * 展开箭头旋转、网络药理链路「连通」描线。全部走现有动效令牌
+ * （--ease-out / --ease-spring / --ease-apple-spring / --ease-apple-standard / --duration-apple-*），
+ * 零新色、零依赖。与 about.css（轨道 A，静态美学层）解耦：本文件只加动效与视觉反馈，不改布局与配色。
+ *
+ * ⚠️ 作用域：reveal / stagger / hp-card 覆盖统一收在 .hp-section（本页所有 section 的根类）下，
+ *    避免污染首页 HomePage.css 的同名 hp-* 类。链路连通与箭头旋转用 about 页专属类，天然隔离。
+ *
+ * ⚠️ 无障碍：全部运动性规则在 @media (prefers-reduced-motion: reduce) 下关闭，保留功能状态（展开/焦点）。
+ */
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   C1 · reveal 换 Apple spring + 加大位移
+   原始（HomePage.css）：translateY(12px) + opacity/transform .5s ease-out，偏温吞。
+   升级：translateY(20px) 起手 + opacity .7s var(--ease-out)（干净收尾）
+        + transform .7s var(--ease-spring)（decelerate 带一丝回弹），浮现更利落。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.hp-section .hp-reveal {
+  transform: translateY(20px);
+  transition:
+    opacity 0.7s var(--ease-out),
+    transform 0.7s var(--ease-spring);
+}
+.hp-section .hp-reveal.hp-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   C2 · 补齐 stagger 到 delay-6
+   HomePage.css 只定义到 delay-3(0.24s)；GraphDepth 第 4–6 张卡用的 delay-4/5/6 此前
+   无对应 CSS → 回退 0 延迟「一齐蹦出」。此处补齐，形成逐张涟漪式入场。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.hp-section .hp-reveal-delay-4 { transition-delay: 0.32s; }
+.hp-section .hp-reveal-delay-5 { transition-delay: 0.4s; }
+.hp-section .hp-reveal-delay-6 { transition-delay: 0.48s; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   C3 · 卡片 / 交互件 spring + 按压 + focus 光晕
+   hp-card：hover 曲线换 Apple spring，补 :active 按压（位移 ≤4px、scale ≥0.995，克制）。
+   按压位移 ≤4px、scale ≤0.97，符合系统克制原则。focus 光晕走 bg-canvas+primary 双环（可达性）。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 卡片：transition 换 Apple spring 曲线 */
+.hp-section .hp-card {
+  transition:
+    border-color var(--duration-apple-normal) var(--ease-apple-standard),
+    transform var(--duration-apple-normal) var(--ease-apple-spring),
+    box-shadow var(--duration-apple-normal) var(--ease-apple-standard);
+}
+/* 按压：轻微回落缩放，物理反馈 */
+.hp-section .hp-card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+/* 主 CTA：按压 scale(.97) + spring 回弹 */
+.hp-section .hp-cta-primary {
+  transition:
+    background var(--duration-apple-normal) var(--ease-apple-standard),
+    transform var(--duration-apple-normal) var(--ease-apple-spring);
+}
+.hp-section .hp-cta-primary:active {
+  transform: scale(0.97);
+}
+
+/* 次级 CTA（描边）：同上 */
+.hp-section .hp-cta-outline {
+  transition:
+    background var(--duration-apple-normal) var(--ease-apple-standard),
+    border-color var(--duration-apple-normal) var(--ease-apple-standard),
+    color var(--duration-apple-normal) var(--ease-apple-standard),
+    transform var(--duration-apple-normal) var(--ease-apple-spring);
+}
+.hp-section .hp-cta-outline:active {
+  transform: scale(0.97);
+}
+
+/* 热门药材 chip / 筛选 chip：按压 scale(.97) */
+.hp-section .hp-about-chip {
+  transition:
+    background-color 0.15s var(--ease-apple-standard),
+    border-color 0.15s var(--ease-apple-standard),
+    color 0.15s var(--ease-apple-standard),
+    transform var(--duration-fast) var(--ease-apple-spring);
+}
+.hp-section .hp-about-chip:active {
+  transform: scale(0.97);
+}
+
+/* 检索输入框 / chip：清晰 focus 环（键盘可达性 + 精致双收） */
+.hp-section .hp-about-search-input:focus-visible,
+.hp-section .hp-about-chip:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-canvas),
+    0 0 0 4px var(--color-primary);
+}
+
+/* 结果行 / Tab：补 :active 按压 + :focus-visible 光晕（此前两者全无） */
+.hp-section .hp-about-result-row {
+  transition:
+    background-color 0.15s var(--ease-apple-standard),
+    border-color 0.15s var(--ease-apple-standard),
+    transform var(--duration-fast) var(--ease-apple-spring);
+}
+.hp-section .hp-about-result-row:active {
+  transform: scale(0.99);
+}
+.hp-section .hp-about-result-row:focus-visible,
+.hp-section .hp-about-tab:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-canvas),
+    0 0 0 4px var(--color-primary);
+}
+.hp-section .hp-about-tab:active {
+  transform: scale(0.97);
+}
+.hp-section .hp-about-tab {
+  transition:
+    color 0.15s var(--ease-apple-standard),
+    background-color 0.15s var(--ease-apple-standard),
+    border-color 0.15s var(--ease-apple-standard),
+    transform var(--duration-fast) var(--ease-apple-spring);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   C4 · 展开箭头：旋转替代「换图标」
+   化合物卡 / 肽结果行 / 类型树父分组此前用 ChevronDown/ChevronRight 切换（展开瞬间跳变）。
+   改为单个 ChevronRight + rotate(90deg) 过渡，展开/收起成为连续旋转。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.hp-about-chevron {
+  flex: 0 0 auto;
+  transition: transform 0.25s var(--ease-out);
+}
+.hp-about-chevron.open {
+  transform: rotate(90deg);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   C5 · 网络药理链路「连通」描线动画（旗舰位）
+   .hp-about-track-line 原为静态 border-top:1px dashed。改为可动画的 height:1px + 虚线渐变，
+   结果返回（组件挂载）时从左到右 scaleX(0→1) 生长 + 淡入，把「药材→化合物→肽」讲成连通动画。
+   两跳轨道（药材→化合物 / 化合物→肽）共用此类，先后依次生长。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.hp-section .hp-about-track-line {
+  /* 用 1px 高 + repeating-linear-gradient 复刻虚线，换取可 transform 的盒模型 */
+  height: 1px;
+  border: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--border-color, #e2e8f0) 0,
+    var(--border-color, #e2e8f0) 5px,
+    transparent 5px,
+    transparent 10px
+  );
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  animation: hp-about-track-grow 0.6s var(--ease-out) forwards;
+}
+@keyframes hp-about-track-grow {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+/* 链路上的 chevron 随轨道生长淡入，与描线同节奏 */
+.hp-section .hp-about-track-chevron {
+  animation: hp-about-track-chevron-in 0.4s var(--ease-out) both;
+  animation-delay: 0.18s;
+}
+@keyframes hp-about-track-chevron-in {
+  from {
+    opacity: 0;
+    transform: translateX(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   Reduced Motion · 关闭全部运动，保留功能状态
+   ═══════════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  .hp-section .hp-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hp-section .hp-reveal-delay-4,
+  .hp-section .hp-reveal-delay-5,
+  .hp-section .hp-reveal-delay-6 {
+    transition-delay: 0s;
+  }
+  .hp-section .hp-card,
+  .hp-section .hp-cta-primary,
+  .hp-section .hp-cta-outline,
+  .hp-section .hp-about-chip,
+  .hp-section .hp-about-result-row,
+  .hp-section .hp-about-tab {
+    transition: none;
+  }
+  .hp-section .hp-card:active,
+  .hp-section .hp-cta-primary:active,
+  .hp-section .hp-cta-outline:active,
+  .hp-section .hp-about-chip:active,
+  .hp-section .hp-about-result-row:active,
+  .hp-section .hp-about-tab:active {
+    transform: none;
+  }
+  .hp-about-chevron {
+    transition: none;
+  }
+  .hp-section .hp-about-track-line {
+    animation: none;
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  .hp-section .hp-about-track-chevron {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

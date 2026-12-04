@@ -80,7 +80,7 @@ export function EvidenceGradingSection() {
               <div key={lv.label} className={`hp-card p-6 hp-reveal hp-reveal-delay-${(i % 3) + 1}`}>
                 <div className="flex items-start justify-between">
                   <div>
-                    <div className="hp-kpi-value">
+                    <div className={i === 0 ? 'hp-about-kpi-hero' : 'hp-about-kpi-sub'}>
                       {lv.value ?? t('pages.about.evidence.noData')}
                       <span className="text-body-sm font-medium ml-1.5" style={{ color: 'var(--text-secondary)' }}>
                         {t('pages.about.evidence.unitEntries')}
@@ -89,7 +89,8 @@ export function EvidenceGradingSection() {
                     <div className="hp-kpi-label">{lv.label}</div>
                     <div className="hp-kpi-desc">{lv.desc}</div>
                   </div>
-                  <Icon size={22} className="text-[var(--color-primary)] opacity-60 shrink-0" />
+                  {/* A4 紫色语义：文献确证(BookOpen)=本草墨绿；现代科学核验(Microscope/FlaskConical)=紫 */}
+                  <Icon size={22} className={`shrink-0 ${i === 0 ? 'text-[var(--color-primary)]' : 'text-[var(--color-accent)]'} opacity-60`} />
                 </div>
                 {/* 递进强度条：宽度递减 + 颜色深浅递进，让「分级递进」看得见 */}
                 <div className="hp-about-strength" aria-hidden="true">

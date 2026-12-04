@@ -12,10 +12,16 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import '../about.css';
 
-/** 超大装饰母题：六元环 + 连线网络（纯装饰，白色低对比，absolute 定位右侧出血） */
+/**
+ * 超大装饰母题：Hero 图腾的"变奏"（非复读）。
+ * Hero = 单个菲式分子 + 君臣佐使节点 + 悬挂键（讲"一味配方"）；
+ * CTA  = 同一六边形语言铺成**龟背纹/窗棂格**连续 lattice + 冰裂纹双层错位，
+ *        整体旋转 -18° 并放大出血（讲"体系/网络"），首尾呼应而非等价复制。
+ * 纯装饰，primary-200 低对比白，absolute 定位右侧出血。
+ */
 function CtaMotif() {
   const P = 'var(--color-primary-200)';
-  // 三个融合六元环（与 Hero 分子图腾同语言，收尾呼应）
+  // 三融合六元环（与 Hero 同几何基因），但仅取骨架、去节点去悬挂键
   const centers = [
     { cx: 150, cy: 160 },
     { cx: 262, cy: 160 },
@@ -30,24 +36,44 @@ function CtaMotif() {
   );
   const hexPath = (hex: { x: number; y: number }[]) =>
     hex.map((p, k) => `${k === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ') + ' Z';
+
+  // 龟背纹：在中环上下各补一枚共享顶点的六边形，把"分子"延展成连续窗棂格
+  const above = { cx: centers[1].cx, cy: centers[1].cy - R * Math.sqrt(3) };
+  const below = { cx: centers[1].cx, cy: centers[1].cy + R * Math.sqrt(3) };
+  const latticeHex = (c: { cx: number; cy: number }) =>
+    Array.from({ length: 6 }, (_, k) => {
+      const a = (Math.PI / 180) * (60 * k - 30);
+      return { x: +(c.cx + R * Math.cos(a)).toFixed(2), y: +(c.cy + R * Math.sin(a)).toFixed(2) };
+    });
+  const abovePath = hexPath(latticeHex(above));
+  const belowPath = hexPath(latticeHex(below));
+
   return (
     <svg viewBox="0 0 520 320" role="img" aria-label="" focusable="false">
-      <g fill="none" stroke={P} strokeWidth="2.4" strokeLinejoin="round" opacity="0.6">
+      {/* 冰裂纹：底层错位 + 反向轻旋的淡化副本，营造层叠深度 */}
+      <g transform="rotate(-18 300 160) translate(26 18)" fill="none" stroke={P} strokeWidth="1.6" strokeLinejoin="round" opacity="0.18">
         <path d={hexPath(hexes[0])} />
         <path d={hexPath(hexes[1])} />
         <path d={hexPath(hexes[2])} />
+        <path d={abovePath} />
+        <path d={belowPath} />
       </g>
-      <g fill="none" stroke={P} strokeWidth="2" strokeLinecap="round" opacity="0.4">
-        <path d={`M${hexes[0][0].x} ${hexes[0][0].y} L${hexes[0][0].x - 44} ${hexes[0][0].y - 40}`} />
-        <path d={`M${hexes[2][1].x} ${hexes[2][1].y} L${hexes[2][1].x + 46} ${hexes[2][1].y - 36}`} />
-        <path d={`M${hexes[2][3].x} ${hexes[2][3].y} L${hexes[2][3].x + 42} ${hexes[2][3].y + 40}`} />
+      {/* 主 lattice：整体旋转 -18°（Hero 未旋转 → 构图角度变奏），只留骨架环 */}
+      <g transform="rotate(-18 300 160)" fill="none" stroke={P} strokeLinejoin="round" strokeLinecap="round">
+        <g strokeWidth="2" opacity="0.5">
+          <path d={hexPath(hexes[0])} />
+          <path d={hexPath(hexes[2])} />
+        </g>
+        {/* 中环 + 上下延展格稍亮，作视觉锚 */}
+        <g strokeWidth="2.4" opacity="0.62">
+          <path d={hexPath(hexes[1])} />
+          <path d={abovePath} />
+          <path d={belowPath} />
+        </g>
       </g>
-      <g>
-        <circle cx={hexes[1][1].x} cy={hexes[1][1].y} r="8" fill={P} opacity="0.8" />
-        <circle cx={hexes[0][0].x} cy={hexes[0][0].y} r="6" fill={P} opacity="0.7" />
-        <circle cx={hexes[2][1].x} cy={hexes[2][1].y} r="5.5" fill={P} opacity="0.55" />
-        <circle cx={hexes[2][3].x} cy={hexes[2][3].y} r="5" fill={P} opacity="0.5" />
-        <circle cx={centers[1].cx} cy={centers[1].cy} r="18" fill="none" stroke={P} strokeWidth="1.5" opacity="0.35" />
+      {/* 单点叶尖变奏：顶格上长出一片极简叶片（与 Hero 叶尖同语言，克制一点绿意） */}
+      <g transform="rotate(-18 300 160)" fill="none" stroke={P} strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" opacity="0.45">
+        <path d={`M${above.cx} ${above.cy - R} Q${above.cx - 14} ${above.cy - R - 16} ${above.cx - 4} ${above.cy - R - 30} Q${above.cx + 14} ${above.cy - R - 16} ${above.cx} ${above.cy - R} Z`} />
       </g>
     </svg>
   );

@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
-  Loader2, Dna, ChevronDown, ChevronRight, ExternalLink, LogIn,
+  Loader2, Dna, ChevronRight, ExternalLink, LogIn,
   FlaskConical, Database, CircleDashed, Filter, ArrowUpDown, BookOpen, ListTree,
 } from 'lucide-react';
 import { useReveal } from '../useReveal';
@@ -266,7 +266,7 @@ export function PeptideExplorerSection() {
                       aria-expanded={!collapsed}
                       className="hp-pe-parent text-caption"
                     >
-                      {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                      <ChevronRight size={12} className={`hp-about-chevron ${collapsed ? '' : 'open'}`} />
                       <span>{group.parent}</span>
                     </button>
                     {!collapsed && (
@@ -581,7 +581,7 @@ function PeptideRow(props: {
       >
         <td className="hp-pe-cell">
           <button type="button" className="hp-pe-seq text-caption" onClick={onToggle} aria-expanded={open}>
-            {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+            <ChevronRight size={12} className={`hp-about-chevron ${open ? 'open' : ''}`} />
             <span className="font-mono">{p.sequence ?? '—'}</span>
           </button>
         </td>

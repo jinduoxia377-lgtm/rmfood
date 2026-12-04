@@ -30,6 +30,9 @@ import HomeSEO from './home/HomeSEO';
 // hp-* 基础类兜底：HomePage.css 仅被 HomePage.tsx import，直链 /about-platform 刷新时
 // 若不引入，hp-section/hp-card/hp-cta-* 等全部失效。Vite 对同一 CSS 去重，不重复注入。
 import './home/HomePage.css';
+// 微交互/动效工艺层（轨道 C）：reveal spring、stagger、按压、focus 光晕、链路连通描线。
+// 独立于 about.css（静态美学层），只加动效与视觉反馈。
+import './home/about-motion.css';
 
 export default function AboutPlatformPage() {
   return (

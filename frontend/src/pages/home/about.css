@@ -470,7 +470,8 @@
   line-height: 1;
   letter-spacing: -0.02em;
   color: transparent;
-  -webkit-text-stroke: 1px var(--color-primary-container);
+  /* A6：原 primary-container(#d1fae5 极浅绿)≈隐身 → 主色 30% 混透明，落在可见甜区 */
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--color-primary) 30%, transparent);
   pointer-events: none;
   user-select: none;
 }
@@ -484,7 +485,9 @@
 /* P2 Hero 真渐变强调：background-clip:text + --gradient-text-primary。
    ⚠️ 手写绕开 .text-gradient-* 的白字陷阱：必须 color/text-fill-color 皆 transparent。 */
 .hp-about-gradient-text {
-  background: var(--gradient-text-primary);
+  /* A3 Hero 渐变收敛：绿→紫跨色相（--gradient-text-primary）改为同色相墨绿深浅渐变
+     （primary-surface=绿700 → primary-500=翠绿），去掉紫收尾，最大文字更克制循证。 */
+  background: linear-gradient(135deg, var(--color-primary-surface, #047857), var(--color-primary-500, #10b981));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -514,7 +517,8 @@
   height: 4px;
   border: 0;
   border-radius: var(--radius-pill, 9999px);
-  background: var(--gradient-text-primary);
+  /* A3：与 Hero 渐变标题同款墨绿渐变，强调下划线与标题同色相、不抢戏 */
+  background: linear-gradient(135deg, var(--color-primary-surface, #047857), var(--color-primary-500, #10b981));
   margin: 0 0 var(--space-apple-md, 17px);
 }
 /* Hero 大型分子图腾：右侧视觉锚点，用主色/强调色多层透明度营造深度 */
@@ -545,7 +549,14 @@
   -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22);
 }
 .hp-about-cta-band .hp-eyebrow { color: var(--color-primary-200, #a7f3d0); }
-.hp-about-cta-band .hp-h2 { color: #ffffff; }
+/* A1+A2：CTA 标题启用衬线（典籍厚重）+ 升到 --text-h1(56px)，与 Hero 首尾尺度对称 */
+.hp-about-cta-band .hp-h2 {
+  color: #ffffff;
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
+  font-size: var(--text-h1, 3.5rem);
+  line-height: var(--text-h1-line-height, 1.1);
+  letter-spacing: var(--text-h1-tracking, -0.02em);
+}
 .hp-about-cta-band .hp-lead { color: rgba(255, 255, 255, 0.88); }
 .hp-about-cta-band .hp-about-cta-motif {
   position: absolute;
@@ -579,9 +590,11 @@
   inset: 0;
   z-index: 0;
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--color-primary) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 7%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--color-primary) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 9%, transparent) 1px, transparent 1px);
   background-size: 24px 24px;
+  /* A6 可见度甜区：9% × opacity .85 ≈ 7.6%，落在「隐约可见」甜区（原 7% 淡到看不见） */
+  opacity: 0.85;
   pointer-events: none;
 }
 
@@ -663,4 +676,82 @@
   border-radius: 50%;
   background: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-50, #ecfdf5);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   轨道A · 色彩与排版设计系统（A1–A6）
+   三字体语义：衬线(Noto Serif SC)=传统本草智慧(标题) ｜ 无衬线=界面正文 ｜
+   等宽(mono)=可计算的现代科学(数值/序号/时间戳)。
+   双色语义：绿=本草/传统/自然(压深取 primary-800/900 墨绿) ｜ 紫(--color-accent)=分子/现代/计算。
+   作用域纪律：标题衬线全部限定在 about 页容器(.hp-about-shell / .hp-about-cta-band)下，
+   绝不污染共用 .hp-h2 的其它页面。零新色、零依赖，一律复用现有 var(--*) 令牌。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* A1 衬线建「典籍×计算」双重智慧：about 页所有 section 主标题启用 Noto Serif SC。
+   作用域限定：仅 .hp-about-shell 内的 .hp-h2（06/07/08/09 数据模块）+ .hp-about-cta-band 内
+   的 .hp-h2（CTA）。Hero 标题已用 .hp-about-hero-title 单独处理。共用 .hp-h2 的其它页面不受影响。 */
+.hp-about-shell .hp-h2,
+.hp-about-cta-band .hp-h2,
+.hp-about-hero-title {
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', serif);
+}
+
+/* A3 绿压深：section 标题色从默认正文色/亮翡翠 → 本草墨绿 primary-800(#065f46)。
+   暗色下 primary-800 反转为浅绿(#d1fae5)，在暗底上依旧清晰可读。 */
+.hp-about-shell .hp-h2,
+.hp-about-cta-band .hp-h2 {
+  color: var(--color-primary-800, #065f46);
+}
+.hp-about-cta-band .hp-h2 { color: #ffffff; } /* CTA 深绿渐变带上保持白字 */
+
+/* A6 dark 模式适配：描边大序号在暗色下用浅绿描边才可见。
+   说明：色阶在暗色下整体反转，亮色侧的 primary-300(#6ee7b7) 对应暗色侧的 primary-600，
+   故此处取 primary-600（等价于任务所述「primary-300 的可见浅绿」），保证暗底上隐约可见。 */
+.dark .hp-about-bignum {
+  -webkit-text-stroke: 1px var(--color-primary-600);
+}
+
+/* A4 紫色语义化：--color-accent(紫)=分子/现代/计算旗手。只点在数据快照模块「最该跳出来的
+   可计算语义」上（关键数值/快照指纹/图谱关系数），克制出场，不大面积刷。 */
+.hp-about-num-accent { color: var(--color-accent); }
+
+/* A5 数据英雄数字：44px 主数，从 hp-kpi-value(封顶 40px、几乎与 32px 标题同尺度)拉开落差。
+   主数 primary-metric 用 .hp-about-kpi-hero；图谱深度最大关系数用 .hp-about-kpi-hero-xl。 */
+.hp-about-kpi-hero {
+  font-size: var(--text-h2-xl, 2.75rem); /* 44px */
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent); /* 主数即「现代科学可计算」语义，紫色出场 */
+}
+.hp-about-kpi-hero-xl {
+  font-size: clamp(2.75rem, 5vw, 3.5rem); /* 44px→56px，图谱最大关系数占半栏 */
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+/* A5 次级从数：回落 32px(--text-h2)，与 44px 主数拉开主/从落差；色归本草墨绿。 */
+.hp-about-kpi-sub {
+  font-size: var(--text-h2, 2rem); /* 32px */
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary-800, #065f46);
+}
+/* 图谱深度紧凑从数：24px(--text-h3)，构成非对称构图里的小卡层级。 */
+.hp-about-kpi-tiny {
+  font-size: var(--text-h3, 1.5rem); /* 24px */
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary-800, #065f46);
+}
+/* A4 图谱深度 主数卡的紫色语义点缀：紫色 hairline 左边线 + 淡紫底，标出「化合物-靶点通路」
+   这一最「分子/可计算」的关系类型为全模块焦点（克制：仅此一卡）。 */
+.hp-about-graph-hero {
+  border-left: 3px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--bg-canvas, #ffffff));
 }

@@ -30,15 +30,20 @@ export function GraphDepthSection() {
   const stats = useSyncStats();
   const kg = stats?.knowledge_graph;
 
-  // 关系类型计数（0/缺失 → 隐藏该徽标）
+  // 关系类型计数（0/缺失 → 隐藏该徽标）。hero 标记「化合物-靶点通路」这一最「分子/可计算」语义，
+  // 作为 A5 非对称构图的主数（44px+ 紫）；其余为紧凑从数。
   const relations = [
-    { icon: Handshake, value: fmt(kg?.synergy_count), label: t('pages.about.graphDepth.relations.synergy') },
-    { icon: Scale, value: fmt(kg?.antagonism_count), label: t('pages.about.graphDepth.relations.antagonism') },
-    { icon: Route, value: fmt(kg?.compound_target_paths), label: t('pages.about.graphDepth.relations.compoundTargetPaths') },
-    { icon: Link2, value: fmt(kg?.herb_interactions), label: t('pages.about.graphDepth.relations.herbInteractions') },
-    { icon: Stethoscope, value: fmt(kg?.total_diseases), label: t('pages.about.graphDepth.relations.diseases') },
-    { icon: Apple, value: fmt(kg?.total_foods), label: t('pages.about.graphDepth.relations.foods') },
+    { icon: Handshake, value: fmt(kg?.synergy_count), label: t('pages.about.graphDepth.relations.synergy'), hero: false },
+    { icon: Scale, value: fmt(kg?.antagonism_count), label: t('pages.about.graphDepth.relations.antagonism'), hero: false },
+    { icon: Route, value: fmt(kg?.compound_target_paths), label: t('pages.about.graphDepth.relations.compoundTargetPaths'), hero: true },
+    { icon: Link2, value: fmt(kg?.herb_interactions), label: t('pages.about.graphDepth.relations.herbInteractions'), hero: false },
+    { icon: Stethoscope, value: fmt(kg?.total_diseases), label: t('pages.about.graphDepth.relations.diseases'), hero: false },
+    { icon: Apple, value: fmt(kg?.total_foods), label: t('pages.about.graphDepth.relations.foods'), hero: false },
   ].filter((r) => r.value !== null); // 缺 0/缺失 → 隐藏徽标
+
+  // A5 非对称构图：1 个最大关系数(44px+ 紫色)占半栏 + 其余 5 个 24px 紧凑从数
+  const heroRel = relations.find((r) => r.hero) ?? relations[0];
+  const restRel = relations.filter((r) => r !== heroRel);
 
   return (
     <section ref={ref} id="about-graph-depth" className="hp-section hp-about-grid-bg hp-about-section--compact" aria-labelledby="hp-about-graph-depth-title">
@@ -50,8 +55,22 @@ export function GraphDepthSection() {
           <p className="hp-lead">{t('pages.about.graphDepth.lead')}</p>
         </div>
 
-        {/* 关系网络图元：低对比「六节点 + 连线」，呼应图谱主题（复用 StoryMotif network 手法） */}
+        {/* 关系网络图元：低对比「六节点 + 连线」，呼应图谱主题。
+            轨道B 升级——把网络锚定在一枚六边形（本草×分子共享几何母题）上，
+            中心节点=君（最大绿实心），主靶点=臣（紫），其余=佐使（递减）；
+            绿=本草节点 / 紫=分子靶点，双色语义与全页一致。stroke 继承 .hp-about-netmotif。 */}
         <svg className="hp-about-netmotif mb-8" viewBox="0 0 600 72" aria-hidden="true" focusable="false">
+          {/* 六边形锚（围绕中心君节点，本草×分子共享母题） */}
+          <polygon
+            points={[0, 60, 120, 180, 240, 300].map((d) => {
+              const a = (Math.PI / 180) * (d - 30);
+              return `${(280 + 26 * Math.cos(a)).toFixed(1)},${(44 + 26 * Math.sin(a)).toFixed(1)}`;
+            }).join(' ')}
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeWidth="1.2"
+            opacity="0.9"
+          />
           <g>
             <line x1="60" y1="36" x2="170" y2="18" />
             <line x1="170" y1="18" x2="280" y2="44" />
@@ -63,29 +82,48 @@ export function GraphDepthSection() {
             <line x1="170" y1="18" x2="390" y2="22" />
           </g>
           <g>
-            <circle cx="60" cy="36" r="7" />
-            <circle cx="170" cy="18" r="6" />
-            <circle cx="280" cy="44" r="8" />
-            <circle cx="390" cy="22" r="6" />
-            <circle cx="470" cy="50" r="7" />
-            <circle cx="545" cy="26" r="6" />
+            {/* 君：中心核心，最大，绿实心（本草根基） */}
+            <circle cx="280" cy="44" r="9" fill="var(--color-primary)" />
+            {/* 臣：主靶点/活性位点，次大，紫实心（分子） */}
+            <circle cx="390" cy="22" r="7.5" fill="var(--color-accent)" />
+            {/* 佐：次级，绿紫各一 */}
+            <circle cx="170" cy="18" r="6.5" fill="var(--color-primary)" />
+            <circle cx="470" cy="50" r="6" fill="var(--color-accent)" />
+            {/* 使：更小，低对比 */}
+            <circle cx="60" cy="36" r="5" fill="var(--color-primary)" />
+            <circle cx="545" cy="26" r="5" fill="var(--color-accent)" />
           </g>
         </svg>
 
         {relations.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {relations.map((r, i) => {
-              const Icon = r.icon;
-              return (
-                <div key={r.label} className={`hp-card p-4 hp-reveal hp-reveal-delay-${(i % 6) + 1}`}>
-                  <div className="hp-icon-box mb-3" style={{ width: '40px', height: '40px' }}>
-                    <Icon size={20} />
-                  </div>
-                  <div className="hp-kpi-value" style={{ fontSize: 'var(--text-h3, 1.5rem)' }}>{r.value}</div>
-                  <div className="text-caption mt-1" style={{ color: 'var(--text-secondary)' }}>{r.label}</div>
-                </div>
-              );
-            })}
+          <div className={restRel.length > 0 ? 'grid grid-cols-1 lg:grid-cols-6 gap-4 lg:gap-6 items-stretch' : 'grid'}>
+            {/* A5 主数卡：化合物-靶点通路，44px+ 紫色 + 紫色 hairline 左边线，占半栏 */}
+            <div
+              className={`hp-card p-6 hp-reveal flex flex-col justify-center hp-about-graph-hero ${restRel.length > 0 ? 'lg:col-span-3' : ''}`}
+            >
+              <div className="hp-icon-box mb-3" style={{ width: '44px', height: '44px', color: 'var(--color-accent)' }}>
+                <heroRel.icon size={22} />
+              </div>
+              <div className="hp-about-kpi-hero-xl">{heroRel.value}</div>
+              <div className="text-body-sm mt-2" style={{ color: 'var(--text-secondary)' }}>{heroRel.label}</div>
+            </div>
+            {/* A5 从数卡：其余关系类型，24px 墨绿紧凑排布（非对称构图的小卡侧） */}
+            {restRel.length > 0 && (
+              <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {restRel.map((r, i) => {
+                  const Icon = r.icon;
+                  return (
+                    <div key={r.label} className={`hp-card p-4 hp-reveal hp-reveal-delay-${(i % 5) + 1}`}>
+                      <div className="hp-icon-box mb-3" style={{ width: '40px', height: '40px' }}>
+                        <Icon size={20} />
+                      </div>
+                      <div className="hp-about-kpi-tiny">{r.value}</div>
+                      <div className="text-caption mt-1" style={{ color: 'var(--text-secondary)' }}>{r.label}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ) : (
           // 全缺：仅留静态导语，不带任何伪造数字

@@ -85,7 +85,8 @@ export function DataProvenanceSection() {
                 {/* 记录数（0/缺失 → 隐藏，不显示 0 当卖点） */}
                 {src.count !== null && (
                   <div className="flex items-baseline gap-2">
-                    <span className="hp-kpi-value">{src.count}</span>
+                    {/* A5：首源(TCMSP)记录数为主数 44px 紫；次源(DFBP)为从数 32px 墨绿 */}
+                    <span className={i === 0 ? 'hp-about-kpi-hero' : 'hp-about-kpi-sub'}>{src.count}</span>
                     <span className="text-body-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
                       {src.countLabel}
                     </span>
@@ -111,11 +112,12 @@ export function DataProvenanceSection() {
                   {/* 快照 ID（缺失 → 隐藏整行） */}
                   {src.snapshotId && (
                     <div className="flex items-center gap-2 text-body-sm">
-                      <Fingerprint size={15} className="text-[var(--color-primary)] opacity-70 shrink-0" />
+                      <Fingerprint size={15} className="text-[var(--color-accent)] opacity-70 shrink-0" />
                       <span style={{ color: 'var(--text-secondary)' }}>
                         {t('pages.about.dataProvenance.labels.snapshot')}
                       </span>
-                      <span className="font-mono" style={{ color: 'var(--text-primary)', wordBreak: 'break-all' }}>
+                      {/* A4：快照 ID=数据指纹=可计算语义，紫色 + 等宽（mono=现代科学） */}
+                      <span className="font-mono" style={{ color: 'var(--color-accent)', wordBreak: 'break-all' }}>
                         {src.snapshotId}
                       </span>
                     </div>
