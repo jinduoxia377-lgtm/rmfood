@@ -1,0 +1,45 @@
+/* about.css — /about-platform 页专属样式（纯设计令牌）。hp-* 基础类定义在 HomePage.css，
+   本页复用；HomePage.css 由 AboutPlatformPage.tsx 显式 import 兜底（Vite 去重）。本文件只放
+   hp-* 未覆盖的补强样式，一律走 var(--space-apple-*)/var(--text-*)/var(--color-*) 令牌。 */
+
+/* ── M1 Hero 徽章佐证说明 ── */
+/* 徽章下方一行 caption 佐证，宽度收敛避免长句在移动端溢出 */
+.hp-about-badge-note {
+  max-width: 22rem;
+  margin-top: var(--space-apple-xs, 0.25rem);
+}
+
+/* ── M2 数据资产统计条 ── */
+/* 单行 4 卡紧凑 strip（区别于 /data 页 6 卡网格），卡内用 hp-kpi-* 语义类 */
+.hp-about-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-apple-md);
+}
+@media (min-width: 640px) {
+  .hp-about-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .hp-about-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* strip 卡片比首页 hp-card 更紧凑：去掉 hover 位移，强调“数据快照”而非“可点卡片” */
+.hp-about-stats-card {
+  padding: var(--space-apple-md);
+}
+.hp-about-stats-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── M3 方法论 pipeline 步骤下的一行说明 ── */
+.hp-about-step {
+  align-items: flex-start;
+}
+.hp-about-step-caption {
+  margin-top: var(--space-apple-xs, 0.25rem);
+  max-width: 16rem;
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* ── M4 适用对象 / M5 CTA 卡片内边距统一走 hp-card + Tailwind p-6，无需额外类 ── */

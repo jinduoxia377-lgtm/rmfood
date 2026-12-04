@@ -64,11 +64,16 @@ const SECTIONS = [
   { slug: 'innovation',     seoPath: '/innovation',     titleKey: 'innovation.title', descKeys: ['innovation.lead'],                     body: bodyInnovation },
   { slug: 'data',           seoPath: '/data',           titleKey: 'dataAssets.title', descKeys: ['dataAssets.lead'],                     body: bodyData },
   { slug: 'stories',        seoPath: '/stories',        titleKey: 'stories.title',    descKeys: ['stories.eyebrow', 'stories.title'],    body: bodyStories },
-  { slug: 'about-platform', seoPath: '/about-platform', titleKey: 'about.title',      descKeys: ['about.lead'],                          body: bodyAbout },
+  { slug: 'about-platform', seoPath: '/about-platform', titleKey: 'seo.title',       descKeys: ['seo.description'],                     body: bodyAbout, seoSource: 'about' },
 ];
 
 function homeTsPath(dir) {
   return path.join(FRONTEND, 'src', 'i18n', dir, 'pages', 'home.ts');
+}
+
+/** about.ts 路径（/about-platform 的独立 SEO 源 pages.about.seo.*，与运行时 HomeSEO 一致）。 */
+function aboutTsPath(dir) {
+  return path.join(FRONTEND, 'src', 'i18n', dir, 'pages', 'about.ts');
 }
 
 /** og:locale 下划线格式（与 i18n.language 的连字符格式不同）。 */
@@ -122,8 +127,25 @@ function zipHomes(trees) {
   return out;
 }
 
-/** spawn `node --experimental-strip-types` 子进程，一次加载三份 home 树。 */
-function loadAllViaFlagSubprocess(urls) {
+/** 加载三语 about.ts（about-platform 独立 SEO 源）。返回 { code: aboutTree }，aboutTree = about.ts 的 about 对象（含 seo/useCases）。 */
+async function loadAllAboutTrees() {
+  const urls = LANGS.map((l) => pathToFileURL(aboutTsPath(l.dir)).href);
+  if (process.execArgv.includes('--experimental-strip-types')) {
+    const mods = await Promise.all(urls.map((u) => import(u)));
+    return zipAboutTrees(mods.map((m) => m.default ?? m));
+  }
+  return await loadAllViaFlagSubprocess(urls, zipAboutTrees);
+}
+
+/** 把三份 about 树映射成 { code: aboutTree }（about.ts 顶层即 about 对象，无需 extractHome）。 */
+function zipAboutTrees(trees) {
+  const out = {};
+  LANGS.forEach((l, i) => { out[l.code] = trees[i]?.about ?? trees[i]; });
+  return out;
+}
+
+/** spawn `node --experimental-strip-types` 子进程，一次加载三份树。zipFn 决定如何映射（home 用 zipHomes，about 用 zipAboutTrees）。 */
+function loadAllViaFlagSubprocess(urls, zipFn = zipHomes) {
   const code =
     `Promise.all([${urls.map((u) => `import(${JSON.stringify(u)})`).join(',')}])` +
     `.then(ms=>process.stdout.write(JSON.stringify(ms.map(m=>m.default??m))))` +
@@ -137,7 +159,7 @@ function loadAllViaFlagSubprocess(urls) {
     child.on('error', reject);
     child.on('close', (exitCode) => {
       if (exitCode !== 0) return reject(new Error(`flag 子进程退出 ${exitCode}: ${err.slice(0, 200)}`));
-      try { resolve(zipHomes(JSON.parse(out))); }
+      try { resolve(zipFn(JSON.parse(out))); }
       catch (e) { reject(e); }
     });
   });
@@ -445,7 +467,11 @@ ${dataItems}
  * section 页的 SEO：复用该语言 home.seo 的公共字段（keywords/author/siteName/JSON-LD 文案），
  * 仅按 HomeSEO SECTION_SEO 覆盖 title / description（description 走 descKeys 候选链）。
  */
-function sectionSeo(home, section) {
+function sectionSeo(home, section, aboutTree) {
+  // about-platform 用独立 SEO 源 about.seo.*（与运行时 HomeSEO 一致），不走 home 树。
+  if (section.seoSource === 'about' && aboutTree?.seo) {
+    return { ...home.seo, ...aboutTree.seo };
+  }
   const title = pick(home, section.titleKey) ?? home.seo.title;
   let description = home.seo.description;
   for (const k of section.descKeys) {
@@ -562,6 +588,7 @@ export function injectHomeSnapshot(html, langEntry, home) {
  */
 export async function main() {
   const homes = await loadAllHomeI18n();
+  const aboutTrees = await loadAllAboutTrees();
   const distIndex = path.join(FRONTEND, 'dist', 'index.html');
   // dist/index.html 既是模板、也是本脚本首页循环的写回目标。先用 stripAllPrerender 把
   // 可能残留的注入块全部剥除，得到等价于 vite 干净产出的 baseHtml，再统一注入各页 ——
@@ -584,6 +611,7 @@ export async function main() {
   for (const section of SECTIONS) {
     for (const langEntry of LANGS) {
       const home = homes[langEntry.code];
+      const aboutTree = aboutTrees[langEntry.code];
       const outPath = path.join(FRONTEND, 'dist', langEntry.outDir, section.slug, 'index.html');
       mkdirSync(path.dirname(outPath), { recursive: true });
       const ctx = {
@@ -595,7 +623,7 @@ export async function main() {
       const out = injectSnapshot(
         baseHtml,
         ctx,
-        sectionSeo(home, section),
+        sectionSeo(home, section, aboutTree),
         section.body(home, langEntry.code),
         `section-${section.slug}-${langEntry.code}`,
       );

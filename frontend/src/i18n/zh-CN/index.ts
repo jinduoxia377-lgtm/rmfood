@@ -38,12 +38,13 @@ import experimentCalendar from './pages/experimentCalendar'
 import experimentShare from './pages/experimentShare'
 import experimentDetail from './pages/experimentDetail'
 import home from './pages/home'
+import about from './pages/about'
 
 export default {
   translation: deepMerge(
     { ai },
     common,
     nav,
-    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home) },
+    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about) },
   ),
 }

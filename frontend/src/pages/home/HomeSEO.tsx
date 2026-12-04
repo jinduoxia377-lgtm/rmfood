@@ -41,8 +41,8 @@ const LANG_PREFIX: Record<string, string> = {
 // descKeys 为候选链：取第一个非空翻译（pillars/stories 无 lead，回落到 eyebrow/title）。
 const SECTION_SEO: Record<string, { titleKey: string; descKeys: string[] }> = {
   '/about-platform': {
-    titleKey: 'pages.home.about.title',
-    descKeys: ['pages.home.about.lead'],
+    titleKey: 'pages.about.seo.title',
+    descKeys: ['pages.about.seo.description'],
   },
   '/platform': {
     titleKey: 'pages.home.pillars.title',
@@ -97,51 +97,68 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
     // ── JSON-LD：站点级身份（Organization + WebSite + SoftwareApplication）────────
     // Organization / WebSite 为站点级共用节点（@id 固定、url 持根域）；
     // SoftwareApplication 的 url 用当前页 canonical，使每页身份可区分。
+    const graph: Array<Record<string, unknown>> = [
+      {
+        '@type': 'Organization',
+        '@id': 'http://rmfood.cn/#organization',
+        name: siteName,
+        url: 'http://rmfood.cn/',
+        logo: {
+          '@type': 'ImageObject',
+          url: 'http://rmfood.cn/logo.png',
+          width: 512,
+          height: 512,
+        },
+        description: t('pages.home.seo.orgDescription'),
+        foundingDate: '2018',
+        contactPoint: {
+          '@type': 'ContactPoint',
+          contactType: 'customer service',
+          email: 'contact@rmfood.cn',
+          areaServed: 'CN',
+          availableLanguage: ['zh-CN', 'en-US', 'de-DE'],
+        },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': 'http://rmfood.cn/#website',
+        url: 'http://rmfood.cn/',
+        name: siteName,
+        description: t('pages.home.seo.websiteDescription'),
+        publisher: { '@id': 'http://rmfood.cn/#organization' },
+        inLanguage: i18n.language,
+      },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': 'http://rmfood.cn/#software',
+        name: t('pages.home.seo.appName'),
+        url: canonical,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        description: t('pages.home.seo.appDescription'),
+        publisher: { '@id': 'http://rmfood.cn/#organization' },
+        featureList: [0, 1, 2, 3, 4].map((i) => t(`pages.home.seo.featureList.${i}`)),
+      },
+    ];
+
+    // about 页专属 AboutPage 节点：name/description/url 走 pages.about.seo.*，
+    // 与首页 SoftwareApplication 身份区分，指向 /about-platform canonical。
+    if (seoPath === '/about-platform') {
+      graph.push({
+        '@type': 'AboutPage',
+        '@id': `${canonical}#aboutpage`,
+        name: t('pages.about.seo.title'),
+        description: t('pages.about.seo.description'),
+        url: canonical,
+        inLanguage: i18n.language,
+        publisher: { '@id': 'http://rmfood.cn/#organization' },
+        mainEntity: { '@id': 'http://rmfood.cn/#software' },
+      });
+    }
+
     const jsonLd = {
       '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Organization',
-          '@id': 'http://rmfood.cn/#organization',
-          name: siteName,
-          url: 'http://rmfood.cn/',
-          logo: {
-            '@type': 'ImageObject',
-            url: 'http://rmfood.cn/logo.png',
-            width: 512,
-            height: 512,
-          },
-          description: t('pages.home.seo.orgDescription'),
-          foundingDate: '2018',
-          contactPoint: {
-            '@type': 'ContactPoint',
-            contactType: 'customer service',
-            email: 'contact@rmfood.cn',
-            areaServed: 'CN',
-            availableLanguage: ['zh-CN', 'en-US', 'de-DE'],
-          },
-        },
-        {
-          '@type': 'WebSite',
-          '@id': 'http://rmfood.cn/#website',
-          url: 'http://rmfood.cn/',
-          name: siteName,
-          description: t('pages.home.seo.websiteDescription'),
-          publisher: { '@id': 'http://rmfood.cn/#organization' },
-          inLanguage: i18n.language,
-        },
-        {
-          '@type': 'SoftwareApplication',
-          '@id': 'http://rmfood.cn/#software',
-          name: t('pages.home.seo.appName'),
-          url: canonical,
-          applicationCategory: 'BusinessApplication',
-          operatingSystem: 'Web',
-          description: t('pages.home.seo.appDescription'),
-          publisher: { '@id': 'http://rmfood.cn/#organization' },
-          featureList: [0, 1, 2, 3, 4].map((i) => t(`pages.home.seo.featureList.${i}`)),
-        },
-      ],
+      '@graph': graph,
     };
 
     document.title = title;
