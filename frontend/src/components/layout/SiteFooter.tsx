@@ -63,11 +63,11 @@ const CONTACT_ITEMS: { icon: LucideIcon; text: string; href?: string }[] = [
 function ComplianceNotice() {
   const { t } = useTranslation();
   return (
-    <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 pt-6">
-      <p className="sf-disclaimer text-center text-[var(--text-caption)] leading-relaxed max-w-3xl mx-auto">
+    <div className="max-w-6xl mx-auto px-6 lg:px-8 pt-6">
+      <p className="sf-disclaimer text-center text-caption max-w-3xl mx-auto">
         {t('common.footer.audienceNotice')}
       </p>
-      <p className="sf-disclaimer mt-3 text-center text-[var(--text-caption)] leading-relaxed max-w-3xl mx-auto">
+      <p className="sf-disclaimer mt-3 text-center text-caption max-w-3xl mx-auto">
         {t('common.footer.disclaimer')}
       </p>
     </div>
@@ -81,15 +81,15 @@ function CopyrightRow() {
   return (
     <div className="sf-bottom">
       <ComplianceNotice />
-      <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-4">
+      <div className="max-w-6xl mx-auto px-6 lg:px-8 py-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-[var(--text-caption)]">
+          <p className="text-caption">
             © {year} {RHINE_BRAND_CONFIG.fullName}
-            <span className="sf-mono ml-2 whitespace-nowrap text-[var(--text-caption)]">
+            <span className="sf-mono ml-2 whitespace-nowrap text-caption">
               {t('common.footer.copyright.icpLabel')} {ICP_CONFIG.icp}
             </span>
           </p>
-          <span className="text-[var(--text-caption)]">{t('common.footer.copyright.businessLicense')}</span>
+          <span className="text-caption">{t('common.footer.copyright.businessLicense')}</span>
         </div>
       </div>
     </div>
@@ -101,17 +101,17 @@ function BrandBlock({ withSocial }: { withSocial: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="col-span-2 md:col-span-1">
-      <div className="flex items-center gap-2 mb-[var(--space-apple-sm)]">
+      <div className="flex items-center gap-2 mb-3">
         <div className="sf-icon w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center shrink-0">
-          <Beaker size={13} strokeWidth={2.2} />
+          <Beaker size={14} strokeWidth={2.2} />
         </div>
         <span className="sf-name font-bold text-sm tracking-tight">{BRAND_CONFIG.name}</span>
       </div>
-      <p className="sf-desc mb-[var(--space-apple-md)] leading-relaxed text-[var(--text-body-sm)]">
+      <p className="sf-desc mb-4 text-body-sm">
         {RHINE_BRAND_CONFIG.description}
       </p>
       {withSocial && (
-        <div className="flex items-center gap-[var(--space-apple-sm)] mt-[var(--space-apple-md)]">
+        <div className="flex items-center gap-3 mt-4">
           {SOCIAL_LINKS.map(({ icon: Icon, labelKey, href, external }) => (
             <a
               key={labelKey}
@@ -136,13 +136,13 @@ function NavColumns() {
     <>
       {FOOTER_NAV_COLUMNS.map(col => (
         <nav key={col.key} aria-label={t(col.titleKey)}>
-          <h2 className="sf-heading mb-3.5 text-[var(--text-overline)] font-semibold uppercase tracking-wider">
+          <h2 className="sf-heading mb-3 text-overline">
             {t(col.titleKey)}
           </h2>
-          <ul className="space-y-0.5">
+          <ul className="space-y-2">
             {FOOTER_NAV[col.key].map(link => (
               <li key={link.to}>
-                <Link to={link.to} className="sf-link text-[15px]">
+                <Link to={link.to} className="sf-link text-body">
                   {t(link.labelKey)}
                 </Link>
               </li>
@@ -159,10 +159,10 @@ function ContactColumn() {
   const { t } = useTranslation();
   return (
     <div>
-      <h2 className="sf-heading mb-3.5 text-[var(--text-overline)] font-semibold uppercase tracking-wider">
+      <h2 className="sf-heading mb-3 text-overline">
         {t('common.footer.contact.title')}
       </h2>
-      <ul className="space-y-0.5">
+      <ul className="space-y-2">
         {CONTACT_ITEMS.map(({ icon: Icon, text, href }, i) => {
           const body = (
             <>
@@ -171,7 +171,7 @@ function ContactColumn() {
             </>
           );
           return (
-            <li key={i} className="sf-contact-item flex items-center gap-2 text-[15px]">
+            <li key={i} className="sf-contact-item flex items-center gap-2 text-body">
               {href ? (
                 <a href={href} className="flex items-center gap-2 w-full min-h-[44px]">
                   {body}
@@ -183,7 +183,7 @@ function ContactColumn() {
           );
         })}
       </ul>
-      <p className="sf-desc mt-3 flex items-center gap-2 text-[var(--text-body-sm)]">
+      <p className="sf-desc mt-3 flex items-center gap-2 text-body-sm">
         <MapPin size={14} className="sf-contact-icon shrink-0" />
         <span>{t('common.footer.contact.address')}</span>
       </p>
@@ -196,7 +196,7 @@ function CertificationBand() {
   const { t } = useTranslation();
   return (
     <div className="border-t" style={{ borderTopColor: 'var(--sf-border)' }}>
-      <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-5">
+      <div className="max-w-6xl mx-auto px-6 lg:px-8 py-5">
         <div className="flex items-center justify-center gap-8 flex-wrap">
           {CERT_SIGNALS.map(({ icon: Icon, nameKey, descKey }) => (
             <div key={nameKey} className="sf-cert-item flex items-center gap-2 px-3 py-2 rounded-[var(--radius-Apple-sm)]">
@@ -204,13 +204,13 @@ function CertificationBand() {
                 <Icon size={14} />
               </div>
               <div>
-                <div className="text-[13px] font-medium sf-name">{t(nameKey)}</div>
-                <div className="text-[var(--text-caption)] sf-disclaimer">{t(descKey)}</div>
+                <div className="text-body-sm font-medium sf-name">{t(nameKey)}</div>
+                <div className="text-caption sf-disclaimer">{t(descKey)}</div>
               </div>
             </div>
           ))}
         </div>
-        <p className="sf-disclaimer mt-4 text-center text-[var(--text-caption)] leading-relaxed max-w-3xl mx-auto">
+        <p className="sf-disclaimer mt-4 text-center text-caption max-w-3xl mx-auto">
           {t('common.footer.certifications.disclaimer')}
         </p>
       </div>
@@ -257,8 +257,8 @@ export default function SiteFooter({ variant, tone = 'light' }: SiteFooterProps)
       className={`sf-root${isDark ? ' sf-root--dark' : ''}`}
     >
       {/* 主内容区：品牌 + 3 导航列 + 联系列 */}
-      <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+      <div className="max-w-6xl mx-auto px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
           <BrandBlock withSocial={withSocial} />
           <NavColumns />
           <ContactColumn />

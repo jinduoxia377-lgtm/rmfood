@@ -39,10 +39,10 @@
   --sf-icon-fg: var(--color-on-primary-surface, #ffffff);
   --sf-link-hover: var(--color-primary-400);
   --sf-cert-border: var(--color-neutral-800);
-  --sf-cert-hover: rgba(255, 255, 255, 0.04);
+  --sf-cert-hover: var(--hover-bg);
   --sf-social-border: var(--color-neutral-800);
   --sf-social-fg: var(--color-neutral-400);
-  --sf-social-hover-bg: rgba(255, 255, 255, 0.04);
+  --sf-social-hover-bg: var(--hover-bg);
   --sf-social-hover-fg: var(--color-neutral-200);
 }
 
@@ -125,9 +125,15 @@
   background-color: var(--sf-cert-hover);
 }
 .sf-cert-icon {
-  background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
+  background-color: var(--color-primary-50);
+  border: 1px solid var(--color-primary-200);
   color: var(--sf-link-hover);
+}
+/* 深色态覆盖：浅底 primary-50/200 过亮，改用半透明主色实底 */
+.sf-root--dark .sf-cert-icon {
+  background-color: var(--color-primary-800);
+  border-color: var(--color-primary-700);
+  color: var(--color-primary-300);
 }
 
 /* ── 免责声明 ── */
