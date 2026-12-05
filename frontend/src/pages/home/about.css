@@ -574,8 +574,12 @@
   overflow: hidden;
   padding: calc(var(--space-apple-section, 80px) * 1.5) 0;
   background:
-    radial-gradient(120% 140% at 85% 15%, rgba(255, 255, 255, 0.08), transparent 55%),
-    linear-gradient(135deg, var(--color-primary-surface, #047857), var(--color-primary, #047857) 55%, #065f46);
+    /* 右上光源：emerald 高光，撑起 focal + 进深（比原 0.08 明显但克制） */
+    radial-gradient(90% 80% at 88% 8%, rgba(16, 185, 129, 0.32), transparent 60%),
+    /* 左下压暗：制造对角纵深，避免平涂感 */
+    radial-gradient(70% 60% at 8% 96%, rgba(4, 78, 59, 0.55), transparent 62%),
+    /* 底色：真正有层次的深绿三段（墨绿→主色→压深），160° 在宽幅上近垂直读得出上深下压 */
+    linear-gradient(160deg, #064e3b 0%, #047857 48%, #065f46 100%);
   color: #ffffff;
 }
 /* 收束过渡（CTA → 页脚）：深绿高潮带不能 0px 硬切到纯白页脚。
@@ -589,12 +593,12 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 130px;
+  height: 88px;
   z-index: 0;
   background: linear-gradient(
     to top,
     var(--bg-surface-container, #ffffff) 0%,
-    color-mix(in srgb, var(--bg-surface-container, #ffffff) 55%, transparent) 45%,
+    color-mix(in srgb, var(--bg-surface-container, #ffffff) 40%, transparent) 35%,
     transparent 100%
   );
   pointer-events: none;
