@@ -108,7 +108,7 @@ export function DataProvenanceSection() {
       aria-labelledby="hp-about-provenance-title"
     >
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}>07</span>
+        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}></span>
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.dataProvenance.eyebrow')}</span>
           <h2 id="hp-about-provenance-title" className="hp-h2">{t('pages.about.dataProvenance.title')}</h2>

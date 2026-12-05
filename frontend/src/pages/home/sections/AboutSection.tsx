@@ -138,7 +138,7 @@ export function AboutSection() {
       aria-labelledby="hp-about-title"
     >
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true">01</span>
+        <span className="hp-about-bignum" aria-hidden="true"></span>
         <div className="hp-sig">
           <span className="hp-sig-eyebrow">{t('pages.home.about.eyebrow')}</span>
           <h1 id="hp-about-title" className="hp-about-hero-title">

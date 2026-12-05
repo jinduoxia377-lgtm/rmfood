@@ -164,7 +164,7 @@ export function RankingBrowserSection() {
   return (
     <section ref={ref} id="about-platform-ranking" className="hp-section" aria-labelledby="hp-platform-ranking-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}>04</span>
+        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}></span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.ranking.eyebrow')}</span>
           <h2 id="hp-platform-ranking-title" className="hp-h2">{t('pages.about.platform.ranking.title')}</h2>

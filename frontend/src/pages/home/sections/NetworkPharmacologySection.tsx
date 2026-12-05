@@ -142,7 +142,7 @@ export function NetworkPharmacologySection() {
   return (
     <section ref={ref} id="about-platform-explore" className="hp-section hp-section-alt" aria-labelledby="hp-platform-explore-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" data-label={t('pages.about.platform.explore.eyebrow')} aria-hidden="true">03</span>
+        <span className="hp-about-bignum" data-label={t('pages.about.platform.explore.eyebrow')} aria-hidden="true"></span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
           <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>

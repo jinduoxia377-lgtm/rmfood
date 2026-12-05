@@ -458,6 +458,13 @@
   background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
 }
 
+/* ═══ 序号脊 counter：序号按渲染顺序自动生成（详注见 .hp-about-bignum::before）═══
+   挂页面级 <main#hp-main>（SectionLayout 单一祖先，跨全部 Act）；每个 .hp-section 递增。
+   increment 放 .hp-section 而非 .hp-about-bignum：capability 章排行/肽收起时未挂载，
+   但它们的 section 层序号仍被保留，常显模块编号不因展开跳变。 */
+#hp-main { counter-reset: about-section 0; }
+#hp-main .hp-section { counter-increment: about-section; }
+
 /* P1 → T3 竖排边注轴（margin-as-structure）：
    原为「透明描边大序号」水印（右上、70px、3% 可见度），现改造为**可见实色 mono 竖排序号**，
    落在**页边距轴 x≈144**，writing-mode:vertical-rl 贴着页边距向下走，
@@ -488,6 +495,16 @@
   -webkit-text-stroke: 0; /* 清除原透明描边 */
   pointer-events: none;
   user-select: none;
+}
+.hp-about-bignum::before {
+  /* 序号由 CSS counter 按渲染顺序自动生成，不再是 tsx 硬编码字面量。
+     根因：五幕重排只改了 AboutPlatformPage 的渲染顺序，组件里的「01-09」字面量还是旧平铺序，
+     页面读出来 01→06→07→08→03→02… 全乱。counter 挂页面级 <main#hp-main>、每个 .hp-section
+     递增，序号恒等于模块在页面里的真实位置，将来重排也自动正确。
+     counter-increment 放在 .hp-section（非 .hp-about-bignum）：capability 章的排行/肽浏览器
+     收起时未挂载，但它们的 section 层序号仍被保留，常显模块的编号不会因展开而跳变。 */
+  content: counter(about-section, decimal-leading-zero);
+  letter-spacing: 0.18em;
 }
 /* 竖排 section 名（可选钩子）：仅当 tsx 提供 data-label 时出现，纯 i18n 安全。 */
 .hp-about-bignum::after {

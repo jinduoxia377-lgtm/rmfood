@@ -49,7 +49,7 @@ export function GraphDepthSection() {
   return (
     <section ref={ref} id="about-graph-depth" className="hp-section hp-about-grid-bg hp-about-section--compact" aria-labelledby="hp-about-graph-depth-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" data-label={t('pages.about.graphDepth.eyebrow')} aria-hidden="true">08</span>
+        <span className="hp-about-bignum" data-label={t('pages.about.graphDepth.eyebrow')} aria-hidden="true"></span>
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.graphDepth.eyebrow')}</span>
           <h2 id="hp-about-graph-depth-title" className="hp-h2">{t('pages.about.graphDepth.title')}</h2>
