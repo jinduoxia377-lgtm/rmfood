@@ -146,7 +146,7 @@ export function NetworkPharmacologySection() {
           compound_count / 化合物列表 / related_peptides 直接来自 cross-search。 */}
       {!loading && herb && (
         <div className="hp-about-climax__band">
-          <div className="hp-about-climax__stage hp-about-grid">
+          <div className="hp-about-climax__stage">
             <div className="hp-about-climax__head">
               <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
               <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>

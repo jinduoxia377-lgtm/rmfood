@@ -738,7 +738,7 @@
   margin-bottom: calc(var(--space-apple-section, 80px) * 0.62);
 }
 .hp-about-climax__head .hp-eyebrow { color: var(--color-primary-200, #a7f3d0); }
-.hp-about-shell .hp-about-climax__head .hp-h2 {
+.hp-about-climax__head .hp-h2 {
   color: #ffffff;
   font-size: clamp(2.5rem, 5vw, 4.25rem); /* 40→68px：转幕标题，全页最大 section 级标题 */
   line-height: 1.06;
@@ -811,9 +811,9 @@
 }
 .hp-about-climax__node-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* 长化合物名（如 IUPAC 全名）换行显示而非省略截断——节点名截断会丢真实化合物身份 */
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .hp-about-climax__node-metric {
   flex: 0 0 auto;
@@ -872,7 +872,7 @@
   .hp-about-climax__track-line { width: auto; height: 0; flex: 1 1 auto; border-left: 0; border-top: 1px dashed rgba(255, 255, 255, 0.4); }
   .hp-about-climax__track .hp-about-track-chevron:last-child { display: none; }
   .hp-about-climax__value { font-size: clamp(2.25rem, 8vw, 3rem); }
-  .hp-about-shell .hp-about-climax__head .hp-h2 { font-size: clamp(2rem, 7vw, 2.75rem); }
+  .hp-about-climax__head .hp-h2 { font-size: clamp(2rem, 7vw, 2.75rem); }
 }
 
 /* P4b 网络药理 满宽 12 栏轨道带（旧示意条，转幕升级为满宽出血舞台后已无 DOM 调用，
