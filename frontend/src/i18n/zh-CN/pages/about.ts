@@ -21,7 +21,7 @@ export default {
       method: {
         marker: '转',
         label: '我们怎么做',
-        intro: '以「君臣佐使」的配伍逻辑叠加网络药理方法，把配伍经验译成可计算的分子链路。',
+        intro: '用网络药理方法，把一味药材的活性成分译成药材—化合物—肽的可计算分子链路。',
       },
       capability: {
         marker: '展',
@@ -168,8 +168,8 @@ export default {
         effectsLabel: '功效',
       },
       explore: {
-        eyebrow: '君臣佐使 × 网络药理',
-        title: '把配伍经验，译成药材—化合物的可计算链路',
+        eyebrow: '网络药理 × 分子链路',
+        title: '把药材的活性成分，译成可计算的分子链路',
         subtitle: '输入药材查看其化学成分，按常用阈值提示潜在活性成分，辅助确定研究优先级。',
         placeholder: '输入药材名，如 菊花、生姜',
         popularLabel: '热门药材',

@@ -24,7 +24,7 @@ export default {
       method: {
         marker: 'III',
         label: 'Wie wir es tun',
-        intro: 'Wir verbinden die Kombinationslogik von Jun-Chen-Zuo-Shi mit Methoden der Netzwerkpharmakologie und übersetzen Kombinationserfahrung in berechenbare molekulare Ketten.',
+        intro: 'Wir übersetzen mit Methoden der Netzwerkpharmakologie die Wirkstoffe einer einzelnen Heilpflanze in eine berechenbare molekulare Kette von Heilpflanze über Verbindung bis Peptid.',
       },
       capability: {
         marker: 'IV',
@@ -169,7 +169,7 @@ export default {
         effectsLabel: 'Wirkung',
       },
       explore: {
-        eyebrow: 'Jun-Chen-Zuo-Shi × Netzwerkpharmakologie',
+        eyebrow: 'Netzwerkpharmakologie × molekulare Kette',
         title: 'Kombinationserfahrung in berechenbare Kräuter–Verbindung-Ketten übersetzen',
         subtitle: 'Heilkraut eingeben, dessen chemische Inhaltsstoffe zu sehen und Kandidaten für aktive Stoffe nach gängigen Schwellenwerten zu markieren – als Hilfe zur Priorisierung der Forschung.',
         placeholder: 'Heilkrautnamen eingeben, z. B. Chrysantheme, Ingwer',

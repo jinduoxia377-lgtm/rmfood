@@ -47,6 +47,15 @@ import '../about.css';
 /** 热门药材检索词（后端按中文药名匹配，属数据标识；非 UI 标签故不 i18n）。 */
 const POPULAR_HERBS = ['菊花', '生姜', '枸杞', '山药'] as const;
 
+/**
+ * 默认预加载药材：无 ?herb= 参数时用它触发 cross-search，使满宽出血高潮带「一进页面即可见」。
+ *   选「茯苓」：平台常用、cross-search 稳定返回、含 compound_count / 化合物 / 相关肽，足以铺满三站网络。
+ *   ⚠️ 循证诚实：默认词为真实 cross-search 返回，非编造数据；失败/空结果则 band 不渲染，回落检索卡 + 空态。
+ *   TODO(文案轨)：如需在 band 内显式提示「默认展示茯苓，可检索其它药材」，请由文案/i18n 轨补键
+ *   `pages.about.platform.explore.defaultHerbHint`（本组件不改 i18n json，避免冲突），再在此处消费 t()。
+ */
+const DEFAULT_HERB = '茯苓';
+
 /** 潜在活性化合物阈值（网络药理学常用）：OB≥30% 且 DL≥0.18。 */
 const OB_THRESHOLD = 30;
 const DL_THRESHOLD = 0.18;
@@ -79,16 +88,13 @@ export function NetworkPharmacologySection() {
   const [expandedCompoundKey, setExpandedCompoundKey] = useState<string | null>(null);
 
   // ?herb= 为单一事实源：输入/chips/排行页带入都只改 URL，这里统一拉取（深链挂载即检索）。
+  //   默认药材预加载：herbParam 为空时 fallback 到 DEFAULT_HERB（茯苓），使满宽出血高潮带默认渲染，
+  //   而非默认空检索卡。URL 语义保持：默认态「等效于 ?herb=茯苓」但**不写 URL**（无参时 URL 干净）；
+  //   仅用户主动检索经 runSearch 才写 ?herb=，覆盖默认。
   //   无 ref 去抖：effect 仅随 herbParam 变化触发；同词重复点击由 runSearch 的等值判断拦下，
   //   StrictMode 双挂载会多发一次请求（仅 dev），但不会卡 loading。
   useEffect(() => {
-    const herb = herbParam.trim();
-    if (!herb) {
-      setResult(null);
-      setLoading(false);
-      setSearched(false);
-      return;
-    }
+    const herb = herbParam.trim() || DEFAULT_HERB;
     let cancelled = false;
     setLoading(true);
     setSearched(true);

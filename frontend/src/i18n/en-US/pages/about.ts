@@ -22,7 +22,7 @@ export default {
       method: {
         marker: 'III',
         label: 'How we do it',
-        intro: 'We overlay the jun-chen-zuo-shi pairing logic with network-pharmacology methods, translating pairing experience into computable molecular chains.',
+        intro: 'We use network-pharmacology methods to translate a single herb\'s active constituents into a computable herb–compound–peptide molecular chain.',
       },
       capability: {
         marker: 'IV',
@@ -167,8 +167,8 @@ export default {
         effectsLabel: 'Effects',
       },
       explore: {
-        eyebrow: 'Jun-chen-zuo-shi × network pharmacology',
-        title: 'Translating pairing experience into computable herb–compound chains',
+        eyebrow: 'Network pharmacology × molecular chain',
+        title: 'Translating an herb\'s active constituents into a computable molecular chain',
         subtitle: 'Enter an herb to view its chemical constituents and flag candidate active ones by common thresholds, helping you set research priorities.',
         placeholder: 'Enter an herb name, e.g. chrysanthemum, ginger',
         popularLabel: 'Popular herbs',
