@@ -161,6 +161,8 @@ export default {
       empty: 'Featured case studies coming soon',
     },
     collaborate: {
+      // CTA-dedicated eyebrow: collaboration-oriented; not reused from the About section's about.eyebrow ("About RMFOOD").
+      ctaEyebrow: 'Partner with us · Collaborative R&D',
       title: 'Advancing Food-Medicine Homology Formula R&D Together',
       paragraph:
         'We invite R&D institutions, functional-food companies and research teams to pursue joint research and ' +

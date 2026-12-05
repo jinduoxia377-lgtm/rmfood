@@ -100,15 +100,18 @@ function CopyrightRow() {
 function BrandBlock({ withSocial }: { withSocial: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="col-span-2 md:col-span-1">
+    /* F2：md 起占 2/6 栏（给品牌宣言更宽的家）；移动端 col-span-2 占满单列 */
+    <div className="col-span-2 md:col-span-2">
       <div className="flex items-center gap-2 mb-3">
         <div className="sf-icon w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center shrink-0">
           <Beaker size={14} strokeWidth={2.2} />
         </div>
         <span className="sf-name font-bold text-sm tracking-tight">{BRAND_CONFIG.name}</span>
       </div>
-      <p className="sf-desc mb-4 text-body-sm">
-        {RHINE_BRAND_CONFIG.description}
+      {/* F1+F3：品牌宣言升级为品牌级呈现（.sf-brand-desc），并接 t() 本地化（轨C 键，
+          缺键时回退 app.config 中文原文，避免裸键名外泄） */}
+      <p className="sf-brand-desc mb-4">
+        {t('common.footer.brandDescription', { defaultValue: RHINE_BRAND_CONFIG.description })}
       </p>
       {withSocial && (
         <div className="flex items-center gap-3 mt-4">
@@ -258,7 +261,9 @@ export default function SiteFooter({ variant, tone = 'light' }: SiteFooterProps)
     >
       {/* 主内容区：品牌 + 3 导航列 + 联系列 */}
       <div className="max-w-6xl mx-auto px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+        {/* F2：md:grid-cols-6 — 品牌块占 2 栏 + 3 导航列 + 联系列 = 6 栏，恰好填满无空洞。
+                原 md:grid-cols-4 容不下 5 个子块致"联系我们"换行、右侧 3 格空洞。 */}
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 mb-10">
           <BrandBlock withSocial={withSocial} />
           <NavColumns />
           <ContactColumn />

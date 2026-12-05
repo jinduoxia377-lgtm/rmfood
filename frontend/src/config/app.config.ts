@@ -382,6 +382,10 @@ export const RHINE_BRAND_CONFIG = {
   nameEn: 'Rhine Molecular',
   fullName: '莱茵（厦门）分子生物科技有限公司',
   tagline: '解码生命分子 · 赋能科学创新',
+  // ⚠️ 页脚品牌宣言已迁 i18n：SiteFooter 品牌区改用 t('common.footer.brandDescription')（三语言、
+  // 定位统一为「药食同源配方研发」，与 About/CTA 一致），不再读本字段，避免 EN/DE 页脚回退到中文。
+  // 本字段仍被登录/注册/忘记密码页作为 headline 直接渲染（见 LoginPage / ResetPasswordPage /
+  // ForgotPasswordPage），为保持兼容暂予保留，勿在页脚再次引用。
   description: '融合分子生物学、人工智能与功能性食品科学，构建从基因到配方的全链路研发平台',
   copyright: `© ${new Date().getFullYear()} 莱茵（厦门）分子生物科技有限公司 所有权利保留`,
   pillars: [

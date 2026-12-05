@@ -72,10 +72,11 @@ function buildCells(sites: Pt[], w: number, h: number): Pt[][] {
 }
 
 // 抖动种子：列×行网格 + 随机偏移 → 不规则六边形网络
+// （5×4 网格：胞更大更疏，母题退为安静的水印而非密集焦点）
 const sites: Pt[] = (() => {
   const rnd = mulberry(20261204);
   const out: Pt[] = [];
-  const cols = 6, rows = 5;
+  const cols = 5, rows = 4;
   const dx = (CTA_W + 160) / cols, dy = (CTA_H + 120) / rows;
   for (let r = 0; r <= rows; r++) {
     for (let c = 0; c <= cols; c++) {
@@ -186,7 +187,7 @@ export function AboutCTA() {
       </div>
       <div className="hp-about-inner max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl">
-          <span className="hp-eyebrow">{t('pages.home.about.eyebrow')}</span>
+          <span className="hp-eyebrow">{t('pages.home.collaborate.ctaEyebrow')}</span>
           <h2 id="hp-about-cta-title" className="hp-h2">{t('pages.home.collaborate.title')}</h2>
           <p className="hp-lead">{t('pages.home.collaborate.paragraph')}</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">

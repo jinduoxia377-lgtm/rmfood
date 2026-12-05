@@ -578,6 +578,27 @@
     linear-gradient(135deg, var(--color-primary-surface, #047857), var(--color-primary, #047857) 55%, #065f46);
   color: #ffffff;
 }
+/* 收束过渡（CTA → 页脚）：深绿高潮带不能 0px 硬切到纯白页脚。
+   在 band 底部叠一层向页脚底色(--bg-surface-container，亮色 #fff / 暗色 #0f172a)
+   渐隐的罩层——深绿在最后 ~130px 内平滑融入页脚，形成"渐隐收边"而非发丝线硬切。
+   ::after 落在 z-index:0：盖住母题底部一起渐隐，又压在正文(z-index:1)之下，
+   不触碰 CTA 按钮（按钮距底 120px padding，罩层到 100% 才全透明）。 */
+.hp-about-cta-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 130px;
+  z-index: 0;
+  background: linear-gradient(
+    to top,
+    var(--bg-surface-container, #ffffff) 0%,
+    color-mix(in srgb, var(--bg-surface-container, #ffffff) 55%, transparent) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
 .hp-about-cta-band .hp-about-bignum {
   color: rgba(255, 255, 255, 0.85); /* CTA 深绿带上竖排边注脊用白，与白字标题同调 */
   -webkit-text-stroke: 0;
@@ -590,6 +611,13 @@
   font-size: clamp(2.75rem, 5.5vw, 5.5rem); /* 44 → 88px CTA display 巨字 */
   line-height: 1.08;
   letter-spacing: -0.025em;
+  /* 编辑式排版：display 标题用 balance 平衡断行。
+     12 个 CJK 字（携手推进药食同源配方研发）在 672px 列里本会断成
+     「…药食同源配」/「方研发」——把"配方"一词拆到两行。balance 把两行
+     拉到等宽 → 6/6 断在「携手推进药食同源」/「配方研发」的语义边界，
+     既保住词组完整，又保留巨字尺度（无需为迁就单行而降字号）。
+     移动端小屏本就多行，balance 同样让断行落在更均衡的语义边界。 */
+  text-wrap: balance;
 }
 .hp-about-cta-band .hp-lead { color: rgba(255, 255, 255, 0.88); }
 .hp-about-cta-band .hp-about-cta-motif {

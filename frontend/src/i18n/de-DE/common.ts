@@ -123,6 +123,11 @@ export default {
     // Vereinheitlichter Website-Footer (SiteFooter) — Markenname/Vollname/E-Mail/Website stammen aus app.config, nicht i18n
     footer: {
       ariaLabel: 'Fußzeile — Markeninformationen und Navigation',
+      // Markenbekenntnis der Fußzeile: Positionierung auf „F&E zu Rezepturen der Arznei- und Lebensmittel-Homologie“
+      // vereinheitlicht, konsistent mit About / CTA. Aus RHINE_BRAND_CONFIG.description migriert
+      // (zuvor eine einzelne hartkodierte chinesische Zeichenkette); über alle Sprachen inhaltlich abgestimmt, keine Heilaussagen.
+      brandDescription:
+        'Vereint einen Wissensgraphen der Traditionellen Chinesischen Medizin mit einer Datenbank bioaktiver Peptide und Mehrzieloptimierung, um die Rezeptur-F&E für funktionelle Lebensmittel der Arznei- und Lebensmittel-Homologie intelligent zu unterstützen.',
       nav: {
         platformTitle: 'Plattform',
         resourcesTitle: 'Ressourcen',

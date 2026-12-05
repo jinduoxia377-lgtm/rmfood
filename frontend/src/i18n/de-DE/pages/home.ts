@@ -164,6 +164,8 @@ export default {
       empty: 'Ausgewählte Fallstudien in Vorbereitung',
     },
     collaborate: {
+      // CTA-eigenes Eyebrow: kooperationsorientiert; nicht aus dem Eyebrow des About-Bereichs („Über RMFOOD“) wiederverwendet.
+      ctaEyebrow: 'Gemeinsam forschen · Kooperative F&E',
       title: 'Gemeinsam F&E zu Arznei-Lebensmittel-Homologie-Rezepturen voranbringen',
       paragraph:
         'Wir laden F&E-Institutionen, Hersteller funktioneller Lebensmittel und Forschungsteams ein, auf Basis der ' +

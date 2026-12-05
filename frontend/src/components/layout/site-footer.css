@@ -64,6 +64,23 @@
 .sf-desc {
   color: var(--sf-muted);
 }
+/* F1：品牌宣言专属——升级为品牌级呈现，视觉重量 ≥ 导航链接(.sf-link)。
+   与联系列地址复用的 .sf-desc(14px muted) 区分开：
+   - 衬线体(--font-serif) 建立编辑感，区别于无衬线导航；
+   - 字号提到 var(--text-body-lg)=16px(> .sf-link 15px)，移动端略收；
+   - 色用 --sf-secondary(次级文本) 而非 muted，提高色彩重量；
+   - 行高舒展 + 主色左侧标记(克制，非巨型 slogan)。 */
+.sf-brand-desc {
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
+  font-size: var(--text-body-lg);
+  line-height: 1.65;
+  color: var(--sf-secondary);
+  max-width: 46ch;
+  letter-spacing: 0.01em;
+  /* 主色 hairline：左缘一条克制的主色标记，强化"品牌陈述"身份 */
+  border-left: 2px solid var(--sf-link-hover);
+  padding-left: var(--space-3, 0.75rem);
+}
 .sf-secondary {
   color: var(--sf-secondary);
 }

@@ -159,6 +159,8 @@ export default {
       empty: '精选案例内容筹备中',
     },
     collaborate: {
+      // CTA 专属 eyebrow：合作号召向，不复用 About 区的 about.eyebrow（「关于莱茵分子」）。
+      ctaEyebrow: '携手合作 · 合作研发',
       title: '携手推进药食同源配方研发',
       paragraph:
         '我们诚邀配方研发机构、功能性食品企业与科研团队，基于 RMFOOD 平台的数据资产与算法能力' +

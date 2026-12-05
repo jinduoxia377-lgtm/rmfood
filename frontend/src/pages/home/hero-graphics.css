@@ -52,15 +52,19 @@
    G3 · CTA 龟背纹/冰裂纹场 —— 提存在感 + 真出血
    ═══════════════════════════════════════════════════════════════ */
 
-/* 容器级：about.css 把 .hp-about-cta-motif 压到 opacity:0.2（水印级）。
-   收尾锚点要有重量 → 提到 0.5（场本身仍克制，靠 SVG 内分层补层次）。
-   同时放大到 60% 并右下出血，配合 band 的 overflow:hidden 实现"体系延展"裁切。 */
+/* 容器级：明确母题定位 = 【退后当水印】。
+   原状态 0.5（about.css 写 0.2 被本文件覆盖成 0.5）对比度两头不靠——
+   既不够淡当水印、又不够强当焦点，却占右侧 ~46% 面积、左边缘距正文列仅 1.6px。
+   决策：CTA 的视觉焦点已由白色巨字标题 + 白底主 CTA 承担，母题退为
+   【低对比水印】——压到 0.25（真正的背景质感），同时把容器右移 + 收窄，
+   与正文列拉开 ~190px 呼吸距离，保留右下出血的"体系延展"感。
+   胞数由 AboutCTA.tsx 的 cols/rows 调粗（6×5→5×4），胞更大更疏，水印更安静。 */
 .hp-about-cta-band .hp-about-cta-motif {
-  width: 60%;
-  max-width: 720px;
-  right: -9%;
+  width: 54%;
+  max-width: 600px;
+  right: -13%;
   top: 46%;
-  opacity: 0.5;
+  opacity: 0.25;
 }
 
 /* 龟背纹场：白色 lattice 主网（1.4px / 0.5），比原 0.5~0.62 细线更有结构重量。 */
@@ -102,5 +106,21 @@
   /* 移动端回退构图位移，避免与 about.css 的 display:none 冲突时产生偏移 */
   .hp-about-hero-motif {
     transform: none;
+  }
+  /* CTA 母题在窄屏退得更后：正文变全宽单列，母题叠在文字后方，
+     再压一档透明度，保证标题/正文对比度不受水印干扰。 */
+  .hp-about-cta-band .hp-about-cta-motif {
+    opacity: 0.16;
+    right: -22%;
+    width: 70%;
+  }
+}
+
+@media (max-width: 640px) {
+  /* 手机：水印进一步淡化并缩小，几乎退为角落肌理，彻底让位于文字 */
+  .hp-about-cta-band .hp-about-cta-motif {
+    opacity: 0.12;
+    right: -30%;
+    width: 84%;
   }
 }
