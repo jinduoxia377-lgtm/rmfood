@@ -56,8 +56,10 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.5rem 0.9rem;
-  font-size: 0.8125rem;
-  line-height: 1.2;
+  /* a11y：触控热区 ≥44px；字号从 13px/1.2 提到 14px/1.4 并 nowrap，避免 3 行换行 + 偏小 */
+  min-height: 44px;
+  font-size: 0.875rem;
+  line-height: 1.4;
   letter-spacing: 0.02em;
   color: var(--text-secondary);
   background: transparent;

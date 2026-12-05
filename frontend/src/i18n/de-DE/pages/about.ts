@@ -37,8 +37,20 @@ export default {
         intro: 'Diese Methode dient drei Arten von F&E-Teams – von der Inhaltsstoff-Auswahl bis zur Konformitätsdokumentation; unterschiedliche Partner, unterschiedliche Ausgangspunkte.',
       },
     },
+    // Hero (Akt I) Handlungsanleitung im ersten Bildschirm: Wert-Untertitel + primärer CTA (springt zur Suche)
+    // + Sekundärlink (springt zum Methoden-Akt) + Scrollhinweis + Bildunterschrift, die die Metapher der
+    // „Übersetzungslinie" explizit macht. Evidenzorientiert, zurückhaltend; keine Heilversprechen an Verbraucher.
+    hero: {
+      valueSubtitle: 'Eine Arznei-Lebensmittel-Homologie-Zutat eingeben und deren Wirkstoffe, verwandte Peptide und Evidenzstufen in Echtzeit abrufen',
+      ctaPrimary: 'Zutaten suchen',
+      ctaSecondary: 'Methode verstehen',
+      scrollHint: 'Nach unten zur Methode',
+      figureCaption: 'Poria · von der Schriftform im Zhonghua Bencao zur berechenbaren molekularen Karte',
+    },
     // Akt „Sichtbare Fähigkeiten": Werkzeug-Einklappschale. Suche bleibt sichtbar; Rangliste/Explorer standardmäßig eingeklappt.
     // Enthält nur Label und Kurzusammenfassung der Schale; der eigene Interaktionstext der Werkzeuge behält seine bestehenden Schlüssel.
+    // expand ist differenzierte Wertkopie (Rangliste → Rangfolge hochaktiver Peptide & Homologie-Beliebtheit;
+    // Explorer → Peptidtyp-Facetten-Drilldown); Einklappen ist gemeinsam; das vage „Vollständige Daten anzeigen" entfällt.
     capability: {
       disclosure: {
         expand: 'Vollständige Daten anzeigen',
@@ -46,10 +58,12 @@ export default {
         ranking: {
           label: 'Aktivitätsrangliste',
           summary: 'Hochaktive Peptide und die Beliebtheit von Homologie-Inhaltsstoffen in eine vergleichbare Karte ordnen; öffentliche Vorschau Top 25.',
+          expand: 'Aufklappen · Rangfolge hochaktiver Peptide & Homologie-Beliebtheit',
         },
         explorer: {
           label: 'Karte bioaktiver Peptide',
           summary: 'Die vollständige Peptidbibliothek nach Typ, Kettenlänge, Herkunft und Aktivität aufschlüsseln; standardmäßig literaturbestätigte Einträge.',
+          expand: 'Aufklappen · Peptidtyp-Facetten-Drilldown',
         },
       },
     },
@@ -182,6 +196,7 @@ export default {
         potentialActive: 'Kandidaten für aktive Verbindungen',
         potentialHint: 'Auf gängigen Schwellenwerten der Netzwerkpharmakologie basierend (OB≥30 %, DL≥0,18); weist nur auf Forschungspriorität hin, nicht auf Wirkung.',
         emptyHint: 'Heilkraut nicht gefunden – beliebtes Heilkraut versuchen',
+        defaultHerbHint: 'Beispielanzeige · Poria · andere Zutat eingeben und sofort suchen',
         compoundsCount: '{{count}} Verbindungen',
         loginForGraph: 'Anmelden für den vollständigen Graphen mit Zentralitäts- und Community-Analyse',
         compoundTotal: '{{count}} Verbindungen',

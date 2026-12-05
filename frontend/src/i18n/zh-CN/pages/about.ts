@@ -34,8 +34,19 @@ export default {
         intro: '这套方法服务于三类研发主体——从原料筛选到合规出具，同行者不同，起点各异。',
       },
     },
+    // Hero（起幕）首屏行动引导：价值副标 + 主 CTA（滚到检索区）+ 次链接（滚到转幕）+
+    // 滚动提示 + 「翻译之线」语义显性化图注。循证克制语气，不向消费者做医疗承诺。
+    hero: {
+      valueSubtitle: '输入一味药食同源原料，实时获取其活性化合物、相关肽与证据等级',
+      ctaPrimary: '开始检索原料',
+      ctaSecondary: '了解方法',
+      scrollHint: '向下了解方法',
+      figureCaption: '茯苓 · 从《中华本草》字形到可计算的分子图谱',
+    },
     // 「展·可计算的能力」章的工具收拢壳：检索常显，排行/肽浏览器默认折叠。
     // 只承载折叠壳的 label 与摘要，工具内部交互文案仍走各自原有键。
+    // expand 为差异化价值文案（排行→高活性肽&热度排行；肽浏览器→肽型分面下钻），
+    // 收起统一走 collapse；不再共用含糊的「展开查看完整数据」。
     capability: {
       disclosure: {
         expand: '展开查看完整数据',
@@ -43,10 +54,12 @@ export default {
         ranking: {
           label: '活性排行',
           summary: '把高活性肽与药食同源原料热度排成可比较的图谱，公开预览 Top 25。',
+          expand: '展开 · 高活性肽 & 原料热度排行',
         },
         explorer: {
           label: '活性肽图谱',
           summary: '沿肽型、链长、溯源与活性逐层下钻全库活性肽，默认呈现文献确证条目。',
+          expand: '展开 · 肽型分面下钻',
         },
       },
     },
@@ -181,6 +194,7 @@ export default {
         potentialActive: '潜在活性化合物',
         potentialHint: '基于网络药理学常用阈值（OB≥30%、DL≥0.18），仅提示研究优先级，不代表疗效。',
         emptyHint: '未找到该药材，试试热门药材',
+        defaultHerbHint: '示例展示 · 茯苓 · 输入其它原料即刻检索',
         compoundsCount: '含 {{count}} 个化合物',
         loginForGraph: '登录查看全谱图谱、中心性与社区分析',
         compoundTotal: '共 {{count}} 个化合物',

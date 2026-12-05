@@ -35,8 +35,20 @@ export default {
         intro: 'This method serves three kinds of R&D teams — from ingredient screening to compliance documentation; different partners, different starting points.',
       },
     },
+    // Hero (act I) first-screen action guidance: value subtitle + primary CTA (scrolls to search)
+    // + secondary link (scrolls to method act) + scroll hint + figure caption that makes the
+    // "translation line" metaphor explicit. Evidence-led, restrained; no medical claims to consumers.
+    hero: {
+      valueSubtitle: 'Enter a food-medicine homology ingredient to retrieve its active compounds, related peptides and evidence grades in real time',
+      ctaPrimary: 'Start searching ingredients',
+      ctaSecondary: 'How it works',
+      scrollHint: 'Scroll to learn the method',
+      figureCaption: 'Poria · from a codex glyph in the Chinese Materia Medica to a computable molecular map',
+    },
     // "Capabilities you can see" act: tool collapse shell. Search stays visible; ranking/explorer collapse by default.
     // Carries only the shell label + one-line summary; the tools' own interaction copy keeps their existing keys.
+    // expand is differentiated value copy (ranking → high-activity peptide & ingredient-heat ranking;
+    // explorer → peptide-type facet drill-down); collapse is shared; the vague "expand full data" is gone.
     capability: {
       disclosure: {
         expand: 'Expand full data',
@@ -44,10 +56,12 @@ export default {
         ranking: {
           label: 'Activity ranking',
           summary: 'Rank high-activity peptides and food-medicine homology ingredient heat into a comparable map; public preview Top 25.',
+          expand: 'Expand · high-activity peptide & ingredient-heat ranking',
         },
         explorer: {
           label: 'Bioactive-peptide map',
           summary: 'Drill the full peptide library by type, chain length, provenance and activity; literature-confirmed entries by default.',
+          expand: 'Expand · peptide-type facet drill-down',
         },
       },
     },
@@ -180,6 +194,7 @@ export default {
         potentialActive: 'Candidate active compounds',
         potentialHint: 'Based on common network-pharmacology thresholds (OB≥30%, DL≥0.18); indicates research priority only, not efficacy.',
         emptyHint: 'Herb not found — try a popular herb',
+        defaultHerbHint: 'Sample preview · Poria · enter another ingredient to search instantly',
         compoundsCount: '{{count}} compounds',
         loginForGraph: 'Sign in to view the full graph with centrality and community analysis',
         compoundTotal: '{{count}} compounds',

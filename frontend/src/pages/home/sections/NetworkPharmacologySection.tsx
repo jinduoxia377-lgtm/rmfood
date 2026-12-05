@@ -50,11 +50,17 @@ const POPULAR_HERBS = ['菊花', '生姜', '枸杞', '山药'] as const;
 /**
  * 默认预加载药材：无 ?herb= 参数时用它触发 cross-search，使满宽出血高潮带「一进页面即可见」。
  *   选「茯苓」：平台常用、cross-search 稳定返回、含 compound_count / 化合物 / 相关肽，足以铺满三站网络。
- *   ⚠️ 循证诚实：默认词为真实 cross-search 返回，非编造数据；失败/空结果则 band 不渲染，回落检索卡 + 空态。
- *   TODO(文案轨)：如需在 band 内显式提示「默认展示茯苓，可检索其它药材」，请由文案/i18n 轨补键
- *   `pages.about.platform.explore.defaultHerbHint`（本组件不改 i18n json，避免冲突），再在此处消费 t()。
+ *   ⚠️ 循证诚实：默认词为真实 cross-search 返回，非编造数据；失败/空结果则网络舞台回落三站骨架占位，检索卡恒可用。
+ *   认知摩擦修复：默认预加载会在 band 头部显式提示「示例展示 · 茯苓」（defaultHerbHint），
+ *   用户主动检索后（herbParam 非空）提示消失——让「我没搜怎么有结果」有解释。
  */
 const DEFAULT_HERB = '茯苓';
+
+/**
+ * 三站骨架占位（band 失败/空态保留「药材→化合物→肽」结构）：
+ * 数据不可用时网络舞台不整块消失，而是呈现三座空车站 + 占位符，身份与结构恒在。
+ */
+const EMPTY_STATIONS = ['herbNode', 'compoundNode', 'relatedPeptidesTitle'] as const;
 
 /** 潜在活性化合物阈值（网络药理学常用）：OB≥30% 且 DL≥0.18。 */
 const OB_THRESHOLD = 30;
@@ -145,20 +151,46 @@ export function NetworkPharmacologySection() {
   const highlightedCount = allCompounds.filter(isPotential).length;
   const showEmpty = searched && !loading && (!result || (allCompounds.length === 0 && !herb));
 
+  // 三站骨架：数据不可用/加载中时保留「药材→化合物→肽」结构身份，不整块消失
+  const showSkeleton = loading || !herb;
+
   return (
     <section ref={ref} id="about-platform-explore" className="hp-section hp-about-climax" aria-labelledby="hp-platform-explore-title">
-      {/* 转·满宽出血高潮带：挣脱 hp-card 卡壳与 max-w-6xl 居中约束，从视口 x=0→1440 横贯。
-          三座「车站」用接口真实返回铺成节点-连线网络（静态 render，不编造数据）；
-          compound_count / 化合物列表 / related_peptides 直接来自 cross-search。 */}
-      {!loading && herb && (
-        <div className="hp-about-climax__band">
-          <div className="hp-about-climax__stage">
-            <div className="hp-about-climax__head">
-              <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
-              <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>
-              <p className="hp-lead">{t('pages.about.platform.explore.subtitle')}</p>
-            </div>
+      {/* 幕头（h2 + eyebrow + lead）无条件渲染在 section 顶部——这幕恒有身份、aria 恒有效，
+          不再与 cross-search 成败耦合（此前失败即整幕无头）。 */}
+      <div className="hp-about-climax__band">
+        <div className="hp-about-climax__stage">
+          <div className="hp-about-climax__head">
+            <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
+            <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>
+            <p className="hp-lead">{t('pages.about.platform.explore.subtitle')}</p>
+            {/* 默认预加载提示：仅默认态（用户未主动检索 herbParam 为空）显示，消除「我没搜怎么有结果」认知摩擦 */}
+            {!herbParam && !loading && (
+              <p className="text-caption mt-3" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                {t('pages.about.platform.explore.defaultHerbHint')}
+              </p>
+            )}
+          </div>
 
+          {/* 三站骨架：加载中/无数据时保留「药材→化合物→肽」结构，不整块消失 */}
+          {showSkeleton ? (
+            <div className="hp-about-climax__network" aria-hidden="true">
+              {EMPTY_STATIONS.map((k) => (
+                <div key={k} className="hp-about-climax__station">
+                  <span className="hp-about-climax__label">{t(`pages.about.platform.explore.${k}`)}</span>
+                  <p className="hp-about-climax__value">—</p>
+                  <div className="hp-about-climax__nodes">
+                    <span className="hp-about-climax__node" style={{ borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.2)', background: 'transparent' }}>
+                      <span className="hp-about-climax__node-name" style={{ color: 'rgba(255,255,255,0.35)' }}>…</span>
+                    </span>
+                    <span className="hp-about-climax__node" style={{ borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.2)', background: 'transparent' }}>
+                      <span className="hp-about-climax__node-name" style={{ color: 'rgba(255,255,255,0.35)' }}>…</span>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
             <div className="hp-about-climax__network">
               {/* 站 1：药材（真实 name_cn / name_latin） */}
               <div className="hp-about-climax__station">
@@ -254,9 +286,9 @@ export function NetworkPharmacologySection() {
                 )}
               </div>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* 安静的交互注脚：检索表单 / chips / 化合物网格 / 相关肽 / 登录引导，照常可用，不与高潮抢戏 */}
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">

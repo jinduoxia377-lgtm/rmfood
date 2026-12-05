@@ -112,7 +112,15 @@ function ToolDisclosure({ tool, defaultOpen = false }: { tool: ToolKey; defaultO
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
         >
-          <span>{t(open ? 'pages.about.capability.disclosure.collapse' : 'pages.about.capability.disclosure.expand')}</span>
+          {/* 差异化价值文案：每条 trigger 用各自 expand 文案（点出下钻价值），
+              收起统一走 collapse；不再共用含糊的「展开查看完整数据」。 */}
+          <span>
+            {t(
+              open
+                ? 'pages.about.capability.disclosure.collapse'
+                : `pages.about.capability.disclosure.${tool}.expand`,
+            )}
+          </span>
           <svg
             className="hp-capability__chevron"
             width="14"

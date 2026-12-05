@@ -94,6 +94,9 @@
   background: transparent;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 9999px;
+  /* a11y：触控热区 ≥44px（原约 34px）；保留 pill 圆角，仅抬高度与纵向内边距 */
+  min-height: 44px;
+  padding-block: 0.625rem;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .hp-about-chip:hover,
@@ -615,7 +618,9 @@
   color: rgba(255, 255, 255, 0.85); /* CTA 深绿带上竖排边注脊用白，与白字标题同调 */
   -webkit-text-stroke: 0;
 }
-.hp-about-cta-band .hp-eyebrow { color: var(--color-primary-200, #a7f3d0); }
+/* a11y：深绿渐变带上的 eyebrow 用固定浅色 #d1fae5（亮暗主题均 ≥7:1）。
+   原 var(--color-primary-200) 在暗色色阶反转成深绿 #065f46，压深绿 band 几乎读不到。 */
+.hp-about-cta-band .hp-eyebrow { color: #d1fae5; }
 /* A1+A2：CTA 标题启用衬线（典籍厚重）+ 升到 **80–88px display**，与 Hero 首尾尺度对称收尾 */
 .hp-about-cta-band .hp-h2 {
   color: #ffffff;
@@ -631,7 +636,7 @@
      移动端小屏本就多行，balance 同样让断行落在更均衡的语义边界。 */
   text-wrap: balance;
 }
-.hp-about-cta-band .hp-lead { color: rgba(255, 255, 255, 0.88); }
+.hp-about-cta-band .hp-lead { color: rgba(255, 255, 255, 0.95); }
 .hp-about-cta-band .hp-about-cta-motif {
   position: absolute;
   right: -6%;
@@ -737,7 +742,8 @@
   max-width: 56rem;
   margin-bottom: calc(var(--space-apple-section, 80px) * 0.62);
 }
-.hp-about-climax__head .hp-eyebrow { color: var(--color-primary-200, #a7f3d0); }
+/* a11y：转幕出血带 eyebrow 固定浅色 #d1fae5（亮暗 ≥7:1），避免暗色色阶反转成深绿不可读。 */
+.hp-about-climax__head .hp-eyebrow { color: #d1fae5; }
 .hp-about-climax__head .hp-h2 {
   color: #ffffff;
   font-size: clamp(2.5rem, 5vw, 4.25rem); /* 40→68px：转幕标题，全页最大 section 级标题 */
@@ -747,7 +753,7 @@
   margin-bottom: var(--space-apple-md, 16px);
 }
 .hp-about-climax__head .hp-lead {
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.95);
   max-width: 44rem;
 }
 
@@ -767,7 +773,8 @@
   font-size: var(--text-overline, 0.75rem);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.68);
+  /* a11y：出血带 overline 站名从 0.68 提到 0.92（≥4.5:1），半透明白低对比修复 */
+  color: rgba(255, 255, 255, 0.92);
   margin-bottom: var(--space-apple-sm, 8px);
 }
 .hp-about-climax__value {
@@ -806,8 +813,10 @@
   color: #ffffff;
 }
 .hp-about-climax__node--potential {
-  border-color: var(--color-primary-200, #a7f3d0);
-  background: rgba(167, 243, 208, 0.14);
+  /* a11y：potential 节点反转为「浅绿薄底 + 纯白名字」，避免暗色下 #065f46 名字压深绿 1.77:1 不可读 */
+  border-color: rgba(209, 250, 229, 0.5);
+  background: rgba(209, 250, 229, 0.16);
+  color: #ffffff;
 }
 .hp-about-climax__node-name {
   min-width: 0;
@@ -820,14 +829,17 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-caption, 0.75rem);
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.7);
+  /* a11y：指标文字从 0.7 提到 0.92（≥4.5:1） */
+  color: rgba(255, 255, 255, 0.92);
 }
-.hp-about-climax__node--potential .hp-about-climax__node-metric { color: var(--color-primary-200, #a7f3d0); }
+/* a11y：potential 节点指标用固定浅绿 #d1fae5（亮暗 ≥7:1），不用会反转成深绿的 primary-200 */
+.hp-about-climax__node--potential .hp-about-climax__node-metric { color: #d1fae5; }
 .hp-about-climax__more {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-caption, 0.75rem);
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.62);
+  /* a11y：more 链接文字从 0.62 提到 0.88（≥4.5:1） */
+  color: rgba(255, 255, 255, 0.88);
   margin-top: var(--space-apple-xs, 6px);
 }
 /* 连线栏：垂直虚线 + 箭头，连起相邻两座车站 */
@@ -1154,3 +1166,38 @@
   font-size: 1.125rem; /* 18px */
   line-height: 1.7;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   可用性 / a11y 硬底线（轨①）
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 锚点定位让出 sticky nav：html 已是 scroll-behavior:smooth，但无 scroll-padding-top，
+   #锚点 会被 64px 吸顶导航遮住标题。补 nav 实高 + 16px 呼吸（nav 高度取自 HomePage.css
+   .hp-nav 的 calc(64px + --safe-area-inset-top)。纯 offset，亮暗无关，全局生效无害）。 */
+html {
+  scroll-padding-top: calc(64px + var(--safe-area-inset-top, 0px) + 16px);
+}
+
+/* focus-visible 统一「双环」：本页 button/link 此前走全局绿 outline+ring，与 input/chip 的
+   「画布内环 + 主色外环」双环并存两套。此处把可点 button/link 在本页作用域内也统一到双环
+   （更精致），保留全局 button/link 默认兜底不动。
+   ⚠️ 写在 about.css 而非 about-motion.css：轨②并行在改 about-motion.css，落这里避免双写冲突。 */
+#hp-main .hp-cta-primary:focus-visible,
+#hp-main .hp-cta-outline:focus-visible,
+.hp-capability__trigger:focus-visible,
+.hp-nav .hp-nav-link:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-canvas),
+    0 0 0 4px var(--color-primary);
+}
+
+/* P2 打磨：语言切换按钮补 pointer 光标 + hover 过渡（原 HomePage.css 无 transition/cursor，
+   本页作用域内补齐；不动 HomePage.css 本体，避免与他轨冲突）。 */
+.hp-lang-toggle {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* 注：footer .sf-link 过渡 0.1s→0.15s 属 site-footer.css（非本轨所有权），此处不动，
+   交由拥有该文件的轨道处理，避免越界冲突。 */
