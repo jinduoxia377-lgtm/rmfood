@@ -50,20 +50,24 @@ export function GraphDepthSection() {
     <section ref={ref} id="about-graph-depth" className="hp-section hp-about-grid-bg hp-about-section--compact" aria-labelledby="hp-about-graph-depth-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <span className="hp-about-bignum" data-label={t('pages.about.graphDepth.eyebrow')} aria-hidden="true"></span>
-        <div className="max-w-2xl mb-10">
+        <div className="max-w-2xl mb-6">
           <span className="hp-eyebrow">{t('pages.about.graphDepth.eyebrow')}</span>
           <h2 id="hp-about-graph-depth-title" className="hp-h2">{t('pages.about.graphDepth.title')}</h2>
           <p className="hp-lead">{t('pages.about.graphDepth.lead')}</p>
         </div>
 
-        {/* 关系网络母题：独立 band（viewBox 720×280，力导向 2D 散布）。
-            结构：一枚六边形（本草×分子共享几何母题）作「结构容器」——
-              君居中心（核心药材），臣落于顶点（化合物/分子·紫），佐落于相邻顶点（靶点/疾病），
-              使沿六边形外沿向外出枝（协同/拮抗末梢）。锚与网融为一体。
-            层级：半径 4:2.5:1.6:1 + 颜色明度（君实色/臣85%/佐60%/使35%），不用整体 opacity。
-            边权重三档：主通路(药材→化合物→靶点) 2.5px 实线+箭头；次要关系 1px 虚线。
-            CSS 见 graph-graphics.css（本轨专属）。 */}
-        <svg className="hp-about-netmotif mb-8" viewBox="0 0 720 280" aria-hidden="true" focusable="false">
+        {/* 关系网络母题 —— 已从「全宽 303k px² 巨图」降级为 hairline 级装饰带。
+            原渲染 ~880×342 ≈ 303,000 px²，比 Hero 签名线还大，steal 了全页 bold moment。
+            现 inline 收成 maxWidth 220 / height 64 的细带（~14,000 px²，约降 21×），
+            opacity .5 弱化，退为配角纹理；真实关系类型数据仍在下方卡片展示，不删模块。
+            inline style 压过 graph-graphics.css 的 height:auto / opacity:1（本轨专属图形层）。 */}
+        <svg
+          className="hp-about-netmotif mb-5"
+          viewBox="0 0 720 280"
+          aria-hidden="true"
+          focusable="false"
+          style={{ maxWidth: 220, width: '100%', height: 64, opacity: 0.5, marginInline: 'auto' }}
+        >
           <defs>
             {/* 力导向「引力井」：核心节点径向晕，制造 2D 势场纵深 */}
             <radialGradient id="netFieldGradient">
@@ -130,26 +134,26 @@ export function GraphDepthSection() {
         </svg>
 
         {relations.length > 0 ? (
-          <div className={restRel.length > 0 ? 'grid grid-cols-1 lg:grid-cols-6 gap-4 lg:gap-6 items-stretch' : 'grid'}>
+          <div className={restRel.length > 0 ? 'grid grid-cols-1 lg:grid-cols-6 gap-3 lg:gap-4 items-stretch' : 'grid'}>
             {/* A5 主数卡：化合物-靶点通路，44px+ 紫色 + 紫色 hairline 左边线，占半栏 */}
             <div
-              className={`hp-card p-6 hp-reveal flex flex-col justify-center hp-about-graph-hero ${restRel.length > 0 ? 'lg:col-span-3' : ''}`}
+              className={`hp-card p-4 hp-reveal flex flex-col justify-center hp-about-graph-hero ${restRel.length > 0 ? 'lg:col-span-3' : ''}`}
             >
-              <div className="hp-icon-box mb-3" style={{ width: '44px', height: '44px', color: 'var(--color-accent)' }}>
-                <heroRel.icon size={22} />
+              <div className="hp-icon-box mb-2" style={{ width: '40px', height: '40px', color: 'var(--color-accent)' }}>
+                <heroRel.icon size={20} />
               </div>
               <div className="hp-about-kpi-hero-xl">{heroRel.value}</div>
-              <div className="text-body-sm mt-2" style={{ color: 'var(--text-secondary)' }}>{heroRel.label}</div>
+              <div className="text-body-sm mt-1.5" style={{ color: 'var(--text-secondary)' }}>{heroRel.label}</div>
             </div>
             {/* A5 从数卡：其余关系类型，24px 墨绿紧凑排布（非对称构图的小卡侧） */}
             {restRel.length > 0 && (
-              <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {restRel.map((r, i) => {
                   const Icon = r.icon;
                   return (
-                    <div key={r.label} className={`hp-card p-4 hp-reveal hp-reveal-delay-${(i % 5) + 1}`}>
-                      <div className="hp-icon-box mb-3" style={{ width: '40px', height: '40px' }}>
-                        <Icon size={20} />
+                    <div key={r.label} className={`hp-card p-3 hp-reveal hp-reveal-delay-${(i % 5) + 1}`}>
+                      <div className="hp-icon-box mb-2" style={{ width: '32px', height: '32px' }}>
+                        <Icon size={16} />
                       </div>
                       <div className="hp-about-kpi-tiny">{r.value}</div>
                       <div className="text-caption mt-1" style={{ color: 'var(--text-secondary)' }}>{r.label}</div>
@@ -161,14 +165,14 @@ export function GraphDepthSection() {
           </div>
         ) : (
           // 全缺：仅留静态导语，不带任何伪造数字
-          <div className="hp-card p-6 hp-reveal">
+          <div className="hp-card p-4 hp-reveal">
             <p className="text-body" style={{ color: 'var(--text-secondary)' }}>
               {t('pages.about.graphDepth.noData')}
             </p>
           </div>
         )}
 
-        <p className="text-caption mt-6" style={{ color: 'var(--text-secondary)' }}>
+        <p className="text-caption mt-4" style={{ color: 'var(--text-secondary)' }}>
           {t('pages.about.graphDepth.scopeNote')}
         </p>
       </div>

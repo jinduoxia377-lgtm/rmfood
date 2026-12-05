@@ -140,64 +140,120 @@ export function NetworkPharmacologySection() {
   const showEmpty = searched && !loading && (!result || (allCompounds.length === 0 && !herb));
 
   return (
-    <section ref={ref} id="about-platform-explore" className="hp-section hp-section-alt" aria-labelledby="hp-platform-explore-title">
-      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" data-label={t('pages.about.platform.explore.eyebrow')} aria-hidden="true"></span>
-        <div className="max-w-2xl mb-8">
-          <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
-          <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>
-          <p className="hp-lead">{t('pages.about.platform.explore.subtitle')}</p>
-        </div>
+    <section ref={ref} id="about-platform-explore" className="hp-section hp-about-climax" aria-labelledby="hp-platform-explore-title">
+      {/* 转·满宽出血高潮带：挣脱 hp-card 卡壳与 max-w-6xl 居中约束，从视口 x=0→1440 横贯。
+          三座「车站」用接口真实返回铺成节点-连线网络（静态 render，不编造数据）；
+          compound_count / 化合物列表 / related_peptides 直接来自 cross-search。 */}
+      {!loading && herb && (
+        <div className="hp-about-climax__band">
+          <div className="hp-about-climax__stage hp-about-grid">
+            <div className="hp-about-climax__head">
+              <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
+              <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>
+              <p className="hp-lead">{t('pages.about.platform.explore.subtitle')}</p>
+            </div>
 
-        {/* 转·满宽 12 栏轨道带（视觉高潮）：「药材→化合物→相关肽」横贯 12 栏做成带状，
-            节点-连线-节点占满栏宽，非卡片网格。真正调用 hp-about-grid + hp-about-col-N
-            实现动态非对称（节点落不同栏宽）。交互（检索/化合物卡）仍在下方卡片，不受影响。 */}
-        {!loading && herb && (
-          <div className="hp-about-grid hp-about-pipeline mb-6">
-            {/* 节点 1：药材（col 1-3） */}
-            <div className="hp-about-col-3 hp-about-pipeline__node">
-              <span className="hp-about-link-node text-body-sm">
-                <span className="font-semibold">{herb.name_cn}</span>
-                {herb.name_latin && (
-                  <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
-                    {herb.name_latin}
+            <div className="hp-about-climax__network">
+              {/* 站 1：药材（真实 name_cn / name_latin） */}
+              <div className="hp-about-climax__station">
+                <span className="hp-about-climax__label">{t('pages.about.platform.explore.herbNode')}</span>
+                <p className="hp-about-climax__value">{herb.name_cn}</p>
+                <div className="hp-about-climax__nodes">
+                  <span className="hp-about-climax__node hp-about-climax__node--herb">
+                    <span className="hp-about-climax__node-name">{herb.name_cn}</span>
+                    {herb.name_latin && (
+                      <span className="hp-about-climax__node-metric">{herb.name_latin}</span>
+                    )}
                   </span>
+                </div>
+              </div>
+
+              {/* 轨道 1：药材 → 化合物 */}
+              <div className="hp-about-climax__track" aria-hidden="true">
+                <span className="hp-about-climax__track-line" />
+                <ArrowRight size={18} className="hp-about-track-chevron" />
+                <span className="hp-about-climax__track-line" />
+              </div>
+
+              {/* 站 2：化合物（真实 compound_count + 化合物列表，OB 阈值高亮潜在活性） */}
+              <div className="hp-about-climax__station">
+                <span className="hp-about-climax__label">{t('pages.about.platform.explore.compoundNode')}</span>
+                <p className="hp-about-climax__value">
+                  {herb.compound_count !== undefined
+                    ? formatNumber(herb.compound_count)
+                    : formatNumber(allCompounds.length)}
+                </p>
+                {allCompounds.length > 0 && (
+                  <div className="hp-about-climax__nodes">
+                    {sorted.slice(0, 6).map((c, i) => {
+                      const key = c.mol_id ?? `${c.name}-${i}`;
+                      const ob = formatDecimal1(c.ob);
+                      return (
+                        <span
+                          key={key}
+                          className={`hp-about-climax__node ${isPotential(c) ? 'hp-about-climax__node--potential' : ''}`}
+                        >
+                          <span className="hp-about-climax__node-name">{c.name}</span>
+                          {ob !== null && (
+                            <span className="hp-about-climax__node-metric">OB {ob}</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                    {allCompounds.length > 6 && (
+                      <span className="hp-about-climax__more">
+                        +{formatNumber(allCompounds.length - 6)}
+                      </span>
+                    )}
+                  </div>
                 )}
-              </span>
-            </div>
-            {/* 轨道 1：药材 → 化合物（col 4-5，虚线 + 线上 chevron） */}
-            <div className="hp-about-col-2 hp-about-pipeline__link" aria-hidden="true">
-              <span className="hp-about-track-line" />
-              <ArrowRight size={14} className="hp-about-track-chevron" />
-              <span className="hp-about-track-line" />
-            </div>
-            {/* 节点 2：化合物（col 6-8） */}
-            <div className="hp-about-col-3 hp-about-pipeline__node">
-              <span className="hp-about-link-node text-body-sm">
-                {herb.compound_count !== undefined
-                  ? t('pages.about.platform.explore.compoundsCount', { count: formatNumber(herb.compound_count) })
-                  : t('pages.about.platform.explore.compoundNode')}
-              </span>
-            </div>
-            {/* 轨道 2：化合物 → 相关肽（col 9-10） */}
-            <div className="hp-about-col-2 hp-about-pipeline__link" aria-hidden="true">
-              <span className="hp-about-track-line" />
-              <ArrowRight size={14} className="hp-about-track-chevron" />
-              <span className="hp-about-track-line" />
-            </div>
-            {/* 节点 3：相关肽（col 11-12） */}
-            <div className="hp-about-col-2 hp-about-pipeline__node">
-              <span className="hp-about-link-node text-body-sm">
-                {t('pages.about.platform.explore.relatedPeptidesTitle')}
+              </div>
+
+              {/* 轨道 2：化合物 → 相关肽 */}
+              <div className="hp-about-climax__track" aria-hidden="true">
+                <span className="hp-about-climax__track-line" />
+                <ArrowRight size={18} className="hp-about-track-chevron" />
+                <span className="hp-about-climax__track-line" />
+              </div>
+
+              {/* 站 3：相关肽（真实 related_peptides / matched_peptides 计数） */}
+              <div className="hp-about-climax__station">
+                <span className="hp-about-climax__label">{t('pages.about.platform.explore.relatedPeptidesTitle')}</span>
+                <p className="hp-about-climax__value">
+                  {formatNumber(
+                    relatedPeptides.length > 0
+                      ? relatedPeptides.length
+                      : (matchSummary?.matched_peptides ?? 0),
+                  )}
+                </p>
                 {relatedPeptides.length > 0 && (
-                  <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
-                    {formatNumber(relatedPeptides.length)}
-                  </span>
+                  <div className="hp-about-climax__nodes">
+                    {relatedPeptides.slice(0, 4).map((p, i) => {
+                      const mw = formatDecimal1(p.molecular_weight);
+                      return (
+                        <span key={`${p.sequence}-${i}`} className="hp-about-climax__node">
+                          <span className="hp-about-climax__node-name font-mono">{p.sequence}</span>
+                          {mw !== null && (
+                            <span className="hp-about-climax__node-metric">{t('pages.about.platform.explore.mwLabel')} {mw}</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                    {relatedPeptides.length > 4 && (
+                      <span className="hp-about-climax__more">
+                        +{formatNumber(relatedPeptides.length - 4)}
+                      </span>
+                    )}
+                  </div>
                 )}
-              </span>
+              </div>
             </div>
           </div>
-        )}
+        </div>
+      )}
+
+      {/* 安静的交互注脚：检索表单 / chips / 化合物网格 / 相关肽 / 登录引导，照常可用，不与高潮抢戏 */}
+      <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         {!loading && herb && herb.effects && (
           <div className="mb-6">
             <p className="text-caption" style={{ color: 'var(--text-secondary)' }}>
@@ -209,7 +265,6 @@ export function NetworkPharmacologySection() {
             </p>
           </div>
         )}
-
         <div className="hp-card p-6">
           {/* 药材名输入 + 提交 */}
           <form onSubmit={onSubmit} className="flex flex-col sm:flex-row gap-3">

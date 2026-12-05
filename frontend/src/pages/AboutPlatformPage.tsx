@@ -145,31 +145,46 @@ export default function AboutPlatformPage() {
       <SectionLayout>
         {/* 起·我们从哪来 —— Hero 典籍宣言即开篇，不加幕引 */}
         <div className="hp-about-act hp-about-act--origin">
-          <AboutSection />
+          <div className="hp-about-node">
+            <AboutSection />
+          </div>
         </div>
 
         <div className="hp-about-divider" aria-hidden="true" />
 
         {/* 承·凭什么可信 —— 先讲如何诚实对待证据（信任根基前置） */}
         <Act name="trust">
-          <EvidenceGradingSection />
-          <DataProvenanceSection />
-          <GraphDepthSection />
+          <div className="hp-about-node">
+            <EvidenceGradingSection />
+          </div>
+          <div className="hp-about-node">
+            <DataProvenanceSection />
+          </div>
+          <div className="hp-about-node">
+            <GraphDepthSection />
+          </div>
         </Act>
 
         <div className="hp-about-divider" aria-hidden="true" />
 
         {/* 转·我们怎么做 —— 君臣佐使 × 网络药理方法论（视觉高潮） */}
         <Act name="method">
-          <NetworkPharmacologySection />
+          <div className="hp-about-node">
+            <NetworkPharmacologySection />
+          </div>
         </Act>
 
         <div className="hp-about-divider" aria-hidden="true" />
 
         {/* 展·看得见的能力 —— 检索常显 + [排行 + 肽浏览器] 折叠收拢为一章，工具真正降体量 */}
         <Act name="capability">
-          <IngredientSearchSection />
+          <div className="hp-about-node">
+            <IngredientSearchSection />
+          </div>
           <div className="hp-capability">
+            {/* 两个工具的折叠壳 .hp-capability__disclosure 恒定挂载（收起时只渲染摘要条），
+                是排行/肽浏览器在竖排脊上的「稳定载体」：无论展开与否都占一个序号，
+                展开挂载的 .hp-section 不再额外递增 → 脊上编号恒定不漂移。 */}
             <ToolDisclosure tool="ranking" />
             <ToolDisclosure tool="explorer" />
           </div>
@@ -179,7 +194,9 @@ export default function AboutPlatformPage() {
 
         {/* 合·与谁同行 —— 适用对象 + CTA */}
         <Act name="audience">
-          <UseCasesSection />
+          <div className="hp-about-node">
+            <UseCasesSection />
+          </div>
           <AboutCTA />
         </Act>
       </SectionLayout>

@@ -30,11 +30,13 @@
 }
 
 /* marker：起承转合章回字。衬线、章级大尺度、低透明度——结构性水印，不抢内容。
-   尺度 64px(4rem)：明确高于 section h2 的 44px(var(--text-h2-xl))，让「承转展合」成为
-   高于 section 标题的一级结构信号；仅靠 opacity 已不足以分层，尺度落差才是主区分。 */
+   尺度 80px(5rem)：明确高于**最高的幕级 section h2**（转·method 高潮 72px，见文末 crescendo），
+   让「承转展合」始终是高于 section 标题的一级结构信号。原 64px 在 method h2 升到 72px 后会被
+   反超、破坏「章级 marker > section 标题」的层级，故同步抬到 80px；仅靠 opacity 不足以分层，
+   尺度落差才是主区分。 */
 .hp-about-act__marker {
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: 4rem; /* 64px：章级 marker，> section h2 44px，拉开一级层级 */
+  font-size: 5rem; /* 80px：章级 marker，> 幕级 h2 最大 72px，拉开一级层级 */
   font-weight: 600; /* 略加字重，强化「章级标记」而非 section 标题的正文感 */
   line-height: 0.9; /* 收紧行盒，避免大字把幕引行撑高过多 */
   letter-spacing: 0.06em; /* 章级字距略放宽，气口更足 */
@@ -105,4 +107,55 @@
   .hp-about-act__marker {
     opacity: 0.4;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   S1 · 竖排脊恒定轴（counter 稳定载体）
+   序号脊 01–09 曾挂在 .hp-section 上：capability 章排行/肽浏览器收起时未挂载、展开时才挂载，
+   一展开就在脊中间凭空多出一条 → 「贯穿全页第二轴」随交互状态漂移。
+   现把 counter-increment 从 .hp-section 移到**恒定存在的稳定载体**（about.css 已改）：
+     • .hp-about-node —— AboutPlatformPage.tsx 里包住每个常显逻辑 section 的 wrapper，永远挂载；
+     • .hp-capability__disclosure —— 排行/肽的折叠壳，收起时也渲染（只露摘要条），恒定占号。
+   工具展开时挂载的 .hp-section 落在 disclosure 内、不再额外递增 → 脊上编号与手风琴状态解耦，
+   展开工具时 01–09 不变。本文件不重复声明 counter（归 about.css 单一来源），仅在此存档意图。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   S2 · h2 幕级 crescendo（打字级渐强）
+   about.css 的 .hp-about-shell .hp-h2 一刀切 44px 拆成幕级落差：高潮幕最大、铺垫幕居中、
+   展示幕克制、合幕回落，眼睛靠字号就读出哪章是高潮。一律 clamp 保证移动端收缩不爆版，
+   只用现有令牌/px，零新色零依赖。
+   特异性：.hp-about-act.hp-about-act--X .hp-about-shell .hp-h2 = (0,4,0)，
+   稳压 about.css 恒定 44px 那条 .hp-about-shell .hp-h2:not(...) = (0,3,0)，不依赖加载顺序。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 转·method（视觉高潮）：64–72px，全页最大 section 标题。网络药理是叙事顶点，
+   标题尺寸顶到章级 marker(80px) 之下、其余各幕之上，构成明确的 crescendo 顶点。 */
+.hp-about-act.hp-about-act--method .hp-about-shell .hp-h2 {
+  font-size: clamp(2.25rem, 5vw, 4.5rem); /* 移动 36px → 桌面 72px */
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+/* 承·trust（铺垫）：40px。信任根基三模块，居中尺度——比合幕略收、给高潮让出落差。 */
+.hp-about-act.hp-about-act--trust .hp-about-shell .hp-h2 {
+  font-size: clamp(2rem, 3.2vw, 2.5rem); /* 移动 32px → 桌面 40px */
+  line-height: 1.12;
+}
+
+/* 展·capability（克制）：36px。工具章刻意降权，标题最小，呼应「能力是切片而非主角」。 */
+.hp-about-act.hp-about-act--capability .hp-about-shell .hp-h2 {
+  font-size: clamp(1.875rem, 2.8vw, 2.25rem); /* 移动 30px → 桌面 36px */
+  line-height: 1.15;
+}
+
+/* 合·audience：44px，回落到 about.css 的恒定基准（.hp-about-shell .hp-h2 那条），无需覆盖。
+   此处仅显式存档该幕的预期尺度，便于日后有人改动基准时立刻看到落差意图。 */
+
+/* 幕级 crescendo 的移动端兜底：≤768px 时各幕标题进一步收紧，但保留 method > trust > capability
+   的相对落差（不塌成同一字号），同时都低于章级 marker 移动尺度 40px。 */
+@media (max-width: 768px) {
+  .hp-about-act.hp-about-act--method .hp-about-shell .hp-h2 { font-size: 2.25rem; }      /* 36px */
+  .hp-about-act.hp-about-act--trust .hp-about-shell .hp-h2 { font-size: 2rem; }          /* 32px */
+  .hp-about-act.hp-about-act--capability .hp-about-shell .hp-h2 { font-size: 1.875rem; } /* 30px */
 }

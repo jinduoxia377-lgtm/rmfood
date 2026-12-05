@@ -459,11 +459,17 @@
 }
 
 /* ═══ 序号脊 counter：序号按渲染顺序自动生成（详注见 .hp-about-bignum::before）═══
-   挂页面级 <main#hp-main>（SectionLayout 单一祖先，跨全部 Act）；每个 .hp-section 递增。
-   increment 放 .hp-section 而非 .hp-about-bignum：capability 章排行/肽收起时未挂载，
-   但它们的 section 层序号仍被保留，常显模块编号不因展开跳变。 */
+   挂页面级 <main#hp-main>（SectionLayout 单一祖先，跨全部 Act）。递增挂在**恒定存在的稳定
+   载体**上，而非 .hp-section 本身——这是「竖排脊恒定轴」的关键：
+     • .hp-about-node —— AboutPlatformPage.tsx 里包住每个常显逻辑 section 的 wrapper，永远
+       挂载，展开/收起都不增减 → 常显模块编号恒定；
+     • .hp-capability__disclosure —— 排行/肽浏览器的折叠壳，收起时也渲染（只露摘要条），
+       恒定占一个号 → 展开工具时脊上不再凭空多出插在中间的一条。
+   .hp-section 自身**不再递增**：工具展开时挂载的 .hp-section 落在 disclosure 内，不重复占号，
+   脊上 01–09 与交互状态彻底解耦。 */
 #hp-main { counter-reset: about-section 0; }
-#hp-main .hp-section { counter-increment: about-section; }
+#hp-main .hp-about-node,
+#hp-main .hp-capability__disclosure { counter-increment: about-section; }
 
 /* P1 → T3 竖排边注轴（margin-as-structure）：
    原为「透明描边大序号」水印（右上、70px、3% 可见度），现改造为**可见实色 mono 竖排序号**，
@@ -499,10 +505,12 @@
 .hp-about-bignum::before {
   /* 序号由 CSS counter 按渲染顺序自动生成，不再是 tsx 硬编码字面量。
      根因：五幕重排只改了 AboutPlatformPage 的渲染顺序，组件里的「01-09」字面量还是旧平铺序，
-     页面读出来 01→06→07→08→03→02… 全乱。counter 挂页面级 <main#hp-main>、每个 .hp-section
-     递增，序号恒等于模块在页面里的真实位置，将来重排也自动正确。
-     counter-increment 放在 .hp-section（非 .hp-about-bignum）：capability 章的排行/肽浏览器
-     收起时未挂载，但它们的 section 层序号仍被保留，常显模块的编号不会因展开而跳变。 */
+     页面读出来 01→06→07→08→03→02… 全乱。counter 挂页面级 <main#hp-main>、在**恒定载体**
+     (.hp-about-node / .hp-capability__disclosure) 上递增，序号恒等于模块在页面里的真实位置，
+     将来重排也自动正确。
+     counter-increment 挂稳定载体而非 .hp-section：capability 章的排行/肽浏览器折叠壳
+     (.hp-capability__disclosure) 收起时也渲染、恒定占号，展开时挂载的 .hp-section 不再额外
+     递增 → 竖排脊 01–09 恒定，不随手风琴展开/收起漂移。 */
   content: counter(about-section, decimal-leading-zero);
   letter-spacing: 0.18em;
 }
@@ -682,11 +690,193 @@
   margin: 0 -2px;
 }
 
-/* P4b 网络药理 满宽 12 栏轨道带（转·视觉高潮）：把「药材→化合物→相关肽」链路
-   做成横贯 12 栏的带状（节点-连线-节点占满栏宽），非卡片网格。
-   栏宽组合：药材 col 1-3 ｜ 轨道 4-5 ｜ 化合物 6-8 ｜ 轨道 9-10 ｜ 相关肽 11-12。
-   节点复用 .hp-about-link-node，连线复用 .hp-about-track-line/.hp-about-track-chevron。
-   真正调用 .hp-about-grid + .hp-about-col-N 工具类（此前 DOM 0 调用），实现动态非对称。 */
+/* ═══════════════════════════════════════════════════════════════════════════════
+   转·视觉高潮：满宽出血舞台（full-bleed climax stage）
+   「转」是全页唯一 allowed 的满版跨页。它不再是裹在 hp-card 里的示意条，而是挣脱
+   .hp-about-shell 的 max-w-6xl 居中约束、从视口 x=0→1440 横贯的深绿出血带。
+   构图：药材(N)→化合物(N)→相关肽(N) 三座「车站」满宽铺开，真实 compound_count /
+   化合物列表 / related_peptides 铺成节点-连线网络（静态 render，不编造数据）。
+   交互（检索表单/化合物卡/相关肽）仍留在出血带下方的「安静交互注脚」hp-card 里，
+   高潮归高潮、工具归工具。
+   令牌纪律：只用现有 var(--color-primary*)/var(--text-*)/var(--space-apple-*)，
+   零新色零依赖；深绿渐变沿用 CTA band 同款令牌（primary-surface→primary→压深）。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 体量与呼吸：转幕上下各留 ≥200px 空白（屏息感），让它在体量上真正成为最高潮。
+   带 .hp-about-act 前缀使特异性 (0,3,0) 稳压 about-acts.css 的 .hp-about-act .hp-section
+   收拢 padding（(0,2,0)），确保转幕呼吸不被幕级节奏覆盖（与 import 顺序无关）。 */
+.hp-about-act .hp-section.hp-about-climax {
+  padding: calc(var(--space-apple-section, 80px) * 2.6) 0; /* ≈208px 上下呼吸 */
+}
+/* 满宽出血带：宽度锁死视口，左右抵达 x=0→1440（全页唯一满版跨页）。
+   深绿渐变沿用 CTA band 同款令牌，与收尾首尾呼应；负 margin 顶到 section padding 之上。 */
+.hp-about-climax__band {
+  width: 100vw;
+  margin: calc(var(--space-apple-section, 80px) * -0.9) 0;
+  padding: calc(var(--space-apple-section, 80px) * 0.9) 0;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 80% at 88% 8%, rgba(16, 185, 129, 0.30), transparent 60%),
+    radial-gradient(70% 60% at 8% 96%, rgba(4, 78, 59, 0.55), transparent 62%),
+    linear-gradient(160deg, #064e3b 0%, #047857 48%, #065f46 100%);
+  color: #ffffff;
+}
+/* 满宽出血带内的 12 栏舞台：铺满视口宽，左右内边距对齐页边距沟槽。
+   max(24px, 50% - 36rem) 让内容在宽屏对齐居中壳 max-w-6xl(72rem) 的内容轴，
+   窄屏回落到 24px 沟槽——出血带本身仍满视口，只有内容收进安全区。 */
+.hp-about-climax__stage {
+  position: relative;
+  z-index: 1;
+  padding-left: max(var(--space-apple-lg, 24px), calc(50% - 36rem));
+  padding-right: max(var(--space-apple-lg, 24px), calc(50% - 36rem));
+}
+/* 幕引 + 标题：标题在转幕的视觉重量最大（轨C 另设幕级 h2 尺度，此处只保证出血带内
+   的标题明显重于其余 44px section h2，构成真正的最高潮）。 */
+.hp-about-climax__head {
+  grid-column: 1 / -1;
+  max-width: 56rem;
+  margin-bottom: calc(var(--space-apple-section, 80px) * 0.62);
+}
+.hp-about-climax__head .hp-eyebrow { color: var(--color-primary-200, #a7f3d0); }
+.hp-about-shell .hp-about-climax__head .hp-h2 {
+  color: #ffffff;
+  font-size: clamp(2.5rem, 5vw, 4.25rem); /* 40→68px：转幕标题，全页最大 section 级标题 */
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin-bottom: var(--space-apple-md, 16px);
+}
+.hp-about-climax__head .hp-lead {
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 44rem;
+}
+
+/* 网络舞台主体：药材 → 化合物 → 相关肽，横贯出血带全宽。
+   自建 5 列轨道（站-连线-站-连线-站），中段化合物站最宽（4 列）——它是链路的爆发点。 */
+.hp-about-climax__network {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 4fr) minmax(0, 1fr) minmax(0, 3fr);
+  column-gap: var(--hp-about-gap, 24px);
+  align-items: stretch;
+}
+/* 单座车站：站名 overline + 大数 + 节点/连线 */
+.hp-about-climax__station { min-width: 0; }
+.hp-about-climax__label {
+  display: block;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-overline, 0.75rem);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.68);
+  margin-bottom: var(--space-apple-sm, 8px);
+}
+.hp-about-climax__value {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: clamp(2.5rem, 4.5vw, 4rem); /* 40→64px：舞台主数，深绿带上白字 */
+  line-height: 0.98;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  margin: 0 0 var(--space-apple-md, 16px);
+}
+/* 节点簇：真实数据节点（药材名 / 化合物 chip / 相关肽 chip）纵向堆叠铺满所在栏宽 */
+.hp-about-climax__nodes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-xs, 6px);
+}
+/* 单个数据节点（药材 / 化合物 / 相关肽通用）：半透明白描边 chip，铺满栏宽 */
+.hp-about-climax__node {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-apple-sm, 8px);
+  width: 100%;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-Apple-sm, 0.5rem);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+}
+.hp-about-climax__node--herb {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.12);
+  font-weight: 600;
+  color: #ffffff;
+}
+.hp-about-climax__node--potential {
+  border-color: var(--color-primary-200, #a7f3d0);
+  background: rgba(167, 243, 208, 0.14);
+}
+.hp-about-climax__node-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-about-climax__node-metric {
+  flex: 0 0 auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-caption, 0.75rem);
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.7);
+}
+.hp-about-climax__node--potential .hp-about-climax__node-metric { color: var(--color-primary-200, #a7f3d0); }
+.hp-about-climax__more {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-caption, 0.75rem);
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.62);
+  margin-top: var(--space-apple-xs, 6px);
+}
+/* 连线栏：垂直虚线 + 箭头，连起相邻两座车站 */
+.hp-about-climax__track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  align-self: stretch;
+  padding-top: 2.2rem; /* 让连线起于大数之下、与节点簇对齐 */
+  min-width: 0;
+}
+.hp-about-climax__track-line {
+  width: 0;
+  flex: 1 1 auto;
+  border-left: 1px dashed rgba(255, 255, 255, 0.4);
+}
+.hp-about-climax__track .hp-about-track-chevron {
+  flex: 0 0 auto;
+  color: var(--color-primary-200, #a7f3d0);
+  margin: 6px 0;
+}
+
+/* 满宽出血的响应式塌陷：≤1023 收成纵向单列，节点竖向堆叠、连线转为横向 chevron 行 */
+@media (max-width: 1023px) {
+  .hp-about-act .hp-section.hp-about-climax { padding: calc(var(--space-apple-section, 80px) * 1.5) 0; }
+  .hp-about-climax__band {
+    /* 移动端 section 竖向 padding 更小（about-acts.css 0.5×），负 margin 同步收拢 */
+    margin-top: calc(var(--space-apple-section, 80px) * -0.5);
+    padding: calc(var(--space-apple-section, 80px) * 0.85) 0;
+  }
+  .hp-about-climax__stage { padding: 0 var(--space-apple-lg, 24px); }
+  .hp-about-climax__network { grid-template-columns: 1fr; row-gap: var(--space-apple-md, 16px); }
+  .hp-about-climax__track {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding-top: 0;
+    min-height: 2.5rem;
+  }
+  .hp-about-climax__track-line { width: auto; height: 0; flex: 1 1 auto; border-left: 0; border-top: 1px dashed rgba(255, 255, 255, 0.4); }
+  .hp-about-climax__track .hp-about-track-chevron:last-child { display: none; }
+  .hp-about-climax__value { font-size: clamp(2.25rem, 8vw, 3rem); }
+  .hp-about-shell .hp-about-climax__head .hp-h2 { font-size: clamp(2rem, 7vw, 2.75rem); }
+}
+
+/* P4b 网络药理 满宽 12 栏轨道带（旧示意条，转幕升级为满宽出血舞台后已无 DOM 调用，
+   保留规则以备降级/复用；连线 chevron 在新舞台里由 .hp-about-climax__track 接管配色） */
 .hp-about-pipeline {
   align-items: stretch;
   row-gap: var(--space-apple-md, 1rem);

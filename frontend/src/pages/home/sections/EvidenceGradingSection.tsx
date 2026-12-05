@@ -98,20 +98,21 @@ export function EvidenceGradingSection() {
   ].filter((p) => p.value !== null); // 缺 0/缺失 → 隐藏徽标
 
   return (
-    <section ref={ref} id="about-evidence" className="hp-section hp-about-grid-bg" aria-labelledby="hp-about-evidence-title">
+    <section ref={ref} id="about-evidence" className="hp-section hp-about-section--compact hp-about-grid-bg" aria-labelledby="hp-about-evidence-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <span className="hp-about-bignum" data-label={t('pages.about.evidence.eyebrow')} aria-hidden="true"></span>
-        <div className="max-w-2xl mb-10">
+        <div className="max-w-2xl mb-6">
           <span className="hp-eyebrow">{t('pages.about.evidence.eyebrow')}</span>
           <h2 id="hp-about-evidence-title" className="hp-h2">{t('pages.about.evidence.title')}</h2>
           <p className="hp-lead">{t('pages.about.evidence.lead')}</p>
         </div>
 
-        {/* 承·非对称 1 大 2 小（真正 12 栏栅格）：主证据（文献逐条确证）占 col 1-7（大），
-            次两张（PubMed 审计 / 合成未验证）叠放占 col 8-12，打破等分三卡。
-            真正调用 hp-about-grid + hp-about-col-N 工具类（此前 DOM 0 调用），实现动态非对称。
-            主卡英雄数字用 hp-about-figure-xl（clamp 64→128px mono/tabular 巨字）——真 display 巨字时刻。 */}
-        <div className="hp-about-grid" style={{ alignItems: 'stretch', rowGap: 'var(--space-apple-md, 1rem)' }}>
+        {/* 承·feature-spread 主角（真正 12 栏栅格 7+5 非对称）：本 section 是「承·信任」幕的
+            主栏（col 1-7）主角——文献逐条确证 + hp-about-figure-xl 巨数（clamp 64→128px）压住版面。
+            次两张（PubMed 审计 / 合成未验证）叠放占右侧 col 8-12 从栏。
+            DataProvenance / GraphDepth 下放为幕内后续的窄从栏 band，整体从「三段满宽对账单」
+            收成「1 主角 + 2 从 band」的杂志 feature-spread，压缩承幕体量（2668→~1900px）。 */}
+        <div className="hp-about-grid" style={{ alignItems: 'start', rowGap: 'var(--space-apple-sm, 0.5rem)' }}>
           {/* 主证据卡（col 1-7）：文献确证，figure-xl 巨数 + 强度仪表压底 */}
           {(() => {
             const lv = levels[0];
@@ -138,7 +139,7 @@ export function EvidenceGradingSection() {
             );
           })()}
           {/* 次证据卡（col 8-12）：两张叠放，紧凑从数 hp-about-kpi-sub */}
-          <div className="hp-about-col-5 flex flex-col gap-6">
+          <div className="hp-about-col-5 flex flex-col gap-4">
             {levels.slice(1).map((lv, idx) => {
               const { Icon } = lv;
               const i = idx + 1;
@@ -168,8 +169,8 @@ export function EvidenceGradingSection() {
 
         {/* 食源占比：真食源 / 非食源 / 待归类（待归类诚实展示，循证克制） */}
         {partitions.length > 0 && (
-          <div className="mt-6 pt-6" style={{ borderTop: '1px solid var(--border-color, #e2e8f0)' }}>
-            <p className="text-caption mb-3" style={{ color: 'var(--text-secondary)' }}>
+          <div className="mt-5 pt-5" style={{ borderTop: '1px solid var(--border-color, #e2e8f0)' }}>
+            <p className="text-caption mb-2.5" style={{ color: 'var(--text-secondary)' }}>
               {t('pages.about.evidence.food.scopeNote')}
             </p>
             <div className="flex flex-wrap gap-2.5">
@@ -195,7 +196,7 @@ export function EvidenceGradingSection() {
           </div>
         )}
 
-        <p className="text-caption mt-6" style={{ color: 'var(--text-secondary)' }}>
+        <p className="text-caption mt-4" style={{ color: 'var(--text-secondary)' }}>
           {t('pages.about.evidence.scopeNote')}
         </p>
       </div>

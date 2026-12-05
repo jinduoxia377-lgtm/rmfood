@@ -103,24 +103,27 @@ export function DataProvenanceSection() {
     <section
       ref={ref}
       id="about-provenance"
-      className="hp-section hp-about-grid-bg"
+      className="hp-section hp-about-section--compact hp-about-grid-bg"
       style={{ background: 'var(--bg-surface-container, #f8fafc)' }}
       aria-labelledby="hp-about-provenance-title"
     >
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}></span>
-        <div className="max-w-2xl mb-10">
+        <div className="max-w-2xl mb-6">
           <span className="hp-eyebrow">{t('pages.about.dataProvenance.eyebrow')}</span>
           <h2 id="hp-about-provenance-title" className="hp-h2">{t('pages.about.dataProvenance.title')}</h2>
           <p className="hp-lead">{t('pages.about.dataProvenance.lead')}</p>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-6">
+        {/* 承幕从 band：两源（TCMSP/DFBP）收成一条窄带。相对 Evidence 主角降权——
+            更紧的内距(p-5)、更小的时间轴纵向占位，让承幕整体从「三段满宽对账单」收成
+            「1 主角 + 2 窄从 band」的 feature-spread。真实数据/交互全保留。 */}
+        <div className="grid sm:grid-cols-2 gap-4">
           {sources.map((src, i) => {
             const { Icon } = src;
             return (
-              <div key={src.name} className={`hp-card p-6 hp-reveal hp-reveal-delay-${(i % 2) + 1}`}>
-                <div className="flex items-start justify-between mb-4">
+              <div key={src.name} className={`hp-card p-5 hp-reveal hp-reveal-delay-${(i % 2) + 1}`}>
+                <div className="flex items-start justify-between mb-3">
                   <div>
                     <h3 className="text-h5 font-semibold" style={{ color: 'var(--text-primary)' }}>{src.name}</h3>
                     <p className="text-body-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{src.desc}</p>
@@ -140,10 +143,12 @@ export function DataProvenanceSection() {
                   </div>
                 )}
 
-                {/* D3 真时间轴：3px 轨道 + 三级刻度 + 渐隐历史点 + 双层 halo 当前点 + mono 真实日期 */}
-                <FreshnessTimeline lastSync={src.lastSync} />
+                {/* D3 真时间轴（收进窄从 band：外层负边距吃掉 CSS 默认纵向留白，压缩占位） */}
+                <div style={{ marginBlock: '-0.5rem' }}>
+                  <FreshnessTimeline lastSync={src.lastSync} />
+                </div>
 
-                <div className="mt-4 space-y-2">
+                <div className="mt-3 space-y-1.5">
                   {/* 最近同步时点：null/无效 →「持续更新中」占位 */}
                   <div className="flex items-center gap-2 text-body-sm">
                     <TimelineFreshIcon className="bi bi-16 bi-op-70 shrink-0" style={{ color: 'var(--color-primary)' }} />
@@ -173,7 +178,7 @@ export function DataProvenanceSection() {
           })}
         </div>
 
-        <p className="text-caption mt-6" style={{ color: 'var(--text-secondary)' }}>
+        <p className="text-caption mt-4" style={{ color: 'var(--text-secondary)' }}>
           {t('pages.about.dataProvenance.scopeNote')}
         </p>
       </div>
