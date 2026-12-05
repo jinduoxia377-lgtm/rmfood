@@ -37,6 +37,22 @@ export default {
         intro: 'Diese Methode dient drei Arten von F&E-Teams – von der Inhaltsstoff-Auswahl bis zur Konformitätsdokumentation; unterschiedliche Partner, unterschiedliche Ausgangspunkte.',
       },
     },
+    // Akt „Sichtbare Fähigkeiten": Werkzeug-Einklappschale. Suche bleibt sichtbar; Rangliste/Explorer standardmäßig eingeklappt.
+    // Enthält nur Label und Kurzusammenfassung der Schale; der eigene Interaktionstext der Werkzeuge behält seine bestehenden Schlüssel.
+    capability: {
+      disclosure: {
+        expand: 'Vollständige Daten anzeigen',
+        collapse: 'Einklappen',
+        ranking: {
+          label: 'Aktivitätsrangliste',
+          summary: 'Hochaktive Peptide und die Beliebtheit von Homologie-Inhaltsstoffen in eine vergleichbare Karte ordnen; öffentliche Vorschau Top 25.',
+        },
+        explorer: {
+          label: 'Karte bioaktiver Peptide',
+          summary: 'Die vollständige Peptidbibliothek nach Typ, Kettenlänge, Herkunft und Aktivität aufschlüsseln; standardmäßig literaturbestätigte Einträge.',
+        },
+      },
+    },
     useCases: {
       eyebrow: 'Für wen',
       title: 'F&E-Unterstützung für drei Arten von Forschungsteams',

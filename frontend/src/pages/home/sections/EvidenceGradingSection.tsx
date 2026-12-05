@@ -100,40 +100,70 @@ export function EvidenceGradingSection() {
   return (
     <section ref={ref} id="about-evidence" className="hp-section hp-about-grid-bg" aria-labelledby="hp-about-evidence-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true">06</span>
+        <span className="hp-about-bignum" data-label={t('pages.about.evidence.eyebrow')} aria-hidden="true">06</span>
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.evidence.eyebrow')}</span>
           <h2 id="hp-about-evidence-title" className="hp-h2">{t('pages.about.evidence.title')}</h2>
           <p className="hp-lead">{t('pages.about.evidence.lead')}</p>
         </div>
 
-        {/* 三级证据强度网格 */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {levels.map((lv, i) => {
+        {/* 承·非对称 1 大 2 小（真正 12 栏栅格）：主证据（文献逐条确证）占 col 1-7（大），
+            次两张（PubMed 审计 / 合成未验证）叠放占 col 8-12，打破等分三卡。
+            真正调用 hp-about-grid + hp-about-col-N 工具类（此前 DOM 0 调用），实现动态非对称。
+            主卡英雄数字用 hp-about-figure-xl（clamp 64→128px mono/tabular 巨字）——真 display 巨字时刻。 */}
+        <div className="hp-about-grid" style={{ alignItems: 'stretch', rowGap: 'var(--space-apple-md, 1rem)' }}>
+          {/* 主证据卡（col 1-7）：文献确证，figure-xl 巨数 + 强度仪表压底 */}
+          {(() => {
+            const lv = levels[0];
             const { Icon } = lv;
-            // A4 紫色语义：文献确证(HexLeaf)=本草墨绿；现代科学核验(MoleculeRing/PeptideChain)=紫
-            const iconColor = i === 0 ? 'var(--color-primary)' : 'var(--color-accent)';
             return (
-              <div key={lv.label} className={`hp-card p-6 hp-reveal hp-reveal-delay-${(i % 3) + 1}`}>
-                <div className="flex items-start justify-between">
+              <div key={lv.label} className="hp-about-col-7 hp-card p-6 hp-reveal flex flex-col justify-between">
+                <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className={i === 0 ? 'hp-about-kpi-hero' : 'hp-about-kpi-sub'}>
+                    <div className="hp-about-figure-xl">
                       {lv.value ?? t('pages.about.evidence.noData')}
-                      <span className="text-body-sm font-medium ml-1.5" style={{ color: 'var(--text-secondary)' }}>
+                      <span className="text-body-sm font-medium ml-2" style={{ color: 'var(--text-secondary)' }}>
                         {t('pages.about.evidence.unitEntries')}
                       </span>
                     </div>
-                    <div className="hp-kpi-label">{lv.label}</div>
+                    <div className="hp-kpi-label mt-3">{lv.label}</div>
                     <div className="hp-kpi-desc">{lv.desc}</div>
                   </div>
                   {/* 定制品牌图标：尺寸 20 档、opacity 0.7 档（收敛自七档尺寸/六档 opacity） */}
-                  <Icon className="bi bi-20 bi-op-70 shrink-0" style={{ color: iconColor }} />
+                  <Icon className="bi bi-20 bi-op-70 shrink-0" style={{ color: 'var(--color-primary)' }} />
                 </div>
-                {/* D2 证据强度 5 格仪表：填充格数递减(5/3/1) + 双色语义递进，让「分级递进」看得见 */}
-                <StrengthMeter filled={lv.filled} lv={(i + 1) as 1 | 2 | 3} />
+                {/* D2 证据强度 5 格仪表：文献确证填满 5 格 */}
+                <StrengthMeter filled={lv.filled} lv={1} />
               </div>
             );
-          })}
+          })()}
+          {/* 次证据卡（col 8-12）：两张叠放，紧凑从数 hp-about-kpi-sub */}
+          <div className="hp-about-col-5 flex flex-col gap-6">
+            {levels.slice(1).map((lv, idx) => {
+              const { Icon } = lv;
+              const i = idx + 1;
+              // A4 紫色语义：现代科学核验(MoleculeRing/PeptideChain)=紫
+              return (
+                <div key={lv.label} className={`hp-card p-6 hp-reveal hp-reveal-delay-${(i % 3) + 1} flex-1`}>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="hp-about-kpi-sub">
+                        {lv.value ?? t('pages.about.evidence.noData')}
+                        <span className="text-body-sm font-medium ml-1.5" style={{ color: 'var(--text-secondary)' }}>
+                          {t('pages.about.evidence.unitEntries')}
+                        </span>
+                      </div>
+                      <div className="hp-kpi-label">{lv.label}</div>
+                      <div className="hp-kpi-desc">{lv.desc}</div>
+                    </div>
+                    <Icon className="bi bi-20 bi-op-70 shrink-0" style={{ color: 'var(--color-accent)' }} />
+                  </div>
+                  {/* D2 证据强度 5 格仪表：填充格数递减(3/1) + 双色语义递进 */}
+                  <StrengthMeter filled={lv.filled} lv={(i + 1) as 1 | 2 | 3} />
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* 食源占比：真食源 / 非食源 / 待归类（待归类诚实展示，循证克制） */}

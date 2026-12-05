@@ -35,6 +35,22 @@ export default {
         intro: 'This method serves three kinds of R&D teams — from ingredient screening to compliance documentation; different partners, different starting points.',
       },
     },
+    // "Capabilities you can see" act: tool collapse shell. Search stays visible; ranking/explorer collapse by default.
+    // Carries only the shell label + one-line summary; the tools' own interaction copy keeps their existing keys.
+    capability: {
+      disclosure: {
+        expand: 'Expand full data',
+        collapse: 'Collapse',
+        ranking: {
+          label: 'Activity ranking',
+          summary: 'Rank high-activity peptides and food-medicine homology ingredient heat into a comparable map; public preview Top 25.',
+        },
+        explorer: {
+          label: 'Bioactive-peptide map',
+          summary: 'Drill the full peptide library by type, chain length, provenance and activity; literature-confirmed entries by default.',
+        },
+      },
+    },
     useCases: {
       eyebrow: 'Who it serves',
       title: 'Research-support capabilities for three kinds of R&D teams',

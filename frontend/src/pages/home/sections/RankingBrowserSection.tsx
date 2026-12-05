@@ -53,6 +53,10 @@ type HerbSort = 'rank' | 'heat' | 'ob';
 /** 公开轻量预览条数（Top N）。 */
 const PREVIEW_LIMIT = 25;
 
+/** 序号脊竖排 section 名（接 about.css .hp-about-bignum::after{content:attr(data-label)} 钩子）。
+ *  纯展示/aria-hidden 装饰，走本文件常量而非新增 i18n 键。 */
+const SPINE_LABEL = '活性排行';
+
 export function RankingBrowserSection() {
   const { t } = useTranslation();
   const ref = useReveal<HTMLElement>();
@@ -160,7 +164,7 @@ export function RankingBrowserSection() {
   return (
     <section ref={ref} id="about-platform-ranking" className="hp-section" aria-labelledby="hp-platform-ranking-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true">04</span>
+        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}>04</span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.ranking.eyebrow')}</span>
           <h2 id="hp-platform-ranking-title" className="hp-h2">{t('pages.about.platform.ranking.title')}</h2>

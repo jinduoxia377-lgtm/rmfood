@@ -460,8 +460,16 @@
 
 /* P1 → T3 竖排边注轴（margin-as-structure）：
    原为「透明描边大序号」水印（右上、70px、3% 可见度），现改造为**可见实色 mono 竖排序号**，
-   落在**左边距列 x=144**（shell 左 padding 沟槽），writing-mode:vertical-rl 贴着页边距向下走，
+   落在**页边距轴 x≈144**，writing-mode:vertical-rl 贴着页边距向下走，
    成为贯穿全页的**第二根编辑轴**。序号从 3% 水印 → 结构元素（实色主色、mono、可读）。
+
+   归位页边距轴（G3）：.hp-about-bignum 绝对定位于 .hp-about-shell（唯一 positioned 祖先），
+   left:0 命中 shell 的**外缘**（padding-box 左边）= 居中壳左缘 = 1440 视口下的 x≈144 页边距，
+   而 12 栏栅格内容从 shell 内容盒 x≈176 起（px-8=32px 沟槽）——序号脊因此稳居内容**左侧 32px
+   的页边距列**，成为独立的第二轴，而非压在内容上。刻意保留 shell 内定位（而非移出到 section）：
+   10 个 section 共用同一 shell 定位上下文，序号脊起点/落点逐屏一致；若部分移出 section 部分留在
+   shell，两套 containing block 会让脊的竖向起点随 section padding 漂移、滚动时忽高忽低。
+
    若某轨给 .hp-about-bignum 加 data-label 属性，::after 会把 section 名一并竖排（i18n 安全：
    文本仍来自 tsx 的 t()，CSS 只负责排版，绝不硬编码文案）。 */
 .hp-about-bignum {
@@ -624,6 +632,35 @@
   color: var(--color-primary);
   margin: 0 -2px;
 }
+
+/* P4b 网络药理 满宽 12 栏轨道带（转·视觉高潮）：把「药材→化合物→相关肽」链路
+   做成横贯 12 栏的带状（节点-连线-节点占满栏宽），非卡片网格。
+   栏宽组合：药材 col 1-3 ｜ 轨道 4-5 ｜ 化合物 6-8 ｜ 轨道 9-10 ｜ 相关肽 11-12。
+   节点复用 .hp-about-link-node，连线复用 .hp-about-track-line/.hp-about-track-chevron。
+   真正调用 .hp-about-grid + .hp-about-col-N 工具类（此前 DOM 0 调用），实现动态非对称。 */
+.hp-about-pipeline {
+  align-items: stretch;
+  row-gap: var(--space-apple-md, 1rem);
+}
+.hp-about-pipeline__node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+/* 节点本体：沿用 hp-about-link-node 的主色淡底 + 发丝边，铺满所在栏宽（block 级，非 inline） */
+.hp-about-pipeline__node > .hp-about-link-node {
+  width: 100%;
+  justify-content: flex-start;
+  padding: var(--space-apple-sm, 0.5rem) var(--space-apple-md, 1rem);
+}
+/* 连线栏：虚线 + 线上 chevron，垂直居中于节点行 */
+.hp-about-pipeline__link {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  min-width: 0;
+}
+.hp-about-pipeline__link .hp-about-track-line { min-width: 1.5rem; }
 
 /* P5 证据分级 递进强度条：宽度递减 + 颜色深浅递进（primary 实色 → primary 混白 → 中性），
    让「三级证据分级递进」看得见。呼应 .hp-pe-evid 双色条（同 0.3rem 高、圆角 pill）。 */
@@ -837,40 +874,22 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   T2 · 戏剧性尺度阶梯（可感知跨度 4.6× → ~10×）
+   T2 · 戏剧性尺度阶梯（可感知跨度 → ~10×）
    阶梯（桌面 / 移动 clamp 下限）：
-     display-xl 120px ← 签名瞬间（衬线）      |  caption/eyebrow 12px
-     display-lg  96px ← Hero/CTA 巨字（衬线） |  → 120/12 = 10× 可感知跨度
-     display-md  72px ← 强调小标题（衬线）
-     figure-xl  128px ← 图形化巨数（mono/tabular，「数字地形」）
-     kpi-hero    64px ← KPI 主数            kpi-sub 32px ← KPI 从数
-     section h2  44px ← 解放 8 个恒定 32px   lead 18px ← 正文编辑感
+     figure-xl  128px ← 图形化巨数（mono/tabular，「数字地形」）— 证据分级主数在用
+     kpi-hero-xl 96px ← 图谱深度主数（在用）   |  caption/eyebrow 12px → 128/12 ≈ 10×
+     kpi-hero    64px ← KPI 主数               kpi-sub 32px ← KPI 从数
+     section h2  44px ← 解放 8 个恒定 32px      lead 18px ← 正文编辑感
+   ※ 衬线 display-xl/lg/md（120/96/72px 签名/巨字类）已删除：它们是「陈述句巨字」档，
+     在本页唯一的合法落点是 Hero/CTA——但 Hero 已由 hero-signature.css（clamp 50→92px）、
+     CTA 已由 .hp-about-cta-band .hp-h2（clamp 44→88px）各自接管。再保留只会是「定义了不用」
+     的死代码虚标；且数据 section 的巨字需求是「数字」而非「陈述句」，由 figure-xl(mono
+     tabular) 承担更对语义。故真用 figure-xl、删掉三档衬线 display（审计：DOM 0 调用）。
    全部 clamp 收缩，移动端落到下限不爆版。只用现有令牌色，零新色零依赖。
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-/* Display 阶梯类：供 Hero/CTA/签名模块显式调用（衬线 = 典籍厚重） */
-.hp-about-display-xl {
-  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: clamp(4.25rem, 10vw, 7.5rem); /* 68 → 120px 签名巨字 */
-  line-height: 1.0;
-  letter-spacing: -0.03em;
-  font-weight: 600;
-}
-.hp-about-display-lg {
-  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: clamp(3.25rem, 8vw, 6rem); /* 52 → 96px */
-  line-height: 1.02;
-  letter-spacing: -0.025em;
-  font-weight: 600;
-}
-.hp-about-display-md {
-  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: clamp(2.5rem, 6vw, 4.5rem); /* 40 → 72px */
-  line-height: 1.06;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-}
-/* 图形化巨数：Inter/mono tabular，跨栏排成「数字地形」（≠ 衬线 display 的语义） */
+/* 图形化巨数：mono/tabular，跨栏排成「数字地形」（≠ 衬线陈述句的语义）。
+   在用：证据分级主卡英雄数字（文献确证条目数）——真正的 128px display 巨字时刻。 */
 .hp-about-figure-xl {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: clamp(4rem, 9vw, 8rem); /* 64 → 128px 巨数 */

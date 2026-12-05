@@ -1,0 +1,110 @@
+/**
+ * about-capability.css — 「展·可计算的能力」章的工具收拢壳（信息架构轨专属）
+ *
+ * 只新增 hp-capability* 命名空间，不修改 about.css / about-acts.css /
+ * about-motion.css / 各 section 组件内部。排行 + 肽浏览器的固有高度（合计约
+ * 3900px，占整页约 37%）从默认文档流里拿掉：默认只渲染「摘要条 + 展开触发」，
+ * 点击才挂载完整交互工具（React 条件渲染）。
+ *
+ * 设计纪律：纯编辑式克制——发丝线面板 + 令牌色，零新色零依赖，不花哨。
+ * a11y：触发为真实 <button> + aria-expanded/aria-controls，键盘可达。
+ */
+
+/* 章内工具收拢区：检索常显，其下两个工具折叠 */
+.hp-capability {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* 折叠壳：一根发丝线面板；收起态只露摘要条 */
+.hp-capability__disclosure {
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+/* 摘要条：label + 一句能力说明 + 展开触发，横向排布（窄屏堆叠） */
+.hp-capability__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5rem;
+  align-items: center;
+  padding: 1.1rem 0;
+}
+
+.hp-capability__text {
+  min-width: 0;
+}
+
+.hp-capability__label {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--text-primary, var(--text-secondary));
+}
+
+.hp-capability__summary {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+/* 展开触发：真实 button，克制的描边按钮，带展开/收起指示 */
+.hp-capability__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.hp-capability__trigger:hover {
+  color: var(--text-primary, var(--text-secondary));
+  border-color: var(--color-primary, currentColor);
+}
+
+.hp-capability__trigger:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 展开指示符：收起 ▾ / 展开 ▴，靠 aria-expanded 驱动旋转 */
+.hp-capability__chevron {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+
+.hp-capability__trigger[aria-expanded='true'] .hp-capability__chevron {
+  transform: rotate(180deg);
+}
+
+/* 展开后的工具内容区；工具自身保留其内部全部真实交互 */
+.hp-capability__panel {
+  padding-bottom: 1.25rem;
+}
+
+@media (max-width: 768px) {
+  .hp-capability__bar {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.75rem;
+    align-items: start;
+  }
+}
+
+/* 降低动效偏好：指示符不再旋转过渡，直接切换 */
+@media (prefers-reduced-motion: reduce) {
+  .hp-capability__trigger,
+  .hp-capability__chevron {
+    transition: none;
+  }
+}

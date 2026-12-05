@@ -44,6 +44,10 @@ import {
 } from '../aboutPlatformApi';
 import '../about.css';
 
+/** 序号脊竖排 section 名（接 about.css .hp-about-bignum::after{content:attr(data-label)} 钩子）。
+ *  纯展示/aria-hidden 装饰，走本文件常量而非新增 i18n 键。 */
+const SPINE_LABEL = '原料检索';
+
 /** 详情请求三种终态：加载中 / 不可用(null/404) / 可用数据。 */
 type DetailState =
   | { kind: 'idle' }
@@ -167,7 +171,7 @@ export function IngredientSearchSection() {
   return (
     <section ref={ref} id="about-platform-search" className="hp-section" aria-labelledby="hp-platform-search-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true">02</span>
+        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}>02</span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.search.eyebrow')}</span>
           <h2 id="hp-platform-search-title" className="hp-h2">{t('pages.about.platform.search.title')}</h2>

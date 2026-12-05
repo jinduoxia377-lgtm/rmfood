@@ -55,6 +55,10 @@ const SORT_FIELDS: SortField[] = ['sequence', 'molecular_weight', 'activity_valu
 
 const PAGE_SIZE = 20;
 
+/** 序号脊竖排 section 名（接 about.css .hp-about-bignum::after{content:attr(data-label)} 钩子）。
+ *  纯展示/aria-hidden 装饰，走本文件常量而非新增 i18n 键。 */
+const SPINE_LABEL = '活性肽';
+
 /** 详情抽屉终态机。 */
 type DetailState =
   | { kind: 'idle' }
@@ -232,7 +236,7 @@ export function PeptideExplorerSection() {
   return (
     <section ref={ref} id="about-platform-peptides" className="hp-section hp-about-section--compact" aria-labelledby="hp-platform-peptides-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true">05</span>
+        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}>05</span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.peptideExplorer.eyebrow')}</span>
           <h2 id="hp-platform-peptides-title" className="hp-h2">{t('pages.about.peptideExplorer.title')}</h2>

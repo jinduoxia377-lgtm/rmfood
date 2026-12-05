@@ -142,12 +142,73 @@ export function NetworkPharmacologySection() {
   return (
     <section ref={ref} id="about-platform-explore" className="hp-section hp-section-alt" aria-labelledby="hp-platform-explore-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true">03</span>
+        <span className="hp-about-bignum" data-label={t('pages.about.platform.explore.eyebrow')} aria-hidden="true">03</span>
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.explore.eyebrow')}</span>
           <h2 id="hp-platform-explore-title" className="hp-h2">{t('pages.about.platform.explore.title')}</h2>
           <p className="hp-lead">{t('pages.about.platform.explore.subtitle')}</p>
         </div>
+
+        {/* 转·满宽 12 栏轨道带（视觉高潮）：「药材→化合物→相关肽」横贯 12 栏做成带状，
+            节点-连线-节点占满栏宽，非卡片网格。真正调用 hp-about-grid + hp-about-col-N
+            实现动态非对称（节点落不同栏宽）。交互（检索/化合物卡）仍在下方卡片，不受影响。 */}
+        {!loading && herb && (
+          <div className="hp-about-grid hp-about-pipeline mb-6">
+            {/* 节点 1：药材（col 1-3） */}
+            <div className="hp-about-col-3 hp-about-pipeline__node">
+              <span className="hp-about-link-node text-body-sm">
+                <span className="font-semibold">{herb.name_cn}</span>
+                {herb.name_latin && (
+                  <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
+                    {herb.name_latin}
+                  </span>
+                )}
+              </span>
+            </div>
+            {/* 轨道 1：药材 → 化合物（col 4-5，虚线 + 线上 chevron） */}
+            <div className="hp-about-col-2 hp-about-pipeline__link" aria-hidden="true">
+              <span className="hp-about-track-line" />
+              <ArrowRight size={14} className="hp-about-track-chevron" />
+              <span className="hp-about-track-line" />
+            </div>
+            {/* 节点 2：化合物（col 6-8） */}
+            <div className="hp-about-col-3 hp-about-pipeline__node">
+              <span className="hp-about-link-node text-body-sm">
+                {herb.compound_count !== undefined
+                  ? t('pages.about.platform.explore.compoundsCount', { count: formatNumber(herb.compound_count) })
+                  : t('pages.about.platform.explore.compoundNode')}
+              </span>
+            </div>
+            {/* 轨道 2：化合物 → 相关肽（col 9-10） */}
+            <div className="hp-about-col-2 hp-about-pipeline__link" aria-hidden="true">
+              <span className="hp-about-track-line" />
+              <ArrowRight size={14} className="hp-about-track-chevron" />
+              <span className="hp-about-track-line" />
+            </div>
+            {/* 节点 3：相关肽（col 11-12） */}
+            <div className="hp-about-col-2 hp-about-pipeline__node">
+              <span className="hp-about-link-node text-body-sm">
+                {t('pages.about.platform.explore.relatedPeptidesTitle')}
+                {relatedPeptides.length > 0 && (
+                  <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
+                    {formatNumber(relatedPeptides.length)}
+                  </span>
+                )}
+              </span>
+            </div>
+          </div>
+        )}
+        {!loading && herb && herb.effects && (
+          <div className="mb-6">
+            <p className="text-caption" style={{ color: 'var(--text-secondary)' }}>
+              {herb.effects}
+            </p>
+            {/* 传统功效免责（对齐检索器 effectsNote 口径）：就近呈现，循证克制、非医疗承诺 */}
+            <p className="text-caption mt-1" style={{ color: 'var(--text-tertiary)' }}>
+              {t('pages.about.platform.search.effectsNote')}
+            </p>
+          </div>
+        )}
 
         <div className="hp-card p-6">
           {/* 药材名输入 + 提交 */}
@@ -191,61 +252,6 @@ export function NetworkPharmacologySection() {
               <Loader2 size={16} className="animate-spin text-[var(--color-primary)]" />
               {t('pages.about.platform.explore.herbNode')} → {t('pages.about.platform.explore.compoundNode')}…
             </p>
-          )}
-
-          {/* 两跳链路：药材节点 → 化合物 / 相关肽 */}
-          {!loading && herb && (
-            <div className="mt-6">
-              <div className="flex flex-wrap items-center gap-3">
-                {/* 节点 1：药材 */}
-                <span className="hp-about-link-node text-body-sm px-4 py-2">
-                  <span className="font-semibold">{herb.name_cn}</span>
-                  {herb.name_latin && (
-                    <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
-                      {herb.name_latin}
-                    </span>
-                  )}
-                </span>
-                {/* 轨道 1：药材 → 化合物（虚线 + 线上 chevron） */}
-                <span className="hp-about-track" aria-hidden="true">
-                  <span className="hp-about-track-line" />
-                  <ArrowRight size={14} className="hp-about-track-chevron" />
-                  <span className="hp-about-track-line" />
-                </span>
-                {/* 节点 2：化合物 */}
-                <span className="hp-about-link-node text-body-sm px-4 py-2">
-                  {herb.compound_count !== undefined
-                    ? t('pages.about.platform.explore.compoundsCount', { count: formatNumber(herb.compound_count) })
-                    : t('pages.about.platform.explore.compoundNode')}
-                </span>
-                {/* 轨道 2：化合物 → 相关肽 */}
-                <span className="hp-about-track" aria-hidden="true">
-                  <span className="hp-about-track-line" />
-                  <ArrowRight size={14} className="hp-about-track-chevron" />
-                  <span className="hp-about-track-line" />
-                </span>
-                {/* 节点 3：相关肽 */}
-                <span className="hp-about-link-node text-body-sm px-4 py-2">
-                  {t('pages.about.platform.explore.relatedPeptidesTitle')}
-                  {relatedPeptides.length > 0 && (
-                    <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
-                      {formatNumber(relatedPeptides.length)}
-                    </span>
-                  )}
-                </span>
-              </div>
-              {herb.effects && (
-                <>
-                  <p className="text-caption mt-2" style={{ color: 'var(--text-secondary)' }}>
-                    {herb.effects}
-                  </p>
-                  {/* 传统功效免责（对齐检索器 effectsNote 口径）：就近呈现，循证克制、非医疗承诺 */}
-                  <p className="text-caption mt-1" style={{ color: 'var(--text-tertiary)' }}>
-                    {t('pages.about.platform.search.effectsNote')}
-                  </p>
-                </>
-              )}
-            </div>
           )}
 
           {/* 客户端筛选 + 排序控制条 */}
