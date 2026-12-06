@@ -18,7 +18,8 @@
   display: block;
 }
 
-/* 幕引（章回标记）。左右两栏：marker + 文本；与 section 的 max-w-6xl 内容壳对齐 */
+/* 幕引（章回标记）。左右两栏：marker + 文本；与 section 的 max-w-6xl 内容壳对齐。
+   底距统一走 --gap-act-intro(32px，挂 #hp-main)，替代 0.42×80=33.6，落 8px 网格。 */
 .hp-about-act__intro {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -26,29 +27,28 @@
   align-items: baseline;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 0 1.5rem calc(var(--space-apple-section, 80px) * 0.42);
+  padding: 0 1.5rem var(--gap-act-intro, 2rem);
 }
 
-/* marker：起承转合章回字。衬线、章级大尺度、低透明度——结构性水印，不抢内容。
-   尺度 80px(5rem)：明确高于**最高的幕级 section h2**（转·method 高潮 72px，见文末 crescendo），
-   让「承转展合」始终是高于 section 标题的一级结构信号。原 64px 在 method h2 升到 72px 后会被
-   反超、破坏「章级 marker > section 标题」的层级，故同步抬到 80px；仅靠 opacity 不足以分层，
-   尺度落差才是主区分。 */
+/* marker：起承转合章回字。衬线、display 档(64px)、低透明度——结构性水印，不抢内容。
+   尺度 80px → display 64px：让位 Hero/CTA 的 figure(96) 双峰，但仍远高于各幕 h2(h1=40)，
+   「章级 marker > section 标题」层级保持。字号归 --fs-display 统一 scale；
+   分层不再靠 80>72 的字号差，改靠 0.34 透明度水印（见 §附）。 */
 .hp-about-act__marker {
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: 5rem; /* 80px：章级 marker，> 幕级 h2 最大 72px，拉开一级层级 */
+  font-size: var(--fs-display, 4rem); /* 80→64px：display 档章回字 */
   font-weight: 600; /* 略加字重，强化「章级标记」而非 section 标题的正文感 */
-  line-height: 0.9; /* 收紧行盒，避免大字把幕引行撑高过多 */
+  line-height: var(--lh-display, 1.08);
   letter-spacing: 0.06em; /* 章级字距略放宽，气口更足 */
   color: var(--color-primary);
-  opacity: 0.34; /* 低透明度水印感保留：尺度已拉开，无需再降透明度 */
+  opacity: 0.34; /* 低透明度水印感保留：这是 marker 与高潮 h2 的主区分 */
   user-select: none;
 }
 
 .hp-about-act__label {
   margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.4;
+  font-size: var(--fs-caption, 0.8rem); /* 12→12.8px：caption 档 */
+  line-height: var(--lh-caption, 1.4);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-tertiary, var(--text-secondary));
@@ -57,25 +57,18 @@
 .hp-about-act__lead {
   margin: 0.4rem 0 0;
   max-width: 56ch;
-  font-size: 1rem;
-  line-height: 1.65;
+  font-size: var(--fs-lead, 1.25rem); /* 16→20px：与 shell lead 统一 lead 档 */
+  line-height: var(--lh-lead, 1.7);
   color: var(--text-secondary);
 }
 
-/* 幕内 section 竖向节奏收拢：打破原先 160px 恒定「节拍器」padding */
-.hp-about-act .hp-section {
-  padding: calc(var(--space-apple-section, 80px) * 0.82) 0;
-}
-
-/* 展·可计算的能力：整章紧凑化——三工具收拢为一章，不再各占一幕 */
-.hp-about-act--capability .hp-section {
-  padding: calc(var(--space-apple-section, 80px) * 0.56) 0;
-}
-
-/* 排行 + 肽浏览器：代表性能力切片，进一步降权（原各占约 20% 页高） */
-.hp-about-capability__slices .hp-section {
-  padding: calc(var(--space-apple-section, 80px) * 0.42) 0;
-}
+/* 幕内 section 竖向节奏：padding 规则已全部收拢到 about.css（P8 三档 modifier 单一来源），
+   本文件不再声明 .hp-section padding，避免与 about.css 双写、靠 import 顺序侥幸收口。
+   —— .hp-about-act .hp-section          → --sect-base(80)
+   —— .hp-about-act--capability .hp-section → --sect-compact(40)
+   —— .hp-about-capability__slices .hp-section → 40（切片更紧）
+   此前此处的 0.82×80 / 0.56×80 任意系数已删除；它们曾以 (0,2,0) 覆盖 --compact(0,1,0)，
+   令 --compact 失效（实测 bug），现统一由 about.css 的 roomy/base/compact 三档接管。 */
 
 /* 切片之间一根发丝线：提示「同属一章的连续切片」，而非彼此独立的大模块 */
 .hp-about-capability__slices .hp-section + .hp-section {
@@ -83,22 +76,14 @@
 }
 
 @media (max-width: 768px) {
+  /* padding 不在此重复声明：--sect-* 节奏令牌与 --gap-act-intro 已在 about.css 的 #hp-main 移动端
+     覆盖里整体收拢（roomy 64 / base 48 / compact 24 / intro 24），此处只收 marker 与 intro 列距。 */
   .hp-about-act__intro {
     column-gap: 1rem;
-    padding: 0 1.5rem calc(var(--space-apple-section, 80px) * 0.3);
   }
   .hp-about-act__marker {
-    font-size: 2.5rem; /* 40px：移动端收缩但仍高于 section h2 移动尺度，章级层级不塌 */
+    font-size: var(--fs-display); /* 落 display clamp 移动下限 38.4px，章级层级不塌 */
     letter-spacing: 0.04em;
-  }
-  .hp-about-act .hp-section {
-    padding: calc(var(--space-apple-section, 80px) * 0.5) 0;
-  }
-  .hp-about-act--capability .hp-section {
-    padding: calc(var(--space-apple-section, 80px) * 0.4) 0;
-  }
-  .hp-about-capability__slices .hp-section {
-    padding: calc(var(--space-apple-section, 80px) * 0.32) 0;
   }
 }
 
@@ -121,41 +106,11 @@
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   S2 · h2 幕级 crescendo（打字级渐强）
-   about.css 的 .hp-about-shell .hp-h2 一刀切 44px 拆成幕级落差：高潮幕最大、铺垫幕居中、
-   展示幕克制、合幕回落，眼睛靠字号就读出哪章是高潮。一律 clamp 保证移动端收缩不爆版，
-   只用现有令牌/px，零新色零依赖。
-   特异性：.hp-about-act.hp-about-act--X .hp-about-shell .hp-h2 = (0,4,0)，
-   稳压 about.css 恒定 44px 那条 .hp-about-shell .hp-h2:not(...) = (0,3,0)，不依赖加载顺序。
+   S2 · h2 幕级 crescendo —— 已并入 about.css 统一 type scale（本文件不再声明 h2 字号）
+   旧的 method 72 / trust 40 / capability 36 三档 h2 已删除：它们与 about.css 的统一阶梯
+   双写、且 36/40 只差 4px 属噪声（实测 §1.1）。现在的幕级渐强由 about.css 单一来源给出：
+     • 各幕 section h2 → --fs-h1(40)（.hp-about-shell .hp-h2:not(.hp-about-hero-title)）
+     • 转·method 视觉高潮 → --fs-display(64)（.hp-about-climax__head .hp-h2，且修回衬线）
+   crescendo 保留：display(64) > 各幕 h1(40)，转幕仍是明确顶点；Hero/CTA = figure(96) 首尾双峰。
+   删除这三条避免了「同特异性靠 import 顺序取胜」的脆弱级联（bug① 根因之一）。
    ═══════════════════════════════════════════════════════════════════════════════ */
-
-/* 转·method（视觉高潮）：64–72px，全页最大 section 标题。网络药理是叙事顶点，
-   标题尺寸顶到章级 marker(80px) 之下、其余各幕之上，构成明确的 crescendo 顶点。 */
-.hp-about-act.hp-about-act--method .hp-about-shell .hp-h2 {
-  font-size: clamp(2.25rem, 5vw, 4.5rem); /* 移动 36px → 桌面 72px */
-  line-height: 1.06;
-  letter-spacing: -0.025em;
-}
-
-/* 承·trust（铺垫）：40px。信任根基三模块，居中尺度——比合幕略收、给高潮让出落差。 */
-.hp-about-act.hp-about-act--trust .hp-about-shell .hp-h2 {
-  font-size: clamp(2rem, 3.2vw, 2.5rem); /* 移动 32px → 桌面 40px */
-  line-height: 1.12;
-}
-
-/* 展·capability（克制）：36px。工具章刻意降权，标题最小，呼应「能力是切片而非主角」。 */
-.hp-about-act.hp-about-act--capability .hp-about-shell .hp-h2 {
-  font-size: clamp(1.875rem, 2.8vw, 2.25rem); /* 移动 30px → 桌面 36px */
-  line-height: 1.15;
-}
-
-/* 合·audience：44px，回落到 about.css 的恒定基准（.hp-about-shell .hp-h2 那条），无需覆盖。
-   此处仅显式存档该幕的预期尺度，便于日后有人改动基准时立刻看到落差意图。 */
-
-/* 幕级 crescendo 的移动端兜底：≤768px 时各幕标题进一步收紧，但保留 method > trust > capability
-   的相对落差（不塌成同一字号），同时都低于章级 marker 移动尺度 40px。 */
-@media (max-width: 768px) {
-  .hp-about-act.hp-about-act--method .hp-about-shell .hp-h2 { font-size: 2.25rem; }      /* 36px */
-  .hp-about-act.hp-about-act--trust .hp-about-shell .hp-h2 { font-size: 2rem; }          /* 32px */
-  .hp-about-act.hp-about-act--capability .hp-about-shell .hp-h2 { font-size: 1.875rem; } /* 30px */
-}

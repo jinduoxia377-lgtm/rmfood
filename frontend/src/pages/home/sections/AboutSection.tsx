@@ -21,18 +21,11 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import { Microscope, Calculator, ShieldCheck, ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import { useReveal } from '../useReveal';
 import '../about.css';
 import '../hero-graphics.css';
 import '../hero-signature.css';
-
-/** 3 徽章与其图标绑定（label 用现有 i18n 键） */
-const BADGES = [
-  { icon: Microscope, key: 'evidence' },
-  { icon: Calculator, key: 'quantified' },
-  { icon: ShieldCheck, key: 'compliant' },
-] as const;
 
 /* ── 品牌宣言（本文件常量，不改 i18n json）。立「传承×验证」的魂，非产品类目名。
    英文为 en/de 语种回退，与中文一字一字对应，走 i18n 现有机制之外的纯常量。 ── */
@@ -127,7 +120,7 @@ function SignatureLine() {
   );
 }
 
-/** 平滑滚到页内锚点（主 CTA → 检索区；次链接 → 转幕）。
+/** 平滑滚到页内锚点（主 CTA → 检索区）。
  *  渐进增强：JS 不可用即原生跳转 href="#…"，行为一致。 */
 function scrollToAnchor(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
   e.preventDefault();
@@ -159,22 +152,7 @@ export function AboutSection() {
             <SignatureLine />
           </div>
 
-          {/* 语义显性化图注：把「翻译之线」的隐喻讲明（一行典籍 → 可计算分子图谱） */}
-          <p className="text-caption mt-3" style={{ color: 'var(--text-tertiary)' }}>
-            {t('pages.about.hero.figureCaption')}
-          </p>
-
-          <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-3">
-            {BADGES.map(({ icon: Icon, key }) => (
-              <span key={key} className="hp-about-highlight text-body-sm px-3 py-1.5 gap-2">
-                <Icon size={16} />
-                {t(`pages.home.about.badges.${key}`)}
-              </span>
-            ))}
-          </div>
-
-          {/* P0-C 首屏行动引导：价值副标 + 主 CTA（滚到检索区）+ 次链接（滚到转幕）。
-              循证克制语气，仍在 100svh 首屏内；主 CTA 用描边/浅底避免与收尾深底 CTA 抢戏。 */}
+          {/* 价值副标 + 单一主 CTA。原次链接/滚动提示/图注为冗余已删（与主 CTA 同锚点或语义重复）。 */}
           <p
             className="text-body mt-6 max-w-2xl mx-auto"
             style={{ color: 'var(--text-secondary)' }}
@@ -182,7 +160,12 @@ export function AboutSection() {
             {t('pages.about.hero.valueSubtitle')}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+          {/* 三枚形容词徽章降权：合并为一行弱灰 caption 级字，去"自夸清单"感（不改字号/颜色令牌） */}
+          <p className="text-caption mt-3" style={{ color: 'var(--text-tertiary)' }}>
+            {t('pages.home.about.badges.evidence')} · {t('pages.home.about.badges.quantified')} · {t('pages.home.about.badges.compliant')}
+          </p>
+
+          <div className="mt-6 flex items-center justify-center">
             <a
               href="#about-platform-explore"
               onClick={(e) => scrollToAnchor(e, 'about-platform-explore')}
@@ -191,24 +174,7 @@ export function AboutSection() {
               {t('pages.about.hero.ctaPrimary')}
               <ArrowDown size={16} aria-hidden="true" />
             </a>
-            <a
-              href="#about-platform-explore"
-              onClick={(e) => scrollToAnchor(e, 'about-platform-explore')}
-              className="hp-about-link-node text-body-sm px-3 py-1.5"
-            >
-              {t('pages.about.hero.ctaSecondary')}
-              <ArrowRight size={15} aria-hidden="true" />
-            </a>
           </div>
-
-          {/* 极轻滚动提示 */}
-          <p
-            className="text-caption mt-8 inline-flex items-center gap-1"
-            style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem' }}
-          >
-            {t('pages.about.hero.scrollHint')}
-            <ArrowDown size={12} aria-hidden="true" />
-          </p>
         </div>
       </div>
     </section>

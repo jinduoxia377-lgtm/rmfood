@@ -440,12 +440,108 @@
   z-index: 1;
 }
 
-/* P8 留白节奏：打破 80/80 单一值。头尾（Hero/CTA）呼吸更大，数据密集模块更紧凑 */
-.hp-about-section--roomy { padding: calc(var(--space-apple-section, 80px) * 1.4) 0; }
-.hp-about-section--compact { padding: calc(var(--space-apple-section, 80px) * 0.72) 0; }
+/* ═══════════════════════════════════════════════════════════════════════════════
+   TYPE SCALE · 统一字号阶梯（1.25 major-third，文字 7 档 + 数字 2 档）
+   实测依据：docs/about-platform-typography-fix.md §1.1 —— 桌面 19 个独特渲染字号
+   (11→128) 收敛为 9 档；36/40/44 三档 h2 合并、68/79.2/80/92 全部归 display/figure。
+   作用域：.hp-about-shell / .hp-about-cta-band（本页所有文字都在这两容器内）+
+   .hp-about-act__intro（幕引 marker/label/lead 在 shell **之外**的独立 header，需单独挂令牌，
+   否则取不到 --fs-*）。不污染共用 .hp-h2/.hp-lead 的其它页面。零新色零依赖，只用 clamp()+rem。
+   配套 lh/ls（§四）：每档锁死 行高 + 字距 + 字重（字重在具体规则里给）。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.hp-about-shell,
+.hp-about-cta-band,
+.hp-about-act__intro {
+  /* ── 字号（clamp：下限≈桌面 60–63%，移动端不爆版）── */
+  --fs-caption:   clamp(0.7rem, 0.55vw + 0.5rem, 0.8rem);     /* 11.2→12.8 */
+  --fs-body:      clamp(0.9rem, 0.4vw  + 0.75rem, 1rem);       /* 14.4→16   */
+  --fs-lead:      clamp(1rem,   0.5vw  + 0.8rem,  1.25rem);     /* 16→20     */
+  --fs-h3:        clamp(1.2rem, 0.7vw  + 1rem,    1.5625rem);   /* 19.2→25   */
+  --fs-h2:        clamp(1.5rem, 1vw    + 1.2rem,  2rem);         /* 24→32     */
+  --fs-h1:        clamp(1.8rem, 1.5vw  + 1.4rem,  2.5rem);       /* 28.8→40   */
+  --fs-display:   clamp(2.4rem, 3.4vw  + 1.5rem,  4rem);         /* 38.4→64   */
+  --fs-figure:    clamp(3rem,   5vw    + 2rem,    6rem);         /* 48→96     */
+  --fs-figure-xl: clamp(3.6rem, 7vw    + 2rem,    8rem);         /* 57.6→128  */
+
+  /* ── 每档配套 行高 / 字距 ── */
+  --lh-caption: 1.4;  --ls-caption:  0.08em;
+  --lh-body:    1.6;  --ls-body:     0;
+  --lh-lead:    1.7;  --ls-lead:     0;
+  --lh-h3:      1.33; --ls-h3:      -0.01em;
+  --lh-h2:      1.2;  --ls-h2:      -0.015em;
+  --lh-h1:      1.15; --ls-h1:      -0.02em;
+  --lh-display: 1.08; --ls-display: -0.025em;
+  --lh-figure:  0.96; --ls-figure:  -0.04em;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   VERTICAL RHYTHM · section padding 三档（8px 基线，§三）
+   ⚠️ 作用域说明：.hp-section 是 .hp-about-shell 的**祖先**（section > shell），
+   而自定义属性只向下继承——故节奏令牌必须挂在 .hp-section 的**公共祖先** #hp-main 上
+   （SectionLayout 渲染的 <main id="hp-main">，跨全部 Act / Hero / CTA band），
+   否则 .hp-section 取不到 var(--sect-*)。#hp-main 仅在 about 路由随本文件加载，不外泄。
+   6 档任意系数(0.42/0.56/0.72/0.82/1.4/1.5/2.6) → 3 档语义 modifier，全落 8px 网格。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+#hp-main {
+  --sect-roomy:   calc(var(--space-apple-section, 80px) * 1.5); /* 120：Hero / CTA / 转幕出血 */
+  --sect-base:    var(--space-apple-section, 80px);             /* 80 ：标准 section */
+  --sect-compact: calc(var(--space-apple-section, 80px) * 0.5); /* 40 ：capability 工具壳 / 折叠切片 */
+  --gap-act-intro: 2rem; /* 32：幕引底距，替代 0.42×80=33.6 */
+
+  /* 字号阶梯同步挂 #hp-main：转幕高潮 .hp-about-climax__head 与 .hp-about-climax__band
+     在 .hp-about-shell **之外**（section > band > stage > head，shell 只包下方交互），
+     若字号令牌只在 shell 上，高潮标题/巨数取不到 --fs-*，会退回静态 rem 且丢移动端 clamp。
+     挂 #hp-main 后全页（含 climax）统一可见；下方 shell/cta-band/intro 块保留为就近兜底。 */
+  --fs-caption:   clamp(0.7rem, 0.55vw + 0.5rem, 0.8rem);
+  --fs-body:      clamp(0.9rem, 0.4vw  + 0.75rem, 1rem);
+  --fs-lead:      clamp(1rem,   0.5vw  + 0.8rem,  1.25rem);
+  --fs-h3:        clamp(1.2rem, 0.7vw  + 1rem,    1.5625rem);
+  --fs-h2:        clamp(1.5rem, 1vw    + 1.2rem,  2rem);
+  --fs-h1:        clamp(1.8rem, 1.5vw  + 1.4rem,  2.5rem);
+  --fs-display:   clamp(2.4rem, 3.4vw  + 1.5rem,  4rem);
+  --fs-figure:    clamp(3rem,   5vw    + 2rem,    6rem);
+  --fs-figure-xl: clamp(3.6rem, 7vw    + 2rem,    8rem);
+  --lh-caption: 1.4;  --ls-caption:  0.08em;
+  --lh-body:    1.6;  --ls-body:     0;
+  --lh-lead:    1.7;  --ls-lead:     0;
+  --lh-h3:      1.33; --ls-h3:      -0.01em;
+  --lh-h2:      1.2;  --ls-h2:      -0.015em;
+  --lh-h1:      1.15; --ls-h1:      -0.02em;
+  --lh-display: 1.08; --ls-display: -0.025em;
+  --lh-figure:  0.96; --ls-figure:  -0.04em;
+}
+
+/* P8 留白节奏：section padding 统一三档语义 modifier（roomy 120 / base 80 / compact 40，落 8px 网格）。
+   令牌 --sect-* 挂 #hp-main（见上，.hp-section 的公共祖先）；padding 规则全部收拢在本文件
+   （about-acts.css 不再声明 section padding），靠下面的声明顺序 + 特异性形成清晰级联，
+   杜绝「0.82/0.56 任意系数」与「--compact 被 act 上下文覆盖失效」两类旧 bug：
+
+     声明顺序（同特异性按序取胜，特异性从低到高再到最高）：
+     1) .hp-about-act .hp-section              (0,2,0)  base 80  —— 所有 about section 都在 .hp-about-act 内
+     2) .hp-section.hp-about-section--roomy    (0,2,0)  roomy120 —— Hero（与 1) 同特异性，声明在后故取胜）
+     3) .hp-section.hp-about-section--compact  (0,2,0)  compact40 —— 数据密集模块
+     4) .hp-about-act--capability .hp-section  (0,2,0)  compact40 —— 展章整章紧凑
+     5) .hp-about-capability__slices .hp-section (0,2,0) 40        —— 排行/肽切片更紧
+     6) .hp-about-act .hp-section.hp-about-climax (0,3,0) roomy120 — 转幕高潮，特异性最高
+   ⚠️ 刻意不用 #hp-main .hp-section 做兜底：ID 特异性 (1,1,0) 会压过所有 modifier，令 compact/roomy
+   全部失效（重蹈 --compact 被覆盖的覆辙）。 */
+.hp-about-act .hp-section               { padding: var(--sect-base, 80px) 0; }    /* 1) base 80 */
+.hp-section.hp-about-section--roomy     { padding: var(--sect-roomy, 120px) 0; }  /* 2) 120 */
+.hp-section.hp-about-section--compact   { padding: var(--sect-compact, 40px) 0; } /* 3) 40 */
+.hp-about-act--capability .hp-section   { padding: var(--sect-compact, 40px) 0; } /* 4) 40 */
+.hp-about-capability__slices .hp-section{ padding: calc(var(--sect-base, 80px) * 0.5) 0; } /* 5) 40 */
+/* 6) 转幕高潮：208→120，屏息感交给出血带负 margin（见 .hp-about-climax__band） */
+.hp-about-act .hp-section.hp-about-climax { padding: var(--sect-roomy, 120px) 0; }
+
+/* 幕引底距：0.42×80=33.6 → --gap-act-intro(32)，落 8 网格。规则在 about-acts.css（本文件只定令牌）。 */
 @media (max-width: 768px) {
-  .hp-about-section--roomy { padding: calc(var(--space-apple-section, 80px) * 0.9) 0; }
-  .hp-about-section--compact { padding: calc(var(--space-apple-section, 80px) * 0.5) 0; }
+  /* 移动端：节奏令牌整体收拢（clamp 已自动缩字号，此处只收 padding） */
+  #hp-main {
+    --sect-roomy: 4rem;      /* 64 */
+    --sect-base: 3rem;       /* 48 */
+    --sect-compact: 1.5rem;  /* 24 */
+    --gap-act-intro: 1.5rem; /* 24 */
+  }
 }
 
 /* P0 section 间 hairline 渐变短线：64px 主色居中发丝线，消解相邻 section 生硬切换 */
@@ -495,7 +591,7 @@
   writing-mode: vertical-rl;
   text-orientation: mixed; /* 数字沿竖轴旋转 90°，读作一条向下的序号脊 */
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.875rem; /* 14px：小而清晰的边注，不再是大水印 */
+  font-size: var(--fs-caption, 0.8rem); /* 14→12.8px：小而清晰的边注，归 caption 档，不再是大水印 */
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.18em;
@@ -583,7 +679,7 @@
 .hp-about-cta-band {
   position: relative;
   overflow: hidden;
-  padding: calc(var(--space-apple-section, 80px) * 1.5) 0;
+  padding: var(--sect-roomy, 120px) 0; /* roomy 档 120：与 Hero 首尾呼吸对称（原 1.5×80 硬编码） */
   background:
     /* 右上光源：emerald 高光，撑起 focal + 进深（比原 0.08 明显但克制） */
     radial-gradient(90% 80% at 88% 8%, rgba(16, 185, 129, 0.32), transparent 60%),
@@ -621,13 +717,16 @@
 /* a11y：深绿渐变带上的 eyebrow 用固定浅色 #d1fae5（亮暗主题均 ≥7:1）。
    原 var(--color-primary-200) 在暗色色阶反转成深绿 #065f46，压深绿 band 几乎读不到。 */
 .hp-about-cta-band .hp-eyebrow { color: #d1fae5; }
-/* A1+A2：CTA 标题启用衬线（典籍厚重）+ 升到 **80–88px display**，与 Hero 首尾尺度对称收尾 */
+/* A1+A2：CTA 标题启用衬线（典籍厚重）+ 升到 **figure 档 96px**，与 Hero 首尾尺度对称收尾。
+   修 bug②：旧 clamp(2.75rem,5.5vw,5.5rem) 在 1440 解出 79.2px（5.5vw 主导），88px 只在
+   ≥1600 视口才出现——「CTA 88」意图在主流屏不成立。现直接锁 --fs-figure(96)，1440 即成立，
+   与 Hero figure 双峰首尾呼应。 */
 .hp-about-cta-band .hp-h2 {
   color: #ffffff;
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: clamp(2.75rem, 5.5vw, 5.5rem); /* 44 → 88px CTA display 巨字 */
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  font-size: var(--fs-figure, 6rem); /* 96px CTA figure 巨字，与 Hero 首尾对称 */
+  line-height: var(--lh-figure, 0.96);
+  letter-spacing: var(--ls-figure, -0.04em);
   /* 编辑式排版：display 标题用 balance 平衡断行。
      12 个 CJK 字（携手推进药食同源配方研发）在 672px 列里本会断成
      「…药食同源配」/「方研发」——把"配方"一词拆到两行。balance 把两行
@@ -706,11 +805,12 @@
    令牌纪律：只用现有 var(--color-primary*)/var(--text-*)/var(--space-apple-*)，
    零新色零依赖；深绿渐变沿用 CTA band 同款令牌（primary-surface→primary→压深）。
    ═══════════════════════════════════════════════════════════════════════════════ */
-/* 体量与呼吸：转幕上下各留 ≥200px 空白（屏息感），让它在体量上真正成为最高潮。
-   带 .hp-about-act 前缀使特异性 (0,3,0) 稳压 about-acts.css 的 .hp-about-act .hp-section
-   收拢 padding（(0,2,0)），确保转幕呼吸不被幕级节奏覆盖（与 import 顺序无关）。 */
+/* 体量与呼吸：转幕外 padding 统一到 roomy 档 120px（原 2.6×80≈208px 硬撑已删）。
+   「屏息感」改由出血带 .hp-about-climax__band 的负 margin 制造（见下），不再靠 208px 填充。
+   带 .hp-about-act 前缀使特异性 (0,3,0) 稳压幕级 .hp-about-act .hp-section(base=80) 的 (0,2,0)，
+   确保转幕呼吸不被幕级节奏覆盖（与 import 顺序无关）。 */
 .hp-about-act .hp-section.hp-about-climax {
-  padding: calc(var(--space-apple-section, 80px) * 2.6) 0; /* ≈208px 上下呼吸 */
+  padding: var(--sect-roomy, 120px) 0; /* 120px 上下呼吸，对齐 8px 网格 */
 }
 /* 满宽出血带：宽度锁死视口，左右抵达 x=0→1440（全页唯一满版跨页）。
    深绿渐变沿用 CTA band 同款令牌，与收尾首尾呼应；负 margin 顶到 section padding 之上。 */
@@ -744,11 +844,16 @@
 }
 /* a11y：转幕出血带 eyebrow 固定浅色 #d1fae5（亮暗 ≥7:1），避免暗色色阶反转成深绿不可读。 */
 .hp-about-climax__head .hp-eyebrow { color: #d1fae5; }
+/* 转幕高潮标题：修 bug①——此前的 clamp 解出 68px 且 font-family 丢了（实测 Inter 无衬线），
+   是全页唯一非衬线的 h2，丢了这个页「section 标题=衬线典籍」的核心语义。
+   现锁 --fs-display(64) + 衬线四件套（serif/600/1.08/−0.025em）。
+   衬线由 A1 的 .hp-about-climax__head .hp-h2 衬线规则保证（不靠 import 顺序），
+   display 字号在此显式声明，特异性与 about-acts.css 同为 (0,2,0) 但 about.css 单一来源，无双写。 */
 .hp-about-climax__head .hp-h2 {
   color: #ffffff;
-  font-size: clamp(2.5rem, 5vw, 4.25rem); /* 40→68px：转幕标题，全页最大 section 级标题 */
-  line-height: 1.06;
-  letter-spacing: -0.025em;
+  font-size: var(--fs-display, 4rem); /* 68→64px：转幕高潮，全页最高 section 级衬线标题 */
+  line-height: var(--lh-display, 1.08);
+  letter-spacing: var(--ls-display, -0.025em);
   text-wrap: balance;
   margin-bottom: var(--space-apple-md, 16px);
 }
@@ -770,7 +875,7 @@
 .hp-about-climax__label {
   display: block;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-overline, 0.75rem);
+  font-size: var(--fs-caption, 0.75rem);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   /* a11y：出血带 overline 站名从 0.68 提到 0.92（≥4.5:1），半透明白低对比修复 */
@@ -779,10 +884,10 @@
 }
 .hp-about-climax__value {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: clamp(2.5rem, 4.5vw, 4rem); /* 40→64px：舞台主数，深绿带上白字 */
-  line-height: 0.98;
+  font-size: var(--fs-figure, 6rem); /* 96px：舞台主数（原 64px），深绿带上白字，归 figure 数字家族 */
+  line-height: var(--lh-figure, 0.96);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--ls-figure, -0.04em);
   font-variant-numeric: tabular-nums;
   color: #ffffff;
   margin: 0 0 var(--space-apple-md, 16px);
@@ -827,7 +932,7 @@
 .hp-about-climax__node-metric {
   flex: 0 0 auto;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-caption, 0.75rem);
+  font-size: var(--fs-caption, 0.75rem);
   font-variant-numeric: tabular-nums;
   /* a11y：指标文字从 0.7 提到 0.92（≥4.5:1） */
   color: rgba(255, 255, 255, 0.92);
@@ -836,7 +941,7 @@
 .hp-about-climax__node--potential .hp-about-climax__node-metric { color: #d1fae5; }
 .hp-about-climax__more {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-caption, 0.75rem);
+  font-size: var(--fs-caption, 0.75rem);
   letter-spacing: 0.04em;
   /* a11y：more 链接文字从 0.62 提到 0.88（≥4.5:1） */
   color: rgba(255, 255, 255, 0.88);
@@ -883,8 +988,8 @@
   }
   .hp-about-climax__track-line { width: auto; height: 0; flex: 1 1 auto; border-left: 0; border-top: 1px dashed rgba(255, 255, 255, 0.4); }
   .hp-about-climax__track .hp-about-track-chevron:last-child { display: none; }
-  .hp-about-climax__value { font-size: clamp(2.25rem, 8vw, 3rem); }
-  .hp-about-climax__head .hp-h2 { font-size: clamp(2rem, 7vw, 2.75rem); }
+  .hp-about-climax__value { font-size: var(--fs-figure); }   /* 移动端落 figure clamp 下限 48px */
+  .hp-about-climax__head .hp-h2 { font-size: var(--fs-display); } /* 移动端落 display clamp 下限 38.4px */
 }
 
 /* P4b 网络药理 满宽 12 栏轨道带（旧示意条，转幕升级为满宽出血舞台后已无 DOM 调用，
@@ -986,9 +1091,12 @@
 
 /* A1 衬线建「典籍×计算」双重智慧：about 页所有 section 主标题启用 Noto Serif SC。
    作用域限定：仅 .hp-about-shell 内的 .hp-h2（06/07/08/09 数据模块）+ .hp-about-cta-band 内
-   的 .hp-h2（CTA）。Hero 标题已用 .hp-about-hero-title 单独处理。共用 .hp-h2 的其它页面不受影响。 */
+   的 .hp-h2（CTA）+ 转幕 .hp-about-climax__head 内的 .hp-h2（转幕高潮）。
+   ⚠️ 转幕高潮 h2 明确列入：它是全页视觉顶点，此前实测渲染成 Inter 无衬线（bug①），这里
+   一律 serif 兜底。Hero 标题已用 .hp-about-hero-title 单独处理。共用 .hp-h2 的其它页面不受影响。 */
 .hp-about-shell .hp-h2,
 .hp-about-cta-band .hp-h2,
+.hp-about-climax__head .hp-h2,
 .hp-about-hero-title {
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', serif);
 }
@@ -1013,34 +1121,30 @@
 
 /* A5 数据英雄数字：44px 主数，从 hp-kpi-value(封顶 40px、几乎与 32px 标题同尺度)拉开落差。
    主数 primary-metric 用 .hp-about-kpi-hero；图谱深度最大关系数用 .hp-about-kpi-hero-xl。 */
-.hp-about-kpi-hero {
-  font-size: clamp(3rem, 4.5vw, 4rem); /* 48→64px 主数（原 44px），与 32px 从数拉开落差 */
-  line-height: 1.05;
+/* A5 数据英雄数字：figure 档 96px mono tabular，紫色「现代科学可计算」语义。
+   kpi-hero / kpi-hero-xl 统一 figure(96)——实测 64/96 两档归一，巨数戏剧性由 figure-xl(128)
+   承担更高一档。行高/字距走 figure 三件套（0.96 / −0.04em），tabular-nums 对齐数位。 */
+.hp-about-kpi-hero,
+.hp-about-kpi-hero-xl {
+  font-size: var(--fs-figure); /* 96px 主数 */
+  line-height: var(--lh-figure);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--ls-figure);
   font-variant-numeric: tabular-nums;
   color: var(--color-accent); /* 主数即「现代科学可计算」语义，紫色出场 */
 }
-.hp-about-kpi-hero-xl {
-  font-size: clamp(3.5rem, 7vw, 6rem); /* 56→96px 图形化巨数，跨栏成「数字地形」 */
-  line-height: 0.98;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-accent);
-}
-/* A5 次级从数：回落 32px(--text-h2)，与 44px 主数拉开主/从落差；色归本草墨绿。 */
+/* A5 次级从数：回落 h2 档 32px，与 96px 主数拉开主/从落差；色归本草墨绿。 */
 .hp-about-kpi-sub {
-  font-size: var(--text-h2, 2rem); /* 32px */
-  line-height: 1.1;
+  font-size: var(--fs-h2); /* 32px */
+  line-height: var(--lh-h2);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-primary-800, #065f46);
 }
-/* 图谱深度紧凑从数：24px(--text-h3)，构成非对称构图里的小卡层级。 */
+/* 图谱深度紧凑从数：h3 档 25px，构成非对称构图里的小卡层级。 */
 .hp-about-kpi-tiny {
-  font-size: var(--text-h3, 1.5rem); /* 24px */
-  line-height: 1.1;
+  font-size: var(--fs-h3); /* 25px */
+  line-height: var(--lh-h3);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-primary-800, #065f46);
@@ -1140,31 +1244,33 @@
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* 图形化巨数：mono/tabular，跨栏排成「数字地形」（≠ 衬线陈述句的语义）。
-   在用：证据分级主卡英雄数字（文献确证条目数）——真正的 128px display 巨字时刻。 */
+   在用：证据分级主卡英雄数字（文献确证条目数）——真正的 128px display 巨字时刻。
+   figure-xl 档 128px：全页唯一破格档，比 figure(96) 高一档，构成 96→128 翻倍收尾。 */
 .hp-about-figure-xl {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: clamp(4rem, 9vw, 8rem); /* 64 → 128px 巨数 */
-  line-height: 0.96;
-  letter-spacing: -0.04em;
+  font-size: var(--fs-figure-xl, 8rem); /* 128px 巨数 */
+  line-height: var(--lh-figure, 0.96);
+  letter-spacing: var(--ls-figure, -0.04em);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-/* section h2 解放：8 个模块恒定 32px → 44px(--text-h2-xl)，打破中段尺度坍塌。
-   :not(.hp-about-hero-title) 把 Hero 巨字排除在外（Hero 已单独 96px）；
-   CTA h2 在 .hp-about-inner 非 shell，不受此规则影响（已单独 88px）。
+/* section h2：36/40/44 三档 h2 合并为一档 h1(40)，清掉 4–8px 噪声。
+   :not(.hp-about-hero-title) 把 Hero 巨字排除在外（Hero 由 hero-signature.css 接管）；
+   CTA h2 在 .hp-about-cta-band（非 shell），不受此规则影响（已单独 figure 96px）。
+   转幕高潮 h2 由下面 .hp-about-climax__head .hp-h2 覆盖为 display(64)，构成幕级 crescendo 顶点。
    特异性 (0,3,0) > 共用 .hp-h2 (0,1,0)，且作用域锁死 .hp-about-shell，不污染其它页。 */
 .hp-about-shell .hp-h2:not(.hp-about-hero-title) {
-  font-size: var(--text-h2-xl, 2.75rem); /* 44px */
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-h1);            /* 40px：统一 section h2 */
+  line-height: var(--lh-h1);
+  letter-spacing: var(--ls-h1);
   margin-bottom: calc(var(--hp-about-baseline, 26px) * 1); /* 基线节奏 */
 }
 
-/* 正文 lead 编辑感：16px → 18px / lh 1.7。仅作用域 .hp-about-shell，不动共用 .hp-lead。 */
+/* 正文 lead 编辑感：16px → lead 档 20px / lh 1.7。仅作用域 .hp-about-shell，不动共用 .hp-lead。 */
 .hp-about-shell .hp-lead {
-  font-size: 1.125rem; /* 18px */
-  line-height: 1.7;
+  font-size: var(--fs-lead);          /* 20px */
+  line-height: var(--lh-lead);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
