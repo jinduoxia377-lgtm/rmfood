@@ -585,6 +585,20 @@
   hyphens: auto;
 }
 
+/* ═══ P15 CJK 字距归零 ═══
+   刻度里的负字距（--ls-figure -0.04em / --ls-display -0.025em / --ls-h1 -0.02em）
+   是给拉丁 display 做视觉对齐的：西文字面窄、字形间有天然留白，收紧后更紧凑。
+   汉字是方块字，负 tracking 会把字面互相逼近、读作拥挤（96px 宣言上每字 -3.84px，
+   10 字一行共压掉 42px）。故中文页面一律归零；en/de 保留负字距。
+   caption 的 +0.08em 是正向字距，中文小字也适用，不在此列。 */
+html[lang^="zh"] #hp-main .hp-about-hero-title,
+html[lang^="zh"] #hp-main .hp-about-act .hp-h2,
+html[lang^="zh"] #hp-main .hp-about-act .text-h5,
+html[lang^="zh"] #hp-main .hp-about-cta-band .hp-h2,
+html[lang^="zh"] #hp-main .hp-about-act__marker {
+  letter-spacing: 0;
+}
+
 /* P8 留白节奏：section padding 统一三档语义 modifier（roomy 120 / base 80 / compact 40，落 8px 网格）。
    令牌 --sect-* 挂 #hp-main（见上，.hp-section 的公共祖先）；padding 规则全部收拢在本文件
    （about-acts.css 不再声明 section padding），靠下面的声明顺序 + 特异性形成清晰级联，
