@@ -1,0 +1,44 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   TYPE SCALE · 全站九档字号阶梯（单一权威来源）
+
+   背景：这套阶梯原本只写在 about.css 的 #hp-main 块里，而 about.css 由
+   /about-platform 的 section 组件按需 import——直链 / 时 about.css 不加载，
+   首页取到的 --fs-* 全是 UNDEFINED，于是首页自己另起了一套 56/32/16/15/14/12。
+   这就是「同一站点两套排版系统」的根因。
+
+   本文件把阶梯提到 HomePage.css 的加载路径上（HomePage.tsx 在 App.tsx 里同步
+   import，是首屏根入口，必然加载），于是 / 与 /about-platform 共用同一套刻度。
+
+   挂载点：#hp-main（SectionLayout 渲染的 <main>，两条路由都有）。
+   刻度本身是 clamp，移动端自动降档；--fs-body 固定 1rem（下限 14.4 在手机上偏小）。
+
+   ⚠️ 与 about.css 的 #hp-main 块目前是**同值重复**（about.css 原样保留未删，
+   以免改动那个被反复修补的文件）。语义上本文件为权威；后续可把 about.css
+   的同名声明删掉收敛为一处。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+#hp-main {
+  /* ── 九档字号（1.25 比例，两端 clamp）── */
+  --fs-caption:   clamp(0.7rem,  0.55vw + 0.5rem, 0.8rem);    /* 11.2 → 12.8 */
+  --fs-body:      1rem;                                        /* 16 固定    */
+  --fs-lead:      clamp(1rem,    0.5vw  + 0.8rem, 1.25rem);   /* 16   → 20  */
+  --fs-h3:        clamp(1.2rem,  0.7vw  + 1rem,   1.5625rem); /* 19.2 → 25  */
+  --fs-h2:        clamp(1.5rem,  1vw    + 1.2rem, 2rem);      /* 24   → 32  */
+  --fs-h1:        clamp(1.8rem,  1.5vw  + 1.4rem, 2.5rem);    /* 28.8 → 40  */
+  --fs-display:   clamp(2.4rem,  3.4vw  + 1.5rem, 4rem);      /* 38.4 → 64  */
+  --fs-figure:    clamp(3rem,    5vw    + 2rem,   6rem);      /* 48   → 96  */
+  --fs-figure-xl: clamp(3.6rem,  7vw    + 2rem,   8rem);      /* 57.6 → 128 */
+
+  /* ── 每档配套行高 / 字距 ── */
+  --lh-caption: 1.4;  --ls-caption:  0.08em;
+  --lh-body:    1.6;  --ls-body:     0;
+  --lh-lead:    1.7;  --ls-lead:     0;
+  --lh-h3:      1.33; --ls-h3:      -0.01em;
+  --lh-h2:      1.2;  --ls-h2:      -0.015em;
+  --lh-h1:      1.15; --ls-h1:      -0.02em;
+  --lh-display: 1.08; --ls-display: -0.025em;
+
+  /* --lh-figure(0.96) 只给**数字**用：它是按拉丁数字墨高调的紧行高。
+     中文宋体字形几乎填满 em 方框，行高 < 字号即行盒重叠（实测两行墨迹间隙 0px）。
+     故所有**含中文**的 figure 档一律改用 --lh-display(1.08)，字距归零。 */
+  --lh-figure:  0.96; --ls-figure:  -0.04em;
+}

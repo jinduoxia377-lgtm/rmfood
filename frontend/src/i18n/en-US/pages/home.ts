@@ -22,6 +22,14 @@ export default {
       menuClose: 'Close menu',
       language: 'Switch language',
     },
+    /* Accessible name for the home page's 5-card section + the card CTA.
+       Must differ from nav.ariaNav ("Primary navigation"): both used the same name,
+       which produced two identically-named landmarks (measured). Card titles reuse
+       nav.links.*, so the CTA cannot repeat the same word. */
+    overview: {
+      title: 'Platform sections',
+      more: 'Learn more',
+    },
     hero: {
       eyebrow: 'RMFOOD · Formula Design Platform',
       titleLine1: 'Molecular precision,',

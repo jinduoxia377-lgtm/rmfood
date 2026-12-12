@@ -23,6 +23,15 @@ export default {
       menuClose: 'Menü schließen',
       language: 'Sprache wechseln',
     },
+    /* Barrierefreier Name des 5-Karten-Abschnitts auf der Startseite + Karten-CTA.
+       Muss sich von nav.ariaNav ("Hauptnavigation") unterscheiden: beide hatten
+       denselben Namen und erzeugten zwei gleichnamige Landmarks (gemessen).
+       Die Kartentitel nutzen bereits nav.links.*, daher darf der CTA das Wort
+       nicht wiederholen. */
+    overview: {
+      title: 'Plattformbereiche',
+      more: 'Mehr erfahren',
+    },
     hero: {
       eyebrow: 'RMFOOD · Rezeptur-Designplattform',
       titleLine1: 'Molekulare Präzision,',

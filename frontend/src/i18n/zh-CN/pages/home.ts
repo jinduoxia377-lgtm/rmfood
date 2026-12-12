@@ -23,6 +23,14 @@ export default {
       menuClose: '关闭菜单',
       language: '切换语言',
     },
+    /* 首页 5 张入口卡所在分组的可访问名 + 卡片 CTA。
+       分组名必须与顶部导航的「主导航」区分开（曾因两者同名，实测 landmarks 出现
+       两个同名地标、读屏无法分辨）；卡片标题本身复用 nav.links.*，故 CTA 不能再
+       重复同一个词，改用通用「了解更多」。 */
+    overview: {
+      title: '平台入口',
+      more: '了解更多',
+    },
     hero: {
       eyebrow: '莱茵分子 · RMFOOD 配方设计平台',
       titleLine1: '以分子之精准',

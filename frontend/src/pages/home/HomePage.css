@@ -392,3 +392,156 @@
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
   border-radius: var(--radius-Apple-sm);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   首页排版统一到九档刻度（令牌：src/styles/tokens/type-scale.css）
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home
+     · 首页 <main id="hp-main" class="hp-home">（HomePage.tsx）
+     · /about-platform 的 <main id="hp-main"> 没有 .hp-home
+     HomePage.css 同时被 AboutPlatformPage.tsx 显式 import，只有靠 .hp-home 才能把本块
+     完全挡在关于页之外。本文件前半部分的既有全局规则一行未改，本块只做作用域内覆盖。
+
+   动机：首页此前自成一档 56/32/16/15/14/12，与关于页九档（96/64/40/25/20/16/12.8）
+   互不相认。中文标题还套着给拉丁字母调的负字距（--ls-h1 -0.02em / --ls-display -0.025em），
+   中文几乎字字相贴；600 字重在无 600 字面的系统中文上会合成假粗体（实测墨量 1.91×）。
+   本块只用 type-scale.css 已有令牌，不新增字体 / 颜色 / 依赖（全站 0 个 @font-face）。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. 正文基准：body 全局 17px(--text-body-apple) → 九档 body(16 / 1.6) ──
+   只落在 main 上；导航、页脚在 main 之外，字号不受影响。 */
+#hp-main.hp-home {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+/* ── 2. 标题三件套（H1 / CTA 的 H2 / 导览卡 h3）的公共约束 ──
+   · 含中文的标题一律衬线 + 400；
+   · font-synthesis-weight: none 是硬保险：系统中文（微软雅黑 / 宋体）没有 600/700 字面，
+     浏览器会合成假粗体，把笔画糊成一团；
+   · letter-spacing 归零：--ls-h1(-0.02em) / --ls-display(-0.025em) 是给拉丁字母调的，
+     套在中文上字与字几乎相贴（已实测缺陷）；
+   · text-wrap: balance 收孤字（渐进增强，不支持该属性的浏览器直接忽略）。 */
+#hp-main.hp-home :is(.hp-hero-title, #hp-cta-title, .hp-overview-card__title) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+/* H1 · figure 档（48 → 96）。
+   ⚠️ 含中文的 figure 档行高必须用 --lh-display(1.08)，不能用 --lh-figure(0.96)：
+   宋体字形几乎填满 em 方框，0.96 会让两行墨迹直接相接（实测行间空隙 0px）。
+   另注：桌面 96px 时六字一行约 576px，而 Hero 左栏（max-w-6xl 双列：1152-64-48 → 520px）
+   放不下 → 每个 <br> 段都会折行；平衡断行见紧接的 .hp-accent 规则。 */
+#hp-main.hp-home .hp-hero-title {
+  font-size: var(--fs-figure);
+  line-height: var(--lh-display);
+}
+
+/* H1 里的强调 span（第二行）需要自己的「可平衡块盒」：
+   实测 text-wrap: balance 只均分了 <br> 之前的段（以分子 / 之精准 3+3），
+   强调 span 仍是贪婪断行 → 96px 六字 = 576px 放不进 520px 栏宽，
+   末字「慧」被挤成 1 字孤行（实测行宽 288/288/480/96）。给它 inline-block +
+   max-width:100% + 自己的 balance 后，两段都落 3+3（288/288 + 288/288），无孤字。
+   只改盒模型，颜色/字体/字号仍继承标题。 */
+#hp-main.hp-home .hp-hero-title .hp-accent {
+  display: inline-block;
+  max-width: 100%;
+  text-wrap: balance;
+}
+
+/* CTA 的 H2 · display 档（38.4 → 64），白色由 tsx 的 text-white 保留，这里不碰颜色。 */
+#hp-main.hp-home #hp-cta-title {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+}
+
+/* 导览卡 h3 · h3 档（19.2 → 25）。
+   该 <h3> 由 HomePage.tsx 新增（原先是 hp-eyebrow 的 span），这里接管它的盒模型：
+   抹掉 UA / base 层 h3 的默认外边距，底部留 --space-apple-sm(12px) 承接原来 eyebrow
+   的下间距（卡片描述段自带 mt-2）。 */
+#hp-main.hp-home .hp-overview-card__title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  margin: 0 0 var(--space-apple-sm);
+}
+
+/* ── 3. Hero 副标题 / 导语：lead 档（16 → 20 / 1.7）──
+   原 17px 是 --text-body-apple 的遗留，与九档 body 只差 1px（噪声）。 */
+#hp-main.hp-home .hp-hero-sub,
+#hp-main.hp-home .hp-lead {
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+}
+
+/* ── 4. 正文段避孤字（渐进增强）──
+   实测中文末行有 3 处孤字（21/21/21/21/2、18/19/17/18/2、15/2）。
+   text-wrap: pretty 只在支持的浏览器（Chromium 117+）生效，不支持则退回普通换行。 */
+#hp-main.hp-home p {
+  text-wrap: pretty;
+}
+
+/* ── 5. 按钮 / 表单：消灭 15px 与 14px 两档噪声，统一回 body 档 ──
+   · CTA 按钮原 15px(--text-body)；
+   · 表单标签原 14px(text-body-sm)；
+   · 输入框 / 下拉 / 多行框原 15px —— 顺带解决 iOS Safari「<16px 聚焦自动放大页面」；
+   · 卡片描述、表单合规说明、勾选同意文案原 14px —— 九档里没有 14 档，回 body。
+   选择器都用 :is() 归并，避免逐条重复。 */
+#hp-main.hp-home :is(.hp-cta-primary, .hp-cta-outline),
+#hp-main.hp-home form :is(label, label > span, button[type="submit"], input, select, textarea),
+#hp-main.hp-home form > p,
+#hp-main.hp-home .hp-card p,
+#hp-main.hp-home .hp-card > span {
+  font-size: var(--fs-body);
+}
+
+/* ── 6. 眉标：caption 档 + 等宽 + 中文字距归零 ──
+   原 12px + letter-spacing 0.14em(1.68px)，是给西文 uppercase 调的；
+   眉标实际是中英混排（「莱茵分子 · RMFOOD 配方设计平台」），中文套 0.14em 会字字拉散。 */
+#hp-main.hp-home .hp-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: 0;
+}
+
+/* ── 7. 移动端层级救援：必须压制全站的 !important 归一化 ──
+   styles/utilities/mobile.css 有一条全站 iOS-HIG 归一：
+     @media (max-width: 767px){ main h1{20px!important} main h2{18px!important} }
+   它会把首页 H1 压到 20px、CTA H2 压到 18px，而 h3 仍按 --fs-h3 是 19.2px
+   → 390 实测「h3(19.2) > H2(18)」层级倒挂（H1 20 也几乎贴到 h3）。
+   about.css 第 718-741 行已用「更高特异性 + 同级 !important」的同一手法救援本页
+   （(1,n,0) 稳压 main h1/h2 的 (0,0,2)）；这里沿用，只作用于首页 main。
+   覆盖后 390 实测：H1 51.5 / H2 38.4 / h3 19.2 / body 16，顺序成立；
+   320 宽同样成立（48 / 38.4 / 19.2 / 16）。不改令牌文件。 */
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-hero-title {
+    font-size: var(--fs-figure) !important;   /* 390：51.5；320：48 */
+  }
+  #hp-main.hp-home #hp-cta-title {
+    font-size: var(--fs-display) !important;  /* 390：38.4；767：50.1 */
+  }
+}
+
+/* ── 8. 兜底：Tailwind 的 text-body（= --text-body-apple 15px）归到 body 档 ──
+   合作区底部「也可直接邮件联系」与「进入平台」两个按钮写的是 text-body 类，
+   不在第 5 节 :is(.hp-cta-primary, .hp-cta-outline) 里，实测仍是 15px——
+   九档没有 15 这一档（它原本就是 --text-body-apple 的 17/15 遗留体系）。
+   (1,2,0) 稳压 Tailwind 工具类的 (0,1,0)；--fs-body 就是 16px，
+   与 text-body 的本意一致，不引入新偏差。 */
+#hp-main.hp-home .text-body {
+  font-size: var(--fs-body);
+}
+
+/* ── 9. 德文长词断行（仅 320 宽触发）──
+   320px 下德文复合词会溢出容器：合作 H2 实测 237>224、卡片描述 183>176
+   （页面整体无横向滚动，是容器内文字被裁）。只对 de 生效，且只收窄到
+   正文与 CTA 标题——H1 是展示级大字，不参与连字符断词。
+   注意 html 的 lang 是 de-DE，必须用前缀匹配 ^= 而非 =，否则整条规则不命中。
+   与 about.css 的 P14 断词块同一手法（overflow-wrap + hyphens）。 */
+html[lang^="de"] #hp-main.hp-home :is(#hp-cta-title, .hp-card p, .text-body-sm, .hp-lead) {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}

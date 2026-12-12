@@ -18,7 +18,7 @@
  * i18n：全部可见文案经 react-i18next t('pages.home.*') 组装。
  * 路由：公开访问（未登录访客的根入口）；已登录用户由 App.tsx 重定向到 /dashboard。
  */
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
@@ -27,6 +27,10 @@ import { useReveal } from './useReveal';
 import { HomeNav } from './HomeChrome';
 import SiteFooter from '@/components/layout/SiteFooter';
 import './HomePage.css';
+/* 九档字号阶梯提到首屏根入口的加载路径上：HomePage 在 App.tsx 里同步 import，
+   必然加载，于是 / 与 /about-platform 拿到同一套 --fs-* / --lh-*（此前直链 /
+   时这些令牌全是 UNDEFINED，首页才另起了一套 56/32/16/15/14/12）。 */
+import '@/styles/tokens/type-scale.css';
 
 // ── Hero ───────────────────────────────────────────────────────
 function MoleculeVisual() {
@@ -106,7 +110,12 @@ function Hero() {
   const { t } = useTranslation();
   return (
     <section className="hp-section pt-[calc(96px+64px)]" aria-labelledby="hp-hero-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
+      {/* 栅格 7/5 而非 50/50：H1 是 figure 档（--fs-figure，1440 下 96px），
+          中文六字 = 576px。50/50 时左栏只有 520px，H1 必然断成 4 行 3+3，
+          且断点落在「以分子 / 之精准」——把「分子之精准」这个短语从中间劈开，
+          语义破碎。7/5 后左栏 606px（1024 下 532px，而该断点字号 83.2px×6=499px），
+          两句宣言各占一行，母题 SVG 仍得 433px（其 max-w-md 为 448px，正常缩放）。 */}
+      <div className="max-w-6xl mx-auto px-6 lg:px-8 grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 items-center">
         <div>
           <span className="hp-eyebrow">{t('pages.home.hero.eyebrow')}</span>
           <h1 id="hp-hero-title" className="hp-hero-title">
@@ -141,8 +150,17 @@ const OVERVIEW_CARDS = [
 function PlatformOverview() {
   const { t } = useTranslation();
   return (
-    <section className="hp-section hp-section-alt" aria-label={t('pages.home.nav.ariaNav')}>
+    /* 地标命名：此处原本是 aria-label={t('pages.home.nav.ariaNav')}，与顶部 <nav>
+       解析出同一个可访问名「主导航」，屏幕阅读器按地标跳转时看到两个同名 landmark
+       无法区分（axe「landmark-unique」）。现改用 pages.home.overview.title
+       （平台入口 / Platform sections / Plattformbereiche），与顶部导航区分开。
+       同时补一个视觉隐藏的 <h2> 作为分组标题：此前 H1 之后直接是卡片 H3，
+       axe heading-order 报跳级；补上后层级为 H1 → H2(此) → 5×H3 → H2(合作)。 */
+    <section className="hp-section hp-section-alt" aria-labelledby="hp-overview-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
+        <h2 id="hp-overview-title" className="sr-only">
+          {t('pages.home.overview.title')}
+        </h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {OVERVIEW_CARDS.map(({ to, label, desc }) => (
             <Link
@@ -151,12 +169,19 @@ function PlatformOverview() {
               className="hp-card hp-reveal block group p-[var(--space-apple-lg)]"
               style={{ color: 'var(--text-primary)' }}
             >
-              <span className="hp-eyebrow">{t(label)}</span>
+              {/* 语义：卡片名必须是 heading，否则读屏用户无法按标题（H）跳转这 5 个入口。
+                  a 可包含 flow content，故 h3 置于 Link 内合法（且无嵌套 a）。
+                  样式一律交给 .hp-overview-card__title（HomePage.css 由排版专家维护），此处不写内联样式。 */}
+              <h3 className="hp-overview-card__title">
+                {t(label)}
+              </h3>
               <p className="text-body-sm leading-[1.7] mt-2" style={{ color: 'var(--text-secondary)' }}>
                 {t(desc)}
               </p>
+              {/* 此前这里又渲染了一次 {t(label)}，与上方 h3 完全相同——同一张卡片里
+                  同一个词出现两遍（「关于平台 … 关于平台 →」）。改用通用 CTA 文案。 */}
               <span className="inline-flex items-center gap-1.5 mt-4 text-body-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-                {t(label)} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                {t('pages.home.overview.more')} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
               </span>
             </Link>
           ))}
@@ -198,6 +223,7 @@ function validateInquiry(v: InquiryFormValues): Record<string, string> {
 
 function CollaborateForm() {
   const { t } = useTranslation();
+  const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<InquiryFormValues>({
     name: '', email: '', organization: '', phone: '',
     inquiryType: 'research', message: '', consent: false,
@@ -223,7 +249,16 @@ function CollaborateForm() {
     e.preventDefault();
     const errs = validateInquiry(values);
     setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) {
+      /* 校验失败时若焦点原地不动，读屏用户听不到任何变化（错误文案只在控件获得焦点时才经
+         aria-describedby 播报）。故聚焦首个无效控件，把「无效 + 具体原因」一次性送进朗读队列；
+         纯焦点移动，不新增任何文案/i18n key。 */
+      const firstInvalid = (['name', 'email', 'message', 'consent'] as const).find((f) => errs[f]);
+      if (firstInvalid) {
+        formRef.current?.querySelector<HTMLElement>(`#hp-inq-${firstInvalid}`)?.focus();
+      }
+      return;
+    }
 
     setPending(true);
     setErrorKind(null);
@@ -274,8 +309,9 @@ function CollaborateForm() {
 
   if (success) {
     return (
+      // 与表单同一类缺陷：成功态原本也写死 bg-white，暗色下近白文字压白底不可见。
       <div
-        className="mt-8 max-w-2xl mx-auto rounded-[var(--radius-Apple-md)] bg-white p-[var(--space-apple-lg)] text-center"
+        className="mt-8 max-w-2xl mx-auto rounded-[var(--radius-Apple-md)] bg-[var(--bg-surface)] p-[var(--space-apple-lg)] text-center"
         role="status"
       >
         <CheckCircle2 size={32} aria-hidden="true" style={{ color: 'var(--color-success)' }} />
@@ -290,22 +326,33 @@ function CollaborateForm() {
     borderColor: hasError ? 'var(--color-error)' : 'var(--border-color)',
     color: 'var(--text-primary)',
   });
-  const errText = (key?: string) =>
+  const errText = (key: string | undefined, fieldId: string) =>
     key ? (
-      <p className="text-xs mt-1" style={{ color: 'var(--color-error-text)' }}>{t(key)}</p>
+      /* 错误文案带稳定 id，供控件的 aria-describedby 引用：
+         读屏用户聚焦控件时才能听到「为什么无效」（WCAG 3.3.1 错误可感知 / 4.1.3 状态消息）。
+         注意：id 只在出错时渲染，aria-describedby 也只在出错时输出，避免悬空引用。 */
+      <p id={`${fieldId}-error`} className="text-xs mt-1" style={{ color: 'var(--color-error-text)' }}>{t(key)}</p>
     ) : null;
 
   return (
+    // ⚠️ 不能用 bg-white：它是写死的白色、没有暗色变体。暗色模式下表单底仍是
+    // rgb(255,255,255)，而标签文字走 --text-primary 变成 rgb(241,245,249)（近白），
+    // 实测对比度仅 1.10:1，标签肉眼完全不可见（WCAG 1.4.3 严重不达标）。
+    // --bg-surface 亮色=#ffffff、暗色=#0f172a，随主题翻转。
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       noValidate
-      className="mt-8 max-w-2xl mx-auto text-left rounded-[var(--radius-Apple-md)] bg-white p-[var(--space-apple-lg)]"
+      className="mt-8 max-w-2xl mx-auto text-left rounded-[var(--radius-Apple-md)] bg-[var(--bg-surface)] p-[var(--space-apple-lg)]"
     >
       {/* 合规中性说明：研究/产业合作对接，非医疗咨询渠道 */}
       <p className="text-body-sm leading-[1.6] mb-5" style={{ color: 'var(--text-secondary)' }}>
         {t('pages.home.collaborate.form.note')}
       </p>
 
+      {/* 输入框/下拉/文本域同理：原来也是写死 bg-white，而它们的文字色是 --text-primary，
+          暗色下「近白文字 + 白底」，用户敲进去的内容完全看不见。统一换 --bg-surface
+          （亮色=#ffffff，与改前零差异；暗色=#0f172a，文字对比度约 16:1）。 */}
       <div className="grid md:grid-cols-2 gap-4">
         <div>
           <label htmlFor="hp-inq-name" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
@@ -315,11 +362,12 @@ function CollaborateForm() {
             id="hp-inq-name" name="name" type="text" autoComplete="name"
             value={values.name} onChange={(e) => setField('name', e.target.value)}
             placeholder={t('pages.home.collaborate.form.namePlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-white text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
             style={inputStyle(!!fieldErrors.name)}
             aria-invalid={!!fieldErrors.name}
+            aria-describedby={fieldErrors.name ? 'hp-inq-name-error' : undefined}
           />
-          {errText(fieldErrors.name)}
+          {errText(fieldErrors.name, 'hp-inq-name')}
         </div>
         <div>
           <label htmlFor="hp-inq-email" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
@@ -329,11 +377,12 @@ function CollaborateForm() {
             id="hp-inq-email" name="email" type="email" autoComplete="email"
             value={values.email} onChange={(e) => setField('email', e.target.value)}
             placeholder={t('pages.home.collaborate.form.emailPlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-white text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
             style={inputStyle(!!fieldErrors.email)}
             aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? 'hp-inq-email-error' : undefined}
           />
-          {errText(fieldErrors.email)}
+          {errText(fieldErrors.email, 'hp-inq-email')}
         </div>
         <div>
           <label htmlFor="hp-inq-org" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
@@ -343,7 +392,7 @@ function CollaborateForm() {
             id="hp-inq-org" name="organization" type="text" autoComplete="organization"
             value={values.organization} onChange={(e) => setField('organization', e.target.value)}
             placeholder={t('pages.home.collaborate.form.orgPlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-white text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
             style={inputStyle(false)}
           />
         </div>
@@ -355,7 +404,7 @@ function CollaborateForm() {
             id="hp-inq-phone" name="phone" type="tel" autoComplete="tel"
             value={values.phone} onChange={(e) => setField('phone', e.target.value)}
             placeholder={t('pages.home.collaborate.form.phonePlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-white text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
             style={inputStyle(false)}
           />
         </div>
@@ -368,7 +417,7 @@ function CollaborateForm() {
         <select
           id="hp-inq-type" name="inquiryType"
           value={values.inquiryType} onChange={(e) => setField('inquiryType', e.target.value as InquiryType)}
-          className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-white text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+          className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
           style={inputStyle(false)}
         >
           {INQUIRY_TYPES.map((opt) => (
@@ -387,27 +436,37 @@ function CollaborateForm() {
           id="hp-inq-message" name="message" rows={5} maxLength={4000}
           value={values.message} onChange={(e) => setField('message', e.target.value)}
           placeholder={t('pages.home.collaborate.form.messagePlaceholder')}
-          className="w-full px-3 py-2 rounded-[var(--radius-Apple-sm)] border bg-white text-body leading-[1.6] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+          className="w-full px-3 py-2 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body leading-[1.6] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
           style={inputStyle(!!fieldErrors.message)}
           aria-invalid={!!fieldErrors.message}
+          aria-describedby={fieldErrors.message ? 'hp-inq-message-error' : undefined}
         />
-        {errText(fieldErrors.message)}
+        {errText(fieldErrors.message, 'hp-inq-message')}
       </div>
 
       <div className="mt-4">
-        <label htmlFor="hp-inq-consent" className="flex items-start gap-2.5 cursor-pointer">
+        {/* WCAG 2.5.8（AA）：原 checkbox 仅 h-4 w-4 = 16×16px 的可点区，低于 24×24 下限，
+            手机上很难点中。视觉尺寸保持不变（16px 方框是设计语言的一部分），
+            只把 <label> 撑成 ≥44px 高的触控目标并把内容垂直居中：
+            文字行高 1.6 × 14px ≈ 22px + 上下 py-3(12px×2) = 46px ≥ 44px。
+            label 与 input 通过 htmlFor/id 关联，点击 label 任意位置都会切换勾选。 */}
+        <label
+          htmlFor="hp-inq-consent"
+          className="flex items-center gap-2.5 py-3 cursor-pointer min-h-[44px]"
+        >
           <input
             id="hp-inq-consent" name="consent" type="checkbox"
             checked={values.consent} onChange={(e) => setField('consent', e.target.checked)}
-            className="mt-1 h-4 w-4 rounded border"
+            className="h-4 w-4 shrink-0 rounded border"
             style={{ accentColor: 'var(--color-primary)' }}
             aria-invalid={!!fieldErrors.consent}
+            aria-describedby={fieldErrors.consent ? 'hp-inq-consent-error' : undefined}
           />
           <span className="text-body-sm leading-[1.6]" style={{ color: 'var(--text-primary)' }}>
             {t('pages.home.collaborate.form.consent')} *
           </span>
         </label>
-        {errText(fieldErrors.consent)}
+        {errText(fieldErrors.consent, 'hp-inq-consent')}
       </div>
 
       {errorKind && (
@@ -503,7 +562,7 @@ export default function HomePage() {
         {t('pages.home.skipLink')}
       </a>
       <HomeNav />
-      <main id="hp-main" ref={mainRef} tabIndex={-1}>
+      <main id="hp-main" className="hp-home" ref={mainRef} tabIndex={-1}>
         <Hero />
         <PlatformOverview />
         <Collaborate />
