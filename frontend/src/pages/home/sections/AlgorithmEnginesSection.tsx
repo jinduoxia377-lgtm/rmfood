@@ -21,7 +21,11 @@ export function AlgorithmEnginesSection() {
   const ref = useReveal<HTMLElement>();
 
   return (
-    <section ref={ref} className="hp-section hp-algorithm-engines" aria-labelledby="hp-ae-title">
+    <section
+      ref={ref}
+      className="hp-section hp-section-alt hp-algorithm-engines"
+      aria-labelledby="hp-ae-title"
+    >
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div className="hp-ae-head hp-reveal">
           <h2 id="hp-ae-title" className="hp-ae-title">
