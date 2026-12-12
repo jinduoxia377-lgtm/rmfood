@@ -15,10 +15,6 @@ import '../about.css';
 
 const USE_CASE_ICONS = [FlaskConical, Factory, Microscope];
 
-/** 序号脊竖排 section 名（接 about.css .hp-about-bignum::after{content:attr(data-label)} 钩子）。
- *  纯展示/aria-hidden 装饰，走本文件常量而非新增 i18n 键。 */
-const SPINE_LABEL = '适用对象';
-
 export function UseCasesSection() {
   const { t } = useTranslation();
   const ref = useReveal<HTMLElement>();
@@ -31,7 +27,6 @@ export function UseCasesSection() {
   return (
     <section ref={ref} id="about-use-cases" className="hp-section" aria-labelledby="hp-use-cases-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}></span>
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.useCases.eyebrow')}</span>
           <h2 id="hp-use-cases-title" className="hp-h2">{t('pages.about.useCases.title')}</h2>

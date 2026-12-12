@@ -434,7 +434,8 @@
    不引入外部依赖、不新增任何颜色。线条/网格/描边均为「精致」而非「炫技」。
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-/* 内容壳：作为描边序号/网络母题的定位上下文，并抬升到网格底纹之上 */
+/* 内容壳：作为网络母题等绝对定位装饰的定位上下文，并抬升到网格底纹之上
+   （数字脊移除后，这里不再承载竖排序号的 containing block） */
 .hp-about-shell {
   position: relative;
   z-index: 1;
@@ -557,74 +558,27 @@
   background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
 }
 
-/* ═══ 序号脊 counter：序号按渲染顺序自动生成（详注见 .hp-about-bignum::before）═══
-   挂页面级 <main#hp-main>（SectionLayout 单一祖先，跨全部 Act）。递增挂在**恒定存在的稳定
-   载体**上，而非 .hp-section 本身——这是「竖排脊恒定轴」的关键：
-     • .hp-about-node —— AboutPlatformPage.tsx 里包住每个常显逻辑 section 的 wrapper，永远
-       挂载，展开/收起都不增减 → 常显模块编号恒定；
-     • .hp-capability__disclosure —— 排行/肽浏览器的折叠壳，收起时也渲染（只露摘要条），
-       恒定占一个号 → 展开工具时脊上不再凭空多出插在中间的一条。
-   .hp-section 自身**不再递增**：工具展开时挂载的 .hp-section 落在 disclosure 内，不重复占号，
-   脊上 01–09 与交互状态彻底解耦。 */
-#hp-main { counter-reset: about-section 0; }
-#hp-main .hp-about-node,
-#hp-main .hp-capability__disclosure { counter-increment: about-section; }
+/* ═══ 导航轴收敛：数字脊已整条移除（P11 并行导航系统精简）═══
+   /about-platform 曾并行 4 套导航/结构轴：① 竖排边注数字脊（counter 01-09）② 幕引 marker
+   （承/转/展/合）③ section counter ④ 发丝线分隔。UX 实测确认 ①③ 与 ② 语义重复，现只保留
+   ②幕引 marker（about-acts.css .hp-about-act__marker）+ ④发丝线（本文件 .hp-about-divider）。
 
-/* P1 → T3 竖排边注轴（margin-as-structure）：
-   原为「透明描边大序号」水印（右上、70px、3% 可见度），现改造为**可见实色 mono 竖排序号**，
-   落在**页边距轴 x≈144**，writing-mode:vertical-rl 贴着页边距向下走，
-   成为贯穿全页的**第二根编辑轴**。序号从 3% 水印 → 结构元素（实色主色、mono、可读）。
+   移除内容（全部在本文件，一次性）：
+     • #hp-main{counter-reset:about-section} + .hp-about-node / .hp-capability__disclosure 的
+       counter-increment（载体只剩纯计数钩子，无任何样式）；
+     • .hp-about-bignum 的绝对定位竖排脊本体 + ::before{content:counter(...)} 序号；
+     • .hp-about-bignum::after{content:attr(data-label)} 竖排 section 名（与各 section 自带
+       h2/eyebrow 文案重复，且 3 个 section 的 data-label 是硬编码中文，EN/DE 页出现
+       「01 Evidence grading / 02 数据来源」混排）；
+     • ≤1023px 的 .hp-about-bignum{display:none} 兜底、.hp-about-cta-band .hp-about-bignum
+       与 .dark .hp-about-bignum 的颜色覆盖（随本体一起失效）。
 
-   归位页边距轴（G3）：.hp-about-bignum 绝对定位于 .hp-about-shell（唯一 positioned 祖先），
-   left:0 命中 shell 的**外缘**（padding-box 左边）= 居中壳左缘 = 1440 视口下的 x≈144 页边距，
-   而 12 栏栅格内容从 shell 内容盒 x≈176 起（px-8=32px 沟槽）——序号脊因此稳居内容**左侧 32px
-   的页边距列**，成为独立的第二轴，而非压在内容上。刻意保留 shell 内定位（而非移出到 section）：
-   10 个 section 共用同一 shell 定位上下文，序号脊起点/落点逐屏一致；若部分移出 section 部分留在
-   shell，两套 containing block 会让脊的竖向起点随 section padding 漂移、滚动时忽高忽低。
-
-   若某轨给 .hp-about-bignum 加 data-label 属性，::after 会把 section 名一并竖排（i18n 安全：
-   文本仍来自 tsx 的 t()，CSS 只负责排版，绝不硬编码文案）。 */
-.hp-about-bignum {
-  position: absolute;
-  top: 0;
-  left: 0; /* x=144 边注轴：shell 左边距沟槽（lg px-8=32px 内），内容主轴 x=176 之左 */
-  writing-mode: vertical-rl;
-  text-orientation: mixed; /* 数字沿竖轴旋转 90°，读作一条向下的序号脊 */
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--fs-caption, 0.8rem); /* 14→12.8px：小而清晰的边注，归 caption 档，不再是大水印 */
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.18em;
-  color: var(--color-primary); /* 实色主色：从「隐身」到「结构可见」的关键一跃 */
-  background: none;
-  -webkit-text-stroke: 0; /* 清除原透明描边 */
-  pointer-events: none;
-  user-select: none;
-}
-.hp-about-bignum::before {
-  /* 序号由 CSS counter 按渲染顺序自动生成，不再是 tsx 硬编码字面量。
-     根因：五幕重排只改了 AboutPlatformPage 的渲染顺序，组件里的「01-09」字面量还是旧平铺序，
-     页面读出来 01→06→07→08→03→02… 全乱。counter 挂页面级 <main#hp-main>、在**恒定载体**
-     (.hp-about-node / .hp-capability__disclosure) 上递增，序号恒等于模块在页面里的真实位置，
-     将来重排也自动正确。
-     counter-increment 挂稳定载体而非 .hp-section：capability 章的排行/肽浏览器折叠壳
-     (.hp-capability__disclosure) 收起时也渲染、恒定占号，展开时挂载的 .hp-section 不再额外
-     递增 → 竖排脊 01–09 恒定，不随手风琴展开/收起漂移。 */
-  content: counter(about-section, decimal-leading-zero);
-  letter-spacing: 0.18em;
-}
-/* 竖排 section 名（可选钩子）：仅当 tsx 提供 data-label 时出现，纯 i18n 安全。 */
-.hp-about-bignum::after {
-  content: attr(data-label);
-  margin-block-start: 0.75em; /* 序号下方接排 section 名，同一条竖轴 */
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-@media (max-width: 1023px) {
-  /* 移动端边距沟槽太窄，竖排脊会挤占内容 → 收起竖排脊，保持单栏干净 */
-  .hp-about-bignum { display: none; }
-}
+   实测依据（1440×900，dev）：数字脊=竖排 mono 12.8px @x=144、逐 section、实色主色；幕引=
+   横排 serif 64px @x=168、逐幕（4 条）、0.34 水印。两者视觉不同但同在左侧 24px 内的同一
+   竖向轴、都在枚举页面结构；且脊上编号有洞（折叠壳占号不渲染 → 实读 01,02,03,04,05,08）。
+   故保留幕引承担分章感，删除数字脊。
+   ⚠️ 各 section 组件内的 <span class="hp-about-bignum"> 现为惰性空 span（无 ::before/::after
+   内容 → 零尺寸、不参与布局），属该轨后续清理范围，不在本文件。 */
 
 /* P2 Hero 真渐变强调：background-clip:text + --gradient-text-primary。
    ⚠️ 手写绕开 .text-gradient-* 的白字陷阱：必须 color/text-fill-color 皆 transparent。 */
@@ -709,10 +663,6 @@
     transparent 100%
   );
   pointer-events: none;
-}
-.hp-about-cta-band .hp-about-bignum {
-  color: rgba(255, 255, 255, 0.85); /* CTA 深绿带上竖排边注脊用白，与白字标题同调 */
-  -webkit-text-stroke: 0;
 }
 /* a11y：深绿渐变带上的 eyebrow 用固定浅色 #d1fae5（亮暗主题均 ≥7:1）。
    原 var(--color-primary-200) 在暗色色阶反转成深绿 #065f46，压深绿 band 几乎读不到。 */
@@ -992,6 +942,108 @@
   .hp-about-climax__head .hp-h2 { font-size: var(--fs-display); } /* 移动端落 display clamp 下限 38.4px */
 }
 
+/* ── 转幕交互壳分层（默认视图降密）─────────────────────────────────────────────
+   转幕下方那张 hp-card 里的「安静注脚」此前一次性摊开 8 个行动点（检索 / chips /
+   筛选 / 排序 / 展开全部 / 化合物卡 / 相关肽 / 登录），默认视图密度过高。
+   现分两层：外层只留 4 个行动点（检索输入+提交 / 热门药材 chips / 「共 N 个化合物」
+   摘要 / 一个 disclosure 触发），筛选·排序·化合物网格·相关肽·登录引导收进默认收起的面板。
+
+   令牌纪律：只用既有 --text-* / --border-color / --color-primary* / --space-apple-*
+   / --fs-caption / --radius-Apple-*，零新色零依赖。
+   a11y：触发是真实 <button type="button">，aria-expanded/aria-controls 由 tsx 提供，
+   触控热区 ≥44px，键盘 Enter/Space 原生可达；chevron 旋转由 aria-expanded 驱动。 */
+
+/* 摘要行：左「共 N 个化合物」数据事实，右一个展开触发；上方一根发丝线与 chips 分层 */
+.hp-about-climax__summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-apple-md, 1rem);
+  align-items: center;
+  margin-top: var(--space-apple-lg, 1.5rem);
+  padding-top: var(--space-apple-md, 1rem);
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.hp-about-climax__summary-text {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+/* 摘要附注（后端 total_compounds 大于本次返回条数时的「含 N 个化合物」） */
+.hp-about-climax__summary-aside {
+  margin-left: 0.5rem;
+  font-size: var(--fs-caption, 0.75rem);
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+/* 展开触发：克制描边 pill，hover 只走主色描边 + 主色淡底，不抢转幕高潮 */
+.hp-about-climax__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.hp-about-climax__toggle:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+}
+
+.hp-about-climax__toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ChevronDown：收起 ▾ / 展开 ▴。只做图标旋转，不做高度过渡——
+   面板是条件渲染（React 卸载），高度动画需要测量，会带来抖动与布局跳变。 */
+.hp-about-climax__chevron {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+
+.hp-about-climax__toggle[aria-expanded='true'] .hp-about-climax__chevron {
+  transform: rotate(180deg);
+}
+
+/* 展开后的完整数据面板：筛选/排序 + 化合物网格 + 相关肽 + 登录引导 */
+.hp-about-climax__panel {
+  padding-top: var(--space-apple-xs, 0.25rem);
+}
+
+/* 390 窄屏：摘要与触发上下堆叠，触发左对齐（不居中，避免与表单提交按钮抢中轴） */
+@media (max-width: 639px) {
+  .hp-about-climax__summary {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-apple-sm, 0.5rem);
+    align-items: start;
+  }
+  .hp-about-climax__toggle {
+    justify-self: start;
+  }
+}
+
+/* 降低动效偏好：chevron 不再旋转过渡，直接切换 */
+@media (prefers-reduced-motion: reduce) {
+  .hp-about-climax__toggle,
+  .hp-about-climax__chevron {
+    transition: none;
+  }
+}
+
 /* P4b 网络药理 满宽 12 栏轨道带（旧示意条，转幕升级为满宽出血舞台后已无 DOM 调用，
    保留规则以备降级/复用；连线 chevron 在新舞台里由 .hp-about-climax__track 接管配色） */
 .hp-about-pipeline {
@@ -1109,12 +1161,6 @@
 }
 .hp-about-cta-band .hp-h2 { color: #ffffff; } /* CTA 深绿渐变带上保持白字 */
 
-/* A6 dark 模式适配：竖排边注轴在暗色下用浅绿实色才可见（色阶反转，亮侧 primary-300
-   对应暗侧 primary-600）。原描边方案已随 T3 改为实色，这里改调 color 而非 text-stroke。 */
-.dark .hp-about-bignum {
-  color: var(--color-primary-600);
-}
-
 /* A4 紫色语义化：--color-accent(紫)=分子/现代/计算旗手。只点在数据快照模块「最该跳出来的
    可计算语义」上（关键数值/快照指纹/图谱关系数），克制出场，不大面积刷。 */
 .hp-about-num-accent { color: var(--color-accent); }
@@ -1159,7 +1205,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════════
    T1 · 真正的 12 栏编辑栅格（提供「动态非对称」snap 点）
    内容区 1152px（.hp-about-shell max-w-6xl）= 12 栏 + 11 沟槽(24px)。
-   左主轴 x=176=第 1 栏；新增边注轴 x=144=页边距列（见 .hp-about-bignum 竖排脊）。
+   左主轴 x=176=第 1 栏（数字脊移除后，页边距列 x≈144 不再有第二根竖轴）。
    snap 点 = 176 + n×92（col 68 + gutter 24），暴露为 --hp-about-col-unit 供参考；
    实际布局用 fr 栅格（响应式稳健），col-span 工具类让 section 敢占不同栏宽组合。
    作用域：全部限定 .hp-about-shell 内，绝不污染共用 .hp-h2/.hp-lead 的其它页面。

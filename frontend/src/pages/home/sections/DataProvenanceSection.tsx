@@ -31,10 +31,6 @@ import '../../../components/brand/brand-icons.css';
 import '../data-graphics.css';
 import '../about.css';
 
-/** 序号脊竖排 section 名（接 about.css .hp-about-bignum::after{content:attr(data-label)} 钩子）。
- *  纯展示/aria-hidden 装饰，走本文件常量而非新增 i18n 键。 */
-const SPINE_LABEL = '数据来源';
-
 /** 数字字段缺 0/缺失时不显示 0 当卖点。 */
 function fmt(n: number | undefined): string | null {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? formatKpiNumber(n) : null;
@@ -108,7 +104,6 @@ export function DataProvenanceSection() {
       aria-labelledby="hp-about-provenance-title"
     >
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" aria-hidden="true" data-label={SPINE_LABEL}></span>
         <div className="max-w-2xl mb-6">
           <span className="hp-eyebrow">{t('pages.about.dataProvenance.eyebrow')}</span>
           <h2 id="hp-about-provenance-title" className="hp-h2">{t('pages.about.dataProvenance.title')}</h2>

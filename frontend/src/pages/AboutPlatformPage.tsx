@@ -12,6 +12,12 @@
  *   展·看得见的能力 → 原料检索（常显）+ [活性排行 + 肽浏览器]（默认折叠，点击展开挂载，工具真正降体量）
  *   合·与谁同行     → 适用对象 + CTA
  *
+ * 导航轴（P11 精简：4 套 → 2 套）：本页只保留 ① 幕引 marker（承/转/展/合，见 about-acts.css）
+ *   与 ② 发丝线分隔（.hp-about-divider，见 about.css）。原第三/四套「竖排数字脊 counter 01-09」
+ *   （.hp-about-bignum 竖排本体 + #hp-main counter）已整条删除——语义与幕引重复，且编号有洞
+ *   （折叠工具占号不渲染）。曾包住每个 section 的 .hp-about-node 只是 counter 钩子、无任何样式，
+ *   已随计数一并移除，section 现在直接平铺在幕容器内。
+ *
  * 真实交互功能（公开轻量预览 + 登录引导，均实测 200 有真数据，与受保护 /databases 页去重）：
  *   - IngredientSearchSection：药食同源原料实时检索 + 详情(关联确证活性肽+DOI)，接 food-materials
  *   - NetworkPharmacologySection：药材→化合物两跳链路(OB/DL/MW)，接 cross-search(KG 全谱需鉴权故用此替代)
@@ -153,46 +159,33 @@ export default function AboutPlatformPage() {
       <SectionLayout>
         {/* 起·我们从哪来 —— Hero 典籍宣言即开篇，不加幕引 */}
         <div className="hp-about-act hp-about-act--origin">
-          <div className="hp-about-node">
-            <AboutSection />
-          </div>
+          <AboutSection />
         </div>
 
         <div className="hp-about-divider" aria-hidden="true" />
 
         {/* 承·凭什么可信 —— 先讲如何诚实对待证据（信任根基前置） */}
         <Act name="trust">
-          <div className="hp-about-node">
-            <EvidenceGradingSection />
-          </div>
-          <div className="hp-about-node">
-            <DataProvenanceSection />
-          </div>
-          <div className="hp-about-node">
-            <GraphDepthSection />
-          </div>
+          <EvidenceGradingSection />
+          <DataProvenanceSection />
+          <GraphDepthSection />
         </Act>
 
         <div className="hp-about-divider" aria-hidden="true" />
 
         {/* 转·我们怎么做 —— 君臣佐使 × 网络药理方法论（视觉高潮） */}
         <Act name="method">
-          <div className="hp-about-node">
-            <NetworkPharmacologySection />
-          </div>
+          <NetworkPharmacologySection />
         </Act>
 
         <div className="hp-about-divider" aria-hidden="true" />
 
         {/* 展·看得见的能力 —— 检索常显 + [排行 + 肽浏览器] 折叠收拢为一章，工具真正降体量 */}
         <Act name="capability">
-          <div className="hp-about-node">
-            <IngredientSearchSection />
-          </div>
+          <IngredientSearchSection />
           <div className="hp-capability">
-            {/* 两个工具的折叠壳 .hp-capability__disclosure 恒定挂载（收起时只渲染摘要条），
-                是排行/肽浏览器在竖排脊上的「稳定载体」：无论展开与否都占一个序号，
-                展开挂载的 .hp-section 不再额外递增 → 脊上编号恒定不漂移。 */}
+            {/* 两个工具的折叠壳默认收起（只渲染摘要条），点击才挂载完整交互工具。
+                注：此壳曾是竖排数字脊的 counter 稳定载体，数字脊已移除，此处只承担折叠与发丝线。 */}
             <ToolDisclosure tool="ranking" />
             <ToolDisclosure tool="explorer" />
           </div>
@@ -202,9 +195,7 @@ export default function AboutPlatformPage() {
 
         {/* 合·与谁同行 —— 适用对象 + CTA */}
         <Act name="audience">
-          <div className="hp-about-node">
-            <UseCasesSection />
-          </div>
+          <UseCasesSection />
           <AboutCTA />
         </Act>
       </SectionLayout>

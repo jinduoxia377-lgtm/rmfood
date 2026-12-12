@@ -31,6 +31,7 @@ import {
   LogIn,
   Dna,
   ChevronRight,
+  ChevronDown,
   FlaskConical,
 } from 'lucide-react';
 import { useReveal } from '../useReveal';
@@ -69,6 +70,14 @@ const DL_THRESHOLD = 0.18;
 /** 化合物默认折叠条数（超出则显示「展开全部」）。 */
 const COMPOUND_COLLAPSE_COUNT = 12;
 
+/**
+ * 交互壳分层：默认视图只保留 4 个行动点（检索输入+提交 / 热门药材 chips /
+ * 「共 N 个化合物」摘要 / 一个「查看完整数据」展开触发），
+ * 筛选·排序条、化合物网格、相关肽、登录引导全部收进默认收起的面板。
+ * 面板 id 供 disclosure 的 aria-controls 指认。
+ */
+const CLIMAX_PANEL_ID = 'climax-data-panel';
+
 type FilterMode = 'all' | 'potential';
 type SortMode = 'ob' | 'mw';
 
@@ -92,6 +101,10 @@ export function NetworkPharmacologySection() {
   const [sortMode, setSortMode] = useState<SortMode>('ob');
   const [showAllCompounds, setShowAllCompounds] = useState(false);
   const [expandedCompoundKey, setExpandedCompoundKey] = useState<string | null>(null);
+  // 完整数据面板的 disclosure 开关（默认收起）。仅控制挂载与否；
+  // filterMode/sortMode/showAllCompounds/expandedCompoundKey 始终留在本组件 state 里，
+  // 收起面板不会重置它们（条件渲染只卸载 DOM，不丢 state）。
+  const [panelOpen, setPanelOpen] = useState(false);
 
   // ?herb= 为单一事实源：输入/chips/排行页带入都只改 URL，这里统一拉取（深链挂载即检索）。
   //   默认药材预加载：herbParam 为空时 fallback 到 DEFAULT_HERB（茯苓），使满宽出血高潮带默认渲染，
@@ -347,232 +360,256 @@ export function NetworkPharmacologySection() {
             </p>
           )}
 
-          {/* 客户端筛选 + 排序控制条 */}
-          {!loading && allCompounds.length > 0 && (
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="text-caption" style={{ color: 'var(--text-secondary)' }}>
-                {t('pages.about.platform.explore.filterLabel')}
-              </span>
-              <button
-                type="button"
-                aria-pressed={filterMode === 'all'}
-                onClick={() => setFilterMode('all')}
-                className="hp-about-chip text-caption px-3 py-1.5"
-                style={filterMode === 'all' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
-              >
-                {t('pages.about.platform.explore.filterAll')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={filterMode === 'potential'}
-                onClick={() => setFilterMode('potential')}
-                className="hp-about-chip text-caption px-3 py-1.5 inline-flex items-center gap-1"
-                style={filterMode === 'potential' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
-              >
-                <Sparkles size={12} />
-                {t('pages.about.platform.explore.filterPotential')}
-              </button>
-              <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
-                {t('pages.about.platform.explore.sortLabel')}
-              </span>
-              <button
-                type="button"
-                aria-pressed={sortMode === 'ob'}
-                onClick={() => setSortMode('ob')}
-                className="hp-about-chip text-caption px-3 py-1.5"
-                style={sortMode === 'ob' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
-              >
-                {t('pages.about.platform.explore.sortObDesc')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={sortMode === 'mw'}
-                onClick={() => setSortMode('mw')}
-                className="hp-about-chip text-caption px-3 py-1.5"
-                style={sortMode === 'mw' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
-              >
-                {t('pages.about.platform.explore.sortMwDesc')}
-              </button>
-            </div>
-          )}
-
-          {/* 化合物计数 + 展开全部 / 折叠 */}
-          {!loading && allCompounds.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-body-sm" style={{ color: 'var(--text-secondary)' }}>
-                {t('pages.about.platform.explore.compoundTotal', { count: formatNumber(allCompounds.length) })}
-                {matchSummary?.total_compounds !== undefined &&
-                  matchSummary.total_compounds > allCompounds.length && (
-                    <span className="text-caption ml-2">
-                      （{t('pages.about.platform.explore.compoundsCount', { count: formatNumber(matchSummary.total_compounds) })}）
-                    </span>
-                  )}
-              </span>
-              {sorted.length > COMPOUND_COLLAPSE_COUNT && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllCompounds((v) => !v)}
-                  className="hp-about-chip text-caption px-3 py-1.5"
-                >
-                  {showAllCompounds ? t('pages.about.platform.explore.collapse') : t('pages.about.platform.explore.expandAll')}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* 化合物卡片网格（OB/DL/MW；阈值高亮潜在活性；可点展开 ADME 详情） */}
-          {!loading && shown.length > 0 && (
-            <div className="mt-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {shown.map((c, i) => {
-                const isPotentialFlag = isPotential(c);
-                const ob = formatDecimal1(c.ob);
-                const dl = formatDecimal2(c.dl);
-                const mw = formatDecimal1(c.mw);
-                const key = c.mol_id ?? `${c.name}-${i}`;
-                const isOpen = expandedCompoundKey === key;
-                const caco2 = formatDecimal1(c.caco2);
-                const alogp = formatDecimal1(c.alogp);
-                const bbb = formatDecimal1(c.bbb);
-                return (
-                  <div
-                    key={key}
-                    className={`hp-card p-4 ${isPotentialFlag ? 'hp-reveal' : ''}`}
-                    style={isPotentialFlag ? { borderColor: 'var(--color-primary)' } : undefined}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleCompound(key)}
-                        aria-expanded={isOpen}
-                        className="inline-flex items-center gap-1 text-left text-body-sm font-medium"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        <ChevronRight
-                          size={14}
-                          className={`hp-about-chevron shrink-0 ${isOpen ? 'open text-[var(--color-primary)]' : 'text-[var(--text-tertiary,var(--text-secondary))]'}`}
-                        />
-                        {c.name}
-                      </button>
-                      {isPotentialFlag && (
-                        <span className="hp-about-highlight text-caption px-2 py-0.5 gap-1 shrink-0">
-                          <Sparkles size={12} /> {t('pages.about.platform.explore.potentialActive')}
-                        </span>
-                      )}
-                    </div>
-                    {c.mol_id && (
-                      <p className="text-caption mt-1" style={{ color: 'var(--text-secondary)' }}>
-                        {t('pages.about.platform.explore.molIdLabel')} {c.mol_id}
-                      </p>
-                    )}
-                    <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption" style={{ color: 'var(--text-secondary)' }}>
-                      {ob !== null && (
-                        <span>{t('pages.about.platform.explore.obLabel')} {ob}</span>
-                      )}
-                      {dl !== null && (
-                        <span>{t('pages.about.platform.explore.dlLabel')} {dl}</span>
-                      )}
-                      {mw !== null && (
-                        <span>{t('pages.about.platform.explore.mwLabel')} {mw}</span>
-                      )}
-                    </dl>
-                    {/* 展开：ADME / 类药性补充字段（实测响应含，缺失即隐藏） */}
-                    {isOpen && (
-                      <dl className="mt-2 pt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption" style={{ borderTop: '1px solid var(--border-color,#e2e8f0)', color: 'var(--text-secondary)' }}>
-                        {caco2 !== null && (
-                          <span>{t('pages.about.platform.explore.caco2Label')} {caco2}</span>
-                        )}
-                        {alogp !== null && (
-                          <span>{t('pages.about.platform.explore.alogpLabel')} {alogp}</span>
-                        )}
-                        {bbb !== null && (
-                          <span>{t('pages.about.platform.explore.bbbLabel')} {bbb}</span>
-                        )}
-                        {c.hacc !== undefined && (
-                          <span>{t('pages.about.platform.explore.haccLabel')} {c.hacc}</span>
-                        )}
-                        {c.hdon !== undefined && (
-                          <span>{t('pages.about.platform.explore.hdonLabel')} {c.hdon}</span>
-                        )}
-                      </dl>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* 相关肽分区（related_peptides，与化合物并列；序列/来源/活性/相关性） */}
-          {!loading && relatedPeptides.length > 0 && (
-            <div className="mt-6">
-              <p className="inline-flex items-center gap-1.5 text-body-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                <Dna size={14} className="text-[var(--color-primary)]" />
-                {t('pages.about.platform.explore.relatedPeptidesTitle')}
-                <span className="text-caption" style={{ color: 'var(--text-secondary)' }}>
-                  ({formatNumber(relatedPeptides.length)})
-                </span>
-                {matchSummary?.matched_peptides !== undefined && (
-                  <span className="text-caption" style={{ color: 'var(--text-secondary)' }}>
-                    · {t('pages.about.platform.explore.matchedPeptides', { count: formatNumber(matchSummary.matched_peptides) })}
+          {/* ③ 摘要行 + ④ 展开触发：默认视图始终在外层可见。
+              摘要复用既有 compoundTotal 键（共 N 个化合物）；触发是真实 <button>，
+              aria-expanded/aria-controls 指向下方条件渲染的完整数据面板。 */}
+          <div className="hp-about-climax__summary">
+            <p className="text-body-sm hp-about-climax__summary-text">
+              {t('pages.about.platform.explore.compoundTotal', { count: formatNumber(allCompounds.length) })}
+              {matchSummary?.total_compounds !== undefined &&
+                matchSummary.total_compounds > allCompounds.length && (
+                  <span className="hp-about-climax__summary-aside">
+                    （{t('pages.about.platform.explore.compoundsCount', { count: formatNumber(matchSummary.total_compounds) })}）
                   </span>
                 )}
-              </p>
-              <ul className="mt-2 grid sm:grid-cols-2 gap-2">
-                {relatedPeptides.map((p, i) => {
-                  const mw = formatDecimal1(p.molecular_weight);
-                  const actVal =
-                    typeof p.activity_value === 'number'
-                      ? formatDecimal1(p.activity_value)
-                      : p.activity_value;
-                  return (
-                    <li
-                      key={`${p.sequence}-${i}`}
-                      className="text-caption px-3 py-2"
-                      style={{ border: '1px solid var(--border-color,#e2e8f0)', borderRadius: 'var(--radius-Apple-sm)', color: 'var(--text-secondary)' }}
-                    >
-                      <span className="font-mono font-medium" style={{ color: 'var(--text-primary)' }}>{p.sequence}</span>
-                      {p.activity_type && <span> · {p.activity_type}</span>}
-                      {actVal !== undefined && actVal !== null && (
-                        <span> · {t('pages.about.platform.explore.peptideActivityLabel')} {actVal}</span>
-                      )}
-                      {mw !== null && (
-                        <span> · {t('pages.about.platform.explore.mwLabel')} {mw}</span>
-                      )}
-                      {(p.source_protein || p.source_organism) && (
-                        <span className="block mt-0.5">
-                          {t('pages.about.platform.explore.peptideSource')}{' '}
-                          {[p.source_protein, p.source_organism].filter(Boolean).join(' / ')}
-                        </span>
-                      )}
-                      {p.relevance_score !== undefined && (
-                        <span className="block mt-0.5">
-                          {t('pages.about.platform.explore.peptideRelevance')} {p.relevance_score}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+            </p>
+            <button
+              type="button"
+              className="hp-about-climax__toggle"
+              aria-expanded={panelOpen}
+              aria-controls={CLIMAX_PANEL_ID}
+              onClick={() => setPanelOpen((v) => !v)}
+            >
+              <span>
+                {panelOpen
+                  ? t('pages.about.platform.explore.collapse')
+                  : t('pages.about.platform.explore.showFullData', { defaultValue: '查看完整数据' })}
+              </span>
+              <ChevronDown size={14} className="hp-about-climax__chevron" aria-hidden="true" />
+            </button>
+          </div>
 
-          {/* 空态：检索无结果 / 端点失败降级 */}
+          {/* 空态：检索无结果 / 端点失败降级——留在外层，收起面板时也能立刻看到原因 */}
           {showEmpty && (
-            <p className="text-body-sm mt-6" style={{ color: 'var(--text-secondary)' }}>
+            <p className="text-body-sm mt-4" style={{ color: 'var(--text-secondary)' }}>
               {t('pages.about.platform.explore.emptyHint')}
             </p>
           )}
 
-          {/* 循证说明 + 登录引导 */}
-          {(highlightedCount > 0 || allCompounds.length > 0 || relatedPeptides.length > 0) && (
-            <p className="text-caption mt-5 inline-flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-              <FlaskConical size={13} className="shrink-0 mt-0.5" />
-              {t('pages.about.platform.explore.potentialHint')}
-            </p>
+          {/* ⑤⑥⑦⑧ 完整数据面板：默认收起，展开后筛选/排序/化合物网格/相关肽/登录引导全部照常工作 */}
+          {panelOpen && (
+            <div id={CLIMAX_PANEL_ID} className="hp-about-climax__panel">
+              {/* 客户端筛选 + 排序控制条 */}
+              {!loading && allCompounds.length > 0 && (
+                <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <span className="text-caption" style={{ color: 'var(--text-secondary)' }}>
+                    {t('pages.about.platform.explore.filterLabel')}
+                  </span>
+                  <button
+                    type="button"
+                    aria-pressed={filterMode === 'all'}
+                    onClick={() => setFilterMode('all')}
+                    className="hp-about-chip text-caption px-3 py-1.5"
+                    style={filterMode === 'all' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
+                  >
+                    {t('pages.about.platform.explore.filterAll')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={filterMode === 'potential'}
+                    onClick={() => setFilterMode('potential')}
+                    className="hp-about-chip text-caption px-3 py-1.5 inline-flex items-center gap-1"
+                    style={filterMode === 'potential' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
+                  >
+                    <Sparkles size={12} />
+                    {t('pages.about.platform.explore.filterPotential')}
+                  </button>
+                  <span className="text-caption ml-2" style={{ color: 'var(--text-secondary)' }}>
+                    {t('pages.about.platform.explore.sortLabel')}
+                  </span>
+                  <button
+                    type="button"
+                    aria-pressed={sortMode === 'ob'}
+                    onClick={() => setSortMode('ob')}
+                    className="hp-about-chip text-caption px-3 py-1.5"
+                    style={sortMode === 'ob' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
+                  >
+                    {t('pages.about.platform.explore.sortObDesc')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={sortMode === 'mw'}
+                    onClick={() => setSortMode('mw')}
+                    className="hp-about-chip text-caption px-3 py-1.5"
+                    style={sortMode === 'mw' ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
+                  >
+                    {t('pages.about.platform.explore.sortMwDesc')}
+                  </button>
+                </div>
+              )}
+
+              {/* 展开全部 / 折叠：只作用于下方化合物网格（计数已上移到外层常显摘要行） */}
+              {!loading && sorted.length > COMPOUND_COLLAPSE_COUNT && (
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="button"
+                    aria-expanded={showAllCompounds}
+                    onClick={() => setShowAllCompounds((v) => !v)}
+                    className="hp-about-chip text-caption px-3 py-1.5"
+                  >
+                    {showAllCompounds ? t('pages.about.platform.explore.collapse') : t('pages.about.platform.explore.expandAll')}
+                  </button>
+                </div>
+              )}
+
+              {/* 化合物卡片网格（OB/DL/MW；阈值高亮潜在活性；可点展开 ADME 详情） */}
+              {!loading && shown.length > 0 && (
+                <div className="mt-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {shown.map((c, i) => {
+                    const isPotentialFlag = isPotential(c);
+                    const ob = formatDecimal1(c.ob);
+                    const dl = formatDecimal2(c.dl);
+                    const mw = formatDecimal1(c.mw);
+                    const key = c.mol_id ?? `${c.name}-${i}`;
+                    const isOpen = expandedCompoundKey === key;
+                    const caco2 = formatDecimal1(c.caco2);
+                    const alogp = formatDecimal1(c.alogp);
+                    const bbb = formatDecimal1(c.bbb);
+                    return (
+                      <div
+                        key={key}
+                        className={`hp-card p-4 ${isPotentialFlag ? 'hp-reveal' : ''}`}
+                        style={isPotentialFlag ? { borderColor: 'var(--color-primary)' } : undefined}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleCompound(key)}
+                            aria-expanded={isOpen}
+                            className="inline-flex items-center gap-1 text-left text-body-sm font-medium"
+                            style={{ color: 'var(--text-primary)' }}
+                          >
+                            <ChevronRight
+                              size={14}
+                              className={`hp-about-chevron shrink-0 ${isOpen ? 'open text-[var(--color-primary)]' : 'text-[var(--text-tertiary,var(--text-secondary))]'}`}
+                            />
+                            {c.name}
+                          </button>
+                          {isPotentialFlag && (
+                            <span className="hp-about-highlight text-caption px-2 py-0.5 gap-1 shrink-0">
+                              <Sparkles size={12} /> {t('pages.about.platform.explore.potentialActive')}
+                            </span>
+                          )}
+                        </div>
+                        {c.mol_id && (
+                          <p className="text-caption mt-1" style={{ color: 'var(--text-secondary)' }}>
+                            {t('pages.about.platform.explore.molIdLabel')} {c.mol_id}
+                          </p>
+                        )}
+                        <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption" style={{ color: 'var(--text-secondary)' }}>
+                          {ob !== null && (
+                            <span>{t('pages.about.platform.explore.obLabel')} {ob}</span>
+                          )}
+                          {dl !== null && (
+                            <span>{t('pages.about.platform.explore.dlLabel')} {dl}</span>
+                          )}
+                          {mw !== null && (
+                            <span>{t('pages.about.platform.explore.mwLabel')} {mw}</span>
+                          )}
+                        </dl>
+                        {/* 展开：ADME / 类药性补充字段（实测响应含，缺失即隐藏） */}
+                        {isOpen && (
+                          <dl className="mt-2 pt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption" style={{ borderTop: '1px solid var(--border-color,#e2e8f0)', color: 'var(--text-secondary)' }}>
+                            {caco2 !== null && (
+                              <span>{t('pages.about.platform.explore.caco2Label')} {caco2}</span>
+                            )}
+                            {alogp !== null && (
+                              <span>{t('pages.about.platform.explore.alogpLabel')} {alogp}</span>
+                            )}
+                            {bbb !== null && (
+                              <span>{t('pages.about.platform.explore.bbbLabel')} {bbb}</span>
+                            )}
+                            {c.hacc !== undefined && (
+                              <span>{t('pages.about.platform.explore.haccLabel')} {c.hacc}</span>
+                            )}
+                            {c.hdon !== undefined && (
+                              <span>{t('pages.about.platform.explore.hdonLabel')} {c.hdon}</span>
+                            )}
+                          </dl>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* 相关肽分区（related_peptides，与化合物并列；序列/来源/活性/相关性） */}
+              {!loading && relatedPeptides.length > 0 && (
+                <div className="mt-6">
+                  <p className="inline-flex items-center gap-1.5 text-body-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                    <Dna size={14} className="text-[var(--color-primary)]" />
+                    {t('pages.about.platform.explore.relatedPeptidesTitle')}
+                    <span className="text-caption" style={{ color: 'var(--text-secondary)' }}>
+                      ({formatNumber(relatedPeptides.length)})
+                    </span>
+                    {matchSummary?.matched_peptides !== undefined && (
+                      <span className="text-caption" style={{ color: 'var(--text-secondary)' }}>
+                        · {t('pages.about.platform.explore.matchedPeptides', { count: formatNumber(matchSummary.matched_peptides) })}
+                      </span>
+                    )}
+                  </p>
+                  <ul className="mt-2 grid sm:grid-cols-2 gap-2">
+                    {relatedPeptides.map((p, i) => {
+                      const mw = formatDecimal1(p.molecular_weight);
+                      const actVal =
+                        typeof p.activity_value === 'number'
+                          ? formatDecimal1(p.activity_value)
+                          : p.activity_value;
+                      return (
+                        <li
+                          key={`${p.sequence}-${i}`}
+                          className="text-caption px-3 py-2"
+                          style={{ border: '1px solid var(--border-color,#e2e8f0)', borderRadius: 'var(--radius-Apple-sm)', color: 'var(--text-secondary)' }}
+                        >
+                          <span className="font-mono font-medium" style={{ color: 'var(--text-primary)' }}>{p.sequence}</span>
+                          {p.activity_type && <span> · {p.activity_type}</span>}
+                          {actVal !== undefined && actVal !== null && (
+                            <span> · {t('pages.about.platform.explore.peptideActivityLabel')} {actVal}</span>
+                          )}
+                          {mw !== null && (
+                            <span> · {t('pages.about.platform.explore.mwLabel')} {mw}</span>
+                          )}
+                          {(p.source_protein || p.source_organism) && (
+                            <span className="block mt-0.5">
+                              {t('pages.about.platform.explore.peptideSource')}{' '}
+                              {[p.source_protein, p.source_organism].filter(Boolean).join(' / ')}
+                            </span>
+                          )}
+                          {p.relevance_score !== undefined && (
+                            <span className="block mt-0.5">
+                              {t('pages.about.platform.explore.peptideRelevance')} {p.relevance_score}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {/* 循证说明 + 登录引导（收进面板内：默认视图不抢戏，展开即可得） */}
+              {(highlightedCount > 0 || allCompounds.length > 0 || relatedPeptides.length > 0) && (
+                <p className="text-caption mt-5 inline-flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+                  <FlaskConical size={13} className="shrink-0 mt-0.5" />
+                  {t('pages.about.platform.explore.potentialHint')}
+                </p>
+              )}
+              <Link to="/login" className="hp-cta-outline inline-flex items-center gap-2 mt-4">
+                <LogIn size={16} />
+                {t('pages.about.platform.explore.loginForGraph')}
+              </Link>
+            </div>
           )}
-          <Link to="/login" className="hp-cta-outline inline-flex items-center gap-2 mt-4">
-            <LogIn size={16} />
-            {t('pages.about.platform.explore.loginForGraph')}
-          </Link>
         </div>
       </div>
     </section>

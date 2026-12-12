@@ -100,7 +100,6 @@ export function EvidenceGradingSection() {
   return (
     <section ref={ref} id="about-evidence" className="hp-section hp-about-section--compact hp-about-grid-bg" aria-labelledby="hp-about-evidence-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
-        <span className="hp-about-bignum" data-label={t('pages.about.evidence.eyebrow')} aria-hidden="true"></span>
         <div className="max-w-2xl mb-6">
           <span className="hp-eyebrow">{t('pages.about.evidence.eyebrow')}</span>
           <h2 id="hp-about-evidence-title" className="hp-h2">{t('pages.about.evidence.title')}</h2>
