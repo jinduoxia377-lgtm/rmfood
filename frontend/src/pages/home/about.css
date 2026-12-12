@@ -545,6 +545,29 @@
   }
 }
 
+/* ═══ 移动端层级救援（P12）═══
+   styles/utilities/mobile.css 有一条全站 iOS-HIG 归一：
+     @media (max-width:767px){ main h1{20px!important} main h2{18px!important} }
+   它把本页的 display 层级整条压平——实测 390 视口下 Hero 宣言 20px（应 51.5）、
+   转幕高潮 h2 18px（应 37.3）、CTA h2 18px（应 51.5）、各幕 section h2 18px（应 28.3），
+   而装饰性巨数仍是 51.5/59.3 → 「数字比正牌标题还大」的层级倒挂。
+   本页是编辑式叙事页，幕级 crescendo 必须成立，故在 #hp-main 作用域内用更高特异性
+   + 同级 !important 重新声明（(1,n,0) 稳压 main h1/h2 的 (0,0,2)），只影响本页。 */
+@media (max-width: 767px) {
+  #hp-main .hp-about-hero-title {
+    font-size: var(--fs-figure) !important;   /* 51.5：签名宣言 */
+  }
+  #hp-main .hp-about-shell .hp-h2:not(.hp-about-hero-title) {
+    font-size: var(--fs-h1) !important;       /* 28.3：各幕 section h2 */
+  }
+  #hp-main .hp-about-climax__head .hp-h2 {
+    font-size: var(--fs-display) !important;  /* 37.3：转幕高潮（高于 section h2） */
+  }
+  #hp-main .hp-about-cta-band .hp-h2 {
+    font-size: var(--fs-figure) !important;   /* 51.5：CTA 收口，与宣言首尾对称 */
+  }
+}
+
 /* P0 section 间 hairline 渐变短线：64px 主色居中发丝线，消解相邻 section 生硬切换 */
 .hp-about-divider {
   display: flex;

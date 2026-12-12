@@ -33,6 +33,13 @@ section.hp-section.hp-about-section--roomy#about {
   align-items: center;
 }
 
+/* flex 容器内子项默认收缩到内容宽度：`.hp-about-shell` 会从 1152 缩到 ~1117，
+   导致 Hero 内容列右移 17px、与其余 section 的 144px 内容轴错位。
+   显式撑满，让 mx-auto 重新把 1152 居中到 144（与全页左缘对齐）。 */
+section.hp-section.hp-about-section--roomy#about > .hp-about-shell {
+  width: 100%;
+}
+
 /* 满视口居中构图：宣言在上、翻译之线在下，被大片空白托起（Apple 式 single bold moment）。 */
 .hp-sig {
   width: 100%;
@@ -55,13 +62,13 @@ section.hp-section.hp-about-section--roomy#about {
 /* ═══════════════════════════════════════════════════════════════
    S3 · 衬线宣言（H3）—— 典籍之声
    ═══════════════════════════════════════════════════════════════ */
-/* 覆盖 about.css 的 .hp-about-hero-title(56px)：宣言升到桌面 92px 大尺度衬线。 */
+/* 覆盖 about.css 的 .hp-about-hero-title(56px)：宣言归 figure 档（48→96），与 CTA 96 首尾对称。 */
 .hp-about-hero-title {
   margin: 1.1rem 0 0;
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', serif);
-  font-size: clamp(3.1rem, 6.5vw, 5.75rem); /* 50px → 92px */
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+  font-size: var(--fs-figure, 6rem); /* 原 clamp(3.1rem,6.5vw,5.75rem)=50→92；统一归 figure 档 48→96 */
+  line-height: var(--lh-figure, 0.96);
+  letter-spacing: var(--ls-figure, -0.04em);
   font-weight: 600;
   color: var(--color-primary-800, #065f46);
   text-wrap: balance;
