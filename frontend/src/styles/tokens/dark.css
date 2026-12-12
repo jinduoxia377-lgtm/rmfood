@@ -299,8 +299,8 @@
   /* ═══ Font Family (dark) ═══ */
   /* T11：字体族链必须与 base.css **完全相同**（原 dark 版缺 'Noto Sans TC' / 多 Monaco） */
   --font-sans: 'Inter', 'Noto Sans SC', 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, ui-monospace, monospace;
-  --font-serif: 'Noto Serif SC', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', ui-monospace, monospace;
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', Georgia, 'Times New Roman', 'Songti SC', 'STSong', 'SimSun', serif;
 
   /* ═══ shadcn/ui Theme Variables — dark mode ═══ */
   /* D-9 修复：原为 var(--color-primary-950, #022c22)，而暗色下 --color-primary-950 = #f0fdf4（近白绿），
