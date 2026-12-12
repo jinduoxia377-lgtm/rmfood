@@ -97,7 +97,10 @@
   display: flex;
   align-items: center;
   padding: var(--space-2) 0;
-  transition: color var(--duration-fast) var(--ease-standard);
+  /* 原用 var(--duration-fast)=100ms，而全站链接的基准是 150ms
+     （index.css 的 `a { transition: color 0.15s }`），页脚链接比其他交互快 50%，
+     悬停时显得"跳"。时长令牌只有 fast100/normal200，无 150，故与全站 a 规则对齐写 150ms。 */
+  transition: color 150ms var(--ease-standard);
 }
 .sf-link:hover {
   color: var(--sf-link-hover);

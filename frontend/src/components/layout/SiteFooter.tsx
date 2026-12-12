@@ -139,9 +139,9 @@ function NavColumns() {
     <>
       {FOOTER_NAV_COLUMNS.map(col => (
         <nav key={col.key} aria-label={t(col.titleKey)}>
-          <h2 className="sf-heading mb-3 text-overline">
+          <h3 className="sf-heading mb-3 text-overline">
             {t(col.titleKey)}
-          </h2>
+          </h3>
           <ul className="space-y-2">
             {FOOTER_NAV[col.key].map(link => (
               <li key={link.to}>
@@ -162,9 +162,9 @@ function ContactColumn() {
   const { t } = useTranslation();
   return (
     <div>
-      <h2 className="sf-heading mb-3 text-overline">
+      <h3 className="sf-heading mb-3 text-overline">
         {t('common.footer.contact.title')}
-      </h2>
+      </h3>
       <ul className="space-y-2">
         {CONTACT_ITEMS.map(({ icon: Icon, text, href }, i) => {
           const body = (

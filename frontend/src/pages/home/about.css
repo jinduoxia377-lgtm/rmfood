@@ -915,7 +915,10 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   line-height: var(--lh-display, 1.08);
   letter-spacing: var(--ls-display, -0.025em);
   text-wrap: balance;
-  margin-bottom: var(--space-apple-md, 16px);
+  /* 原为 var(--space-apple-md, 16px)：fallback 写 16、令牌实际 17px（作者意图与实际不符），
+     且与其余各幕 h2 的基线节奏 26px 不一致——同一个「h2→正文」关系差 53%。
+     统一到 --hp-about-baseline。 */
+  margin-bottom: var(--hp-about-baseline, 26px);
 }
 .hp-about-climax__head .hp-lead {
   color: rgba(255, 255, 255, 0.95);
