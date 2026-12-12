@@ -639,6 +639,35 @@
   letter-spacing: normal;
 }
 
+/* ═══ P18 中文孤字（widow）治理 ═══
+   实测（逐字符取 Range 矩形、按 top 聚行、统计每行字数）发现多处末行孤字：
+     1440 幕 h2「不止于节点总数，呈现关系类型的构成」→ 16 + 1（单个「成」字独占一行）
+     1440 .hp-lead → 32 + 2
+     390  幕 h2「以证据等级标注每一条记录」→ 单字孤行
+     390  按钮「登录解锁高级筛选、导出与配方集成」→ 15 + 1
+   中文每字等宽，末行只剩一个方块字比西文更刺眼（西文孤词至少有词形长度）。
+   标题类用 balance 让两行长度接近；正文段用 pretty 抑制末行过短。
+   两者都是渐进增强：不支持的浏览器自动忽略，不会退化。 */
+#hp-main .hp-about-act .hp-h2,
+#hp-main .hp-about-cta-band .hp-h2,
+#hp-main .hp-about-act .text-h5,
+#hp-main .hp-about-act .hp-cta-outline,
+#hp-main .hp-about-act .hp-cta-primary,
+#hp-main .hp-about-cta-band .hp-cta-outline,
+#hp-main .hp-about-cta-band .hp-cta-primary {
+  text-wrap: balance;
+}
+
+#hp-main .hp-about-act .hp-lead,
+#hp-main .hp-about-act .hp-kpi-desc,
+#hp-main .hp-about-act .text-caption,
+#hp-main .hp-about-act .text-body,
+#hp-main .hp-about-act .text-body-sm,
+#hp-main .hp-about-cta-band .text-caption,
+#hp-main .hp-about-cta-band .text-body {
+  text-wrap: pretty;
+}
+
 /* ═══ P15 CJK 字距归零 ═══
    刻度里的负字距（--ls-figure -0.04em / --ls-display -0.025em / --ls-h1 -0.02em）
    是给拉丁 display 做视觉对齐的：西文字面窄、字形间有天然留白，收紧后更紧凑。
