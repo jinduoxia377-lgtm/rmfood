@@ -115,7 +115,11 @@ function ToolDisclosure({ tool, defaultOpen = false }: { tool: ToolKey; defaultO
           type="button"
           className="hp-capability__trigger"
           aria-expanded={open}
-          aria-controls={panelId}
+          /* 面板是条件渲染的（内部 RankingBrowserSection / PeptideExplorerSection 都会发 API
+             请求，不能为了一句 aria-controls 就常驻 DOM），所以折叠态下该 ID 并不存在。
+             按 ARIA 规范 aria-controls 必须指向真实存在的元素，悬空引用会被 axe 判为
+             aria-valid-attr-value 违规，故仅在展开时输出；折叠态由 aria-expanded=false 表达状态。 */
+          aria-controls={open ? panelId : undefined}
           onClick={() => setOpen((v) => !v)}
         >
           {/* 差异化价值文案：每条 trigger 用各自 expand 文案（点出下钻价值），

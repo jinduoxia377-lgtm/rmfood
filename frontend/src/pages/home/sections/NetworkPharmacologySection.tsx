@@ -377,7 +377,10 @@ export function NetworkPharmacologySection() {
               type="button"
               className="hp-about-climax__toggle"
               aria-expanded={panelOpen}
-              aria-controls={CLIMAX_PANEL_ID}
+              /* 面板条件渲染（收起时不挂载，避免白跑化合物/肽段请求），
+                 故折叠态下该 ID 不存在；aria-controls 必须指向真实元素，
+                 悬空引用是 axe 的 aria-valid-attr-value 违规。仅展开时输出。 */
+              aria-controls={panelOpen ? CLIMAX_PANEL_ID : undefined}
               onClick={() => setPanelOpen((v) => !v)}
             >
               <span>
