@@ -27,12 +27,12 @@ import '../about.css';
 import '../hero-graphics.css';
 import '../hero-signature.css';
 
-/* ── 品牌宣言（本文件常量，不改 i18n json）。立「传承×验证」的魂，非产品类目名。
-   英文为 en/de 语种回退，与中文一字一字对应，走 i18n 现有机制之外的纯常量。 ── */
-const MANIFESTO_L1 = '把典籍里的配伍智慧，';
-const MANIFESTO_L2 = '交给可验证的现代科学';
-const HERB_NAME = '茯苓';          // 药食同源原料，与平台真实数据呼应
-const HERB_CODEX = '中华本草 · 食疗';
+/* ── 品牌宣言：走 i18n（pages.home.about.manifestoLine1 / manifestoLine2）。
+   ⚠️ 此处曾硬编码中文常量，注释还写着「英文为 en/de 语种回退」——但常量本身是纯中文，
+   注释承诺的回退从未实现，导致 /en /de 的 Hero H1（全页最显眼元素）整段显示中文。
+   现已改为 t() 取值，三语齐全。 ── */
+const HERB_NAME = '茯苓';          // 装饰性「典籍字形」母题：刻意保留汉字，是「字形→图谱」隐喻的一部分
+const HERB_CODEX = '中华本草 · 食疗'; // 同上，SVG 内 aria-hidden 装饰文字，不参与语义
 
 /* ── 「翻译之线」几何：单条连续 path，从字形右端起到六元环左缘中点，再触达活性位点。
    节点 n1–n5 落在笔触路径上（笔画断裂成节点处）。六元环为三个共享竖边的正六边形
@@ -141,9 +141,9 @@ export function AboutSection() {
         <div className="hp-sig">
           <span className="hp-sig-eyebrow">{t('pages.home.about.eyebrow')}</span>
           <h1 id="hp-about-title" className="hp-about-hero-title">
-            {MANIFESTO_L1}
+            {t('pages.home.about.manifestoLine1')}
             <br />
-            <span className="hp-sig-line2">{MANIFESTO_L2}</span>
+            <span className="hp-sig-line2">{t('pages.home.about.manifestoLine2')}</span>
           </h1>
 
           {/* 签名瞬间「翻译之线」：一行典籍 → 一张图谱 */}

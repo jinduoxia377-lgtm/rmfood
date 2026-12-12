@@ -38,6 +38,9 @@ export default {
     about: {
       eyebrow: 'Über RMFOOD',
       title: 'Eine Forschungsplattform für Rezepturen funktioneller Lebensmittel der Arznei- und Lebensmittel-Homologie',
+      /* Hero-Signaturmanifest (zwei Zeilen, harter Umbruch; Zeile 2 in Akzentfarbe) */
+      manifestoLine1: 'Klassisches Kombinationswissen,',
+      manifestoLine2: 'in überprüfbarer Wissenschaft.',
       lead:
         'RMFOOD unterstützt F&E-Institutionen, Hersteller funktioneller Lebensmittel und Forschungsteams, ' +
         'indem traditionelle Erfahrung der Rezeptur-Kombination in einen berechenbaren, überprüfbaren ' +

@@ -572,6 +572,19 @@
 /* 说明：SVG 图内文字（转幕通路标注 11px、Hero 注记 15px、装饰巨字「茯苓」112px）
    属于图内坐标系统，随 viewBox 缩放，不参与正文档位，故保留原值。 */
 
+/* ═══ P14 多语言断词：德语长复合词溢出 ═══
+   中文靠字间换行，永远不会暴露；/de 下实测 390 视口转幕高潮 h2
+   「Kombinationserfahrung…」在 38.4px、342px 容器里溢出 120px（scrollWidth 462）。
+   给 display 级标题开 break-word + hyphens（配合 <html lang> 自动断词），
+   只在单个词宽于容器时才断，不影响中英文正常换行。 */
+#hp-main .hp-about-act .hp-h2,
+#hp-main .hp-about-act .hp-about-hero-title,
+#hp-main .hp-about-act .text-h5,
+#hp-main .hp-about-cta-band .hp-h2 {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
 /* P8 留白节奏：section padding 统一三档语义 modifier（roomy 120 / base 80 / compact 40，落 8px 网格）。
    令牌 --sect-* 挂 #hp-main（见上，.hp-section 的公共祖先）；padding 规则全部收拢在本文件
    （about-acts.css 不再声明 section padding），靠下面的声明顺序 + 特异性形成清晰级联，

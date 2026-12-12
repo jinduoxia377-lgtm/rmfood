@@ -36,6 +36,9 @@ export default {
     about: {
       eyebrow: 'About RMFOOD',
       title: 'A Research Platform for Food-Medicine Homology Functional-Food Formulas',
+      /* Hero signature manifesto (two lines, hard break between; line 2 carries the accent colour) */
+      manifestoLine1: 'Classical pairing wisdom,',
+      manifestoLine2: 'in verifiable modern science.',
       lead:
         'RMFOOD supports R&D institutions, functional-food companies and research teams by translating ' +
         'traditional food-therapy pairing experience into a computable, verifiable digital research workflow. ' +
