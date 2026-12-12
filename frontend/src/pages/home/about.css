@@ -585,6 +585,25 @@
   hyphens: auto;
 }
 
+/* ═══ P16 系统字体下的字重纠偏 ═══
+   本项目不加载 webfont（index.html:18），实际渲染是系统衬线（Windows: STSong/SimSun），
+   而中文系统衬线**只有 Regular 一个字重**。标题声明的 font-weight:600 因此没有真实字面可匹配，
+   由浏览器合成假粗体。实测（canvas 墨量占比，96px「把典籍里的配伍智慧」）：
+     400 → 9.109%   500 → 9.109%（同一 Regular 面）
+     600 → 17.413%  700 → 17.413%（同一合成结果，字宽固定 864px 不变）
+   即 600 的墨量是 Regular 的 1.91 倍——笔画整体膨胀，宋体最珍贵的横细竖粗对比被压平，
+   96px 下「口/日/目」这类封闭笔画的内白会被挤窄，字骨变浑，与「字骨+留白+克制」的红线相反。
+   Ming（宋体）大字本就该用 Regular 呈现。故本页 display 级标题统一 Regular；
+   拉丁侧 Georgia 也随之落到 Regular，避免「Georgia Bold + 宋体假粗」两种粗细混排。
+   font-synthesis-weight:none 作为兜底：若将来某个标题又声明 600，也不会再被合成。 */
+#hp-main .hp-about-hero-title,
+#hp-main .hp-about-act .hp-h2,
+#hp-main .hp-about-act .text-h5,
+#hp-main .hp-about-cta-band .hp-h2 {
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+
 /* ═══ P15 CJK 字距归零 ═══
    刻度里的负字距（--ls-figure -0.04em / --ls-display -0.025em / --ls-h1 -0.02em）
    是给拉丁 display 做视觉对齐的：西文字面窄、字形间有天然留白，收紧后更紧凑。
