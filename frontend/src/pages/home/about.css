@@ -455,7 +455,7 @@
 .hp-about-act__intro {
   /* ── 字号（clamp：下限≈桌面 60–63%，移动端不爆版）── */
   --fs-caption:   clamp(0.7rem, 0.55vw + 0.5rem, 0.8rem);     /* 11.2→12.8 */
-  --fs-body:      clamp(0.9rem, 0.4vw  + 0.75rem, 1rem);       /* 14.4→16   */
+  --fs-body:      1rem;                                        /* 16 固定：手机上不再降到 14.4 */
   --fs-lead:      clamp(1rem,   0.5vw  + 0.8rem,  1.25rem);     /* 16→20     */
   --fs-h3:        clamp(1.2rem, 0.7vw  + 1rem,    1.5625rem);   /* 19.2→25   */
   --fs-h2:        clamp(1.5rem, 1vw    + 1.2rem,  2rem);         /* 24→32     */
@@ -494,7 +494,7 @@
      若字号令牌只在 shell 上，高潮标题/巨数取不到 --fs-*，会退回静态 rem 且丢移动端 clamp。
      挂 #hp-main 后全页（含 climax）统一可见；下方 shell/cta-band/intro 块保留为就近兜底。 */
   --fs-caption:   clamp(0.7rem, 0.55vw + 0.5rem, 0.8rem);
-  --fs-body:      clamp(0.9rem, 0.4vw  + 0.75rem, 1rem);
+  --fs-body:      1rem;   /* 16 固定（原 clamp 下限 14.4 在手机上偏小） */
   --fs-lead:      clamp(1rem,   0.5vw  + 0.8rem,  1.25rem);
   --fs-h3:        clamp(1.2rem, 0.7vw  + 1rem,    1.5625rem);
   --fs-h2:        clamp(1.5rem, 1vw    + 1.2rem,  2rem);
@@ -511,6 +511,66 @@
   --lh-display: 1.08; --ls-display: -0.025em;
   --lh-figure:  0.96; --ls-figure:  -0.04em;
 }
+
+/* ═══ P13 正文段收敛：把 17/15/14/12 四档噪声压回 9 档刻度 ═══
+   实测（1440×900 渲染）：正文段同时存在 4 个字号——
+     17px  body 继承（365 个文本节点）
+     15px  .text-body（4）
+     14px  .text-body-sm / .hp-kpi-label（28）
+     12px  .text-caption / .hp-eyebrow / .hp-kpi-desc / .hp-sig-eyebrow（27）
+   相邻档比例只有 1.07–1.21（14 vs 15 几乎不可分辨），且 17 不在 1.25 大三度刻度上
+   → 视觉上等于「没有正文层级」，只有标题在跳。
+   统一到 --fs-body(16) 与 --fs-caption(12.8) 两档；层级改由字重 / 颜色 / 间距承担。
+   作用域限定 about 容器（.hp-about-act / .hp-about-cta-band），
+   首页与 DataPage/InnovationPage 共用同一批工具类，不受影响。 */
+#hp-main .hp-about-act,
+#hp-main .hp-about-cta-band { font-size: var(--fs-body); }   /* 17 → 16：365 个继承节点 */
+
+#hp-main .hp-about-act .text-body,
+#hp-main .hp-about-act .text-body-sm,
+#hp-main .hp-about-act .hp-kpi-label,
+#hp-main .hp-about-cta-band .text-body,
+#hp-main .hp-about-cta-band .text-body-sm {
+  font-size: var(--fs-body);            /* 15/14 → 16 */
+  line-height: var(--lh-body);
+}
+
+#hp-main .hp-about-act .text-caption,
+#hp-main .hp-about-act .hp-eyebrow,
+#hp-main .hp-about-act .hp-kpi-desc,
+#hp-main .hp-about-act .hp-sig-eyebrow,
+#hp-main .hp-about-cta-band .text-caption,
+#hp-main .hp-about-cta-band .hp-eyebrow {
+  font-size: var(--fs-caption);         /* 12 → 12.8 */
+  line-height: var(--lh-caption);
+}
+
+/* 卡片 h3 标题（.text-h5 18px Inter）：与其余 8 个 h2（40/64/96 serif）同属「标题」角色，
+   却用了另一套字体，且 h2→h3 比例 40/18=2.22（刻度上缺 32/25 两级）。
+   统一到 h3 档（25，serif），恢复「字骨一致 + 1.25 级差」。 */
+#hp-main .hp-about-act .text-h5 {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  letter-spacing: var(--ls-h3);
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', serif);
+}
+
+/* CTA 按钮文字仍吃 --text-body(15)；折叠条/摘要仍是硬编码 14。一并归 body 档。 */
+#hp-main .hp-cta-primary,
+#hp-main .hp-cta-outline,
+#hp-main .hp-about-act .hp-capability__summary,
+#hp-main .hp-about-act .hp-capability__trigger,
+#hp-main .hp-about-act .hp-about-climax__toggle {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+/* 证据等级刻度 I/II/III：data-graphics.css 硬编码 11px（低于 caption 档下限，手机更难读）。
+   仅本页抬到 caption 档；首页沿用原值，避免动共享图形组件。 */
+#hp-main .hp-evg-grade { font-size: var(--fs-caption); }
+
+/* 说明：SVG 图内文字（转幕通路标注 11px、Hero 注记 15px、装饰巨字「茯苓」112px）
+   属于图内坐标系统，随 viewBox 缩放，不参与正文档位，故保留原值。 */
 
 /* P8 留白节奏：section padding 统一三档语义 modifier（roomy 120 / base 80 / compact 40，落 8px 网格）。
    令牌 --sect-* 挂 #hp-main（见上，.hp-section 的公共祖先）；padding 规则全部收拢在本文件
