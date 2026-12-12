@@ -112,10 +112,19 @@
 .sf-contact-item {
   color: var(--sf-muted);
   min-height: 44px;
+  /* 邮箱/电话是连续无空格字符串，列窄时会撑破容器导致全站横向滚动。
+     flex 子项需 min-width:0 才能收缩，再允许任意字符断行作为兜底。 */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sf-contact-item a {
+  min-width: 0;
 }
 .sf-contact-icon {
   color: var(--sf-secondary);
   opacity: 0.72;
+  flex: none;
 }
 
 /* ── 社交图标（44×44 触控目标）── */

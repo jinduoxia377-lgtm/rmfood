@@ -261,9 +261,12 @@ export default function SiteFooter({ variant, tone = 'light' }: SiteFooterProps)
     >
       {/* 主内容区：品牌 + 3 导航列 + 联系列 */}
       <div className="max-w-6xl mx-auto px-6 lg:px-8 py-12">
-        {/* F2：md:grid-cols-6 — 品牌块占 2 栏 + 3 导航列 + 联系列 = 6 栏，恰好填满无空洞。
-                原 md:grid-cols-4 容不下 5 个子块致"联系我们"换行、右侧 3 格空洞。 */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 mb-10">
+        {/* F2：lg:grid-cols-6 — 品牌块占 2 栏 + 3 导航列 + 联系列 = 6 栏，恰好填满无空洞。
+                原 md:grid-cols-4 容不下 5 个子块致"联系我们"换行、右侧 3 格空洞。
+                ⚠️ 断点从 md(768) 提到 lg(1024)：768–1023 下 6 栏把联系列压到 ~93px，
+                邮箱 "contact@rmfood.cn"(143px) 撑破列宽，导致全站横向滚动
+                （实测 768 视口 scrollWidth 815）。1024 起才切 6 栏，平板竖屏保持 2 栏。 */}
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-8 mb-10">
           <BrandBlock withSocial={withSocial} />
           <NavColumns />
           <ContactColumn />
