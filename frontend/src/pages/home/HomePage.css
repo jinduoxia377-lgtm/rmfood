@@ -541,7 +541,14 @@
    正文与 CTA 标题——H1 是展示级大字，不参与连字符断词。
    注意 html 的 lang 是 de-DE，必须用前缀匹配 ^= 而非 =，否则整条规则不命中。
    与 about.css 的 P14 断词块同一手法（overflow-wrap + hyphens）。 */
-html[lang^="de"] #hp-main.hp-home :is(#hp-cta-title, .hp-card p, .text-body-sm, .hp-lead) {
+html[lang^="de"] #hp-main.hp-home :is(#hp-cta-title, .hp-card p, .text-body-sm, .hp-lead,
+  /* 首页新增的四个内容区块：4/5 列栅格比正文栏更窄，德语复合词
+     （如 „Mehrzieloptimierung"、„Rezepturkonstruktion"）在 1440 就会溢出容器。
+     实测溢出者：hp-cp-card-title / hp-cp-card-desc / hp-rp-name / hp-rp-desc。 */
+  .hp-df-title, .hp-df-lead, .hp-df-label, .hp-df-desc,
+  .hp-cp-title, .hp-cp-card-title, .hp-cp-card-desc,
+  .hp-rp-title, .hp-rp-name, .hp-rp-desc,
+  .hp-ae-title, .hp-ae-lead, .hp-ae-name) {
   overflow-wrap: break-word;
   hyphens: auto;
 }

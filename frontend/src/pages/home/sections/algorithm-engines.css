@@ -1,0 +1,118 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   算法引擎区块 · 首页（七种优化引擎）
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home（HomePage.css 也被 /about-platform 加载）。
+   字号：只用九档令牌（src/styles/tokens/type-scale.css），不新增刻度。
+   颜色：只用语义令牌，深色模式自动翻转，本文件无一处硬编码 hex。
+   版式：编号索引清单（01–07），桌面 2 列、手机 1 列，项间只用一条细分割线。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+#hp-main.hp-home .hp-ae-head {
+  max-width: 44rem;
+  margin-bottom: var(--space-apple-xl);
+}
+
+#hp-main.hp-home .hp-ae-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;          /* 系统中文无 600 字面，中文严禁负字距 */
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-ae-lead {
+  margin: var(--space-apple-md) 0 0;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+/* 两列索引：行优先铺排，左列 4 项、右列 3 项（第 4 行右格留白）。
+   不用卡片，避免七个盒子把区块压得沉重。 */
+#hp-main.hp-home .hp-ae-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-apple-xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 细分割线：每条 item 一条上边线，两列在同一行上各自成线 */
+#hp-main.hp-home .hp-ae-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-apple-md);
+  padding: var(--space-apple-md) 0;
+  border-top: 1px solid var(--border-default);
+}
+
+/* 序号：等宽数字 + tertiary 弱化。--text-tertiary 在部分主题下未定义，
+   回退到 --text-secondary，避免整条声明失效后继承正文色（序号与引擎名同色）。 */
+#hp-main.hp-home .hp-ae-index {
+  flex: none;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+#hp-main.hp-home .hp-ae-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+/* 「了解更多 →」：44px 最小点击高度（WCAG 2.5.8），与列表拉开一段呼吸 */
+#hp-main.hp-home .hp-ae-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  margin-top: var(--space-apple-xl);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: 0;
+  color: var(--color-primary);
+  text-decoration: none;
+  border-radius: var(--radius-Apple-sm);
+}
+
+#hp-main.hp-home .hp-ae-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+#hp-main.hp-home .hp-ae-more svg {
+  transition: transform 0.2s ease;
+}
+
+#hp-main.hp-home .hp-ae-more:hover svg {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hp-main.hp-home .hp-ae-more svg {
+    transition: none;
+  }
+}
+
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-ae-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

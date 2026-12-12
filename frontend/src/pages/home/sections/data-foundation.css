@@ -1,0 +1,111 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   数据底座区块 · 首页（6 类权威数据源）
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home
+     · 首页 <main id="hp-main" class="hp-home">（HomePage.tsx）
+     · /about-platform 的 <main id="hp-main"> 没有 .hp-home
+     HomePage.css 同时被 AboutPlatformPage.tsx 显式 import，只有靠 .hp-home
+     才能把本块完全挡在关于页之外。
+   字号：只用九档令牌（src/styles/tokens/type-scale.css），不新增刻度。
+   颜色：只用语义令牌，深色模式自动翻转，本文件无一处硬编码 hex。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+#hp-main.hp-home .hp-df-head {
+  max-width: 44rem;
+  margin-bottom: var(--space-apple-xl);
+}
+
+#hp-main.hp-home .hp-df-title {
+  margin: var(--space-apple-sm) 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;          /* 中文标题严禁负字距 */
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-df-lead {
+  margin: var(--space-apple-md) 0 0;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+#hp-main.hp-home .hp-df-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-apple-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hp-main.hp-home .hp-df-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-sm);
+  padding: var(--space-apple-lg);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-lg);
+  background: var(--bg-surface);
+}
+
+/* 数字 + 单位：基线对齐，两者间距 0.15em（不是空格字符，避免被 text-wrap 拆开） */
+#hp-main.hp-home .hp-df-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.15em;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-df-num {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-variant-numeric: tabular-nums;  /* 6 张卡数字纵向对齐 */
+  letter-spacing: 0;
+}
+
+#hp-main.hp-home .hp-df-unit {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: 0;
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-home .hp-df-label {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-df-desc {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-df-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-df-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

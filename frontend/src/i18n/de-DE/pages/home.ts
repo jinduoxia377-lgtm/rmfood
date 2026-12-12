@@ -31,6 +31,16 @@ export default {
     overview: {
       title: 'Plattformbereiche',
       more: 'Mehr erfahren',
+      /* Kurztext für die Karten. Zuvor übernahmen die Karten den langen `lead`
+         der jeweiligen Unterseite — gemessen 141/23/91/37/8 Zeichen auf 8/1/5/3/1
+         Zeilen, wodurch die Navigationskarten zu Textblöcken wurden. */
+      desc: [
+        'Fünfaktiger Aufbau: Datenbasis, F&E-Kette und interaktive Erkundung.',
+        'Vier Funktionspfeiler und der durchgängige F&E-Prozess.',
+        'Sieben Optimierungs-Engines und die Jun-Chen-Zuo-Shi-Methode.',
+        'Sechs autoritative Datenquellen mit Abgrenzungs- und Datumshinweisen.',
+        'Drei Fallbeispiele: Inhaltsstoffforschung, Konformitätsprüfung und Wissensgraph.',
+      ],
     },
     hero: {
       eyebrow: 'RMFOOD · Rezeptur-Designplattform',
@@ -99,6 +109,16 @@ export default {
         coa: 'COA-Ausstellung',
         report: 'Wissenschaftlicher Bericht',
       },
+      /* Einzeilige Beschreibung je Prozessschritt (`pipeline` enthält nur die Namen).
+         Compliance: beschreibt ausschließlich Ablauf und Ergebnisse — keine Wirkversprechen. */
+      pipelineDesc: [
+        'Erzeugt aus multiquelligen Daten und Optimierungsalgorithmen Inhaltsstoffzusammensetzung und Verhältnisse, ergänzt um Jun-Chen-Zuo-Shi-Begründung und moderne Wirkmechanismen.',
+        'Prüft gegen 106 gesetzliche Kombinationskontraindikationen und 1.724 nationale Lebensmittelsicherheitsstandards und markiert Risikopositionen.',
+        'Erstellt einen ausführbaren Validierungsplan mit Prüfkennzahlen, verknüpft mit der Labormessung; Ergebnisse fließen in die F&E-Akte zurück.',
+        'Fasst Prüfdaten zu den quantifizierten Kennzahlen und Chargenaufzeichnungen zusammen, die ein Analysezertifikat (COA) erfordert.',
+        'Fügt Argumentationskette und Quellenangaben zu einem strukturierten Bericht für wissenschaftliche Begutachtung und Patententwurf zusammen.',
+      ],
+      enginesTitle: 'Sieben Optimierungs-Engines, automatisch vom vereinheitlichten Scheduler gewählt',
       algorithmsHeading: '7 Optimierungsalgorithmen',
       algorithms: [
         'Genetischer Algorithmus (GA)',

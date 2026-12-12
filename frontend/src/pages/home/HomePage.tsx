@@ -32,6 +32,20 @@ import './HomePage.css';
    时这些令牌全是 UNDEFINED，首页才另起了一套 56/32/16/15/14/12）。 */
 import '@/styles/tokens/type-scale.css';
 
+/* ── 首页内容区块（每个区块自带独立 CSS，全部限定 #hp-main.hp-home）──────────
+   此前首页只有 Hero + 5 张导航卡 + 合作表单，全页正文约 1,000 字；平台的
+   真实内容资产（6 类数据源、4 大能力、5 环节链路、7 种算法）全被抽到子页，
+   首页什么都不留。以下四个区块把可验证的内容拉回首页，子页仍保留细节与深链。
+   数据口径：全部复用已有三语文案与后端实测值，不新增任何编造数字。 */
+import { DataFoundationSection } from './sections/DataFoundationSection';
+import { CapabilityPillarsSection } from './sections/CapabilityPillarsSection';
+import { ResearchPipelineSection } from './sections/ResearchPipelineSection';
+import { AlgorithmEnginesSection } from './sections/AlgorithmEnginesSection';
+import './sections/data-foundation.css';
+import './sections/capability-pillars.css';
+import './sections/research-pipeline.css';
+import './sections/algorithm-engines.css';
+
 // ── Hero ───────────────────────────────────────────────────────
 function MoleculeVisual() {
   // 抽象分子网络（隐喻 配方图谱 / 药材–成分–靶点 关联）
@@ -138,13 +152,17 @@ function Hero() {
 }
 
 // ── 平台导览：5 个独立页入口卡片（精简首页的分区导航） ──────────
-// 拆分多路由页后，根页不再堆全部内容；此处给出各独立页的入口（复用现有 i18n key，不新增）。
+// 拆分多路由页后，根页不再堆全部内容；此处给出各独立页的入口。
+// desc 原先是直接复用各子页的 lead（长段落），实测 5 张卡分别是
+// 141 / 23 / 91 / 37 / 8 字符、占 8 / 1 / 5 / 3 / 1 行，卡高 369/369/369/233/233——
+// 「导航卡」里塞营销长文，最末一张又只有 8 字，既不齐也读不动。
+// 改用 pages.home.overview.desc.{i} 一句话短文案（三语已补）。
 const OVERVIEW_CARDS = [
-  { to: '/about-platform', label: 'pages.home.nav.links.about', desc: 'pages.home.about.lead' },
-  { to: '/platform', label: 'pages.home.nav.links.platform', desc: 'pages.home.pillars.lead' },
-  { to: '/innovation', label: 'pages.home.nav.links.innovation', desc: 'pages.home.innovation.lead' },
-  { to: '/data', label: 'pages.home.nav.links.data', desc: 'pages.home.dataAssets.lead' },
-  { to: '/stories', label: 'pages.home.nav.links.stories', desc: 'pages.home.stories.title' },
+  { to: '/about-platform', label: 'pages.home.nav.links.about', desc: 'pages.home.overview.desc.0' },
+  { to: '/platform', label: 'pages.home.nav.links.platform', desc: 'pages.home.overview.desc.1' },
+  { to: '/innovation', label: 'pages.home.nav.links.innovation', desc: 'pages.home.overview.desc.2' },
+  { to: '/data', label: 'pages.home.nav.links.data', desc: 'pages.home.overview.desc.3' },
+  { to: '/stories', label: 'pages.home.nav.links.stories', desc: 'pages.home.overview.desc.4' },
 ] as const;
 
 function PlatformOverview() {
@@ -156,7 +174,7 @@ function PlatformOverview() {
        （平台入口 / Platform sections / Plattformbereiche），与顶部导航区分开。
        同时补一个视觉隐藏的 <h2> 作为分组标题：此前 H1 之后直接是卡片 H3，
        axe heading-order 报跳级；补上后层级为 H1 → H2(此) → 5×H3 → H2(合作)。 */
-    <section className="hp-section hp-section-alt" aria-labelledby="hp-overview-title">
+    <section className="hp-section" aria-labelledby="hp-overview-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <h2 id="hp-overview-title" className="sr-only">
           {t('pages.home.overview.title')}
@@ -564,6 +582,12 @@ export default function HomePage() {
       <HomeNav />
       <main id="hp-main" className="hp-home" ref={mainRef} tabIndex={-1}>
         <Hero />
+        {/* 内容区块：数据底座 → 能力支柱 → 研发链路 → 算法引擎 → 子页入口 → 合作。
+            背景交替（plain / alt）由各区块自己的 className 决定，末段 CTA 用主色。 */}
+        <DataFoundationSection />
+        <CapabilityPillarsSection />
+        <ResearchPipelineSection />
+        <AlgorithmEnginesSection />
         <PlatformOverview />
         <Collaborate />
       </main>

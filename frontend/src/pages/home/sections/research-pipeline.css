@@ -1,0 +1,123 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   研发链路区块 · 首页（五环节）
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home（HomePage.css 也被 /about-platform 加载）。
+   版式：桌面 5 列横向 + 一条贯穿的连接线；平板 3 列；手机纵向堆叠并隐藏连接线。
+   字号：只用九档令牌。颜色：只用语义令牌，无硬编码 hex。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+#hp-main.hp-home .hp-rp-head {
+  max-width: 44rem;
+  margin-bottom: var(--space-apple-xl);
+}
+
+#hp-main.hp-home .hp-rp-title {
+  margin: var(--space-apple-sm) 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+/* 轨道：marker 尺寸 44px，连接线画在 marker 垂直中心（22px）处 */
+#hp-main.hp-home .hp-rp-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-apple-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hp-main.hp-home .hp-rp-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 1px;
+  background: var(--border-default);
+}
+
+#hp-main.hp-home .hp-rp-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-sm);
+  padding-top: 68px; /* 44px marker + 24px 呼吸 */
+}
+
+#hp-main.hp-home .hp-rp-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-default);
+  border-radius: 50%;
+  background: var(--bg-surface); /* 盖住连接线，形成「节点串在线上」 */
+  color: var(--color-primary);
+}
+
+#hp-main.hp-home .hp-rp-order {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-home .hp-rp-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-rp-desc {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-rp-track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* 换行后连接线会横穿错位，直接隐藏 */
+  #hp-main.hp-home .hp-rp-track::before {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-rp-track {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-apple-xl);
+  }
+  #hp-main.hp-home .hp-rp-step {
+    padding-top: 0;
+    padding-left: 60px;
+  }
+  #hp-main.hp-home .hp-rp-marker {
+    top: 0;
+  }
+}

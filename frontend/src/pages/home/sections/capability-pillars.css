@@ -1,0 +1,86 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   能力支柱区块 · 首页（四大支柱）
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home（HomePage.css 也被 /about-platform 加载）。
+   字号：只用九档令牌；卡片标题走 h3 档，正文走 body 档。
+   颜色：只用语义令牌，深色模式自动翻转，无硬编码 hex。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+#hp-main.hp-home .hp-cp-head {
+  max-width: 44rem;
+  margin-bottom: var(--space-apple-xl);
+}
+
+#hp-main.hp-home .hp-cp-title {
+  margin: var(--space-apple-sm) 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-cp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-apple-lg);
+}
+
+#hp-main.hp-home .hp-cp-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-sm);
+  padding: var(--space-apple-lg);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-lg);
+  background: var(--bg-surface);
+}
+
+/* 图标底座：正方形，靠边框与留白立形，不加重阴影 */
+#hp-main.hp-home .hp-cp-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-apple-sm);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-sm);
+  color: var(--color-primary);
+}
+
+#hp-main.hp-home .hp-cp-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-cp-card-desc {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-cp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-cp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

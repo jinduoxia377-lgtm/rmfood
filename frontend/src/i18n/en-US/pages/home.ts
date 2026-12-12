@@ -29,6 +29,16 @@ export default {
     overview: {
       title: 'Platform sections',
       more: 'Learn more',
+      /* Short card copy. The cards previously reused each sub-page's long `lead`
+         paragraph — measured 141/23/91/37/8 characters over 8/1/5/3/1 lines, so the
+         navigation cards became walls of text. A nav card only needs one line. */
+      desc: [
+        'Five-act structure: data foundation, R&D chain and interactive exploration.',
+        'Four capability pillars and the end-to-end R&D workflow.',
+        'Seven optimization engines and the Jun-Chen-Zuo-Shi rationale method.',
+        'Six authoritative data sources, with scope and date notes.',
+        'Three cases: ingredient research, compliance checks and the knowledge graph.',
+      ],
     },
     hero: {
       eyebrow: 'RMFOOD · Formula Design Platform',
@@ -95,6 +105,16 @@ export default {
         coa: 'COA Issuance',
         report: 'Scientific Report',
       },
+      /* One-line description per pipeline stage (`pipeline` only holds the names).
+         Compliance: describes process and deliverables only — no efficacy claims. */
+      pipelineDesc: [
+        'Produces ingredient composition and ratio plans from multi-source data and optimization algorithms, with Jun-Chen-Zuo-Shi rationale and modern mechanism notes.',
+        'Cross-checks against 106 statutory pairing contraindications and 1,724 national food-safety standards, flagging risk items.',
+        'Outputs an executable validation plan and test indicators, linking to laboratory measurement; results are written back to the R&D record.',
+        'Aggregates test data into the quantified indicators and batch records a Certificate of Analysis (COA) requires.',
+        'Assembles the argumentation chain and citations into a structured report suitable for scientific review and patent drafting.',
+      ],
+      enginesTitle: 'Seven Optimization Engines, Matched Automatically by a Unified Scheduler',
       algorithmsHeading: '7 Optimization Algorithm Engines',
       algorithms: [
         'Genetic Algorithm (GA)',
