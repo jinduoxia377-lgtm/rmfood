@@ -147,7 +147,16 @@ function Hero() {
           </div>
           <HeroMotifBand />
         </div>
-        <div className="hidden lg:block"><MoleculeVisual /></div>
+        {/* 图版化：原先是一张没有 caption 的裸 SVG——在编辑设计里，无 caption
+            的图就是装饰。包成 <figure> + <figcaption> 后它才成为「图版」：
+            读者知道这是什么、也知道它**不是**实测数据（本图是抽象示意，
+            节点与连线均为固定坐标，不代表任何真实图谱规模）。 */}
+        <figure className="hp-hero-figure hidden lg:block">
+          <MoleculeVisual />
+          <figcaption className="hp-hero-figcaption">
+            {t('pages.home.hero.motifCaption')}
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

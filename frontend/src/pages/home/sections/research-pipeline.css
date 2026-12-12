@@ -74,7 +74,7 @@
   line-height: var(--lh-caption);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
+  color: var(--text-tertiary, var(--text-secondary));
 }
 
 #hp-main.hp-home .hp-rp-name {

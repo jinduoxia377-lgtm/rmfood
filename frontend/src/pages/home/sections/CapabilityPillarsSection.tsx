@@ -9,16 +9,16 @@
  * CSS 作用域：sections/capability-pillars.css，全部限定 #hp-main.hp-home。
  */
 import { useTranslation } from 'react-i18next';
-import { Database, Calculator, GitBranch, FileText } from 'lucide-react';
 import { useReveal } from '../useReveal';
 
-/** 图标顺序与 pages.home.pillars.items 下标一一对应。 */
-const PILLARS = [
-  { index: 0, icon: Database },
-  { index: 1, icon: Calculator },
-  { index: 2, icon: GitBranch },
-  { index: 3, icon: FileText },
-] as const;
+/**
+ * 序号与 pages.home.pillars.items 下标一一对应。
+ *
+ * 用 01–04 编号而非图标：§4 研发链路是 01–05、§5 算法引擎是 01–07，
+ * 这里跟上就凑成一套统一的索引语言；而 44px 的图标盒是全页最「SaaS」的
+ * 元素，编号才是这套版面的母语。
+ */
+const PILLARS = [0, 1, 2, 3] as const;
 
 export function CapabilityPillarsSection() {
   const { t } = useTranslation();
@@ -39,14 +39,15 @@ export function CapabilityPillarsSection() {
         </div>
 
         <div className="hp-cp-grid">
-          {PILLARS.map(({ index, icon: Icon }) => (
+          {PILLARS.map((index) => (
             <article
               key={index}
               className={`hp-cp-card hp-reveal hp-reveal-delay-${(index % 3) + 1}`}
             >
-              <div className="hp-cp-icon" aria-hidden="true">
-                <Icon size={24} strokeWidth={1.5} />
-              </div>
+              {/* aria-hidden：序号是纯视觉索引，标题本身已完整表达语义 */}
+              <p className="hp-cp-index" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </p>
               <h3 className="hp-cp-card-title">
                 {t(`pages.home.pillars.items.${index}.title`)}
               </h3>

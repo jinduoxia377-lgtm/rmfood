@@ -39,17 +39,25 @@
   background: var(--bg-surface);
 }
 
-/* 图标底座：正方形，靠边框与留白立形，不加重阴影 */
-#hp-main.hp-home .hp-cp-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: var(--space-apple-sm);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-Apple-sm);
-  color: var(--color-primary);
+/* 序号：取代原来的 44px 图标盒。等宽小字 + tertiary 弱化，不抢标题字骨。
+   与 §4 研发链路 01–05、§5 算法引擎 01–07 连成同一套索引语言。
+   三栏账本式排布由 layout-composition.css 负责（图标列 44px → 序号列）。 */
+#hp-main.hp-home .hp-cp-index {
+  align-self: center;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+@media (max-width: 767px) {
+  /* 窄屏账本折成「序号 + 内容」两列，序号与标题同顶对齐 */
+  #hp-main.hp-home .hp-cp-index {
+    align-self: start;
+  }
 }
 
 #hp-main.hp-home .hp-cp-card-title {

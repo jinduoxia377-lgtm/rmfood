@@ -513,6 +513,14 @@
   #hp-main.hp-home #hp-cta-title {
     font-size: var(--fs-display) !important;  /* 390：38.4；767：50.1 */
   }
+  /* 上一轮只救了 Hero 与 CTA 两个标题，漏掉了全部 section 的 H2——
+     实测 ≤767 时 .hp-df-title 等仍是 18px（被 main h2{18px!important} 压住），
+     而同级 h3 按 --fs-h3 是 19.2px，所以「h3 > H2」的倒挂其实一直存在于
+     每一个内容区块，只是当时只量了 Hero/CTA 就收工了。这里一次补齐。 */
+  #hp-main.hp-home
+    :is(.hp-df-title, .hp-cp-title, .hp-rp-title, .hp-ae-title, .hp-overview-title) {
+    font-size: var(--fs-h2) !important;       /* 390 / 320：24 */
+  }
 }
 
 /* ── 8. 兜底：Tailwind 的 text-body（= --text-body-apple 15px）归到 body 档 ──

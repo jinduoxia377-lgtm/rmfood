@@ -36,23 +36,45 @@
   text-wrap: pretty;
 }
 
+/* ── 数据表形态（而非 6 张卡片）──
+   这节的内容是「可比较的量」，表格是它的本征形式；卡片边框会暗示「六个独立产品」，
+   把数据降格成功能。三条规则线（首行上 / 行间 / 末行下）把它读成一张表。
+   两行等高（grid-auto-rows: 1fr），中线才能用 top: 50% 精确落在行边界上。
+   （注：原计划让三条线通栏出血到视口两侧，但 `width: 100vw` 在 Windows 上
+     含滚动条宽度，会引入 17px 横向溢出，收益不值这个风险，故只到版心宽度。） */
 #hp-main.hp-home .hp-df-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-apple-lg);
+  grid-auto-rows: 1fr;
+  column-gap: var(--space-apple-lg);
+  row-gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+}
+
+/* 行间中线：两行等高时 50% 正好是行边界 */
+#hp-main.hp-home .hp-df-grid::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border-default);
 }
 
 #hp-main.hp-home .hp-df-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-apple-sm);
-  padding: var(--space-apple-lg);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-Apple-lg);
-  background: var(--bg-surface);
+  padding: var(--space-apple-lg) var(--space-apple-lg) var(--space-apple-lg) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 /* 数字 + 单位：基线对齐，两者间距 0.15em（不是空格字符，避免被 text-wrap 拆开） */
@@ -78,7 +100,7 @@
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   letter-spacing: 0;
-  color: var(--text-tertiary);
+  color: var(--text-tertiary, var(--text-secondary));
 }
 
 #hp-main.hp-home .hp-df-label {
@@ -101,6 +123,19 @@
 @media (max-width: 1023px) {
   #hp-main.hp-home .hp-df-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    column-gap: 0;
+    border-top: 0; /* 顶线改由各格自带，避免与首行重复成 2px */
+  }
+
+  /* 行数不再是 2（2 列 = 3 行），top: 50% 的中线会落错位置，关掉 */
+  #hp-main.hp-home .hp-df-grid::after {
+    display: none;
+  }
+
+  #hp-main.hp-home .hp-df-card {
+    padding: var(--space-apple-lg) var(--space-apple-md);
+    border-top: 1px solid var(--border-default);
   }
 }
 

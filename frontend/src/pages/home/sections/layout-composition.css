@@ -198,7 +198,7 @@
   font-size: var(--fs-caption);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
+  color: var(--text-tertiary, var(--text-secondary));
   vertical-align: 0.25em;
 }
 
@@ -210,11 +210,15 @@
    原先是 596px 的卡片阵列，且 h2 用 sr-only 隐藏——视觉上是一块**没有标题的
    卡片堆**，而卡片主题里前 4 个刚刚已在上面四节展示过。它本来只是「再往深一层」
    的出口，不该再占掉近一屏。改为可见小标题 + 一行 5 个链接。 */
+/* 标题用 h2 档而非 h3 档：它此前被设成 --fs-h3（1440 下 25px），
+   与全站 h3 完全同大，在 1024/768 又掉到 23.2/21.4（低于 h2 档下限 24）——
+   一个 h2 看起来像 h3。档位必须按元素语义走。
+   「附录」的感觉改由 48px 的紧凑上下间距 + 单行链接来表达，不靠压字号。 */
 #hp-main.hp-home .hp-overview-title {
   margin: 0 0 var(--space-apple-lg);
   font-family: var(--font-serif);
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
   font-weight: 400;
   font-synthesis-weight: none;
   letter-spacing: 0;
@@ -341,5 +345,25 @@
    就必须移出栅格，否则行数失控。 */
 #hp-main.hp-home .hp-df-desc {
   max-width: var(--measure-body);
+  text-wrap: balance;
+}
+
+/* ── 9. Hero 右栏图版化 ──
+   原先是一张没有 caption 的裸 SVG——在编辑设计里，无 caption 的图就是装饰。
+   包成 <figure> + <figcaption> 并加一条 hairline 后它才成为「图版」：
+   读者知道这是什么、也知道它不是实测数据。 */
+#hp-main.hp-home .hp-hero-figure {
+  margin: 0;
+}
+
+#hp-main.hp-home .hp-hero-figcaption {
+  margin-top: var(--space-apple-md);
+  padding-top: var(--space-apple-sm);
+  border-top: 1px solid var(--border-default);
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  color: var(--text-tertiary, var(--text-secondary));
   text-wrap: balance;
 }
