@@ -62,7 +62,11 @@
   align-items: center;
   gap: 0.4rem;
   background: var(--color-primary-surface);
-  color: var(--bg-surface-container);
+  /* ⚠️ 原为 color: var(--bg-surface-container)——那是「卡片底色」令牌，亮色下恰好=#ffffff
+     所以看着没问题；但暗色下它翻成 #0f172a，而按钮底 --color-primary-surface(暗色=primary-200)
+     实测仍是深绿 #065f46 → 深字压深绿底仅 2.28:1，暗色模式主按钮文字近乎不可读。
+     改用语义化的 on-primary 令牌（亮/暗均 #ffffff）。 */
+  color: var(--color-on-primary-surface, #ffffff);
   font-size: var(--text-body);
   font-weight: 600;
   padding: 0 var(--space-apple-md);
