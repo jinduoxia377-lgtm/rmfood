@@ -67,7 +67,14 @@ section.hp-section.hp-about-section--roomy#about > .hp-about-shell {
   margin: 1.1rem 0 0;
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', serif);
   font-size: var(--fs-figure, 6rem); /* 原 clamp(3.1rem,6.5vw,5.75rem)=50→92；统一归 figure 档 48→96 */
-  line-height: var(--lh-figure, 0.96);
+  /* 原用 --lh-figure(0.96)：那是**数字/图表档**的行高（拉丁数字紧行高），
+     套到两行中文宣言上会出事。实测墨迹高度（canvas 逐行扫描，96px STSong）：
+       第1行「把典籍里的配伍智慧」墨高 90px，第2行「交给可验证的现代科学」墨高 92px
+       line-height 92px → 行间空隙 2px / 0px，两行墨迹直接相接
+     对比小字：转幕 64px/lh69 空隙 9px、幕 h2 40px/lh46 空隙 8px
+     —— 最大的字反而没有行距，节奏是反的。
+     改用 display 档 1.08（=103.7px）→ 空隙约 11.7px，与转幕同一 ratio，且按字号等比放大。 */
+  line-height: var(--lh-display, 1.08);
   letter-spacing: var(--ls-figure, -0.04em);
   font-weight: 600;
   color: var(--color-primary-800, #065f46);
