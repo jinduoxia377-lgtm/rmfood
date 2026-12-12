@@ -1,0 +1,345 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   首页构图与垂直节奏（编辑设计层）
+   ───────────────────────────────────────────────────────────────────────────────
+   实测病灶（Playwright @1440×900）：
+     · Hero 高 604px = 视口 67.1%，首屏下方还露出 296px 下一节——签名瞬间被削弱
+     · 7 个 section 的 padding 全部是 80/80，全页没有一处节奏变化
+     · 内容左边缘去重后只有 175 / 176 / 831 三个值，整页只有一条竖向轴线
+     · section 2/3/4 结构指纹完全相同：head + 栅格，连 eyebrow/h2/lead 都一样
+     · 中文正文被挤进 198–254px 的窄栏：hp-rp-desc 每行 9.5–14 字、
+       hp-cp-card-desc 每行 10.7–11.3 字（中文正文的舒适区间是 25–40 字）
+   本文件只改「版式与度量」，不动字号阶梯、不动颜色令牌、不新增依赖。
+   作用域：#hp-main.hp-home（HomePage.css 也被 /about-platform 加载）。
+   加载顺序：必须晚于 sections/*.css，才能覆盖其栅格声明。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Hero 占满首屏（扉页）──
+   签名瞬间应当独占第一屏，而不是被下一节切掉三分之一——实测原先 604px 时，
+   下方 296px 正好露出 §2 的 eyebrow + H2 + lead + 卡片顶边，等于把下一章的
+   标题印在上一章的页脚，首屏有两个开头在抢第一眼。
+
+   ⚠️ padding 必须在这里重设：Hero 的 TSX 原本写 pt-[calc(96px+64px)]（160），
+   但 HomePage.css 的 `.hp-section { padding: 80px 0 }` 是**未分层 CSS**，
+   会压过 Tailwind 工具类（同特异性、源序在后），实测 padT=80——64px 固定
+   导航之下只剩 16px 天头，160 从未生效。
+
+   顶对齐而非垂直居中：居中属 landing page，扉页是顶对齐 + 大地脚。
+   900px 视口下 160 : 296 ≈ 1 : 1.85，正是书籍扉页的天头/地脚比例。
+   用 svh 而非 vh：移动端浏览器地址栏收起/展开会让 vh 跳变。 */
+#hp-main.hp-home .hp-hero {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: calc(64px + 96px); /* 64 nav + 96 天头 */
+  padding-bottom: calc(var(--space-apple-section) * 0.8);
+}
+
+#hp-main.hp-home .hp-hero > div {
+  width: 100%;
+}
+
+/* 窄屏不强制满屏：51.5px 的 H1 撑不起一整屏，手机首屏更贵。 */
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-hero {
+    min-height: auto;
+    padding-top: calc(64px + 72px);
+    padding-bottom: calc(var(--space-apple-section) * 1.25);
+  }
+}
+
+/* ── 2. 垂直节奏：间距是「关系」的函数，不是均值的函数 ──
+   原序列 604 / 754 / 517 / 523 / 698 / 596 / 1244，高度随机而间距恒为 80/80，
+   读起来是「一段接一段」而不是「有起伏的叙述」。
+   建立三级关系：同簇 64 · 换章 96 · 主题切换 128。
+   有底色变化时可以少一档（颜色已经在分隔），没有底色变化时加一档（只有空间能分隔）。
+   全部由 --space-apple-section(80) 派生：×0.6=48 / ×0.8=64 / ×1.0=80 / ×1.2=96 / ×1.6=128。 */
+#hp-main.hp-home .hp-data-foundation {
+  padding-top: calc(var(--space-apple-section) * 1.2); /* 96 · Hero 翻页后的第一章 */
+  padding-bottom: calc(var(--space-apple-section) * 0.8); /* 64 */
+}
+
+#hp-main.hp-home .hp-capability-pillars {
+  padding-top: calc(var(--space-apple-section) * 0.8); /* 64 · alt 底色已分隔，同簇收紧 */
+  padding-bottom: calc(var(--space-apple-section) * 0.8);
+}
+
+#hp-main.hp-home .hp-research-pipeline {
+  padding-top: calc(var(--space-apple-section) * 0.8); /* 64 · 同簇收口 */
+  padding-bottom: calc(var(--space-apple-section) * 1.2); /* 96 · 给时间轴留呼吸 */
+}
+
+#hp-main.hp-home .hp-algorithm-engines {
+  padding-top: calc(var(--space-apple-section) * 1.2); /* 96 · 换章 */
+  padding-bottom: calc(var(--space-apple-section) * 1.0);
+}
+
+#hp-main.hp-home .hp-overview {
+  padding-top: calc(var(--space-apple-section) * 0.6); /* 48 · 附录，不是章节 */
+  padding-bottom: calc(var(--space-apple-section) * 0.6);
+}
+
+#hp-main.hp-home .hp-cta {
+  padding-top: calc(var(--space-apple-section) * 1.6); /* 128 · 全页最大主题切换 */
+  padding-bottom: calc(var(--space-apple-section) * 1.0);
+}
+
+/* ── 3. 能力支柱：四卡栅格 → 账本式横向排列 ──
+   4 列时每列 254px、卡内文字 204px，中文每行只有 10.7–11.3 字，要占 3 行。
+   改为「图标 | 名称 | 说明」三段式账本：说明拿到约 600px 的可读行宽，
+   且四条横线把这一节变成一段「清单」，与上下两节的网格形成对比。
+   这是本页唯一一处用横线而非卡片组织的内容区。 */
+#hp-main.hp-home .hp-cp-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+#hp-main.hp-home .hp-cp-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 4fr) minmax(0, 7fr);
+  align-items: start;
+  column-gap: var(--space-apple-lg);
+  row-gap: 0;
+  padding: var(--space-apple-lg) 0;
+  border: 0;
+  border-top: 1px solid var(--border-default);
+  border-radius: 0;
+  background: transparent;
+}
+
+#hp-main.hp-home .hp-cp-grid > .hp-cp-card:last-child {
+  border-bottom: 1px solid var(--border-default);
+}
+
+#hp-main.hp-home .hp-cp-icon {
+  margin-bottom: 0;
+}
+
+#hp-main.hp-home .hp-cp-card-title {
+  align-self: center;
+}
+
+#hp-main.hp-home .hp-cp-card-desc {
+  align-self: center;
+  max-width: var(--measure-body);
+}
+
+/* 账本式在窄屏要折成「图标 + 内容」两列：4fr:7fr 在 320px 会把文字列压到
+   160px 以下，英文标题与描述在那里必然溢出（实测 /en @390、@320）。 */
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-cp-card {
+    grid-template-columns: 44px minmax(0, 1fr);
+    row-gap: var(--space-apple-sm);
+  }
+
+  #hp-main.hp-home .hp-cp-card-title {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  #hp-main.hp-home .hp-cp-card-desc {
+    grid-column: 2;
+    align-self: start;
+  }
+}
+
+/* ── 4. 研发链路：五列横排 → 纵向时间轴 ──
+   5 列时每列 198px，描述每行 9.5–14 字、要占 3–4 行；德文复合词在这么窄的
+   栏里必然溢出（只能靠 hyphens 硬断）。横向五栏在多语言下不可靠。
+   改为左侧序号脊 + 纵向时间轴：说明拿到整行宽度，流程方向由上至下依然成立。 */
+#hp-main.hp-home .hp-rp-track {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+/* 竖向连接线：44px 标记的中心线 = left 22px */
+#hp-main.hp-home .hp-rp-track::before {
+  display: block;
+  top: 22px;
+  bottom: 22px;
+  left: 22px;
+  right: auto;
+  width: 1px;
+  height: auto;
+}
+
+#hp-main.hp-home .hp-rp-step {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-apple-lg);
+  padding: 0 0 var(--space-apple-lg);
+}
+
+#hp-main.hp-home .hp-rp-step:last-child {
+  padding-bottom: 0;
+}
+
+/* 标记回到栅格流内（原先绝对定位，是为横向排布准备的） */
+#hp-main.hp-home .hp-rp-marker {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  top: auto;
+  left: auto;
+}
+
+#hp-main.hp-home .hp-rp-name,
+#hp-main.hp-home .hp-rp-desc {
+  grid-column: 2;
+}
+
+/* 序号并入标题行：等宽小字、tertiary 弱化，不抢标题字骨。
+   原先序号自占一行，纵向排布下 5 个环节就是 5×30px 的多余高度。 */
+#hp-main.hp-home .hp-rp-name::before {
+  content: attr(data-order);
+  margin-right: 0.9em;
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  vertical-align: 0.25em;
+}
+
+#hp-main.hp-home .hp-rp-desc {
+  max-width: var(--measure-body);
+}
+
+/* ── 5. 平台入口：5 张大卡 → 一条紧凑链接行 ──
+   原先是 596px 的卡片阵列，且 h2 用 sr-only 隐藏——视觉上是一块**没有标题的
+   卡片堆**，而卡片主题里前 4 个刚刚已在上面四节展示过。它本来只是「再往深一层」
+   的出口，不该再占掉近一屏。改为可见小标题 + 一行 5 个链接。 */
+#hp-main.hp-home .hp-overview-title {
+  margin: 0 0 var(--space-apple-lg);
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-overview-links {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-apple-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hp-main.hp-home .hp-overview-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  min-height: 44px; /* WCAG 2.5.8 */
+  padding: 0 var(--space-apple-lg);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-sm);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: 0;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+#hp-main.hp-home .hp-overview-link:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+#hp-main.hp-home .hp-overview-link svg {
+  flex: none;
+  transition: transform 0.2s ease;
+}
+
+#hp-main.hp-home .hp-overview-link:hover svg {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hp-main.hp-home .hp-overview-link svg {
+    transition: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-overview-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-overview-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── 6. 合作区：竖向堆叠 → 左右分栏 ──
+   此前「标题 + 段落 + 表单 + 两个按钮」自上而下堆，整节 1244px，是全页最高的
+   一节（占文档高 21%），一个表单把版面压成了柱子；段落行宽 672px / 每行 38 字，
+   也偏宽。分栏后文案与表单并置，文案拿到约 460px（28 字/行）的可读行宽。 */
+#hp-main.hp-home .hp-cta-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-apple-xl);
+  align-items: start;
+}
+
+#hp-main.hp-home .hp-cta-copy > p {
+  max-width: var(--measure-lead);
+}
+
+#hp-main.hp-home .hp-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-apple-sm);
+  margin-top: var(--space-apple-xl);
+}
+
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-cta-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 单栏时表单要跟在文案之后，给文案与按钮留出下间距 */
+  #hp-main.hp-home .hp-cta-actions {
+    margin-bottom: var(--space-apple-xl);
+  }
+}
+
+/* ── 7. 行宽收口 + 中文断行算法 ──
+   两个此前没被发现的度量缺陷：
+   ① cpl（总字数 ÷ 行数）是均值，会掩盖「满行 + 短尾」的孤字。
+      hp-df-lead 容器 704px / 20px 字号 = 35 字容量，文案 38 字 → 实际断成
+      **35 + 3**，末行只剩 3 个字；hp-ae-lead 文案 91 字断成 35/35/21，均值
+      30.3 看起来「合格」，但两条同级别导语的右边界根本对不齐。
+      收口到 30em 后：df-lead → 30+8，ae-lead → 30/30/30，右边界一致。
+   ② text-wrap: pretty 对**纯中文基本无效**：它靠词边界重排，而 CJK 每字
+      都是断点、没有空格，Chromium 无法把末行吸收进前一行。必须改用
+      balance（Chromium 内 ≤6 行有效），它能把 35+3 均成 19+19。 */
+#hp-main.hp-home .hp-df-lead,
+#hp-main.hp-home .hp-ae-lead,
+#hp-main.hp-home .hp-lead,
+#hp-main.hp-home form > p {
+  max-width: var(--measure-lead);
+  text-wrap: balance;
+}
+
+#hp-main.hp-home .hp-cp-card-desc,
+#hp-main.hp-home .hp-rp-desc,
+#hp-main.hp-home .hp-cta-copy > p,
+#hp-main.hp-home .hp-hero-sub {
+  text-wrap: balance;
+}
+
+/* KPI 描述保持 3 列下的 297px（属「摘要档」，≤2 行可接受，升 2 列会让 6 张
+   数字卡变 3 行、破坏数字区的紧凑感）。但登记 30 字硬上限：文案一旦超长
+   就必须移出栅格，否则行数失控。 */
+#hp-main.hp-home .hp-df-desc {
+  max-width: var(--measure-body);
+  text-wrap: balance;
+}

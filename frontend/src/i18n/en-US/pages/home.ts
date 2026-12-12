@@ -29,16 +29,6 @@ export default {
     overview: {
       title: 'Platform sections',
       more: 'Learn more',
-      /* Short card copy. The cards previously reused each sub-page's long `lead`
-         paragraph — measured 141/23/91/37/8 characters over 8/1/5/3/1 lines, so the
-         navigation cards became walls of text. A nav card only needs one line. */
-      desc: [
-        'Five-act structure: data foundation, R&D chain and interactive exploration.',
-        'Four capability pillars and the end-to-end R&D workflow.',
-        'Seven optimization engines and the Jun-Chen-Zuo-Shi rationale method.',
-        'Six authoritative data sources, with scope and date notes.',
-        'Three cases: ingredient research, compliance checks and the knowledge graph.',
-      ],
     },
     hero: {
       eyebrow: 'RMFOOD · Formula Design Platform',
@@ -83,7 +73,7 @@ export default {
         },
         {
           title: 'Multi-Objective Optimization',
-          desc: '7 algorithm engines + 5 synergy mechanisms balance efficacy, safety, cost and palatability.',
+          desc: '7 algorithm engines + 5 synergy mechanisms balance formulation targets, safety, cost and palatability.',
         },
         {
           title: 'Evidence-Based R&D Reports',

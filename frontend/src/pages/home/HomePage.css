@@ -422,7 +422,7 @@
    · letter-spacing 归零：--ls-h1(-0.02em) / --ls-display(-0.025em) 是给拉丁字母调的，
      套在中文上字与字几乎相贴（已实测缺陷）；
    · text-wrap: balance 收孤字（渐进增强，不支持该属性的浏览器直接忽略）。 */
-#hp-main.hp-home :is(.hp-hero-title, #hp-cta-title, .hp-overview-card__title) {
+#hp-main.hp-home :is(.hp-hero-title, #hp-cta-title) {
   font-family: var(--font-serif);
   font-weight: 400;
   font-synthesis-weight: none;
@@ -456,16 +456,6 @@
 #hp-main.hp-home #hp-cta-title {
   font-size: var(--fs-display);
   line-height: var(--lh-display);
-}
-
-/* 导览卡 h3 · h3 档（19.2 → 25）。
-   该 <h3> 由 HomePage.tsx 新增（原先是 hp-eyebrow 的 span），这里接管它的盒模型：
-   抹掉 UA / base 层 h3 的默认外边距，底部留 --space-apple-sm(12px) 承接原来 eyebrow
-   的下间距（卡片描述段自带 mt-2）。 */
-#hp-main.hp-home .hp-overview-card__title {
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
-  margin: 0 0 var(--space-apple-sm);
 }
 
 /* ── 3. Hero 副标题 / 导语：lead 档（16 → 20 / 1.7）──

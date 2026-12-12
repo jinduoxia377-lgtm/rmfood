@@ -45,6 +45,8 @@ import './sections/data-foundation.css';
 import './sections/capability-pillars.css';
 import './sections/research-pipeline.css';
 import './sections/algorithm-engines.css';
+/* 构图与垂直节奏必须**最后**加载：它要覆盖 sections/*.css 的栅格声明。 */
+import './sections/layout-composition.css';
 
 // ── Hero ───────────────────────────────────────────────────────
 function MoleculeVisual() {
@@ -123,7 +125,7 @@ function HeroMotifBand() {
 function Hero() {
   const { t } = useTranslation();
   return (
-    <section className="hp-section pt-[calc(96px+64px)]" aria-labelledby="hp-hero-title">
+    <section className="hp-section hp-hero" aria-labelledby="hp-hero-title">
       {/* 栅格 7/5 而非 50/50：H1 是 figure 档（--fs-figure，1440 下 96px），
           中文六字 = 576px。50/50 时左栏只有 520px，H1 必然断成 4 行 3+3，
           且断点落在「以分子 / 之精准」——把「分子之精准」这个短语从中间劈开，
@@ -151,18 +153,16 @@ function Hero() {
   );
 }
 
-// ── 平台导览：5 个独立页入口卡片（精简首页的分区导航） ──────────
-// 拆分多路由页后，根页不再堆全部内容；此处给出各独立页的入口。
-// desc 原先是直接复用各子页的 lead（长段落），实测 5 张卡分别是
-// 141 / 23 / 91 / 37 / 8 字符、占 8 / 1 / 5 / 3 / 1 行，卡高 369/369/369/233/233——
-// 「导航卡」里塞营销长文，最末一张又只有 8 字，既不齐也读不动。
-// 改用 pages.home.overview.desc.{i} 一句话短文案（三语已补）。
+// ── 平台导览：5 个独立页入口 ───────────────────────────────────
+// 原先是 5 张大卡（596px），且 h2 是 sr-only —— 视觉上是一块「没有标题的卡片堆」，
+// 而卡片主题里前 4 个刚刚已在 数据底座/能力支柱/研发链路/算法引擎 展示过。
+// 改为一条紧凑链接行 + 可见标题：它本来只是「去更深一层」的出口，不该再占一屏。
 const OVERVIEW_CARDS = [
-  { to: '/about-platform', label: 'pages.home.nav.links.about', desc: 'pages.home.overview.desc.0' },
-  { to: '/platform', label: 'pages.home.nav.links.platform', desc: 'pages.home.overview.desc.1' },
-  { to: '/innovation', label: 'pages.home.nav.links.innovation', desc: 'pages.home.overview.desc.2' },
-  { to: '/data', label: 'pages.home.nav.links.data', desc: 'pages.home.overview.desc.3' },
-  { to: '/stories', label: 'pages.home.nav.links.stories', desc: 'pages.home.overview.desc.4' },
+  { to: '/about-platform', label: 'pages.home.nav.links.about' },
+  { to: '/platform', label: 'pages.home.nav.links.platform' },
+  { to: '/innovation', label: 'pages.home.nav.links.innovation' },
+  { to: '/data', label: 'pages.home.nav.links.data' },
+  { to: '/stories', label: 'pages.home.nav.links.stories' },
 ] as const;
 
 function PlatformOverview() {
@@ -170,40 +170,23 @@ function PlatformOverview() {
   return (
     /* 地标命名：此处原本是 aria-label={t('pages.home.nav.ariaNav')}，与顶部 <nav>
        解析出同一个可访问名「主导航」，屏幕阅读器按地标跳转时看到两个同名 landmark
-       无法区分（axe「landmark-unique」）。现改用 pages.home.overview.title
-       （平台入口 / Platform sections / Plattformbereiche），与顶部导航区分开。
-       同时补一个视觉隐藏的 <h2> 作为分组标题：此前 H1 之后直接是卡片 H3，
-       axe heading-order 报跳级；补上后层级为 H1 → H2(此) → 5×H3 → H2(合作)。 */
-    <section className="hp-section" aria-labelledby="hp-overview-title">
+       无法区分（axe「landmark-unique」）。现用 pages.home.overview.title
+       （平台入口 / Platform sections / Plattformbereiche），与顶部导航区分开。 */
+    <section className="hp-section hp-overview" aria-labelledby="hp-overview-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
-        <h2 id="hp-overview-title" className="sr-only">
+        <h2 id="hp-overview-title" className="hp-overview-title">
           {t('pages.home.overview.title')}
         </h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {OVERVIEW_CARDS.map(({ to, label, desc }) => (
-            <Link
-              key={to}
-              to={to}
-              className="hp-card hp-reveal block group p-[var(--space-apple-lg)]"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              {/* 语义：卡片名必须是 heading，否则读屏用户无法按标题（H）跳转这 5 个入口。
-                  a 可包含 flow content，故 h3 置于 Link 内合法（且无嵌套 a）。
-                  样式一律交给 .hp-overview-card__title（HomePage.css 由排版专家维护），此处不写内联样式。 */}
-              <h3 className="hp-overview-card__title">
+        <ul className="hp-overview-links">
+          {OVERVIEW_CARDS.map(({ to, label }) => (
+            <li key={to}>
+              <Link to={to} className="hp-overview-link hp-reveal">
                 {t(label)}
-              </h3>
-              <p className="text-body-sm leading-[1.7] mt-2" style={{ color: 'var(--text-secondary)' }}>
-                {t(desc)}
-              </p>
-              {/* 此前这里又渲染了一次 {t(label)}，与上方 h3 完全相同——同一张卡片里
-                  同一个词出现两遍（「关于平台 … 关于平台 →」）。改用通用 CTA 文案。 */}
-              <span className="inline-flex items-center gap-1.5 mt-4 text-body-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-                {t('pages.home.overview.more')} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </Link>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
@@ -527,37 +510,41 @@ function CollaborateForm() {
 function Collaborate() {
   const { t } = useTranslation();
   return (
-    <section className="hp-section" aria-labelledby="hp-cta-title">
+    <section className="hp-section hp-cta" aria-labelledby="hp-cta-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div
           className="rounded-[var(--radius-Apple-sm)] p-[var(--space-apple-lg)] md:p-[var(--space-apple-xl)]"
           style={{ background: 'var(--color-primary-surface)' }}
         >
-          <div className="text-center max-w-2xl mx-auto">
-            <h2 id="hp-cta-title" className="text-h2 font-semibold text-white mb-4">
-              {t('pages.home.collaborate.title')}
-            </h2>
-            <p className="text-body-lg leading-[1.75] text-white/90">
-              {t('pages.home.collaborate.paragraph')}
-            </p>
-          </div>
+          {/* 左右分栏：此前「标题 + 段落 + 表单 + 两个按钮」竖向堆叠，整节高 1244px，
+              是全页最高的一节（占文档高 21%），一个表单把版面压成了柱子。
+              分栏后文案与表单并置，高度约减半，且文案获得 460px 的可读行宽。 */}
+          <div className="hp-cta-panel">
+            <div className="hp-cta-copy">
+              <h2 id="hp-cta-title" className="text-h2 text-white mb-4">
+                {t('pages.home.collaborate.title')}
+              </h2>
+              <p className="text-body-lg leading-[1.75] text-white/90">
+                {t('pages.home.collaborate.paragraph')}
+              </p>
+              <div className="hp-cta-actions">
+                <a
+                  href="mailto:contact@rmfood.cn"
+                  className="inline-flex items-center gap-2 border border-white/60 text-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body hover:bg-white/10 transition-colors"
+                >
+                  <Mail size={16} /> {t('pages.home.collaborate.form.secondaryEmail')} contact@rmfood.cn
+                </a>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2 bg-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body"
+                  style={{ color: 'var(--color-primary-surface)' }}
+                >
+                  {t('pages.home.collaborate.enterPlatform')} <ArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
 
-          <CollaborateForm />
-
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
-            <a
-              href="mailto:contact@rmfood.cn"
-              className="inline-flex items-center gap-2 border border-white/60 text-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body hover:bg-white/10 transition-colors"
-            >
-              <Mail size={16} /> {t('pages.home.collaborate.form.secondaryEmail')} contact@rmfood.cn
-            </a>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 bg-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body"
-              style={{ color: 'var(--color-primary-surface)' }}
-            >
-              {t('pages.home.collaborate.enterPlatform')} <ArrowRight size={16} />
-            </Link>
+            <CollaborateForm />
           </div>
         </div>
       </div>

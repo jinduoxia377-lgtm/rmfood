@@ -31,16 +31,6 @@ export default {
     overview: {
       title: 'Plattformbereiche',
       more: 'Mehr erfahren',
-      /* Kurztext für die Karten. Zuvor übernahmen die Karten den langen `lead`
-         der jeweiligen Unterseite — gemessen 141/23/91/37/8 Zeichen auf 8/1/5/3/1
-         Zeilen, wodurch die Navigationskarten zu Textblöcken wurden. */
-      desc: [
-        'Fünfaktiger Aufbau: Datenbasis, F&E-Kette und interaktive Erkundung.',
-        'Vier Funktionspfeiler und der durchgängige F&E-Prozess.',
-        'Sieben Optimierungs-Engines und die Jun-Chen-Zuo-Shi-Methode.',
-        'Sechs autoritative Datenquellen mit Abgrenzungs- und Datumshinweisen.',
-        'Drei Fallbeispiele: Inhaltsstoffforschung, Konformitätsprüfung und Wissensgraph.',
-      ],
     },
     hero: {
       eyebrow: 'RMFOOD · Rezeptur-Designplattform',
@@ -87,7 +77,7 @@ export default {
         },
         {
           title: 'Mehrzieloptimierung',
-          desc: '7 Algorithmus-Engines + 5 Synergiemechanismen balancieren Wirksamkeit, Sicherheit, Kosten und Schmackhaftigkeit.',
+          desc: '7 Algorithmus-Engines + 5 Synergiemechanismen balancieren Formulierungsziele, Sicherheit, Kosten und Schmackhaftigkeit.',
         },
         {
           title: 'Evidenzbasierte F&E-Berichte',

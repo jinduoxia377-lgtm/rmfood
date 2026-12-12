@@ -43,8 +43,11 @@ export function ResearchPipelineSection() {
               <div className="hp-rp-marker" aria-hidden="true">
                 <Icon size={20} strokeWidth={1.5} />
               </div>
-              <p className="hp-rp-order">{String(order).padStart(2, '0')}</p>
-              <h3 className="hp-rp-name">{t(nameKey)}</h3>
+              {/* 序号用 data-order + ::before 渲染，不再单独占一行——
+                  纵向时间轴下每多一行就是 5×30px 的额外高度。 */}
+              <h3 className="hp-rp-name" data-order={String(order).padStart(2, '0')}>
+                {t(nameKey)}
+              </h3>
               <p className="hp-rp-desc">{t(`pages.home.innovation.pipelineDesc.${descIndex}`)}</p>
             </li>
           ))}
