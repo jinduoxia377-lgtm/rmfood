@@ -12,7 +12,7 @@ export default function InnovationPage() {
   return (
     <>
       <HomeSEO seoPath="/innovation" />
-      <SectionLayout>
+      <SectionLayout className="hp-subpage">
         <InnovationSection />
       </SectionLayout>
     </>

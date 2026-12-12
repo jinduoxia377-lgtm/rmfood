@@ -357,9 +357,9 @@
 }
 
 #hp-main.hp-home .hp-hero-figcaption {
-  margin-top: var(--space-apple-md);
-  padding-top: var(--space-apple-sm);
-  border-top: 1px solid var(--border-default);
+  margin-bottom: var(--space-apple-md);
+  padding-bottom: var(--space-apple-sm);
+  border-bottom: 1px solid var(--border-default);
   font-family: var(--font-mono);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);

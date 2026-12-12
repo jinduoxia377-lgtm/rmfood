@@ -12,7 +12,7 @@ export default function DataPage() {
   return (
     <>
       <HomeSEO seoPath="/data" />
-      <SectionLayout>
+      <SectionLayout className="hp-subpage">
         <DataAssetsSection />
       </SectionLayout>
     </>

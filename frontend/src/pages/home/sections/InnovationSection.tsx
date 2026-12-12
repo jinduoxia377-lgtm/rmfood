@@ -57,7 +57,11 @@ export function InnovationSection() {
               <span
                 key={a}
                 className="text-caption px-3 py-1.5 rounded-full"
-                style={{ background: 'var(--color-primary-50, #ecfdf5)', color: 'var(--color-primary-text, #059669)', border: '1px solid var(--color-primary-100, #d1fae5)' }}
+                /* 文字色用 --color-primary 而非 --color-primary-text：
+                   后者定义为「在白底上 5.24:1」，但这里底色是 --color-primary-50
+                   （#ecfdf5），实测只有 3.58:1，未达 AA 4.5。换 --color-primary
+                   （浅色 #047857）在 #ecfdf5 上是 5.21:1，且暗色主题自动翻转。 */
+                style={{ background: 'var(--color-primary-50, #ecfdf5)', color: 'var(--color-primary, #047857)', border: '1px solid var(--color-primary-100, #d1fae5)' }}
               >
                 {a}
               </span>

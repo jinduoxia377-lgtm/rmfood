@@ -12,7 +12,7 @@ export default function StoriesPage() {
   return (
     <>
       <HomeSEO seoPath="/stories" />
-      <SectionLayout>
+      <SectionLayout className="hp-subpage">
         <StoriesSection />
       </SectionLayout>
     </>

@@ -1,0 +1,103 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   子页排版：/platform · /data · /innovation · /stories
+   ───────────────────────────────────────────────────────────────────────────────
+   这 4 页此前**完全没有排版覆盖**，标题直接落到 HomePage.css 里 .hp-h2 的默认值：
+     · font-family: 继承 --font-sans（'Inter' 未加载 → 回退系统中文）
+     · font-weight: 600 → 系统中文没有 600 字面，触发合成假粗体（墨量约 1.9 倍）
+     · letter-spacing: -0.015em → 32px 下实测 -0.48px，中文负字距挤压笔画
+   实测 1440：H2 = Inter/600/-0.48px，H3 = Inter/600。与首页已是两套东西。
+
+   作用域：#hp-main.hp-subpage
+     只给这 4 个薄页。**不能**用 #hp-main 通配——/about-platform 也用
+     SectionLayout，但它有自己的 about.css（实测已是 Noto Serif SC / 400 /
+     ls=normal），通配会污染它。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 标题一律：衬线 + 400 + 禁用合成粗体 + 中文零字距。
+   与首页 #hp-main.hp-home 用的是同一套规则，只是作用域不同。 */
+#hp-main.hp-subpage :is(h1, h2, h3, h4) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-subpage h1 {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+}
+
+#hp-main.hp-subpage h2 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+}
+
+#hp-main.hp-subpage h3 {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+
+/* 导语：HomePage.css 的 .hp-lead 是 max-width: 46rem（736px），
+   @20px 即 36.8 字/行，超过中文上限（25–35 字）。收到 30em。
+   text-wrap 用 balance 而非 pretty：CJK 无空格，pretty 无法重排。 */
+#hp-main.hp-subpage .hp-lead {
+  max-width: var(--measure-lead);
+  text-wrap: balance;
+}
+
+#hp-main.hp-subpage .hp-card p {
+  text-wrap: balance;
+}
+
+/* ── 离刻度字号收口 ──
+   实测这 4 页残留两档不在九档阶梯上的字号：
+     · 15px = --text-body（0.9375rem，旧 base.css 体系）→ 落在 caption(12.8) 与 body(16) 之间
+     · 14px = --text-body-sm / Tailwind text-sm → 同样落空
+   12px（--text-caption）在 11.2–12.8 区间内，不算离刻度，不动。
+   按语义分派：正文/标签 → body 档；序号/徽标 → caption 档。 */
+#hp-main.hp-subpage .text-body,
+#hp-main.hp-subpage .text-body-sm,
+#hp-main.hp-subpage .text-sm,
+#hp-main.hp-subpage .hp-kpi-label {
+  font-size: var(--fs-body);
+}
+
+#hp-main.hp-subpage .hp-step-dot {
+  font-size: var(--fs-caption);
+}
+
+/* 环节名（.hp-step-node 里的 span 没有字号类，14px 是从父级继承来的） */
+#hp-main.hp-subpage .hp-step-node {
+  font-size: var(--fs-body);
+}
+
+/* ── 德语长复合词断行 ──
+   /de/platform 的支柱卡片标题 "Präzise Inhaltsstoffberechnung"（30 字符）
+   是单个词，在 204px 栏、25px 字号下无法换行：实测 scrollWidth 258 > clientWidth 204。
+   中文没有这个问题（逐字可断），英语的 "Mehrzieloptimierung" 也有 19 字符。
+   overflow-wrap 兜底强制断词；德语另开 hyphens:auto 让浏览器按音节断行，
+   这是德语排版的标准做法，不是降级处理。 */
+#hp-main.hp-subpage .hp-card {
+  overflow-wrap: break-word;
+}
+
+html[lang^="de"] #hp-main.hp-subpage .hp-card :is(h3, p) {
+  hyphens: auto;
+}
+
+/* ── 移动端救援 ──
+   styles/utilities/mobile.css 有一条全站归一：
+     @media (max-width:767px){ main h1{20px!important} main h2{18px!important} }
+   !important 无视特异性，所以上面 (1,1,0) 的 h2 规则在 ≤767 会被压回 18px
+   （实测 /platform、/data、/innovation、/stories 在 390 下 H2 全部掉到 18）。
+   必须同级加 !important 才能夺回控制权——与首页 HomePage.css 第 7 节同一手法。 */
+@media (max-width: 767px) {
+  #hp-main.hp-subpage h1 {
+    font-size: var(--fs-h1) !important;
+  }
+  #hp-main.hp-subpage h2 {
+    font-size: var(--fs-h2) !important;
+  }
+}

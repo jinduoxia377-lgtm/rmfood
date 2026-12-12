@@ -12,7 +12,7 @@ export default function PlatformPage() {
   return (
     <>
       <HomeSEO seoPath="/platform" />
-      <SectionLayout>
+      <SectionLayout className="hp-subpage">
         <PillarsSection />
       </SectionLayout>
     </>

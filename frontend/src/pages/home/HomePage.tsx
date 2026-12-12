@@ -131,7 +131,7 @@ function Hero() {
           且断点落在「以分子 / 之精准」——把「分子之精准」这个短语从中间劈开，
           语义破碎。7/5 后左栏 606px（1024 下 532px，而该断点字号 83.2px×6=499px），
           两句宣言各占一行，母题 SVG 仍得 433px（其 max-w-md 为 448px，正常缩放）。 */}
-      <div className="max-w-6xl mx-auto px-6 lg:px-8 grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 items-center">
+      <div className="max-w-6xl mx-auto px-6 lg:px-8 grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 lg:items-start">
         <div>
           <span className="hp-eyebrow">{t('pages.home.hero.eyebrow')}</span>
           <h1 id="hp-hero-title" className="hp-hero-title">
@@ -148,14 +148,16 @@ function Hero() {
           <HeroMotifBand />
         </div>
         {/* 图版化：原先是一张没有 caption 的裸 SVG——在编辑设计里，无 caption
-            的图就是装饰。包成 <figure> + <figcaption> 后它才成为「图版」：
-            读者知道这是什么、也知道它**不是**实测数据（本图是抽象示意，
-            节点与连线均为固定坐标，不代表任何真实图谱规模）。 */}
+            的图就是装饰。包成 <figure> + <figcaption> 后它才成为「图版」。
+            图注放在视觉**上方**并与左栏 eyebrow 齐线：这样右栏是以一行标签
+            起头的边注（marginalia），而不是一张飘在中间的插图。
+            图注必须写明「非实际数据」：本图是抽象示意，节点/连线均为固定坐标，
+            与图谱真实规模无关。 */}
         <figure className="hp-hero-figure hidden lg:block">
-          <MoleculeVisual />
           <figcaption className="hp-hero-figcaption">
             {t('pages.home.hero.motifCaption')}
           </figcaption>
+          <MoleculeVisual />
         </figure>
       </div>
     </section>

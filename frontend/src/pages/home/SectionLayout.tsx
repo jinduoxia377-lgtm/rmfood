@@ -11,15 +11,27 @@ import { useTranslation } from 'react-i18next';
 import { useReveal } from './useReveal';
 import { HomeNav } from './HomeChrome';
 import SiteFooter from '@/components/layout/SiteFooter';
+import './subpage-typography.css';
 
-export function SectionLayout({ children }: { children: ReactNode }) {
+/**
+ * className 用于给 <main> 打页型标记。子页传 "hp-subpage"，
+ * subpage-typography.css 只在 #hp-main.hp-subpage 下生效——
+ * /about-platform 同样走本布局，但它有自己的 about.css，不能被通配覆盖。
+ */
+export function SectionLayout({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const mainRef = useReveal<HTMLElement>();
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg-canvas)', color: 'var(--text-primary)' }}>
       <a href="#hp-main" className="hp-skip-link" style={{ position: 'absolute', left: '-9999px', top: 0, zIndex: 100 }}>{t('pages.home.skipLink')}</a>
       <HomeNav />
-      <main id="hp-main" ref={mainRef} tabIndex={-1}>{children}</main>
+      <main id="hp-main" ref={mainRef} tabIndex={-1} className={className}>{children}</main>
       <SiteFooter variant="marketing" tone="light" />
     </div>
   );

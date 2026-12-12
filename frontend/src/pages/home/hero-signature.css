@@ -136,10 +136,12 @@ section.hp-section.hp-about-section--roomy#about > .hp-about-shell {
   fill: var(--color-primary-800, #065f46);
 }
 
-/* 典籍出处 hairline：极弱 mono 小字，建立「有出处的典籍」质感，绝不与主视觉争焦点。 */
+/* 典籍出处 hairline：极弱 mono 小字，建立「有出处的典籍」质感，绝不与主视觉争焦点。
+   字号原为硬编码 15px，落在九档阶梯的 caption(12.8) 与 body(16) 之间；
+   它本身是注脚，归 caption 档。 */
 .hp-sig-codex {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 15px;
+  font-size: var(--fs-caption);
   letter-spacing: 0.32em;
   fill: var(--text-tertiary, #64748b);
 }
