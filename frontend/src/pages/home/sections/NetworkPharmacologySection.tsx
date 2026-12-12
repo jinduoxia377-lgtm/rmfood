@@ -208,7 +208,7 @@ export function NetworkPharmacologySection() {
               {/* 站 1：药材（真实 name_cn / name_latin） */}
               <div className="hp-about-climax__station">
                 <span className="hp-about-climax__label">{t('pages.about.platform.explore.herbNode')}</span>
-                <p className="hp-about-climax__value">{herb.name_cn}</p>
+                <p className="hp-about-climax__value hp-about-climax__value--herb">{herb.name_cn}</p>
                 <div className="hp-about-climax__nodes">
                   <span className="hp-about-climax__node hp-about-climax__node--herb">
                     <span className="hp-about-climax__node-name">{herb.name_cn}</span>

@@ -604,6 +604,41 @@
   font-synthesis-weight: none;
 }
 
+/* ═══ P17 figure 档误用于中文的两处残留 ═══
+   --lh-figure(0.96) / --ls-figure(-0.04em) / font-weight:700 都是按**拉丁数字**调的：
+   数字做紧行高与负字距是常规手法，套到 CJK 上就会出事（与 P15 同类）。系统清扫后剩两处：
+
+   (1) CTA 收口 h2 也是 96px + --lh-figure(0.96)。
+       内容「携手推进药食同源配方研发」12 字在 672px 列里必断两行，
+       按 0.96 行高两行墨迹会相接（与 Hero 同病）。改用 display 档 1.08。
+   (2) .hp-about-climax__value 一个 class 同时承载两种内容：
+       化合物数 / 相关肽数 → 数字，figure 档正确；
+       但 NetworkPharmacologySection L211 渲染的是 herb.name_cn（「茯苓」），
+       实测该元素 -3.84px 字距（两字几乎相贴）+ 700（系统中文无 700 字面，是合成假粗）。
+       故加 --herb 修饰类单独处理，数字实例不受影响。 */
+#hp-main .hp-about-cta-band .hp-h2 {
+  line-height: var(--lh-display, 1.08);
+}
+
+/* 中文药材名：字距归零、字重回真实 Regular、行高回 display 档。
+   字体族不动——等宽栈的 CJK 回退已落到 Microsoft YaHei，与同带标签同族。
+   特异性必须 (1,1,0)：基础 .hp-about-climax__value 在本文件更靠后，
+   同特异性 (0,1,0) 会被它按声明顺序反超。 */
+#hp-main .hp-about-climax__value--herb {
+  letter-spacing: 0;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: var(--lh-display, 1.08);
+}
+
+/* 数字档的负字距以**绝对值**继承：.hp-about-figure-xl 是 128px × -0.04em = -5.12px，
+   它会原样继承给 16px 的单位标签「条」——于是 ml-2(8px) 被吃掉 5.12px，
+   实际间隙只剩 2.88px，单位几乎贴住数字；而 32px 的 .hp-about-kpi-sub 单位间隙是 6px，
+   两处口径不一致。给单位标签复位（只影响直接子 span，数字本身字距不变）。 */
+#hp-main .hp-about-figure-xl > span {
+  letter-spacing: normal;
+}
+
 /* ═══ P15 CJK 字距归零 ═══
    刻度里的负字距（--ls-figure -0.04em / --ls-display -0.025em / --ls-h1 -0.02em）
    是给拉丁 display 做视觉对齐的：西文字面窄、字形间有天然留白，收紧后更紧凑。
