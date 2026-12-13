@@ -42,7 +42,7 @@ export default {
       ctaSecondary: '了解研发体系',
       /* Hero 右栏图版说明。必须写明「非实际数据」：该 SVG 是抽象示意，
          节点/连线均为固定坐标，与图谱真实规模无关。 */
-      motifCaption: '关联结构示意 · 药材—成分—靶点（非实际数据）',
+      motifCaption: '关联结构示意 · 实线=组成，虚线=关联；药材—成分—靶点（非实际数据）',
     },
     about: {
       eyebrow: '关于莱茵分子',

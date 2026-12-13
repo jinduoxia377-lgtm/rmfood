@@ -42,7 +42,7 @@ export default {
       ctaSecondary: 'Explore the R&D System',
       /* Hero figure caption. Must state "not measured data": the SVG is an
          abstract schematic with fixed coordinates, unrelated to graph scale. */
-      motifCaption: 'Linkage schematic · herb–compound–target (illustrative, not measured data)',
+      motifCaption: 'Linkage schematic · solid = composition, dashed = association; herb–compound–target (illustrative, not measured data)',
     },
     about: {
       eyebrow: 'About RMFOOD',

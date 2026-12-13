@@ -49,41 +49,105 @@ import './sections/algorithm-engines.css';
 import './sections/layout-composition.css';
 
 // ── Hero ───────────────────────────────────────────────────────
+/* ── Hero 旗舰图形：实体—关联结构图 ──────────────────────────────
+   三条编码互不重叠，且都不依赖文字（页面是三语的，SVG 里不能写死中文；
+   含义由 <figcaption> 承担，那串文案本身已走 i18n）：
+     栏位     = 实体类别：药材 / 成分 / 靶点（从左到右，图注已写明顺序）
+     圆径     = 关联数（度）：r = 6 + 2·min(deg, 4)
+     线型线色 = 关系类型：实线·绿 = 组成；虚线·紫 = 关联
+   取色全走令牌（--color-primary / --color-accent / --bg-canvas），
+   亮/暗由令牌翻转，SVG 内零写死色值；无渐变、无光晕、无粒子。
+   这是「非实际数据」的诚实示意图，不是装饰动画。
+   aria-hidden：文本替代由 figcaption 承担，避免同一句话被播报两遍。 */
+
+type EntityKind = 'herb' | 'compound' | 'target';
+type RelationKind = 'composition' | 'association';
+
+interface GraphNode {
+  id: string;
+  kind: EntityKind;
+  y: number;
+}
+
+interface GraphEdge {
+  from: string;
+  to: string;
+  rel: RelationKind;
+}
+
+const COLUMN_X: Record<EntityKind, number> = { herb: 62, compound: 178, target: 296 };
+
+const GRAPH_NODES: readonly GraphNode[] = [
+  { id: 'H1', kind: 'herb', y: 78 },
+  { id: 'H2', kind: 'herb', y: 168 },
+  { id: 'H3', kind: 'herb', y: 248 },
+  { id: 'C1', kind: 'compound', y: 56 },
+  { id: 'C2', kind: 'compound', y: 116 }, // 枢纽：4 条关联，自然成为视觉焦点
+  { id: 'C3', kind: 'compound', y: 176 },
+  { id: 'C4', kind: 'compound', y: 236 },
+  { id: 'T1', kind: 'target', y: 96 },
+  { id: 'T2', kind: 'target', y: 176 },
+  { id: 'T3', kind: 'target', y: 256 },
+];
+
+const GRAPH_EDGES: readonly GraphEdge[] = [
+  { from: 'H1', to: 'C1', rel: 'composition' },
+  { from: 'H1', to: 'C2', rel: 'composition' },
+  { from: 'H2', to: 'C2', rel: 'composition' },
+  { from: 'H2', to: 'C3', rel: 'composition' },
+  { from: 'H2', to: 'C4', rel: 'composition' },
+  { from: 'H3', to: 'C4', rel: 'composition' },
+  { from: 'C1', to: 'T1', rel: 'association' },
+  { from: 'C2', to: 'T1', rel: 'association' },
+  { from: 'C2', to: 'T2', rel: 'association' },
+  { from: 'C3', to: 'T2', rel: 'association' },
+  { from: 'C4', to: 'T3', rel: 'association' },
+];
+
+const NODE_BY_ID: Record<string, GraphNode> = Object.fromEntries(
+  GRAPH_NODES.map((n): [string, GraphNode] => [n.id, n]),
+);
+
+const DEGREE: Record<string, number> = GRAPH_EDGES.reduce<Record<string, number>>(
+  (acc, { from, to }) => {
+    acc[from] = (acc[from] ?? 0) + 1;
+    acc[to] = (acc[to] ?? 0) + 1;
+    return acc;
+  },
+  {},
+);
+
+const radiusOf = (id: string): number => 6 + 2 * Math.min(DEGREE[id] ?? 1, 4);
+
 function MoleculeVisual() {
-  // 抽象分子网络（隐喻 配方图谱 / 药材–成分–靶点 关联）
-  const nodes = [
-    { x: 120, y: 90, r: 14, c: 'var(--color-primary)' },
-    { x: 220, y: 60, r: 9, c: 'var(--color-secondary-500)' },
-    { x: 200, y: 160, r: 11, c: 'var(--color-accent-500)' },
-    { x: 90, y: 190, r: 8, c: 'var(--color-secondary-500)' },
-    { x: 280, y: 120, r: 7, c: 'var(--color-primary-400)' },
-    { x: 60, y: 120, r: 10, c: 'var(--color-primary-600)' },
-    { x: 160, y: 230, r: 9, c: 'var(--color-primary)' },
-    { x: 260, y: 210, r: 8, c: 'var(--color-accent-400)' },
-  ];
-  const edges = [
-    [0, 1], [0, 2], [0, 5], [1, 4], [2, 4], [2, 7], [3, 5], [3, 6], [5, 6], [2, 6], [4, 7],
-  ];
   return (
-    <svg viewBox="0 0 340 280" className="w-full max-w-md mx-auto" aria-hidden="true" role="presentation">
-      <defs>
-        <radialGradient id="hp-hero-glow" cx="50%" cy="45%" r="55%">
-          <stop offset="0%" stopColor="var(--color-primary-100)" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="var(--color-primary-50)" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="170" cy="140" r="135" fill="url(#hp-hero-glow)" />
-      <g stroke="var(--color-primary-300)" strokeWidth="1.4" opacity="0.7">
-        {edges.map(([a, b], i) => (
-          <line key={i} x1={nodes[a].x} y1={nodes[a].y} x2={nodes[b].x} y2={nodes[b].y} />
-        ))}
-      </g>
-      {nodes.map((n, i) => (
-        <g key={i}>
-          <circle cx={n.x} cy={n.y} r={n.r + 5} fill={n.c} opacity="0.15" />
-          <circle cx={n.x} cy={n.y} r={n.r} fill={n.c} opacity="0.9" />
-        </g>
+    <svg className="hp-hero-graph" viewBox="0 0 360 290" aria-hidden="true">
+      {/* 关系边先画，端点压在节点之下 */}
+      {GRAPH_EDGES.map(({ from, to, rel }) => (
+        <line
+          key={`${from}-${to}`}
+          className={`hp-graph-edge hp-graph-edge--${rel}`}
+          x1={COLUMN_X[NODE_BY_ID[from].kind]}
+          y1={NODE_BY_ID[from].y}
+          x2={COLUMN_X[NODE_BY_ID[to].kind]}
+          y2={NODE_BY_ID[to].y}
+        />
       ))}
+      {/* 实体节点：环=药材、实心=成分、紫环=靶点；半径即关联数 */}
+      {GRAPH_NODES.map((n) => (
+        <circle
+          key={n.id}
+          className={`hp-graph-node hp-graph-node--${n.kind}`}
+          cx={COLUMN_X[n.kind]}
+          cy={n.y}
+          r={radiusOf(n.id)}
+        />
+      ))}
+      {/* 纯图形图例：两种线型各给一段样本，不写字（三语安全） */}
+      <g className="hp-graph-legend" transform="translate(129 278)">
+        <line className="hp-graph-edge hp-graph-edge--composition" x1="0" y1="0" x2="18" y2="0" />
+        <line className="hp-graph-edge hp-graph-edge--association" x1="38" y1="0" x2="56" y2="0" />
+      </g>
     </svg>
   );
 }

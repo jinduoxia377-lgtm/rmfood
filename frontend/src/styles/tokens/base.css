@@ -439,6 +439,10 @@
   /* 强 ease-out：入场/展开的收尾段（面板淡入、折叠展开）。此前组件无专用 ease-out
      令牌，常错用 --ease-standard（标准 in-out）顶替；此处补一枚干净的 ease-out。 */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* 屏内位移专用（抽屉/手风琴这类起止对称的移动）：比内置 ease-in-out 果断。
+     注意不要拿它替代 --ease-standard —— 后者全站 200+ 处引用，换掉等于给整个
+     应用重新计时。 */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   /* iOS 抽屉曲线：原在 FoodMaterialDetailDrawer 内联 <style> 定义为局部 --ease-drawer，
      提升为全局令牌（进入 240ms / 退出 200ms 共用此曲线）。 */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);

@@ -23,7 +23,10 @@ export function PillarsSection() {
           <span className="hp-eyebrow">{t('pages.home.pillars.eyebrow')}</span>
           <h2 id="hp-platform-title" className="hp-h2">{t('pages.home.pillars.title')}</h2>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* ⚠️ 4 列 = (1088−72)/4 = 254px，减 p-6(24×2) 后内容宽仅 206px，
+            实测 desc 每行只有 10.7–11.7 字（中文下限是 25 字），32–35 字断成 3 行。
+            2 列 = 484px 内容宽 ≈ 30 字，正落在 25–35 的最优区间。 */}
+        <div className="grid sm:grid-cols-2 gap-6">
           {pillars.map((p, i) => {
             const Icon = p.icon;
             return (

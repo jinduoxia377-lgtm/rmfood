@@ -45,7 +45,7 @@ export default {
       ctaSecondary: 'F&E-System entdecken',
       /* Bildunterschrift der Hero-Abbildung. Muss „keine Realdaten“ nennen:
          das SVG ist ein abstraktes Schema mit festen Koordinaten. */
-      motifCaption: 'Strukturschema · Arzneipflanze–Wirkstoff–Target (schematisch, keine Realdaten)',
+      motifCaption: 'Strukturschema · durchgezogen = Zusammensetzung, gestrichelt = Assoziation; Arzneipflanze–Wirkstoff–Target (schematisch, keine Realdaten)',
     },
     about: {
       eyebrow: 'Über RMFOOD',

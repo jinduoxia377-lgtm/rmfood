@@ -214,3 +214,16 @@
   font-size: var(--fs-caption, 0.8rem);
 }
 
+/* ── 德语复合词溢出 ──
+   页脚 6 栏在 1440 下每栏 155px，而 "Nutzungsbedingungen"（19 字符）
+   在 16px 下需 177px —— 实测 scrollWidth 177 > clientWidth 155，
+   1440 与 390 两档都溢出。德语靠复合词构词，必须开自动断字；
+   其他语种不受影响（中文本来可任意断行，英文单词最长也够）。
+   注：这条不是本次字号归位引入的 —— 15px 时需 166px，同样溢出，
+   只是旧审计只扫 #hp-main，把页脚整个排除了。 */
+html[lang^="de"] .sf-root .sf-link {
+  hyphens: auto;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+

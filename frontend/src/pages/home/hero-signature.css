@@ -164,10 +164,14 @@ section.hp-section.hp-about-section--roomy#about > .hp-about-shell {
 }
 .is-drawn .hp-sig-draw {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1.5s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  /* 主笔触原 1.5s + delay 0.5s = 2.0s 才抵达六元环左缘，而第一个环 1.25s
+     就开始画 —— 「线还没到，环已画好」。收到 900ms 后 1.05s 抵达，早于环。 */
+  transition: stroke-dashoffset 0.9s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.is-drawn .hp-sig-draw-d1 { transition-delay: 0.5s; }  /* 笔触离开字形 */
-.is-drawn .hp-sig-draw-d2 { transition-delay: 2.0s; }  /* 末段触达活性位点 */
+/* 时序：主笔触 0.15+0.9=1.05s 抵达环 → 尾段 1.85+0.25=2.10s 抵达位点
+   → 位点 2.15s 点亮。原为「环 1.25s 先画、尾段 3.5s 后到」的因果倒置。 */
+.is-drawn .hp-sig-draw-d1 { transition-delay: 0.15s; }  /* 笔触离开字形 */
+.is-drawn .hp-sig-draw-d2 { transition-delay: 1.85s; transition-duration: 0.25s; }  /* 末段触达活性位点 */
 
 /* 字形在笔触起笔的同时轻轻显影（与描线同步，非独立入场）。 */
 .hp-sig-fade {
@@ -232,7 +236,10 @@ section.hp-section.hp-about-section--roomy#about > .hp-about-shell {
 .is-drawn .hp-sig-hex-h3 { transition-delay: 1.75s; }
 
 /* ── 末端活性位点：笔触抵达后点亮（发光 + 扩散涟漪环），全构图的收口焦点 ── */
-.hp-sig-site { opacity: 0; transform-box: fill-box; transform-origin: center; }
+/* ⚠️ 基态原本没有 transform，而 .is-drawn 里写的是 transform: scale(1)
+   —— 没有起点可插值，那 0.5s 的 spring 从不执行，位点只是淡入。
+   补上 0.8 的基态后才会真的「点亮」（也不违反「不从 scale(0) 入场」）。 */
+.hp-sig-site { opacity: 0; transform: scale(0.8); transform-box: fill-box; transform-origin: center; }
 .is-drawn .hp-sig-site {
   opacity: 1;
   transform: scale(1);

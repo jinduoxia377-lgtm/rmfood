@@ -11,16 +11,29 @@
 /* ── 滚动触发淡入（与落地页 lp-reveal 行为一致，独立前缀） ── */
 .hp-reveal {
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+  transform: translateY(8px);
+  /* 500ms 是 UI 预算(300ms)的 1.7 倍；内置 ease-out 收尾乏力——
+     base.css 已有更强的 --ease-out，这里直接用上。
+     位移 12px→8px：营销长页里每个 section 都"飞 12px 上来"= 页面一直在动，
+     8px 够被感知、不够被注意到。 */
+  transition: opacity 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              transform 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .hp-reveal.hp-visible {
   opacity: 1;
   transform: translateY(0);
 }
-.hp-reveal-delay-1 { transition-delay: 0.08s; }
-.hp-reveal-delay-2 { transition-delay: 0.16s; }
-.hp-reveal-delay-3 { transition-delay: 0.24s; }
+/* 错峰 40ms 一档。30–80ms 才是"涟漪"，80/160/240 已经能听出"排队"。
+   ⚠️ delay-4/5/6 原先只定义在 about-motion.css，而那个文件只被
+   /about-platform 加载 —— 于是 /platform 用 (i%4)+1 产出的 delay-4
+   无规则可依，第 4 张支柱卡与第 1 张同时出现，错峰断在最后一张。
+   这里把 1–6 全量定义进 entry CSS（所有营销路由都加载），上限 120ms。 */
+.hp-reveal-delay-1 { transition-delay: 40ms; }
+.hp-reveal-delay-2 { transition-delay: 80ms; }
+.hp-reveal-delay-3 { transition-delay: 120ms; }
+.hp-reveal-delay-4 { transition-delay: 120ms; }
+.hp-reveal-delay-5 { transition-delay: 120ms; }
+.hp-reveal-delay-6 { transition-delay: 120ms; }
 
 /* ── 导航 ── */
 .hp-nav {
@@ -35,7 +48,10 @@
   border-bottom: 1px solid color-mix(in srgb, var(--color-neutral-200, #e2e8f0) 60%, transparent);
   height: calc(64px + var(--safe-area-inset-top, 0px));
   padding-top: var(--safe-area-inset-top, 0px);
-  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  /* .hp-nav 挂着 backdrop-filter: blur(12px)：box-shadow 每帧重绘 =
+     每帧重新模糊整条导航，300ms 里阴影会"追"着滚动走。180ms 立即到位。 */
+  transition: box-shadow 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              border-color 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .hp-nav-scrolled {
   border-bottom: 1px solid var(--color-neutral-200, #e2e8f0);
@@ -56,7 +72,10 @@
 @media (min-width: 640px) {
   .hp-nav-link { display: inline-flex; }
 }
-.hp-nav-link:hover { color: var(--color-primary); }
+/* 触屏上 tap 会触发 hover 态并残留，导航链接看起来"有一格是亮的"。 */
+@media (hover: hover) and (pointer: fine) {
+  .hp-nav-link:hover { color: var(--color-primary); }
+}
 .hp-cta-primary {
   display: inline-flex;
   align-items: center;
@@ -72,9 +91,14 @@
   padding: 0 var(--space-apple-md);
   min-height: 44px;
   border-radius: var(--radius-Apple-sm);
-  transition: background 0.2s ease;
+  transition: background-color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.hp-cta-primary:hover { background: var(--color-primary-surface-hover); }
+/* 主 CTA 是唯一转化路径，按下去必须有触觉确认（全页原本 0 个 :active）。 */
+.hp-cta-primary:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .hp-cta-primary:hover { background: var(--color-primary-surface-hover); }
+}
 
 /* ── 通用章节 ── */
 .hp-section { padding: var(--space-apple-section) 0; }
@@ -105,12 +129,26 @@
   background: var(--bg-canvas);
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-Apple-sm);
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              transform 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              box-shadow 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.hp-card:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(4, 120, 87, 0.08);
+/* ⚠️ hover 抬起只给「真的可点」的卡。
+   GraphDepthSection / EvidenceGradingSection / DataProvenanceSection /
+   DataAssetsSection 里的 .hp-card 是不可点的 <div>，给它们抬起动画
+   等于假 affordance——这是最伤 craft 的一类问题。
+   抬升 4px→2px：4px + 强阴影偏促销，营销页只该有 2px 和一根边框变色。 */
+@media (hover: hover) and (pointer: fine) {
+  a.hp-card:hover,
+  button.hp-card:hover {
+    border-color: var(--color-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(4, 120, 87, 0.08);
+  }
+}
+a.hp-card:active,
+button.hp-card:active {
+  transform: translateY(0) scale(0.995);
 }
 .hp-icon-box {
   width: 48px;
@@ -146,9 +184,77 @@
   padding: 0 var(--space-apple-md);
   min-height: 44px;
   border-radius: var(--radius-Apple-sm);
-  transition: background 0.2s ease;
+  transition: background-color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.hp-cta-outline:hover { background: var(--color-primary-50, #ecfdf5); }
+/* 与主 CTA 对称：同一屏两个按钮按下去手感必须一致。 */
+.hp-cta-outline:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .hp-cta-outline:hover { background: var(--color-primary-50, #ecfdf5); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Hero 旗舰图形 · 实体—关联结构图
+   ───────────────────────────────────────────────────────────────────
+   编码：栏位=类别、圆径=关联数、线型+线色=关系类型。
+   取色只走令牌：--color-primary 亮 #047857 / 暗 #34d399 自动翻转；
+   紫只服务「关联」一类，与 hero-signature.css 的分子语义同源。
+   尺寸：viewBox 定比例，width:100% + aspect-ratio 定高，无像素硬编码。
+   ═══════════════════════════════════════════════════════════════════ */
+#hp-main.hp-home .hp-hero-graph {
+  display: block;              /* 去掉 inline SVG 的基线空隙（原图下方有 ~4px 缝） */
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 290;
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+/* 关系边：默认 = 组成（绿实线）。
+   ⚠️ 原图用 --color-primary-300 @ .7：亮色 #6ee7b7 混白后约 1.35:1、
+   暗色 #047857 混 #020617 后约 2.3:1 —— 唯一表达"关联"的元素两态都不可见，
+   图形退化成散点。改用族根令牌 + .75 不透明度：亮 ≈3.4:1、暗 ≈6.2:1，
+   过 WCAG 1.4.11 非文本对比度的 3:1。 */
+#hp-main.hp-home .hp-graph-edge {
+  fill: none;
+  stroke: var(--color-primary, #047857);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-opacity: 0.75;
+}
+#hp-main.hp-home .hp-graph-edge--association {
+  stroke: var(--color-accent, #6d28d9);
+  stroke-dasharray: 3 3.5;
+}
+
+/* 节点：环=药材、实心=成分、紫环=靶点；半径由关联数决定。
+   环用实底填充，让边线止于环缘而不穿心。 */
+#hp-main.hp-home .hp-graph-node--herb,
+#hp-main.hp-home .hp-graph-node--target {
+  fill: var(--bg-canvas, #ffffff);
+  stroke-width: 1.5;
+}
+#hp-main.hp-home .hp-graph-node--herb { stroke: var(--color-primary, #047857); }
+#hp-main.hp-home .hp-graph-node--target { stroke: var(--color-accent, #6d28d9); }
+#hp-main.hp-home .hp-graph-node--compound { fill: var(--color-primary, #047857); }
+
+/* 唯一动效：整幅淡入上浮一次，不循环。 */
+@keyframes hpGraphIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #hp-main.hp-home .hp-hero-graph {
+    animation: hpGraphIn 520ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 80ms both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hp-main.hp-home .hp-hero-graph {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
 
 /* ── 流程（研发创新） ── */
 .hp-step-node {
@@ -273,6 +379,14 @@
 .hp-nav-mobile {
   background: var(--bg-canvas);
   border-top: 1px solid var(--border-color);
+  /* 移动端主菜单原本瞬现。低频（每访客 1–2 次）→ 标准 160ms。
+     ⚠️ 不要动 max-height：那是 layout 属性，会整页重排。 */
+  transform-origin: top center;
+  transition: opacity 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              transform 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+@starting-style {
+  .hp-nav-mobile { opacity: 0; transform: translateY(-6px); }
 }
 .hp-nav-mobile-divider {
   border-top: 1px solid var(--border-color);
@@ -298,9 +412,10 @@
   border-radius: var(--radius-Apple-sm);
   color: var(--text-primary);
   background: transparent;
+  transition: background-color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.hp-lang-toggle:hover {
-  background: var(--bg-surface-container);
+@media (hover: hover) and (pointer: fine) {
+  .hp-lang-toggle:hover { background: var(--bg-surface-container); }
 }
 .hp-lang-menu {
   position: absolute;
@@ -313,6 +428,14 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-Apple-sm);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+  /* 全站唯一"点开却零过渡"的浮层，瞬现像渲染漏了。
+     popover 的 transform-origin 必须指向触发器（globe 在 right:0）→ top right。 */
+  transform-origin: top right;
+  transition: opacity 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+              transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+@starting-style {
+  .hp-lang-menu { opacity: 0; transform: scale(0.96) translateY(-4px); }
 }
 .hp-lang-item {
   display: flex;
@@ -325,9 +448,12 @@
   font-size: var(--fs-body, 1rem);
   color: var(--text-primary);
   text-align: left;
+  transition: background-color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.hp-lang-item:hover {
-  background: var(--bg-canvas);
+@media (hover: hover) and (pointer: fine) {
+  .hp-lang-item:hover {
+    background: var(--bg-canvas);
+  }
 }
 .hp-lang-item[aria-checked="true"] {
   font-weight: 600;
