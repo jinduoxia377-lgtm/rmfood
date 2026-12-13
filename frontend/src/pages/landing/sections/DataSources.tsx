@@ -147,7 +147,7 @@ export default function DataSources() {
           <div className="lp-data-section-header">
             <div className="lp-data-section-title-group">
               <span className="lp-section-tag block mb-2">数据底座</span>
-              <h2 className="lp-h2 mb-1">6 个数据源 · 约 14.7K 实体节点</h2>
+              <h2 className="lp-h2 mb-1">6 个数据源 · 1,215 个图谱节点</h2>
               <p className="lp-data-section-desc">
                 覆盖中药材、活性肽、知识图谱、法规标准、国际标准五大维度，支持跨库联合查询与同步。
               </p>
@@ -163,8 +163,8 @@ export default function DataSources() {
           <div className="lp-data-panel mb-6" style={{ background: 'var(--color-neutral-900, #0f172a)' }}>
             {[
               { value: '6',  label: '数据源',  color: '#6ee7b7' },
-              { value: '24万', label: '关联边', color: '#93c5fd' },
-              { value: '14.7K', label: '实体节点', color: '#c4b5fd' },
+              { value: '2,477', label: '关联边', color: '#93c5fd' },
+              { value: '1,215', label: '实体节点', color: '#c4b5fd' },
               { value: SYNC_STATUS, label: '同步状态', color: '#cbd5e1' },
             ].map((s, i) => (
               <div key={i} className="flex-1 flex items-center gap-0">

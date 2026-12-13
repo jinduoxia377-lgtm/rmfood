@@ -55,8 +55,12 @@ export const dataSources: DataSource[] = [
     id: 'neo4j',
     name: 'Neo4j 知识图谱',
     subtitle: '药食同源关系网络',
-    desc: '基于 Cypher 查询的药材–成分–靶点–疾病多维关联图谱，约 14.7K 实体节点、24 万关联边',
-    stat: '14.7K',
+    // 口径：后端 GET /api/v1/databases/sync/stats 的 knowledge_graph.graph_node_count
+    // = 1,215 个节点、graph_edge_count = 2,477 条边（图谱实际渲染量）。
+    // 不可改用 total_nodes（9,248，含肽/蛋白/食物全量计数）——两个口径不可混用。
+    // 旧文案「约 14.7K 实体节点、24 万关联边」与任何现有口径都对不上，已废弃。
+    desc: '基于 Cypher 查询的药材–成分–靶点–疾病多维关联图谱，1,215 个实体节点、2,477 条关联边',
+    stat: '1,215',
     statLabel: '实体节点',
     color: 'var(--color-accent-600, #7c3aed)',
     colorText: 'var(--color-accent-700, #6d28d9)',

@@ -77,7 +77,7 @@ export const useCases: (UseCaseItem & { scenario: Scenario })[] = [
     desc: '基于 TCMSP 与药食同源知识图谱，AI 辅助快速筛选原料组合，自动生成包含剂量建议与配伍禁忌标注的完整配方报告，一键导出 GLP 模板格式文档。',
     workflow: [
       { label: '原料筛选', detail: 'TCMSP · 612 味中药材' },
-      { label: '配伍推理', detail: 'Neo4j 知识图谱 · 约 14.7K 节点' },
+      { label: '配伍推理', detail: 'Neo4j 知识图谱 · 1,215 节点' },
       { label: '合规校验', detail: '卫健委目录 · 目录对接' },
       { label: '报告生成', detail: 'DOCX/PDF · GLP 模板' },
     ],

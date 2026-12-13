@@ -46,6 +46,21 @@
   --sf-social-hover-fg: var(--color-neutral-200);
 }
 
+/* ── tone="dark" 下漏切的两处 ──
+   本文件其余文字都走 --sf-* 语义变量，深色态整组切换，但这两类没有：
+     1) .text-caption —— Tailwind 工具类自带 color: var(--text-secondary)，
+        copyright / 公安备案号 / 免责声明都在用它
+     2) .sf-contact-item a —— 只设了 min-width，颜色来自全局 a 的 --color-primary
+   实测 /landing（深底 #0f172a）：caption 行 1.72:1（几乎不可见）、
+   联系方式 3.26:1，均未达 AA 4.5。这里补上深色态取值。 */
+.sf-root--dark .text-caption {
+  color: var(--sf-secondary);
+}
+
+.sf-root--dark .sf-contact-item a {
+  color: var(--sf-link-hover);
+}
+
 /* ── 顶部 hairline + 底色 ── */
 .sf-root {
   background-color: var(--sf-bg);

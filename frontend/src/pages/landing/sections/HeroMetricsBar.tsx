@@ -14,7 +14,7 @@ export default function HeroMetricsBar() {
       </span>
       <span className="lp-hero-metric">
         <span aria-hidden="true" style={{ color: 'var(--color-accent-700, #6d28d9)' }}>●</span>
-        <strong>14.7K</strong> 实体节点
+        <strong>1,215</strong> 实体节点
       </span>
       <span className="lp-hero-metric">
         <span aria-hidden="true" style={{ color: 'var(--color-secondary-700, #1d4ed8)' }}>●</span>

@@ -27,7 +27,8 @@ async def ranking_food_homology(
 ):
     """
     药食同源原料热度排行 — 基于 TCMSP 药材数据综合热度评分
-    筛选 is_food_homology=True 的药食同源药材，按 OB% 降序排列返回 TOP 20
+    筛选 is_food_homology=True 且 OB% ≤ 100 的药食同源药材，按 heat_score 降序返回 TOP 20
+    （OB% 是百分比，>100 的记录属源数据错误，已排除并在响应中计入 excluded_invalid）
     热度分数公式: heat_score = ob_percent * 0.4 + compound_count * 2 + target_count * 3
     （公开接口，无需认证）
     """
@@ -40,8 +41,14 @@ async def ranking_food_homology(
 
     if len(herbs_db) > 0:
         ranked = []
+        invalid_ob = 0
         for h in herbs_db:
             ob = h.ob_percent or 0
+            # OB% 是百分比，>100 物理上不成立，属源数据错误。旧实现未排除，
+            # 导致 rank 1-6 全是 OB 118~146 的脏值（菊花/生姜/八角茴香均 145.74）。
+            if ob > 100:
+                invalid_ob += 1
+                continue
             cc = len(h.compounds) if isinstance(h.compounds, list) else 0
             tc = len(h.targets) if isinstance(h.targets, list) else 0
             heat_score = round(ob * 0.4 + cc * 2 + tc * 3, 2)
@@ -60,7 +67,16 @@ async def ranking_food_homology(
                 "heat_score": heat_score,
             })
 
-        ranked.sort(key=lambda x: (x["ob_percent"], x["heat_score"]), reverse=True)
+        if invalid_ob:
+            logger.warning(
+                "药食同源排行：排除 %d 条 OB%% > 100 的异常记录（候选 %d 条）",
+                invalid_ob, len(herbs_db),
+            )
+
+        # 主排序必须是 heat_score，才能与文档里的公式一致。
+        # 旧实现是 (ob_percent, heat_score) 降序，公式形同虚设——
+        # 实测 heat 1202.34 的薤白排在 heat 1023.55 的杜仲叶之后。
+        ranked.sort(key=lambda x: (-x["heat_score"], -x["ob_percent"]))
         top20 = ranked[:20]
         for i, item in enumerate(top20, 1):
             item["rank"] = i
@@ -68,6 +84,8 @@ async def ranking_food_homology(
         return {
             "items": top20,
             "total": len(herbs_db),
+            "total_ranked": len(ranked),
+            "excluded_invalid": invalid_ob,
             "generated_at": datetime.now().isoformat(),
             "data_source": "database",
         }
@@ -81,8 +99,13 @@ async def ranking_food_homology(
     ]
 
     ranked = []
+    invalid_ob = 0
     for h in candidates:
         ob = h.get("ob_percent") or 0
+        # 与数据库分支同一口径：OB% > 100 属脏数据，排除。
+        if ob > 100:
+            invalid_ob += 1
+            continue
         cc = len(h.get("compounds", []))
         tc = len(h.get("targets", []))
         heat_score = round(ob * 0.4 + cc * 2 + tc * 3, 2)
@@ -101,7 +124,7 @@ async def ranking_food_homology(
             "heat_score": heat_score,
         })
 
-    ranked.sort(key=lambda x: (x["ob_percent"], x["heat_score"]), reverse=True)
+    ranked.sort(key=lambda x: (-x["heat_score"], -x["ob_percent"]))
     top20 = ranked[:20]
 
     for i, item in enumerate(top20, 1):
@@ -110,6 +133,8 @@ async def ranking_food_homology(
     return {
         "items": top20,
         "total": len(candidates),
+        "total_ranked": len(ranked),
+        "excluded_invalid": invalid_ob,
         "generated_at": datetime.now().isoformat(),
         "data_source": "memory_fallback",
     }
@@ -121,7 +146,8 @@ async def ranking_active_peptides(
 ):
     """
     高活性肽活性排行 — 基于 PostgreSQL 活性肽数据的 ACE 抑制肽活性排名
-    筛选 activity_type="ACE inhibitory" 的肽，按 activity_value 升序排列返回 TOP 20（值越小活性越高）
+    筛选 activity_type="ACE inhibitory" 的肽，按 activity_value 升序返回 TOP 20
+    （值越小活性越高）；activity_value 并列时按 activity_score 降序打破平局
     活性评分公式: activity_score = (1000 / (activity_value + 0.01)) * log(seq_length + 1)
     （公开接口，无需认证）
     """
@@ -131,13 +157,15 @@ async def ranking_active_peptides(
     # ── 数据库优先查询 ──
     # activity_value 是自由文本列，可能含 "10.54±1.38" 等非纯数字；ORDER BY CAST(... AS FLOAT)
     # 会抛 InvalidTextRepresentationError。先用 regexp_match 只保留纯数字(可选小数)行再排序。
+    # 不在 SQL 侧 LIMIT：大量肽共享同一 IC50 值，LIMIT 会在并列处截断出一个与排序
+    # 无关的任意子集，使下面的 activity_score tie-break 失去意义。
+    # ACE inhibitory 实测约 1.9k 行，全量取回无压力。
     peptides_db = (await db.execute(
         select(BioactivePeptide)
         .where(BioactivePeptide.activity_type == "ACE inhibitory")
         .where(BioactivePeptide.activity_value.isnot(None))
         .where(BioactivePeptide.activity_value.regexp_match(r'^[0-9]+(\.[0-9]+)?$'))
         .order_by(text("CAST(activity_value AS FLOAT) ASC"))
-        .limit(20)
     )).scalars().all()
 
     if len(peptides_db) > 0:
@@ -171,7 +199,11 @@ async def ranking_active_peptides(
                 "activity_score": activity_score,
             })
 
-        ranked.sort(key=lambda x: x["activity_value"])
+        # 主排序 = 活性值升序（值越小活性越高，语义不变）；
+        # 并列时用 activity_score 降序打破平局。
+        # 旧实现只按 activity_value 排，activity_score 算了却完全没用——
+        # 大量肽共享同一 IC50 值时，TOP 20 的顺序取决于数据库返回顺序。
+        ranked.sort(key=lambda x: (x["activity_value"], -x["activity_score"]))
         top20 = ranked[:20]
         for i, item in enumerate(top20, 1):
             item["rank"] = i
@@ -225,7 +257,8 @@ async def ranking_active_peptides(
             "activity_score": activity_score,
         })
 
-    ranked.sort(key=lambda x: x["activity_value"])
+    # 与数据库分支同一排序口径：活性值升序，activity_score 降序打破平局。
+    ranked.sort(key=lambda x: (x["activity_value"], -x["activity_score"]))
     top20 = ranked[:20]
 
     for i, item in enumerate(top20, 1):
