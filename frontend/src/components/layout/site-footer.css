@@ -197,3 +197,20 @@
   border: 1px solid var(--sf-border);
   color: var(--sf-secondary);
 }
+
+/* ── 页脚遗留字号收口（全站共享组件）──
+   .sf-name 用 text-sm(14px)、.sf-link 用 text-body(15px)，都来自 base.css 的
+   --text-body-sm / --text-body 那套旧阶梯。营销面统一到九档阶梯的 body(16)。
+   只作用于 .sf-root，不动全局 token（否则管理台表格等全站 +6.7% 字号）。 */
+.sf-root :is(.text-body, .text-sm) {
+  font-size: var(--fs-body, 1rem);
+}
+
+
+/* .sf-desc（公司地址）与认证带（ISO/SOC 2/等保/PIPL）用的是 text-body-sm(14px)，
+   属于「次要小字」语义，映射到九档的 caption 档而非 body —— 认证带是紧凑徽标条，
+   抬到 16px 会有换行/溢出风险。 */
+.sf-root .text-body-sm {
+  font-size: var(--fs-caption, 0.8rem);
+}
+

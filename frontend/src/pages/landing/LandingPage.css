@@ -2037,3 +2037,48 @@ section[id] {
   border-color: var(--color-neutral-800);
   background: var(--bg-surface-container);
 }
+
+/* ── 遗留字号收口：把 lp-* 体系里的 13/14/15px 映射到全站九档阶梯 ──
+   本文件原本自成一套 56/32/16/15/14/13/12 的字号体系。type-scale.css 的文件头
+   注释里就写着「同一站点两套排版系统」是排版混乱的根因，但那轮只把阶梯挂到
+   #hp-main（/ 与 /about-platform 两条路由），/landing 的 <main> 没有那个 id，
+   于是被漏掉。现在阶梯已挂到 .lp-root，这里按语义把离刻度值归位：
+     正文 / 按钮 / 名称 → body(16)      徽标 / 表格 / 空态 → caption(12.8)
+   18px（.lp-data-panel-value）落在 lead 档 16–20 区间内，不算离刻度，不动。 */
+.lp-root .lp-cta-primary,
+.lp-root .lp-cta-secondary,
+.lp-root .lp-pep-stat strong,
+.lp-root .lp-pep-name,
+.lp-root .lp-pep-rail-title,
+.lp-root .lp-pep-supply-copy h3,
+.lp-root .lp-pep-notes h3 {
+  font-size: var(--fs-body);
+}
+
+.lp-root .lp-pep-filter,
+.lp-root .lp-pep-table,
+.lp-root .lp-pep-empty,
+.lp-root .lp-pep-formula-cta {
+  font-size: var(--fs-caption);
+}
+
+/* 任意值 Tailwind 类同样收口（这些类在 TSX 里写死，只能在此覆盖）。 */
+.lp-root .text-\[14px\],
+.lp-root .text-\[15px\] {
+  font-size: var(--fs-body);
+}
+
+.lp-root .text-\[13px\] {
+  font-size: var(--fs-caption);
+}
+
+
+/* lp-* 自身仍用 --text-body(15px) / --text-body-sm(14px)，一并归位。 */
+.lp-root .lp-nav-link {
+  font-size: var(--fs-body);
+}
+
+.lp-root .lp-body-sm {
+  font-size: var(--fs-body);
+}
+

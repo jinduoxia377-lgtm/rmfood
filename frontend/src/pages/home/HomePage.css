@@ -42,7 +42,7 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 .hp-nav-link {
-  font-size: var(--text-body);
+  font-size: var(--fs-body, 1rem);
   color: var(--text-primary);
   padding: 0.5rem 0.75rem;
   min-height: 44px;
@@ -67,7 +67,7 @@
      实测仍是深绿 #065f46 → 深字压深绿底仅 2.28:1，暗色模式主按钮文字近乎不可读。
      改用语义化的 on-primary 令牌（亮/暗均 #ffffff）。 */
   color: var(--color-on-primary-surface, #ffffff);
-  font-size: var(--text-body);
+  font-size: var(--fs-body, 1rem);
   font-weight: 600;
   padding: 0 var(--space-apple-md);
   min-height: 44px;
@@ -141,7 +141,7 @@
   gap: 0.4rem;
   border: 1px solid var(--color-primary);
   color: var(--color-primary);
-  font-size: var(--text-body);
+  font-size: var(--fs-body, 1rem);
   font-weight: 600;
   padding: 0 var(--space-apple-md);
   min-height: 44px;
@@ -322,7 +322,7 @@
   min-height: 44px;
   padding: 0 12px;
   border-radius: var(--radius-Apple-sm);
-  font-size: var(--text-body);
+  font-size: var(--fs-body, 1rem);
   color: var(--text-primary);
   text-align: left;
 }
@@ -349,7 +349,7 @@
   padding: 0 14px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-Apple-sm);
-  font-size: var(--text-body);
+  font-size: var(--fs-body, 1rem);
   color: var(--text-primary);
   background: var(--bg-surface-container);
 }

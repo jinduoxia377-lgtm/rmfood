@@ -42,7 +42,7 @@ const CTABanner = lazy(() => import('./sections/CTABanner'));
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-grid" style={{ background: 'var(--bg-canvas)', color: 'var(--text-primary)' }}>
+    <div className="lp-root min-h-screen bg-grid" style={{ background: 'var(--bg-canvas)', color: 'var(--text-primary)' }}>
       <a
         href="#main-content"
         className="lp-skip-link"
