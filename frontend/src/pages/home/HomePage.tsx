@@ -81,7 +81,7 @@ interface GraphEdge {
   rel: RelationKind;
 }
 
-const COLUMN_X: Record<EntityKind, number> = { herb: 62, compound: 178, target: 296 };
+const COLUMN_X: Record<EntityKind, number> = { herb: 62, compound: 180, target: 298 };
 
 const GRAPH_NODES: readonly GraphNode[] = [
   { id: 'H1', kind: 'herb', y: 78 },
@@ -151,8 +151,8 @@ function MoleculeVisual() {
       {/* 结构细线：两条栏界（把「药材 / 成分 / 靶点」三栏分开）+ 一条基线。
           它们不承载数据，只把散点图变成一张「图版」——有栏、有基线、有图注。
           栏界刻意比基线更淡（见 CSS 的 opacity 分档），避免与数据线抢层级。 */}
-      <line className="hp-graph-rule-vert" x1="120" y1="30" x2="120" y2="262" />
-      <line className="hp-graph-rule-vert" x1="237" y1="30" x2="237" y2="262" />
+      <line className="hp-graph-rule-vert" x1="121" y1="30" x2="121" y2="262" />
+      <line className="hp-graph-rule-vert" x1="239" y1="30" x2="239" y2="262" />
       <line className="hp-graph-rule" x1="24" y1="262" x2="336" y2="262" />
       {/* 关系边：端点退到节点外缘（trimEdge），不再从中心画到中心 */}
       {GRAPH_EDGES.map(({ from, to, rel }) => {

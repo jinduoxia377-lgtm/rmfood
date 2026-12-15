@@ -205,8 +205,14 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
-#hp-main.hp-home .hp-df-pier { stroke-opacity: 0.45; }  /* 与 Hero 栏界同档 */
-#hp-main.hp-home .hp-df-base { stroke-opacity: 0.9; }   /* 与 Hero 基线同档 */
+/* 栏界：从 --border-default（浅底 1.23:1，几乎不可见）升到 --color-neutral-300
+   （亮 1.48:1 / 暗 12.02:1），并去掉 0.45 透明度——栏界是「四栏」这一信息本身，
+   读不到就不该画。基线保持 --border-default 同值（与表格线同色）。 */
+#hp-main.hp-home .hp-df-pier {
+  stroke: var(--color-neutral-300, #cbd5e1);
+  stroke-opacity: 1;
+}
+#hp-main.hp-home .hp-df-base { stroke-opacity: 0.9; }
 
 /* 记号：空心环（呼应 Hero 的药材/靶点环），等半径、等线重。
    fill 取本节底色，让基线止于环缘而不穿心。

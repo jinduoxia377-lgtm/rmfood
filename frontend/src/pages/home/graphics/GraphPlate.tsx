@@ -61,16 +61,17 @@ function MeasureGlyph() {
   );
 }
 
-/** 03 多目标优化算法 —— 前沿保留多解，是四项里唯一「不汇合」的一枚；
-    紫虚线 = 候选之间是「比较」而非「组成」。
+/** 03 多目标优化算法 —— 前沿保留多解，是四项里唯一「不汇合」的一枚。
+    用绿实线（结构/推导）画前沿折线，不再用紫虚线——紫=「关联/比较」的
+    语义留给 04 的引用边，避免一个颜色同时承担两种含义。
     折点 (22,10) 低于弦（弦在 x=22 处 y=12.07）→ 折线鼓向右上，是真前沿形状；
     实心落在折点上 = 被选点落在膝盖处。 */
 function TradeoffGlyph() {
   return (
     <g className="hp-fig">
-      <line className={LINK} x1="6" y1="29" x2="14" y2="19" />
-      <line className={LINK} x1="14" y1="19" x2="22" y2="10" />
-      <line className={LINK} x1="22" y1="10" x2="29" y2="6" />
+      <line className={EDGE} x1="6" y1="29" x2="14" y2="19" />
+      <line className={EDGE} x1="14" y1="19" x2="22" y2="10" />
+      <line className={EDGE} x1="22" y1="10" x2="29" y2="6" />
       <circle className={RING} cx="6" cy="29" r="2.5" />
       <circle className={RING} cx="14" cy="19" r="2.5" />
       <circle className={RING} cx="29" cy="6" r="2.5" />
@@ -79,16 +80,19 @@ function TradeoffGlyph() {
   );
 }
 
-/** 04 循证研发报告 —— 三条依据自下而上汇成 1 个结论；证据是「引用」（紫虚线）。 */
+/** 04 循证研发报告 —— 三条依据自下而上汇成 1 个结论：
+    汇合线是「组成/推导」→ 绿实线；另加一条紫虚线（引用/关联）只连最下一条依据，
+    示「复核」语义。绿=结构，紫=关联，四枚图形语义闭合。 */
 function EvidenceGlyph() {
   return (
     <g className="hp-fig">
-      {[7, 18, 29].map((x) => (
-        <line key={`e${x}`} className={LINK} x1={x} y1="29" x2="18" y2="9" />
-      ))}
-      {[7, 18, 29].map((x) => (
-        <circle key={`n${x}`} className={RING} cx={x} cy="29" r="2.5" />
-      ))}
+      <line className={EDGE} x1="7" y1="29" x2="18" y2="9" />
+      <line className={EDGE} x1="18" y1="29" x2="18" y2="9" />
+      <line className={EDGE} x1="29" y1="29" x2="18" y2="9" />
+      <line className={LINK} x1="7" y1="29" x2="18" y2="29" />
+      <circle className={RING} cx="7" cy="29" r="2.5" />
+      <circle className={RING} cx="18" cy="29" r="2.5" />
+      <circle className={RING} cx="29" cy="29" r="2.5" />
       <circle className={CORE} cx="18" cy="9" r="3" />
     </g>
   );
