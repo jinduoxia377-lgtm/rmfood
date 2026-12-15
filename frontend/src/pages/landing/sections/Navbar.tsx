@@ -9,13 +9,15 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Beaker, Menu, X } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/shadcn';
 import { useAuthStore } from '@/stores/auth';
-import { navLinks, navbarCTA, logoPath, logoSize, isImageLogo } from '../data/navbar';
+import { navLinks, navbarCTA, navbarAriaKeys, logoPath, logoSize, isImageLogo } from '../data/navbar';
 import { cn } from '@/lib/utils';
 
 export default function Navbar() {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuthStore();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -94,12 +96,12 @@ export default function Navbar() {
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 h-full flex items-center justify-between">
 
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5 group min-h-[44px]" aria-label="莱茵分子 — 返回首页" style={{ color: 'var(--text-primary)' }}>
+        <Link to="/" className="flex items-center gap-2.5 group min-h-[44px]" aria-label={t(navbarAriaKeys.brand)} style={{ color: 'var(--text-primary)' }}>
           {isImageLogo ? (
             <div className="shrink-0 rounded-[var(--radius-Apple-sm)] overflow-hidden" style={{ width: logoSize.image, height: logoSize.image }}>
                 <img
                   src={logoPath}
-                  alt="莱茵分子 logo"
+                  alt={t(navbarAriaKeys.logoAlt)}
                   className="w-full h-full object-contain"
                   fetchPriority="high"
                 />
@@ -116,7 +118,7 @@ export default function Navbar() {
             className="lp-brand-name font-bold text-[16px] tracking-tight leading-none"
             style={{ color: 'var(--text-primary)' }}
           >
-            莱茵分子
+            {t('pages.home.brand.name')}
           </span>
         </Link>
 
@@ -128,7 +130,7 @@ export default function Navbar() {
               href={l.href}
               className={cn('lp-nav-link', isActive(l.href) && 'lp-nav-active')}
             >
-              {l.label}
+              {t(l.labelKey)}
             </a>
           ))}
         </div>
@@ -140,7 +142,7 @@ export default function Navbar() {
               to="/dashboard"
               className="lp-nav-link"
             >
-              {navbarCTA.dashboardLabel}
+              {t(navbarCTA.dashboardLabelKey)}
             </Link>
           ) : (
             <>
@@ -148,7 +150,7 @@ export default function Navbar() {
                 to="/login"
                 className="hidden sm:inline-flex lp-nav-link"
               >
-                登录
+                {t(navbarAriaKeys.login)}
               </Link>
               <Link
                 to="/login?redirect=/landing"
@@ -158,7 +160,7 @@ export default function Navbar() {
                   boxShadow: 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06))',
                 }}
               >
-                {navbarCTA.trialLabel}
+                {t(navbarCTA.trialLabelKey)}
               </Link>
             </>
           )}
@@ -172,7 +174,7 @@ export default function Navbar() {
                 className="md:hidden w-11 h-11 flex items-center justify-center rounded-[var(--radius-Apple-sm)] ml-1 transition-colors lp-nav-link"
                 aria-expanded={mobileOpen}
                 aria-controls="mobile-menu-content"
-                aria-label={mobileOpen ? "关闭菜单" : "打开菜单"}
+                aria-label={mobileOpen ? t(navbarAriaKeys.closeMenu) : t(navbarAriaKeys.openMenu)}
                 onClick={() => {
                   setMobileOpen(!mobileOpen);
                 }}
@@ -193,7 +195,7 @@ export default function Navbar() {
                         isActive(l.href) ? 'text-[var(--text-primary)] bg-[var(--bg-tertiary)]' : 'text-[var(--text-primary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
                       )}
                     >
-                      {l.label}
+                      {t(l.labelKey)}
                     </a>
                   ))}
                   <div className="pt-2 mt-2 border-t border-[var(--border-color)]">
@@ -202,7 +204,7 @@ export default function Navbar() {
                       className="w-full text-center text-[15px] font-semibold py-[var(--space-apple-md)] rounded-[var(--radius-Apple-sm)] text-white block transition-opacity hover:opacity-90 min-h-[44px] flex items-center justify-center"
                       style={{ background: '#047857' }}
                     >
-                      {navbarCTA.trialLabel}
+                      {t(navbarCTA.trialLabelKey)}
                     </Link>
                   </div>
                 </div>

@@ -13,6 +13,56 @@ export default {
       keywords: 'food-medicine homology,AI formula R&D,traditional Chinese dietetics,TCMSP,bioactive peptides,knowledge graph,formula optimization,compliance screening,RMFOOD',
       siteName: 'RMFOOD',
     },
+    /* ── Hero (previously hard-coded Chinese) ── */
+    hero: {
+      ariaSection: 'Platform hero — product overview and interactive demo',
+      eyebrow: 'AI formula R&D platform for food-medicine homology',
+      titleLine1: 'Conversational formula R&D',
+      titleLine2: 'Traceable at every step, from material screening to compliance review',
+      lead: 'A formula R&D workbench wired directly to sources such as TCMSP and DFBP. Describe your requirement and the system proposes candidate ratios based on 612 medicinal herbs and a Neo4j knowledge graph (1,215 entity nodes), while running 61 safety-threshold and compatibility-contraindication checks at the design stage.',
+      ctaStart: 'Start R&D for free',
+      ctaEnter: 'Open workbench',
+      ctaDemo: 'Product demo',
+      /* Compliance copy: must not be weakened or omitted in any locale */
+      disclaimer: 'R&D support tool · not medical advice',
+    },
+    /* ── Navbar (previously hard-coded Chinese, including aria-labels) ── */
+    navbar: {
+      ariaNav: 'Main navigation',
+      ariaBrand: 'RMFOOD — back to home',
+      logoAlt: 'RMFOOD logo',
+      openMenu: 'Open menu',
+      closeMenu: 'Close menu',
+      login: 'Sign in',
+      trial: 'Start R&D for free',
+      dashboard: 'Workbench',
+      links: {
+        features: 'Features',
+        algorithms: 'Algorithms',
+        useCases: 'Use cases',
+        dataSources: 'Data',
+        pricing: 'Pricing',
+        faq: 'FAQ',
+      },
+    },
+    /* ── Hero metrics bar: values are locale-invariant, only units translate ── */
+    metrics: {
+      legalItems: 'statutory entries',
+      entityNodes: 'entity nodes',
+      dataSources: 'data sources',
+      engines: 'algorithm engines',
+    },
+    /* ── Launch countdown banner ── */
+    countdown: {
+      title: 'General availability is coming',
+      subtitle: 'Register now — every feature is available on launch day, no queue.',
+      cta: 'Register for free',
+      footnote: 'Early-access seats are limited · expires automatically at launch',
+      day: 'd',
+      hour: 'h',
+      minute: 'm',
+      second: 's',
+    },
     cta: {
       title: 'Start Your Formula R&D',
       sub: 'Research tier is free forever, no credit card required, register in 30 seconds.',

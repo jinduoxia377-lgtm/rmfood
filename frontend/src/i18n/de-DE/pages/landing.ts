@@ -13,6 +13,56 @@ export default {
       keywords: 'Arznei-Lebensmittel,KI-Rezepturentwicklung,TCMSP,bioaktive Peptide,Wissensgraph,Rezepturoptimierung,Konformitätsprüfung,RMFOOD',
       siteName: 'RMFOOD',
     },
+    /* ── Hero (zuvor fest auf Chinesisch) ── */
+    hero: {
+      ariaSection: 'Plattform-Hero — Produktüberblick und interaktive Demo',
+      eyebrow: 'KI-Plattform für Rezeptur-F&E bei Arznei-Lebensmitteln',
+      titleLine1: 'Rezepturentwicklung im Dialog',
+      titleLine2: 'Vom Rohstoff-Screening bis zur Konformitätsprüfung – jeder Schritt nachvollziehbar',
+      lead: 'Eine Arbeitsumgebung für die Rezepturentwicklung, direkt an Quellen wie TCMSP und DFBP angebunden. Beschreiben Sie Ihre Anforderung – das System schlägt Kandidatenverhältnisse auf Basis von 612 Arzneipflanzen und eines Neo4j-Wissensgraphen (1.215 Entitätsknoten) vor und prüft bereits in der Designphase 61 Sicherheitsschwellen sowie Kompatibilitäts-Kontraindikationen.',
+      ctaStart: 'Kostenlos starten',
+      ctaEnter: 'Arbeitsumgebung öffnen',
+      ctaDemo: 'Produktdemo',
+      /* Compliance-Text: darf in keiner Sprache abgeschwächt oder weggelassen werden */
+      disclaimer: 'F&E-Unterstützungswerkzeug · kein medizinischer Rat',
+    },
+    /* ── Navigation (zuvor fest auf Chinesisch, inkl. aria-Labels) ── */
+    navbar: {
+      ariaNav: 'Hauptnavigation',
+      ariaBrand: 'RMFOOD — zurück zur Startseite',
+      logoAlt: 'RMFOOD-Logo',
+      openMenu: 'Menü öffnen',
+      closeMenu: 'Menü schließen',
+      login: 'Anmelden',
+      trial: 'Kostenlos starten',
+      dashboard: 'Arbeitsumgebung',
+      links: {
+        features: 'Funktionen',
+        algorithms: 'Algorithmen',
+        useCases: 'Anwendungen',
+        dataSources: 'Daten',
+        pricing: 'Preise',
+        faq: 'FAQ',
+      },
+    },
+    /* ── Kennzahlenleiste im Hero: Werte sprachunabhängig, nur Einheiten übersetzt ── */
+    metrics: {
+      legalItems: 'gesetzliche Einträge',
+      entityNodes: 'Entitätsknoten',
+      dataSources: 'Datenquellen',
+      engines: 'Algorithmus-Engines',
+    },
+    /* ── Countdown-Banner zum Launch ── */
+    countdown: {
+      title: 'Die Vollversion startet in Kürze',
+      subtitle: 'Jetzt registrieren – am Launch-Tag stehen alle Funktionen sofort bereit, ohne Warteschlange.',
+      cta: 'Kostenlos registrieren',
+      footnote: 'Begrenzte Frühzugangs-Plätze · läuft zum Launch automatisch aus',
+      day: 'T',
+      hour: 'Std',
+      minute: 'Min',
+      second: 'Sek',
+    },
     cta: {
       title: 'Mit Ihrer Rezeptur-F&E beginnen',
       sub: 'Forschungstier dauerhaft kostenlos, keine Kreditkarte erforderlich, in 30 Sekunden registriert.',

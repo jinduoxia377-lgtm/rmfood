@@ -9,8 +9,14 @@
  *   - preview/DataTab.tsx    — 数据看板
  *   - preview/ComplianceTab.tsx — 合规检测
  * 底部指标浮标拆到 sections/HeroMetricsBar.tsx。
+ *
+ * i18n：本组件原为整段硬编码中文（含 h1、导语、CTA、免责声明、aria-label）。
+ * 现已全部走 pages.landing.hero.*。其中免责声明
+ * 「研发辅助工具 · 不构成医疗建议」属合规文案，三语必须各自成立，
+ * 不得因翻译而弱化或省略。
  */
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { CountdownBanner } from './LaunchCountdown';
 import { Reveal } from '../shared/Reveal';
@@ -21,10 +27,11 @@ import HeroMetricsBar from './HeroMetricsBar';
 
 // ── 主组件 ──────────────────────────────────────────────────────
 export default function Hero() {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuthStore();
 
   return (
-    <section id="hero" aria-label="平台首屏 — 产品概览与交互式演示" className="lp-grid-bg relative overflow-hidden bg-card pt-[64px]">
+    <section id="hero" aria-label={t('pages.landing.hero.ariaSection')} className="lp-grid-bg relative overflow-hidden bg-card pt-[64px]">
       <CountdownBanner />
 
       <div className="relative z-10 max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 pt-12 pb-16">
@@ -34,30 +41,30 @@ export default function Hero() {
           <div className="max-w-xl pt-[var(--space-apple-md)]">
             <Reveal>
               <div className="flex items-center gap-2 mb-[var(--space-apple-md)]">
-                <span className="lp-brand text-primary-main">莱茵分子</span>
+                <span className="lp-brand text-primary-main">{t('pages.home.brand.name')}</span>
                 <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">·</span>
-                <span className="lp-caption">药食同源 AI 配方研发平台</span>
+                <span className="lp-caption">{t('pages.landing.hero.eyebrow')}</span>
               </div>
 
               <h1 className="lp-h1 mb-5">
-                对话式配方研发
+                {t('pages.landing.hero.titleLine1')}
                 <br />
-                <span className="text-[var(--color-primary-text)]">从原料筛选到合规审查，每一步可追溯</span>
+                <span className="text-[var(--color-primary-text)]">{t('pages.landing.hero.titleLine2')}</span>
               </h1>
 
               <p className="lp-body mb-8 max-w-lg">
-                配方研发工作台，直连 TCMSP、DFBP 等数据源。输入研发需求，系统基于 612 味中药材与 Neo4j 知识图谱（1,215 个实体节点）给出候选配比，并在设计阶段完成 61 类安全阈值与配伍禁忌校验。
+                {t('pages.landing.hero.lead')}
               </p>
 
               <Reveal delay="lp-reveal-delay-1">
                 <div className="flex flex-col sm:flex-row items-start gap-[var(--space-apple-sm)] mb-10">
                   <Link to="/login" className="lp-cta-primary">
-                    {isAuthenticated ? '进入工作台' : '免费开始研发'}
+                    {isAuthenticated ? t('pages.landing.hero.ctaEnter') : t('pages.landing.hero.ctaStart')}
                     <ArrowRight size={14} />
                   </Link>
                   <Link to="#demo-area" className="lp-cta-secondary">
                     <ChevronRight size={14} />
-                    产品演示
+                    {t('pages.landing.hero.ctaDemo')}
                   </Link>
                 </div>
               </Reveal>
@@ -65,13 +72,14 @@ export default function Hero() {
               <Reveal delay="lp-reveal-delay-2">
                 <div className="flex items-center gap-[var(--space-apple-sm)] lp-label text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                   <div className="flex -space-x-1.5">
-                    {testimonials.slice(0, 4).map((t, i) => (
-                      <div key={i} className="w-6 h-6 rounded-[var(--radius-pill)] border-2 border-white flex items-center justify-center text-[12px] font-bold text-white" style={{ background: t.gradient }}>
-                        {t.name[0]}
+                    {testimonials.slice(0, 4).map((tm, i) => (
+                      <div key={i} className="w-6 h-6 rounded-[var(--radius-pill)] border-2 border-white flex items-center justify-center text-[12px] font-bold text-white" style={{ background: tm.gradient }}>
+                        {tm.name[0]}
                       </div>
                     ))}
                   </div>
-                  <span>研发辅助工具 · 不构成医疗建议</span>
+                  {/* 合规文案：不得因翻译弱化（研发辅助工具 · 不构成医疗建议） */}
+                  <span>{t('pages.landing.hero.disclaimer')}</span>
                 </div>
               </Reveal>
             </Reveal>

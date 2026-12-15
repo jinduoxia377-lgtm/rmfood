@@ -13,6 +13,56 @@ export default {
       keywords: '药食同源,AI配方研发,中医食疗,TCMSP,活性肽,知识图谱,配方优化,合规检测,莱茵分子,食源性多肽',
       siteName: '莱茵分子',
     },
+    /* ── 首屏 Hero（原为整段硬编码中文）── */
+    hero: {
+      ariaSection: '平台首屏 — 产品概览与交互式演示',
+      eyebrow: '药食同源 AI 配方研发平台',
+      titleLine1: '对话式配方研发',
+      titleLine2: '从原料筛选到合规审查，每一步可追溯',
+      lead: '配方研发工作台，直连 TCMSP、DFBP 等数据源。输入研发需求，系统基于 612 味中药材与 Neo4j 知识图谱（1,215 个实体节点）给出候选配比，并在设计阶段完成 61 类安全阈值与配伍禁忌校验。',
+      ctaStart: '免费开始研发',
+      ctaEnter: '进入工作台',
+      ctaDemo: '产品演示',
+      /* 合规文案：不得因翻译弱化或省略 */
+      disclaimer: '研发辅助工具 · 不构成医疗建议',
+    },
+    /* ── 导航栏（原为硬编码中文 + 中文 aria-label）── */
+    navbar: {
+      ariaNav: '主导航',
+      ariaBrand: '莱茵分子 — 返回首页',
+      logoAlt: '莱茵分子 logo',
+      openMenu: '打开菜单',
+      closeMenu: '关闭菜单',
+      login: '登录',
+      trial: '免费开始研发',
+      dashboard: '工作台',
+      links: {
+        features: '功能',
+        algorithms: '算法',
+        useCases: '场景',
+        dataSources: '数据',
+        pricing: '定价',
+        faq: '常见问题',
+      },
+    },
+    /* ── Hero 底部指标条：数值跨语言不变，只有单位标签翻译 ── */
+    metrics: {
+      legalItems: '种法定条目',
+      entityNodes: '实体节点',
+      dataSources: '大数据源',
+      engines: '种算法引擎',
+    },
+    /* ── 上线倒计时横幅 ── */
+    countdown: {
+      title: '正式版即将上线',
+      subtitle: '现在注册，正式上线首日即可使用全部功能，无需等待排队',
+      cta: '免费注册体验',
+      footnote: '优先体验名额有限 · 上线后自动失效',
+      day: '天',
+      hour: '时',
+      minute: '分',
+      second: '秒',
+    },
     cta: {
       title: '开始您的配方研发',
       sub: '科研版永久免费，无需信用卡，30 秒完成注册。',

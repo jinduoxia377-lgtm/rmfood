@@ -2132,13 +2132,12 @@ html[lang^="zh"] .lp-root :is(p, li) {
   text-wrap: balance;
 }
 
-/* ── 导航栏中文品牌名 ─────────────────────────────────────────────────────────
-   Navbar.tsx 里是硬编码中文「莱茵分子」+ `font-bold text-[16px] tracking-tight`：
-     tracking-tight = -0.025em（16px 上 -0.4px）→ 中文负字距
-     font-bold      = 700，系统中文无 700 字面 → 合成假粗
-   该串在三语下恒为中文（未接 i18n），故不按 lang 作用域，直接归零。
-   实测 zh/landing 的 6 个组合报 CJK-NEG-TRACK「莱茵分子」。 */
-.lp-brand-name {
+/* ── 导航栏品牌名 ─────────────────────────────────────────────────────────────
+   品牌名已接 i18n（pages.home.brand.name）：zh 是「莱茵分子」，en/de 是 "RMFOOD"。
+   中文：tracking-tight(-0.025em) 是负字距、font-bold(700) 无系统字面 → 需归零。
+   拉丁：收紧字距 + 加粗是商标字形的常规处理 → 保留。
+   故按 lang 作用域，不能无条件归零（否则英文 "RMFOOD" 会被去掉字距与字重）。 */
+html[lang^="zh"] .lp-brand-name {
   letter-spacing: 0;
   font-weight: 400;
   font-synthesis-weight: none;

@@ -11,6 +11,7 @@
  */
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Bell } from 'lucide-react';
 import { LAUNCH_CONFIG } from '../data/launchCountdown';
 import { cn } from '@/lib/utils';
@@ -71,6 +72,7 @@ function Separator() {
 
 // ── 主组件 ────────────────────────────────────────────────────────
 export function CountdownBanner() {
+  const { t } = useTranslation();
   const launchDate = LAUNCH_DATE;
   const [timeLeft, setTimeLeft] = useState(() => calcTimeLeft(launchDate));
   const [prevTime, setPrevTime] = useState(timeLeft);
@@ -125,16 +127,16 @@ export function CountdownBanner() {
               }}
             >
               <span className="relative inline-flex rounded-[var(--radius-pill)] h-1.5 w-1.5 bg-[var(--color-primary-container)]0" />
-              {LAUNCH_CONFIG.title}
+              {t(LAUNCH_CONFIG.titleKey)}
             </div>
 
             {/* 文案 */}
             <div className="min-w-0">
               <p className="text-[15px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                {LAUNCH_CONFIG.subtitle}
+                {t(LAUNCH_CONFIG.subtitleKey)}
               </p>
               <p className="lp-caption mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                {LAUNCH_CONFIG.footnote}
+                {t(LAUNCH_CONFIG.footnoteKey)}
               </p>
             </div>
           </div>
@@ -143,13 +145,13 @@ export function CountdownBanner() {
           <div className="flex flex-wrap items-center justify-center gap-4 min-w-0 max-w-full">
             {/* 倒计时单位 */}
             <div className="flex items-center gap-1.5">
-              <CountUnit value={pad(timeLeft.days)}         label="天" prevValue={String(prevTime?.days ?? -1)} />
+              <CountUnit value={pad(timeLeft.days)}         label={t(LAUNCH_CONFIG.unitDayKey)} prevValue={String(prevTime?.days ?? -1)} />
               <Separator />
-              <CountUnit value={timeLeft.hours}           label="时" prevValue={prevTime?.hours} />
+              <CountUnit value={timeLeft.hours}           label={t(LAUNCH_CONFIG.unitHourKey)} prevValue={prevTime?.hours} />
               <Separator />
-              <CountUnit value={timeLeft.minutes}         label="分" prevValue={prevTime?.minutes} />
+              <CountUnit value={timeLeft.minutes}         label={t(LAUNCH_CONFIG.unitMinuteKey)} prevValue={prevTime?.minutes} />
               <Separator />
-              <CountUnit value={timeLeft.seconds}         label="秒" prevValue={prevTime?.seconds} />
+              <CountUnit value={timeLeft.seconds}         label={t(LAUNCH_CONFIG.unitSecondKey)} prevValue={prevTime?.seconds} />
             </div>
 
             {/* CTA（P0 触控热区修复：44px 最小高度） */}
@@ -171,7 +173,7 @@ export function CountdownBanner() {
               }}
             >
               <Bell size={12} />
-              {LAUNCH_CONFIG.ctaLabel}
+              {t(LAUNCH_CONFIG.ctaLabelKey)}
             </Link>
           </div>
         </div>
