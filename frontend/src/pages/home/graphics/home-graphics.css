@@ -1,0 +1,147 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   首页图形语言 · 原语 / 能力支柱微图形 / 调度拓扑
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home（HomePage.css 同时被 /about-platform 加载）。
+   加载顺序：必须在 sections/layout-composition.css 之后（HomePage.tsx 里引入）。
+
+   线重 1.25 / 1.5、虚线 3 3.5、stroke-opacity .75 与 HomePage.css 的
+   .hp-graph-edge / .hp-graph-node 逐字同值 —— 改那边必须同步改这里。
+   零硬编码 hex（仅 var 兜底）、零 defs / filter / 渐变。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 原语 ───────────────────────────────────────────────────────────────────── */
+
+/* 图版底色：这两节都是 .hp-section-alt → --bg-surface-container
+   （亮 #ffffff / 暗 #0f172a）。
+   ⚠️ 不等于 Hero 用的 --bg-canvas（亮 #f8fafc / 暗 #020617）：
+   暗色下照搬会在环里挖出一块比底色更深的圆（1.13:1），读成「环里有个脏点」。 */
+#hp-main.hp-home .hp-fig {
+  --hp-plate-bg: var(--bg-surface-container, var(--bg-canvas, #ffffff));
+  fill: none;
+}
+
+#hp-main.hp-home .hp-g-edge {
+  fill: none;
+  stroke: var(--color-primary, #047857);
+  stroke-opacity: 0.75;          /* 亮 3.40:1 / 暗 5.70:1 */
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+#hp-main.hp-home .hp-g-edge--link {
+  stroke: var(--color-accent, #6d28d9);
+  stroke-dasharray: 3 3.5;       /* 与 Hero 同节奏，只有一种虚线 */
+}
+
+#hp-main.hp-home .hp-g-node {
+  fill: var(--hp-plate-bg);
+  stroke: var(--color-primary, #047857);
+  stroke-width: 1.5;
+}
+
+#hp-main.hp-home .hp-g-node--core {
+  fill: var(--color-primary, #047857);
+  stroke: none;
+}
+
+/* ── 能力支柱微图形（36×36，不缩放） ───────────────────────────────────────── */
+
+#hp-main.hp-home .hp-glyph {
+  display: block;
+  inline-size: 36px;
+  block-size: 36px;
+  flex: none;
+  overflow: visible;             /* 描边不吃裁切 */
+}
+
+/* 44px 序号轨 → 「图 上 / 图号 下」的竖栈。
+   图号仍在（本页索引语言的母语），只是从「行正中」下移到图下 —— 图版编号的排版惯例。
+   微图形是账本行的语义标记，不是「44px 描边圆 + 通用图标」那种 SaaS 图标盒：
+   无容器、1.25/1.5 线重、几何自带拓扑语义。 */
+#hp-main.hp-home .hp-cp-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+}
+
+/* 覆盖 capability-pillars.css 在窄屏给 .hp-cp-index 的 align-self:start
+   （1,3,0 > 1,2,0，不需要 !important）。 */
+#hp-main.hp-home .hp-cp-mark > .hp-cp-index {
+  align-self: center;
+}
+
+/* ── 调度拓扑（720×122） ───────────────────────────────────────────────────── */
+
+#hp-main.hp-home .hp-plate-fig {
+  display: block;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+#hp-main.hp-home .hp-plate-cap {
+  margin: 0 0 8px;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: 0;             /* CJK 红线 */
+  font-weight: 400;
+  font-synthesis-weight: none;
+  color: var(--text-tertiary, var(--text-secondary));  /* --text-tertiary 全站未定义 */
+  text-wrap: balance;
+}
+
+#hp-main.hp-home .hp-plate-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: 720px;
+  margin-inline: auto;
+  aspect-ratio: 720 / 122;
+}
+
+/* ── 算法引擎第 7 行：从「半空的收口行」变成收口图版 ─────────────────────────
+   行的 :last-child 已由 layout-composition.css 跨满两列并加 border-bottom，
+   这里只把行内改成 3 格 [序号 | 名称 | 图版]，图版的基线由那条收口线承担。 */
+#hp-main.hp-home .hp-ae-list > .hp-ae-item--meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 18rem) minmax(0, 1fr);
+  align-items: center;           /* 覆盖 .hp-ae-item 的 baseline */
+  column-gap: var(--space-apple-md);
+}
+
+#hp-main.hp-home .hp-ae-item--meta .hp-plate-fig {
+  grid-column: 3;
+}
+
+/* 768–1023：名称列收窄，把宽度让给图版（否则图版只剩 ~387px → 环半径 5.4px） */
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-ae-list > .hp-ae-item--meta {
+    grid-template-columns: auto minmax(0, 14rem) minmax(0, 1fr);
+  }
+}
+
+/* ≤767：折两列，图版落到名称下方整行 */
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-ae-list > .hp-ae-item--meta {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-apple-sm);
+  }
+  #hp-main.hp-home .hp-ae-item--meta .hp-plate-fig {
+    grid-column: 1 / -1;
+  }
+
+  /* 窄屏账本：标记跨两行，否则 57.7px 的标记会把 25.5px 的标题行撑高 */
+  #hp-main.hp-home .hp-cp-mark {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+}
+
+/* ≤639：拓扑隐藏（缩到 272px 时环半径 3.8px，环/点区分消失；
+   它 aria-hidden、语义已由 h2 与第 07 行文字承担，隐藏不损失任何信息） */
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-ae-item--meta .hp-plate-fig {
+    display: none;
+  }
+}

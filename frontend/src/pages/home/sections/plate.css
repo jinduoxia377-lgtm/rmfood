@@ -1,0 +1,62 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   产品图版 · 首页唯一一张界面实拍
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home（HomePage.css 同时被 /about-platform 加载）
+   加载顺序：必须在 sections/layout-composition.css 之后（它是 HomePage.tsx 最后一个
+   section import），本文件由 HomePage.tsx 在其后引入。
+
+   为什么全页只放这一张：图文对应关系必须诚实 ——
+   这张截图里在跑的正是「研发链路」那一节的五个环节
+   （配方 / 实验 / 批准 / 进行中实验 / 研发趋势），放到别处就是纯装饰配图，
+   也就是要避免的「SaaS 截图大杂烩」。其余六节刻意保持无图。
+
+   ⚠️ 明暗切换：不做。实测 dashboard-light.png 与 dashboard-dark.png 有 96.6% 像素相同、
+   页体同为 #0F1629 深底 —— 它们不是一对明暗版本，做一个「切了看不出差别」的
+   主题切换只会多一个故障点。原图不进 public/ 直链，而是经 src/assets + ESM import
+   拿到内容哈希，便于长期强缓存。
+
+   裁切：源图顶部 71px 是应用外壳（y=0–69 #E7E8EA、y=70 #D7DBE0 分隔线、
+   y=71 起 #0F1629 页面本体，已逐像素复核）。它不随主题翻转，
+   留着在暗色下就是一条横贯的眩光带。用 aspect-ratio + object-fit/position
+   在 CSS 层吃掉，不动源文件：
+     源 1525×918，裁后 1525×847（1.8005）
+     盒高 0.5556W，图高 0.602W，溢出 0.0464W
+     而 71/918 × 0.602W = 0.0466W —— 底部对齐时溢出的正好是被裁的外壳
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+#hp-main.hp-home .hp-plate {
+  margin: var(--space-apple-xl) 0 0;   /* 32：与上方时间轴的气口 */
+}
+
+/* 题注：与 .hp-hero-figcaption 同一套语法（字在上、hairline 在字下、图在下）。
+   ⚠️ --text-tertiary 全站从未定义，必须保留 var(--text-secondary) 兜底。 */
+#hp-main.hp-home .hp-plate-caption {
+  margin: 0 0 var(--space-apple-md);
+  padding-bottom: var(--space-apple-sm);
+  border-bottom: 1px solid var(--border-default);
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;                    /* CJK 红线：中文标题严禁字距 */
+  color: var(--text-tertiary, var(--text-secondary));
+  text-wrap: balance;                   /* pretty 对纯 CJK 无效 */
+}
+
+/* 图版本体 */
+#hp-main.hp-home .hp-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 先占位后解码：CLS = 0（另有 width/height 属性作第二道保险） */
+  aspect-ratio: 1525 / 847;
+  object-fit: cover;
+  object-position: 50% 100%;            /* 底部对齐 → 精确吃掉顶部 71px 外壳 */
+  border: 1px solid var(--border-default);
+  /* 方角：图版是印在纸上的图，不是可点表面。圆角会立刻把它读成 mockup。
+     全站投影只服务浮层与 hover，图版不需要 elevation。 */
+  border-radius: 0;
+  box-shadow: none;
+  /* 加载前的占位底色 = 截图画布色（正是暗色 --bg-surface-container）。
+     故意不写 var()：亮色下该令牌是 #fff，占位会闪一下白。 */
+  background: #0f172a;
+}

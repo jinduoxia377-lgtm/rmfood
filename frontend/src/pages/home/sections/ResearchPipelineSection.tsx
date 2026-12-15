@@ -10,6 +10,8 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useReveal } from '../useReveal';
+/* 产品图版：经 ESM import 拿到内容哈希（public/ 直链无指纹，重拍不会破缓存）。 */
+import workbenchShot from '@/assets/product-workbench.png';
 
 const STEPS = [
   { order: 1, nameKey: 'pages.home.innovation.pipeline.design', descIndex: 0 },
@@ -54,6 +56,28 @@ export function ResearchPipelineSection() {
             </li>
           ))}
         </ol>
+
+        {/* 图版：产品工作台 —— 全页唯一一张界面实拍。
+            位置理由（不是「好不好看」，是「这句话能不能被图作证」）：
+            这一节的五个环节正是截图里在跑的东西（配方 / 实验 / 批准 / 进行中实验 / 研发趋势），
+            图注不必东拉西扯。放到其余任何一节都只能是「能力的配图」= 纯装饰。
+            题注语法与 Hero 一致：字在上、hairline 在字下、图在下。
+            合规：图注必须写明「数值为示例」——截图里的数字不是业务指标。
+            裁切（顶部 71px 应用外壳）在 CSS 层用 object-position 完成，不动源文件。 */}
+        <figure className="hp-plate hp-reveal">
+          <figcaption className="hp-plate-caption">
+            {t('pages.home.innovation.plateCaption')}
+          </figcaption>
+          <img
+            src={workbenchShot}
+            alt={t('pages.home.innovation.plateAlt')}
+            width={1525}
+            height={918}
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
+          />
+        </figure>
       </div>
     </section>
   );

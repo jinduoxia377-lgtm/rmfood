@@ -116,6 +116,11 @@ export default {
         'Assembles the argumentation chain and citations into a structured report suitable for scientific review and patent drafting.',
       ],
       enginesTitle: 'Seven Optimization Engines, Matched Automatically by a Unified Scheduler',
+      /* Dispatch topology caption. Same pattern as hero.motifCaption:
+         what it is → what the marks encode → "(illustrative, not measured data)".
+         1→6, not 1→7: item 07 IS the scheduling layer. */
+      enginesFigcaption:
+        'Dispatch schematic · filled = scheduling layer, hollow = downstream engines (illustrative, not measured data)',
       algorithmsHeading: '7 Optimization Algorithm Engines',
       algorithms: [
         'Genetic Algorithm (GA)',
@@ -126,6 +131,12 @@ export default {
         'Hybrid MILP',
         'Unified Scheduler + Bandit',
       ],
+      /* Product plate caption. Same honesty rule as hero.motifCaption. */
+      plateCaption:
+        'Product workbench · formulas, experiments and R&D trend in three columns ' +
+        '(UI screenshot; figures are illustrative, not actual business data)',
+      plateAlt:
+        'Workbench screenshot: formula total on the left, R&D trend line in the middle, ongoing experiments on the right',
     },
     dataAssets: {
       eyebrow: 'Data Assets',
@@ -169,6 +180,23 @@ export default {
           desc: 'FDA GRAS · EFSA · JFSA',
         },
       ],
+      /* Data-foundation plate (structural, never encodes magnitude).
+         The six figures use different units (herbs/records/nodes/items/entries/sources);
+         summing them gives 15,320, which describes nothing. The only dimension the plate
+         encodes is the count of holdings: one mark = one holding. */
+      figure: {
+        caption:
+          'Six holdings across four layers. One mark is one holding — marks never encode magnitude.',
+        aria:
+          'Structural diagram: six data holdings across four layers, one of them integration in progress ' +
+          '(dashed mark). Marks count holdings only and do not encode magnitude; all figures appear in the table below.',
+        lanes: [
+          'Database holdings',
+          'Knowledge graph',
+          'Statutory catalogues & standards',
+          'International regulations',
+        ],
+      },
     },
     stories: {
       eyebrow: 'Highlights',

@@ -153,3 +153,114 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   数据底座图版 · 四栏六记号（不编码任何数量）
+   ───────────────────────────────────────────────────────────────────────────────
+   为什么是结构图而不是统计图：6 个数的单位互不相同（味/条/节点/种/项/源），
+   求和得 15,320，不描述任何现实对象；任何共享数值轴都会伪造可比性。
+   本图唯一量纲是「项」—— 1 记号 = 1 项，长度/面积/半径一律不编码数值。
+
+   造型语言继承 Hero 的实体—关联结构图（栏界 + 基线 + 等线重记号），
+   但**不画边**：「3 源」是国际法规源、不是其余 5 项的上游，画血缘即伪造。
+
+   取色跟随本节而非 Hero：本节表格线用 --border-default，
+   Hero 图版用 --border-color —— 若图版比它下方的表格线更重，暗色下层级会倒挂。
+
+   响应式：<1024 整块隐藏（与表格 3 列 → 2 列的 1023 断点互补，不留 1px 夹层）。
+   图版不含表格以外的任何信息，隐藏零损失；缩到 390 会让 r=7 缩成 2px、
+   栏宽 95px 放不下德语栏名，并破坏全页「零横向滚动」的既有成果。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+#hp-main.hp-home .hp-df-fig {
+  display: none;
+}
+
+/* 图注：沿用 Hero 图注的等宽 / caption 档 / 字距 0，但**不画下方 hairline** ——
+   本节已有 3 条通栏横线（首行上 / 行间 / 末行下），再加图注线与基线就是 5 条，
+   会把「两张表叠在一起」。图版自己的基线已足够图版化。 */
+#hp-main.hp-home .hp-df-figcap {
+  margin: 0 0 var(--space-apple-sm);
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+#hp-main.hp-home .hp-df-plate {
+  display: block;                 /* 去掉 inline SVG 的基线空隙 */
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1152 / 84;        /* = viewBox，与几何常量同源 */
+  overflow: visible;
+}
+
+/* 栏界 / 基线：只做图版结构，不承载数据。
+   non-scaling-stroke 保证 1px 在 960–1088px 的任何缩放比下都是 1px 而不是 0.83px。 */
+#hp-main.hp-home .hp-df-pier,
+#hp-main.hp-home .hp-df-base {
+  stroke: var(--border-default, #e2e8f0);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+#hp-main.hp-home .hp-df-pier { stroke-opacity: 0.45; }  /* 与 Hero 栏界同档 */
+#hp-main.hp-home .hp-df-base { stroke-opacity: 0.9; }   /* 与 Hero 基线同档 */
+
+/* 记号：空心环（呼应 Hero 的药材/靶点环），等半径、等线重。
+   fill 取本节底色，让基线止于环缘而不穿心。
+   ⚠️ 必须是 --bg-surface-container（亮 #ffffff / 暗 #0f172a），
+   不是 Hero 用的 --bg-canvas（亮 #f8fafc / 暗 #020617）——
+   本节是 .hp-section-alt，底色就是 --bg-surface-container。 */
+#hp-main.hp-home .hp-df-mark {
+  fill: var(--bg-surface-container, #ffffff);
+  stroke: var(--color-primary, #047857);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+/* 唯一「对接中」的一项：虚线 + 紫。两条通道冗余编码，不靠颜色单通道。 */
+#hp-main.hp-home .hp-df-mark--pending {
+  stroke: var(--color-accent, #6d28d9);
+  stroke-dasharray: 3 3.4;
+}
+
+/* 图注栏：四等分 + 与图版版心左缘对齐（2.7778% = 32/1152）。
+   两者百分比基准相同（同一个 100% 宽容器），故无需任何测量即逐像素重合。 */
+#hp-main.hp-home .hp-df-lanes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 0;
+  margin: var(--space-apple-sm) 0 0;
+  padding: 0 2.7778%;
+  list-style: none;
+}
+
+#hp-main.hp-home .hp-df-lane {
+  padding-inline: 8px;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;      /* 德语复合词兜底（不溢出的最后一道保险） */
+}
+
+#hp-main.hp-home .hp-df-lane-name,
+#hp-main.hp-home .hp-df-lane-items {
+  display: block;
+}
+#hp-main.hp-home .hp-df-lane-name { color: var(--text-primary); }
+#hp-main.hp-home .hp-df-lane-items { color: var(--text-secondary); }
+
+/* 德文连字符断行：与 HomePage.css 同一手法（lang 是 de-DE，必须前缀匹配 ^=）。
+   栏宽在 1024 视口约 227px、1152 以上约 257px，而德语复合词单字可能超过栏宽。 */
+html[lang^="de"] #hp-main.hp-home .hp-df-lane {
+  hyphens: auto;
+}
+
+@media (min-width: 1024px) {
+  #hp-main.hp-home .hp-df-fig {
+    display: block;
+    margin: 0 0 var(--space-apple-xl);   /* 32：与下方 6 格表的气口 */
+  }
+}

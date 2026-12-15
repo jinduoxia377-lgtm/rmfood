@@ -47,6 +47,10 @@ import './sections/research-pipeline.css';
 import './sections/algorithm-engines.css';
 /* 构图与垂直节奏必须**最后**加载：它要覆盖 sections/*.css 的栅格声明。 */
 import './sections/layout-composition.css';
+/* 产品图版：晚于构图层（它只作用于自己的 .hp-plate，特异性已足够，顺序作保险）。 */
+import './sections/plate.css';
+/* 图形语言（能力微图形 + 调度拓扑）：同样晚于构图层，它要覆盖 .hp-cp-index 的对齐声明。 */
+import './graphics/home-graphics.css';
 
 // ── Hero ───────────────────────────────────────────────────────
 /* ── Hero 旗舰图形：实体—关联结构图 ──────────────────────────────

@@ -119,6 +119,11 @@ export default {
         'Fügt Argumentationskette und Quellenangaben zu einem strukturierten Bericht für wissenschaftliche Begutachtung und Patententwurf zusammen.',
       ],
       enginesTitle: 'Sieben Optimierungs-Engines, automatisch vom vereinheitlichten Scheduler gewählt',
+      /* Verteilungsschema-Untertitel. Gleiches Muster wie hero.motifCaption:
+         was es ist → was die Marken kodieren → "(schematisch, keine Realdaten)".
+         1→6, nicht 1→7: Position 07 IST die Scheduler-Ebene. */
+      enginesFigcaption:
+        'Verteilungsschema · gefüllt = Scheduler-Ebene, hohl = nachgelagerte Engines (schematisch, keine Realdaten)',
       algorithmsHeading: '7 Optimierungsalgorithmen',
       algorithms: [
         'Genetischer Algorithmus (GA)',
@@ -129,6 +134,12 @@ export default {
         'Hybride MILP',
         'Vereinheitlichter Scheduler + Bandit',
       ],
+      /* Bildtafel-Untertitel. Gleiche Regel wie hero.motifCaption. */
+      plateCaption:
+        'Produkt-Arbeitsbereich · Rezepturen, Versuche und F&E-Trend in drei Spalten ' +
+        '(UI-Screenshot; Zahlen beispielhaft, keine realen Geschäftsdaten)',
+      plateAlt:
+        'Arbeitsbereich-Screenshot: links Rezepturgesamtzahl, mittig F&E-Trendkurve, rechts laufende Versuche',
     },
     dataAssets: {
       eyebrow: 'Datenressourcen',
@@ -172,6 +183,23 @@ export default {
           desc: 'FDA GRAS · EFSA · JFSA',
         },
       ],
+      /* Bildtafel des Datenfundaments (strukturell, kodiert nie eine Größe).
+         Die sechs Zahlen haben verschiedene Einheiten (Arzneipflanzen/Datensätze/Knoten/
+         Einträge/Positionen/Quellen); ihre Summe 15.320 beschreibt nichts. Die einzige
+         kodierte Dimension ist die Anzahl der Bestände: eine Marke = ein Bestand. */
+      figure: {
+        caption:
+          'Sechs Bestände in vier Ebenen. Eine Marke ist ein Bestand — Marken kodieren keine Größe.',
+        aria:
+          'Strukturdiagramm: sechs Datenbestände in vier Ebenen, davon einer in Anbindung ' +
+          '(gestrichelte Marke). Marken zählen nur Bestände und kodieren keine Größe; alle Zahlen stehen in der Tabelle darunter.',
+        lanes: [
+          'Datenbankbestände',
+          'Wissensgraph',
+          'Gesetzliche Kataloge & Standards',
+          'Internationale Vorschriften',
+        ],
+      },
     },
     stories: {
       eyebrow: 'Highlights',

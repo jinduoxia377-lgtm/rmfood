@@ -10,6 +10,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useReveal } from '../useReveal';
+import { CapabilityGlyph } from '../graphics/GraphPlate';
 
 /**
  * 序号与 pages.home.pillars.items 下标一一对应。
@@ -19,6 +20,9 @@ import { useReveal } from '../useReveal';
  * 元素，编号才是这套版面的母语。
  */
 const PILLARS = [0, 1, 2, 3] as const;
+
+/** 微图形种类：0 多源知识融合 / 1 精准成分核算 / 2 多目标优化 / 3 循证报告 */
+const CAP_GLYPHS = ['fuse', 'measure', 'tradeoff', 'evidence'] as const;
 
 export function CapabilityPillarsSection() {
   const { t } = useTranslation();
@@ -44,10 +48,17 @@ export function CapabilityPillarsSection() {
               key={index}
               className={`hp-cp-card hp-reveal hp-reveal-delay-${(index % 3) + 1}`}
             >
-              {/* aria-hidden：序号是纯视觉索引，标题本身已完整表达语义 */}
-              <p className="hp-cp-index" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
-              </p>
+              {/* 44px 轨 = 「微图形 + 图号」。
+                  图号仍在（本页索引语言的母语），只是从「行正中」下移到图下。
+                  微图形是账本行的语义标记 —— 无容器、1.25/1.5 线重、几何自带拓扑语义，
+                  不是被删掉的那种「44px 描边圆 + 通用 lucide 图标」SaaS 图标盒。
+                  aria-hidden：图形与序号都是纯视觉，语义由同级 h3 完整承担。 */}
+              <div className="hp-cp-mark" aria-hidden="true">
+                <CapabilityGlyph kind={CAP_GLYPHS[index]} />
+                <p className="hp-cp-index">
+                  {String(index + 1).padStart(2, '0')}
+                </p>
+              </div>
               <h3 className="hp-cp-card-title">
                 {t(`pages.home.pillars.items.${index}.title`)}
               </h3>
