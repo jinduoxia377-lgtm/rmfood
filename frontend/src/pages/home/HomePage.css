@@ -88,7 +88,10 @@
   color: var(--color-on-primary-surface, #ffffff);
   font-size: var(--fs-body, 1rem);
   font-weight: 600;
-  padding: 0 var(--space-apple-md);
+  /* 24：原 17px(=--space-apple-md) 是全站唯一不在 4/8 网格上的间距值。
+     同一种「深绿实底 / 44px / r8 / 16px」的按钮原先出现 17 与 32 两种内边距，
+     现统一到 24（也等于导览卡的 24）。见文件后部「按钮 · 元素级统一」段。 */
+  padding: 0 var(--space-apple-lg);
   min-height: 44px;
   border-radius: var(--radius-Apple-sm);
   transition: background-color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
@@ -98,6 +101,41 @@
 .hp-cta-primary:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
   .hp-cta-primary:hover { background: var(--color-primary-surface-hover); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   按钮 · 中文合成假粗归零（元素级修复）
+   ───────────────────────────────────────────────────────────────────────────────
+   实测（1440，zh）发现一处此前所有审计都漏掉的缺陷 ——
+   历史审计只查了标题与正文块，没有查按钮：
+
+     主 CTA / 次 CTA / 表单提交全部是 font-weight: 600，
+     而文案是中文（「进入平台」「了解研发体系」「提交合作意向」）。
+     系统中文只有 Regular 一个字面，computed font-synthesis 含 weight，
+     即浏览器正在合成笔画；表单 label 的 500 同病。
+     这是全页最显眼的交互元素，假粗让按钮文字发糊、与 400 的正文脱节。
+
+   处理与标题同一套纪律：zh 归 400 + 禁 weight 合成；
+   en/de 保留 600（拉丁字体有真实 600 字面，不需要合成）。
+
+   内边距已在各按钮自身规则里统一为 24px（--space-apple-lg）——
+   原先主/次 CTA 是 17px、表单提交是 32px，同一种按钮两种内边距。
+   提交按钮的 px-8(32px) 来自 Tailwind 类，故在此覆盖。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+html[lang^="zh"] :is(.hp-cta-primary, .hp-cta-outline, .hp-nav-link, .hp-overview-link) {
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+
+html[lang^="zh"] #hp-main :is(label, button[type="submit"], input, textarea, select) {
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+
+/* 提交按钮与 CTA 同值；输入控件保留 px-3(12px) —— 输入框内边距属于控件内部栅格，
+   与按钮的「可点击面」不是同一件事。 */
+#hp-main button[type="submit"] {
+  padding-inline: var(--space-apple-lg);
 }
 
 /* ── 通用章节 ── */
@@ -181,7 +219,8 @@ button.hp-card:active {
   color: var(--color-primary);
   font-size: var(--fs-body, 1rem);
   font-weight: 600;
-  padding: 0 var(--space-apple-md);
+  /* 与主 CTA 同值：同一屏并排的两个按钮，内边距必须一致。 */
+  padding: 0 var(--space-apple-lg);
   min-height: 44px;
   border-radius: var(--radius-Apple-sm);
   transition: background-color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),

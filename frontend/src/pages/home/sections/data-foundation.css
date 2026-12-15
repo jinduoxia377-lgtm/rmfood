@@ -90,7 +90,13 @@
 }
 
 #hp-main.hp-home .hp-df-num {
-  font-family: var(--font-serif);
+  /* ⚠️ 原为 var(--font-serif)。实测这是全页**唯一**用衬线渲染数字的元素：
+     眉标 / 图注 / 账本序号 01-04 / 引擎序号 01-07 / 管线序号 —— 全部是等宽；
+     /about-platform 的数字地形（3,595条 / 612 / 34）也全部是等宽。
+     项目自己的字体分工写着「等宽=可计算」，而这一节的语义正是「可比较的量」。
+     衬线数字在系统字体下是 proportional（不等宽），tabular-nums 也救不回列对齐；
+     换等宽后 6 个数字的个位、逗号、小数点自然成列，与上方 12.8px 等宽序号同族。 */
+  font-family: var(--font-mono);
   font-size: var(--fs-h1);
   line-height: var(--lh-h1);
   font-weight: 400;
