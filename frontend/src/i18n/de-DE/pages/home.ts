@@ -119,6 +119,7 @@ export default {
         'Fügt Argumentationskette und Quellenangaben zu einem strukturierten Bericht für wissenschaftliche Begutachtung und Patententwurf zusammen.',
       ],
       enginesTitle: 'Sieben Optimierungs-Engines, automatisch vom vereinheitlichten Scheduler gewählt',
+      enginesEyebrow: 'Optimierungs-Engine',
       /* Verteilungsschema-Untertitel. Gleiches Muster wie hero.motifCaption:
          was es ist → was die Marken kodieren → "(schematisch, keine Realdaten)".
          1→6, nicht 1→7: Position 07 IST die Scheduler-Ebene. */

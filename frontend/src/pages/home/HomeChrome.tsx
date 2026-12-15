@@ -10,7 +10,7 @@ import i18n from 'i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@/components/ai/features/i18n';
 import { localePath } from '@/i18n/localePath';
-import { Beaker, ArrowRight, Menu, X, Globe } from 'lucide-react';
+import { ArrowRight, Menu, X, Globe } from 'lucide-react';
 
 // ── 语言切换器（游客可见；桌面 globe 下拉，移动端为菜单内选择行） ──
 export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile' }) {
@@ -68,6 +68,10 @@ export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile
     );
   }
 
+  // 当前语种代码（zh / EN / DE）：纯图标触发器读不出"现在是什么语言"
+  const langCode = i18n.language?.startsWith('zh') ? '中文'
+    : i18n.language?.startsWith('de') ? 'DE' : 'EN';
+
   return (
     <div className="hp-lang" ref={ref}>
       <button
@@ -78,7 +82,8 @@ export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile
         aria-label={t('pages.home.nav.language')}
         onClick={() => setOpen(!open)}
       >
-        <Globe size={20} aria-hidden="true" />
+        <Globe size={16} aria-hidden="true" />
+        <span className="hp-lang-code">{langCode}</span>
       </button>
       {open && (
         <div className="hp-lang-menu" role="listbox" aria-label={t('pages.home.nav.language')}>
@@ -150,10 +155,21 @@ export function HomeNav() {
       <div className="max-w-6xl mx-auto px-6 lg:px-8 h-full flex items-center justify-between">
         <Link to={lp('/')} className="flex items-center gap-2.5 min-h-[44px]" aria-label={t('pages.home.nav.ariaBrand')}>
           <div
-            className="shrink-0 rounded-[var(--radius-Apple-sm)] flex items-center justify-center"
-            style={{ width: 36, height: 36, background: 'var(--color-primary-surface)' }}
+            className="shrink-0 flex items-center justify-center"
+            style={{
+              width: 36,
+              height: 36,
+              border: '1px solid var(--color-primary)',
+              borderRadius: 0,
+              color: 'var(--color-primary)',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '12.8px',
+              letterSpacing: 0,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+            aria-hidden="true"
           >
-            <Beaker size={20} color="white" strokeWidth={2.2} />
+            RF
           </div>
           {/* hp-brand-name：中文品牌名需按 lang 归零字距/字重（见 HomePage.css）。
               tracking-tight(-0.025em) + font-bold(700) 对拉丁商标正确，

@@ -59,11 +59,12 @@
 }
 .hp-nav-link {
   font-size: var(--fs-body, 1rem);
+  position: relative;   /* .hp-nav-link-active::after 的定位上下文 */
   color: var(--text-primary);
   padding: 0.5rem 0.75rem;
   min-height: 44px;
   align-items: center;
-  border-radius: var(--radius-Apple-sm);
+  border-radius: 0;   /* 线书语言：无圆角 */
   transition: color 0.2s ease;
 }
 /* 仅在 ≥sm(640px) 提供 display，避免覆盖 Tailwind `.hidden`（同为 0,1,0，
@@ -258,8 +259,9 @@ button.hp-card:active {
   fill: none;
   stroke: var(--color-primary, #047857);
   stroke-width: 1.25;
-  stroke-linecap: round;
+  stroke-linecap: butt;   /* 虚线用 butt：round 端帽把 3px 短划粘成密排 */
   stroke-opacity: 0.75;
+  vector-effect: non-scaling-stroke;
 }
 #hp-main.hp-home .hp-graph-edge--association {
   stroke: var(--color-accent, #6d28d9);
@@ -286,6 +288,7 @@ button.hp-card:active {
 #hp-main.hp-home .hp-graph-node--target {
   fill: var(--bg-canvas, #ffffff);
   stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }
 #hp-main.hp-home .hp-graph-node--herb { stroke: var(--color-primary, #047857); }
 #hp-main.hp-home .hp-graph-node--target { stroke: var(--color-accent, #6d28d9); }
@@ -460,12 +463,31 @@ button.hp-card:active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  gap: 6px;
+  min-width: 44px;
+  width: auto;
   height: 44px;
-  border-radius: var(--radius-Apple-sm);
+  padding: 0 10px;
+  border-radius: 0;   /* 线书语言：无圆角 */
   color: var(--text-primary);
   background: transparent;
   transition: background-color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.hp-lang-code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption, 12.8px);
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* 导航类控件统一焦点环（此前 .hp-lang-toggle / .hp-nav-link 没有 :focus-visible） */
+.hp-lang-toggle:focus-visible,
+.hp-nav-link:focus-visible,
+.hp-cta-primary:focus-visible,
+.hp-cta-outline:focus-visible,
+.hp-overview-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--color-primary);
 }
 @media (hover: hover) and (pointer: fine) {
   .hp-lang-toggle:hover { background: var(--bg-surface-container); }
@@ -564,7 +586,17 @@ button.hp-card:active {
 /* ── ScrollSpy 当前区块高亮 ── */
 .hp-nav-link-active {
   color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  /* 当前页 = 2px 主色段线（与各节 40px 题头线同一语法），不再用绿底块。
+     绿底块读作"被选中的 tab"，段线读作"正在这一页"。 */
+}
+.hp-nav-link-active::after {
+  content: '';
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 6px;
+  height: 2px;
+  background: var(--color-primary);
 }
 .hp-nav-mobile-link-active {
   color: var(--color-primary);

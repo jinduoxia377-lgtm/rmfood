@@ -268,7 +268,7 @@
   min-height: 44px; /* WCAG 2.5.8 */
   padding: 0 var(--space-apple-lg);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-Apple-sm);
+  border-radius: 0;   /* 线书语言：与 .hp-plate img / .hp-if-cell img 的 0 圆角一致 */
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   letter-spacing: 0;
@@ -314,7 +314,10 @@
    也偏宽。分栏后文案与表单并置，文案拿到约 460px（28 字/行）的可读行宽。 */
 #hp-main.hp-home .hp-cta-panel {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  /* 文案列 1fr（拿剩余宽度），表单固定 26rem=416。
+     原先 5fr/7fr → 413/578：表单比文案栏宽 1.4 倍，读作「表单主导」，
+     与「先说服再填写」的转化层级相反；且 54 字号的标题在 413 栏里必然折行。 */
+  grid-template-columns: minmax(0, 1fr) 26rem;
   gap: var(--space-apple-xl);
   align-items: start;
 }
@@ -534,7 +537,9 @@
    间距同时收口为 眉标 ─12─ h2 ─24─ 导语（原 h2 下是 17px，
    与眉标的 12 几乎同档，层级信号反了：眉标↔标题 应比 标题↔正文 更紧）。 */
 #hp-main.hp-home .hp-df-head::before,
-#hp-main.hp-home .hp-cp-head::before {
+#hp-main.hp-home .hp-cp-head::before,
+#hp-main.hp-home .hp-rp-head::before,
+#hp-main.hp-home .hp-ae-head::before {
   content: '';
   display: block;
   width: 40px;

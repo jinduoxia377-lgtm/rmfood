@@ -116,6 +116,7 @@ export default {
         'Assembles the argumentation chain and citations into a structured report suitable for scientific review and patent drafting.',
       ],
       enginesTitle: 'Seven Optimization Engines, Matched Automatically by a Unified Scheduler',
+      enginesEyebrow: 'Optimization engine',
       /* Dispatch topology caption. Same pattern as hero.motifCaption:
          what it is → what the marks encode → "(illustrative, not measured data)".
          1→6, not 1→7: item 07 IS the scheduling layer. */

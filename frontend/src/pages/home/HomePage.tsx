@@ -125,6 +125,26 @@ const DEGREE: Record<string, number> = GRAPH_EDGES.reduce<Record<string, number>
 
 const radiusOf = (id: string): number => 6 + 2 * Math.min(DEGREE[id] ?? 1, 4);
 
+/* 边线端点退到节点外缘的 1.5 单位处（留一点白边，不让线贴着环）。
+   原先边从节点中心画到中心：节点 fill 盖在线上，虚线在节点内部被整段盖住，
+   于是「实线=组成 / 虚线=关联」的编码在像素上读不出。 */
+function trimEdge(
+  ax: number, ay: number, bx: number, by: number, ra: number, rb: number,
+): { x1: number; y1: number; x2: number; y2: number } {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const pad = 1.5;
+  return {
+    x1: ax + ux * (ra + pad),
+    y1: ay + uy * (ra + pad),
+    x2: bx - ux * (rb + pad),
+    y2: by - uy * (rb + pad),
+  };
+}
+
 function MoleculeVisual() {
   return (
     <svg className="hp-hero-graph" viewBox="0 0 360 290" aria-hidden="true">
@@ -134,17 +154,26 @@ function MoleculeVisual() {
       <line className="hp-graph-rule-vert" x1="120" y1="30" x2="120" y2="262" />
       <line className="hp-graph-rule-vert" x1="237" y1="30" x2="237" y2="262" />
       <line className="hp-graph-rule" x1="24" y1="262" x2="336" y2="262" />
-      {/* 关系边先画，端点压在节点之下 */}
-      {GRAPH_EDGES.map(({ from, to, rel }) => (
-        <line
-          key={`${from}-${to}`}
-          className={`hp-graph-edge hp-graph-edge--${rel}`}
-          x1={COLUMN_X[NODE_BY_ID[from].kind]}
-          y1={NODE_BY_ID[from].y}
-          x2={COLUMN_X[NODE_BY_ID[to].kind]}
-          y2={NODE_BY_ID[to].y}
-        />
-      ))}
+      {/* 关系边：端点退到节点外缘（trimEdge），不再从中心画到中心 */}
+      {GRAPH_EDGES.map(({ from, to, rel }) => {
+        const a = NODE_BY_ID[from];
+        const b = NODE_BY_ID[to];
+        const g = trimEdge(
+          COLUMN_X[a.kind], a.y,
+          COLUMN_X[b.kind], b.y,
+          radiusOf(from), radiusOf(to),
+        );
+        return (
+          <line
+            key={`${from}-${to}`}
+            className={`hp-graph-edge hp-graph-edge--${rel}`}
+            x1={g.x1}
+            y1={g.y1}
+            x2={g.x2}
+            y2={g.y2}
+          />
+        );
+      })}
       {/* 实体节点：环=药材、实心=成分、紫环=靶点；半径即关联数 */}
       {GRAPH_NODES.map((n) => (
         <circle

@@ -25,7 +25,8 @@
   stroke: var(--color-primary, #047857);
   stroke-opacity: 0.75;          /* 亮 3.40:1 / 暗 5.70:1 */
   stroke-width: 1.25;
-  stroke-linecap: round;
+  stroke-linecap: butt;          /* 虚线用 butt：round 端帽会把 3px 短划粘成密排 */
+  vector-effect: non-scaling-stroke;
 }
 
 #hp-main.hp-home .hp-g-edge--link {
@@ -37,6 +38,7 @@
   fill: var(--hp-plate-bg);
   stroke: var(--color-primary, #047857);
   stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }
 
 #hp-main.hp-home .hp-g-node--core {
@@ -106,12 +108,13 @@
 #hp-main.hp-home .hp-ae-list > .hp-ae-item--meta {
   display: grid;
   grid-template-columns: auto minmax(0, 18rem) minmax(0, 1fr);
-  align-items: center;           /* 覆盖 .hp-ae-item 的 baseline */
-  column-gap: var(--space-apple-md);
+  align-items: baseline;           /* 与上面 6 行同轴（原 center 使基线错位） */
+  column-gap: var(--space-apple-lg);   /* 24：8px 网格（原 17 是脱网格值） */
 }
 
 #hp-main.hp-home .hp-ae-item--meta .hp-plate-fig {
   grid-column: 3;
+  align-self: center;              /* 图版相对基线块居中，不把三格拉成整行居中 */
 }
 
 /* 768–1023：名称列收窄，把宽度让给图版（否则图版只剩 ~387px → 环半径 5.4px） */

@@ -29,6 +29,7 @@ export function AlgorithmEnginesSection() {
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div className="hp-ae-head hp-reveal">
+          <span className="hp-eyebrow">{t('pages.home.innovation.enginesEyebrow')}</span>
           <h2 id="hp-ae-title" className="hp-ae-title">
             {t('pages.home.innovation.enginesTitle')}
           </h2>
