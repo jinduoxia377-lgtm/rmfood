@@ -54,3 +54,23 @@ export function setJsonLd(data: object) {
   script.textContent = JSON.stringify(data);
   document.head.appendChild(script);
 }
+
+/**
+ * 写入一组 <link rel="alternate" hreflang>。
+ *
+ * 原为 HomeSEO.tsx 内的局部函数；landing 也需要同一组互指标签，故提到共享模块，
+ * 避免两份实现漂移（hreflang 只写一份，语义由调用方给全）。
+ *
+ * 先清理本工具此前写入的（data-hreflang 标记），避免语言切换/页间导航叠加重复标签。
+ */
+export function setHreflang(entries: Array<{ lang: string; href: string }>) {
+  document.querySelectorAll('link[rel="alternate"][data-hreflang]').forEach((el) => el.remove());
+  for (const { lang, href } of entries) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', lang);
+    link.setAttribute('href', href);
+    link.setAttribute('data-hreflang', 'true');
+    document.head.appendChild(link);
+  }
+}

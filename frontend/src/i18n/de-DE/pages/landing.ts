@@ -3,6 +3,16 @@
  */
 export default {
   landing: {
+    /* SEO-Metadaten für /de/landing (genutzt von pages/landing/SEO.tsx).
+       Bisher waren Titel/Beschreibung/og:* der Landing-Page fest auf Chinesisch –
+       das würde mit /de/landing chinesische Metadaten ausliefern.
+       Neutrale Formulierung, keine Wirksamkeitsaussagen. */
+    seo: {
+      title: 'RMFOOD — KI-Plattform für Rezeptur-F&E bei Arznei-Lebensmitteln',
+      description: 'RMFOOD bündelt autoritative Quellen wie TCMSP, DFBP und den Neo4j-Wissensgraphen und deckt den gesamten Workflow ab: Rohstoffauswahl, Kompatibilitäts- und Kontraindikationsprüfung, regulatorische Bewertung und Rezepturvalidierung.',
+      keywords: 'Arznei-Lebensmittel,KI-Rezepturentwicklung,TCMSP,bioaktive Peptide,Wissensgraph,Rezepturoptimierung,Konformitätsprüfung,RMFOOD',
+      siteName: 'RMFOOD',
+    },
     cta: {
       title: 'Mit Ihrer Rezeptur-F&E beginnen',
       sub: 'Forschungstier dauerhaft kostenlos, keine Kreditkarte erforderlich, in 30 Sekunden registriert.',

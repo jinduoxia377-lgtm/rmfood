@@ -3,6 +3,16 @@
  */
 export default {
   landing: {
+    /* SEO 元信息（pages/landing/SEO.tsx 按当前语言取用）。
+       此前 landing 的 title/description/og:* 全部硬编码中文；
+       /en/landing、/de/landing 上线后若沿用，会向搜索引擎与 AI 引擎输出中文标题。
+       文案口径与首页 pages.home.seo.* 对齐，不做功效宣称。 */
+    seo: {
+      title: '莱茵分子 — 药食同源 AI 配方研发平台',
+      description: '莱茵分子是药食同源 AI 配方研发平台，整合 TCMSP、DFBP、Neo4j 知识图谱等权威数据源，提供从原料筛选、配伍禁忌检测、合规审查到配方校验的完整工作流。',
+      keywords: '药食同源,AI配方研发,中医食疗,TCMSP,活性肽,知识图谱,配方优化,合规检测,莱茵分子,食源性多肽',
+      siteName: '莱茵分子',
+    },
     cta: {
       title: '开始您的配方研发',
       sub: '科研版永久免费，无需信用卡，30 秒完成注册。',

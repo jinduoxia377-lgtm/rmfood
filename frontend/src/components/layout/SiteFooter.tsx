@@ -30,6 +30,7 @@ import {
 import { BRAND_CONFIG, RHINE_BRAND_CONFIG, ICP_CONFIG } from '@/config';
 import { envConfig } from '@/config/env';
 import { FOOTER_NAV, FOOTER_NAV_COLUMNS } from '@/constants/footerNav';
+import { localePath } from '@/i18n/localePath';
 import './site-footer.css';
 
 export interface SiteFooterProps {
@@ -134,7 +135,7 @@ function BrandBlock({ withSocial }: { withSocial: boolean }) {
 
 /* ── 三列导航（FOOTER_NAV 单一数据源，站内 Link）── */
 function NavColumns() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <>
       {FOOTER_NAV_COLUMNS.map(col => (
@@ -145,7 +146,9 @@ function NavColumns() {
           <ul className="space-y-2">
             {FOOTER_NAV[col.key].map(link => (
               <li key={link.to}>
-                <Link to={link.to} className="sf-link text-body">
+                {/* localePath：/platform 这类有语言变体的营销页补上 /en /de 前缀，
+                    /docs /about 这类无变体的原样返回（避免 404）。 */}
+                <Link to={localePath(link.to, i18n.language)} className="sf-link text-body">
                   {t(link.labelKey)}
                 </Link>
               </li>

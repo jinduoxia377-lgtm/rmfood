@@ -18,7 +18,7 @@
  */
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { setMeta, setMetaProperty, setCanonical, setJsonLd } from '@/components/seo/head';
+import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
 
 const BASE = 'http://rmfood.cn';
 
@@ -202,16 +202,5 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
 
 /**
  * 写入一组 <link rel="alternate" hreflang>。
- * 先清理本组件此前写入的（data-hreflang 标记），避免语言切换/页间导航叠加重复标签。
+ * 实现已提到 components/seo/head.ts（landing 复用同一份），此处仅保留导入。
  */
-function setHreflang(entries: Array<{ lang: string; href: string }>) {
-  document.querySelectorAll('link[rel="alternate"][data-hreflang]').forEach((el) => el.remove());
-  for (const { lang, href } of entries) {
-    const link = document.createElement('link');
-    link.setAttribute('rel', 'alternate');
-    link.setAttribute('hreflang', lang);
-    link.setAttribute('href', href);
-    link.setAttribute('data-hreflang', 'true');
-    document.head.appendChild(link);
-  }
-}

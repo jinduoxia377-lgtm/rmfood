@@ -11,13 +11,14 @@
  *   - JSON-LD 结构化数据（Organization + SoftwareApplication + WebSite + FAQPage）
  */
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 import { faqs } from './data/faqs';
 import { dataSources } from './data/dataSources';
 import { pipelineSteps } from './data/pipeline';
 import { buildPeptideItemList } from './data/peptideItemList';
 // 共享 head 助手（与 HomeSEO 共用，见 components/seo/head.ts）
-import { setMeta, setMetaProperty, setCanonical, setJsonLd } from '@/components/seo/head';
+import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
 
 // ── 基础元信息 ──────────────────────────────────────────────────
 // ⚠️ 协议必须是 http：实测 https 443 完全不可达(status=000)，只有 http 可访问。
@@ -60,7 +61,9 @@ const JSON_LD = {
         contactType: 'customer service',
         email: 'contact@rmfood.cn',
         areaServed: 'CN',
-        availableLanguage: ['zh-CN'],
+        // 站点实际提供三语（/、/en、/de 各有独立 URL 与文案），
+        // 此前只声明 zh-CN，与事实不符。
+        availableLanguage: ['zh-CN', 'en-US', 'de-DE'],
       },
     },
     // SoftwareApplication（站点级身份 Organization / WebSite 现由首页 HomeSEO 持有，
@@ -147,46 +150,84 @@ const JSON_LD = {
 };
 
 // ── 主组件 ──────────────────────────────────────────────────────
-// setMeta / setMetaProperty / setCanonical / setJsonLd 已抽到 components/seo/head.ts 共享。
+// setMeta / setMetaProperty / setCanonical / setSetJsonLd / setHreflang
+// 均来自 components/seo/head.ts 共享实现。
+
+/** 语言 → URL 前缀（zh 无前缀，en/de 各自独立语言 URL，与 HomeSEO 的约定一致）。 */
+const LANG_PREFIX: Record<string, string> = {
+  'zh-CN': '',
+  'en-US': '/en',
+  'de-DE': '/de',
+};
+
+/** 语言 → OG locale（Open Graph 用下划线写法）。 */
+const OG_LOCALE: Record<string, string> = {
+  'zh-CN': 'zh_CN',
+  'en-US': 'en_US',
+  'de-DE': 'de_DE',
+};
 
 export default function SEO() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+
   useEffect(() => {
-    // 页面标题
-    document.title = '莱茵分子 — 药食同源 AI 配方研发平台 | 从原料筛选到合规审查，每一步可追溯';
+    const prefix = LANG_PREFIX[lang] ?? '';
+    const landingUrl = `http://rmfood.cn${prefix}/landing`;
+    const ogLocale = OG_LOCALE[lang] ?? 'zh_CN';
+
+    // 文案全部按语言取（此前是硬编码中文常量）。
+    const title = t('pages.landing.seo.title');
+    const description = t('pages.landing.seo.description');
+    const keywords = t('pages.landing.seo.keywords');
+    const siteName = t('pages.landing.seo.siteName');
+
+    document.title = title;
 
     // 基础 meta
-    setMeta('description', SITE_DESCRIPTION);
-    setMeta('keywords', SITE_KEYWORDS);
+    setMeta('description', description);
+    setMeta('keywords', keywords);
     setMeta('author', SITE_AUTHOR);
     setMeta('robots', 'index, follow, max-image-preview:large');
 
     // Open Graph
-    setMetaProperty('og:title', '莱茵分子 — 药食同源 AI 配方研发平台');
-    setMetaProperty('og:description', SITE_DESCRIPTION);
+    setMetaProperty('og:title', title);
+    setMetaProperty('og:description', description);
     setMetaProperty('og:type', 'website');
-    setMetaProperty('og:url', LANDING_URL);
-    setMetaProperty('og:locale', 'zh_CN');
-    setMetaProperty('og:site_name', SITE_NAME);
+    setMetaProperty('og:url', landingUrl);
+    setMetaProperty('og:locale', ogLocale);
+    setMetaProperty('og:site_name', siteName);
     setMetaProperty('og:image', 'http://rmfood.cn/og-cover.png');
-    setMetaProperty('og:image:alt', '莱茵分子 AI 配方研发平台');
+    setMetaProperty('og:image:alt', title);
     setMetaProperty('og:image:width', '1200');
     setMetaProperty('og:image:height', '630');
     setMetaProperty('og:image:type', 'image/png');
 
-    // Canonical URL（与 og:url / LANDING_URL 保持一致；首页持有根 canonical，落地页持有 /landing）
-    setCanonical(LANDING_URL);
+    // Canonical：按「页 × 语言」自指（与 HomeSEO 同规则）。
+    // 此前恒为 http://rmfood.cn/landing —— /en/landing 会指回中文版，形成错误 canonical。
+    setCanonical(landingUrl);
+
+    // hreflang 互指（x-default 指向中文页），与 HomeSEO 同一组语义。
+    setHreflang([
+      { lang: 'zh-CN', href: 'http://rmfood.cn/landing' },
+      { lang: 'en-US', href: 'http://rmfood.cn/en/landing' },
+      { lang: 'de-DE', href: 'http://rmfood.cn/de/landing' },
+      { lang: 'x-default', href: 'http://rmfood.cn/landing' },
+    ]);
 
     // Twitter Card
     setMeta('twitter:card', 'summary_large_image');
-    setMeta('twitter:title', '莱茵分子 — 药食同源 AI 配方研发平台');
-    setMeta('twitter:description', SITE_DESCRIPTION);
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
     setMeta('twitter:creator', '@rmfood');
     setMeta('twitter:image', 'http://rmfood.cn/og-cover.png');
-    setMeta('twitter:image:alt', '莱茵分子 AI 配方研发平台');
+    setMeta('twitter:image:alt', title);
 
-    // JSON-LD 结构化数据
+    // JSON-LD 结构化数据：站点级身份（Organization / WebSite / SoftwareApplication），
+    // 品牌名与 @id 是语言无关的实体标识，故不随语言改写。
     setJsonLd(JSON_LD);
-  }, []);
+    // 语言变化必须重跑：否则在 /landing 内切换语言后 title/canonical 仍是旧语言。
+  }, [lang, t]);
 
   // SEO 组件不渲染任何可见内容
   return null;

@@ -346,6 +346,24 @@ const router = createBrowserRouter([
     path: '/landing',
     element: <LandingPage />,
   },
+  // 公开路由 — 着陆页多语言 URL（/en/landing /de/landing）。
+  //
+  // 背景：此前这两个 URL 无匹配路由，被兜底守卫弹到 /login —— 英文/德文访客
+  // 拿着 /en/landing 链接（外部投放/历史外链）只能看到登录页，是死胡同。
+  //
+  // 为什么是重定向而不是渲染 LandingPage：
+  //   实测 landing 仅 CTABanner / Pricing / FAQ 三个组件接了 t()，
+  //   Hero、Algorithms、DataSources、Features、Pipeline、PainPoints、UseCases、
+  //   SocialProof、PeptideMaterials、Navbar、ProductPreview 及四个预览 Tab
+  //   全部硬编码中文；且内容本身是中国市场专属（Pricing 预算档是 10-50 万人民币、
+  //   PainPoints 讲中医药配伍）。直接暴露 /en/landing 会得到一个约 85% 是中文的
+  //   页面 —— 比登录墙更伤可信度。
+  //
+  // 过渡语义：把「想看着陆页」的意图导到已完整三语化的企业首页（/en、/de，
+  //   实测 108 组合全绿）。like-for-like 的落地页本地化完成后再改回渲染 LandingPage，
+  //   彼时 pages/landing/SEO.tsx 已按语言输出 canonical/hreflang，可直接复用。
+  { path: '/en/landing', element: <Navigate to="/en" replace /> },
+  { path: '/de/landing', element: <Navigate to="/de" replace /> },
   // 公开路由 — 接受组织邀请
   {
     path: '/invitations/accept',

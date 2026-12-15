@@ -3,6 +3,16 @@
  */
 export default {
   landing: {
+    /* SEO metadata for /en/landing (consumed by pages/landing/SEO.tsx).
+       Previously the landing page hard-coded Chinese title/description/og:*,
+       which would leak Chinese metadata once /en/landing exists.
+       Neutral wording, no efficacy claims. */
+    seo: {
+      title: 'RMFOOD — AI formula R&D platform for food-medicine homology',
+      description: 'RMFOOD integrates authoritative sources such as TCMSP, DFBP and the Neo4j knowledge graph to support the full workflow: material screening, compatibility and contraindication checks, regulatory review, and formula verification.',
+      keywords: 'food-medicine homology,AI formula R&D,traditional Chinese dietetics,TCMSP,bioactive peptides,knowledge graph,formula optimization,compliance screening,RMFOOD',
+      siteName: 'RMFOOD',
+    },
     cta: {
       title: 'Start Your Formula R&D',
       sub: 'Research tier is free forever, no credit card required, register in 30 seconds.',

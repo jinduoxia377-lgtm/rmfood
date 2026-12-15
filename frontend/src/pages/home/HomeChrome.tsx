@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@/components/ai/features/i18n';
+import { localePath } from '@/i18n/localePath';
 import { Beaker, ArrowRight, Menu, X, Globe } from 'lucide-react';
 
 // ── 语言切换器（游客可见；桌面 globe 下拉，移动端为菜单内选择行） ──
@@ -134,6 +135,11 @@ export function HomeNav() {
     { label: t('pages.home.nav.links.data'), to: '/data' },
     { label: t('pages.home.nav.links.stories'), to: '/stories' },
   ];
+  // ⚠️ 站内链接必须带语言前缀（localePath）。实测在 /en/ 下渲染时，
+  // 导航 href 曾是裸的 `/platform`、`/landing` —— 英文访客点导航就掉回中文页。
+  // localePath 内部按白名单判断，只给有语言变体的营销页加前缀，
+  // /login、/docs 这类无变体路由原样返回。
+  const lp = (to: string) => localePath(to, i18n.language);
 
   return (
     <nav
@@ -142,7 +148,7 @@ export function HomeNav() {
       aria-label={t('pages.home.nav.ariaNav')}
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-8 h-full flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5 min-h-[44px]" aria-label={t('pages.home.nav.ariaBrand')}>
+        <Link to={lp('/')} className="flex items-center gap-2.5 min-h-[44px]" aria-label={t('pages.home.nav.ariaBrand')}>
           <div
             className="shrink-0 rounded-[var(--radius-Apple-sm)] flex items-center justify-center"
             style={{ width: 36, height: 36, background: 'var(--color-primary-surface)' }}
@@ -159,7 +165,7 @@ export function HomeNav() {
           {navLinks.map((l) => (
             <Link
               key={l.to}
-              to={l.to}
+              to={lp(l.to)}
               className={`hp-nav-link${isActive(l.to) ? ' hp-nav-link-active' : ''}`}
               aria-current={isActive(l.to) ? 'page' : undefined}
             >
@@ -170,7 +176,12 @@ export function HomeNav() {
 
         <div className="flex items-center gap-2">
           <HomeLanguageSwitcher variant="desktop" />
-          <Link to="/landing" className="hidden sm:inline-flex hp-nav-link">{t('pages.home.nav.promotion')}</Link>
+          {/* 「落地页」入口仅中文站展示：landing 内容是中国市场专属，
+              十余个组件仍硬编码中文，/en/landing 与 /de/landing 目前重定向回 /en、/de。
+              在非中文站显示该入口，点下去等于原地刷新。 */}
+          {i18n.language.startsWith('zh') && (
+            <Link to="/landing" className="hidden sm:inline-flex hp-nav-link">{t('pages.home.nav.promotion')}</Link>
+          )}
           <Link to="/login" className="hp-cta-primary">
             {t('pages.home.nav.enterPlatform')} <ArrowRight size={16} />
           </Link>
@@ -192,7 +203,7 @@ export function HomeNav() {
             {navLinks.map((l) => (
               <Link
                 key={l.to}
-                to={l.to}
+                to={lp(l.to)}
                 onClick={() => setOpen(false)}
                 className={`block text-body-lg font-medium py-3 min-h-[44px] flex items-center${isActive(l.to) ? ' hp-nav-mobile-link-active' : ''}`}
                 style={{ color: 'var(--text-primary)' }}
