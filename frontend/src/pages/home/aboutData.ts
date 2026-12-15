@@ -22,6 +22,7 @@
  * i18n：后端只返回数字/时间戳/快照 ID；label/unit/desc 一律由组件用 t() 组装（项目铁律）。
  */
 import { useEffect, useState } from 'react';
+import { formatNumber } from '@/i18n/number';
 
 /* ═══════════ 类型定义（对外导出，供三个 section 组件消费） ═══════════ */
 
@@ -298,7 +299,7 @@ export function useSyncStats(): SyncStatsData | null {
 
 /* ── 共享格式化：数字千分位（en-US），与首页既有静态风格一致 ── */
 export function formatKpiNumber(n: number): string {
-  return n.toLocaleString('en-US');
+  return formatNumber(n);
 }
 
 /* ── 共享格式化：ISO 时间戳 → YYYY-MM-DD（last_sync 为 null/无效时由组件回落占位） ── */

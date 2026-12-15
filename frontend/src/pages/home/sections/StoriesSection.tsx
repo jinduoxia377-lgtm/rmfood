@@ -119,8 +119,12 @@ export function StoriesSection() {
           <span className="hp-eyebrow">{t('pages.home.stories.eyebrow')}</span>
           <h2 id="hp-stories-title" className="hp-h2">{t('pages.home.stories.title')}</h2>
         </div>
+        {/* ⚠️ 3 列时单卡内容宽仅 297px，16px 正文实测每行 18.5 字
+            （中文舒适区间是 25–35 字），153 字的长段被断成 9 行，且末行只剩 2 字
+            —— text-wrap: balance 对超过 6 行的块不生效（Chrome 上限）。
+            2 列时内容宽 ~484px ≈ 30 字/行，落在最优区间。 */}
         {hasRows ? (
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
             {stories!.map((s, i) => {
               const variant = STORY_VARIANTS[i % STORY_VARIANTS.length];
               const accent = STORY_ACCENTS[i % STORY_ACCENTS.length];

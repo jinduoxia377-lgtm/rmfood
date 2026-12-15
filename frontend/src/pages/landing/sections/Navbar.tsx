@@ -113,7 +113,7 @@ export default function Navbar() {
             </div>
           )}
           <span
-            className="font-bold text-[16px] tracking-tight leading-none"
+            className="lp-brand-name font-bold text-[16px] tracking-tight leading-none"
             style={{ color: 'var(--text-primary)' }}
           >
             莱茵分子

@@ -77,11 +77,14 @@
   background: transparent;
 }
 
-/* 数字 + 单位：基线对齐，两者间距 0.15em（不是空格字符，避免被 text-wrap 拆开） */
+/* 数字 + 单位：基线对齐，用 flex gap（不是空格字符，避免被 text-wrap 拆开）。
+   ⚠️ 原为 gap: 0.15em —— 作者显然按 40px 数字算（=6px），但这个 <p> 自身的
+   基准字号是 15px（全局 p 规则），em 以自身字号解析，实测只有 2.25px，
+   数字与单位几乎贴死。改为与 kpi 档同值的绝对值，不再受字号巧合影响。 */
 #hp-main.hp-home .hp-df-value {
   display: flex;
   align-items: baseline;
-  gap: 0.15em;
+  gap: 0.375rem;
   margin: 0;
   color: var(--text-primary);
 }

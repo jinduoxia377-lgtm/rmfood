@@ -112,10 +112,12 @@ export function GraphDepthSection() {
             <path className="net-edge net-edge--main" d="M451.8,113 Q456,150 451.8,186.2" markerEnd="url(#netArrow)" />
           </g>
 
-          {/* 关系类型微标签（等宽=可计算，克制点缀，不抢图形；复用现有 i18n 键） */}
-          <text className="net-label" x="462" y="152">{t('pages.about.graphDepth.relations.compoundTargetPaths')}</text>
-          <text className="net-label" x="543.6" y="28" textAnchor="middle">{t('pages.about.graphDepth.relations.synergy')}</text>
-          <text className="net-label" x="176.4" y="170" textAnchor="middle">{t('pages.about.graphDepth.relations.antagonism')}</text>
+          {/* ⚠️ 关系类型微标签已移除。
+              该 SVG 被有意收成 220×64 的 hairline 装饰带（见上方注释），
+              而 viewBox 是 720×280 —— 实测缩放 ≈0.31，「化合物-靶点-疾病通路」
+              12 个字符渲染成 32.2×4 px（每字 2.7px），不是小字，是脏点。
+              注释放置的同一段也写明「真实关系类型数据仍在下方卡片展示」，
+              故此处删除而非放大：装饰带只承担纹理，不承担阅读。 */}
 
           {/* 节点：君臣佐使半径 4:2.5:1.6:1，白描边收口，明度做层级 */}
           <g className="net-nodes">

@@ -76,11 +76,16 @@ export default function ProductPreview() {
         <div className="flex min-h-[400px] max-h-[480px]">
           {/* 侧边导航 */}
           <div className="lp-sidebar w-11 flex-shrink-0 flex flex-col items-center py-[var(--space-apple-md)] gap-1" role="tablist" aria-label="产品功能面板切换">
+            {/* ⚠️ aria-controls 只在激活 tab 上挂：面板是条件渲染的
+                （activeTab === n 才挂载对应 DOM）。非激活 tab 若仍带着
+                aria-controls="tab-panel-n"，就指向一个不存在的 id，
+                实测校验器报 DANGLING aria-controls（4 个组合命中）。
+                aria-selected 已足以表达当前项，故按需给出引用。 */}
             {SIDEBAR_ITEMS.map((item, i) => {
               const Icon = item.icon;
               const isActive = activeTab === i;
               return (
-                <button key={item.label} role="tab" onClick={() => setActiveTab(i)} aria-label={item.label} aria-selected={isActive} aria-controls={`tab-panel-${i}`} id={`tab-${i}`}
+                <button key={item.label} role="tab" onClick={() => setActiveTab(i)} aria-label={item.label} aria-selected={isActive} aria-controls={isActive ? `tab-panel-${i}` : undefined} id={`tab-${i}`}
                   className="w-11 h-11 rounded-[var(--radius-Apple-sm)] flex items-center justify-center transition-all duration-150"
                   style={isActive ? { background: '#047857', color: '#fff', border: '1px solid #047857', boxShadow: '0 1px 2px rgba(16,185,129,0.3)' } : { background: 'transparent', color: 'var(--color-neutral-600, #475569)', border: '1px solid transparent' }}>
                   <Icon size={16} strokeWidth={1.8} />

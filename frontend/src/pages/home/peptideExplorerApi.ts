@@ -23,6 +23,7 @@
  * 消费 i18n 键：about.peptideExplorer.*（lead 统一补进 i18n，本文件不建键）。
  */
 import { useEffect, useState } from 'react';
+import { formatNumber, formatFixed } from '@/i18n/number';
 
 const TIMEOUT_MS = 3000;
 
@@ -415,11 +416,11 @@ export function usePeptideExplorerStatic(): PeptideExplorerStaticState {
 /* ═══════════ 共享格式化 ═══════════ */
 /** 千分位（与 aboutData.formatKpiNumber 口径一致）。 */
 export function formatPeptideNumber(n: number): string {
-  return n.toLocaleString('en-US');
+  return formatNumber(n);
 }
 
 /** 保留 1 位小数（MW/净电荷/疏水性展示用），非有限数返回 null 由调用方隐藏。 */
 export function formatDecimal1(n: number | undefined | null): string | null {
   if (typeof n !== 'number' || !Number.isFinite(n)) return null;
-  return n.toFixed(1);
+  return formatFixed(n, 1);
 }

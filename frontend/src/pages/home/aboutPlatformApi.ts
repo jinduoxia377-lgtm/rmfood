@@ -21,6 +21,7 @@
  * 消费 i18n 键：pages.about.platform.{search,explore,ranking}.*（另一路 about-func-i18n 建，本文件不建键）。
  */
 import { useEffect, useState } from 'react';
+import { formatNumber, formatFixed } from '@/i18n/number';
 
 const TIMEOUT_MS = 3000;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -492,19 +493,20 @@ export function useFoodMaterialSearch(query: string): FoodMaterialSearchState {
   return state;
 }
 
-/* ═══════════ 共享格式化：数字千分位（与 aboutData.formatKpiNumber 口径一致） ═══════════ */
-export function formatNumber(n: number): string {
-  return n.toLocaleString('en-US');
-}
+/* ═══════════ 共享格式化：数字千分位（与 aboutData.formatKpiNumber 口径一致） ═══════════
+   保留本文件的同名导出（多处调用点依赖），实现统一委托给 @/i18n/number，
+   避免「本文件 与 aboutData 各自实现一份、口径漂移」的老问题。 */
+export { formatNumber };
 
-/** 保留 1 位小数（OB/DL/MW 展示用），非有限数返回 null 由调用方隐藏。 */
+/** 保留 1 位小数（OB/DL/MW 展示用），非有限数返回 null 由调用方隐藏。
+ *  用 formatFixed 而非 toFixed：德语小数点是逗号（12,4），toFixed 恒为点（12.4）。 */
 export function formatDecimal1(n: number | undefined): string | null {
   if (typeof n !== 'number' || !Number.isFinite(n)) return null;
-  return n.toFixed(1);
+  return formatFixed(n, 1);
 }
 
 /** 保留 2 位小数（DL 展示用），非有限数返回 null。 */
 export function formatDecimal2(n: number | undefined): string | null {
   if (typeof n !== 'number' || !Number.isFinite(n)) return null;
-  return n.toFixed(2);
+  return formatFixed(n, 2);
 }

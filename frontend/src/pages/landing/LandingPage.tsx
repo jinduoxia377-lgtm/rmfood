@@ -25,6 +25,12 @@ import Navbar from './sections/Navbar';
 import Hero from './sections/Hero';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { LazySection } from './shared/LazySection';
+/* ⚠️ 必须显式引入九档字号令牌：type-scale.css 的挂载点是 :is(#hp-main, .lp-root)，
+   但该文件此前只被 HomePage.tsx import —— /landing 因此**从未**拿到 --fs-* 令牌
+   （实测 .lp-root 上 --fs-h1/h2/h3 全部为空字符串），LandingPage.css 里所有
+   var(--fs-*) 一直在走兜底值，字号实际由零散的 Tailwind 类（text-[18px] 等）决定。
+   引入后 landing 才真正并入九档刻度。 */
+import '@/styles/tokens/type-scale.css';
 import './LandingPage.css';
 
 // ── 懒加载 section 组件 ─────────────────────────────────────────

@@ -112,3 +112,18 @@
   will-change: opacity;
 }
 
+
+/* ═══ 营销面按钮手型光标 ═══
+   Tailwind v4 的 preflight 为对齐原生控件，把 <button> 的 cursor 从 pointer
+   改成了 default。全站自绘按钮因此失去了「可点」这一最基本的 affordance：
+   实测 / 上「切换语言」「提交合作意向」、/landing 的 9 个侧栏与推荐按钮、
+   /about-platform 的「药材」都是 cursor: default，同一页里的 <a> 却是 pointer。
+   只作用于营销面（不动后台/表格/对话组件），并排除 disabled 与 aria-disabled。 */
+:is(#hp-main, .lp-root, .hp-nav, .hp-nav-mobile, .sf-root) button:not(:disabled):not([aria-disabled="true"]),
+:is(#hp-main, .lp-root, .hp-nav, .hp-nav-mobile, .sf-root) [role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+/* 分面筛选 / 分段切换这类「按下即切换」的控件，禁用态要明确不可点。 */
+:is(#hp-main, .lp-root) button:disabled {
+  cursor: not-allowed;
+}

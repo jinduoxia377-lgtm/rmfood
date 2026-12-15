@@ -15,6 +15,7 @@
  * i18n：后端只返回数字；label/unit/desc 一律由 HomePage 用 t() 组装（项目铁律）。
  */
 import { useEffect, useState } from 'react';
+import { formatNumber } from '@/i18n/number';
 
 /** 后端 /homepage/kpis 的 data 载荷（仅数字） */
 export interface HomeKpis {
@@ -82,7 +83,8 @@ export function useHomeKpis(): { kpis: HomeKpis | null; isLive: boolean } {
   return { kpis, isLive };
 }
 
-/** 实时数字统一格式化：千分位（en-US），与首页既有静态风格一致。 */
+/** 实时数字统一格式化：按当前语言取千分位/小数点。
+ *  原为硬编码 'en-US'，德语页会出现「实时值 11,660 / 静态兜底 11.660」两套口径。 */
 export function formatKpiValue(n: number): string {
-  return n.toLocaleString('en-US');
+  return formatNumber(n);
 }

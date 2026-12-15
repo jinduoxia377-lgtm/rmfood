@@ -49,13 +49,24 @@ section.hp-section.hp-about-section--roomy#about > .hp-about-shell {
   text-align: center;
 }
 
-/* eyebrow：12px mono 小字，与 88-96px 衬线宣言形成 ~8× 戏剧跳跃。 */
+/* eyebrow：caption 档 mono 小字，与 88-96px 衬线宣言形成 ~8× 戏剧跳跃。
+   字号原为硬编码 0.75rem(12px)：恰落在 caption clamp 区间内，但不可随视口伸缩，
+   是全站唯一绕开九档的小字，归位到 --fs-caption。 */
 .hp-sig-eyebrow {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   font-weight: 500;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--color-primary-800, #065f46);
+}
+/* ⚠️ 中文必须归零 + 回真实 Regular：
+   0.24em 在 12.8px 上是 +3.07px/字（实测），「关于莱茵分子」6 字被拉散 18px；
+   font-weight:500 在系统中文上无字面，是合成假粗。
+   只对 zh 生效——en/de 的 0.24em 是拉丁眉标的正字法，保留。 */
+html[lang^="zh"] .hp-sig-eyebrow {
+  letter-spacing: 0;
+  font-weight: 400;
+  font-synthesis-weight: none;
 }
 
 
@@ -127,23 +138,36 @@ section.hp-section.hp-about-section--roomy#about > .hp-about-shell {
   overflow: visible;
 }
 
-/* 左端衬线本草名「茯苓」：典籍之声，墨绿，起笔处。 */
+/* 左端衬线本草名「茯苓」：典籍之声，墨绿，起笔处。
+   ⚠️ 这是全页最大的元素（112px），原先同时踩了三条 CJK 红线（实测）：
+     letter-spacing 6.72px（0.06em）→「茯苓」两字被撑开 13.4px，读作散开
+     font-weight 600 → 系统中文无 600 字面
+     font-synthesis: "weight style small-caps" → 假粗确实在合成
+   中文方字靠「字形本身」立骨，不靠字距与假粗；对比度来自 112px 的体量、
+   墨绿取色与衬线字形，改 Regular 后反而更接近典籍雕版的实心笔画。
+   该串在三语下都是中文（刻意保留的「字形」母题），故不按 lang 作用域。 */
 .hp-sig-glyph {
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
   font-size: 112px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
   fill: var(--color-primary-800, #065f46);
 }
 
 /* 典籍出处 hairline：极弱 mono 小字，建立「有出处的典籍」质感，绝不与主视觉争焦点。
    字号原为硬编码 15px，落在九档阶梯的 caption(12.8) 与 body(16) 之间；
-   它本身是注脚，归 caption 档。 */
+   它本身是注脚，归 caption 档。
+   ⚠️ 内容是硬编码中文「中华本草 · 食疗」（HERB_CODEX），故字距必须为 0：
+   原 0.32em 在 12.8px 上是 +4.10px/字（实测），9 个字符被撑出 37px，读作散架。
+   这里不能按 lang 作用域——该串在三语下都是中文（刻意保留的「字形」母题）。
+   兜底色原为硬编码 #64748b（--text-tertiary 全站未定义）；改用会随主题翻转的
+   --text-secondary，暗色下不再掉到 4.24:1。 */
 .hp-sig-codex {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--fs-caption);
-  letter-spacing: 0.32em;
-  fill: var(--text-tertiary, #64748b);
+  letter-spacing: 0;
+  fill: var(--text-tertiary, var(--text-secondary, #334155));
 }
 
 /* 连续笔触：描边用「绿→紫」横向渐变（userSpaceOnUse），行进中字形语义由本草转分子。

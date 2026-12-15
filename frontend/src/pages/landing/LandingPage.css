@@ -2082,3 +2082,66 @@ section[id] {
   font-size: var(--fs-body);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════════
+   /landing 中文排版归零 + 移动端层级救援
+   ───────────────────────────────────────────────────────────────────────────────
+   实测（1440 / 390 两档，zh）此前存在三类问题：
+
+   1) 负字距打在中文上（CJK 红线）。.lp-h1 用 --text-h1-tracking(-0.02em)、
+      .lp-h2 用 --text-h2-tracking(-0.015em)，这两个令牌是按拉丁字面调的：
+      56px × -0.02em = -1.12px/字，32px × -0.015em = -0.48px/字。
+      汉字是方字，负 tracking 让字面互相逼近、读作拥挤。
+      本文件此前**一条 html[lang^="zh"] 规则都没有** —— #hp-main 与 about.css
+      都有归零块，唯独 landing 漏了。
+
+   2) 合成假粗。.lp-h1/.lp-h2 的 font-weight:600、.text-[18px].font-semibold、
+      .sf-heading 的 500 —— 系统中文无 600/500 字面，实测 computed
+      font-synthesis 含 "weight"，即浏览器正在合成笔画。
+
+   3) 移动端层级塌陷。styles/utilities/mobile.css 的
+      `main h1{20px!important}` / `main h2{18px!important}` 是为后台面板定的
+      iOS HIG 归一，但 .lp-root 的 h1/h2 也在 <main> 内，于是 56px 的落地页
+      主标题在 390px 被压到 20px —— 仅比正文 16px 大 4px，首屏读不出层级。
+
+   特异性：html[lang^="zh"] .lp-root :is(h1,h2,h3,h4) = (0,2,2)，压过
+   .lp-h1/.lp-h2 (0,1,0) 与 Tailwind @layer utilities 的 .text-[18px]/.font-semibold；
+   移动端救援再叠 !important，以压过 mobile.css 的 (0,0,2)+!important。
+   仅作用于 zh —— en/de 的拉丁负字距与 600 字重保持不变。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+html[lang^="zh"] .lp-root :is(h1, h2, h3, h4) {
+  letter-spacing: 0;
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+
+/* 移动端：把被 mobile.css 压平的标题还回九档刻度。
+   --fs-h1 在此视口自动降到 clamp 下限 1.8rem(28.8px)、--fs-h2 到 1.5rem(24px)，
+   相对正文 16px 仍有 1.8× / 1.5×，首屏层级恢复。 */
+@media (max-width: 767px) {
+  .lp-root h1 { font-size: var(--fs-h1, 1.8rem) !important; }
+  .lp-root h2 { font-size: var(--fs-h2, 1.5rem) !important; }
+}
+
+/* ── CJK 孤字治理 ─────────────────────────────────────────────────────────────   实测 /landing 首屏导语（.lp-body, 512px / 16px ≈ 32 字/行）104 字断 3 行，
+   末行只剩 1 个字符 —— 中文排版的典型 widow，读作"最后一行掉了一个字"。
+   ⚠️ 必须用 balance 而不是 pretty：pretty 依赖词边界重排，中文每字都是断点、
+   没有空格，pretty 在纯 CJK 上等于 no-op（HomePage.css 里已有同样的结论记录）。
+   balance 在 Chrome 中对 ≤6 行的块生效，更长的段落自动回退到正常断行，
+   故对长文无害。仅 zh —— 拉丁文保留默认断行（避免把英文改成"逐行等长"）。 */
+html[lang^="zh"] .lp-root :is(p, li) {
+  text-wrap: balance;
+}
+
+/* ── 导航栏中文品牌名 ─────────────────────────────────────────────────────────
+   Navbar.tsx 里是硬编码中文「莱茵分子」+ `font-bold text-[16px] tracking-tight`：
+     tracking-tight = -0.025em（16px 上 -0.4px）→ 中文负字距
+     font-bold      = 700，系统中文无 700 字面 → 合成假粗
+   该串在三语下恒为中文（未接 i18n），故不按 lang 作用域，直接归零。
+   实测 zh/landing 的 6 个组合报 CJK-NEG-TRACK「莱茵分子」。 */
+.lp-brand-name {
+  letter-spacing: 0;
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+
+

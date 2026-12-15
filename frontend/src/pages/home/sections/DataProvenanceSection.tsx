@@ -52,11 +52,11 @@ function FreshnessTimeline({ lastSync }: { lastSync: string | null }) {
       </div>
       {/* 长中短三级刻度（年/月/日粒度） */}
       <div className="hp-dpv-ticks" />
-      {/* 渐隐历史同步点（由大到小、由深到浅） */}
-      <span className="hp-dpv-node n1" />
-      <span className="hp-dpv-node n2" />
-      <span className="hp-dpv-node n3" />
-      {/* 当前点（双层 halo）+ 极短引线 + mono 真实同步日期 */}
+      {/* 当前点（双层 halo）+ 极短引线 + mono 真实同步日期
+          ⚠️ 原先这里还有 n1/n2/n3 三个「渐隐历史同步点」，固定在 18%/38%/56%。
+          数据侧只有 last_sync 一个时间戳，没有历史同步记录 —— 那三个点是在声称
+          「此前同步过三次」，属伪造数据点，与「诚实降级，不伪造时点」的注释自相矛盾，
+          已连同 CSS 一并移除。 */}
       <span className="hp-dpv-now" />
       <span className="hp-dpv-leader" />
       {lastSync && <span className="hp-dpv-date">{lastSync}</span>}

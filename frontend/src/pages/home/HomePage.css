@@ -623,6 +623,20 @@ button.hp-card:active {
   letter-spacing: 0;
 }
 
+/* ── 6b. 中文品牌名（导航栏）──
+   TSX 上是 `hp-brand-name font-bold text-body-lg tracking-tight`：
+     tracking-tight = letter-spacing -0.025em（16px 上 -0.4px）→ 中文负字距
+     font-bold      = 700，系统中文无 700 字面 → 合成假粗
+   zh 的品牌名是「莱茵分子」，en/de 是 "RMFOOD"：
+   拉丁商标收紧字距 + 加粗是常规手法，中文方字则相反 —— 故只对 zh 归零，
+   en/de 的 tracking-tight + bold 原样保留。
+   （实测全站 zh 营销页 42 个组合报 CJK-NEG-TRACK「莱茵分子」。） */
+html[lang^="zh"] .hp-brand-name {
+  letter-spacing: 0;
+  font-weight: 400;
+  font-synthesis-weight: none;
+}
+
 /* ── 7. 移动端层级救援：必须压制全站的 !important 归一化 ──
    styles/utilities/mobile.css 有一条全站 iOS-HIG 归一：
      @media (max-width: 767px){ main h1{20px!important} main h2{18px!important} }

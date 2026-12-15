@@ -149,7 +149,10 @@ export function HomeNav() {
           >
             <Beaker size={20} color="white" strokeWidth={2.2} />
           </div>
-          <span className="font-bold text-body-lg tracking-tight leading-none">{t('pages.home.brand.name')}</span>
+          {/* hp-brand-name：中文品牌名需按 lang 归零字距/字重（见 HomePage.css）。
+              tracking-tight(-0.025em) + font-bold(700) 对拉丁商标正确，
+              但系统中文无 700 字面 → 合成假粗，且负字距让方字相贴。 */}
+          <span className="hp-brand-name font-bold text-body-lg tracking-tight leading-none">{t('pages.home.brand.name')}</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-1">
