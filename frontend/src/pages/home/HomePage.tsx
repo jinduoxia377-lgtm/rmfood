@@ -259,9 +259,16 @@ function Hero() {
             图注必须写明「非实际数据」：本图是抽象示意，节点/连线均为固定坐标，
             与图谱真实规模无关。 */}
         <figure className="hp-hero-figure hidden lg:block">
-          <figcaption className="hp-hero-figcaption">
-            {t('pages.home.hero.motifCaption')}
-          </figcaption>
+          {/* 右栏门楣：01 大号等宽数字（96px，与 h1 同档）+ 图版名。
+              它填补了右栏顶部的空白：原先图注贴顶后，右栏下方是 240px 的空场，
+              首屏重心整个偏到了左边。现在右栏有了「页眉」→ 图注 → 图，
+              左文右数构成版面里唯一的对角动线。 */}
+          <div className="hp-hero-folio" aria-hidden="true">
+            <span className="hp-hero-folio__num">01</span>
+            <span className="hp-hero-folio__label">
+              {t('pages.home.hero.motifCaption')}
+            </span>
+          </div>
           <MoleculeVisual />
         </figure>
       </div>

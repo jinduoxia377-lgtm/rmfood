@@ -539,13 +539,50 @@
 #hp-main.hp-home .hp-df-head::before,
 #hp-main.hp-home .hp-cp-head::before,
 #hp-main.hp-home .hp-rp-head::before,
-#hp-main.hp-home .hp-ae-head::before {
+#hp-main.hp-home .hp-ae-head::before,
+#hp-main.hp-home .hp-if-head::before {
   content: '';
   display: block;
   width: 40px;
   height: 2px;
   margin-bottom: var(--space-4, 1rem);
   background: var(--color-primary);
+}
+
+/* 章序号：每节右上角一个 96px 等宽大数字（01–06），
+   把 7 个同形 section 读成「章节」，而不是 7 个等价的块。
+   ⚠️ 必须挂到 section（不是 head）：前四节的 head 有 max-width:44rem，
+   章号相对 head 定位会落在版面中间（x=880）而不是右缘（x=1264）。
+   section 的 padding-box 右缘 = 版面右缘；用 section 的 ::after，
+   并与 head 的 ::before（题头线）区分开，互不冲突。 */
+#hp-main.hp-home .hp-hero {
+  counter-reset: hp-chapter 0;
+  counter-increment: none;
+}
+#hp-main.hp-home .hp-section:not(.hp-hero):not(.hp-cta) {
+  counter-increment: hp-chapter;
+  position: relative;
+}
+#hp-main.hp-home .hp-section:not(.hp-hero):not(.hp-cta)::after {
+  content: counter(hp-chapter, decimal-leading-zero);
+  position: absolute;
+  top: 80px;
+  right: 32px;
+  font-family: var(--font-mono);
+  font-size: 96px;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  color: var(--color-primary);
+  opacity: 0.14;
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-section:not(.hp-hero):not(.hp-cta)::after {
+    display: none;   /* 窄屏 96px 数字占 105px 宽，会压正文 */
+  }
 }
 
 /* 题头内三段统一间距：眉标 ─12─ h2 ─24─ 导语。
@@ -567,4 +604,46 @@
 #hp-main.hp-home .hp-df-lead,
 #hp-main.hp-home .hp-ae-lead {
   margin-top: var(--space-apple-lg);   /* 24：原 17px(=--space-apple-md) */
+}
+
+/* ── 12. Hero 右栏「门楣」：01 大号等宽数字 + 图版名 ──
+   现状：右栏只有一张 433×349 的图版贴在顶部，下方 240px 空场 →
+   首屏重心整体偏左，右栏像「飘着一张插图」。
+   改法：图版上方加一个 96px 的 01 门楣（与 h1 同档字号），右栏因此
+   有了页眉 → 图版结构；01 是版面里唯一的大号非文字锚点，
+   左文右数形成对角动线（眉标→h1→01→图版）。
+   ⚠️ h1 96px 六字需 576px，左栏必须 ≥580px：本规则不动栅格列宽，
+      只改右栏内部（folio 占位 105px 高 + 图版原高度），不影响左栏。 */
+#hp-main.hp-home .hp-hero-folio {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0 0 var(--space-apple-sm);
+}
+#hp-main.hp-home .hp-hero-folio__num {
+  font-family: var(--font-mono);
+  font-size: var(--fs-figure);        /* 96，与 h1 同档 */
+  line-height: 0.96;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  color: var(--color-primary);
+}
+#hp-main.hp-home .hp-hero-folio__label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--text-tertiary, var(--text-secondary));
+  text-wrap: balance;
+}
+
+/* ── 13. 合作区去圆角：全页唯一的圆角大块（8–11px）是全站最明显的 SaaS 信号。 ──
+   实测整页只有 CTA 段、表单、输入框、提交按钮带圆角，其余全是直角；
+   这一块因此读作「贴进去的 App 组件」而不是账本页。
+   改为全直角后，全页统一到「线书」语汇。 */
+#hp-main.hp-home .hp-cta .rounded-\[var\(--radius-Apple-sm\)\],
+#hp-main.hp-home .hp-cta .rounded-\[var\(--radius-Apple-md\)\] {
+  border-radius: 0;
 }

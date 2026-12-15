@@ -44,37 +44,80 @@
      含滚动条宽度，会引入 17px 横向溢出，收益不值这个风险，故只到版心宽度。） */
 #hp-main.hp-home .hp-df-grid {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  column-gap: var(--space-apple-lg);
-  row-gap: 0;
+  display: block;
   margin: 0;
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--border-default);
   border-bottom: 1px solid var(--border-default);
+  counter-reset: hp-df-row;
 }
 
-/* 行间中线：两行等高时 50% 正好是行边界 */
+/* 行间中线：单列账本下不再需要（行与行靠 border-top 分段） */
 #hp-main.hp-home .hp-df-grid::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--border-default);
+  display: none;
 }
 
 #hp-main.hp-home .hp-df-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-apple-sm);
-  padding: var(--space-apple-lg) var(--space-apple-lg) var(--space-apple-lg) 0;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) clamp(13rem, 22vw, 18rem);
+  grid-template-areas:
+    'idx label value'
+    '.   desc  value';
+  align-items: start;
+  column-gap: var(--space-apple-lg);
+  padding: 20px 0;
   border: 0;
+  border-top: 1px solid var(--border-default);
   border-radius: 0;
   background: transparent;
+  counter-increment: hp-df-row;
+}
+#hp-main.hp-home .hp-df-card:first-child {
+  border-top: 0;
+}
+/* 行序号 01–06：等宽小字 + tertiary 灰，与本页其余序号同族 */
+#hp-main.hp-home .hp-df-card::before {
+  content: counter(hp-df-row, decimal-leading-zero);
+  grid-area: idx;
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary, var(--text-secondary));
+  padding-top: 0.55em;   /* 与 label 第一行的基线对齐 */
+}
+#hp-main.hp-home .hp-df-card > .hp-df-value {
+  grid-area: value;
+  align-self: center;
+  justify-content: flex-end;   /* 数字列右对齐 → 个位成列 */
+}
+#hp-main.hp-home .hp-df-card > .hp-df-label {
+  grid-area: label;
+}
+#hp-main.hp-home .hp-df-card > .hp-df-desc {
+  grid-area: desc;
+}
+
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-df-card {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    grid-template-areas:
+      'idx label'
+      'idx value'
+      'idx desc';
+    row-gap: 6px;
+  }
+  #hp-main.hp-home .hp-df-card > .hp-df-value {
+    justify-content: flex-start;
+    align-self: start;
+  }
+}
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-df-card {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
 }
 
 /* 数字 + 单位：基线对齐，用 flex gap（不是空格字符，避免被 text-wrap 拆开）。
@@ -131,26 +174,12 @@
 
 @media (max-width: 1023px) {
   #hp-main.hp-home .hp-df-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: auto;
-    column-gap: 0;
-    border-top: 0; /* 顶线改由各格自带，避免与首行重复成 2px */
+    display: block;
+    border-top: 0;
   }
-
-  /* 行数不再是 2（2 列 = 3 行），top: 50% 的中线会落错位置，关掉 */
-  #hp-main.hp-home .hp-df-grid::after {
-    display: none;
-  }
-
   #hp-main.hp-home .hp-df-card {
-    padding: var(--space-apple-lg) var(--space-apple-md);
+    padding: 20px 0;
     border-top: 1px solid var(--border-default);
-  }
-}
-
-@media (max-width: 639px) {
-  #hp-main.hp-home .hp-df-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
