@@ -48,8 +48,8 @@
 #hp-main.hp-home .hp-ae-item {
   display: flex;
   align-items: baseline;
-  gap: var(--space-apple-md);
-  padding: var(--space-apple-md) 0;
+  gap: var(--space-4);            /* 16：8px 网格（原 17 即 --space-apple-md，全站唯一脱网格值） */
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--border-default);
 }
 

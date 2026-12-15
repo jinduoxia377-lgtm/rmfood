@@ -84,7 +84,10 @@
 }
 
 /* 图版本体 —— 与 .hp-plate img 同一套（方角、无投影、1px 描边、lazy）。
-   默认不裁（login 没有外壳，通体 1525/918）；.is-croped 才裁掉顶部 71px 外壳。 */
+   ⚠️ 三张截图统一取亮色主题（login-light-mode / settings-page-fix /
+   theme-fix-success），且都**没有**深色应用外壳（通体白底），故不需要裁切。
+   统一 aspect-ratio 1525/918 + object-fit: cover：第三张源图 1920×905 更宽，
+   由 cover 裁掉两侧一点，保证三格高度一致（各格高矮不一是最显眼的「不专业」）。 */
 #hp-main.hp-home .hp-if-cell img {
   display: block;
   width: 100%;
@@ -95,12 +98,7 @@
   border: 1px solid var(--border-default);
   border-radius: 0;
   box-shadow: none;
-  background: #0f172a;
-}
-
-#hp-main.hp-home .hp-if-cell.is-croped img {
-  aspect-ratio: 1525 / 847;
-  object-position: 50% 100%;   /* 底部对齐 → 吃掉的正是顶部应用外壳 */
+  background: var(--bg-surface-container, #ffffff);
 }
 
 #hp-main.hp-home .hp-if-desc {

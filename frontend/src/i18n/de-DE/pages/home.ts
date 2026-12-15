@@ -220,9 +220,9 @@ export default {
           desc: 'Schriftgröße, Kontrast und Lesemodus send in einem Schirm verstelbar.',
         },
         {
-          name: 'Einstellungen · Theme-Auswahl (dunkel)',
-          alt: 'Einstellungs-Screenshot: dunkle Theme-Auswahl',
-          desc: 'Dunkelmodus und vorbereitete Paletten stehen neveneinander; der Wechsel greift sofort.',
+          name: 'Einstellungen · Theme & Anzeige',
+          alt: 'Einstellungs-Screenshot: Theme- und Anzeigoptionen',
+          desc: 'Theme, Schriftgröße und Kontrast werden hier verstelt; der Wechsel greift sofort.',
         },
       ],
     },

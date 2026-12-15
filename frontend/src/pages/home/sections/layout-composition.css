@@ -233,7 +233,7 @@
    原先 32/25 = 1.28 只是刻度上的一步，读作"稍大的卡片标题"。
    「附录」的感觉改由 48px 的紧凑上下间距 + 单行链接来表达，不靠压字号。 */
 #hp-main.hp-home .hp-overview-title {
-  margin: 0 0 var(--space-apple-lg);
+  margin: 0;
   font-family: var(--font-serif);
   font-size: var(--fs-h1);
   line-height: var(--lh-h1);
@@ -244,10 +244,17 @@
   color: var(--text-primary);
 }
 
+/* 头部下方统一 32px 气口：与 data-foundation / capability-pillars / research-pipeline /
+   algorithm-engines / interface 五节的头→内容间距（实测均为 32）对齐。
+   原先 24px 是唯一一个脱离 32 的节头间距。 */
+#hp-main.hp-home .hp-overview-head {
+  margin-bottom: var(--space-apple-xl);
+}
+
 #hp-main.hp-home .hp-overview-links {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-apple-md);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -314,12 +321,13 @@
 
 #hp-main.hp-home .hp-cta-copy > p {
   max-width: var(--measure-lead);
+  margin-top: var(--space-apple-lg);   /* 24：与全站 h2 → 导语同档 */
 }
 
 #hp-main.hp-home .hp-cta-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-apple-sm);
+  gap: var(--space-4);   /* 16：同网格，两个按钮之间有分量差不被挤压 */
   margin-top: var(--space-apple-xl);
 }
 

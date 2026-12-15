@@ -217,7 +217,7 @@ function Hero() {
           <p className="hp-hero-sub mt-6">
             {t('pages.home.hero.subtitle')}
           </p>
-          <div className="flex flex-wrap items-center gap-3 mt-8">
+          <div className="flex flex-wrap items-center gap-4 mt-8">
             <Link to="/login" className="hp-cta-primary">{t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} /></Link>
             <Link to="/innovation" className="hp-cta-outline">{t('pages.home.hero.ctaSecondary')}</Link>
           </div>
@@ -261,9 +261,11 @@ function PlatformOverview() {
        （平台入口 / Platform sections / Plattformbereiche），与顶部导航区分开。 */
     <section className="hp-section hp-overview" aria-labelledby="hp-overview-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
-        <h2 id="hp-overview-title" className="hp-overview-title">
-          {t('pages.home.overview.title')}
-        </h2>
+        <div className="hp-overview-head">
+          <h2 id="hp-overview-title" className="hp-overview-title">
+            {t('pages.home.overview.title')}
+          </h2>
+        </div>
         <ul className="hp-overview-links">
           {OVERVIEW_CARDS.map(({ to, label }) => (
             <li key={to}>
@@ -443,7 +445,7 @@ function CollaborateForm() {
           （亮色=#ffffff，与改前零差异；暗色=#0f172a，文字对比度约 16:1）。 */}
       <div className="grid md:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="hp-inq-name" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
+          <label htmlFor="hp-inq-name" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
             {t('pages.home.collaborate.form.nameLabel')} *
           </label>
           <input
@@ -458,7 +460,7 @@ function CollaborateForm() {
           {errText(fieldErrors.name, 'hp-inq-name')}
         </div>
         <div>
-          <label htmlFor="hp-inq-email" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
+          <label htmlFor="hp-inq-email" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
             {t('pages.home.collaborate.form.emailLabel')} *
           </label>
           <input
@@ -473,7 +475,7 @@ function CollaborateForm() {
           {errText(fieldErrors.email, 'hp-inq-email')}
         </div>
         <div>
-          <label htmlFor="hp-inq-org" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
+          <label htmlFor="hp-inq-org" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
             {t('pages.home.collaborate.form.orgLabel')}
           </label>
           <input
@@ -485,7 +487,7 @@ function CollaborateForm() {
           />
         </div>
         <div>
-          <label htmlFor="hp-inq-phone" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
+          <label htmlFor="hp-inq-phone" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
             {t('pages.home.collaborate.form.phoneLabel')}
           </label>
           <input
@@ -499,7 +501,7 @@ function CollaborateForm() {
       </div>
 
       <div className="mt-4">
-        <label htmlFor="hp-inq-type" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
+        <label htmlFor="hp-inq-type" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
           {t('pages.home.collaborate.form.inquiryTypeLabel')}
         </label>
         <select
@@ -517,7 +519,7 @@ function CollaborateForm() {
       </div>
 
       <div className="mt-4">
-        <label htmlFor="hp-inq-message" className="block text-body-sm font-medium mb-1.5" style={{ color: 'var(--text-primary)' }}>
+        <label htmlFor="hp-inq-message" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
           {t('pages.home.collaborate.form.messageLabel')} *
         </label>
         <textarea

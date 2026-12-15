@@ -217,9 +217,9 @@ export default {
           desc: 'Type size, contrast and reading mode are adjustable in one screen.',
         },
         {
-          name: 'Settings · theme selection (dark)',
-          alt: 'Settings interface screenshot: dark theme selection',
-          desc: 'Dark mode and preset palettes sit side by side; switching applies instantly.',
+          name: 'Settings · theme & display',
+          alt: 'Settings interface screenshot: theme and display options',
+          desc: 'Theme, type size and contrast are adjusted here; switching applies instantly.',
         },
       ],
     },

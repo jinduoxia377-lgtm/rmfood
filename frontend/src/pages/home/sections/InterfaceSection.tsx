@@ -5,12 +5,11 @@
  * 没有图版系列、没有索引编号、没有统一的框规 —— 读起来是「随手贴的一张截图」
  * 而不是设计过的图版体系。本节把界面实拍做成一组可整齐编号的图版。
  *
- * 裁切分两种（逐像素复核过）：
- *   · settings / theme 有深色应用外壳（y=0–69 #E7E8EA、y=70 分隔线、y=71 起本体）
- *     → 用 aspect-ratio 1525/847 + object-position: 50% 100% 在 CSS 层裁掉
- *   · login **没有**外壳（通体白底，内容自 y≈160 起）
- *     → 不裁，用 1525/918
- *   故 ITEMS 上带 crop 标记，CSS 由 .is-croped 区隔。
+ * 截图统一取**亮色主题**（用户要求）：login-light-mode / settings-page-fix /
+ * theme-fix-success —— 三张逐像素采样均为亮底（96% / 96% / 94% 亮），
+ * 且都**没有**深色应用外壳（通体白底），故不需要任何裁切。
+ * 三张源尺寸：1525×918 / 1525×918 / 1920×905（第三张更宽，由 object-fit: cover
+ * 统一到格子的 1525/918 比例，避免各格高矮不一）。
  *
  * 纪律：图注写明「示例数据，非实际业务指标」；文字仅描述界面的构成，不含功效暗示。
  * 图版一律 lazy / async / low priority（不在首屏）、方角、无投影、1px 描边。
@@ -22,9 +21,9 @@ import settingsShot from '@/assets/product-settings.png';
 import themeShot from '@/assets/product-theme.png';
 
 const ITEMS = [
-  { key: 'loging', shot: logingShot, crop: false },
-  { key: 'settings', shot: settingsShot, crop: true },
-  { key: 'theme', shot: themeShot, crop: true },
+  { key: 'loging', shot: logingShot },
+  { key: 'settings', shot: settingsShot },
+  { key: 'theme', shot: themeShot },
 ] as const;
 
 export function InterfaceSection() {
@@ -46,7 +45,7 @@ export function InterfaceSection() {
           {ITEMS.map((it, i) => (
             <figure
               key={it.key}
-              className={`hp-if-cell${it.crop ? ' is-croped' : ''} hp-reveal hp-reveal-delay-${(i % 3) + 1}`}
+              className={`hp-if-cell hp-reveal hp-reveal-delay-${(i % 3) + 1}`}
             >
               <figcaption className="hp-if-cap">
                 <span className="hp-if-index" aria-hidden="true">
