@@ -627,7 +627,28 @@ function Collaborate() {
   );
 }
 
-// ── 页面编排（精简为 Hero + 合作 CTA；内容 section 见 sections/） ──
+// ── 幕标：单字章回水印（据 / 术 / 合）──────────────────────────────
+type ActKey = 'evidence' | 'craft' | 'together';
+
+/**
+ * ActMark — 纯视觉的章回水印，不进无障碍树。
+ *
+ * 为什么是 <span> 而不是 <h2>：styles/utilities/mobile.css 有
+ * `main h2 { font-size: 18px !important }`，若用 h2，≤767 会被压到 18px，
+ * 然后不得不加一条 !important 救援 —— about.css 里那批救援规则正是这么来的。
+ * 用 span 天然免疫。幕的分组是编辑层的，各 section 已有 h2 + aria-labelledby
+ * 承载语义，幕标只是水印，故 aria-hidden。
+ */
+function ActMark({ act }: { act: ActKey }) {
+  const { t } = useTranslation();
+  return (
+    <span className="hp-act__mark" aria-hidden="true">
+      {t(`pages.home.acts.${act}.mark`)}
+    </span>
+  );
+}
+
+// ── 页面编排（Hero + 三层章回 + 合作 CTA）────────────────────────────
 export default function HomePage() {
   const { t } = useTranslation();
   const mainRef = useReveal<HTMLElement>();
@@ -644,14 +665,25 @@ export default function HomePage() {
       <HomeNav />
       <main id="hp-main" className="hp-home" ref={mainRef} tabIndex={-1}>
         <Hero />
-        {/* 内容区块：数据底座 → 能力支柱 → 研发链路 → 算法引擎 → 子页入口 → 合作。
-            背景交替（plain / alt）由各区块自己的 className 决定，末段 CTA 用主色。 */}
-        <DataFoundationSection />
-        <CapabilityPillarsSection />
-        <ResearchPipelineSection />
-        <AlgorithmEnginesSection />
+        {/* 三层章回：据（凭据）→ 术（方法）→ 合（同行）。
+            幕标必须是 section 的**同级前驱**，才能坐在「上一节 padB」之后的缝里、
+            且只用自己的底距；若塞进 section 内部，会被该节 padT 推下去变成偏挂。
+            Hero（扉页）与 PlatformOverview（索引）刻意不设幕标。 */}
+        <div className="hp-act">
+          <ActMark act="evidence" />
+          <DataFoundationSection />
+        </div>
+        <div className="hp-act">
+          <ActMark act="craft" />
+          <CapabilityPillarsSection />
+          <ResearchPipelineSection />
+          <AlgorithmEnginesSection />
+        </div>
         <PlatformOverview />
-        <Collaborate />
+        <div className="hp-act">
+          <ActMark act="together" />
+          <Collaborate />
+        </div>
       </main>
       <SiteFooter variant="marketing" tone="light" />
     </div>

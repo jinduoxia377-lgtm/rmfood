@@ -30,6 +30,14 @@ export default {
       title: 'Platform sections',
       more: 'Learn more',
     },
+    /* Three acts. The zh marker is a single CJK glyph; translating it would turn a
+       "chapter head" into a word and destroy its watermark quality. Mirroring
+       /about-platform, Latin locales use Roman numerals (hero = I, unmarked). */
+    acts: {
+      evidence: { mark: 'II' },
+      craft: { mark: 'III' },
+      together: { mark: 'IV' },
+    },
     hero: {
       eyebrow: 'RMFOOD · Formula Design Platform',
       titleLine1: 'Molecular precision,',

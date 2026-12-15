@@ -659,7 +659,11 @@ html[lang^="zh"] .hp-brand-name {
      每一个内容区块，只是当时只量了 Hero/CTA 就收工了。这里一次补齐。 */
   #hp-main.hp-home
     :is(.hp-df-title, .hp-cp-title, .hp-rp-title, .hp-ae-title, .hp-overview-title) {
-    font-size: var(--fs-h2) !important;       /* 390 / 320：24 */
+    /* 与桌面同步：桌面 section 标题用 --fs-h1 刻度，救援值也必须是 --fs-h1。
+       若仍写 --fs-h2，≤767 会停在 24px —— 比桌面暗掉一整档，
+       且与 /about-platform 的救援值（--fs-h1 → 28.8）不一致。
+       390 下实测：h2 28.8 / h3 19.2 = 1.50（改前 24/19.2 = 1.25，两级几乎持平）。 */
+    font-size: var(--fs-h1) !important;       /* 390 / 320：28.8 */
   }
 }
 

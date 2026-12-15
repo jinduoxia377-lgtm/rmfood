@@ -32,6 +32,13 @@ export default {
       title: 'Plattformbereiche',
       more: 'Mehr erfahren',
     },
+    /* Drei Akte. Wie auf /about-platform: römische Ziffern in lateinischen Sprachen
+       (Hero = I, ohne Marke), da ein einzelnes CJK-Zeichen nicht übersetzbar ist. */
+    acts: {
+      evidence: { mark: 'II' },
+      craft: { mark: 'III' },
+      together: { mark: 'IV' },
+    },
     hero: {
       eyebrow: 'RMFOOD · Rezeptur-Designplattform',
       titleLine1: 'Molekulare Präzision,',

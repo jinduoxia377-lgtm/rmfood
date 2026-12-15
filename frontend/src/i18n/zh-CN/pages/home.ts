@@ -31,6 +31,15 @@ export default {
       title: '平台入口',
       more: '了解更多',
     },
+    /* 三层章回（幕标）：据 / 术 / 合。
+       选字理由 —— 据=凭据（数据是每条主张的根据）、术=方法（能做什么/怎么做/靠什么引擎）、
+       合=同行（刻意与 /about-platform 的收束字同字，同站互文）。
+       Hero 与「平台入口」不设幕标：前者之上没有章可开，后者是索引不是章节。 */
+    acts: {
+      evidence: { mark: '据' },
+      craft: { mark: '术' },
+      together: { mark: '合' },
+    },
     hero: {
       eyebrow: '莱茵分子 · RMFOOD 配方设计平台',
       titleLine1: '以分子之精准',

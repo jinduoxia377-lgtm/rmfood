@@ -31,57 +31,73 @@
   align-items: flex-start;
   min-height: 100vh;
   min-height: 100svh;
-  padding-top: calc(64px + 96px); /* 64 nav + 96 天头 */
-  padding-bottom: calc(var(--space-apple-section) * 0.8);
+  /* 扉页不参与三档节奏：上缘是「天头」（固定导航 + 扉页留白），由两个结构常量描述；
+     下缘取 roomy，与 CTA 收口首尾对称。
+     为什么不把 96 并进 120/80/40：原设计在 900 视口下是 160 : 296 ≈ 1 : 1.85（书籍扉页
+     比例），96→120 会推到 1 : 1.53、96→80 推到 1 : 2.23，两档都更差，故保留具名常量。
+     补 --safe-area-inset-top：.hp-nav 高度是 calc(64px + safe-area)，天头原先漏算，
+     刘海机型（iPhone 竖屏 47px）首屏 H1 会被导航压住。 */
+  padding-top: calc(
+    var(--hp-nav-h, 64px) + var(--safe-area-inset-top, 0px) + var(--hp-portico, 96px)
+  );
+  padding-bottom: var(--sect-roomy, 120px);
 }
 
 #hp-main.hp-home .hp-hero > div {
   width: 100%;
 }
 
-/* 窄屏不强制满屏：51.5px 的 H1 撑不起一整屏，手机首屏更贵。 */
+/* 窄屏不强制满屏：51.5px 的 H1 撑不起一整屏，手机首屏更贵。
+   padding 不在此重复 —— 上缘由 --hp-portico、下缘由 --sect-roomy 在移动令牌块里自动收，
+   两个值各只声明一次。 */
 @media (max-width: 1023px) {
   #hp-main.hp-home .hp-hero {
     min-height: auto;
-    padding-top: calc(64px + 72px);
-    padding-bottom: calc(var(--space-apple-section) * 1.25);
   }
 }
 
-/* ── 2. 垂直节奏：间距是「关系」的函数，不是均值的函数 ──
-   原序列 604 / 754 / 517 / 523 / 698 / 596 / 1244，高度随机而间距恒为 80/80，
-   读起来是「一段接一段」而不是「有起伏的叙述」。
-   建立三级关系：同簇 64 · 换章 96 · 主题切换 128。
-   有底色变化时可以少一档（颜色已经在分隔），没有底色变化时加一档（只有空间能分隔）。
-   全部由 --space-apple-section(80) 派生：×0.6=48 / ×0.8=64 / ×1.0=80 / ×1.2=96 / ×1.6=128。 */
-#hp-main.hp-home .hp-data-foundation {
-  padding-top: calc(var(--space-apple-section) * 1.2); /* 96 · Hero 翻页后的第一章 */
-  padding-bottom: calc(var(--space-apple-section) * 0.8); /* 64 */
+/* ── 2. 垂直节奏：三档语义（roomy 120 / base 80 / compact 40）──
+   与 /about-platform 同一套语法（--sect-roomy/base/compact），换的是归属：
+     换章 = 读者要停顿来切换「我在读什么」 → roomy / base
+     同簇 = 同一件事的连续展开（4 能力 → 5 环节 → 7 引擎是同一条放大链）→ compact
+   判据沿用本文件原话：「有底色变化时可以少一档，没有底色变化时加一档」——
+   ⇒ 数据底座无底色、又是扉页翻过来的第一章 → roomy；能力支柱有 alt 底色 → base。
+
+   ⚠️ 相邻 section 的 padding 在块流里**相加**（中间隔着底色/边线，不塌陷），
+   所以这里设计的是「缝」而不是「每节的边」：
+     hero→据 120+120=240 · 据→术 120+80=200 · 术内 cp→rp 80+40=120
+     术内 rp→ae 40+40=80 · ae→目 40+40=80 · 目→合 40+120=160
+
+   写法分工（关键）：令牌定「值」（桌面一套、移动一套），selector 定「归属」。
+   7 个 section 里 hero 单列、其余 6 个各出现且仅出现一次 ⇒ 没有任何元素同时命中
+   两条 padding 规则，因此不存在「同特异性靠 import 顺序取胜」的历史病。
+   令牌必须挂 #hp-main.hp-home（1,1,0）而非 #hp-main（1,0,0）：客户端从
+   /about-platform 跳回 / 时 about.css 的 #hp-main{--sect-*} 仍在文档里。 */
+#hp-main.hp-home {
+  --sect-roomy: calc(var(--space-apple-section, 80px) * 1.5);   /* 120 */
+  --sect-base: var(--space-apple-section, 80px);                /* 80  */
+  --sect-compact: calc(var(--space-apple-section, 80px) * 0.5); /* 40  */
+  --gap-act-intro: 2rem;   /* 32：幕标底距 */
+  --hp-nav-h: 64px;        /* 固定导航高度 */
+  --hp-portico: 96px;      /* 扉页天头：不是节奏档位，见下 */
 }
 
-#hp-main.hp-home .hp-capability-pillars {
-  padding-top: calc(var(--space-apple-section) * 0.8); /* 64 · alt 底色已分隔，同簇收紧 */
-  padding-bottom: calc(var(--space-apple-section) * 0.8);
-}
-
-#hp-main.hp-home .hp-research-pipeline {
-  padding-top: calc(var(--space-apple-section) * 0.8); /* 64 · 同簇收口 */
-  padding-bottom: calc(var(--space-apple-section) * 1.2); /* 96 · 给时间轴留呼吸 */
-}
-
-#hp-main.hp-home .hp-algorithm-engines {
-  padding-top: calc(var(--space-apple-section) * 1.2); /* 96 · 换章 */
-  padding-bottom: calc(var(--space-apple-section) * 1.0);
-}
-
-#hp-main.hp-home .hp-overview {
-  padding-top: calc(var(--space-apple-section) * 0.6); /* 48 · 附录，不是章节 */
-  padding-bottom: calc(var(--space-apple-section) * 0.6);
-}
-
+/* roomy —— 换章且无底色分隔，或全页主题切换 */
+#hp-main.hp-home .hp-data-foundation,
 #hp-main.hp-home .hp-cta {
-  padding-top: calc(var(--space-apple-section) * 1.6); /* 128 · 全页最大主题切换 */
-  padding-bottom: calc(var(--space-apple-section) * 1.0);
+  padding-block: var(--sect-roomy, 120px);
+}
+
+/* base —— 换章，但 alt 底色已承担分隔 */
+#hp-main.hp-home .hp-capability-pillars {
+  padding-block: var(--sect-base, 80px);
+}
+
+/* compact —— 同簇切片 / 附录 */
+#hp-main.hp-home .hp-research-pipeline,
+#hp-main.hp-home .hp-algorithm-engines,
+#hp-main.hp-home .hp-overview {
+  padding-block: var(--sect-compact, 40px);
 }
 
 /* ── 3. 能力支柱：四卡栅格 → 账本式横向排列 ──
@@ -210,18 +226,20 @@
    原先是 596px 的卡片阵列，且 h2 用 sr-only 隐藏——视觉上是一块**没有标题的
    卡片堆**，而卡片主题里前 4 个刚刚已在上面四节展示过。它本来只是「再往深一层」
    的出口，不该再占掉近一屏。改为可见小标题 + 一行 5 个链接。 */
-/* 标题用 h2 档而非 h3 档：它此前被设成 --fs-h3（1440 下 25px），
-   与全站 h3 完全同大，在 1024/768 又掉到 23.2/21.4（低于 h2 档下限 24）——
-   一个 h2 看起来像 h3。档位必须按元素语义走。
+/* 标题用 h2 语义 + --fs-h1 刻度：本节 h1 在 figure 档（48→96），
+   --fs-h1 这一档全页空置，故 section 标题占用它（与 /about-platform 同值 40）。
+   档位按「刻度秩」取，不按元素名 —— 40/25 = 1.6 才能让"中等"这一级成立，
+   原先 32/25 = 1.28 只是刻度上的一步，读作"稍大的卡片标题"。
    「附录」的感觉改由 48px 的紧凑上下间距 + 单行链接来表达，不靠压字号。 */
 #hp-main.hp-home .hp-overview-title {
   margin: 0 0 var(--space-apple-lg);
   font-family: var(--font-serif);
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
   font-weight: 400;
   font-synthesis-weight: none;
   letter-spacing: 0;
+  text-wrap: balance;   /* 本节此前是 5 个 section 标题里唯一漏掉 balance 的一条 */
   color: var(--text-primary);
 }
 
@@ -366,4 +384,115 @@
   letter-spacing: 0;
   color: var(--text-tertiary, var(--text-secondary));
   text-wrap: balance;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §10 · 幕标（据 / 术 / 合）：把 /about-platform 的章回语言移植到首页
+   ───────────────────────────────────────────────────────────────────────────────
+   几何与 about 的 .hp-about-act__marker 同构（衬线 / --fs-display / .34 水印 / aria-hidden），
+   但两处刻意不同：
+
+     ① font-weight 400 + font-synthesis-weight: none
+        about 用 600，而系统中文没有 600 字面 —— 浏览器合成假粗（about.css P16 实测
+        96px 墨量 400→9.109% / 600→17.413%，1.91×）。宋体大字本就该 Regular 呈现，
+        假粗会把横细竖粗压平，与「字骨 + 留白」的红线相反。
+     ② letter-spacing 恒 0，不写 html[lang^="zh"] 前缀
+        幕标在 zh 是单字、在 en/de 是罗马数字。前者必须 0（CJK 红线），
+        后者 0.06em 的收益也只有 3.84px 尾随 —— 用 lang 去代理"字形"是
+        lang 与字形不一致时会判错的模式，这里直接绕开。
+
+   为什么视觉权重最低却字号最大：层级判据不是字号，是噪声。
+   h2（40px 实色）> 眉标（12.8px 等宽实色）> 幕标（64px / 34% 透明水印）。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+#hp-main.hp-home .hp-act__mark {
+  display: block;                 /* 单字独占一行，不与上下文字共行 */
+  max-width: 72rem;               /* = max-w-6xl，与 section 内容壳同宽 */
+  margin: 0 auto var(--gap-act-intro, 2rem);
+  padding: 0 1.5rem;              /* = px-6 */
+  font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', 'STSong', 'SimSun', serif);
+  font-size: var(--fs-display, 4rem);   /* 1440 → 64；390 → 38.4（clamp 下限） */
+  line-height: var(--lh-display, 1.08);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  color: var(--color-primary);
+  opacity: 0.34;                  /* 水印感：这是幕标与各节 h2 的主区分 */
+  user-select: none;
+}
+
+/* 左边缘必须与 section 内容壳重合（1440 下都 = 176）。
+   about 的幕引用固定 1.5rem，≥1024 会比 section 的 lg:px-8 向左偏 8px —— 这个偏差不要复制。 */
+@media (min-width: 1024px) {
+  #hp-main.hp-home .hp-act__mark { padding: 0 2rem; }
+}
+
+/* 移动端：只改令牌，不改 padding 规则 —— 这是「令牌定值 / selector 定归属」的全部收益。
+   ⚠️ 这段是必需品而非优化项：layout-composition.css 里 6 条 section padding 是
+   (1,2,0) 且不在任何 media query 内，稳压 HomePage.css 的 .hp-section 减半规则，
+   所以首页今天在手机上跑的是**完整桌面间距**。不写这段，padding-block: var(--sect-roomy)
+   在手机上仍会解析成 120。
+   断点用 768（与 about.css 的令牌块、HomePage.css 的 .hp-section 减半同断点），
+   避免 767/768 之间出现「令牌还是桌面值、兜底已减半」的一像素夹层。
+   --hp-portico 72 = 改前手机天头（136 = 64 nav + 72），首屏观感不变。 */
+@media (max-width: 768px) {
+  #hp-main.hp-home {
+    --sect-roomy: 4rem;      /* 64 */
+    --sect-base: 3rem;       /* 48 */
+    --sect-compact: 1.5rem;  /* 24 */
+    --gap-act-intro: 1.5rem; /* 24 */
+    --hp-portico: 4.5rem;    /* 72 */
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §11 · 构图增量：用「位移与占位」制造版面变化
+   ───────────────────────────────────────────────────────────────────────────────
+   实测（1440×900）首页 7 节里 6 节的内容左轴都是 x=176，4 个 section 的头部块宽度
+   都是 704 且位置相同，内容宽度全部顶满 1088 —— 版面单调的机制不是「列少」
+   （实测已有 2/3/5 轨），而是「单轴 + 同构头部 + 满宽」。
+   下面三件事全部不改栏宽，因此不可能产出窄栏（中文行宽红线 25–35 字/行不受影响）。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* §11.1 算法引擎第 7 项跨满两列 ——「总纲行」收口
+   现状：7 项铺 2 列 = 4 行，第 4 行右格 528px 空着（algorithm-engines.css 把它记为
+   「第 4 行右格留白」）。而第 7 项「统一调度器 + Bandit」在语义上本就是其余 6 个
+   引擎的上位调度者 —— 让它真的占满一行，空槽变成收口行，并与账本式
+   .hp-cp-grid > :last-child 的 border-bottom 形成同一套收口语言。
+   行宽验算：全行 1088px；标题 8–14 字 @25px，容量 43 字 → 仍 1 行，不拉长。
+   ≤639px 时 ae-list 已是单列，1 / -1 等价于单列，无副作用。 */
+#hp-main.hp-home .hp-ae-list > .hp-ae-item:last-child {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--border-default);
+}
+
+/* §11.2 能力支柱头部吸附到账本标题轴（x=244）
+   账本列是「44px 序号 | 24 gap | 4fr 标题 | 24 gap | 7fr 说明」，标题左轴 = 176+44+24 = 244，
+   而头部停在 176 —— 这一节同时有 176 / 208 / 244 三根相距 32–36px 的伪轴，
+   远看一根、近看是毛边。右移 68px 收成两根：244（头部与标题）与 630（说明列）。
+   行宽验算：只位移不改宽。头部 max-width 704 保持，右缘 176+68+704 = 948 < 1264（版心右缘）。
+   ≤767 不加：小屏账本折成「44px + 内容」两列，68px 位移会吃掉可用宽度的 20%。 */
+@media (min-width: 768px) {
+  #hp-main.hp-home .hp-capability-pillars .hp-cp-head {
+    margin-left: 68px;
+  }
+}
+
+/* §11.3 数据底座：三条规则线挂边出血一个槽
+   这一节的内容是「可比较的量」，形态是表（data-foundation.css 已论证），
+   表的规则线越过文字块是活字排版的常规手法（挂边/悬垂）——
+   它制造的是**文字块之外的空间**，正是首页结构性留白≈0 的直接补充。
+   出血量取容器自身 padding，是常量，与滚动条无关；刻意不复用 100vw
+   （data-foundation.css 记录过 Windows 17px 滚动条导致横向溢出的教训）：
+     lg:px-8 = 32px（≥1024） / px-6 = 24px（≤1023）
+   溢出验算：版心 176–1264，容器 padding-box 为 144–1296；出血后 grid 右缘
+   = 176+1088+32 = 1296 = padding-box 右缘，正好吃满 padding，不出容器、不出视口。
+   行宽验算：反向 —— 3 栏各 +10.67px（346.67→357.33），卡内文字 322.7→333.3，
+   20.2→20.8 汉字/行，比现状更宽松。::after 中线随宽度自动跟随。 */
+#hp-main.hp-home .hp-df-grid {
+  margin-right: -32px;
+}
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-df-grid {
+    margin-right: -24px;
+  }
 }

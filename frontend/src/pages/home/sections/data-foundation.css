@@ -18,8 +18,8 @@
 #hp-main.hp-home .hp-df-title {
   margin: var(--space-apple-sm) 0 0;
   font-family: var(--font-serif);
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
   font-weight: 400;
   font-synthesis-weight: none;
   letter-spacing: 0;          /* 中文标题严禁负字距 */

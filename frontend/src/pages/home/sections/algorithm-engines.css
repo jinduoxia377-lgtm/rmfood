@@ -15,8 +15,8 @@
 #hp-main.hp-home .hp-ae-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
   font-weight: 400;
   font-synthesis-weight: none;
   letter-spacing: 0;          /* 系统中文无 600 字面，中文严禁负字距 */
