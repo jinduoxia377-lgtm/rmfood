@@ -266,6 +266,20 @@ button.hp-card:active {
   stroke-dasharray: 3 3.5;
 }
 
+/* 结构细线（图版化）：基线比栏界更实，栏界退到更淡 —— 层级靠明度而非粗细。
+   两者都远淡于数据线（edge 是 0.75 不透明度的族根令牌），不会与「关系」抢读。
+   它们不承载数据，只把散点图变成一张有栏、有基线、有图注的「图版」。 */
+#hp-main.hp-home .hp-graph-rule {
+  stroke: var(--border-color, #e2e8f0);
+  stroke-width: 1;
+  stroke-opacity: 0.9;
+}
+#hp-main.hp-home .hp-graph-rule-vert {
+  stroke: var(--border-color, #e2e8f0);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+
 /* 节点：环=药材、实心=成分、紫环=靶点；半径由关联数决定。
    环用实底填充，让边线止于环缘而不穿心。 */
 #hp-main.hp-home .hp-graph-node--herb,

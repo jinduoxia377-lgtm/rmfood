@@ -122,6 +122,12 @@ const radiusOf = (id: string): number => 6 + 2 * Math.min(DEGREE[id] ?? 1, 4);
 function MoleculeVisual() {
   return (
     <svg className="hp-hero-graph" viewBox="0 0 360 290" aria-hidden="true">
+      {/* 结构细线：两条栏界（把「药材 / 成分 / 靶点」三栏分开）+ 一条基线。
+          它们不承载数据，只把散点图变成一张「图版」——有栏、有基线、有图注。
+          栏界刻意比基线更淡（见 CSS 的 opacity 分档），避免与数据线抢层级。 */}
+      <line className="hp-graph-rule-vert" x1="120" y1="30" x2="120" y2="262" />
+      <line className="hp-graph-rule-vert" x1="237" y1="30" x2="237" y2="262" />
+      <line className="hp-graph-rule" x1="24" y1="262" x2="336" y2="262" />
       {/* 关系边先画，端点压在节点之下 */}
       {GRAPH_EDGES.map(({ from, to, rel }) => (
         <line
@@ -144,7 +150,7 @@ function MoleculeVisual() {
         />
       ))}
       {/* 纯图形图例：两种线型各给一段样本，不写字（三语安全） */}
-      <g className="hp-graph-legend" transform="translate(129 278)">
+      <g className="hp-graph-legend" transform="translate(129 276)">
         <line className="hp-graph-edge hp-graph-edge--composition" x1="0" y1="0" x2="18" y2="0" />
         <line className="hp-graph-edge hp-graph-edge--association" x1="38" y1="0" x2="56" y2="0" />
       </g>
@@ -643,7 +649,7 @@ function ActMark({ act }: { act: ActKey }) {
   const { t } = useTranslation();
   return (
     <span className="hp-act__mark" aria-hidden="true">
-      {t(`pages.home.acts.${act}.mark`)}
+      <span className="hp-act__glyph">{t(`pages.home.acts.${act}.mark`)}</span>
     </span>
   );
 }

@@ -9,15 +9,14 @@
  * CSS 作用域：sections/research-pipeline.css，全部限定 #hp-main.hp-home。
  */
 import { useTranslation } from 'react-i18next';
-import { FlaskConical, Shield, TestTubes, FileCheck, FileText } from 'lucide-react';
 import { useReveal } from '../useReveal';
 
 const STEPS = [
-  { order: 1, nameKey: 'pages.home.innovation.pipeline.design', descIndex: 0, icon: FlaskConical },
-  { order: 2, nameKey: 'pages.home.innovation.pipeline.safety', descIndex: 1, icon: Shield },
-  { order: 3, nameKey: 'pages.home.innovation.pipeline.validation', descIndex: 2, icon: TestTubes },
-  { order: 4, nameKey: 'pages.home.innovation.pipeline.coa', descIndex: 3, icon: FileCheck },
-  { order: 5, nameKey: 'pages.home.innovation.pipeline.report', descIndex: 4, icon: FileText },
+  { order: 1, nameKey: 'pages.home.innovation.pipeline.design', descIndex: 0 },
+  { order: 2, nameKey: 'pages.home.innovation.pipeline.safety', descIndex: 1 },
+  { order: 3, nameKey: 'pages.home.innovation.pipeline.validation', descIndex: 2 },
+  { order: 4, nameKey: 'pages.home.innovation.pipeline.coa', descIndex: 3 },
+  { order: 5, nameKey: 'pages.home.innovation.pipeline.report', descIndex: 4 },
 ] as const;
 
 export function ResearchPipelineSection() {
@@ -35,19 +34,22 @@ export function ResearchPipelineSection() {
         </div>
 
         <ol className="hp-rp-track">
-          {STEPS.map(({ order, nameKey, descIndex, icon: Icon }) => (
+          {STEPS.map(({ order, nameKey, descIndex }) => (
             <li
               key={order}
               className={`hp-rp-step hp-reveal hp-reveal-delay-${((order - 1) % 3) + 1}`}
             >
+              {/* ⚠️ 原为 44×44 描边圆 + 20px lucide 图标（FlaskConical/Shield/…）。
+                  已重设计为编号节点 —— 理由是本页自己的索引语言：
+                  「44px 的图标盒是全页最『SaaS』的元素，编号才是这套版面的母语」
+                  （CapabilityPillarsSection 的既有注释）。同页三套序号体系里，
+                  能力支柱与算法引擎用编号、只有研发链路用图标盒，属于体系自相矛盾。
+                  编号同时兼任时间轴节点（圆点仍在，只是里面从图标换成序号），
+                  所以「节点串在线上」的几何不变，变的是标记语言。 */}
               <div className="hp-rp-marker" aria-hidden="true">
-                <Icon size={20} strokeWidth={1.5} />
+                <span className="hp-rp-index">{String(order).padStart(2, '0')}</span>
               </div>
-              {/* 序号用 data-order + ::before 渲染，不再单独占一行——
-                  纵向时间轴下每多一行就是 5×30px 的额外高度。 */}
-              <h3 className="hp-rp-name" data-order={String(order).padStart(2, '0')}>
-                {t(nameKey)}
-              </h3>
+              <h3 className="hp-rp-name">{t(nameKey)}</h3>
               <p className="hp-rp-desc">{t(`pages.home.innovation.pipelineDesc.${descIndex}`)}</p>
             </li>
           ))}

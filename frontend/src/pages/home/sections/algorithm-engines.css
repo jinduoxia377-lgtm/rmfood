@@ -57,6 +57,11 @@
    回退到 --text-secondary，避免整条声明失效后继承正文色（序号与引擎名同色）。 */
 #hp-main.hp-home .hp-ae-index {
   flex: none;
+  /* 与能力支柱的序号同款：定宽 2ch + tabular。等宽字体下所有序号等宽，
+     7 个条目的名称因此共享同一条左轴 —— 原先无定宽时，
+     "01" 与 "07" 在比例字体里宽度相同（等宽），但列宽由内容撑开，
+     与 cp 那处的 44px 固定轨不一致。 */
+  width: 2ch;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);

@@ -402,22 +402,45 @@
         lang 与字形不一致时会判错的模式，这里直接绕开。
 
    为什么视觉权重最低却字号最大：层级判据不是字号，是噪声。
-   h2（40px 实色）> 眉标（12.8px 等宽实色）> 幕标（64px / 34% 透明水印）。
+   h2（40px 实色）> 眉标（12.8px 等宽实色）> 章回脊（40px / 34% 透明 + 细线）。
    ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 章回脊（原为一个 64px 悬空半透明大字，已重设计）：
+   单字 + 一条向右延伸到版心右缘的细线，构成一条「脊」。
+   为什么不再是裸水印：一个孤零零的 64px 半透明字，读者无法判断它是装饰、
+   是残影、还是渲染出错 —— 它没有任何结构参照物。加一条同基线的细线之后，
+   它立刻被读成「章回标记」：字是标记，线是这一章的起始横线。
+   字号同时从 64 收到 40：64 与 section h2（40）和 hero h1（96）都不成比例，
+   40 与 h2 同档，读作「这一章的题头」，而不是第三级标题。 */
 #hp-main.hp-home .hp-act__mark {
-  display: block;                 /* 单字独占一行，不与上下文字共行 */
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;                   /* 字与线之间 20px 的气口 */
   max-width: 72rem;               /* = max-w-6xl，与 section 内容壳同宽 */
   margin: 0 auto var(--gap-act-intro, 2rem);
   padding: 0 1.5rem;              /* = px-6 */
+  user-select: none;
+}
+
+/* 脊线：flex:1 吃掉剩余宽度，1px、与基线同色系。
+   它替代了上一版没有的「结构参照物」，同时天然填满版心右缘 ——
+   不需要给宽度算任何数，也永远不会溢出。 */
+#hp-main.hp-home .hp-act__mark::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border-default, #e2e8f0);
+}
+
+#hp-main.hp-home .hp-act__glyph {
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', 'STSong', 'SimSun', serif);
-  font-size: var(--fs-display, 4rem);   /* 1440 → 64；390 → 38.4（clamp 下限） */
-  line-height: var(--lh-display, 1.08);
+  font-size: var(--fs-h1, 2.5rem);       /* 1440 → 40；390 → 28.8（clamp 下限） */
+  line-height: var(--lh-h1, 1.15);
   font-weight: 400;
   font-synthesis-weight: none;
   letter-spacing: 0;
   color: var(--color-primary);
-  opacity: 0.34;                  /* 水印感：这是幕标与各节 h2 的主区分 */
-  user-select: none;
+  opacity: 0.34;                  /* 水印感：这是章回脊与各节 h2 的主区分 */
 }
 
 /* 左边缘必须与 section 内容壳重合（1440 下都 = 176）。
@@ -480,3 +503,53 @@
    而不是活字里的挂边（挂边需要在两侧都成立，或至少有一个明显的版心外参考物）。
    行宽本来就够（346.67px / 16px ≈ 21.7 字，卡片文案 ≤26 字、≤2 行），
    出血只多 10.67px，收益抵不上破坏左右对称的代价。 */
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   §12 · 章节题头：统一的题头语法 + 换章节的题头线
+   ───────────────────────────────────────────────────────────────────────────────
+   实测四处题头的构成此前不一致：
+     df  眉标 + h2 + 导语
+     cp  眉标 + h2（无导语）
+     rp  眉标 + h2
+     ae  h2 + 导语（无眉标）
+   读者无法从题头判断「这一节是开新章还是上一章的延续」。现确立一条语法：
+
+     换章节（据 / 术 的章首：df、cp）  → 题头线 + 眉标 + h2 [+ 导语]
+     同簇节（术 的内部切片：rp、ae）    → 眉标或导语 + h2
+
+   题头线是 40px 的主色 hairline，压在眉标之上 16px 处 ——
+   它比一条通栏分隔线克制（不横贯版面），又足以把「章首」与「章内」区分开。
+   这也顺带补上了「四个题头长得一模一样」的单调问题：变化来自题头线，
+   而不是位移（位移方案试过，会被读成错位，已撤回见 §11.2）。
+
+   间距同时收口为 眉标 ─12─ h2 ─24─ 导语（原 h2 下是 17px，
+   与眉标的 12 几乎同档，层级信号反了：眉标↔标题 应比 标题↔正文 更紧）。 */
+#hp-main.hp-home .hp-df-head::before,
+#hp-main.hp-home .hp-cp-head::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 2px;
+  margin-bottom: var(--space-4, 1rem);
+  background: var(--color-primary);
+}
+
+/* 题头内三段统一间距：眉标 ─12─ h2 ─24─ 导语。
+   ⚠️ 眉标必须 margin-bottom: 0 而不是 12：.hp-eyebrow 是 inline-block，
+   它的 margin 不与 h2 的块级 margin 折叠，两者**相加**。
+   实测眉标 mb 12 + h2 mt 12 = 24，与「h2→导语」的 24 拉平，层级信号消失。
+   并入 h2 的 margin-top 后，眉标→标题 = 12、标题→导语 = 24。
+
+   ⚠️ 必须只作用于「换章节」的两处题头（.hp-df-head / .hp-cp-head），
+   不能全局写 .hp-eyebrow { margin: 0 } —— Hero 的眉标下面直接是 96px 的 h1，
+   而 h1 没有 margin-top 补偿，全局归零后眉标距 H1 只剩 2.7px（实测），
+   读作贴在一起。Hero 的眉标保留原有的 margin-bottom。 */
+#hp-main.hp-home .hp-df-head .hp-eyebrow,
+#hp-main.hp-home .hp-cp-head .hp-eyebrow {
+  margin-bottom: 0;
+}
+
+#hp-main.hp-home .hp-df-lead,
+#hp-main.hp-home .hp-ae-lead {
+  margin-top: var(--space-apple-lg);   /* 24：原 17px(=--space-apple-md) */
+}

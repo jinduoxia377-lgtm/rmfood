@@ -52,6 +52,11 @@
   padding-top: 68px; /* 44px marker + 24px 呼吸 */
 }
 
+/* 时间轴节点：44px 描边圆，内容从「20px lucide 图标」改为「02 这样的编号」。
+   几何不变（仍是 44px 圆、仍用 bg-surface 盖住连接线形成「节点串在线上」），
+   变的是标记语言 —— 与本页能力支柱(01–04)、算法引擎(01–07) 统一为编号。
+   ⚠️ 顺带修掉一个死属性：TSX 上长期挂着 data-order，但没有任何 CSS 消费它，
+   所以研发链路的序号此前**从未显示**过。现在它真的渲染在节点里。 */
 #hp-main.hp-home .hp-rp-marker {
   position: absolute;
   top: 0;
@@ -67,14 +72,16 @@
   color: var(--color-primary);
 }
 
-#hp-main.hp-home .hp-rp-order {
-  margin: 0;
+/* 节点内的编号：等宽 + tabular，与另两处序号同族；字号归 caption 档。
+   用 primary 实色（而非 tertiary 灰）：它现在是时间轴的节点标记，
+   需要在 44px 圆里立得住；灰色在 1px 描边圆里会读成「圆里有个脏点」。 */
+#hp-main.hp-home .hp-rp-index {
   font-family: var(--font-mono);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary, var(--text-secondary));
+  color: var(--color-primary);
 }
 
 #hp-main.hp-home .hp-rp-name {
@@ -95,7 +102,7 @@
   line-height: var(--lh-body);
   letter-spacing: 0;
   color: var(--text-secondary);
-  text-wrap: pretty;
+  text-wrap: balance;   /* pretty 对纯 CJK 无效（靠词边界重排，中文无空格） */
 }
 
 @media (max-width: 1023px) {

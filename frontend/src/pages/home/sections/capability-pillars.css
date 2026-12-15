@@ -45,6 +45,11 @@
 #hp-main.hp-home .hp-cp-index {
   align-self: center;
   margin: 0;
+  /* 定宽 2ch：等宽字体下 "01" 与 "04" 同宽，序号列才是真的一列；
+     原先靠 grid 的 44px 固定轨撑开，与算法引擎那处（无定宽）不是同一套做法。
+     现两处统一为 2ch + tabular，序号本身自带列宽，不依赖父级栅格。 */
+  width: 2ch;
+  flex: none;
   font-family: var(--font-mono);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
