@@ -1,0 +1,130 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   系统界面 · 图版组（3 格界面实拍）
+   ───────────────────────────────────────────────────────────────────────────────
+   作用域：#hp-main.hp-home（HomePage.css 同时被 /about-platform 加载）。
+   加载顺序：晚于 layout-composition.css。
+
+   与研发链路那张大图版（.hp-plate）同一套框规：方角、无投影、1px 描边、
+   题注在字在上、lazy 加载、裁切在 CSS 层完成。
+   本节只把「一张孤立的实拍」变成「一组可编号的图版」：
+   每格带 01/02/03 索引（等宽 + tabular，与本页既有序号同族）。
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+#hp-main.hp-home .hp-if-head {
+  margin-bottom: var(--space-apple-xl);   /* 32：与下方图版栅格的气口 */
+}
+
+#hp-main.hp-home .hp-if-title {
+  margin: var(--space-apple-sm) 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-if-lead {
+  margin-top: var(--space-apple-lg);   /* 24 */
+  max-width: var(--measure-lead);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+/* 栅格：三列（≥1024）/ 两列（768–1023）/ 单列（≤767）。
+   每格顶一条 hairline —— 与数据底座的表格线、账本式清单是同一套「线书」语汇。 */
+#hp-main.hp-home .hp-if-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-apple-lg);
+  row-gap: var(--space-apple-xl);
+}
+
+#hp-main.hp-home .hp-if-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-sm);
+  margin: 0;
+  padding-top: var(--space-apple-md);
+  border-top: 1px solid var(--border-default);
+}
+
+/* 题注（索引 + 名称）：索引是纯视觉序号，名称是格子的语义名。 */
+#hp-main.hp-home .hp-if-cap {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-apple-sm);
+}
+
+#hp-main.hp-home .hp-if-index {
+  flex: none;
+  width: 2ch;
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+#hp-main.hp-home .hp-if-name {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+/* 图版本体 —— 与 .hp-plate img 同一套（方角、无投影、1px 描边、lazy）。
+   默认不裁（login 没有外壳，通体 1525/918）；.is-croped 才裁掉顶部 71px 外壳。 */
+#hp-main.hp-home .hp-if-cell img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1525 / 918;
+  object-fit: cover;
+  object-position: 50% 50%;
+  border: 1px solid var(--border-default);
+  border-radius: 0;
+  box-shadow: none;
+  background: #0f172a;
+}
+
+#hp-main.hp-home .hp-if-cell.is-croped img {
+  aspect-ratio: 1525 / 847;
+  object-position: 50% 100%;   /* 底部对齐 → 吃掉的正是顶部应用外壳 */
+}
+
+#hp-main.hp-home .hp-if-desc {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-if-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-if-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-apple-lg);
+  }
+  /* 窄屏标题降回九档 h1 下限 28.8（与 section 标题救援同值） */
+  #hp-main.hp-home .hp-if-title {
+    font-size: var(--fs-h1) !important;
+  }
+}

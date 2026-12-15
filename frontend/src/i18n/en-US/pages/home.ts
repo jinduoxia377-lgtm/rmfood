@@ -198,6 +198,31 @@ export default {
         ],
       },
     },
+    /* System interface · plate group (three interface screenshots).
+       Copy describes the composition of the interface only — no efficacy claim;
+       all figures inside are explicitly labelled illustrative. */
+    interface: {
+      eyebrow: 'System interface',
+      title: 'One interface, where data and judgement are both checkable',
+      lead: 'Screenshots of the system interface. Each image only shows the shape and composition of the screen; figures shown are illustrative, not actual business data.',
+      items: [
+        {
+          name: 'Sign-in · unified identity entry',
+          alt: 'Sign-in interface screenshot',
+          desc: 'Identity, organisation and personal settings enter from one place.',
+        },
+        {
+          name: 'Settings · interface & accessibility',
+          alt: 'Settings interface screenshot: interface and accessibility options',
+          desc: 'Type size, contrast and reading mode are adjustable in one screen.',
+        },
+        {
+          name: 'Settings · theme selection (dark)',
+          alt: 'Settings interface screenshot: dark theme selection',
+          desc: 'Dark mode and preset palettes sit side by side; switching applies instantly.',
+        },
+      ],
+    },
     stories: {
       eyebrow: 'Highlights',
       title: 'Explore Core Platform Capabilities',

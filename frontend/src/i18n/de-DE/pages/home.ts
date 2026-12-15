@@ -201,6 +201,31 @@ export default {
         ],
       },
     },
+    /* System-Oberfleche · Bildtafel-Grupe (drei Oberflechen-Screenshots).
+       Der Text beschreibt nur den Ufbau der Oberfleche – keine Wirksamkeitsaussage;
+       alle Zahlen im Bild sind ausdrücklich als beispielhaft gekennzeichnet. */
+    interface: {
+      eyebrow: 'System-Oberfleche',
+      title: 'Eine Oberfleche, auf der Daten und Entscheidungen gleichermassen nachprüfbar send',
+      lead: 'Screenshots der System-Oberfleche. Jedes Bild zeigt nur die Gestalt und den Ufbau des Schirms; die Zahlen im Bild send beispielhaft, keine realen Geschäftsdaten.',
+      items: [
+        {
+          name: 'Anmeldung · einheitlicher Identitätszugang',
+          alt: 'Anmeldungs-Oberfleche-Screenshot',
+          desc: 'Identität, Organisation und persöhnliche Einstellungen gelangen von einer Stelle.',
+        },
+        {
+          name: 'Einstellungen · Oberfleche & Zuggenglichkeit',
+          alt: 'Einstellungs-Screenshot: Oberflechen- und Zuggenglichkeitsoptionen',
+          desc: 'Schriftgröße, Kontrast und Lesemodus send in einem Schirm verstelbar.',
+        },
+        {
+          name: 'Einstellungen · Theme-Auswahl (dunkel)',
+          alt: 'Einstellungs-Screenshot: dunkle Theme-Auswahl',
+          desc: 'Dunkelmodus und vorbereitete Paletten stehen neveneinander; der Wechsel greift sofort.',
+        },
+      ],
+    },
     stories: {
       eyebrow: 'Highlights',
       title: 'Kernfunktionen der Plattform entdecken',

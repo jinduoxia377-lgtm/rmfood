@@ -96,6 +96,7 @@
 /* compact —— 同簇切片 / 附录 */
 #hp-main.hp-home .hp-research-pipeline,
 #hp-main.hp-home .hp-algorithm-engines,
+#hp-main.hp-home .hp-interface,
 #hp-main.hp-home .hp-overview {
   padding-block: var(--sect-compact, 40px);
 }
@@ -545,7 +546,8 @@
    而 h1 没有 margin-top 补偿，全局归零后眉标距 H1 只剩 2.7px（实测），
    读作贴在一起。Hero 的眉标保留原有的 margin-bottom。 */
 #hp-main.hp-home .hp-df-head .hp-eyebrow,
-#hp-main.hp-home .hp-cp-head .hp-eyebrow {
+#hp-main.hp-home .hp-cp-head .hp-eyebrow,
+#hp-main.hp-home .hp-if-head .hp-eyebrow {
   margin-bottom: 0;
 }
 

@@ -41,10 +41,12 @@ import { DataFoundationSection } from './sections/DataFoundationSection';
 import { CapabilityPillarsSection } from './sections/CapabilityPillarsSection';
 import { ResearchPipelineSection } from './sections/ResearchPipelineSection';
 import { AlgorithmEnginesSection } from './sections/AlgorithmEnginesSection';
+import { InterfaceSection } from './sections/InterfaceSection';
 import './sections/data-foundation.css';
 import './sections/capability-pillars.css';
 import './sections/research-pipeline.css';
 import './sections/algorithm-engines.css';
+import './sections/interface.css';
 /* 构图与垂直节奏必须**最后**加载：它要覆盖 sections/*.css 的栅格声明。 */
 import './sections/layout-composition.css';
 /* 产品图版：晚于构图层（它只作用于自己的 .hp-plate，特异性已足够，顺序作保险）。 */
@@ -688,6 +690,7 @@ export default function HomePage() {
           <CapabilityPillarsSection />
           <ResearchPipelineSection />
           <AlgorithmEnginesSection />
+          <InterfaceSection />
         </div>
         <PlatformOverview />
         <div className="hp-act">
