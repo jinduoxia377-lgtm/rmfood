@@ -678,7 +678,7 @@
 }
 #hp-main.hp-home .hp-hero-nodelabel {
   position: absolute;
-  transform: translate(0.3em, -50%);
+  transform: translate(-50%, 0);
   font-family: var(--font-mono);
   font-size: 12.8px;
   line-height: 1;
@@ -686,6 +686,10 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   white-space: nowrap;
+  text-align: center;
+  /* 标签压在节点下方：给一块与画布同色的底，避免连线从字上穿过 */
+  background: var(--bg-canvas, #f8fafc);
+  padding: 0 2px;
 }
 #hp-main.hp-home .hp-hero-legend {
   display: flex;

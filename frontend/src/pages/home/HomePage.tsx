@@ -81,33 +81,46 @@ interface GraphEdge {
   rel: RelationKind;
 }
 
+/* ── Hero 图版：以黄芪（Astragalus）为案例的三层结构 ──
+   药材（1）→ 成分（4）→ 靶点（4）。
+   成分与靶点均为《中国药典》及已发表网络药理学研究中的常见条目：
+   黄芪甲苷（astragaloside IV）、毛蕊异黄酮（calycosin）、
+   黄芪多糖（APS）、芒柄花素（formononetin）；
+   靶点 NF-κB、PI3K/AKT、AMPK/mTOR、TGF-β/Smad。
+   ⚠️ 本图是「示意」：只表示「药材含这些成分、成分与这些通路相关」的
+   关系语法，不表示数量、强度或临床结论（图注已写明「非实际数据」）。 */
 const COLUMN_X: Record<EntityKind, number> = { herb: 62, compound: 180, target: 298 };
 
 const GRAPH_NODES: readonly GraphNode[] = [
-  { id: 'H1', kind: 'herb', y: 78 },
-  { id: 'H2', kind: 'herb', y: 168 },
-  { id: 'H3', kind: 'herb', y: 248 },
-  { id: 'C1', kind: 'compound', y: 56 },
-  { id: 'C2', kind: 'compound', y: 116 }, // 枢纽：4 条关联，自然成为视觉焦点
-  { id: 'C3', kind: 'compound', y: 176 },
-  { id: 'C4', kind: 'compound', y: 236 },
-  { id: 'T1', kind: 'target', y: 96 },
-  { id: 'T2', kind: 'target', y: 176 },
-  { id: 'T3', kind: 'target', y: 256 },
+  /* 药材层：黄芪（单节点，居中） */
+  { id: 'H1', kind: 'herb', y: 140 },
+  /* 成分层：4 个真实成分 */
+  { id: 'C1', kind: 'compound', y: 72 },
+  { id: 'C2', kind: 'compound', y: 116 },
+  { id: 'C3', kind: 'compound', y: 160 },
+  { id: 'C4', kind: 'compound', y: 204 },
+  /* 靶点层：4 个真实通路 */
+  { id: 'T1', kind: 'target', y: 72 },
+  { id: 'T2', kind: 'target', y: 116 },
+  { id: 'T3', kind: 'target', y: 160 },
+  { id: 'T4', kind: 'target', y: 204 },
 ];
 
 const GRAPH_EDGES: readonly GraphEdge[] = [
+  /* 黄芪 → 4 个成分（组成关系） */
   { from: 'H1', to: 'C1', rel: 'composition' },
   { from: 'H1', to: 'C2', rel: 'composition' },
-  { from: 'H2', to: 'C2', rel: 'composition' },
-  { from: 'H2', to: 'C3', rel: 'composition' },
-  { from: 'H2', to: 'C4', rel: 'composition' },
-  { from: 'H3', to: 'C4', rel: 'composition' },
-  { from: 'C1', to: 'T1', rel: 'association' },
-  { from: 'C2', to: 'T1', rel: 'association' },
-  { from: 'C2', to: 'T2', rel: 'association' },
-  { from: 'C3', to: 'T2', rel: 'association' },
-  { from: 'C4', to: 'T3', rel: 'association' },
+  { from: 'H1', to: 'C3', rel: 'composition' },
+  { from: 'H1', to: 'C4', rel: 'composition' },
+  /* 成分 → 靶点（关联关系） */
+  { from: 'C1', to: 'T1', rel: 'association' }, // 黄芪甲苷 → NF-κB
+  { from: 'C1', to: 'T2', rel: 'association' }, // 黄芪甲苷 → PI3K/AKT
+  { from: 'C2', to: 'T2', rel: 'association' }, // 毛蕊异黄酮 → PI3K/AKT
+  { from: 'C2', to: 'T4', rel: 'association' }, // 毛蕊异黄酮 → TGF-β/Smad
+  { from: 'C3', to: 'T1', rel: 'association' }, // 黄芪多糖 → NF-κB
+  { from: 'C3', to: 'T3', rel: 'association' }, // 黄芪多糖 → AMPK/mTOR
+  { from: 'C4', to: 'T1', rel: 'association' }, // 芒柄花素 → NF-κB
+  { from: 'C4', to: 'T3', rel: 'association' }, // 芒柄花素 → AMPK/mTOR
 ];
 
 const NODE_BY_ID: Record<string, GraphNode> = Object.fromEntries(
@@ -196,21 +209,29 @@ function MoleculeVisual() {
             />
           ))}
         </svg>
-        {/* 节点编号：贴在每个节点的右侧（HTML 文字，随语言切换）。
-            百分比 = cx/360、cy/290。 */}
+        {/* 节点名称：黄芪 / 黄芪甲苷 / 毛蕊异黄酮 / 黄芪多糖 / 芒柄花素 /
+            NF-κB / PI3K/AKT / AMPK/mTOR / TGF-β/Smad（HTML 文字，随语言切换）。
+            三列列距仅 118px，左右放标签必然互相重叠（成分最宽 64、靶点最宽 70）。
+            改为「节点下方居中」：节点间距 44，标签 13px 放 y+22 ~ y+35，不撞下一节点。 */}
         <div className="hp-hero-nodelabels" aria-hidden="true">
-          {GRAPH_NODES.map((n) => (
-            <span
-              key={n.id}
-              className="hp-hero-nodelabel"
-              style={{
-                left: `${((COLUMN_X[n.kind] + radiusOf(n.id)) / 360) * 100}%`,
-                top: `${(n.y / 290) * 100}%`,
-              }}
-            >
-              {n.id}
-            </span>
-          ))}
+          {(t('pages.home.hero.motifNodes', { returnObjects: true }) as unknown as string[]).map(
+            (name, i) => {
+              const n = GRAPH_NODES[i];
+              if (!n) return null;
+              return (
+                <span
+                  key={n.id}
+                  className={`hp-hero-nodelabel hp-hero-nodelabel--${n.kind}`}
+                  style={{
+                    left: `${(COLUMN_X[n.kind] / 360) * 100}%`,
+                    top: `${((n.y + radiusOf(n.id) + 6) / 290) * 100}%`,
+                  }}
+                >
+                  {name}
+                </span>
+              );
+            },
+          )}
         </div>
       </div>
       {/* 图例（HTML 文字 + 线样）：实线=组成，虚线=关联 */}
