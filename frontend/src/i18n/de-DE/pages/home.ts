@@ -146,10 +146,9 @@ export default {
       ],
       /* Bildtafel-Untertitel. Gleiche Regel wie hero.motifCaption. */
       plateCaption:
-        'Produkt-Arbeitsbereich · Rezepturen, Versuche und F&E-Trend in drei Spalten ' +
+        'Produkt-Arbeitsbereich · Rezepturen, Versuche und F&E-Trend im Überblick ' +
         '(UI-Screenshot; Zahlen beispielhaft, keine realen Geschäftsdaten)',
-      plateAlt:
-        'Arbeitsbereich-Screenshot: links Rezepturgesamtzahl, mittig F&E-Trendkurve, rechts laufende Versuche',
+      plateAlt: 'Arbeitsbereich-Screenshot: Produkt-Arbeitsbereich im Überblick',
     },
     dataAssets: {
       eyebrow: 'Datenressourcen',

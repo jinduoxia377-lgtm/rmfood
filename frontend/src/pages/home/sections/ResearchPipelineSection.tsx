@@ -63,7 +63,8 @@ export function ResearchPipelineSection() {
             图注不必东拉西扯。放到其余任何一节都只能是「能力的配图」= 纯装饰。
             题注语法与 Hero 一致：字在上、hairline 在字下、图在下。
             合规：图注必须写明「数值为示例」——截图里的数字不是业务指标。
-            裁切（顶部 71px 应用外壳）在 CSS 层用 object-position 完成，不动源文件。 */}
+            2026-12 换图：改用 docs/screenshots/screenshot-dashboard.png（1920×1080 亮色
+            主题）。新图无深色应用外壳，故不再做 71px 裁切。 */}
         <figure className="hp-plate hp-reveal">
           <figcaption className="hp-plate-caption">
             {t('pages.home.innovation.plateCaption')}
@@ -71,8 +72,8 @@ export function ResearchPipelineSection() {
           <img
             src={workbenchShot}
             alt={t('pages.home.innovation.plateAlt')}
-            width={1525}
-            height={918}
+            width={1920}
+            height={1080}
             loading="lazy"
             decoding="async"
             fetchPriority="low"

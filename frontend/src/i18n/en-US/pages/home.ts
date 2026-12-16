@@ -143,10 +143,9 @@ export default {
       ],
       /* Product plate caption. Same honesty rule as hero.motifCaption. */
       plateCaption:
-        'Product workbench · formulas, experiments and R&D trend in three columns ' +
+        'Product workbench · formulas, experiments and R&D trend overview ' +
         '(UI screenshot; figures are illustrative, not actual business data)',
-      plateAlt:
-        'Workbench screenshot: formula total on the left, R&D trend line in the middle, ongoing experiments on the right',
+      plateAlt: 'Workbench screenshot: product workbench overview',
     },
     dataAssets: {
       eyebrow: 'Data Assets',
