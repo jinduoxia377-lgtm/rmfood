@@ -29,18 +29,15 @@
 #hp-main.hp-home .hp-hero {
   display: flex;
   align-items: flex-start;
-  min-height: 100vh;
-  min-height: 100svh;
-  /* 扉页不参与三档节奏：上缘是「天头」（固定导航 + 扉页留白），由两个结构常量描述；
-     下缘取 roomy，与 CTA 收口首尾对称。
-     为什么不把 96 并进 120/80/40：原设计在 900 视口下是 160 : 296 ≈ 1 : 1.85（书籍扉页
-     比例），96→120 会推到 1 : 1.53、96→80 推到 1 : 2.23，两档都更差，故保留具名常量。
-     补 --safe-area-inset-top：.hp-nav 高度是 calc(64px + safe-area)，天头原先漏算，
-     刘海机型（iPhone 竖屏 47px）首屏 H1 会被导航压住。 */
+  /* 不再强制满屏（原 min-height:100svh）—— 实测内容高 522 + 天头 160 = 682，
+     900 视口下 hero 本会撑到 900，底部多出 218px 空白；用户指出「第一与第二模块
+     中间空隙」，即这片空。现在 hero 高 = 内容高，下一节（幕标「据」→ 数据底座）
+     自然接上。移除 min-height 后首屏 900 里露出数据底座头部约 100–200px，
+     读者一眼能看到下一章，符合营销页「首屏要有下一屏入口」的惯例。 */
   padding-top: calc(
     var(--hp-nav-h, 64px) + var(--safe-area-inset-top, 0px) + var(--hp-portico, 96px)
   );
-  padding-bottom: var(--sect-roomy, 120px);
+  padding-bottom: 0;
 }
 
 #hp-main.hp-home .hp-hero > div {
@@ -82,10 +79,12 @@
   --hp-portico: 96px;      /* 扉页天头：不是节奏档位，见下 */
 }
 
-/* roomy —— 换章且无底色分隔，或全页主题切换 */
+/* roomy —— 换章且无底色分隔，或全页主题切换。
+   数据底座已紧跟幕标「据」（幕标本身承担分隔），padT 从 120 收到 80，
+   避免「hero 底 → 幕标 → 120 → 标题」堆出 240+ 的视觉空隙。 */
 #hp-main.hp-home .hp-data-foundation,
 #hp-main.hp-home .hp-cta {
-  padding-block: var(--sect-roomy, 120px);
+  padding-block: var(--sect-base, 80px);
 }
 
 /* base —— 换章，但 alt 底色已承担分隔 */
