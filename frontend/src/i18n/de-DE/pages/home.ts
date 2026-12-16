@@ -53,6 +53,15 @@ export default {
       /* Bildunterschrift der Hero-Abbildung. Muss „keine Realdaten“ nennen:
          das SVG ist ein abstraktes Schema mit festen Koordinaten. */
       motifCaption: 'Strukturschema · durchgezogen = Zusammensetzung, gestrichelt = Assoziation; Arzneipflanze–Wirkstoff–Target (schematisch, keine Realdaten)',
+    /* Spaltennamen und Knoten-IDs der Hero-Tafel (HTML-Text, kein Text im SVG —
+       Text im SVG folgt dem Sprachwechsel nicht). */
+    motifColumns: ['Arzneipflanze', 'Wirkstoff', 'Target'],
+    motifNodes: [
+      'H1', 'H2', 'H3',
+      'C1', 'C2', 'C3', 'C4',
+      'T1', 'T2', 'T3',
+    ],
+    motifLegend: ['Zusammensetzung', 'Assoziation'],
     },
     about: {
       eyebrow: 'Über RMFOOD',

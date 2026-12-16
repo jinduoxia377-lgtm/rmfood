@@ -639,6 +639,79 @@
   text-wrap: balance;
 }
 
+/* ── 14. Hero 图版：加上栏名与节点编号（HTML 层，随语言切换）──
+   原图只有 10 个圆 + 11 条线，没有任何文字 —— 读者看见 10 个气泡连成线，
+   但不知道谁是药材、谁是成分、谁是靶点，只是一张散点装饰。
+   现在：
+   · 栏名「药材 / 成分 / 靶点」在顶部（等宽 12.8px，列中心对齐）
+   · 节点编号 H1…T3 贴在各节点右侧
+   · 底部图例带文字「实线=组成 / 虚线=关联」
+   ⚠️ 全部用 HTML 文字，SVG 内零文字（SVG 里的字不会随语言切换）。 */
+#hp-main.hp-home .hp-hero-plate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-sm);
+}
+#hp-main.hp-home .hp-hero-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 24px;              /* 基线 x=24..336 的内缩 */
+}
+#hp-main.hp-home .hp-hero-colname {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  color: var(--text-tertiary, var(--text-secondary));
+  text-align: center;
+}
+/* 栏界竖线要与栏名对齐：栏名中心需落在 121 / 239（栏界 x）。
+   viewBox 360 中栏中心 = 62/180/298，对应百分比 17.2% / 50% / 82.8%。
+   三栏 grid 均分时中心在 16.7% / 50% / 83.3% —— 差异 0.5% 可忽略。 */
+#hp-main.hp-home .hp-hero-plate__body {
+  position: relative;
+}
+#hp-main.hp-home .hp-hero-nodelabels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#hp-main.hp-home .hp-hero-nodelabel {
+  position: absolute;
+  transform: translate(0.3em, -50%);
+  font-family: var(--font-mono);
+  font-size: 12.8px;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+#hp-main.hp-home .hp-hero-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-apple-lg);
+  padding-left: 24px;           /* 与基线起点同轴 */
+}
+#hp-main.hp-home .hp-hero-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+#hp-main.hp-home .hp-hero-legend svg {
+  display: block;
+}
+#hp-main.hp-home .hp-hero-legend .hp-graph-edge--composition,
+#hp-main.hp-home .hp-hero-legend .hp-graph-edge--association {
+  /* 图例线样沿用同一套线重/虚线，不走非缩放描边（这里是 28px 小样） */
+  vector-effect: none;
+}
+
 /* ── 13. 合作区去圆角：全页唯一的圆角大块（8–11px）是全站最明显的 SaaS 信号。 ──
    实测整页只有 CTA 段、表单、输入框、提交按钮带圆角，其余全是直角；
    这一块因此读作「贴进去的 App 组件」而不是账本页。

@@ -51,6 +51,15 @@ export default {
       /* Hero figure caption. Must state "not measured data": the SVG is an
          abstract schematic with fixed coordinates, unrelated to graph scale. */
       motifCaption: 'Linkage schematic · solid = composition, dashed = association; herb–compound–target (illustrative, not measured data)',
+    /* Hero plate column names and node ids (HTML text, not in-SVG text —
+       in-SVG text would not follow the language switch). */
+    motifColumns: ['Herb', 'Compound', 'Target'],
+    motifNodes: [
+      'H1', 'H2', 'H3',
+      'C1', 'C2', 'C3', 'C4',
+      'T1', 'T2', 'T3',
+    ],
+    motifLegend: ['Composition', 'Association'],
     },
     about: {
       eyebrow: 'About RMFOOD',

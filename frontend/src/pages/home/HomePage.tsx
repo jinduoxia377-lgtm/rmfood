@@ -146,50 +146,89 @@ function trimEdge(
 }
 
 function MoleculeVisual() {
+  const { t } = useTranslation();
   return (
-    <svg className="hp-hero-graph" viewBox="0 0 360 290" aria-hidden="true">
-      {/* 结构细线：两条栏界（把「药材 / 成分 / 靶点」三栏分开）+ 一条基线。
-          它们不承载数据，只把散点图变成一张「图版」——有栏、有基线、有图注。
-          栏界刻意比基线更淡（见 CSS 的 opacity 分档），避免与数据线抢层级。 */}
-      <line className="hp-graph-rule-vert" x1="121" y1="30" x2="121" y2="262" />
-      <line className="hp-graph-rule-vert" x1="239" y1="30" x2="239" y2="262" />
-      <line className="hp-graph-rule" x1="24" y1="262" x2="336" y2="262" />
-      {/* 关系边：端点退到节点外缘（trimEdge），不再从中心画到中心 */}
-      {GRAPH_EDGES.map(({ from, to, rel }) => {
-        const a = NODE_BY_ID[from];
-        const b = NODE_BY_ID[to];
-        const g = trimEdge(
-          COLUMN_X[a.kind], a.y,
-          COLUMN_X[b.kind], b.y,
-          radiusOf(from), radiusOf(to),
-        );
-        return (
-          <line
-            key={`${from}-${to}`}
-            className={`hp-graph-edge hp-graph-edge--${rel}`}
-            x1={g.x1}
-            y1={g.y1}
-            x2={g.x2}
-            y2={g.y2}
-          />
-        );
-      })}
-      {/* 实体节点：环=药材、实心=成分、紫环=靶点；半径即关联数 */}
-      {GRAPH_NODES.map((n) => (
-        <circle
-          key={n.id}
-          className={`hp-graph-node hp-graph-node--${n.kind}`}
-          cx={COLUMN_X[n.kind]}
-          cy={n.y}
-          r={radiusOf(n.id)}
-        />
-      ))}
-      {/* 纯图形图例：两种线型各给一段样本，不写字（三语安全） */}
-      <g className="hp-graph-legend" transform="translate(129 276)">
-        <line className="hp-graph-edge hp-graph-edge--composition" x1="0" y1="0" x2="18" y2="0" />
-        <line className="hp-graph-edge hp-graph-edge--association" x1="38" y1="0" x2="56" y2="0" />
-      </g>
-    </svg>
+    <div className="hp-hero-plate">
+      {/* 栏名（HTML，随语言切换）：药材 / 成分 / 靶点。
+          三栏中心 x = 62 / 180 / 298（viewBox 360），用百分比定位。
+          SVG 内不放文字——SVG 里的字不会随语言切换，项目纪律要求全部走 HTML 层。 */}
+      <div className="hp-hero-cols" aria-hidden="true">
+        {(t('pages.home.hero.motifColumns', { returnObjects: true }) as unknown as string[]).map((c, i) => (
+          <span key={i} className="hp-hero-colname">{c}</span>
+        ))}
+      </div>
+      <div className="hp-hero-plate__body">
+        <svg className="hp-hero-graph" viewBox="0 0 360 290" aria-hidden="true">
+          {/* 结构细线：两条栏界（把「药材 / 成分 / 靶点」三栏分开）+ 一条基线。
+              它们不承载数据，只把散点图变成一张「图版」——有栏、有基线、有图注。
+              栏界刻意比基线更淡（见 CSS 的 opacity 分档），避免与数据线抢层级。 */}
+          <line className="hp-graph-rule-vert" x1="121" y1="30" x2="121" y2="262" />
+          <line className="hp-graph-rule-vert" x1="239" y1="30" x2="239" y2="262" />
+          <line className="hp-graph-rule" x1="24" y1="262" x2="336" y2="262" />
+          {/* 关系边：端点退到节点外缘（trimEdge），不再从中心画到中心 */}
+          {GRAPH_EDGES.map(({ from, to, rel }) => {
+            const a = NODE_BY_ID[from];
+            const b = NODE_BY_ID[to];
+            const g = trimEdge(
+              COLUMN_X[a.kind], a.y,
+              COLUMN_X[b.kind], b.y,
+              radiusOf(from), radiusOf(to),
+            );
+            return (
+              <line
+                key={`${from}-${to}`}
+                className={`hp-graph-edge hp-graph-edge--${rel}`}
+                x1={g.x1}
+                y1={g.y1}
+                x2={g.x2}
+                y2={g.y2}
+              />
+            );
+          })}
+          {/* 实体节点：环=药材、实心=成分、紫环=靶点；半径即关联数 */}
+          {GRAPH_NODES.map((n) => (
+            <circle
+              key={n.id}
+              className={`hp-graph-node hp-graph-node--${n.kind}`}
+              cx={COLUMN_X[n.kind]}
+              cy={n.y}
+              r={radiusOf(n.id)}
+            />
+          ))}
+        </svg>
+        {/* 节点编号：贴在每个节点的右侧（HTML 文字，随语言切换）。
+            百分比 = cx/360、cy/290。 */}
+        <div className="hp-hero-nodelabels" aria-hidden="true">
+          {GRAPH_NODES.map((n) => (
+            <span
+              key={n.id}
+              className="hp-hero-nodelabel"
+              style={{
+                left: `${((COLUMN_X[n.kind] + radiusOf(n.id)) / 360) * 100}%`,
+                top: `${(n.y / 290) * 100}%`,
+              }}
+            >
+              {n.id}
+            </span>
+          ))}
+        </div>
+      </div>
+      {/* 图例（HTML 文字 + 线样）：实线=组成，虚线=关联 */}
+      <div className="hp-hero-legend" aria-hidden="true">
+        <span className="hp-hero-legend__item">
+          <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true">
+            <line className="hp-graph-edge hp-graph-edge--composition" x1="0" y1="5" x2="28" y2="5" />
+          </svg>
+          {t('pages.home.hero.motifLegend.0')}
+        </span>
+        <span className="hp-hero-legend__item">
+          <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true">
+            <line className="hp-graph-edge hp-graph-edge--association" x1="0" y1="5" x2="28" y2="5" />
+          </svg>
+          {t('pages.home.hero.motifLegend.1')}
+        </span>
+      </div>
+    </div>
   );
 }
 
