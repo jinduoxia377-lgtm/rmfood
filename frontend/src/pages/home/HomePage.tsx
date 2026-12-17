@@ -18,15 +18,20 @@
  * i18n：全部可见文案经 react-i18next t('pages.home.*') 组装。
  * 路由：公开访问（未登录访客的根入口）；已登录用户由 App.tsx 重定向到 /dashboard。
  */
-import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Mail, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+/* 阶段 3-6：表单拆出后，useRef/useState/FormEvent 与 4 个表单图标
+   （CheckCircle2/AlertCircle/Loader2 及 Mail 的提交态用法）全部随之下移。
+   这里只留页面编排真正用到的：箭头（CTA）、Mail（CTA 的邮件入口）、ChevronRight（导航卡）。 */
+import { ArrowRight, Mail, ChevronRight } from 'lucide-react';
 import HomeSEO from './HomeSEO';
 import { useReveal } from './useReveal';
 import { HomeNav } from './HomeChrome';
 import SiteFooter from '@/components/layout/SiteFooter';
 import './HomePage.css';
+/* 阶段 3-10：中文衬线标题的唯一一处定义（原 11 条规则各抄 5 行 → 1 处）。
+   必须在本文件引入，因为 A 组选择器挂在 #hp-main.hp-home 上。 */
+import './sections/cjk-title.css';
 /* 九档字号阶梯提到首屏根入口的加载路径上：HomePage 在 App.tsx 里同步 import，
    必然加载，于是 / 与 /about-platform 拿到同一套 --fs-* / --lh-*（此前直链 /
    时这些令牌全是 UNDEFINED，首页才另起了一套 56/32/16/15/14/12）。 */
@@ -49,12 +54,17 @@ import './sections/algorithm-engines.css';
 import './sections/interface.css';
 /* 构图与垂直节奏必须**最后**加载：它要覆盖 sections/*.css 的栅格声明。 */
 import './sections/layout-composition.css';
+/* 阶段 2-1：首屏证据条（独立文件，UTF-8 干净，便于守卫测试按文件扫描字号越档） */
+import './sections/hero-evidence.css';
 /* 产品图版：晚于构图层（它只作用于自己的 .hp-plate，特异性已足够，顺序作保险）。 */
 import './sections/plate.css';
 /* 图形语言（能力微图形 + 调度拓扑）：同样晚于构图层，它要覆盖 .hp-cp-index 的对齐声明。 */
 import './graphics/home-graphics.css';
 
 // ── Hero ───────────────────────────────────────────────────────
+/* 阶段 3-6：旗舰图形（节点/边数据 + SVG 结构 + 移动端替代带）拆到 hero/HeroIllustration.tsx。
+   这里只留编排 —— 改一句首屏文案不该滚过 200 行 SVG。 */
+import { MoleculeVisual, HeroMotifBand } from './hero/HeroIllustration';
 /* ── Hero 旗舰图形：实体—关联结构图 ──────────────────────────────
    三条编码互不重叠，且都不依赖文字（页面是三语的，SVG 里不能写死中文；
    含义由 <figcaption> 承担，那串文案本身已走 i18n）：
@@ -66,226 +76,10 @@ import './graphics/home-graphics.css';
    这是「非实际数据」的诚实示意图，不是装饰动画。
    aria-hidden：文本替代由 figcaption 承担，避免同一句话被播报两遍。 */
 
-type EntityKind = 'herb' | 'compound' | 'target';
-type RelationKind = 'composition' | 'association';
-
-interface GraphNode {
-  id: string;
-  kind: EntityKind;
-  y: number;
-}
-
-interface GraphEdge {
-  from: string;
-  to: string;
-  rel: RelationKind;
-}
-
-/* ── Hero 图版：以黄芪（Astragalus）为案例的三层结构 ──
-   药材（1）→ 成分（4）→ 靶点（4）。
-   成分与靶点均为《中国药典》及已发表网络药理学研究中的常见条目：
-   黄芪甲苷（astragaloside IV）、毛蕊异黄酮（calycosin）、
-   黄芪多糖（APS）、芒柄花素（formononetin）；
-   靶点 NF-κB、PI3K/AKT、AMPK/mTOR、TGF-β/Smad。
-   ⚠️ 本图是「示意」：只表示「药材含这些成分、成分与这些通路相关」的
-   关系语法，不表示数量、强度或临床结论（图注已写明「非实际数据」）。 */
-const COLUMN_X: Record<EntityKind, number> = { herb: 62, compound: 180, target: 298 };
-
-const GRAPH_NODES: readonly GraphNode[] = [
-  /* 药材层：黄芪（单节点，居中） */
-  { id: 'H1', kind: 'herb', y: 140 },
-  /* 成分层：4 个真实成分 */
-  { id: 'C1', kind: 'compound', y: 72 },
-  { id: 'C2', kind: 'compound', y: 116 },
-  { id: 'C3', kind: 'compound', y: 160 },
-  { id: 'C4', kind: 'compound', y: 204 },
-  /* 靶点层：4 个真实通路 */
-  { id: 'T1', kind: 'target', y: 72 },
-  { id: 'T2', kind: 'target', y: 116 },
-  { id: 'T3', kind: 'target', y: 160 },
-  { id: 'T4', kind: 'target', y: 204 },
-];
-
-const GRAPH_EDGES: readonly GraphEdge[] = [
-  /* 黄芪 → 4 个成分（组成关系） */
-  { from: 'H1', to: 'C1', rel: 'composition' },
-  { from: 'H1', to: 'C2', rel: 'composition' },
-  { from: 'H1', to: 'C3', rel: 'composition' },
-  { from: 'H1', to: 'C4', rel: 'composition' },
-  /* 成分 → 靶点（关联关系） */
-  { from: 'C1', to: 'T1', rel: 'association' }, // 黄芪甲苷 → NF-κB
-  { from: 'C1', to: 'T2', rel: 'association' }, // 黄芪甲苷 → PI3K/AKT
-  { from: 'C2', to: 'T2', rel: 'association' }, // 毛蕊异黄酮 → PI3K/AKT
-  { from: 'C2', to: 'T4', rel: 'association' }, // 毛蕊异黄酮 → TGF-β/Smad
-  { from: 'C3', to: 'T1', rel: 'association' }, // 黄芪多糖 → NF-κB
-  { from: 'C3', to: 'T3', rel: 'association' }, // 黄芪多糖 → AMPK/mTOR
-  { from: 'C4', to: 'T1', rel: 'association' }, // 芒柄花素 → NF-κB
-  { from: 'C4', to: 'T3', rel: 'association' }, // 芒柄花素 → AMPK/mTOR
-];
-
-const NODE_BY_ID: Record<string, GraphNode> = Object.fromEntries(
-  GRAPH_NODES.map((n): [string, GraphNode] => [n.id, n]),
-);
-
-const DEGREE: Record<string, number> = GRAPH_EDGES.reduce<Record<string, number>>(
-  (acc, { from, to }) => {
-    acc[from] = (acc[from] ?? 0) + 1;
-    acc[to] = (acc[to] ?? 0) + 1;
-    return acc;
-  },
-  {},
-);
-
-const radiusOf = (id: string): number => 6 + 2 * Math.min(DEGREE[id] ?? 1, 4);
-
-/* 边线端点退到节点外缘的 1.5 单位处（留一点白边，不让线贴着环）。
-   原先边从节点中心画到中心：节点 fill 盖在线上，虚线在节点内部被整段盖住，
-   于是「实线=组成 / 虚线=关联」的编码在像素上读不出。 */
-function trimEdge(
-  ax: number, ay: number, bx: number, by: number, ra: number, rb: number,
-): { x1: number; y1: number; x2: number; y2: number } {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len;
-  const uy = dy / len;
-  const pad = 1.5;
-  return {
-    x1: ax + ux * (ra + pad),
-    y1: ay + uy * (ra + pad),
-    x2: bx - ux * (rb + pad),
-    y2: by - uy * (rb + pad),
-  };
-}
-
-function MoleculeVisual() {
-  const { t } = useTranslation();
-  return (
-    <div className="hp-hero-plate">
-      {/* 栏名（HTML，随语言切换）：药材 / 成分 / 靶点。
-          三栏中心 x = 62 / 180 / 298（viewBox 360），用百分比定位。
-          SVG 内不放文字——SVG 里的字不会随语言切换，项目纪律要求全部走 HTML 层。 */}
-      <div className="hp-hero-cols" aria-hidden="true">
-        {(t('pages.home.hero.motifColumns', { returnObjects: true }) as unknown as string[]).map((c, i) => (
-          <span key={i} className="hp-hero-colname">{c}</span>
-        ))}
-      </div>
-      <div className="hp-hero-plate__body">
-        <svg className="hp-hero-graph" viewBox="0 0 360 290" aria-hidden="true">
-          {/* 结构细线：两条栏界（把「药材 / 成分 / 靶点」三栏分开）+ 一条基线。
-              它们不承载数据，只把散点图变成一张「图版」——有栏、有基线、有图注。
-              栏界刻意比基线更淡（见 CSS 的 opacity 分档），避免与数据线抢层级。 */}
-          <line className="hp-graph-rule-vert" x1="121" y1="30" x2="121" y2="262" />
-          <line className="hp-graph-rule-vert" x1="239" y1="30" x2="239" y2="262" />
-          <line className="hp-graph-rule" x1="24" y1="262" x2="336" y2="262" />
-          {/* 关系边：端点退到节点外缘（trimEdge），不再从中心画到中心 */}
-          {GRAPH_EDGES.map(({ from, to, rel }) => {
-            const a = NODE_BY_ID[from];
-            const b = NODE_BY_ID[to];
-            const g = trimEdge(
-              COLUMN_X[a.kind], a.y,
-              COLUMN_X[b.kind], b.y,
-              radiusOf(from), radiusOf(to),
-            );
-            return (
-              <line
-                key={`${from}-${to}`}
-                className={`hp-graph-edge hp-graph-edge--${rel}`}
-                x1={g.x1}
-                y1={g.y1}
-                x2={g.x2}
-                y2={g.y2}
-              />
-            );
-          })}
-          {/* 实体节点：环=药材、实心=成分、紫环=靶点；半径即关联数 */}
-          {GRAPH_NODES.map((n) => (
-            <circle
-              key={n.id}
-              className={`hp-graph-node hp-graph-node--${n.kind}`}
-              cx={COLUMN_X[n.kind]}
-              cy={n.y}
-              r={radiusOf(n.id)}
-            />
-          ))}
-        </svg>
-        {/* 节点名称：黄芪 / 黄芪甲苷 / 毛蕊异黄酮 / 黄芪多糖 / 芒柄花素 /
-            NF-κB / PI3K/AKT / AMPK/mTOR / TGF-β/Smad（HTML 文字，随语言切换）。
-            三列列距仅 118px，左右放标签必然互相重叠（成分最宽 64、靶点最宽 70）。
-            改为「节点下方居中」：节点间距 44，标签 13px 放 y+22 ~ y+35，不撞下一节点。 */}
-        <div className="hp-hero-nodelabels" aria-hidden="true">
-          {(t('pages.home.hero.motifNodes', { returnObjects: true }) as unknown as string[]).map(
-            (name, i) => {
-              const n = GRAPH_NODES[i];
-              if (!n) return null;
-              return (
-                <span
-                  key={n.id}
-                  className={`hp-hero-nodelabel hp-hero-nodelabel--${n.kind}`}
-                  style={{
-                    left: `${(COLUMN_X[n.kind] / 360) * 100}%`,
-                    top: `${((n.y + radiusOf(n.id) + 6) / 290) * 100}%`,
-                  }}
-                >
-                  {name}
-                </span>
-              );
-            },
-          )}
-        </div>
-      </div>
-      {/* 图例（HTML 文字 + 线样）：实线=组成，虚线=关联 */}
-      <div className="hp-hero-legend" aria-hidden="true">
-        <span className="hp-hero-legend__item">
-          <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true">
-            <line className="hp-graph-edge hp-graph-edge--composition" x1="0" y1="5" x2="28" y2="5" />
-          </svg>
-          {t('pages.home.hero.motifLegend.0')}
-        </span>
-        <span className="hp-hero-legend__item">
-          <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true">
-            <line className="hp-graph-edge hp-graph-edge--association" x1="0" y1="5" x2="28" y2="5" />
-          </svg>
-          {t('pages.home.hero.motifLegend.1')}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ── 移动端 Hero 视觉锚点 ────────────────────────────────────────
-// 桌面端 Hero 右列已有 MoleculeVisual；移动端该列 hidden，首屏纯文字。
-// 此带复用同一分子图元语言（节点/边/配色令牌），改为扁宽、低对比、边缘羽化，
-// 作为 CTA 下方的视觉锚点填补空白，低调不抢标题焦点。仅 <lg 显示。
-function HeroMotifBand() {
-  const nodes = [
-    { x: 40, y: 34, r: 7, c: 'var(--color-primary)' },
-    { x: 110, y: 20, r: 5, c: 'var(--color-secondary-500)' },
-    { x: 96, y: 52, r: 6, c: 'var(--color-accent-500)' },
-    { x: 178, y: 38, r: 8, c: 'var(--color-primary)' },
-    { x: 250, y: 22, r: 5, c: 'var(--color-primary-400)' },
-    { x: 236, y: 56, r: 6, c: 'var(--color-secondary-500)' },
-    { x: 318, y: 40, r: 7, c: 'var(--color-accent-400)' },
-  ];
-  const edges: Array<[number, number]> = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]];
-  return (
-    <div className="hp-hero-motif-band lg:hidden" aria-hidden="true">
-      <svg viewBox="0 0 360 72" className="hp-hero-motif-svg" role="presentation">
-        <g stroke="var(--color-primary-300)" strokeWidth="1.2" opacity="0.5">
-          {edges.map(([a, b], i) => (
-            <line key={i} x1={nodes[a].x} y1={nodes[a].y} x2={nodes[b].x} y2={nodes[b].y} />
-          ))}
-        </g>
-        {nodes.map((n, i) => (
-          <g key={i}>
-            <circle cx={n.x} cy={n.y} r={n.r + 4} fill={n.c} opacity="0.12" />
-            <circle cx={n.x} cy={n.y} r={n.r} fill={n.c} opacity="0.75" />
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
+/* 阶段 2-1：首屏证据条取数据底座的前三项（TCMSP / DFBP / Neo4j）。
+   刻意只取三项：首屏的职责是「让人相信可以往下读」，不是把账本搬到首屏。
+   完整六项仍在 #hp-data-foundation。 */
+const EVIDENCE_INDEXES = [0, 1, 2] as const;
 
 function Hero() {
   const { t } = useTranslation();
@@ -307,9 +101,16 @@ function Hero() {
             {t('pages.home.hero.subtitle')}
           </p>
           <div className="flex flex-wrap items-center gap-4 mt-8">
-            <Link to="/login" className="hp-cta-primary">{t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} /></Link>
-            <Link to="/innovation" className="hp-cta-outline">{t('pages.home.hero.ctaSecondary')}</Link>
+            {/* 阶段 2-2：主 CTA 直达白名单申请（GuestGuard 公开路由），不再先进登录页。 */}
+            <Link to="/whitelist-apply" className="hp-cta-primary">{t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} /></Link>
+            {/* 阶段 2-8：次级 CTA 原先跳 /innovation，把读者送出首页；而「研发路径」
+                与「优化引擎」两节就在下方两屏内，内容重复。改为页内锚点。
+                落点 #hp-rp-title 由 SectionShell 的 `${prefix}-title` 派生，已核实在 DOM 中存在。 */}
+            <a href="#hp-rp-title" className="hp-cta-outline">{t('pages.home.hero.ctaSecondary')}</a>
           </div>
+          {/* 预期管理：白名单不是走过场，先把「要审核」讲在前面，
+              比点进去再被拦下更尊重读者。 */}
+          <p className="hp-hero-cta-note">{t('pages.home.hero.ctaNote')}</p>
           <HeroMotifBand />
         </div>
         {/* 图版化：原先是一张没有 caption 的裸 SVG——在编辑设计里，无 caption
@@ -318,7 +119,10 @@ function Hero() {
             起头的边注（marginalia），而不是一张飘在中间的插图。
             图注必须写明「非实际数据」：本图是抽象示意，节点/连线均为固定坐标，
             与图谱真实规模无关。 */}
-        <figure className="hp-hero-figure hidden lg:block">
+        {/* P1-4：移除 `hidden lg:block` —— 图版在移动端不再消失。
+            移动端的显隐、羽化、两栏名、图例收口全部在
+            sections/layout-composition.css 的 @media (max-width:1023px) 里。 */}
+        <figure className="hp-hero-figure" aria-label={t('pages.home.hero.motifCaption')}>
           {/* 右栏门楣：01 大号等宽数字（96px，与 h1 同档）+ 图版名。
               它填补了右栏顶部的空白：原先图注贴顶后，右栏下方是 240px 的空场，
               首屏重心整个偏到了左边。现在右栏有了「页眉」→ 图注 → 图，
@@ -332,365 +136,52 @@ function Hero() {
           <MoleculeVisual />
         </figure>
       </div>
-    </section>
-  );
-}
-
-// ── 平台导览：5 个独立页入口 ───────────────────────────────────
-// 原先是 5 张大卡（596px），且 h2 是 sr-only —— 视觉上是一块「没有标题的卡片堆」，
-// 而卡片主题里前 4 个刚刚已在 数据底座/能力支柱/研发链路/算法引擎 展示过。
-// 改为一条紧凑链接行 + 可见标题：它本来只是「去更深一层」的出口，不该再占一屏。
-const OVERVIEW_CARDS = [
-  { to: '/about-platform', label: 'pages.home.nav.links.about' },
-  { to: '/platform', label: 'pages.home.nav.links.platform' },
-  { to: '/innovation', label: 'pages.home.nav.links.innovation' },
-  { to: '/data', label: 'pages.home.nav.links.data' },
-  { to: '/stories', label: 'pages.home.nav.links.stories' },
-] as const;
-
-function PlatformOverview() {
-  const { t } = useTranslation();
-  return (
-    /* 地标命名：此处原本是 aria-label={t('pages.home.nav.ariaNav')}，与顶部 <nav>
-       解析出同一个可访问名「主导航」，屏幕阅读器按地标跳转时看到两个同名 landmark
-       无法区分（axe「landmark-unique」）。现用 pages.home.overview.title
-       （平台入口 / Platform sections / Plattformbereiche），与顶部导航区分开。 */
-    <section className="hp-section hp-overview" aria-labelledby="hp-overview-title">
+      {/* 阶段 2-1：首屏证据条。
+         原先图版底边 696 / hero 底边 900，中间 204px 一个元素都没有 —— 首屏
+         只交付了宣言，读者要滚过三节才碰到第一个数字。这条把「可核凭据」
+          提到首屏，并用锚点把「证据」和「完整账本」连起来。
+          <dl> 语义：数值是 name 的定义，读屏会读成「TCMSP 中药材，612 味」。 */}
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
-        <div className="hp-overview-head">
-          <h2 id="hp-overview-title" className="hp-overview-title">
-            {t('pages.home.overview.title')}
-          </h2>
-        </div>
-        <ul className="hp-overview-links">
-          {OVERVIEW_CARDS.map(({ to, label }) => (
-            <li key={to}>
-              <Link to={to} className="hp-overview-link hp-reveal">
-                {t(label)}
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </li>
+        <dl className="hp-hero-evidence">
+          {EVIDENCE_INDEXES.map((i) => (
+            <div key={i} className="hp-hero-evidence__item">
+              <dt className="hp-hero-evidence__name">
+                {t(`pages.home.hero.evidence.items.${i}.name`)}
+              </dt>
+              <dd className="hp-hero-evidence__value">
+                <span className="hp-hero-evidence__num">
+                  {t(`pages.home.hero.evidence.items.${i}.value`)}
+                </span>
+                <span className="hp-hero-evidence__unit">
+                  {t(`pages.home.hero.evidence.items.${i}.unit`)}
+                </span>
+              </dd>
+            </div>
           ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-// ── 合作 CTA + 合作意向表单（真实 POST，绝不编造提交结果） ────────
-type InquiryType = 'research' | 'partnership' | 'data' | 'other';
-type ErrorKind = 'rateLimited' | 'duplicate' | 'generic' | null;
-
-interface InquiryFormValues {
-  name: string;
-  email: string;
-  organization: string;
-  phone: string;
-  inquiryType: InquiryType;
-  message: string;
-  consent: boolean;
-}
-
-const INQUIRY_TYPES: InquiryType[] = ['research', 'partnership', 'data', 'other'];
-const INQUIRY_ENDPOINT = '/api/v1/collaboration/inquiries';
-const INQUIRY_TIMEOUT_MS = 8000;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** 客户端校验：返回 { 字段: i18n 错误 key }；空对象表示通过。 */
-function validateInquiry(v: InquiryFormValues): Record<string, string> {
-  const errs: Record<string, string> = {};
-  if (!v.name.trim()) errs.name = 'pages.home.collaborate.form.validation.nameRequired';
-  if (!v.email.trim()) errs.email = 'pages.home.collaborate.form.validation.emailRequired';
-  else if (!EMAIL_RE.test(v.email.trim())) errs.email = 'pages.home.collaborate.form.validation.emailInvalid';
-  if (!v.message.trim()) errs.message = 'pages.home.collaborate.form.validation.messageRequired';
-  if (!v.consent) errs.consent = 'pages.home.collaborate.form.validation.consentRequired';
-  return errs;
-}
-
-function CollaborateForm() {
-  const { t } = useTranslation();
-  const formRef = useRef<HTMLFormElement>(null);
-  const [values, setValues] = useState<InquiryFormValues>({
-    name: '', email: '', organization: '', phone: '',
-    inquiryType: 'research', message: '', consent: false,
-  });
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [pending, setPending] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [errorKind, setErrorKind] = useState<ErrorKind>(null);
-  const [retryAfter, setRetryAfter] = useState<number | null>(null);
-
-  function setField<K extends keyof InquiryFormValues>(key: K, val: InquiryFormValues[K]) {
-    setValues((prev) => ({ ...prev, [key]: val }));
-    // 用户开始修改该字段即清除其错误提示
-    setFieldErrors((prev) => {
-      if (!prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key as string];
-      return next;
-    });
-  }
-
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const errs = validateInquiry(values);
-    setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) {
-      /* 校验失败时若焦点原地不动，读屏用户听不到任何变化（错误文案只在控件获得焦点时才经
-         aria-describedby 播报）。故聚焦首个无效控件，把「无效 + 具体原因」一次性送进朗读队列；
-         纯焦点移动，不新增任何文案/i18n key。 */
-      const firstInvalid = (['name', 'email', 'message', 'consent'] as const).find((f) => errs[f]);
-      if (firstInvalid) {
-        formRef.current?.querySelector<HTMLElement>(`#hp-inq-${firstInvalid}`)?.focus();
-      }
-      return;
-    }
-
-    setPending(true);
-    setErrorKind(null);
-    setRetryAfter(null);
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), INQUIRY_TIMEOUT_MS);
-    try {
-      const res = await fetch(INQUIRY_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          name: values.name.trim(),
-          email: values.email.trim(),
-          organization: values.organization.trim() || undefined,
-          phone: values.phone.trim() || undefined,
-          inquiryType: values.inquiryType,
-          message: values.message.trim(),
-          consent: values.consent,
-        }),
-        signal: controller.signal,
-      });
-      if (res.status === 201) {
-        setSuccess(true);
-        return;
-      }
-      if (res.status === 429) {
-        setErrorKind('rateLimited');
-        const ra = res.headers.get('Retry-After');
-        const secs = ra != null ? Number(ra) : NaN;
-        if (Number.isFinite(secs)) setRetryAfter(secs);
-        return;
-      }
-      if (res.status === 409) {
-        setErrorKind('duplicate');
-        return;
-      }
-      // 422 校验失败 / 400 / 5xx / 其它 → 通用失败（不臆测具体字段）
-      setErrorKind('generic');
-    } catch {
-      // 网络错误 / 超时 / 端点未上线(404 会被上面的 !ok 分支? 实际 fetch 对 404 不抛，
-      // 404 走上方 generic)。此处只兜真正的网络/超时异常。
-      setErrorKind('generic');
-    } finally {
-      window.clearTimeout(timeoutId);
-      setPending(false);
-    }
-  }
-
-  if (success) {
-    return (
-      // 与表单同一类缺陷：成功态原本也写死 bg-white，暗色下近白文字压白底不可见。
-      <div
-        className="mt-8 max-w-2xl mx-auto rounded-[var(--radius-Apple-md)] bg-[var(--bg-surface)] p-[var(--space-apple-lg)] text-center"
-        role="status"
-      >
-        <CheckCircle2 size={32} aria-hidden="true" style={{ color: 'var(--color-success)' }} />
-        <p className="text-body-lg font-medium mt-3" style={{ color: 'var(--text-primary)' }}>
-          {t('pages.home.collaborate.form.success')}
+        </dl>
+        <p className="hp-hero-evidence__note">
+          {t('pages.home.hero.evidence.note')}{' '}
+          <a href="#hp-data-foundation" className="hp-hero-evidence__link">
+            {t('pages.home.hero.evidence.link')}
+          </a>
         </p>
       </div>
-    );
-  }
-
-  const inputStyle = (hasError: boolean) => ({
-    borderColor: hasError ? 'var(--color-error)' : 'var(--border-color)',
-    color: 'var(--text-primary)',
-  });
-  const errText = (key: string | undefined, fieldId: string) =>
-    key ? (
-      /* 错误文案带稳定 id，供控件的 aria-describedby 引用：
-         读屏用户聚焦控件时才能听到「为什么无效」（WCAG 3.3.1 错误可感知 / 4.1.3 状态消息）。
-         注意：id 只在出错时渲染，aria-describedby 也只在出错时输出，避免悬空引用。 */
-      <p id={`${fieldId}-error`} className="text-xs mt-1" style={{ color: 'var(--color-error-text)' }}>{t(key)}</p>
-    ) : null;
-
-  return (
-    // ⚠️ 不能用 bg-white：它是写死的白色、没有暗色变体。暗色模式下表单底仍是
-    // rgb(255,255,255)，而标签文字走 --text-primary 变成 rgb(241,245,249)（近白），
-    // 实测对比度仅 1.10:1，标签肉眼完全不可见（WCAG 1.4.3 严重不达标）。
-    // --bg-surface 亮色=#ffffff、暗色=#0f172a，随主题翻转。
-    <form
-      ref={formRef}
-      onSubmit={handleSubmit}
-      noValidate
-      className="mt-8 max-w-2xl mx-auto text-left rounded-[var(--radius-Apple-md)] bg-[var(--bg-surface)] p-[var(--space-apple-lg)]"
-    >
-      {/* 合规中性说明：研究/产业合作对接，非医疗咨询渠道 */}
-      <p className="text-body-sm leading-[1.6] mb-5" style={{ color: 'var(--text-secondary)' }}>
-        {t('pages.home.collaborate.form.note')}
-      </p>
-
-      {/* 输入框/下拉/文本域同理：原来也是写死 bg-white，而它们的文字色是 --text-primary，
-          暗色下「近白文字 + 白底」，用户敲进去的内容完全看不见。统一换 --bg-surface
-          （亮色=#ffffff，与改前零差异；暗色=#0f172a，文字对比度约 16:1）。 */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="hp-inq-name" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-            {t('pages.home.collaborate.form.nameLabel')} *
-          </label>
-          <input
-            id="hp-inq-name" name="name" type="text" autoComplete="name"
-            value={values.name} onChange={(e) => setField('name', e.target.value)}
-            placeholder={t('pages.home.collaborate.form.namePlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
-            style={inputStyle(!!fieldErrors.name)}
-            aria-invalid={!!fieldErrors.name}
-            aria-describedby={fieldErrors.name ? 'hp-inq-name-error' : undefined}
-          />
-          {errText(fieldErrors.name, 'hp-inq-name')}
-        </div>
-        <div>
-          <label htmlFor="hp-inq-email" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-            {t('pages.home.collaborate.form.emailLabel')} *
-          </label>
-          <input
-            id="hp-inq-email" name="email" type="email" autoComplete="email"
-            value={values.email} onChange={(e) => setField('email', e.target.value)}
-            placeholder={t('pages.home.collaborate.form.emailPlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
-            style={inputStyle(!!fieldErrors.email)}
-            aria-invalid={!!fieldErrors.email}
-            aria-describedby={fieldErrors.email ? 'hp-inq-email-error' : undefined}
-          />
-          {errText(fieldErrors.email, 'hp-inq-email')}
-        </div>
-        <div>
-          <label htmlFor="hp-inq-org" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-            {t('pages.home.collaborate.form.orgLabel')}
-          </label>
-          <input
-            id="hp-inq-org" name="organization" type="text" autoComplete="organization"
-            value={values.organization} onChange={(e) => setField('organization', e.target.value)}
-            placeholder={t('pages.home.collaborate.form.orgPlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
-            style={inputStyle(false)}
-          />
-        </div>
-        <div>
-          <label htmlFor="hp-inq-phone" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-            {t('pages.home.collaborate.form.phoneLabel')}
-          </label>
-          <input
-            id="hp-inq-phone" name="phone" type="tel" autoComplete="tel"
-            value={values.phone} onChange={(e) => setField('phone', e.target.value)}
-            placeholder={t('pages.home.collaborate.form.phonePlaceholder')}
-            className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
-            style={inputStyle(false)}
-          />
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <label htmlFor="hp-inq-type" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-          {t('pages.home.collaborate.form.inquiryTypeLabel')}
-        </label>
-        <select
-          id="hp-inq-type" name="inquiryType"
-          value={values.inquiryType} onChange={(e) => setField('inquiryType', e.target.value as InquiryType)}
-          className="w-full min-h-[44px] px-3 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
-          style={inputStyle(false)}
-        >
-          {INQUIRY_TYPES.map((opt) => (
-            <option key={opt} value={opt}>
-              {t(`pages.home.collaborate.form.inquiryTypeOptions.${opt}`)}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="mt-4">
-        <label htmlFor="hp-inq-message" className="block text-body-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-          {t('pages.home.collaborate.form.messageLabel')} *
-        </label>
-        <textarea
-          id="hp-inq-message" name="message" rows={5} maxLength={4000}
-          value={values.message} onChange={(e) => setField('message', e.target.value)}
-          placeholder={t('pages.home.collaborate.form.messagePlaceholder')}
-          className="w-full px-3 py-2 rounded-[var(--radius-Apple-sm)] border bg-[var(--bg-surface)] text-body leading-[1.6] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
-          style={inputStyle(!!fieldErrors.message)}
-          aria-invalid={!!fieldErrors.message}
-          aria-describedby={fieldErrors.message ? 'hp-inq-message-error' : undefined}
-        />
-        {errText(fieldErrors.message, 'hp-inq-message')}
-      </div>
-
-      <div className="mt-4">
-        {/* WCAG 2.5.8（AA）：原 checkbox 仅 h-4 w-4 = 16×16px 的可点区，低于 24×24 下限，
-            手机上很难点中。视觉尺寸保持不变（16px 方框是设计语言的一部分），
-            只把 <label> 撑成 ≥44px 高的触控目标并把内容垂直居中：
-            文字行高 1.6 × 14px ≈ 22px + 上下 py-3(12px×2) = 46px ≥ 44px。
-            label 与 input 通过 htmlFor/id 关联，点击 label 任意位置都会切换勾选。 */}
-        <label
-          htmlFor="hp-inq-consent"
-          className="flex items-center gap-2.5 py-3 cursor-pointer min-h-[44px]"
-        >
-          <input
-            id="hp-inq-consent" name="consent" type="checkbox"
-            checked={values.consent} onChange={(e) => setField('consent', e.target.checked)}
-            className="h-4 w-4 shrink-0 rounded border"
-            style={{ accentColor: 'var(--color-primary)' }}
-            aria-invalid={!!fieldErrors.consent}
-            aria-describedby={fieldErrors.consent ? 'hp-inq-consent-error' : undefined}
-          />
-          <span className="text-body-sm leading-[1.6]" style={{ color: 'var(--text-primary)' }}>
-            {t('pages.home.collaborate.form.consent')} *
-          </span>
-        </label>
-        {errText(fieldErrors.consent, 'hp-inq-consent')}
-      </div>
-
-      {errorKind && (
-        <div
-          className="mt-4 rounded-[var(--radius-Apple-sm)] px-4 py-3 text-body-sm flex items-start gap-2"
-          style={{ background: 'var(--color-error-bg)', color: 'var(--color-error-text)' }}
-          role="alert"
-        >
-          <AlertCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-          <div>
-            <p>{t(`pages.home.collaborate.form.error${errorKind.charAt(0).toUpperCase()}${errorKind.slice(1)}`)}</p>
-            {errorKind === 'rateLimited' && retryAfter != null && (
-              <p className="text-xs mt-1">
-                {t('pages.home.collaborate.form.errorRateLimitedRetry', { seconds: retryAfter })}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      <button
-        type="submit"
-        disabled={pending}
-        className="mt-6 inline-flex items-center justify-center gap-2 w-full md:w-auto min-h-[44px] px-8 rounded-[var(--radius-Apple-sm)] font-semibold text-body text-white transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-        style={{ background: 'var(--color-primary-surface)' }}
-      >
-        {pending ? (
-          <>
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            {t('pages.home.collaborate.form.submitting')}
-          </>
-        ) : (
-          t('pages.home.collaborate.form.submit')
-        )}
-      </button>
-    </form>
+    </section>
   );
 }
+
+/* 平台导览节（.hp-overview / PlatformOverview / OVERVIEW_CARDS）—— 已删除。
+   设计方向 v1.0 P1-6，依据见 §5.5 与裁决表：
+     · 202px 高 / 5 链接 = 每链接 40px，是全页性价比最低的一节；
+     · 位置夹在「术」的末节（if）与「合」（cta）之间 —— 读者刚读完方法、
+       正要决定是否合作，却被塞回一份站点索引，转化路径被打断；
+     · 5 个入口与顶栏导航、页脚导航**三重重复**，删掉不损失可达性；
+     · 删后全页 12 → 9 区块（overview 的 5 链接由页脚吸收，见 footerNav.ts）。
+   ⚠️ 对应样式 .hp-overview* 同步删除于 HomePage.css，避免留下死规则。 */
+// ── 合作 CTA + 合作意向表单（真实 POST，绝不编造提交结果） ────────
+/* 阶段 3-6：表单（字段 / 客户端校验 / 真实 POST / 四类错误态）拆到
+   collaborate/CollaborateForm.tsx。这里只留 section 编排。 */
+import { CollaborateForm } from './collaborate/CollaborateForm';
 
 function Collaborate() {
   const { t } = useTranslation();
@@ -706,6 +197,12 @@ function Collaborate() {
               分栏后文案与表单并置，高度约减半，且文案获得 460px 的可读行宽。 */}
           <div className="hp-cta-panel">
             <div className="hp-cta-copy">
+              {/* 全页唯一没有眉标的节：其余 6 节都有 eyebrow，只有 CTA 缺，
+                  于是「56px 结论档」在结构上反而比中间节少一层。
+                  `collaborate.ctaEyebrow` 三语早已存在（AboutCTA 在用），此处一直没渲染。 */}
+              <span className="hp-eyebrow hp-eyebrow--on-primary">
+                {t('pages.home.collaborate.ctaEyebrow')}
+              </span>
               <h2 id="hp-cta-title" className="text-h2 text-white mb-4">
                 {t('pages.home.collaborate.title')}
               </h2>
@@ -713,19 +210,29 @@ function Collaborate() {
                 {t('pages.home.collaborate.paragraph')}
               </p>
               <div className="hp-cta-actions">
-                <a
-                  href="mailto:contact@rmfood.cn"
-                  className="inline-flex items-center gap-2 border border-white/60 text-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body hover:bg-white/10 transition-colors"
-                >
-                  <Mail size={16} /> {t('pages.home.collaborate.form.secondaryEmail')} contact@rmfood.cn
-                </a>
+                {/* 阶段 2-8：主按钮改「申请准入」。此前这里是「进入平台 → /login」——
+                    首屏已在 2-2 改过，底部这一处漏改，于是同一页两处 CTA 意图相反：
+                    上面说「平台需白名单准入」，下面却直接把人送进登录页。
+                    进入平台降为次级（给已获准入的人），邮件联系降为文字链。 */}
                 <Link
-                  to="/login"
+                  to="/whitelist-apply"
                   className="inline-flex items-center gap-2 bg-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body"
                   style={{ color: 'var(--color-primary-surface)' }}
                 >
-                  {t('pages.home.collaborate.enterPlatform')} <ArrowRight size={16} />
+                  {t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} />
                 </Link>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2 border border-white/60 text-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body hover:bg-white/10 transition-colors"
+                >
+                  {t('pages.home.collaborate.enterPlatform')}
+                </Link>
+                <a
+                  href="mailto:contact@rmfood.cn"
+                  className="inline-flex items-center gap-2 text-white/80 min-h-[44px] font-normal text-body underline underline-offset-4 hover:text-white transition-colors"
+                >
+                  <Mail size={16} /> {t('pages.home.collaborate.form.secondaryEmail')} contact@rmfood.cn
+                </a>
               </div>
             </div>
 
@@ -762,14 +269,23 @@ function ActMark({ act }: { act: ActKey }) {
 export default function HomePage() {
   const { t } = useTranslation();
   const mainRef = useReveal<HTMLElement>();
+  /* 底色仍由内联样式承载（--bg-canvas）。P2-1 曾改为样式表驱动以铺纸纹，
+     用户反馈观感不佳后已撤回，内联写法原样恢复。 */
   return (
-    <div className="min-h-screen" style={{ background: 'var(--bg-canvas)', color: 'var(--text-primary)' }}>
+    <div className="hp-page min-h-screen" style={{ background: 'var(--bg-canvas)', color: 'var(--text-primary)' }}>
       <HomeSEO />
-      <a
-        href="#hp-main"
-        className="hp-skip-link"
-        style={{ position: 'absolute', left: '-9999px', top: 0, zIndex: 100 }}
-      >
+      {/* P2-2 · 滚动进度指示（设计方向 §6.3「只做 1 条」）。
+          aria-hidden：进度是视觉辅助，读屏用户已有文档结构可导航，朗读百分比只是噪音。
+          纯 CSS 驱动（animation-timeline: scroll()），**零 JS、零滚动监听**；
+          不支持的浏览器整条 display:none（@supports not），不是退化成静止线。
+          线性：进度必须线性，任何缓动都是在撒谎。 */}
+      <div id="hp-scroll-progress" aria-hidden="true" />
+      {/* 跳过链接的位置必须由样式表控制，不能用 inline style。
+          此前这里写死 style={{ left: '-9999px' }}，inline 优先级高于
+          `.hp-skip-link:focus { left: 16px }`，于是键盘用户 Tab 首击时
+          链接虽然拿到了焦点，却仍停在 -9999px 处——跳得对，但看不见。
+          （WCAG 2.4.7 Focus Visible） */}
+      <a href="#hp-main" className="hp-skip-link">
         {t('pages.home.skipLink')}
       </a>
       <HomeNav />
@@ -778,7 +294,11 @@ export default function HomePage() {
         {/* 三层章回：据（凭据）→ 术（方法）→ 合（同行）。
             幕标必须是 section 的**同级前驱**，才能坐在「上一节 padB」之后的缝里、
             且只用自己的底距；若塞进 section 内部，会被该节 padT 推下去变成偏挂。
-            Hero（扉页）与 PlatformOverview（索引）刻意不设幕标。 */}
+            Hero（扉页）刻意不设幕标。
+            设计方向 v1.0 P1-6：原此处的 <PlatformOverview />（索引节）已删除。
+            它 202px / 5 链接，夹在「术」的末节与「合」之间——读者刚读完方法、
+            正要决定行动，却被塞回一份索引；且与顶栏、页脚三重重复。
+            5 个入口由页脚吸收（constants/footerNav.ts），故此处不再需要出口。 */}
         <div className="hp-act">
           <ActMark act="evidence" />
           <DataFoundationSection />
@@ -790,7 +310,6 @@ export default function HomePage() {
           <AlgorithmEnginesSection />
           <InterfaceSection />
         </div>
-        <PlatformOverview />
         <div className="hp-act">
           <ActMark act="together" />
           <Collaborate />

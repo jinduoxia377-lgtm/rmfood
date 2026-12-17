@@ -1,10 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════════════
-   能力支柱区块 · 首页（四大支柱）
-   ───────────────────────────────────────────────────────────────────────────────
-   作用域：#hp-main.hp-home（HomePage.css 也被 /about-platform 加载）。
-   字号：只用九档令牌；卡片标题走 h3 档，正文走 body 档。
-   颜色：只用语义令牌，深色模式自动翻转，无硬编码 hex。
-   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   鑳藉姏鏀煴鍖哄潡 路 棣栭〉锛堝洓澶ф敮鏌憋級
+   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   浣滅敤鍩燂細#hp-main.hp-home锛圚omePage.css 涔熻 /about-platform 鍔犺浇锛夈€?   瀛楀彿锛氬彧鐢ㄤ節妗ｄ护鐗岋紱鍗＄墖鏍囬璧?h3 妗ｏ紝姝ｆ枃璧?body 妗ｃ€?   棰滆壊锛氬彧鐢ㄨ涔変护鐗岋紝娣辫壊妯″紡鑷姩缈昏浆锛屾棤纭紪鐮?hex銆?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
 #hp-main.hp-home .hp-cp-head {
   max-width: 44rem;
@@ -13,13 +9,8 @@
 
 #hp-main.hp-home .hp-cp-title {
   margin: var(--space-apple-sm) 0 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-h1);
-  line-height: var(--lh-h1);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
   color: var(--text-primary);
 }
 
@@ -39,18 +30,17 @@
   background: var(--bg-surface);
 }
 
-/* 序号：取代原来的 44px 图标盒。等宽小字 + tertiary 弱化，不抢标题字骨。
-   与 §4 研发链路 01–05、§5 算法引擎 01–07 连成同一套索引语言。
-   三栏账本式排布由 layout-composition.css 负责（图标列 44px → 序号列）。 */
+/* 搴忓彿锛氬彇浠ｅ師鏉ョ殑 44px 鍥炬爣鐩掋€傜瓑瀹藉皬瀛?+ tertiary 寮卞寲锛屼笉鎶㈡爣棰樺瓧楠ㄣ€?   涓?搂4 鐮斿彂閾捐矾 01鈥?5銆伮? 绠楁硶寮曟搸 01鈥?7 杩炴垚鍚屼竴濂楃储寮曡瑷€銆?   涓夋爮璐︽湰寮忔帓甯冪敱 layout-composition.css 璐熻矗锛堝浘鏍囧垪 44px 鈫?搴忓彿鍒楋級銆?*/
 #hp-main.hp-home .hp-cp-index {
   align-self: center;
   margin: 0;
-  /* 定宽 2ch：等宽字体下 "01" 与 "04" 同宽，序号列才是真的一列；
-     原先靠 grid 的 44px 固定轨撑开，与算法引擎那处（无定宽）不是同一套做法。
-     现两处统一为 2ch + tabular，序号本身自带列宽，不依赖父级栅格。 */
+  /* 瀹氬 2ch锛氱瓑瀹藉瓧浣撲笅 "01" 涓?"04" 鍚屽锛屽簭鍙峰垪鎵嶆槸鐪熺殑涓€鍒楋紱
+     鍘熷厛闈?grid 鐨?44px 鍥哄畾杞ㄦ拺寮€锛屼笌绠楁硶寮曟搸閭ｅ锛堟棤瀹氬锛変笉鏄悓涓€濂楀仛娉曘€?     鐜颁袱澶勭粺涓€涓?2ch + tabular锛屽簭鍙锋湰韬嚜甯﹀垪瀹斤紝涓嶄緷璧栫埗绾ф爡鏍笺€?*/
   width: 2ch;
   flex: none;
-  font-family: var(--font-mono);
+  /* 阶段 3-4：编号归无衬线 + tabular-nums，与 96px folio `01` 同族。 */
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
   letter-spacing: 0;
@@ -59,7 +49,7 @@
 }
 
 @media (max-width: 767px) {
-  /* 窄屏账本折成「序号 + 内容」两列，序号与标题同顶对齐 */
+  /* 绐勫睆璐︽湰鎶樻垚銆屽簭鍙?+ 鍐呭銆嶄袱鍒楋紝搴忓彿涓庢爣棰樺悓椤跺榻?*/
   #hp-main.hp-home .hp-cp-index {
     align-self: start;
   }
@@ -67,13 +57,8 @@
 
 #hp-main.hp-home .hp-cp-card-title {
   margin: 0;
-  font-family: var(--font-serif);
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
   color: var(--text-primary);
 }
 

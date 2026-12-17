@@ -25,7 +25,6 @@ import {
   Loader2, Dna, ChevronRight, ExternalLink, LogIn,
   FlaskConical, Database, CircleDashed, Filter, ArrowUpDown, BookOpen, ListTree,
 } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import {
   usePeptideExplorerStatic,
   fetchPeptides,
@@ -64,7 +63,6 @@ type DetailState =
 
 export function PeptideExplorerSection() {
   const { t, i18n } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const { typeStats, activityTypes } = usePeptideExplorerStatic();
 
   // 分面状态
@@ -230,7 +228,7 @@ export function PeptideExplorerSection() {
   }
 
   return (
-    <section ref={ref} id="about-platform-peptides" className="hp-section hp-about-section--compact" aria-labelledby="hp-platform-peptides-title">
+    <section id="about-platform-peptides" className="hp-section hp-about-section--compact" aria-labelledby="hp-platform-peptides-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.peptideExplorer.eyebrow')}</span>

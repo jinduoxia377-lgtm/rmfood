@@ -12,6 +12,9 @@ import { useReveal } from './useReveal';
 import { HomeNav } from './HomeChrome';
 import SiteFooter from '@/components/layout/SiteFooter';
 import './subpage-typography.css';
+/* 阶段 3-10：中文衬线标题的唯一一处定义（A 组首页 + B 组 hero/CTA + C 组子页）。
+   子页的 h1–h4 规则在这一处，故这里也必须引入。 */
+import './sections/cjk-title.css';
 
 /**
  * className 用于给 <main> 打页型标记。子页传 "hp-subpage"，

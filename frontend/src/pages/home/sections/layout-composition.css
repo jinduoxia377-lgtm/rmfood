@@ -1,42 +1,30 @@
-/* ═══════════════════════════════════════════════════════════════════════════════
-   首页构图与垂直节奏（编辑设计层）
-   ───────────────────────────────────────────────────────────────────────────────
-   实测病灶（Playwright @1440×900）：
-     · Hero 高 604px = 视口 67.1%，首屏下方还露出 296px 下一节——签名瞬间被削弱
-     · 7 个 section 的 padding 全部是 80/80，全页没有一处节奏变化
-     · 内容左边缘去重后只有 175 / 176 / 831 三个值，整页只有一条竖向轴线
-     · section 2/3/4 结构指纹完全相同：head + 栅格，连 eyebrow/h2/lead 都一样
-     · 中文正文被挤进 198–254px 的窄栏：hp-rp-desc 每行 9.5–14 字、
-       hp-cp-card-desc 每行 10.7–11.3 字（中文正文的舒适区间是 25–40 字）
-   本文件只改「版式与度量」，不动字号阶梯、不动颜色令牌、不新增依赖。
-   作用域：#hp-main.hp-home（HomePage.css 也被 /about-platform 加载）。
-   加载顺序：必须晚于 sections/*.css，才能覆盖其栅格声明。
-   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   棣栭〉鏋勫浘涓庡瀭鐩磋妭濂忥紙缂栬緫璁捐灞傦級
+   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   瀹炴祴鐥呯伓锛圥laywright @1440脳900锛夛細
+     路 Hero 楂?604px = 瑙嗗彛 67.1%锛岄灞忎笅鏂硅繕闇插嚭 296px 涓嬩竴鑺傗€斺€旂鍚嶇灛闂磋鍓婂急
+     路 7 涓?section 鐨?padding 鍏ㄩ儴鏄?80/80锛屽叏椤垫病鏈変竴澶勮妭濂忓彉鍖?     路 鍐呭宸﹁竟缂樺幓閲嶅悗鍙湁 175 / 176 / 831 涓変釜鍊硷紝鏁撮〉鍙湁涓€鏉＄珫鍚戣酱绾?     路 section 2/3/4 缁撴瀯鎸囩汗瀹屽叏鐩稿悓锛歨ead + 鏍呮牸锛岃繛 eyebrow/h2/lead 閮戒竴鏍?     路 涓枃姝ｆ枃琚尋杩?198鈥?54px 鐨勭獎鏍忥細hp-rp-desc 姣忚 9.5鈥?4 瀛椼€?       hp-cp-card-desc 姣忚 10.7鈥?1.3 瀛楋紙涓枃姝ｆ枃鐨勮垝閫傚尯闂存槸 25鈥?0 瀛楋級
+   鏈枃浠跺彧鏀广€岀増寮忎笌搴﹂噺銆嶏紝涓嶅姩瀛楀彿闃舵銆佷笉鍔ㄩ鑹蹭护鐗屻€佷笉鏂板渚濊禆銆?   浣滅敤鍩燂細#hp-main.hp-home锛圚omePage.css 涔熻 /about-platform 鍔犺浇锛夈€?   鍔犺浇椤哄簭锛氬繀椤绘櫄浜?sections/*.css锛屾墠鑳借鐩栧叾鏍呮牸澹版槑銆?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
-/* ── 1. Hero 占满首屏（扉页）──
-   签名瞬间应当独占第一屏，而不是被下一节切掉三分之一——实测原先 604px 时，
-   下方 296px 正好露出 §2 的 eyebrow + H2 + lead + 卡片顶边，等于把下一章的
-   标题印在上一章的页脚，首屏有两个开头在抢第一眼。
-
-   ⚠️ padding 必须在这里重设：Hero 的 TSX 原本写 pt-[calc(96px+64px)]（160），
-   但 HomePage.css 的 `.hp-section { padding: 80px 0 }` 是**未分层 CSS**，
-   会压过 Tailwind 工具类（同特异性、源序在后），实测 padT=80——64px 固定
-   导航之下只剩 16px 天头，160 从未生效。
-
-   顶对齐而非垂直居中：居中属 landing page，扉页是顶对齐 + 大地脚。
-   900px 视口下 160 : 296 ≈ 1 : 1.85，正是书籍扉页的天头/地脚比例。
-   用 svh 而非 vh：移动端浏览器地址栏收起/展开会让 vh 跳变。 */
+/* 鈹€鈹€ 1. Hero 鍗犳弧棣栧睆锛堟墘椤碉級鈹€鈹€
+   绛惧悕鐬棿搴斿綋鐙崰绗竴灞忥紝鑰屼笉鏄涓嬩竴鑺傚垏鎺変笁鍒嗕箣涓€鈥斺€斿疄娴嬪師鍏?604px 鏃讹紝
+   涓嬫柟 296px 姝ｅソ闇插嚭 搂2 鐨?eyebrow + H2 + lead + 鍗＄墖椤惰竟锛岀瓑浜庢妸涓嬩竴绔犵殑
+   鏍囬鍗板湪涓婁竴绔犵殑椤佃剼锛岄灞忔湁涓や釜寮€澶村湪鎶㈢涓€鐪笺€?
+   鈿狅笍 padding 蹇呴』鍦ㄨ繖閲岄噸璁撅細Hero 鐨?TSX 鍘熸湰鍐?pt-[calc(96px+64px)]锛?60锛夛紝
+   浣?HomePage.css 鐨?`.hp-section { padding: 80px 0 }` 鏄?*鏈垎灞?CSS**锛?   浼氬帇杩?Tailwind 宸ュ叿绫伙紙鍚岀壒寮傛€с€佹簮搴忓湪鍚庯級锛屽疄娴?padT=80鈥斺€?4px 鍥哄畾
+   瀵艰埅涔嬩笅鍙墿 16px 澶╁ご锛?60 浠庢湭鐢熸晥銆?
+   椤跺榻愯€岄潪鍨傜洿灞呬腑锛氬眳涓睘 landing page锛屾墘椤垫槸椤跺榻?+ 澶у湴鑴氥€?   璁捐鏂瑰悜 v1.0 淇锛氭仮澶?min-height:100svh锛岃銆屾姌鍙犵嚎 = 绔犺妭绾裤€嶃€?     鍘熷疄鐜颁负鐪佹帀 218px 绌虹櫧鑰岀Щ闄?min-height锛岀粨鏋?1440脳900 棣栧睆涓嬫柟
+     闇插嚭涓嬩竴鑺傛爣棰橈紙瀹炴祴 df top=760锛夛紝棣栧睆娌℃湁銆岀炕椤电嚎銆嶏紝璇昏€呬笉鐭ュ凡璇诲畬鎵夐〉銆?     鐜板湪鎶婅繖娈典綑閲忓仛鎴?*鍦拌剼**锛堟皵鍙ｏ級锛岃€屼笉鏄垹鎺夆€斺€斿ぉ澶?160 : 鍦拌剼 鈮?84锛?     绾?1:1.15锛屾帴杩戝彜绫嶆墘椤点€屽ぉ澶т簬鍦般€嶇殑 2:1 鍙樹綋锛?440脳800 鏃朵綑閲忚嚜鍔ㄦ敹锛?     姘镐笉婧㈠嚭锛坒lex + svh锛屼笉鍐欐 height锛夈€?   鐢?svh 鑰岄潪 vh锛氱Щ鍔ㄧ娴忚鍣ㄥ湴鍧€鏍忔敹璧?灞曞紑浼氳 vh 璺冲彉銆?*/
 #hp-main.hp-home .hp-hero {
   display: flex;
-  align-items: flex-start;
-  /* 不再强制满屏（原 min-height:100svh）—— 实测内容高 522 + 天头 160 = 682，
-     900 视口下 hero 本会撑到 900，底部多出 218px 空白；用户指出「第一与第二模块
-     中间空隙」，即这片空。现在 hero 高 = 内容高，下一节（幕标「据」→ 数据底座）
-     自然接上。移除 min-height 后首屏 900 里露出数据底座头部约 100–200px，
-     读者一眼能看到下一章，符合营销页「首屏要有下一屏入口」的惯例。 */
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100svh;
+  /* 涓嬮檺 820锛?440脳800 绗旇鏈笉鑷充簬鎶婂湴鑴氬帇鎴?0銆?*/
+  min-height: max(820px, 100svh);
   padding-top: calc(
     var(--hp-nav-h, 64px) + var(--safe-area-inset-top, 0px) + var(--hp-portico, 96px)
   );
+  /* 鍦拌剼 = 浣欓噺鏈韩锛屾晠 padding-bottom 淇濇寔 0锛涗綑閲忕敱 min-height 鎾戝紑銆?     杩欐槸銆屽ぉ澶村湴鑴氥€嶄笌銆岄灞忛湶鍑恒€嶄袱涓洰鏍囧敮涓€鑳藉悓鏃舵垚绔嬬殑鍐欐硶銆?*/
   padding-bottom: 0;
 }
 
@@ -44,67 +32,60 @@
   width: 100%;
 }
 
-/* 窄屏不强制满屏：51.5px 的 H1 撑不起一整屏，手机首屏更贵。
-   padding 不在此重复 —— 上缘由 --hp-portico、下缘由 --sect-roomy 在移动令牌块里自动收，
-   两个值各只声明一次。 */
+/* 绐勫睆锛?00svh 淇濈暀浣嗕笅闄愰檷鍒?720锛屽洜涓?51.5px 鐨?H1 + 鍥剧増鎾戜笉婊′竴鏁村睆锛?   寮鸿婊″睆浼氳鍦拌剼杩囧帤銆傛墜鏈洪灞忔洿璐碉紝鏁呬笅闄愪綆浜庢闈€?*/
 @media (max-width: 1023px) {
   #hp-main.hp-home .hp-hero {
-    min-height: auto;
+    min-height: max(720px, 100svh);
   }
 }
 
-/* ── 2. 垂直节奏：三档语义（roomy 120 / base 80 / compact 40）──
-   与 /about-platform 同一套语法（--sect-roomy/base/compact），换的是归属：
-     换章 = 读者要停顿来切换「我在读什么」 → roomy / base
-     同簇 = 同一件事的连续展开（4 能力 → 5 环节 → 7 引擎是同一条放大链）→ compact
-   判据沿用本文件原话：「有底色变化时可以少一档，没有底色变化时加一档」——
-   ⇒ 数据底座无底色、又是扉页翻过来的第一章 → roomy；能力支柱有 alt 底色 → base。
+/* 鈹€鈹€ 2. 鍨傜洿鑺傚锛氫笁妗ｈ涔夛紙roomy 120 / base 80 / compact 40锛夆攢鈹€
+   涓?/about-platform 鍚屼竴濂楄娉曪紙--sect-roomy/base/compact锛夛紝鎹㈢殑鏄綊灞烇細
+     鎹㈢珷 = 璇昏€呰鍋滈】鏉ュ垏鎹€屾垜鍦ㄨ浠€涔堛€?鈫?roomy / base
+     鍚岀皣 = 鍚屼竴浠朵簨鐨勮繛缁睍寮€锛? 鑳藉姏 鈫?5 鐜妭 鈫?7 寮曟搸鏄悓涓€鏉℃斁澶ч摼锛夆啋 compact
+   鍒ゆ嵁娌跨敤鏈枃浠跺師璇濓細銆屾湁搴曡壊鍙樺寲鏃跺彲浠ュ皯涓€妗ｏ紝娌℃湁搴曡壊鍙樺寲鏃跺姞涓€妗ｃ€嶁€斺€?   鈬?鏁版嵁搴曞骇鏃犲簳鑹层€佸張鏄墘椤电炕杩囨潵鐨勭涓€绔?鈫?roomy锛涜兘鍔涙敮鏌辨湁 alt 搴曡壊 鈫?base銆?
+   鈿狅笍 鐩搁偦 section 鐨?padding 鍦ㄥ潡娴侀噷**鐩稿姞**锛堜腑闂撮殧鐫€搴曡壊/杈圭嚎锛屼笉濉岄櫡锛夛紝
+   鎵€浠ヨ繖閲岃璁＄殑鏄€岀紳銆嶈€屼笉鏄€屾瘡鑺傜殑杈广€嶏細
+     hero鈫掓嵁 120+120=240 路 鎹啋鏈?120+80=200 路 鏈唴 cp鈫抮p 80+40=120
+     鏈唴 rp鈫抋e 40+40=80 路 ae鈫掔洰 40+40=80 路 鐩啋鍚?40+120=160
 
-   ⚠️ 相邻 section 的 padding 在块流里**相加**（中间隔着底色/边线，不塌陷），
-   所以这里设计的是「缝」而不是「每节的边」：
-     hero→据 120+120=240 · 据→术 120+80=200 · 术内 cp→rp 80+40=120
-     术内 rp→ae 40+40=80 · ae→目 40+40=80 · 目→合 40+120=160
-
-   写法分工（关键）：令牌定「值」（桌面一套、移动一套），selector 定「归属」。
-   7 个 section 里 hero 单列、其余 6 个各出现且仅出现一次 ⇒ 没有任何元素同时命中
-   两条 padding 规则，因此不存在「同特异性靠 import 顺序取胜」的历史病。
-   令牌必须挂 #hp-main.hp-home（1,1,0）而非 #hp-main（1,0,0）：客户端从
-   /about-platform 跳回 / 时 about.css 的 #hp-main{--sect-*} 仍在文档里。 */
+   鍐欐硶鍒嗗伐锛堝叧閿級锛氫护鐗屽畾銆屽€笺€嶏紙妗岄潰涓€濂椼€佺Щ鍔ㄤ竴濂楋級锛宻elector 瀹氥€屽綊灞炪€嶃€?   7 涓?section 閲?hero 鍗曞垪銆佸叾浣?6 涓悇鍑虹幇涓斾粎鍑虹幇涓€娆?鈬?娌℃湁浠讳綍鍏冪礌鍚屾椂鍛戒腑
+   涓ゆ潯 padding 瑙勫垯锛屽洜姝や笉瀛樺湪銆屽悓鐗瑰紓鎬ч潬 import 椤哄簭鍙栬儨銆嶇殑鍘嗗彶鐥呫€?   浠ょ墝蹇呴』鎸?#hp-main.hp-home锛?,1,0锛夎€岄潪 #hp-main锛?,0,0锛夛細瀹㈡埛绔粠
+   /about-platform 璺冲洖 / 鏃?about.css 鐨?#hp-main{--sect-*} 浠嶅湪鏂囨。閲屻€?*/
 #hp-main.hp-home {
-  --sect-roomy: calc(var(--space-apple-section, 80px) * 1.5);   /* 120 */
-  --sect-base: var(--space-apple-section, 80px);                /* 80  */
-  --sect-compact: calc(var(--space-apple-section, 80px) * 0.5); /* 40  */
-  --gap-act-intro: 2rem;   /* 32：幕标底距 */
-  --hp-nav-h: 64px;        /* 固定导航高度 */
-  --hp-portico: 96px;      /* 扉页天头：不是节奏档位，见下 */
+  /* 鈺愨晲鈺?鍨傜洿鑺傚锛堣璁℃柟鍚?v1.0锛夆晲鈺愨晲
+     鍘?120/80/40 鈫?缂?240/200/120/80/80/160锛屾渶澶?鏈€灏?= 3.0銆?     鍏ㄩ〉鍙湁銆屼腑绛夊仠椤裤€嶆病鏈夈€屽ぇ鍋滈】銆嶏細7348px 梅 900 = 8.16 灞忥紝
+     12 涓爣棰?= 姣?612px 閲嶆柊寮€濮嬩竴娆★紝鎵€浠ュ張闀垮張骞炽€?     鍒ゆ嵁锛氱珷鑺傞澶寸皣绾?168px锛屾崲绔犻渶 鈮?.7脳168 鈮?118px 鐨勭┖鐧芥墠璇讳綔銆屾柇銆嶏紱
+     鍘熷疄鐜伴噷鏈唴涓ゅ 80px 浣庝簬闃堝€硷紝涓夎妭杩炶鎴愪竴鑺傘€?     鏂板€?112/64/24 鈫?缂?224/176/112/64/64/136锛屾渶澶?鏈€灏?鈮?3.5锛堟闈級锛?     閰嶅悎 hero 鍦拌剼鍚庢墘椤碘啋棣栫珷 = 184+64+64 鈮?312锛屾瘮鍊煎崌鍒?4.9銆?     鈿狅笍 鍔犲尯鍧楀彧浼氬鍔犮€屽紑澶淬€嶏紙12鈫掓瘡 612px 涓€娆★級锛屽姞缂濇墠浜х敓銆屽仠椤裤€嶃€?*/
+  --sect-roomy: 112px;     /* 鍘?calc(80px * 1.5) = 120 */
+  --sect-base: 64px;       /* 鍘?80 */
+  --sect-compact: 24px;    /* 鍘?calc(80px * 0.5) = 40 */
+  --gap-act-intro: 2rem;   /* 32锛氬箷鏍囧簳璺?*/
+  --hp-nav-h: 64px;        /* 鍥哄畾瀵艰埅楂樺害 */
+  --hp-portico: 96px;      /* 鎵夐〉澶╁ご锛氫笉鏄妭濂忔。浣嶏紝瑙佷笅 */
 }
 
-/* roomy —— 换章且无底色分隔，或全页主题切换。
-   数据底座已紧跟幕标「据」（幕标本身承担分隔），padT 从 120 收到 80，
-   避免「hero 底 → 幕标 → 120 → 标题」堆出 240+ 的视觉空隙。 */
+/* roomy 鈥斺€?鎹㈢珷涓旀棤搴曡壊鍒嗛殧锛屾垨鍏ㄩ〉涓婚鍒囨崲銆?   鏁版嵁搴曞骇宸茬揣璺熷箷鏍囥€屾嵁銆嶏紙骞曟爣鏈韩鎵挎媴鍒嗛殧锛夛紝padT 浠?120 鏀跺埌 80锛?   閬垮厤銆宧ero 搴?鈫?骞曟爣 鈫?120 鈫?鏍囬銆嶅爢鍑?240+ 鐨勮瑙夌┖闅欍€?*/
 #hp-main.hp-home .hp-data-foundation,
 #hp-main.hp-home .hp-cta {
   padding-block: var(--sect-base, 80px);
 }
 
-/* base —— 换章，但 alt 底色已承担分隔 */
+/* base 鈥斺€?鎹㈢珷锛屼絾 alt 搴曡壊宸叉壙鎷呭垎闅?*/
 #hp-main.hp-home .hp-capability-pillars {
   padding-block: var(--sect-base, 80px);
 }
 
-/* compact —— 同簇切片 / 附录 */
+/* compact 鈥斺€?鍚岀皣鍒囩墖 / 闄勫綍 */
 #hp-main.hp-home .hp-research-pipeline,
 #hp-main.hp-home .hp-algorithm-engines,
-#hp-main.hp-home .hp-interface,
-#hp-main.hp-home .hp-overview {
+#hp-main.hp-home .hp-interface {
   padding-block: var(--sect-compact, 40px);
 }
 
-/* ── 3. 能力支柱：四卡栅格 → 账本式横向排列 ──
-   4 列时每列 254px、卡内文字 204px，中文每行只有 10.7–11.3 字，要占 3 行。
-   改为「图标 | 名称 | 说明」三段式账本：说明拿到约 600px 的可读行宽，
-   且四条横线把这一节变成一段「清单」，与上下两节的网格形成对比。
-   这是本页唯一一处用横线而非卡片组织的内容区。 */
+/* 鈹€鈹€ 3. 鑳藉姏鏀煴锛氬洓鍗℃爡鏍?鈫?璐︽湰寮忔í鍚戞帓鍒?鈹€鈹€
+   4 鍒楁椂姣忓垪 254px銆佸崱鍐呮枃瀛?204px锛屼腑鏂囨瘡琛屽彧鏈?10.7鈥?1.3 瀛楋紝瑕佸崰 3 琛屻€?   鏀逛负銆屽浘鏍?| 鍚嶇О | 璇存槑銆嶄笁娈靛紡璐︽湰锛氳鏄庢嬁鍒扮害 600px 鐨勫彲璇昏瀹斤紝
+   涓斿洓鏉℃í绾挎妸杩欎竴鑺傚彉鎴愪竴娈点€屾竻鍗曘€嶏紝涓庝笂涓嬩袱鑺傜殑缃戞牸褰㈡垚瀵规瘮銆?   杩欐槸鏈〉鍞竴涓€澶勭敤妯嚎鑰岄潪鍗＄墖缁勭粐鐨勫唴瀹瑰尯銆?*/
 #hp-main.hp-home .hp-cp-grid {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
@@ -140,8 +121,7 @@
   max-width: var(--measure-body);
 }
 
-/* 账本式在窄屏要折成「图标 + 内容」两列：4fr:7fr 在 320px 会把文字列压到
-   160px 以下，英文标题与描述在那里必然溢出（实测 /en @390、@320）。 */
+/* 璐︽湰寮忓湪绐勫睆瑕佹姌鎴愩€屽浘鏍?+ 鍐呭銆嶄袱鍒楋細4fr:7fr 鍦?320px 浼氭妸鏂囧瓧鍒楀帇鍒?   160px 浠ヤ笅锛岃嫳鏂囨爣棰樹笌鎻忚堪鍦ㄩ偅閲屽繀鐒舵孩鍑猴紙瀹炴祴 /en @390銆丂320锛夈€?*/
 @media (max-width: 767px) {
   #hp-main.hp-home .hp-cp-card {
     grid-template-columns: 44px minmax(0, 1fr);
@@ -159,16 +139,15 @@
   }
 }
 
-/* ── 4. 研发链路：五列横排 → 纵向时间轴 ──
-   5 列时每列 198px，描述每行 9.5–14 字、要占 3–4 行；德文复合词在这么窄的
-   栏里必然溢出（只能靠 hyphens 硬断）。横向五栏在多语言下不可靠。
-   改为左侧序号脊 + 纵向时间轴：说明拿到整行宽度，流程方向由上至下依然成立。 */
+/* 鈹€鈹€ 4. 鐮斿彂閾捐矾锛氫簲鍒楁í鎺?鈫?绾靛悜鏃堕棿杞?鈹€鈹€
+   5 鍒楁椂姣忓垪 198px锛屾弿杩版瘡琛?9.5鈥?4 瀛椼€佽鍗?3鈥? 琛岋紱寰锋枃澶嶅悎璇嶅湪杩欎箞绐勭殑
+   鏍忛噷蹇呯劧婧㈠嚭锛堝彧鑳介潬 hyphens 纭柇锛夈€傛í鍚戜簲鏍忓湪澶氳瑷€涓嬩笉鍙潬銆?   鏀逛负宸︿晶搴忓彿鑴?+ 绾靛悜鏃堕棿杞达細璇存槑鎷垮埌鏁磋瀹藉害锛屾祦绋嬫柟鍚戠敱涓婅嚦涓嬩緷鐒舵垚绔嬨€?*/
 #hp-main.hp-home .hp-rp-track {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
 
-/* 竖向连接线：44px 标记的中心线 = left 22px */
+/* 绔栧悜杩炴帴绾匡細44px 鏍囪鐨勪腑蹇冪嚎 = left 22px */
 #hp-main.hp-home .hp-rp-track::before {
   display: block;
   top: 22px;
@@ -191,7 +170,7 @@
   padding-bottom: 0;
 }
 
-/* 标记回到栅格流内（原先绝对定位，是为横向排布准备的） */
+/* 鏍囪鍥炲埌鏍呮牸娴佸唴锛堝師鍏堢粷瀵瑰畾浣嶏紝鏄负妯悜鎺掑竷鍑嗗鐨勶級 */
 #hp-main.hp-home .hp-rp-marker {
   position: relative;
   grid-column: 1;
@@ -205,8 +184,7 @@
   grid-column: 2;
 }
 
-/* 序号并入标题行：等宽小字、tertiary 弱化，不抢标题字骨。
-   原先序号自占一行，纵向排布下 5 个环节就是 5×30px 的多余高度。 */
+/* 搴忓彿骞跺叆鏍囬琛岋細绛夊灏忓瓧銆乼ertiary 寮卞寲锛屼笉鎶㈡爣棰樺瓧楠ㄣ€?   鍘熷厛搴忓彿鑷崰涓€琛岋紝绾靛悜鎺掑竷涓?5 涓幆鑺傚氨鏄?5脳30px 鐨勫浣欓珮搴︺€?*/
 #hp-main.hp-home .hp-rp-name::before {
   content: attr(data-order);
   margin-right: 0.9em;
@@ -222,100 +200,18 @@
   max-width: var(--measure-body);
 }
 
-/* ── 5. 平台入口：5 张大卡 → 一条紧凑链接行 ──
-   原先是 596px 的卡片阵列，且 h2 用 sr-only 隐藏——视觉上是一块**没有标题的
-   卡片堆**，而卡片主题里前 4 个刚刚已在上面四节展示过。它本来只是「再往深一层」
-   的出口，不该再占掉近一屏。改为可见小标题 + 一行 5 个链接。 */
-/* 标题用 h2 语义 + --fs-h1 刻度：本节 h1 在 figure 档（48→96），
-   --fs-h1 这一档全页空置，故 section 标题占用它（与 /about-platform 同值 40）。
-   档位按「刻度秩」取，不按元素名 —— 40/25 = 1.6 才能让"中等"这一级成立，
-   原先 32/25 = 1.28 只是刻度上的一步，读作"稍大的卡片标题"。
-   「附录」的感觉改由 48px 的紧凑上下间距 + 单行链接来表达，不靠压字号。 */
-#hp-main.hp-home .hp-overview-title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-h1);
-  line-height: var(--lh-h1);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;   /* 本节此前是 5 个 section 标题里唯一漏掉 balance 的一条 */
-  color: var(--text-primary);
-}
-
-/* 头部下方统一 32px 气口：与 data-foundation / capability-pillars / research-pipeline /
-   algorithm-engines / interface 五节的头→内容间距（实测均为 32）对齐。
-   原先 24px 是唯一一个脱离 32 的节头间距。 */
-#hp-main.hp-home .hp-overview-head {
-  margin-bottom: var(--space-apple-xl);
-}
-
-#hp-main.hp-home .hp-overview-links {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-#hp-main.hp-home .hp-overview-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5em;
-  min-height: 44px; /* WCAG 2.5.8 */
-  padding: 0 var(--space-apple-lg);
-  border: 1px solid var(--border-default);
-  border-radius: 0;   /* 线书语言：与 .hp-plate img / .hp-if-cell img 的 0 圆角一致 */
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  letter-spacing: 0;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-#hp-main.hp-home .hp-overview-link:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-#hp-main.hp-home .hp-overview-link svg {
-  flex: none;
-  transition: transform 0.2s ease;
-}
-
-#hp-main.hp-home .hp-overview-link:hover svg {
-  transform: translateX(2px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #hp-main.hp-home .hp-overview-link svg {
-    transition: none;
-  }
-}
-
-@media (max-width: 1023px) {
-  #hp-main.hp-home .hp-overview-links {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  #hp-main.hp-home .hp-overview-links {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* ── 6. 合作区：竖向堆叠 → 左右分栏 ──
-   此前「标题 + 段落 + 表单 + 两个按钮」自上而下堆，整节 1244px，是全页最高的
-   一节（占文档高 21%），一个表单把版面压成了柱子；段落行宽 672px / 每行 38 字，
-   也偏宽。分栏后文案与表单并置，文案拿到约 460px（28 字/行）的可读行宽。 */
+/* §5 平台入口（.hp-overview）—— 已删除（设计方向 v1.0 P1-6）。
+   该节 202px / 5 链接，位于「器」与「门」之间，与顶栏、页脚三重重复。
+   5 个入口由页脚吸收（constants/footerNav.ts），故此处连同全部样式一并删除，
+   不留死规则。全页区块数 12 → 9。 */
+/* 鈹€鈹€ 6. 鍚堜綔鍖猴細绔栧悜鍫嗗彔 鈫?宸﹀彸鍒嗘爮 鈹€鈹€
+   姝ゅ墠銆屾爣棰?+ 娈佃惤 + 琛ㄥ崟 + 涓や釜鎸夐挳銆嶈嚜涓婅€屼笅鍫嗭紝鏁磋妭 1244px锛屾槸鍏ㄩ〉鏈€楂樼殑
+   涓€鑺傦紙鍗犳枃妗ｉ珮 21%锛夛紝涓€涓〃鍗曟妸鐗堥潰鍘嬫垚浜嗘煴瀛愶紱娈佃惤琛屽 672px / 姣忚 38 瀛楋紝
+   涔熷亸瀹姐€傚垎鏍忓悗鏂囨涓庤〃鍗曞苟缃紝鏂囨鎷垮埌绾?460px锛?8 瀛?琛岋級鐨勫彲璇昏瀹姐€?*/
 #hp-main.hp-home .hp-cta-panel {
   display: grid;
-  /* 文案列 1fr（拿剩余宽度），表单固定 26rem=416。
-     原先 5fr/7fr → 413/578：表单比文案栏宽 1.4 倍，读作「表单主导」，
-     与「先说服再填写」的转化层级相反；且 54 字号的标题在 413 栏里必然折行。 */
+  /* 鏂囨鍒?1fr锛堟嬁鍓╀綑瀹藉害锛夛紝琛ㄥ崟鍥哄畾 26rem=416銆?     鍘熷厛 5fr/7fr 鈫?413/578锛氳〃鍗曟瘮鏂囨鏍忓 1.4 鍊嶏紝璇讳綔銆岃〃鍗曚富瀵笺€嶏紝
+     涓庛€屽厛璇存湇鍐嶅～鍐欍€嶇殑杞寲灞傜骇鐩稿弽锛涗笖 54 瀛楀彿鐨勬爣棰樺湪 413 鏍忛噷蹇呯劧鎶樿銆?*/
   grid-template-columns: minmax(0, 1fr) 26rem;
   gap: var(--space-apple-xl);
   align-items: start;
@@ -323,13 +219,13 @@
 
 #hp-main.hp-home .hp-cta-copy > p {
   max-width: var(--measure-lead);
-  margin-top: var(--space-apple-lg);   /* 24：与全站 h2 → 导语同档 */
+  margin-top: var(--space-apple-lg);   /* 24锛氫笌鍏ㄧ珯 h2 鈫?瀵艰鍚屾。 */
 }
 
 #hp-main.hp-home .hp-cta-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);   /* 16：同网格，两个按钮之间有分量差不被挤压 */
+  gap: var(--space-4);   /* 16锛氬悓缃戞牸锛屼袱涓寜閽箣闂存湁鍒嗛噺宸笉琚尋鍘?*/
   margin-top: var(--space-apple-xl);
 }
 
@@ -338,22 +234,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* 单栏时表单要跟在文案之后，给文案与按钮留出下间距 */
+  /* 鍗曟爮鏃惰〃鍗曡璺熷湪鏂囨涔嬪悗锛岀粰鏂囨涓庢寜閽暀鍑轰笅闂磋窛 */
   #hp-main.hp-home .hp-cta-actions {
     margin-bottom: var(--space-apple-xl);
   }
 }
 
-/* ── 7. 行宽收口 + 中文断行算法 ──
-   两个此前没被发现的度量缺陷：
-   ① cpl（总字数 ÷ 行数）是均值，会掩盖「满行 + 短尾」的孤字。
-      hp-df-lead 容器 704px / 20px 字号 = 35 字容量，文案 38 字 → 实际断成
-      **35 + 3**，末行只剩 3 个字；hp-ae-lead 文案 91 字断成 35/35/21，均值
-      30.3 看起来「合格」，但两条同级别导语的右边界根本对不齐。
-      收口到 30em 后：df-lead → 30+8，ae-lead → 30/30/30，右边界一致。
-   ② text-wrap: pretty 对**纯中文基本无效**：它靠词边界重排，而 CJK 每字
-      都是断点、没有空格，Chromium 无法把末行吸收进前一行。必须改用
-      balance（Chromium 内 ≤6 行有效），它能把 35+3 均成 19+19。 */
+/* 鈹€鈹€ 7. 琛屽鏀跺彛 + 涓枃鏂绠楁硶 鈹€鈹€
+   涓や釜姝ゅ墠娌¤鍙戠幇鐨勫害閲忕己闄凤細
+   鈶?cpl锛堟€诲瓧鏁?梅 琛屾暟锛夋槸鍧囧€硷紝浼氭帺鐩栥€屾弧琛?+ 鐭熬銆嶇殑瀛ゅ瓧銆?      hp-df-lead 瀹瑰櫒 704px / 20px 瀛楀彿 = 35 瀛楀閲忥紝鏂囨 38 瀛?鈫?瀹為檯鏂垚
+      **35 + 3**锛屾湯琛屽彧鍓?3 涓瓧锛沨p-ae-lead 鏂囨 91 瀛楁柇鎴?35/35/21锛屽潎鍊?      30.3 鐪嬭捣鏉ャ€屽悎鏍笺€嶏紝浣嗕袱鏉″悓绾у埆瀵艰鐨勫彸杈圭晫鏍规湰瀵逛笉榻愩€?      鏀跺彛鍒?30em 鍚庯細df-lead 鈫?30+8锛宎e-lead 鈫?30/30/30锛屽彸杈圭晫涓€鑷淬€?   鈶?text-wrap: pretty 瀵?*绾腑鏂囧熀鏈棤鏁?*锛氬畠闈犺瘝杈圭晫閲嶆帓锛岃€?CJK 姣忓瓧
+      閮芥槸鏂偣銆佹病鏈夌┖鏍硷紝Chromium 鏃犳硶鎶婃湯琛屽惛鏀惰繘鍓嶄竴琛屻€傚繀椤绘敼鐢?      balance锛圕hromium 鍐?鈮? 琛屾湁鏁堬級锛屽畠鑳芥妸 35+3 鍧囨垚 19+19銆?*/
 #hp-main.hp-home .hp-df-lead,
 #hp-main.hp-home .hp-ae-lead,
 #hp-main.hp-home .hp-lead,
@@ -369,18 +260,15 @@
   text-wrap: balance;
 }
 
-/* KPI 描述保持 3 列下的 297px（属「摘要档」，≤2 行可接受，升 2 列会让 6 张
-   数字卡变 3 行、破坏数字区的紧凑感）。但登记 30 字硬上限：文案一旦超长
-   就必须移出栅格，否则行数失控。 */
+/* KPI 鎻忚堪淇濇寔 3 鍒椾笅鐨?297px锛堝睘銆屾憳瑕佹。銆嶏紝鈮? 琛屽彲鎺ュ彈锛屽崌 2 鍒椾細璁?6 寮?   鏁板瓧鍗″彉 3 琛屻€佺牬鍧忔暟瀛楀尯鐨勭揣鍑戞劅锛夈€備絾鐧昏 30 瀛楃‖涓婇檺锛氭枃妗堜竴鏃﹁秴闀?   灏卞繀椤荤Щ鍑烘爡鏍硷紝鍚﹀垯琛屾暟澶辨帶銆?*/
 #hp-main.hp-home .hp-df-desc {
   max-width: var(--measure-body);
   text-wrap: balance;
 }
 
-/* ── 9. Hero 右栏图版化 ──
-   原先是一张没有 caption 的裸 SVG——在编辑设计里，无 caption 的图就是装饰。
-   包成 <figure> + <figcaption> 并加一条 hairline 后它才成为「图版」：
-   读者知道这是什么、也知道它不是实测数据。 */
+/* 鈹€鈹€ 9. Hero 鍙虫爮鍥剧増鍖?鈹€鈹€
+   鍘熷厛鏄竴寮犳病鏈?caption 鐨勮８ SVG鈥斺€斿湪缂栬緫璁捐閲岋紝鏃?caption 鐨勫浘灏辨槸瑁呴グ銆?   鍖呮垚 <figure> + <figcaption> 骞跺姞涓€鏉?hairline 鍚庡畠鎵嶆垚涓恒€屽浘鐗堛€嶏細
+   璇昏€呯煡閬撹繖鏄粈涔堛€佷篃鐭ラ亾瀹冧笉鏄疄娴嬫暟鎹€?*/
 #hp-main.hp-home .hp-hero-figure {
   margin: 0;
 }
@@ -397,45 +285,30 @@
   text-wrap: balance;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   §10 · 幕标（据 / 术 / 合）：把 /about-platform 的章回语言移植到首页
-   ───────────────────────────────────────────────────────────────────────────────
-   几何与 about 的 .hp-about-act__marker 同构（衬线 / --fs-display / .34 水印 / aria-hidden），
-   但两处刻意不同：
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   搂10 路 骞曟爣锛堟嵁 / 鏈?/ 鍚堬級锛氭妸 /about-platform 鐨勭珷鍥炶瑷€绉绘鍒伴椤?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   鍑犱綍涓?about 鐨?.hp-about-act__marker 鍚屾瀯锛堣‖绾?/ --fs-display / .34 姘村嵃 / aria-hidden锛夛紝
+   浣嗕袱澶勫埢鎰忎笉鍚岋細
 
-     ① font-weight 400 + font-synthesis-weight: none
-        about 用 600，而系统中文没有 600 字面 —— 浏览器合成假粗（about.css P16 实测
-        96px 墨量 400→9.109% / 600→17.413%，1.91×）。宋体大字本就该 Regular 呈现，
-        假粗会把横细竖粗压平，与「字骨 + 留白」的红线相反。
-     ② letter-spacing 恒 0，不写 html[lang^="zh"] 前缀
-        幕标在 zh 是单字、在 en/de 是罗马数字。前者必须 0（CJK 红线），
-        后者 0.06em 的收益也只有 3.84px 尾随 —— 用 lang 去代理"字形"是
-        lang 与字形不一致时会判错的模式，这里直接绕开。
+     鈶?font-weight 400 + font-synthesis-weight: none
+        about 鐢?600锛岃€岀郴缁熶腑鏂囨病鏈?600 瀛楅潰 鈥斺€?娴忚鍣ㄥ悎鎴愬亣绮楋紙about.css P16 瀹炴祴
+        96px 澧ㄩ噺 400鈫?.109% / 600鈫?7.413%锛?.91脳锛夈€傚畫浣撳ぇ瀛楁湰灏辫 Regular 鍛堢幇锛?        鍋囩矖浼氭妸妯粏绔栫矖鍘嬪钩锛屼笌銆屽瓧楠?+ 鐣欑櫧銆嶇殑绾㈢嚎鐩稿弽銆?     鈶?letter-spacing 鎭?0锛屼笉鍐?html[lang^="zh"] 鍓嶇紑
+        骞曟爣鍦?zh 鏄崟瀛椼€佸湪 en/de 鏄綏椹暟瀛椼€傚墠鑰呭繀椤?0锛圕JK 绾㈢嚎锛夛紝
+        鍚庤€?0.06em 鐨勬敹鐩婁篃鍙湁 3.84px 灏鹃殢 鈥斺€?鐢?lang 鍘讳唬鐞?瀛楀舰"鏄?        lang 涓庡瓧褰笉涓€鑷存椂浼氬垽閿欑殑妯″紡锛岃繖閲岀洿鎺ョ粫寮€銆?
+   涓轰粈涔堣瑙夋潈閲嶆渶浣庡嵈瀛楀彿鏈€澶э細灞傜骇鍒ゆ嵁涓嶆槸瀛楀彿锛屾槸鍣０銆?   h2锛?0px 瀹炶壊锛? 鐪夋爣锛?2.8px 绛夊瀹炶壊锛? 绔犲洖鑴婏紙40px / 34% 閫忔槑 + 缁嗙嚎锛夈€?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
-   为什么视觉权重最低却字号最大：层级判据不是字号，是噪声。
-   h2（40px 实色）> 眉标（12.8px 等宽实色）> 章回脊（40px / 34% 透明 + 细线）。
-   ═══════════════════════════════════════════════════════════════════════════════ */
-
-/* 章回脊（原为一个 64px 悬空半透明大字，已重设计）：
-   单字 + 一条向右延伸到版心右缘的细线，构成一条「脊」。
-   为什么不再是裸水印：一个孤零零的 64px 半透明字，读者无法判断它是装饰、
-   是残影、还是渲染出错 —— 它没有任何结构参照物。加一条同基线的细线之后，
-   它立刻被读成「章回标记」：字是标记，线是这一章的起始横线。
-   字号同时从 64 收到 40：64 与 section h2（40）和 hero h1（96）都不成比例，
-   40 与 h2 同档，读作「这一章的题头」，而不是第三级标题。 */
+/* 绔犲洖鑴婏紙鍘熶负涓€涓?64px 鎮┖鍗婇€忔槑澶у瓧锛屽凡閲嶈璁★級锛?   鍗曞瓧 + 涓€鏉″悜鍙冲欢浼稿埌鐗堝績鍙崇紭鐨勭粏绾匡紝鏋勬垚涓€鏉°€岃剨銆嶃€?   涓轰粈涔堜笉鍐嶆槸瑁告按鍗帮細涓€涓闆堕浂鐨?64px 鍗婇€忔槑瀛楋紝璇昏€呮棤娉曞垽鏂畠鏄楗般€?   鏄畫褰便€佽繕鏄覆鏌撳嚭閿?鈥斺€?瀹冩病鏈変换浣曠粨鏋勫弬鐓х墿銆傚姞涓€鏉″悓鍩虹嚎鐨勭粏绾夸箣鍚庯紝
+   瀹冪珛鍒昏璇绘垚銆岀珷鍥炴爣璁般€嶏細瀛楁槸鏍囪锛岀嚎鏄繖涓€绔犵殑璧峰妯嚎銆?   瀛楀彿鍚屾椂浠?64 鏀跺埌 40锛?4 涓?section h2锛?0锛夊拰 hero h1锛?6锛夐兘涓嶆垚姣斾緥锛?   40 涓?h2 鍚屾。锛岃浣溿€岃繖涓€绔犵殑棰樺ご銆嶏紝鑰屼笉鏄涓夌骇鏍囬銆?*/
 #hp-main.hp-home .hp-act__mark {
   display: flex;
   align-items: center;
-  gap: 1.25rem;                   /* 字与线之间 20px 的气口 */
-  max-width: 72rem;               /* = max-w-6xl，与 section 内容壳同宽 */
+  gap: 1.25rem;                   /* 瀛椾笌绾夸箣闂?20px 鐨勬皵鍙?*/
+  max-width: 79rem;               /* = max-w-6xl锛屼笌 section 鍐呭澹冲悓瀹?*/
   margin: 0 auto var(--gap-act-intro, 2rem);
   padding: 0 1.5rem;              /* = px-6 */
   user-select: none;
 }
 
-/* 脊线：flex:1 吃掉剩余宽度，1px、与基线同色系。
-   它替代了上一版没有的「结构参照物」，同时天然填满版心右缘 ——
-   不需要给宽度算任何数，也永远不会溢出。 */
+/* 鑴婄嚎锛歠lex:1 鍚冩帀鍓╀綑瀹藉害锛?px銆佷笌鍩虹嚎鍚岃壊绯汇€?   瀹冩浛浠ｄ簡涓婁竴鐗堟病鏈夌殑銆岀粨鏋勫弬鐓х墿銆嶏紝鍚屾椂澶╃劧濉弧鐗堝績鍙崇紭 鈥斺€?   涓嶉渶瑕佺粰瀹藉害绠椾换浣曟暟锛屼篃姘歌繙涓嶄細婧㈠嚭銆?*/
 #hp-main.hp-home .hp-act__mark::after {
   content: '';
   flex: 1 1 auto;
@@ -444,97 +317,66 @@
 }
 
 #hp-main.hp-home .hp-act__glyph {
-  font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', 'STSong', 'SimSun', serif);
-  font-size: var(--fs-h1, 2.5rem);       /* 1440 → 40；390 → 28.8（clamp 下限） */
-  line-height: var(--lh-h1, 1.15);
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: var(--fs-h2, 2.5rem);       /* 1440 鈫?40锛?90 鈫?28.8锛坈lamp 涓嬮檺锛?*/
+  line-height: 1;
   font-weight: 400;
   font-synthesis-weight: none;
   letter-spacing: 0;
   color: var(--color-primary);
-  opacity: 0.34;                  /* 水印感：这是章回脊与各节 h2 的主区分 */
+  /* 璁捐鏂瑰悜 v1.0銆岀紪鍙疯瑷€銆嶈鍐筹細骞曟爣**淇濈暀骞跺己鍖?*锛岀珷鍙峰垹闄ゃ€?     鍘熺姸 opacity .34 = 鎮┖姘村嵃锛涚幇 .48 + 宸︾晫鏍?鈫?銆岄绛俱€嶃€?     3 瀛楋紙鎹?鏈?鍚堬級璇箟灏侀棴銆佷笁璇彲璇戙€佸畫浣撳瓧楠紝鏄叏椤电浜屼釜涓浗姘旇川閿氱偣锛?     鑰?96px 绔犲彿 01鈥?6 涓庡畠閲嶅琛ㄨ揪绔犺妭搴忥紝涓?mono 澶ф暟瀛楀湪涓枃璇鏄鏉ョ墿銆?     鐣屾牸锛?px 绔栫嚎 + 16px 姘斿彛锛夋槸鎷撶墖/纰戝笘鐨勫熀鏈娉曪紝姣旀姇褰辨洿銆屼腑鍥姐€嶃€?*/
+  opacity: 0.48;
+  border-left: 1px solid currentColor;
+  padding-left: 16px;
 }
 
-/* 左边缘必须与 section 内容壳重合（1440 下都 = 176）。
-   about 的幕引用固定 1.5rem，≥1024 会比 section 的 lg:px-8 向左偏 8px —— 这个偏差不要复制。 */
+/* 宸﹁竟缂樺繀椤讳笌 section 鍐呭澹抽噸鍚堬紙1440 涓嬮兘 = 176锛夈€?   about 鐨勫箷寮曠敤鍥哄畾 1.5rem锛屸墺1024 浼氭瘮 section 鐨?lg:px-8 鍚戝乏鍋?8px 鈥斺€?杩欎釜鍋忓樊涓嶈澶嶅埗銆?*/
 @media (min-width: 1024px) {
   #hp-main.hp-home .hp-act__mark { padding: 0 2rem; }
 }
 
-/* 移动端：只改令牌，不改 padding 规则 —— 这是「令牌定值 / selector 定归属」的全部收益。
-   ⚠️ 这段是必需品而非优化项：layout-composition.css 里 6 条 section padding 是
-   (1,2,0) 且不在任何 media query 内，稳压 HomePage.css 的 .hp-section 减半规则，
-   所以首页今天在手机上跑的是**完整桌面间距**。不写这段，padding-block: var(--sect-roomy)
-   在手机上仍会解析成 120。
-   断点用 768（与 about.css 的令牌块、HomePage.css 的 .hp-section 减半同断点），
-   避免 767/768 之间出现「令牌还是桌面值、兜底已减半」的一像素夹层。
-   --hp-portico 72 = 改前手机天头（136 = 64 nav + 72），首屏观感不变。 */
+/* 绉诲姩绔細鍙敼浠ょ墝锛屼笉鏀?padding 瑙勫垯 鈥斺€?杩欐槸銆屼护鐗屽畾鍊?/ selector 瀹氬綊灞炪€嶇殑鍏ㄩ儴鏀剁泭銆?   鈿狅笍 杩欐鏄繀闇€鍝佽€岄潪浼樺寲椤癸細layout-composition.css 閲?6 鏉?section padding 鏄?   (1,2,0) 涓斾笉鍦ㄤ换浣?media query 鍐咃紝绋冲帇 HomePage.css 鐨?.hp-section 鍑忓崐瑙勫垯锛?   鎵€浠ラ椤典粖澶╁湪鎵嬫満涓婅窇鐨勬槸**瀹屾暣妗岄潰闂磋窛**銆備笉鍐欒繖娈碉紝padding-block: var(--sect-roomy)
+   鍦ㄦ墜鏈轰笂浠嶄細瑙ｆ瀽鎴?120銆?   鏂偣鐢?768锛堜笌 about.css 鐨勪护鐗屽潡銆丠omePage.css 鐨?.hp-section 鍑忓崐鍚屾柇鐐癸級锛?   閬垮厤 767/768 涔嬮棿鍑虹幇銆屼护鐗岃繕鏄闈㈠€笺€佸厹搴曞凡鍑忓崐銆嶇殑涓€鍍忕礌澶瑰眰銆?   --hp-portico 72 = 鏀瑰墠鎵嬫満澶╁ご锛?36 = 64 nav + 72锛夛紝棣栧睆瑙傛劅涓嶅彉銆?*/
 @media (max-width: 768px) {
   #hp-main.hp-home {
-    --sect-roomy: 4rem;      /* 64 */
-    --sect-base: 3rem;       /* 48 */
-    --sect-compact: 1.5rem;  /* 24 */
-    --gap-act-intro: 1.5rem; /* 24 */
-    --hp-portico: 4.5rem;    /* 72 */
+    /* 璁捐鏂瑰悜 v1.0锛氱Щ鍔ㄧ涔熸彁姣斿€笺€?       鍘?64/48/24 鈫?128/96/48锛屾渶澶?鏈€灏?= 2.67锛屼粛鍋忓钩銆?       鏂?96/56/24 鈫?192/112/48锛屾渶澶?鏈€灏?= 4.0锛屼笌妗岄潰 4.9 鍚岄噺绾с€?*/
+    --sect-roomy: 6rem;      /* 96  鈫?鍘?64 */
+    --sect-base: 3.5rem;     /* 56  鈫?鍘?48 */
+    --sect-compact: 1.5rem;  /* 24  涓嶅彉 */
+    --gap-act-intro: 1.5rem; /* 24  涓嶅彉 */
+    --hp-portico: 4.5rem;    /* 72  涓嶅彉 */
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   §11 · 构图增量：用「位移与占位」制造版面变化
-   ───────────────────────────────────────────────────────────────────────────────
-   实测（1440×900）首页 7 节里 6 节的内容左轴都是 x=176，4 个 section 的头部块宽度
-   都是 704 且位置相同，内容宽度全部顶满 1088 —— 版面单调的机制不是「列少」
-   （实测已有 2/3/5 轨），而是「单轴 + 同构头部 + 满宽」。
-   下面三件事全部不改栏宽，因此不可能产出窄栏（中文行宽红线 25–35 字/行不受影响）。
-   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   搂11 路 鏋勫浘澧為噺锛氱敤銆屼綅绉讳笌鍗犱綅銆嶅埗閫犵増闈㈠彉鍖?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   瀹炴祴锛?440脳900锛夐椤?7 鑺傞噷 6 鑺傜殑鍐呭宸﹁酱閮芥槸 x=176锛? 涓?section 鐨勫ご閮ㄥ潡瀹藉害
+   閮芥槸 704 涓斾綅缃浉鍚岋紝鍐呭瀹藉害鍏ㄩ儴椤舵弧 1088 鈥斺€?鐗堥潰鍗曡皟鐨勬満鍒朵笉鏄€屽垪灏戙€?   锛堝疄娴嬪凡鏈?2/3/5 杞級锛岃€屾槸銆屽崟杞?+ 鍚屾瀯澶撮儴 + 婊″銆嶃€?   涓嬮潰涓変欢浜嬪叏閮ㄤ笉鏀规爮瀹斤紝鍥犳涓嶅彲鑳戒骇鍑虹獎鏍忥紙涓枃琛屽绾㈢嚎 25鈥?5 瀛?琛屼笉鍙楀奖鍝嶏級銆?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
-/* §11.1 算法引擎第 7 项跨满两列 ——「总纲行」收口
-   现状：7 项铺 2 列 = 4 行，第 4 行右格 528px 空着（algorithm-engines.css 把它记为
-   「第 4 行右格留白」）。而第 7 项「统一调度器 + Bandit」在语义上本就是其余 6 个
-   引擎的上位调度者 —— 让它真的占满一行，空槽变成收口行，并与账本式
-   .hp-cp-grid > :last-child 的 border-bottom 形成同一套收口语言。
-   行宽验算：全行 1088px；标题 8–14 字 @25px，容量 43 字 → 仍 1 行，不拉长。
-   ≤639px 时 ae-list 已是单列，1 / -1 等价于单列，无副作用。 */
+/* 搂11.1 绠楁硶寮曟搸绗?7 椤硅法婊′袱鍒?鈥斺€斻€屾€荤翰琛屻€嶆敹鍙?   鐜扮姸锛? 椤归摵 2 鍒?= 4 琛岋紝绗?4 琛屽彸鏍?528px 绌虹潃锛坅lgorithm-engines.css 鎶婂畠璁颁负
+   銆岀 4 琛屽彸鏍肩暀鐧姐€嶏級銆傝€岀 7 椤广€岀粺涓€璋冨害鍣?+ Bandit銆嶅湪璇箟涓婃湰灏辨槸鍏朵綑 6 涓?   寮曟搸鐨勪笂浣嶈皟搴﹁€?鈥斺€?璁╁畠鐪熺殑鍗犳弧涓€琛岋紝绌烘Ы鍙樻垚鏀跺彛琛岋紝骞朵笌璐︽湰寮?   .hp-cp-grid > :last-child 鐨?border-bottom 褰㈡垚鍚屼竴濂楁敹鍙ｈ瑷€銆?   琛屽楠岀畻锛氬叏琛?1088px锛涙爣棰?8鈥?4 瀛?@25px锛屽閲?43 瀛?鈫?浠?1 琛岋紝涓嶆媺闀裤€?   鈮?39px 鏃?ae-list 宸叉槸鍗曞垪锛? / -1 绛変环浜庡崟鍒楋紝鏃犲壇浣滅敤銆?*/
 #hp-main.hp-home .hp-ae-list > .hp-ae-item:last-child {
   grid-column: 1 / -1;
   border-bottom: 1px solid var(--border-default);
 }
 
-/* §11.2 能力支柱头部：保持与其他 section 同一左轴（176）。
-   ⚠️ 曾试过右移 68px 去吸附账本标题轴（x=244），已撤回：
-   四个 section 的头部（眉标→h2→导语）是同一套语法、共享同一左轴，
-   单独把其中一节缩进 68px，在同一屏里读作「错位」而不是「版式」——
-   对齐两根近轴的价值，抵不上破坏这套共享语法的代价。
-   若将来真要收拾 176/208/244 三根伪轴，应在四个 section 上一起做，
-   而不是只动其中一节。 */
+/* 搂11.2 鑳藉姏鏀煴澶撮儴锛氫繚鎸佷笌鍏朵粬 section 鍚屼竴宸﹁酱锛?76锛夈€?   鈿狅笍 鏇捐瘯杩囧彸绉?68px 鍘诲惛闄勮处鏈爣棰樿酱锛坸=244锛夛紝宸叉挙鍥烇細
+   鍥涗釜 section 鐨勫ご閮紙鐪夋爣鈫抙2鈫掑璇級鏄悓涓€濂楄娉曘€佸叡浜悓涓€宸﹁酱锛?   鍗曠嫭鎶婂叾涓竴鑺傜缉杩?68px锛屽湪鍚屼竴灞忛噷璇讳綔銆岄敊浣嶃€嶈€屼笉鏄€岀増寮忋€嶁€斺€?   瀵归綈涓ゆ牴杩戣酱鐨勪环鍊硷紝鎶典笉涓婄牬鍧忚繖濂楀叡浜娉曠殑浠ｄ环銆?   鑻ュ皢鏉ョ湡瑕佹敹鎷?176/208/244 涓夋牴浼酱锛屽簲鍦ㄥ洓涓?section 涓婁竴璧峰仛锛?   鑰屼笉鏄彧鍔ㄥ叾涓竴鑺傘€?*/
 
-/* §11.3 数据底座：规则线保持与版心同宽（176→1264）。
-   ⚠️ 曾试过向右挂边出血 32px（右缘到 1296，吃满容器 padding-box），已撤回：
-   只向右出血、左缘仍停在 176，使这张表的左右边缘不对称 ——
-   在一张「三列等宽、上下三条通栏细线」的表上，单侧外伸会被读成对齐错误，
-   而不是活字里的挂边（挂边需要在两侧都成立，或至少有一个明显的版心外参考物）。
-   行宽本来就够（346.67px / 16px ≈ 21.7 字，卡片文案 ≤26 字、≤2 行），
-   出血只多 10.67px，收益抵不上破坏左右对称的代价。 */
+/* 搂11.3 鏁版嵁搴曞骇锛氳鍒欑嚎淇濇寔涓庣増蹇冨悓瀹斤紙176鈫?264锛夈€?   鈿狅笍 鏇捐瘯杩囧悜鍙虫寕杈瑰嚭琛€ 32px锛堝彸缂樺埌 1296锛屽悆婊″鍣?padding-box锛夛紝宸叉挙鍥烇細
+   鍙悜鍙冲嚭琛€銆佸乏缂樹粛鍋滃湪 176锛屼娇杩欏紶琛ㄧ殑宸﹀彸杈圭紭涓嶅绉?鈥斺€?   鍦ㄤ竴寮犮€屼笁鍒楃瓑瀹姐€佷笂涓嬩笁鏉￠€氭爮缁嗙嚎銆嶇殑琛ㄤ笂锛屽崟渚у浼镐細琚鎴愬榻愰敊璇紝
+   鑰屼笉鏄椿瀛楅噷鐨勬寕杈癸紙鎸傝竟闇€瑕佸湪涓や晶閮芥垚绔嬶紝鎴栬嚦灏戞湁涓€涓槑鏄剧殑鐗堝績澶栧弬鑰冪墿锛夈€?   琛屽鏈潵灏卞锛?46.67px / 16px 鈮?21.7 瀛楋紝鍗＄墖鏂囨 鈮?6 瀛椼€佲墹2 琛岋級锛?   鍑鸿鍙 10.67px锛屾敹鐩婃姷涓嶄笂鐮村潖宸﹀彸瀵圭О鐨勪唬浠枫€?*/
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   §12 · 章节题头：统一的题头语法 + 换章节的题头线
-   ───────────────────────────────────────────────────────────────────────────────
-   实测四处题头的构成此前不一致：
-     df  眉标 + h2 + 导语
-     cp  眉标 + h2（无导语）
-     rp  眉标 + h2
-     ae  h2 + 导语（无眉标）
-   读者无法从题头判断「这一节是开新章还是上一章的延续」。现确立一条语法：
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   搂12 路 绔犺妭棰樺ご锛氱粺涓€鐨勯澶磋娉?+ 鎹㈢珷鑺傜殑棰樺ご绾?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   瀹炴祴鍥涘棰樺ご鐨勬瀯鎴愭鍓嶄笉涓€鑷达細
+     df  鐪夋爣 + h2 + 瀵艰
+     cp  鐪夋爣 + h2锛堟棤瀵艰锛?     rp  鐪夋爣 + h2
+     ae  h2 + 瀵艰锛堟棤鐪夋爣锛?   璇昏€呮棤娉曚粠棰樺ご鍒ゆ柇銆岃繖涓€鑺傛槸寮€鏂扮珷杩樻槸涓婁竴绔犵殑寤剁画銆嶃€傜幇纭珛涓€鏉¤娉曪細
 
-     换章节（据 / 术 的章首：df、cp）  → 题头线 + 眉标 + h2 [+ 导语]
-     同簇节（术 的内部切片：rp、ae）    → 眉标或导语 + h2
+     鎹㈢珷鑺傦紙鎹?/ 鏈?鐨勭珷棣栵細df銆乧p锛? 鈫?棰樺ご绾?+ 鐪夋爣 + h2 [+ 瀵艰]
+     鍚岀皣鑺傦紙鏈?鐨勫唴閮ㄥ垏鐗囷細rp銆乤e锛?   鈫?鐪夋爣鎴栧璇?+ h2
 
-   题头线是 40px 的主色 hairline，压在眉标之上 16px 处 ——
-   它比一条通栏分隔线克制（不横贯版面），又足以把「章首」与「章内」区分开。
-   这也顺带补上了「四个题头长得一模一样」的单调问题：变化来自题头线，
-   而不是位移（位移方案试过，会被读成错位，已撤回见 §11.2）。
-
-   间距同时收口为 眉标 ─12─ h2 ─24─ 导语（原 h2 下是 17px，
-   与眉标的 12 几乎同档，层级信号反了：眉标↔标题 应比 标题↔正文 更紧）。 */
+   棰樺ご绾挎槸 40px 鐨勪富鑹?hairline锛屽帇鍦ㄧ湁鏍囦箣涓?16px 澶?鈥斺€?   瀹冩瘮涓€鏉￠€氭爮鍒嗛殧绾垮厠鍒讹紙涓嶆í璐増闈級锛屽張瓒充互鎶娿€岀珷棣栥€嶄笌銆岀珷鍐呫€嶅尯鍒嗗紑銆?   杩欎篃椤哄甫琛ヤ笂浜嗐€屽洓涓澶撮暱寰椾竴妯′竴鏍枫€嶇殑鍗曡皟闂锛氬彉鍖栨潵鑷澶寸嚎锛?   鑰屼笉鏄綅绉伙紙浣嶇Щ鏂规璇曡繃锛屼細琚鎴愰敊浣嶏紝宸叉挙鍥炶 搂11.2锛夈€?
+   闂磋窛鍚屾椂鏀跺彛涓?鐪夋爣 鈹€12鈹€ h2 鈹€24鈹€ 瀵艰锛堝師 h2 涓嬫槸 17px锛?   涓庣湁鏍囩殑 12 鍑犱箮鍚屾。锛屽眰绾т俊鍙峰弽浜嗭細鐪夋爣鈫旀爣棰?搴旀瘮 鏍囬鈫旀鏂?鏇寸揣锛夈€?*/
 #hp-main.hp-home .hp-df-head::before,
 #hp-main.hp-home .hp-cp-head::before,
 #hp-main.hp-home .hp-rp-head::before,
@@ -548,71 +390,30 @@
   background: var(--color-primary);
 }
 
-/* 章序号：每节右上角一个 96px 等宽大数字（01–06），
-   把 7 个同形 section 读成「章节」，而不是 7 个等价的块。
-   ⚠️ 必须挂到 section（不是 head）：前四节的 head 有 max-width:44rem，
-   章号相对 head 定位会落在版面中间（x=880）而不是右缘（x=1264）。
-   section 的 padding-box 右缘 = 版面右缘；用 section 的 ::after，
-   并与 head 的 ::before（题头线）区分开，互不冲突。 */
-#hp-main.hp-home .hp-hero {
-  counter-reset: hp-chapter 0;
-  counter-increment: none;
-}
+/* 绔犲簭鍙凤紙96px 绛夊澶ф暟瀛?01鈥?6锛夆€斺€?宸插垹闄わ紙璁捐鏂瑰悜 v1.0锛?   鍘熺姸锛氭瘡鑺傚彸涓婅 top:80px / right:32px 鐨?96px 绛夊鏁板瓧锛宱pacity .14銆?   鍒犻櫎鐞嗙敱锛堜簲浣嶄笓瀹朵腑涓や綅鐙珛鎻愬嚭銆侀甯瀹氾級锛?     1. 瀹冧笌骞曟爣鍗曞瓧銆屾嵁/鏈?鍚堛€嶏紙40px 瀹嬩綋锛?*閲嶅琛ㄨ揪绔犺妭搴?*锛?        鍚屼竴鍙崇紭鍑虹幇涓ゅ銆岀鍑犵珷銆嶄俊鍙凤紝璇昏€呬笉鐭ラ亾璇ヤ俊鍝竴涓€?     2. 瀹冩槸 `position:absolute; right:32px` 鐨?*鏃犺酱鍏冪礌** 鈥斺€?        涓嶈惤鍦?12 鏍忎换浣曚竴鏉℃爮绾夸笂锛岀牬鍧?5.2 鑺傘€屼袱鏍硅酱銆嶇殑瑙勫垯銆?     3. mono 澶ф暟瀛楀湪涓枃璇鏄鏉ヨ姹囷紱鐪熸鐨勪腑鍥界紪鍙疯娉曟槸
+        銆屽箷鏍囧崟瀛?+ 鐣屾牸 + 棰樺ご绾裤€嶏紝宸茬敱 .hp-act__glyph 鎵挎媴銆?   淇濈暀锛歝ounter-reset/increment 涓€骞跺垹闄わ紙鍚﹀垯 250+ 澶勬棤鍏?CSS 浠嶄細璁＄畻璁℃暟锛夈€?   `.hp-section` 鐨?position:relative 淇濈暀 鈥斺€?鍏跺畠浼厓绱犲彲鑳戒緷璧栧畠銆?*/
 #hp-main.hp-home .hp-section:not(.hp-hero):not(.hp-cta) {
-  counter-increment: hp-chapter;
   position: relative;
 }
-#hp-main.hp-home .hp-section:not(.hp-hero):not(.hp-cta)::after {
-  content: counter(hp-chapter, decimal-leading-zero);
-  position: absolute;
-  top: 80px;
-  right: 32px;
-  font-family: var(--font-mono);
-  font-size: 96px;
-  line-height: 1;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  color: var(--color-primary);
-  opacity: 0.14;
-  pointer-events: none;
-  user-select: none;
-}
-@media (max-width: 767px) {
-  #hp-main.hp-home .hp-section:not(.hp-hero):not(.hp-cta)::after {
-    display: none;   /* 窄屏 96px 数字占 105px 宽，会压正文 */
-  }
-}
 
-/* 题头内三段统一间距：眉标 ─12─ h2 ─24─ 导语。
-   ⚠️ 眉标必须 margin-bottom: 0 而不是 12：.hp-eyebrow 是 inline-block，
-   它的 margin 不与 h2 的块级 margin 折叠，两者**相加**。
-   实测眉标 mb 12 + h2 mt 12 = 24，与「h2→导语」的 24 拉平，层级信号消失。
-   并入 h2 的 margin-top 后，眉标→标题 = 12、标题→导语 = 24。
-
-   ⚠️ 必须只作用于「换章节」的两处题头（.hp-df-head / .hp-cp-head），
-   不能全局写 .hp-eyebrow { margin: 0 } —— Hero 的眉标下面直接是 96px 的 h1，
-   而 h1 没有 margin-top 补偿，全局归零后眉标距 H1 只剩 2.7px（实测），
-   读作贴在一起。Hero 的眉标保留原有的 margin-bottom。 */
+/* 棰樺ご鍐呬笁娈电粺涓€闂磋窛锛氱湁鏍?鈹€12鈹€ h2 鈹€24鈹€ 瀵艰銆?   鈿狅笍 鐪夋爣蹇呴』 margin-bottom: 0 鑰屼笉鏄?12锛?hp-eyebrow 鏄?inline-block锛?   瀹冪殑 margin 涓嶄笌 h2 鐨勫潡绾?margin 鎶樺彔锛屼袱鑰?*鐩稿姞**銆?   瀹炴祴鐪夋爣 mb 12 + h2 mt 12 = 24锛屼笌銆宧2鈫掑璇€嶇殑 24 鎷夊钩锛屽眰绾т俊鍙锋秷澶便€?   骞跺叆 h2 鐨?margin-top 鍚庯紝鐪夋爣鈫掓爣棰?= 12銆佹爣棰樷啋瀵艰 = 24銆?
+   鈿狅笍 蹇呴』鍙綔鐢ㄤ簬銆屾崲绔犺妭銆嶇殑涓ゅ棰樺ご锛?hp-df-head / .hp-cp-head锛夛紝
+   涓嶈兘鍏ㄥ眬鍐?.hp-eyebrow { margin: 0 } 鈥斺€?Hero 鐨勭湁鏍囦笅闈㈢洿鎺ユ槸 96px 鐨?h1锛?   鑰?h1 娌℃湁 margin-top 琛ュ伩锛屽叏灞€褰掗浂鍚庣湁鏍囪窛 H1 鍙墿 2.7px锛堝疄娴嬶級锛?   璇讳綔璐村湪涓€璧枫€侶ero 鐨勭湁鏍囦繚鐣欏師鏈夌殑 margin-bottom銆?*/
 #hp-main.hp-home .hp-df-head .hp-eyebrow,
 #hp-main.hp-home .hp-cp-head .hp-eyebrow,
+#hp-main.hp-home .hp-rp-head .hp-eyebrow,
 #hp-main.hp-home .hp-if-head .hp-eyebrow {
   margin-bottom: 0;
 }
 
 #hp-main.hp-home .hp-df-lead,
 #hp-main.hp-home .hp-ae-lead {
-  margin-top: var(--space-apple-lg);   /* 24：原 17px(=--space-apple-md) */
+  margin-top: var(--space-apple-lg);   /* 24锛氬師 17px(=--space-apple-md) */
 }
 
-/* ── 12. Hero 右栏「门楣」：01 大号等宽数字 + 图版名 ──
-   现状：右栏只有一张 433×349 的图版贴在顶部，下方 240px 空场 →
-   首屏重心整体偏左，右栏像「飘着一张插图」。
-   改法：图版上方加一个 96px 的 01 门楣（与 h1 同档字号），右栏因此
-   有了页眉 → 图版结构；01 是版面里唯一的大号非文字锚点，
-   左文右数形成对角动线（眉标→h1→01→图版）。
-   ⚠️ h1 96px 六字需 576px，左栏必须 ≥580px：本规则不动栅格列宽，
-      只改右栏内部（folio 占位 105px 高 + 图版原高度），不影响左栏。 */
+/* 鈹€鈹€ 12. Hero 鍙虫爮銆岄棬妤ｃ€嶏細01 澶у彿绛夊鏁板瓧 + 鍥剧増鍚?鈹€鈹€
+   鐜扮姸锛氬彸鏍忓彧鏈変竴寮?433脳349 鐨勫浘鐗堣创鍦ㄩ《閮紝涓嬫柟 240px 绌哄満 鈫?   棣栧睆閲嶅績鏁翠綋鍋忓乏锛屽彸鏍忓儚銆岄鐫€涓€寮犳彃鍥俱€嶃€?   鏀规硶锛氬浘鐗堜笂鏂瑰姞涓€涓?96px 鐨?01 闂ㄦィ锛堜笌 h1 鍚屾。瀛楀彿锛夛紝鍙虫爮鍥犳
+   鏈変簡椤电湁 鈫?鍥剧増缁撴瀯锛?1 鏄増闈㈤噷鍞竴鐨勫ぇ鍙烽潪鏂囧瓧閿氱偣锛?   宸︽枃鍙虫暟褰㈡垚瀵硅鍔ㄧ嚎锛堢湁鏍団啋h1鈫?1鈫掑浘鐗堬級銆?   鈿狅笍 h1 96px 鍏瓧闇€ 576px锛屽乏鏍忓繀椤?鈮?80px锛氭湰瑙勫垯涓嶅姩鏍呮牸鍒楀锛?      鍙敼鍙虫爮鍐呴儴锛坒olio 鍗犱綅 105px 楂?+ 鍥剧増鍘熼珮搴︼級锛屼笉褰卞搷宸︽爮銆?*/
 #hp-main.hp-home .hp-hero-folio {
   display: flex;
   align-items: baseline;
@@ -620,8 +421,14 @@
   margin: 0 0 var(--space-apple-sm);
 }
 #hp-main.hp-home .hp-hero-folio__num {
-  font-family: var(--font-mono);
-  font-size: var(--fs-figure);        /* 96，与 h1 同档 */
+  /* 阶段 3-4（决策 ⑤）：96px 的 `01` 从等宽面换到无衬线面。
+     等宽面在 96px 上的问题是字骨：Consolas 的数字是「编程字形」，
+     笔画末端带小衬脚、字腔偏方，放大到 96px 后与旁边 Georgia/宋体的
+     h1 抢视线，形成「一行两套字骨」。换成 --font-sans 后数字与拉丁同源，
+     tabular-nums 保证等宽对位（等宽族的唯一功能优势得以保留）。
+     保留 font-variant-numeric 与 letter-spacing: 0，只换面。 */
+  font-family: var(--font-sans);
+  font-size: var(--fs-figure);        /* 96，与 h1 同档。 */
   line-height: 0.96;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -630,7 +437,10 @@
   color: var(--color-primary);
 }
 #hp-main.hp-home .hp-hero-folio__label {
-  font-family: var(--font-mono);
+  /* 阶段 3-4：图注含中文（「黄芪结构示意 · 实线=组成…」）。
+     等宽栈的 CJK 回退是衬线面，于是同一行里拉丁走 Consolas、汉字走宋体，
+     出现「一行两套字骨」。图注不是代码，改无衬线与正文同源。 */
+  font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: 1.4;
   letter-spacing: 0;
@@ -638,14 +448,8 @@
   text-wrap: balance;
 }
 
-/* ── 14. Hero 图版：加上栏名与节点编号（HTML 层，随语言切换）──
-   原图只有 10 个圆 + 11 条线，没有任何文字 —— 读者看见 10 个气泡连成线，
-   但不知道谁是药材、谁是成分、谁是靶点，只是一张散点装饰。
-   现在：
-   · 栏名「药材 / 成分 / 靶点」在顶部（等宽 12.8px，列中心对齐）
-   · 节点编号 H1…T3 贴在各节点右侧
-   · 底部图例带文字「实线=组成 / 虚线=关联」
-   ⚠️ 全部用 HTML 文字，SVG 内零文字（SVG 里的字不会随语言切换）。 */
+/* 鈹€鈹€ 14. Hero 鍥剧増锛氬姞涓婃爮鍚嶄笌鑺傜偣缂栧彿锛圚TML 灞傦紝闅忚瑷€鍒囨崲锛夆攢鈹€
+   鍘熷浘鍙湁 10 涓渾 + 11 鏉＄嚎锛屾病鏈変换浣曟枃瀛?鈥斺€?璇昏€呯湅瑙?10 涓皵娉¤繛鎴愮嚎锛?   浣嗕笉鐭ラ亾璋佹槸鑽潗銆佽皝鏄垚鍒嗐€佽皝鏄澏鐐癸紝鍙槸涓€寮犳暎鐐硅楗般€?   鐜板湪锛?   路 鏍忓悕銆岃嵂鏉?/ 鎴愬垎 / 闈剁偣銆嶅湪椤堕儴锛堢瓑瀹?12.8px锛屽垪涓績瀵归綈锛?   路 鑺傜偣缂栧彿 H1鈥3 璐村湪鍚勮妭鐐瑰彸渚?   路 搴曢儴鍥句緥甯︽枃瀛椼€屽疄绾?缁勬垚 / 铏氱嚎=鍏宠仈銆?   鈿狅笍 鍏ㄩ儴鐢?HTML 鏂囧瓧锛孲VG 鍐呴浂鏂囧瓧锛圫VG 閲岀殑瀛椾笉浼氶殢璇█鍒囨崲锛夈€?*/
 #hp-main.hp-home .hp-hero-plate {
   display: flex;
   flex-direction: column;
@@ -654,19 +458,18 @@
 #hp-main.hp-home .hp-hero-cols {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 0 24px;              /* 基线 x=24..336 的内缩 */
+  padding: 0 24px;              /* 鍩虹嚎 x=24..336 鐨勫唴缂?*/
 }
 #hp-main.hp-home .hp-hero-colname {
-  font-family: var(--font-mono);
+  /* 阶段 3-4：「药材 / 成分 / 靶点」是中文列名，改无衬线与图版其余文字同源。 */
+  font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
   letter-spacing: 0;
   color: var(--text-tertiary, var(--text-secondary));
   text-align: center;
 }
-/* 栏界竖线要与栏名对齐：栏名中心需落在 121 / 239（栏界 x）。
-   viewBox 360 中栏中心 = 62/180/298，对应百分比 17.2% / 50% / 82.8%。
-   三栏 grid 均分时中心在 16.7% / 50% / 83.3% —— 差异 0.5% 可忽略。 */
+/* 鏍忕晫绔栫嚎瑕佷笌鏍忓悕瀵归綈锛氭爮鍚嶄腑蹇冮渶钀藉湪 121 / 239锛堟爮鐣?x锛夈€?   viewBox 360 涓爮涓績 = 62/180/298锛屽搴旂櫨鍒嗘瘮 17.2% / 50% / 82.8%銆?   涓夋爮 grid 鍧囧垎鏃朵腑蹇冨湪 16.7% / 50% / 83.3% 鈥斺€?宸紓 0.5% 鍙拷鐣ャ€?*/
 #hp-main.hp-home .hp-hero-plate__body {
   position: relative;
 }
@@ -678,15 +481,18 @@
 #hp-main.hp-home .hp-hero-nodelabel {
   position: absolute;
   transform: translate(-50%, 0);
-  font-family: var(--font-mono);
-  font-size: 12.8px;
+  /* 阶段 3-4：节点标签混合中西（「黄芪甲苷」/「NF-κB」）。
+     等宽栈下汉字落宋体、拉丁落 Consolas，同一个 SVG 里两种字骨；
+     改无衬线后中西同源。tabular-nums 原本已有，保留。 */
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
   line-height: 1;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   white-space: nowrap;
   text-align: center;
-  /* 标签压在节点下方：给一块与画布同色的底，避免连线从字上穿过 */
+  /* 鏍囩鍘嬪湪鑺傜偣涓嬫柟锛氱粰涓€鍧椾笌鐢诲竷鍚岃壊鐨勫簳锛岄伩鍏嶈繛绾夸粠瀛椾笂绌胯繃 */
   background: var(--bg-canvas, #f8fafc);
   padding: 0 2px;
 }
@@ -694,13 +500,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-apple-lg);
-  padding-left: 24px;           /* 与基线起点同轴 */
+  padding-left: 24px;           /* 涓庡熀绾胯捣鐐瑰悓杞?*/
 }
 #hp-main.hp-home .hp-hero-legend__item {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-mono);
+  /* 阶段 3-4：「组成 / 关联」是中文，改无衬线与图版其余文字同源。 */
+  font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
   letter-spacing: 0;
@@ -711,15 +518,121 @@
 }
 #hp-main.hp-home .hp-hero-legend .hp-graph-edge--composition,
 #hp-main.hp-home .hp-hero-legend .hp-graph-edge--association {
-  /* 图例线样沿用同一套线重/虚线，不走非缩放描边（这里是 28px 小样） */
+  /* 鍥句緥绾挎牱娌跨敤鍚屼竴濂楃嚎閲?铏氱嚎锛屼笉璧伴潪缂╂斁鎻忚竟锛堣繖閲屾槸 28px 灏忔牱锛?*/
   vector-effect: none;
 }
 
-/* ── 13. 合作区去圆角：全页唯一的圆角大块（8–11px）是全站最明显的 SaaS 信号。 ──
-   实测整页只有 CTA 段、表单、输入框、提交按钮带圆角，其余全是直角；
-   这一块因此读作「贴进去的 App 组件」而不是账本页。
-   改为全直角后，全页统一到「线书」语汇。 */
+/* 鈹€鈹€ 13. 鍚堜綔鍖哄幓鍦嗚锛氬叏椤靛敮涓€鐨勫渾瑙掑ぇ鍧楋紙8鈥?1px锛夋槸鍏ㄧ珯鏈€鏄庢樉鐨?SaaS 淇″彿銆?鈹€鈹€
+   瀹炴祴鏁撮〉鍙湁 CTA 娈点€佽〃鍗曘€佽緭鍏ユ銆佹彁浜ゆ寜閽甫鍦嗚锛屽叾浣欏叏鏄洿瑙掞紱
+   杩欎竴鍧楀洜姝よ浣溿€岃创杩涘幓鐨?App 缁勪欢銆嶈€屼笉鏄处鏈〉銆?   鏀逛负鍏ㄧ洿瑙掑悗锛屽叏椤电粺涓€鍒般€岀嚎涔︺€嶈姹囥€?*/
 #hp-main.hp-home .hp-cta .rounded-\[var\(--radius-Apple-sm\)\],
 #hp-main.hp-home .hp-cta .rounded-\[var\(--radius-Apple-md\)\] {
   border-radius: 0;
+}
+
+/* ═══ P1-4 · 移动端 Hero 图版复活（设计方向 v1.0 §6.4）═══
+   病根：figure 带 `hidden lg:block`，<1024px 时整块图版消失，
+   只剩一条 64px 装饰带（.hp-hero-motif-band）—— 有图元、无栏名、无图注、无图例，
+   等于「右栏的论据在移动端被删掉了」，读者只能看到结论看不到证据。
+
+   处置：把图版还给移动端，隐藏那条装饰带（它与图版重复）。
+
+   ⚠️ 与设计文档的两处**有意偏差**（文档建议不可直接照抄）：
+   1. 文档写 `.hp-hero-graph{ view-box:0 0 240 290 }` —— 但 `view-box` 不是 CSS 属性，
+      viewBox 只能作 SVG 属性改，无法从样式层覆盖。真要做「横向裁切」得同时缩放
+      .hp-hero-nodelabels 的百分比定位，否则节点编号会与圆点错位 —— 得不偿失。
+   2. 故改用「满宽 + 右缘羽化」：图版按容器宽度自然缩放（342px → 高约 275px），
+      1.25px 描边靠 `vector-effect:non-scaling-stroke` 保持，12.8px 标签是 HTML 文字
+      不随 SVG 缩放，两者都不会失效。羽化给的是「版面被裁切」的编辑观感，
+      且不破坏任何坐标对齐 —— 观感达成，正确性不牺牲。
+
+   代价（如实记录）：移动端 Hero 高度增加约 275px。因 P0-6 已把移动端 Hero 设为
+   `min-height:max(720px,100svh)`，图版会撑高首屏；这是恢复论据的必要成本。 */
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-hero-figure {
+    display: block;
+    margin-top: 32px;
+  }
+
+  /* 96px 的 01 门楣是桌面版面的对角动线，移动端单列下只会把图注推远，是噪音。 */
+  #hp-main.hp-home .hp-hero-folio__num {
+    display: none;
+  }
+
+  /* 装饰带与图版重复：图版回来了，带就该退场（它本就只在 <lg 出现）。 */
+  #hp-main.hp-home .hp-hero-motif-band {
+    display: none;
+  }
+
+  /* 右缘羽化：让图版读作「被版面裁切」，而不是「一张缩小的插图」。
+     mask 用 #000→transparent，浏览器按 alpha 通道处理，深浅主题都成立。
+     ⚠️ 只羽化 .hp-hero-plate__body（承载 SVG 的那一层），**不能**加在
+     .hp-hero-plate 上：plate 里还包含 .hp-hero-cols（栏名）与 .hp-hero-legend
+     （图例文字），整层羽化会把图例第二项的右半边字也擦掉 —— 那是内容，
+     不是装饰，擦掉等于把「虚线=关联」这条信息读残。 */
+  #hp-main.hp-home .hp-hero-plate__body {
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 74%, transparent 100%);
+            mask-image: linear-gradient(90deg, #000 0%, #000 74%, transparent 100%);
+  }
+
+  /* 三栏名在 342px 下每栏仅 90px，「药材 / 成分 / 靶点」会各自折行。
+     两栏 + 左对齐后与图版左缘齐，读作边注而不是表头。 */
+  #hp-main.hp-home .hp-hero-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 12px;
+  }
+
+  /* 图例：去掉 24px 基线缩进（移动端基线不缩），字号降到 caption 下限防溢出，
+     允许换行 —— 两条图例在 342px 内并排会挤成 11px 以下。 */
+  #hp-main.hp-home .hp-hero-legend {
+    padding-left: 0;
+    flex-wrap: wrap;
+    gap: var(--space-apple-md, 16px);
+  }
+  #hp-main.hp-home .hp-hero-legend__item {
+    font-size: var(--fs-caption);
+  }
+}
+
+
+/* ═══ P1-5 · 折叠区（补充信息：organization / phone）═══
+   原生 <details> 自带 disclosure 语义与键盘操作，这里只做三件事：
+   去掉浏览器默认三角、换成与全站一致的 chevron、开合时旋转 90°。
+   ⚠️ summary 保留 min-h-[44px]（在 TSX 的 className 里）：WCAG 2.5.8 触控目标。 */
+#hp-main.hp-home .hp-cta-extra > summary {
+  list-style: none;          /* 标准 */
+}
+#hp-main.hp-home .hp-cta-extra > summary::-webkit-details-marker {
+  display: none;             /* WebKit 默认三角 */
+}
+#hp-main.hp-home .hp-cta-extra__chev {
+  flex: none;
+  /* P2-3：chevron 是「折叠/展开」语义 → 收束 settle（末段减速到位），不是起势。 */
+  transition: transform var(--duration-mid, 400ms) var(--ease-settle, cubic-bezier(0.30, 0, 0.12, 1));
+}
+/* 展开态：chevron 由「›」转成「⌄」的中间态，读作「已打开」。
+   只转 transform，不改图标字形 —— 避免 1 帧内的图标替换闪烁。 */
+#hp-main.hp-home .hp-cta-extra[open] > summary .hp-cta-extra__chev {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  #hp-main.hp-home .hp-cta-extra__chev { transition: none; }
+}
+
+
+/* ── 阶段 3-11：平板节奏档 ────────────────────────────────────────────────
+   改前只有两档：≤768 手机（96/56/24）与 ≥1024 桌面（112/64/24）。
+   769–1023 这一段（iPad 竖屏、Surface、折叠屏展开）跑的是**完整桌面间距**，
+   在 834px 宽的屏幕上留 112px 的空 —— 而内容其实比桌面更早开始换行。
+
+   补上中间档 88/56/24。相对宽度比才是判断依据，不是绝对值：
+     手机 96/390 = 24.6%   ·  平板 88/834 = 10.6%   ·  桌面 112/1200 = 9.3%
+   三档依次收敛，符合「屏越窄、留白相对越多」的既定比例逻辑。
+   base 与手机同为 56，是因为 769–1023 段内容换行程度与手机接近；
+   只有 roomy（hero / CTA / 转幕出血）需要比手机略收。 */
+@media (min-width: 769px) and (max-width: 1023px) {
+  #hp-main.hp-home {
+    --sect-roomy: 88px;
+    --sect-base: 56px;
+  }
 }

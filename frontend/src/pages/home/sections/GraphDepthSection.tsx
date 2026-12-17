@@ -15,7 +15,6 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Handshake, Scale, Route, Link2, Stethoscope, Apple } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import { useSyncStats, formatKpiNumber } from '../aboutData';
 import '../about.css';
 import '../graph-graphics.css'; // 本轨专属：网络母题图形层（覆盖 about.css 的扁条/整体 opacity）
@@ -27,7 +26,6 @@ function fmt(n: number | undefined): string | null {
 
 export function GraphDepthSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const stats = useSyncStats();
   const kg = stats?.knowledge_graph;
 
@@ -47,7 +45,7 @@ export function GraphDepthSection() {
   const restRel = relations.filter((r) => r !== heroRel);
 
   return (
-    <section ref={ref} id="about-graph-depth" className="hp-section hp-about-grid-bg hp-about-section--compact" aria-labelledby="hp-about-graph-depth-title">
+    <section id="about-graph-depth" className="hp-section hp-about-grid-bg hp-about-section--compact" aria-labelledby="hp-about-graph-depth-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-6">
           <span className="hp-eyebrow">{t('pages.about.graphDepth.eyebrow')}</span>

@@ -34,7 +34,6 @@ import {
   ChevronDown,
   FlaskConical,
 } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import {
   fetchCrossSearch,
   formatDecimal1,
@@ -87,7 +86,6 @@ function isPotential(c: CrossSearchCompound): boolean {
 
 export function NetworkPharmacologySection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const [searchParams, setSearchParams] = useSearchParams();
   const herbParam = searchParams.get('herb') ?? '';
 
@@ -168,7 +166,7 @@ export function NetworkPharmacologySection() {
   const showSkeleton = loading || !herb;
 
   return (
-    <section ref={ref} id="about-platform-explore" className="hp-section hp-about-climax" aria-labelledby="hp-platform-explore-title">
+    <section id="about-platform-explore" className="hp-section hp-about-climax" aria-labelledby="hp-platform-explore-title">
       {/* 幕头（h2 + eyebrow + lead）无条件渲染在 section 顶部——这幕恒有身份、aria 恒有效，
           不再与 cross-search 成败耦合（此前失败即整幕无头）。 */}
       <div className="hp-about-climax__band">

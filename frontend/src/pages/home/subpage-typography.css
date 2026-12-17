@@ -16,11 +16,6 @@
 /* 标题一律：衬线 + 400 + 禁用合成粗体 + 中文零字距。
    与首页 #hp-main.hp-home 用的是同一套规则，只是作用域不同。 */
 #hp-main.hp-subpage :is(h1, h2, h3, h4) {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
   color: var(--text-primary);
 }
 

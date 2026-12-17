@@ -29,7 +29,13 @@
   margin: 0 0 var(--space-apple-md);
   padding-bottom: var(--space-apple-sm);
   border-bottom: 1px solid var(--border-default);
-  font-family: var(--font-mono);
+  /* 2026-12：mono → sans。
+     --font-mono 是 JetBrains Mono 栈，本项目不加载该字体，实测落到 Consolas；
+     Consolas 没有中文字形，中文按 unicode-range 回退到 STSong。
+     结果是同一条中文图注里 **37 个汉字是宋体、3 个拉丁字符是 Consolas**
+     （CDP getPlatformFontsForNode 实测）—— 一行两套字体、两套 x-height。
+     等宽只留给序号与数字列（.hp-if-index / KPI），中文文本一律用正文字。 */
+  font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
   letter-spacing: 0;                    /* CJK 红线：中文标题严禁字距 */

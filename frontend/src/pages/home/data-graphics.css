@@ -73,7 +73,7 @@
 .hp-dpv-timeline {
   position: relative;
   height: 46px;
-  margin: var(--space-apple-lg, 1.5rem) 0 var(--space-apple-xs, 0.5rem);
+  margin: var(--space-apple-lg, 1.5rem) 0 var(--space-apple-xs, 8px);
 }
 
 /* 轨道：3px 圆角进度条。已走过部分主色，未走部分极淡轨道。 */

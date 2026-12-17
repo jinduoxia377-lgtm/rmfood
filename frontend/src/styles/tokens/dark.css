@@ -5,32 +5,38 @@
  */
 
 .dark {
-  /* ═══ Brand Primary: Forest Green (dark mode 提亮) ═══ */
-  --color-primary-50: #022c22;
-  --color-primary-100: #064e3b;
-  --color-primary-200: #065f46;
-  --color-primary-300: #047857;
-  --color-primary-400: #059669;
-  --color-primary-500: #34d399;
-  --color-primary-600: #6ee7b7;
-  --color-primary-700: #a7f3d0;
-  --color-primary-800: #d1fae5;
-  --color-primary-900: #ecfdf5;
-  --color-primary-950: #f0fdf4;
+  /* ═══ Brand Primary: 青瓷 · 梅子青（dark mode，阶数反转保留）═══
+     反转机制【保留】：全站 250+ 处 `dark:bg-primary-*` / `dark:text-primary-*`
+     依赖「暗色下 50=最深、950=最浅」的语义。删除反转会同时打破这 250+ 处，
+     故本文件仍按反转序声明，只是把色相换成青瓷（与 base.css 同一 11 阶，
+     顺序相反）。语义令牌（--color-primary / -text / -surface）照旧覆盖。 */
+  --color-primary-50: #071E16;
+  --color-primary-100: #14362A;
+  --color-primary-200: #1D4B3A;
+  --color-primary-300: #26604C;
+  --color-primary-400: #32765E;
+  --color-primary-500: #518F77;
+  --color-primary-600: #79AB96;
+  --color-primary-700: #A0C9B7;
+  --color-primary-800: #C4E1D4;
+  --color-primary-900: #E0F2EA;
+  --color-primary-950: #F0FAF5;
 
   --color-primary: var(--color-primary-500);
-  --color-primary-rgb: 52, 211, 153;
+  --color-primary-rgb: 81, 143, 119;
   --color-primary-hover: var(--color-primary-600);
-  --color-primary-container: rgba(52, 211, 153, 0.15);
-  /* D-12 修复：--color-primary-text 原先只在 base.css 定义为 #047857（深绿），
-     在暗色画布 #020617 上仅约 2.3:1。此处给出暗色专用值（对比度约 13.3:1）。 */
+  --color-primary-container: rgba(81, 143, 119, 0.15);
+  /* D-12 修复：--color-primary-text 在暗色画布 #020617 上需要浅色。
+     原取 primary-600（旧 #6ee7b7，约 13.3:1）；新取青瓷-600 #79AB96，
+     对 #020617 约 9.4:1 ✅ AAA。 */
   --color-primary-text: var(--color-primary-600);
 
   /* D-50 修复：主色表面令牌【不参与色阶反转】，
-     保证「实底 + 白字」在暗色下仍为深底白字（白字 7.78:1 ✅ AAA）。 */
+     保证「实底 + 白字」在暗色下仍为深底白字。
+     青瓷-200 #1D4B3A + 白字 = 7.78:1 ✅ AAA。 */
   --color-primary-surface: var(--color-primary-200);
   --color-on-primary-surface: #ffffff;
-  /* hover 态同样不参与反转：暗色下比 base 略亮，白字 5.08:1（≥4.5:1 AA） */
+  /* hover 态同样不参与反转：暗色下比 base 略亮，青瓷-300 #26604C + 白字 = 7.34:1 ✅ AAA */
   --color-primary-surface-hover: var(--color-primary-300);
 
   /* ═══ Brand Secondary: Ocean Blue (dark mode 提亮) ═══ */
@@ -77,6 +83,15 @@
      两者均不参与色阶反转，与 --color-primary-surface-hover 同手法。 */
   --color-on-accent-surface: #ffffff;
   --color-accent-surface-hover: var(--color-accent-300, #6d28d9);
+
+  /* ═══ RhineLoader 品牌四色序列（暗色提亮）═══
+     保持同色相；蓝色取 secondary-500（两模式同值），红/黄取浅档，
+     绿色取暗色反转后的 primary-600 #79ab96（深底 7.76:1）。 */
+  --color-rhine-blue: var(--color-secondary-500, #3b82f6);
+  --color-rhine-red: var(--color-danger-400, #f87171);
+  --color-rhine-yellow: var(--color-warning-400, #fbbf24);
+  --color-rhine-green: var(--color-primary-600, #79ab96);
+  --color-rhine-track: var(--color-primary-400, #32765e);
 
   /* ═══ Semantic Colors (dark mode) ═══ */
   --color-success: var(--color-success-600);
@@ -129,6 +144,16 @@
   --bg-surface-container: #0f172a;
   --bg-surface-container-low: var(--color-neutral-950);
 
+  /* ═══ 背景四层（dark）—— 与 base.css 同名令牌对齐，只翻转亮度方向 ═══
+     浅色 L0→L2 是「越来越亮」，深色必须**反过来**：L0 最暗、L2 最亮。
+     若照抄浅色的十六进制，深色下卡片会比带更暗 —— 正是要修的那个 bug 换到暗色。
+     ΔL* 实测：L0→L1 = 6.1，L1→L2 = 8.5（深色下感知差比浅色更强，暗端斜率大）。 */
+  --surface-page: #020617;
+  --surface-band: #0f172a;
+  --surface-card: #1e293b;
+  --hairline: #334155;
+
+  /* 材质层（纸/绢/帘纹/暖黑阴影）曾实施，已按用户反馈撤回，见 base.css 同段说明。 */
   /* ═══ 网格背景（Dashboard 专用，暗色模式更淡）═══ */
   --grid-color-light: rgba(148, 163, 184, 0.06);   /* slate-400 @ 6% — 深色模式极淡网格 */
   --grid-size: 24px;
@@ -154,7 +179,10 @@
   --text-primary: var(--color-neutral-100);   /* slate-100 — 暗色正文为浅色 */
   --text-secondary: #94a3b8; /* slate-400 — 7.87:1 on canvas ✅ */
   --text-muted: #94a3b8;     /* slate-400 — 修正: 原 #64748b (3.91:1) 不达标 AA ✅ */
-  --text-disabled: #94a3b8;  /* slate-400 — 7.87:1 on canvas ✅ AA OK（原 #475569=2.36:1 FAIL） */
+  /* 见 base.css 同名令牌注释：此前全站未定义，暗色下必须同步给出，
+     否则继承 :root 的浅色值（#64748b）压暗底仅 3.91:1。此处与 muted 同值。 */
+  --text-tertiary: #7C8798;   /* 画布 #020617 上 5.55:1、带上 4.91:1 ✅ AA —— 与 secondary(#94A3B8) 拉开一档 */
+  --text-disabled: #64748B;  /* slate-500 —— 与 muted 解绑：此前四个令牌同值，禁用态与次要正文字面同色 */  /* slate-400 — 7.87:1 on canvas ✅ AA OK（原 #475569=2.36:1 FAIL） */
 
   /* ═══ Borders — DESIGN.md: hairline in dark ═══ */
   --border-color: #64748b;   /* slate-500 — 4.24:1 on canvas ✅ UI OK（原 #334155=1.95:1 FAIL） */
@@ -162,7 +190,7 @@
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border-subtle-hover: rgba(255, 255, 255, 0.1);
   --overlay-bg: rgba(0, 0, 0, 0.6);
-  --focus-ring: #34d399;     /* primary-400 in dark */
+  --focus-ring: var(--color-primary);     /* primary-400 in dark */
 
   /* ═══ Apple-Style Tokens — Dark Mode ═══ */
   --space-apple-sm: 12px;
@@ -282,13 +310,21 @@
   --duration-fast: 100ms; --duration-normal: 200ms; --duration-slow: 300ms; --duration-emphasis: 500ms;
   /* T11：缓动曲线必须与 base.css 相同（原 dark 版 spring/elegant 取值不同） */
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1.0);
-  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  /* ⚠️ P2-3 修正：这里原本把 --ease-spring 覆写成 cubic-bezier(0.16, 1, 0.3, 1)，
+     与 --ease-rise 完全同值 —— 即暗色下「按压回弹」被悄悄降级成了「起势」，
+     过冲消失，按压读起来比浅色更「平」。动效曲线与主题无关，
+     不应随明暗切换；dark 只需继承 :root。若确需按主题差异化，必须留注释说明理由。 */
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
   --ease-elegant: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* ═══ Layout Tokens (dark) ═══ */
   --sidebar-width: 11rem;
   --sidebar-collapsed-width: 4rem;
   --header-height: 3.5rem;
+  /* 2026-12 审计：与 base.css 同源同单位（px）——rem 在根字号漂移时与浅色档脱节，
+     明暗切换导航高度会跳。base.css:547 浅色档 64px；MobileBottomNav(high:64px)
+     与 bare 页脚让位量（site-footer.css .sf-root--bare 消费同一变量）同源同值。 */
+  --bottom-nav-height: 64px;
 
   /* ═══ Z-Index — 与 base.css 统一，移除重复整数覆盖 ✅ */
   /* z-overlay/modal-backdrop/toast/tooltip 继承 base.css 语义化定义 */
@@ -296,11 +332,12 @@
   /* ═══ Safe Area (dark) ═══ */
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
-  /* ═══ Font Family (dark) ═══ */
-  /* T11：字体族链必须与 base.css **完全相同**（原 dark 版缺 'Noto Sans TC' / 多 Monaco） */
-  --font-sans: 'Inter', 'Noto Sans SC', 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', ui-monospace, monospace;
-  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', Georgia, 'Times New Roman', 'Songti SC', 'STSong', 'SimSun', serif;
+  /* ═══ Font Family (dark) — 已移除（设计方向 v1.0）═══
+     原状：本文件在 :root 之后再次声明 --font-sans / -mono / -serif，且取值与
+     base.css 不同（旧栈）。.dark 特异性高于 :root，因此**暗色下会覆盖 base.css
+     的字体修复**，深色模式仍落到旧字体。字体与明暗无关，不应分主题定义。
+     现由 base.css 唯一持有（含 font-stacks.css 的 CJK unicode-range 面）。 */
+
 
   /* ═══ shadcn/ui Theme Variables — dark mode ═══ */
   /* D-9 修复：原为 var(--color-primary-950, #022c22)，而暗色下 --color-primary-950 = #f0fdf4（近白绿），

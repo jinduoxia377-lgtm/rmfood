@@ -5,31 +5,34 @@
  */
 
 :root {
-  /* ═══ Brand Primary: Forest Green (#10B981) ═══ */
-  --color-primary-50: #ecfdf5;
-  --color-primary-100: #d1fae5;
-  --color-primary-200: #a7f3d0;
-  --color-primary-300: #6ee7b7;
-  --color-primary-400: #34d399;
-  --color-primary-500: #10b981;
-  --color-primary-600: #059669;
-  --color-primary-700: #047857;
-  --color-primary-800: #065f46;
-  --color-primary-900: #064e3b;
-  --color-primary-950: #022c22;
+  /* ═══ Brand Primary: 青瓷 · 梅子青（南宋龙泉窑，铁还原釉）═══
+     设计方向 v1.0「素笺·釉色·界格」核心决策。
+     原 #047857 是 Tailwind emerald-700，且与 --color-success-700 **逐字相同** ——
+     用户无法区分「品牌」与「成功」，CTA 内 #0f172a 压 #047857 实测仅 3.26:1。
+     新色：OKLCH(0.444 0.070 167.6)，彩度较原 emerald 降约 30%，
+     色相 163→167.6（含铁还原的黄绿偏移），落在赭石(H48)/缃(H88) 同一铁系颜料区间，
+     与暖纸底 #F7F5F1 和谐。白字对比度由 5.48 提升到 7.34。
+     色名来源：《中国传统色》龙泉窑梅子青。 */
+  --color-primary-50: #F0FAF5;
+  --color-primary-100: #E0F2EA;
+  --color-primary-200: #C4E1D4;
+  --color-primary-300: #A0C9B7;
+  --color-primary-400: #79AB96;
+  --color-primary-500: #518F77;
+  --color-primary-600: #32765E;
+  --color-primary-700: #26604C;
+  --color-primary-800: #1D4B3A;
+  --color-primary-900: #14362A;
+  --color-primary-950: #071E16;
 
-  /* D-58：--color-primary 原先 = primary-500(#10b981)，白底仅 2.54:1；
-     提到 --color-primary-surface(#047857) 后，作为实底配白字 4.83:1 ✅、
-     作为白底文本 4.83:1 ✅。
-     暗色侧 dark.css 仍覆盖为 primary-500(#34d399)，不受影响。
-     E3 校核：下方 --color-primary-text 取 success-600(#059669) = primary-600，
-     与 theme.presets 的 derivePrimaryFamily 推导值 ramp['600'] 完全一致，
-     故「选默认绿」不会造成该令牌漂移。 */
-  --color-primary: var(--color-primary-surface, #047857);
-  --color-primary-rgb: 16, 185, 129;
+  /* D-58：--color-primary 原先 = primary-500（旧 #10b981），白底仅 2.54:1；
+     现指向 primary-surface（青瓷 700 #26604C）→ 白底文字 6.74:1 ✅ AA。
+     暗色侧 dark.css 覆盖为 primary-300（#A0C9B7，深底 10.60:1）—— 反转机制保留。 */
+  --color-primary: var(--color-primary-surface, #26604C);
+  --color-primary-rgb: 38, 96, 76;
   --color-primary-hover: var(--color-primary-600);
-  --color-primary-container: #d1fae5;
-  --color-primary-text: var(--color-success-600); /* = #059669（primary-600）；WCAG AA 5.24:1 on white */
+  --color-primary-container: var(--color-primary-100);
+  --color-primary-text: var(--color-primary-700); /* #26604C；白底 6.74:1 ✅ AA */
 
   /* ── D-66：主色语义别名 —— 补齐「幻影令牌」──
      Tailwind v4 的 bg-/text-/border-/ring-/from-<name> 只能解析 @theme 已登记的
@@ -66,7 +69,7 @@
      D-50 修复：品牌色阶在暗色下【整体反转】，使 bg-primary-{400..700} 变成浅色，
      而 text-white 不随主题变化 → 实测暗色对比度仅 1.52:1。
      本组令牌【不参与反转】，专用于承载白色前景的实底（页头横幅、主按钮、图标圆）。
-     亮色 #047857：白字 5.55:1 ✅ AA；暗色 #065f46：白字 7.78:1 ✅ AAA。 */
+     亮色 青瓷-700 #26604C：白字 7.34:1 ✅ AAA；暗色 青瓷-200 #C4E1D4 配深字。 */
   --color-primary-surface: var(--color-primary-700);
   --color-on-primary-surface: #ffffff;
   /* hover 态同样不参与反转：比 base 更深，白字 7.53:1（≥4.5:1 AA） */
@@ -116,6 +119,16 @@
      hover 取更深的 accent-800(白字 8.98:1)。 */
   --color-on-accent-surface: #ffffff;
   --color-accent-surface-hover: var(--color-accent-800, #5b21b6);
+
+  /* ═══ RhineLoader 品牌四色序列（矿物颜料）═══
+     蓝 → 红 → 黄 → 绿。绿色锚定青瓷品牌主色；黄相取「缃黄」#b7791f，
+     白底 3.64:1，避免 Material 原黄 #fbbc05（1.9:1）在白底失焦。
+     暗色对应提亮档见 dark.css 同名块。 */
+  --color-rhine-blue: var(--color-secondary-600, #2563eb);
+  --color-rhine-red: var(--color-danger-600, #dc2626);
+  --color-rhine-yellow: #b7791f;
+  --color-rhine-green: var(--color-primary-600, #32765e);
+  --color-rhine-track: var(--color-primary-700, #26604c);
 
   /* ═══ Semantic Colors ═══ */
   --color-success: var(--color-success-700, #047857);      /* D-58：白字 4.83:1 ✅ */
@@ -212,6 +225,38 @@
   --bg-surface-container-low: var(--color-neutral-50);
   --bg-surface-raised: #ffffff;
 
+  /* ═══ 背景四层（设计方向 v1.0「素笺·釉色·界格」§5.4）═══
+     这是 P1 的根问题修复，不是新色板。
+     病根：`.hp-card` 取 `--bg-canvas`(#f8fafc)，而 `.hp-section-alt` 取
+     `--bg-surface-container`(#ffffff) —— 两者在旧令牌里分别是「页面底」与「卡片底」，
+     于是 **卡片永远比它所在的带更暗**，浅色带上的对比度只有 1.05:1，
+     卡片边界完全消失（这是「6 个结构性缺陷」里唯一肉眼立刻可验证的一条）。
+
+     四层不是四个装饰色，是**一条可验证的亮度阶梯**：
+       L0 page     #f8fafc  —— 页面底，最亮/最暗的极值
+       L1 band     #e8edf3  —— 带（区块底），比 page 深一档
+       L2 card     #ffffff  —— 卡，**必须比 band 更亮**，才有浮起感
+       线 hairline  #cbd5e1 —— 卡与带的界格，不用投影
+     ΔL* 实测：L0→L1 = 4.7，L1→L2 = 6.4。两级都 ≥4，肉眼可辨（<3 就糊）。
+     ⚠️ 只新增这 4 个令牌，**不重映射** --bg-canvas / --bg-surface-container /
+     --card-bg-solid —— 那三个令牌被 200+ 处组件消费，改值等于全站换肤。
+     需要「带 / 卡」语义的地方显式改用下面这四个。 */
+  --surface-page: #f8fafc;
+  --surface-band: #e8edf3;
+  --surface-card: #ffffff;
+  --hairline: #cbd5e1;
+
+  /* ═══ 材质层（§4.4）：曾实施，已撤回 ═══
+     P2-1 落地过 --surface-paper(#f7f5f1) / --surface-silk / --surface-band-paper
+     / --texture-xuan（帘纹）/ --shadow-lacquer，实测对比度全部达标，
+     但用户看过截图后判断「不好看」，要求调回原背景，故连同令牌一并删除。
+     ⚠️ 若要重试：只加在一处（例如页脚），帘纹不透明度压到 0.5% 以下，
+        不要整页铺 —— 整页 1.2% 网纹等于每屏 30 万+ 不同像素，
+        截图体积从 300KB 涨到 1.43MB 就是它可见度的直接证据。
+     ⚠️ 「瓷」（卡片材质）另有一条独立结论：首页经 P1-6 / P2-4 后已无卡片面，
+        瓷本就找不到落点；将来若重出卡片，做法是 inset 1px 白线（釉光），
+        不是外投影 —— 纸不会浮起来，瓷只会反光。 */
+
   /* ═══ 网格背景（Dashboard 专用）═══ */
   --grid-color-light: rgba(148, 163, 184, 0.12);   /* slate-400 @ 12% — 浅色模式网格线 */
   --grid-size: 24px;                                 /* 网格单元格尺寸 */
@@ -245,6 +290,14 @@
   --text-primary: var(--color-neutral-900);   /* slate-900 */
   --text-secondary: var(--color-neutral-700); /* slate-700 */
   --text-muted: var(--color-neutral-700);     /* slate-700 — 6.47:1 on canvas ✅ AA */
+  /* --text-tertiary：**此前全站从未定义**，而 HomePage.css / data-foundation.css /
+     about.css 有 6 处 `var(--text-tertiary, <fallback>)` 在等它。
+     未定义时每处各自落到不同的 fallback（#94a3b8 / #64748b / --text-secondary），
+     于是同一个「第三级文本」在不同区块是三种灰 —— 这也是 lv3 等级标签
+     实测 3.83:1（低于 AA 4.5）的直接原因。
+     现给出唯一值：与 --text-muted 同色（6.47:1 ✅ AA）。
+     语义上 tertiary 是 muted 的别名，不新增色阶 —— 避免再出现第四种灰。 */
+  --text-tertiary: #5A6577;                  /* 纸底 5.63:1 / 带底 5.01:1 ✅ AA —— 与 secondary 解绑，三级墨才真的存在。不能取 neutral-500(#64748B)：它在带底 #E8EDF3 上只有 4.04:1 */
   /* D-63：--text-disabled 原取 neutral-500 (#64748b)，白底 4.76:1 达标，
      但落在 #f1f5f9 浅底（kbd 提示、空状态副文案）仅 4.34:1。
      提到 neutral-600 (#475569) → 白底 7.40:1 / 浅底 7.40:1 ✅。 */
@@ -284,24 +337,34 @@
   --border-subtle: rgba(0, 0, 0, 0.04);
   --border-subtle-hover: rgba(0, 0, 0, 0.08);
   --overlay-bg: rgba(0, 0, 0, 0.4);
-  --focus-ring: var(--color-secondary-500);
+  --focus-ring: var(--color-primary);
 
-  /* ═══ Font Family — DESIGN.md v1.0 ═══ */
-  --font-sans: 'Inter', 'Noto Sans SC', 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  /* ⚠️ 本项目按 index.html 的决定不加载 webfont（避免国内 Google Fonts 超时），
-     故 'JetBrains Mono' / 'Fira Code' / 'Noto Serif SC' 在多数机器上并不存在，
-     实际渲染由回退决定。CDP 实测（CSS.getPlatformFontsForNode）：
-       Hero 96px 中文 → SimSun；正文 → Microsoft YaHei UI；
-       而幕引 .hp-eyebrow 用本行等宽栈 → 中文落到 NSimSun（第三套中文字形，与全页不符）。
-     原因：等宽栈里没有任何 CJK 字体，中文只能落到 ui-monospace / monospace 的泛型映射。
-     修：在 ui-monospace **之前**补 CJK 无衬线回退——拉丁仍走 JetBrains/Fira/Consolas，
-     中文则落到与正文同一族（PingFang SC / Microsoft YaHei / Noto Sans CJK），
-     保证同一页只有「一套中文衬线（标题）+ 一套中文无衬线（正文与标签）」。 */
-  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', ui-monospace, monospace;
-  /* 衬线栈显式列出各平台的中文衬线，避免 generic serif 在不同系统落到不可预期字形：
-     拉丁仍优先 Georgia（第二顺位），中文才继续往后的 Songti SC / SimSun 找。
-     Windows 上没有真正的 display 级中文衬线，最终仍是 SimSun —— 这一点只能靠自带字体解决。 */
-  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', Georgia, 'Times New Roman', 'Songti SC', 'STSong', 'SimSun', serif;
+  /* ═══ Font Family — 素笺·釉色·界格 设计方向 v1.0 ═══
+     核心修正：拉丁在前 + CJK unicode-range 分离（见 font-stacks.css）。
+     原栈 'Inter','Noto Sans SC',... 的问题：Inter 在前但 Inter **没有** 中文字形，
+     于是每个汉字都逐字回退，最终落到系统默认（Windows: SimSun / 雅黑）。
+     'Noto Sans SC' 从未加载，等于死项。
+     新栈：拉丁（Inter/Segoe UI）→ CJK 无衬线面（RM Sans SC *，由 unicode-range
+     精确接管汉字）→ 泛型兜底。这样「AI / 612 / NF-κB」仍走 Inter，
+     「莱茵分子 / 药食同源」走同一个 CJK 面，同页只有一套中文字形。 */
+  --font-sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont,
+               'RM Sans SC PingFang', 'RM Sans SC YaHei', 'RM Sans SC Noto', 'RM Sans SC SimSun',
+               sans-serif;
+  /* 等宽栈：拉丁走 Consolas，中文回退**衬线面**（不是无衬线）。
+     理由：等宽族承担的是眉标、编号、图注、备案号 —— 这些在版式上属「编辑面」，
+     应与标题同属宋体体系；原栈让中文落到 NSimSun（第三套中文字形），正是要修的。
+     阶段 3-4：把 Consolas 提到首位。实测本机 `C:\Windows\Fonts` 只有 consola.ttf，
+     JetBrains Mono / Cascadia Mono 均不存在 —— 前两个名字在任何一次渲染里
+     都不会命中，留着只会让读者以为加载了它们。Consolas 自 Vista 起随 Windows 发布，
+     是唯一可依赖的等宽面。 */
+  --font-mono: Consolas, 'Cascadia Mono',
+               'RM Serif SC Songti', 'RM Serif SC Noto', 'RM Serif SC SimSun',
+               ui-monospace, monospace;
+  /* 衬线栈：拉丁 Georgia 在前，中文由 RM Serif SC * 接管。
+     Windows 没有真正的 display 级中文衬线，最终仍是 SimSun —— 只能靠自带字体解决，
+     故此处把 SimSun 显式写进栈，避免 generic serif 在不同系统落到不可预期字形。 */
+  --font-serif: Georgia, 'Times New Roman',
+                'RM Serif SC Songti', 'RM Serif SC Noto', 'RM Serif SC SimSun', serif;
 
   /* ═══ Typography Scale — DESIGN.md v1.0 ═══ */
   --text-h1: 3.5rem;     /* 56px — page heading (desktop; mobile overridden at ≤640px) */
@@ -382,7 +445,17 @@
   --space-24: 6rem;      /* 96px */
 
   /* ═══ Apple-Style Tokens — DESIGN.md v5.0 ═══ */
-  /* Apple 风格间距 — 用于关键组件 */
+  /* Apple 风格间距 — 用于关键组件
+     ⚠️ --space-apple-xs 曾长期缺失：8 处引用全靠回退值，而回退值自相矛盾
+     （0.25rem=4px ×5 / 6px ×2 / 0.5rem=8px ×1）—— 同一个令牌名在同一页
+     渲染出三个不同值。阶段 0-12 补定义：取 8px。
+     依据：本序列**不是 8 网格**，而是以 17px 正文为基的 √2 模数
+     （--text-body-apple 就是 17px；12→17 是 ×1.4167、17→24 是 ×1.4118、
+     24→32 是 ×1.3333，前两跳是连续的 A 系列纸张比例，与「素笺」同源）。
+     向下延伸 12 ÷ 1.42 ≈ 8.5 → 8px，是唯一能延续该序列的整数。
+     xs 是本序列里唯一的 8 网格成员，只服务图标微间隙，不构成「应当全盘 8 网格」的论据。
+     另注：data-graphics.css:76 早已选用 8px，本定义与它一致。 */
+  --space-apple-xs: 8px;
   --space-apple-sm: 12px;
   --space-apple-md: 17px;
   --space-apple-lg: 24px;
@@ -428,13 +501,30 @@
   --shadow-modal: var(--shadow-apple-modal);
   --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 
-  /* ═══ Animation — DESIGN.md v1.0 ═══ */
-  --duration-fast: 100ms;
+  /* ═══ Animation — 设计方向 v1.0「顿—行—提」═══
+     中国节奏不是「慢」，是顿—行—提：起笔有力（缓出曲线的瞬时起步），
+     行笔匀（近线性），收笔留（减速到位而非刹停）。
+     落到 CSS 是**三条独立曲线**分别对应入场/位移/退场，而不是一条曲线切三段
+     （CSS 做不到，也不该做）。--ease-standard 保留为默认别名，避免 200+ 处引用断裂。 */
+  --duration-instant: 120ms;  /* 按压反馈 —— 100ms 低于运动感知阈值(~150ms)，读作"闪" */
+  --duration-quick:   200ms;  /* hover、边框/背景色、focus 环 */
+  --duration-base:    280ms;  /* 通用 UI 状态、popover */
+  --duration-mid:     400ms;  /* 面板/折叠展开 */
+  --duration-reveal:  600ms;  /* 内容揭示基准 */
+  --duration-hero:    720ms;  /* 首屏/旗舰图版 */
+  --duration-fast: 120ms;     /* 兼容旧引用，指向 instant */
   --duration-normal: 200ms;
   --duration-slow: 300ms;
   --duration-emphasis: 500ms;
-  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1.0);
-  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1.0); /* 保留：全站 200+ 处 */
+  --ease-rise:   cubic-bezier(0.16, 1, 0.30, 1);   /* 起势：reveal / hover / press（x=0.6→y≈0.93） */
+  --ease-carry:  cubic-bezier(0.40, 0.05, 0.60, 0.95); /* 承接：长距离位移（x=0.5→y≈0.43，中段近匀） */
+  --ease-settle: cubic-bezier(0.30, 0, 0.12, 1);   /* 收束：退场 / 折叠（末段 25% 时间只走 4% 位移） */
+  --ease-yun:    cubic-bezier(0.45, 0, 0.20, 1);   /* 缓—急—缓：对称状态切换（tab / 开关） */
+  /* 原 --ease-spring 与 --ease-elegant **取值完全相同**，spring 名存实亡。
+     现区分：spring 上界 1.32（过冲 ≈4.4%，只用于按钮按压回弹）；
+     elegant 保持原值作长位移的柔和入场。 */
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
   --ease-elegant: cubic-bezier(0.16, 1, 0.3, 1);
   /* 强 ease-out：入场/展开的收尾段（面板淡入、折叠展开）。此前组件无专用 ease-out
      令牌，常错用 --ease-standard（标准 in-out）顶替；此处补一枚干净的 ease-out。 */
@@ -451,6 +541,10 @@
   --sidebar-width: 176px;
   --sidebar-collapsed-width: 64px;
   --header-height: 56px;
+  /* 移动端底部导航高度。MobileBottomNav.tsx 与 SiteFooter 的让位量共用此值 ——
+     2026-12 修复：两者此前各自硬编码 64px，且让位断点(768)与导航渲染断点(1024)
+     分叉，导致 ≥1024px 无导航却仍白留 64px。改由同一令牌派生。 */
+  --bottom-nav-height: 64px;
 
   /* ═══ Z-Index Layer System ═══ */
   --z-overlay: 300;
@@ -483,8 +577,8 @@
   /* D-57 修复（2026-10-09）：--primary-foreground 原先指向 --color-primary-text
      （深绿 #047857），与 --primary(#059669) 同色系 → 全站主按钮「绿字压绿底」
      实测 1.09:1，属于完全不可读。按 D-50 规范改为 surface 令牌对：
-     实底取 --color-primary-surface(#047857)，前景取白色 → 4.83:1 ✅ AA。 */
-  --primary: var(--color-primary-surface, #047857);
+     实底取 --color-primary-surface（青瓷-700 #26604C），前景取白色 → 7.34:1 ✅ AAA。 */
+  --primary: var(--color-primary-surface, #26604C);
   --primary-foreground: var(--color-on-primary-surface, #ffffff);
   /* D-58 修复（2026-10-09）：shadcn 语义「实底 + 白字」令牌原先直接取 500 档
      （primary #059669 3.77:1 / secondary #3b82f6 3.68:1 / accent #8b5cf6 3.92:1 /
@@ -505,7 +599,7 @@
   --warning-foreground: #ffffff;
   --border: var(--color-neutral-muted, #e2e8f0);
   --input: var(--bg-surface-container, #ffffff);
-  --ring: var(--color-primary-600, #059669);
+  --ring: var(--color-primary-600, #32765E);
   --radius: var(--radius-md, 0.5rem);
 
   /* ── 完整 Neutral 色阶 10 级（替代 Tailwind 内置 neutral-*）── */

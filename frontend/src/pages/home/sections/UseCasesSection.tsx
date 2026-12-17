@@ -2,7 +2,8 @@
  * UseCasesSection — /about-platform「适用对象」三卡（M4）
  *
  * 三类对象：配方研发机构 / 功能性食品企业 / 科研团队，各配一句典型场景。
- * 风格对齐 PillarsSection（hp-card 网格 + hp-icon-box + text-h5 标题 + useReveal）。
+ * 风格对齐 PillarsSection（hp-card 网格 + hp-icon-box + text-h5 标题）。
+ * 显现引擎由 SectionLayout 的 <main> 提供（阶段 0-21：自带的 useReveal 已移除）。
  *
  * i18n 消费契约键（由并行 about-i18n-seo 路新建三语，本文件不建键、不改 i18n）：
  *   pages.about.useCases.eyebrow / .title / .items.{0,1,2}.{title,desc}
@@ -10,14 +11,12 @@
  */
 import { useTranslation } from 'react-i18next';
 import { FlaskConical, Factory, Microscope } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import '../about.css';
 
 const USE_CASE_ICONS = [FlaskConical, Factory, Microscope];
 
 export function UseCasesSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const items = [0, 1, 2].map((i) => ({
     icon: USE_CASE_ICONS[i],
     title: t(`pages.about.useCases.items.${i}.title`),
@@ -25,7 +24,7 @@ export function UseCasesSection() {
   }));
 
   return (
-    <section ref={ref} id="about-use-cases" className="hp-section" aria-labelledby="hp-use-cases-title">
+    <section id="about-use-cases" className="hp-section" aria-labelledby="hp-use-cases-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.about.useCases.eyebrow')}</span>

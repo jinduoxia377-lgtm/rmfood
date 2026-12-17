@@ -1,0 +1,56 @@
+/**
+ * cjk-title.css — 中文衬线标题的唯一一处定义（阶段 3-10）
+ *
+ * 改前：`font-family: var(--font-serif)` / `font-weight: 400` /
+ * `font-synthesis-weight: none` / `letter-spacing: 0` / `text-wrap: balance`
+ * 这五行在 **6 个文件、11 条规则**里各抄一遍（共 55 条重复声明）。
+ * 后果不是"代码难看"，而是**改中文排版策略要改 11 个地方，漏一个就不一致**。
+ *
+ * 改后：本文件一处定义，11 个选择器一次覆盖。各规则里只保留自己的
+ * margin / font-size / line-height / color（那些确实各不相同）。
+ *
+ * 为什么拆成三条规则而不是一条大 :is()：
+ *   :is() 的特异性取**最具体那个参数**。把 `#hp-cta-title`（id）混进
+ *   一串类名里，整条 :is() 会升到 id 特异性，从而压过其他 (1,2,0) 的规则 ——
+ *   等于悄悄改了层叠关系。这里按原始特异性分三组，语义与改前**逐字等价**：
+ *     · A 组 9 个类      → (1,2,0)，与改前的 `#hp-main.hp-home .hp-xxx` 同
+ *     · B 组含 id        → (2,1,0)，与改前的 `#hp-main.hp-home :is(.hp-hero-title, #hp-cta-title)` 同
+ *     · C 组子页         → (1,2,0)，与改前同
+ *
+ * 为什么保留 color 在各规则里：A 组 9 条都写了 `color: var(--text-primary)`，
+ * 但 B 组的 hero 标题**没有**（它的墨色由别处决定）。把 color 并进来会
+ * 给 hero 标题凭空加一个它原本没有的声明，故不并入。
+ *
+ * 中文为什么恒 0 字距：负字距（-0.02/-0.025em）是拉丁值，汉字是满 em 方块，
+ * 负字距会让字字相贴。font-synthesis-weight: none 是硬保险：
+ * 系统中文（微软雅黑/宋体）没有 600/700 字面，浏览器会合成假粗，把笔画糊成一团。
+ */
+
+/* A 组：首页各节的 h2 / h3 标题（9 处，特异性 1,2,0） */
+#hp-main.hp-home
+  :is(.hp-ae-title, .hp-ae-name, .hp-cp-title, .hp-cp-card-title, .hp-df-title, .hp-if-title, .hp-if-name, .hp-rp-title, .hp-rp-name) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+/* B 组：首屏 H1 与 CTA 的 H2（含 id，特异性 2,1,0） */
+#hp-main.hp-home :is(.hp-hero-title, #hp-cta-title) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+/* C 组：子页（/about-platform 等）的 h1–h4。作用域刻意用 .hp-subpage，
+   与 A/B 组的 .hp-home 分开 —— 两者是不同路由的版式体系，不可混用。 */
+#hp-main.hp-subpage :is(h1, h2, h3, h4) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+}

@@ -1,0 +1,134 @@
+/**
+ * hero-evidence.css — 阶段 2-1：首屏证据条
+ *
+ * 解决的问题（实测，不是推测）：
+ *   @1440×900 下 hero 高 900px（min-height:100svh），内容栅格只有 536px，
+ *   右栏图版底边落在 696px —— 图版以下 204px 一个元素都没有。
+ *   于是首屏只交付「宣言」，不交付「凭据」：读者要滚过三节才碰到第一个数字。
+ *   这一条把数据底座的前三项可核数字提到首屏，并用锚点直落 #hp-data-foundation。
+ *
+ * 版式语言沿用全站，不新造：
+ *   · 1px 界格，对齐邻居值 #E2E8F0（= --border-color）。不用 --hairline：
+ *     该令牌是 §5.4 表面四层的第四层「卡与带的界格」(#CBD5E1)，比邻居深一档，
+ *     落在这里会比邻居显脏。0-16 已于第 8 轮结案 —— **不再收口**：把它收敛到
+ *     #E2E8F0 会让 .hp-card 边线对带底的对比从 1.26:1 掉到 1.05:1，
+ *     正是设计方向 §2.4-2 修掉的那个「卡片边界实际上不存在」的原始缺陷。
+ *     详见 .design-review/HOMEPAGE-DEEP-PLAN.md §9.12；
+ *   · 无圆角、无投影、无数值装饰；
+ *   · 数字用 tabular-nums 对齐，中文不做字距（letter-spacing: 0）。
+ *
+ * 字号一律取 --fs-* 令牌，不写裸 px —— 0-9 / 0-10 的教训是裸 px 会悄悄越档。
+ * 全部规则限定 #hp-main.hp-home：HomePage.css 同时被 AboutPlatformPage 加载，
+ * 不加作用域会污染关于页。
+ */
+
+#hp-main.hp-home .hp-hero-evidence {
+  margin-top: 64px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-default);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 32px;
+}
+
+#hp-main.hp-home .hp-hero-evidence__item {
+  padding-right: 32px;
+}
+
+/* 界格：只在项与项之间落一条 1px 竖线，首项之前不落 */
+#hp-main.hp-home .hp-hero-evidence__item + .hp-hero-evidence__item {
+  border-left: 1px solid var(--border-default);
+  padding-left: 32px;
+}
+
+#hp-main.hp-home .hp-hero-evidence__name {
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+  letter-spacing: 0;
+}
+
+#hp-main.hp-home .hp-hero-evidence__value {
+  margin: 4px 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+#hp-main.hp-home .hp-hero-evidence__num {
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: var(--lh-h2, 1.2);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  letter-spacing: 0;
+}
+
+#hp-main.hp-home .hp-hero-evidence__unit {
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-home .hp-hero-evidence__note {
+  grid-column: 1 / -1;
+  margin: 16px 0 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body, 1.7);
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-home .hp-hero-evidence__link {
+  color: var(--color-primary);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
+}
+
+#hp-main.hp-home .hp-hero-evidence__link:hover {
+  border-bottom-width: 2px;
+}
+
+#hp-main.hp-home .hp-hero-evidence__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 阶段 2-2：主 CTA 下方的准入说明。
+   预期管理用 caption 档 + tertiary 墨：它要读得到，但不能跟 CTA 抢注意力。
+   放在 CTA 行下方 12px，与证据条之间留 24px —— 三段（CTA / 准入说明 / 证据）
+   各自成组，读者一眼能分出「做什么 / 要多久 / 凭什么」。 */
+#hp-main.hp-home .hp-hero-cta-note {
+  margin: 12px 0 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body, 1.7);
+  color: var(--text-tertiary);
+  letter-spacing: 0;
+}
+
+/* ≤639：三列会挤成「数字下面一行标签」，改为「名称左 / 数值右」的单行账目。
+   3 行约 84px，比三列折行更省高度，也更像一页账本而不是一排 KPI 卡。 */
+@media (max-width: 639px) {
+  #hp-main.hp-home .hp-hero-evidence {
+    margin-top: 32px;
+    padding-top: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+  }
+
+  #hp-main.hp-home .hp-hero-evidence__item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-right: 0;
+  }
+
+  #hp-main.hp-home .hp-hero-evidence__item + .hp-hero-evidence__item {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  #hp-main.hp-home .hp-hero-evidence__value {
+    margin: 0;
+  }
+}

@@ -12,7 +12,15 @@
 .sf-root {
   --sf-bg: var(--bg-surface-container);
   --sf-text: var(--text-primary);
-  --sf-muted: var(--text-muted);
+  /* 2026-12：明色态墨色坍缩的修复。
+     base.css:281-282 里 --text-secondary 与 --text-muted **同值**
+     （都是 --color-neutral-700 #334155），于是页脚 7 个文本角色
+     （品牌宣言/列标题/链接/地址/免责/备案/版权）实测计算色全部
+     是 rgb(51,65,85) —— 「墨色代投影」的三级墨量在这里只剩一级。
+     只在本组件内把 muted 下沉到 neutral-500(#64748b, 4.76:1 ✅ AA)，
+     不动全局 --text-muted：那会波及 500+ 处引用，属独立决策。
+     深色态的 --sf-muted 已是 neutral-400，本来就有三级，无需改。 */
+  --sf-muted: var(--color-neutral-500, #64748b);
   --sf-secondary: var(--text-secondary);
   --sf-border: var(--border-color);
   --sf-divider: var(--border-subtle);
@@ -37,13 +45,26 @@
   --sf-divider: var(--hairline-dark);
   --sf-icon-bg: var(--color-primary-surface);
   --sf-icon-fg: var(--color-on-primary-surface, #ffffff);
-  --sf-link-hover: var(--color-primary-400);
+  /* 2026-12 审计：hover 对比度修复。dark.css:17 primary-400=#32765E 在深底 #0f172a 上
+     仅 3.30:1（<AA 4.5）；改 dark.css:18 primary-500=#518F77，on #0f172a ≈4.72:1 ✅。
+     浅色组 .sf-root 的 --color-primary-text 不动。
+     本变量同时服务 .sf-link:hover / .sf-contact-item a / .sf-cert-icon / .sf-social focus 环。 */
+  --sf-link-hover: var(--color-primary-500);
   --sf-cert-border: var(--color-neutral-800);
   --sf-cert-hover: var(--hover-bg);
   --sf-social-border: var(--color-neutral-800);
   --sf-social-fg: var(--color-neutral-400);
   --sf-social-hover-bg: var(--hover-bg);
   --sf-social-hover-fg: var(--color-neutral-200);
+}
+
+/* ── bare 暗色守卫 ──
+   2026-12 移动端审计：bare 的 ICP/版权行起消费 --sf-muted（三级墨），
+   而 .sf-root 默认组 --sf-muted = neutral-500（#64748b）在 .dark 下不反转
+   （dark.css P0-C 决策），深底 #0f172a 上仅 3.75:1，跌破 AA；
+   对齐 .sf-root--dark 的三级墨取值 neutral-400（#94a3b8，6.96:1 ✅）。 */
+.dark .sf-root--bare {
+  --sf-muted: var(--color-neutral-400, #94a3b8);
 }
 
 /* ── tone="dark" 下漏切的两处 ──
@@ -66,6 +87,10 @@
   background-color: var(--sf-bg);
   color: var(--sf-text);
   border-top: 1px solid var(--sf-border);
+  /* 基准字号显式声明：页脚是全站共享组件，可能挂在 #hp-main 之外
+     （--fs-body 的作用域只到 #hp-main / .lp-root），不能依赖继承。
+     1rem = 16px，与九档阶梯的 body 档一致。 */
+  font-size: var(--fs-body, 1rem);
 }
 
 /* ── 品牌区 ── */
@@ -76,38 +101,78 @@
 .sf-name {
   color: var(--sf-text);
 }
-.sf-desc {
-  color: var(--sf-muted);
+/* 2026-12：.sf-desc 已随重设计移除（grep 全仓确认零组件引用，仅 CSS 自身 + 两处注释命中），
+   地址改走 .sf-contact-addr（12.8px caption 档）。 */
+/* 品牌陈述 = 页脚题跋。位置由 SiteFooter 决定（栅格之后、通栏）；
+   本规则只负责行宽与层级。 */
+.sf-colophon {
+  /* 上方一档呼吸 + 1px 界格。2026-12：界格色从 --sf-divider
+     （rgba(0,0,0,.04) → 有效色 #f5f5f5，对比度 1.09:1，低于感知阈值）
+     改为 --sf-border（#e2e8f0，1.23:1），与页脚自身的顶线同色 ——
+     页脚原本顶线可见、内部三条线不可见，是同一种线的两种表现，属缺陷。
+     界格而非留白：本站的分层靠「墨色 + 界格」，不靠投影。 */
+  margin-top: var(--space-6, 1.5rem);
+  padding-top: var(--space-4, 1rem);
+  border-top: 1px solid var(--sf-border);
+  /* 陈述在左、法务链接在右。align-items:flex-end 让法务链接与陈述末行齐底；
+     法务链接高 44px、陈述 2 行 54.4px，故纵向居中后不增加本带高度。 */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem) var(--space-6, 1.5rem);
 }
-/* F1：品牌宣言专属——升级为品牌级呈现，视觉重量 ≥ 导航链接(.sf-link)。
-   与联系列地址复用的 .sf-desc(14px muted) 区分开：
-   - 衬线体(--font-serif) 建立编辑感，区别于无衬线导航；
-   - 字号提到 var(--text-body-lg)=16px(> .sf-link 15px)，移动端略收；
-   - 色用 --sf-secondary(次级文本) 而非 muted，提高色彩重量；
-   - 行高舒展 + 主色左侧标记(克制，非巨型 slogan)。 */
+
 .sf-brand-desc {
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: var(--text-body-lg);
-  line-height: 1.65;
+  font-size: var(--fs-body, 1rem);
   color: var(--sf-secondary);
-  max-width: 46ch;
-  letter-spacing: 0.01em;
-  /* 主色 hairline：左缘一条克制的主色标记，强化"品牌陈述"身份 */
-  border-left: 2px solid var(--sf-link-hover);
-  padding-left: var(--space-3, 0.75rem);
+  /* ── 行宽：这个模块的核心缺陷在这里 ──
+     原写 `max-width: 24em`（=384px）是**死令牌**：陈述当时在品牌列内，
+     列宽只有 276px，先于 max-width 生效，令牌从未起作用。实测每行 17 字。
+     项目规范要求中文正文 25–35 字/行、最佳 30–34 字（--measure-* 注释）。
+     现在陈述独占通栏，本规则用 34em 令牌：
+       · @1440 / @1024 / @834 → 令牌 544px 是约束 → 34 字/行、2 行
+       · @390 → 视口 342px 是约束 → 21 字/行、3 行（16px 正文的物理上限）
+     中文必须用 em 不能用 ch：ch 是 "0" 的 advance，CJK 下只有 0.5em。 */
+  max-width: var(--measure-body, 34em);
+  /* 中文恒 0 字距 */
+  letter-spacing: 0;
+  line-height: var(--lh-body, 1.7);
+  /* 底距由 .sf-colophon 的 padding 与容器 py-12 承担，原 mb-5 是「列内段落」的量 */
+  margin: 0;
+  /* ⚠️ 绝对不要加 text-wrap: balance。
+     实测它会**收窄行盒**：@1440 481→416px（26 字/行），
+     @1024 381→272px（17 字/行），@390 342→272px（17 字/行）——
+     等于把本次修复原样取消。balance 只对「行数已定、末行过短」的
+     短标题有益；这里是 2 行的正文段落，不需要。 */
 }
 .sf-secondary {
   color: var(--sf-secondary);
 }
 
-/* ── 列标题 ── */
-.sf-heading {
-  color: var(--sf-text);
+/* ── 列标题 ──
+   .sf-root 前缀同理：元素上有 Tailwind 的 `text-overline`（fw500 + 0.05em 字距），
+   不提高特异度就压不住它 —— 实测 font-weight 仍是 500。 */
+.sf-root .sf-heading {
+  /* 标签角色：比链接小、比链接浅、但更重。三者叠加才是层级，
+     单靠字号会得到「标题比内容小 25%」的倒挂观感。 */
+  color: var(--sf-secondary);
+  font-weight: 600;
+  /* 中文恒 0 字距（type-scale.css 红线）。`text-overline` 带 0.05em tracking，
+     在 12.8px 下是 0.64px —— 汉字是满 em 方块，正字距会让四个字散开成两对。
+     en/de 的收紧由 type-scale.css 末尾的 :lang() 块统一负责，组件不写死。 */
+  letter-spacing: 0;
 }
 
 /* ── 链接（触控目标 ≥44px：min-height 44 + 纵向内边距）── */
 .sf-link {
-  color: var(--sf-muted);
+  /* 2026-12：链接从 muted 提到 text。
+     页脚里链接是**内容**，列标题是**标签**；原实现两者同色，
+     而链接又比标题大 25%，于是导航列的视觉主体变成了链接列表。
+     现在按墨量分层：品牌/链接 = 主墨，宣言/列标题 = 次墨，
+     地址/备案/版权 = 三级墨。 */
+  color: var(--sf-text);
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -121,6 +186,46 @@
   color: var(--sf-link-hover);
 }
 .sf-link:focus-visible {
+  outline: 2px solid var(--sf-link-hover);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* ── 法务链接（隐私政策 / 服务条款）──
+   2026-12：从「公司」列移入题跋带右端。理由见 constants/footerNav.ts：
+   company 列 5→3，三列内容底差 88px→44px；法务链接回到页脚常规位置。
+   ⚠️ 未进入底部冻结区（「本网站的内容仅供…」以下），只到题跋带。
+   层级：法务是三级信息 —— caption 字号 + muted 墨色，
+   与主墨链接（16px / --sf-text）明确分开；对比度 4.76:1（AA）。 */
+.sf-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5, 1.25rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.sf-root .sf-legal-link {
+  display: inline-flex;
+  align-items: center;
+  /* 触控目标仍 44px（与 .sf-link 一致），只是字号降到 caption */
+  min-height: 44px;
+  font-size: var(--fs-caption, 0.8rem);
+  line-height: var(--lh-caption, 1.5);
+  color: var(--sf-muted);
+  /* 中文恒 0 字距 */
+  letter-spacing: 0;
+  transition: color 150ms var(--ease-standard);
+}
+
+.sf-root .sf-legal-link:hover {
+  color: var(--sf-link-hover);
+}
+
+.sf-root .sf-legal-link:focus-visible {
   outline: 2px solid var(--sf-link-hover);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
@@ -159,6 +264,15 @@
   background-color: var(--sf-social-hover-bg);
   color: var(--sf-social-hover-fg);
 }
+/* 2026-12：社交图标的 focus 环。
+   原来没有自己的 :focus-visible，落回全局 outline 的 --color-primary(#26604C)，
+   在深色态 #0f172a 底上只有 2.42:1，未达 WCAG 1.4.11 的 3:1。
+   .sf-link 之所以达标，是因为它有 :focus-visible { outline-color: --sf-link-hover }
+   （深色态 = --color-primary-400 #79AB96，6.9:1）。这里补齐同类规则。 */
+.sf-social-link:focus-visible {
+  outline: 2px solid var(--sf-link-hover);
+  outline-offset: 2px;
+}
 
 /* ── 认证标识带（仅 dark）── */
 .sf-cert-item {
@@ -180,7 +294,10 @@
   color: var(--color-primary-300);
 }
 
-/* ── 免责声明 ── */
+/* ── 免责声明 ──
+   2026-12 回滚：此处曾加 `.sf-root` 特异度与 34em 限宽（为了改左对齐、收行宽），
+   用户要求「本网站的内容仅供全球地区的医疗卫生专业人士参考。」以下恢复原样，
+   故还原为原始单条规则。⚠️ 本区段不要再动。 */
 .sf-disclaimer {
   color: var(--sf-muted);
 }
@@ -198,6 +315,79 @@
   color: var(--sf-secondary);
 }
 
+/* ═══ bare 窄条：为底部导航让位的**条件**内边距（2026-12 高度缺陷修复）═══
+   缺陷：让位量原为 SiteFooter.tsx 里的内联
+   `paddingBottom: calc(64px + var(--safe-area-inset-bottom))`，**无条件**生效；
+   而底部导航只在 <1024px 渲染（MainLayout.tsx `{!isDesktop && <MobileBottomNav />}`，
+   MobileBottomNav.tsx `height: 64px`）。
+   两套断点分叉（让位用 md=768、导航用 lg=1024）→ 实测：
+     · ≥1024px：无底部导航，仍留 64px 纯空白。页脚总高 84.19px，
+       可见文本仅 19.19px，空白占 76%（占视口 7.6%~11%）。
+     · 768–1023px：让位是正确的，保留。
+   修复：默认只留 8px 呼吸；仅当 <1024px（底部导航真实存在）时补足 64px + 安全区。
+   令牌 --bottom-nav-height 与 MobileBottomNav 的 64px 同源，避免再次分叉。 */
+.sf-root--bare {
+  padding-top: var(--space-2, 0.5rem);
+  padding-bottom: var(--space-2, 0.5rem);
+  /* 2026-12 移动端审计：bare 全文字号从组件内联 `var(--text-caption, 12px)`
+     （legacy 12px，跌出九档阶梯）移入此处消费九档 caption 阶，
+     .sf-root 作用域自动分档（type-scale.css:40/92-96：桌面 12.8 / 移动 13px 地板）；
+     行高配 --lh-caption 1.5 → 行盒 19.2px（桌面）与旧 12×1.6 等值，≥768 高度不变。 */
+  font-size: var(--fs-caption, 0.8rem);
+  line-height: var(--lh-caption, 1.5);
+}
+
+@media (max-width: 1023px) {
+  .sf-root--bare {
+    padding-bottom: calc(
+      var(--bottom-nav-height, 64px) + var(--safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+/* ── 手机档（<768）：页脚此前被 `hidden md:flex` 整体隐藏 ──
+   2026-12：实测 767 / 390 / 360 三档 footerVisible=false、height=0，
+   而全站 ICP 备案号只出现在 SiteFooter 与 LoginPage 两处 ——
+   也就是说登录后在手机上使用平台时，页面上**不存在任何备案号与合规声明**。
+   按《互联网信息服务管理办法》，备案号应在网站显著位置标注，属合规风险，
+   不只是视觉问题。因此恢复渲染，并改为两行纵向堆叠。
+
+   代价：页脚占高约 118px = 64px（底部导航让位）+ 两行 12px 文本 + 上下 8px。
+   这是"备案信息始终可见"与"内容区高度"之间的取舍；
+   若希望零成本，可改为把页脚移入 <main> 随内容滚动（需显式保留
+   role="contentinfo"，否则 footer 在 main 内会失去该地标语义）。 */
+@media (max-width: 767px) {
+  .sf-root--bare {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: var(--space-1, 0.25rem);
+    padding-left: var(--space-3, 0.75rem);
+    padding-right: var(--space-3, 0.75rem);
+  }
+  /* 版本徽章让位给备案号：390px 下"品牌·平台名 + v2.1.0 + ICP"同排会折成两行，
+     隐藏徽章后品牌行回到一行。版本号是开发/运维信息，手机端价值低于备案号。 */
+  .sf-root--bare .sf-version {
+    display: none;
+  }
+
+  /* 2026-12 移动端审计：左簇（<768）切为纵向两行——
+     第 1 行 身份行（品牌·平台名，主墨）｜ 第 2 行 ICP 备案行（三级墨，mono）；
+     右簇 © 行落第 3 行（三级墨）。3 行 + 8/4 接近性间距 = 身份｜合规两组。
+     ICP 与 © 在 360/390 宽度上不可能同行（zh 146+257+4=407>366；en/de 更宽），
+     拆行为唯一解（设计裁决见 2026-12 移动端页脚审计，非偏好）。
+     align-items:flex-start 覆盖 Tailwind items-center（column 下会横向居中），
+     左缘落 A 轴（padding 12px，与顶栏 px-3 同源）。 */
+  .sf-root--bare > .sf-secondary {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: var(--space-2, 0.5rem); /* 组间 8px：身份｜合规；组内 ICP↔© 用页脚 row-gap 4px */
+  }
+
+  /* 2026-12 审计：墨色归位的三条规则已提升为全局（见文件末尾「bare 墨色归位」段）——
+     ≥768 桌面档同样存在倒挂（© 行继承主墨比 ICP 次墨还重），不能只守 <768。
+     本媒体查询内仅保留移动端三行形态的布局规则（flex-direction column 等），勿动。 */
+}
+
 /* ── 页脚遗留字号收口（全站共享组件）──
    .sf-name 用 text-sm(14px)、.sf-link 用 text-body(15px)，都来自 base.css 的
    --text-body-sm / --text-body 那套旧阶梯。营销面统一到九档阶梯的 body(16)。
@@ -206,13 +396,109 @@
   font-size: var(--fs-body, 1rem);
 }
 
+/* 2026-12：caption / overline 同样收口到九档。
+   Tailwind 的 .text-caption 走 legacy `--text-caption: 0.75rem` = **12px**，
+   而九档的 --fs-caption = 12.8（移动端 13）。页脚里 4 个列标题、
+   3 处声明、版权行都命中 12px —— 全站唯一跌到 12 以下语义档的地方。
+   收口后中文页脚最小字号 = 12.8，与主内容区一致。 */
+.sf-root :is(.text-caption, .text-overline) {
+  font-size: var(--fs-caption, 0.8rem);
+}
 
-/* .sf-desc（公司地址）与认证带（ISO/SOC 2/等保/PIPL）用的是 text-body-sm(14px)，
-   属于「次要小字」语义，映射到九档的 caption 档而非 body —— 认证带是紧凑徽标条，
-   抬到 16px 会有换行/溢出风险。 */
+/* 2026-12 回滚：底部区段（声明 / 版权 / 备案）**不**参与上面的字号收口。
+   用户要求「本网站的内容仅供全球地区的医疗卫生专业人士参考。」以下恢复原样，
+   而原样就是 Tailwind `text-caption` 的 legacy 值 12px —— 收口后这里是 12.8px，
+   肉眼几乎看不出，但既然要求原样，就按原值还原。
+   ⚠️ 本区段不要再动。 */
+.sf-bottom :is(.text-caption, .text-overline) {
+  font-size: var(--text-caption, 0.75rem);
+}
+
+
+/* 2026-12：.sf-desc 已随重设计移除，地址改走 .sf-contact-addr（12.8px caption 档）。
+   本条字号收口现在只服务认证带（ISO/SOC 2/等保/PIPL）的 text-body-sm(14px)
+   （CertificationBand 在用）：属「次要小字」语义，映射到九档的 caption 档而非 body ——
+   认证带是紧凑徽标条，抬到 16px 会有换行/溢出风险。保留不动。 */
 .sf-root .text-body-sm {
   font-size: var(--fs-caption, 0.8rem);
 }
+
+/* ═══ 2026-12 页脚重设计：新增结构 ═══ */
+
+/* 导航列表：节奏由 .sf-link 自身的 44px 触控高度承担，
+   不再叠加 space-y-2 的 8px 间距（原 44+8=52px 行距）。 */
+.sf-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 联系方式（已并入品牌块）：与导航链接共用 44px 触控目标 */
+.sf-contact {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.sf-contact-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--sf-muted);
+  text-decoration: none;
+  transition: color 150ms var(--ease-standard);
+}
+/* 可点的联系方式（邮箱/官网）用主色：它们是页脚里唯一真正的行动入口，
+   与只读的地址区分开。 */
+a.sf-contact-link {
+  color: var(--sf-link-hover);
+}
+a.sf-contact-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.sf-contact-link:focus-visible {
+  outline: 2px solid var(--sf-link-hover);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+/* 地址是只读信息，降一档到 caption，避免与两个联系方式链接抢同一层级 */
+.sf-contact-addr {
+  font-size: var(--fs-caption, 0.8rem);
+  line-height: var(--lh-caption, 1.5);
+  align-items: flex-start;
+  /* 地址不是触控目标，不吃 44px 高度 */
+  min-height: 0;
+}
+.sf-contact-addr .sf-contact-icon {
+  margin-top: 0.15em;
+}
+
+/* 平板/手机：联系方式横排。
+   竖排 3 条 × 44px = 132px，会把页脚白白撑高；
+   横排后邮箱与官网同处一行，地址换行独占一行（省 44px）。 */
+@media (max-width: 1023px) {
+  .sf-contact {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: var(--space-4, 1rem);
+  }
+  .sf-contact-item {
+    min-height: 0;
+  }
+  .sf-contact-addr {
+    width: 100%;
+  }
+}
+
+/* 2026-12 回滚：.sf-legal / .sf-copy-row / .sf-copy / .sf-icp / .sf-sep /
+   .sf-copy-note 全部删除 —— 它们只服务于「声明块左对齐 + 版权行加分隔符」
+   那次改动，而用户要求「本网站的内容仅供全球地区的医疗卫生专业人士参考。」
+   以下恢复原样。⚠️ 本区段不要再动。 */
 
 /* ── 德语复合词溢出 ──
    页脚 6 栏在 1440 下每栏 155px，而 "Nutzungsbedingungen"（19 字符）
@@ -225,5 +511,43 @@ html[lang^="de"] .sf-root .sf-link {
   hyphens: auto;
   overflow-wrap: break-word;
   min-width: 0;
+}
+
+/* ── bare 墨色归位（全局）──
+   2026-12 审计：三级墨制「品牌 = 主墨、备案/版权 = 三级墨」在**全部断点**成立。
+   2026-12 移动端修复把这三条写进了 @media (max-width: 767px)，但 ≥768 桌面档
+   同样存在倒挂：© 行（.sf-bare-copy 无颜色声明时继承 .sf-root 主墨 --sf-text #0f172a）
+   比 ICP（.sf-mono 继承左簇 .sf-secondary 次墨 #334155）还重。
+   现移出媒体查询、改为全局生效（身份行 = 主墨；ICP/版权 = 三级墨 --sf-muted：
+   浅色 #64748b 4.76:1 AA ✅，深色由上方 .dark 守卫切 neutral-400）。
+   移动端三行形态的布局规则（flex-direction column 等）仍在 <768 媒体查询内，未动。 */
+.sf-bare-brand {
+  color: var(--sf-text);
+}
+.sf-root--bare .sf-mono {
+  color: var(--sf-muted);
+}
+.sf-bare-copy {
+  color: var(--sf-muted);
+}
+
+/* ── 认证标识带容器：对称栅格（仅 marketing dark）──
+   2026-12 审计：原 Tailwind `flex items-center justify-center gap-8 flex-wrap` 在部分宽段
+   把 4 条等宽 item（est. 自然宽 ~500px）折成 3+1 不对称。minmax(480px, 1fr) 推导：
+     · @768：容器可用宽 768-48(px-6)=720 < 992（2 列最小需求 480+32+480）→ 1 列 = 4×1
+     · @1024：可用 976 < 992 → 1 列 = 4×1
+     · ≥1280：max-w-6xl 封顶，可用 1088 ≥ 992 → 2 列 = 2×2
+     · 3 列需 480×3+32×2=1504 > 1088 恒不出现 → 全档对称
+   风险兜底：item 自然宽 501 > min 480 时（768 单列）desc 可能在 item 内部折行
+   （item 自身纵向 flex，允许）；item 有 min-width:0 的收缩语义 + overflow-wrap 兜底，
+   不得产生横向溢出（实机 getBoundingClientRect 复核，见 footer-live-audit 记录）。
+   gap 取值：原 gap-8=32px 只作用于列间、行间无 gap；本规则行/列 24/32
+   （--space-6/--space-8）。2×2 档（1440）实机目测 24px 行距与 item 自身 py-2 视觉均衡、
+   不显过大 → 维持 24/32；若日后嫌行距大可改 `gap: var(--space-4, 1rem) var(--space-8, 2rem)`。 */
+.sf-cert-band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+  justify-items: center;
+  gap: var(--space-6, 1.5rem) var(--space-8, 2rem);
 }
 

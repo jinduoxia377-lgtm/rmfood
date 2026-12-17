@@ -1,41 +1,41 @@
 /**
- * HomePage.css — 企业门户首页样式（前缀 hp-）
- *
- * 设计语言（参照 Roche China 企业门户，区别于促销落地页 lp-*）：
- *   - 纯净白底（var(--bg-canvas)），不使用 bg-grid 点阵
- *   - 克制留白、排版驱动、弱阴影、无霓虹/渐变描边
- *   - 实底强调色一律 var(--color-primary-surface)（#047857，白字 AA）
- *   - reveal-on-scroll 淡入上移，KPI 数字不滚动，卡片 hover 位移 ≤4px
+ * HomePage.css 鈥?浼佷笟闂ㄦ埛棣栭〉鏍峰紡锛堝墠缂€ hp-锛? *
+ * 璁捐璇█锛堝弬鐓?Roche China 浼佷笟闂ㄦ埛锛屽尯鍒簬淇冮攢钀藉湴椤?lp-*锛夛細
+ *   - 绾噣鐧藉簳锛坴ar(--bg-canvas)锛夛紝涓嶄娇鐢?bg-grid 鐐归樀
+ *   - 鍏嬪埗鐣欑櫧銆佹帓鐗堥┍鍔ㄣ€佸急闃村奖銆佹棤闇撹櫣/娓愬彉鎻忚竟
+ *   - 瀹炲簳寮鸿皟鑹蹭竴寰?var(--color-primary-surface)锛?047857锛岀櫧瀛?AA锛? *   - reveal-on-scroll 娣″叆涓婄Щ锛孠PI 鏁板瓧涓嶆粴鍔紝鍗＄墖 hover 浣嶇Щ 鈮?px
  */
 
-/* ── 滚动触发淡入（与落地页 lp-reveal 行为一致，独立前缀） ── */
+/* 鈹€鈹€ 婊氬姩瑙﹀彂娣″叆锛堜笌钀藉湴椤?lp-reveal 琛屼负涓€鑷达紝鐙珛鍓嶇紑锛?鈹€鈹€
+   璁捐鏂瑰悜 v1.0 淇锛堝疄娴嬩緷鎹級锛?     鍘?320ms + 8px 浣嶇Щ鐨勯棶棰樹笉鏄€屽揩銆嶏紝鏄?*浣嶇Щ骞呭害涓庡尯鍧楀昂搴﹀け閰?*鈥斺€?     320ms 閰?8px锛屽 1129/1459px 楂樼殑鍖哄潡绛変簬銆岄棯涓€涓嬨€嶏紝璇昏€呮劅鐭ヤ笉鍒拌繃娓★紝
+     鍙寰楀唴瀹硅烦鍑烘潵浜嗐€傝€?200ms 浠ヤ笅閰嶅ぇ浣嶇Щ鍙堜細浜х敓銆屾嫋褰遍敊瑙夈€嶃€?     鏂板€硷細600ms + 16px銆?00ms 鏄唴瀹规彮绀哄熀鍑嗭紙鐢ㄦ埛宸插喅瀹氱户缁锛屽厑璁搁暱涓€鐐癸級锛?     16px 鏄€屽琚劅鐭ャ€佷笉澶熻娉ㄦ剰銆嶇殑涓婇檺锛?20px 浼氳浜虹瓑锛夈€?     鍏紡锛堜緵鍚庣画缁存姢锛夛細duration = clamp(520ms, 480 + 浣嶇Щpx/2, 700ms)
+     8px鈫?20 路 16px鈫?60 路 20px鈫?00 路 24px鈫?60
+   鏇茬嚎鏀圭敤 --ease-rise锛堣捣鍔匡細x=0.6 鏃?y鈮?.93锛?0% 鏃堕棿璧板畬 93% 浣嶇Щ锛夛紝
+     鏇夸唬鍘?--ease-out 鈥斺€?鍚庤€呭湪闀夸綅绉讳笂鏀跺熬杩囦簬绾挎€с€?*/
 .hp-reveal {
   opacity: 0;
-  transform: translateY(8px);
-  /* 500ms 是 UI 预算(300ms)的 1.7 倍；内置 ease-out 收尾乏力——
-     base.css 已有更强的 --ease-out，这里直接用上。
-     位移 12px→8px：营销长页里每个 section 都"飞 12px 上来"= 页面一直在动，
-     8px 够被感知、不够被注意到。 */
-  transition: opacity 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              transform 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transform: translateY(16px);
+  transition: opacity 600ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              transform 600ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
+  /* will-change 鍙寕鏈彮绀烘€侊紱.hp-visible 鍚庣珛鍗抽噴鏀撅紝閬垮厤 12 鍖哄潡鍚屾椂甯搁┗鍚堟垚灞?*/
+  will-change: opacity, transform;
 }
 .hp-reveal.hp-visible {
   opacity: 1;
   transform: translateY(0);
+  will-change: auto;
 }
-/* 错峰 40ms 一档。30–80ms 才是"涟漪"，80/160/240 已经能听出"排队"。
-   ⚠️ delay-4/5/6 原先只定义在 about-motion.css，而那个文件只被
-   /about-platform 加载 —— 于是 /platform 用 (i%4)+1 产出的 delay-4
-   无规则可依，第 4 张支柱卡与第 1 张同时出现，错峰断在最后一张。
-   这里把 1–6 全量定义进 entry CSS（所有营销路由都加载），上限 120ms。 */
-.hp-reveal-delay-1 { transition-delay: 40ms; }
-.hp-reveal-delay-2 { transition-delay: 80ms; }
-.hp-reveal-delay-3 { transition-delay: 120ms; }
-.hp-reveal-delay-4 { transition-delay: 120ms; }
-.hp-reveal-delay-5 { transition-delay: 120ms; }
-.hp-reveal-delay-6 { transition-delay: 120ms; }
+/* 閿欏嘲 40ms 涓€妗ｃ€?0鈥?0ms 鎵嶆槸"娑熸吉"锛?0/160/240 宸茬粡鑳藉惉鍑?鎺掗槦"銆?   鈿狅笍 delay-4/5/6 鍘熷厛鍙畾涔夊湪 about-motion.css锛岃€岄偅涓枃浠跺彧琚?   /about-platform 鍔犺浇 鈥斺€?浜庢槸 /platform 鐢?(i%4)+1 浜у嚭鐨?delay-4
+   鏃犺鍒欏彲渚濓紝绗?4 寮犳敮鏌卞崱涓庣 1 寮犲悓鏃跺嚭鐜帮紝閿欏嘲鏂湪鏈€鍚庝竴寮犮€?   杩欓噷鎶?1鈥? 鍏ㄩ噺瀹氫箟杩?entry CSS锛堟墍鏈夎惀閿€璺敱閮藉姞杞斤級锛屼笂闄?200ms銆?   璁捐鏂瑰悜 v1.0锛氱粍鍐呮€诲欢杩?鈮?20ms銆傚崱鐗囩粍閫氬父鍚屾壒瑙﹀彂锛坮ootMargin -80px锛夛紝
+   瓒呰繃 320ms 鎬诲欢杩熶細璁╃敤鎴风瓑銆岀涓夊紶銆嶆椂宸茬粡婊氳繃銆?*/
+.hp-reveal-delay-1 { transition-delay: 60ms; }
+.hp-reveal-delay-2 { transition-delay: 120ms; }
+.hp-reveal-delay-3 { transition-delay: 180ms; }
+.hp-reveal-delay-4 { transition-delay: 240ms; }
+.hp-reveal-delay-5 { transition-delay: 300ms; }
+.hp-reveal-delay-6 { transition-delay: 320ms; }
 
-/* ── 导航 ── */
+/* 鈹€鈹€ 瀵艰埅 鈹€鈹€ */
 .hp-nav {
   position: fixed;
   top: 0;
@@ -48,10 +48,11 @@
   border-bottom: 1px solid color-mix(in srgb, var(--color-neutral-200, #e2e8f0) 60%, transparent);
   height: calc(64px + var(--safe-area-inset-top, 0px));
   padding-top: var(--safe-area-inset-top, 0px);
-  /* .hp-nav 挂着 backdrop-filter: blur(12px)：box-shadow 每帧重绘 =
-     每帧重新模糊整条导航，300ms 里阴影会"追"着滚动走。180ms 立即到位。 */
-  transition: box-shadow 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              border-color 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  /* .hp-nav 鎸傜潃 backdrop-filter: blur(12px)锛歜ox-shadow 姣忓抚閲嶇粯 =
+     姣忓抚閲嶆柊妯＄硦鏁存潯瀵艰埅锛?00ms 閲岄槾褰变細"杩?鐫€婊氬姩璧般€?80ms 绔嬪嵆鍒颁綅銆?*/
+  /* 收束 settle：导航抬升是「到位即止」的状态变化，不是持续位移。 */
+  transition: box-shadow 180ms var(--ease-settle, cubic-bezier(0.30, 0, 0.12, 1)),
+              border-color 180ms var(--ease-settle, cubic-bezier(0.30, 0, 0.12, 1));
 }
 .hp-nav-scrolled {
   border-bottom: 1px solid var(--color-neutral-200, #e2e8f0);
@@ -59,21 +60,19 @@
 }
 .hp-nav-link {
   font-size: var(--fs-body, 1rem);
-  position: relative;   /* .hp-nav-link-active::after 的定位上下文 */
+  position: relative;   /* .hp-nav-link-active::after 鐨勫畾浣嶄笂涓嬫枃 */
   color: var(--text-primary);
   padding: 0.5rem 0.75rem;
   min-height: 44px;
   align-items: center;
-  border-radius: 0;   /* 线书语言：无圆角 */
-  transition: color 0.2s ease;
+  border-radius: 0;   /* 绾夸功璇█锛氭棤鍦嗚 */
+  transition: color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
 }
-/* 仅在 ≥sm(640px) 提供 display，避免覆盖 Tailwind `.hidden`（同为 0,1,0，
-   Vite 注入顺序在本文件之后会让 display 取胜，曾把移动端 Landing 链接顶出屏外）。
-   移动端由 `hidden sm:inline-flex` / `hidden md:flex` 父级接管可见性。 */
+/* 浠呭湪 鈮m(640px) 鎻愪緵 display锛岄伩鍏嶈鐩?Tailwind `.hidden`锛堝悓涓?0,1,0锛?   Vite 娉ㄥ叆椤哄簭鍦ㄦ湰鏂囦欢涔嬪悗浼氳 display 鍙栬儨锛屾浘鎶婄Щ鍔ㄧ Landing 閾炬帴椤跺嚭灞忓锛夈€?   绉诲姩绔敱 `hidden sm:inline-flex` / `hidden md:flex` 鐖剁骇鎺ョ鍙鎬с€?*/
 @media (min-width: 640px) {
   .hp-nav-link { display: inline-flex; }
 }
-/* 触屏上 tap 会触发 hover 态并残留，导航链接看起来"有一格是亮的"。 */
+/* 瑙﹀睆涓?tap 浼氳Е鍙?hover 鎬佸苟娈嬬暀锛屽鑸摼鎺ョ湅璧锋潵"鏈変竴鏍兼槸浜殑"銆?*/
 @media (hover: hover) and (pointer: fine) {
   .hp-nav-link:hover { color: var(--color-primary); }
 }
@@ -82,48 +81,36 @@
   align-items: center;
   gap: 0.4rem;
   background: var(--color-primary-surface);
-  /* ⚠️ 原为 color: var(--bg-surface-container)——那是「卡片底色」令牌，亮色下恰好=#ffffff
-     所以看着没问题；但暗色下它翻成 #0f172a，而按钮底 --color-primary-surface(暗色=primary-200)
-     实测仍是深绿 #065f46 → 深字压深绿底仅 2.28:1，暗色模式主按钮文字近乎不可读。
-     改用语义化的 on-primary 令牌（亮/暗均 #ffffff）。 */
+  /* 鈿狅笍 鍘熶负 color: var(--bg-surface-container)鈥斺€旈偅鏄€屽崱鐗囧簳鑹层€嶄护鐗岋紝浜壊涓嬫伆濂?#ffffff
+     鎵€浠ョ湅鐫€娌￠棶棰橈紱浣嗘殫鑹蹭笅瀹冪炕鎴?#0f172a锛岃€屾寜閽簳 --color-primary-surface(鏆楄壊=primary-200)
+     瀹炴祴浠嶆槸娣辩豢 #065f46 鈫?娣卞瓧鍘嬫繁缁垮簳浠?2.28:1锛屾殫鑹叉ā寮忎富鎸夐挳鏂囧瓧杩戜箮涓嶅彲璇汇€?     鏀圭敤璇箟鍖栫殑 on-primary 浠ょ墝锛堜寒/鏆楀潎 #ffffff锛夈€?*/
   color: var(--color-on-primary-surface, #ffffff);
   font-size: var(--fs-body, 1rem);
   font-weight: 600;
-  /* 24：原 17px(=--space-apple-md) 是全站唯一不在 4/8 网格上的间距值。
-     同一种「深绿实底 / 44px / r8 / 16px」的按钮原先出现 17 与 32 两种内边距，
-     现统一到 24（也等于导览卡的 24）。见文件后部「按钮 · 元素级统一」段。 */
+  /* 24锛氬師 17px(=--space-apple-md) 鏄叏绔欏敮涓€涓嶅湪 4/8 缃戞牸涓婄殑闂磋窛鍊笺€?     鍚屼竴绉嶃€屾繁缁垮疄搴?/ 44px / r8 / 16px銆嶇殑鎸夐挳鍘熷厛鍑虹幇 17 涓?32 涓ょ鍐呰竟璺濓紝
+     鐜扮粺涓€鍒?24锛堜篃绛変簬瀵艰鍗＄殑 24锛夈€傝鏂囦欢鍚庨儴銆屾寜閽?路 鍏冪礌绾х粺涓€銆嶆銆?*/
   padding: 0 var(--space-apple-lg);
   min-height: 44px;
   border-radius: var(--radius-Apple-sm);
-  transition: background-color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  /* 顿—行—提（P2-3）：底色走「起势」rise，按压位移走「回弹」spring。
+     两段时长不同是刻意的 —— 颜色 200ms 读作柔和，位移 120ms 读作即时；
+     若统一成 140ms 一条曲线，按压会同时「慢半拍」且「软」。 */
+  transition: background-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              transform var(--duration-instant, 120ms) var(--ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1));
 }
-/* 主 CTA 是唯一转化路径，按下去必须有触觉确认（全页原本 0 个 :active）。 */
+/* 涓?CTA 鏄敮涓€杞寲璺緞锛屾寜涓嬪幓蹇呴』鏈夎Е瑙夌‘璁わ紙鍏ㄩ〉鍘熸湰 0 涓?:active锛夈€?*/
 .hp-cta-primary:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
   .hp-cta-primary:hover { background: var(--color-primary-surface-hover); }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   按钮 · 中文合成假粗归零（元素级修复）
-   ───────────────────────────────────────────────────────────────────────────────
-   实测（1440，zh）发现一处此前所有审计都漏掉的缺陷 ——
-   历史审计只查了标题与正文块，没有查按钮：
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   鎸夐挳 路 涓枃鍚堟垚鍋囩矖褰掗浂锛堝厓绱犵骇淇锛?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   瀹炴祴锛?440锛寊h锛夊彂鐜颁竴澶勬鍓嶆墍鏈夊璁￠兘婕忔帀鐨勭己闄?鈥斺€?   鍘嗗彶瀹¤鍙煡浜嗘爣棰樹笌姝ｆ枃鍧楋紝娌℃湁鏌ユ寜閽細
 
-     主 CTA / 次 CTA / 表单提交全部是 font-weight: 600，
-     而文案是中文（「进入平台」「了解研发体系」「提交合作意向」）。
-     系统中文只有 Regular 一个字面，computed font-synthesis 含 weight，
-     即浏览器正在合成笔画；表单 label 的 500 同病。
-     这是全页最显眼的交互元素，假粗让按钮文字发糊、与 400 的正文脱节。
-
-   处理与标题同一套纪律：zh 归 400 + 禁 weight 合成；
-   en/de 保留 600（拉丁字体有真实 600 字面，不需要合成）。
-
-   内边距已在各按钮自身规则里统一为 24px（--space-apple-lg）——
-   原先主/次 CTA 是 17px、表单提交是 32px，同一种按钮两种内边距。
-   提交按钮的 px-8(32px) 来自 Tailwind 类，故在此覆盖。
-   ═══════════════════════════════════════════════════════════════════════════════ */
-html[lang^="zh"] :is(.hp-cta-primary, .hp-cta-outline, .hp-nav-link, .hp-overview-link) {
+     涓?CTA / 娆?CTA / 琛ㄥ崟鎻愪氦鍏ㄩ儴鏄?font-weight: 600锛?     鑰屾枃妗堟槸涓枃锛堛€岃繘鍏ュ钩鍙般€嶃€屼簡瑙ｇ爺鍙戜綋绯汇€嶃€屾彁浜ゅ悎浣滄剰鍚戙€嶏級銆?     绯荤粺涓枃鍙湁 Regular 涓€涓瓧闈紝computed font-synthesis 鍚?weight锛?     鍗虫祻瑙堝櫒姝ｅ湪鍚堟垚绗旂敾锛涜〃鍗?label 鐨?500 鍚岀梾銆?     杩欐槸鍏ㄩ〉鏈€鏄剧溂鐨勪氦浜掑厓绱狅紝鍋囩矖璁╂寜閽枃瀛楀彂绯娿€佷笌 400 鐨勬鏂囪劚鑺傘€?
+   澶勭悊涓庢爣棰樺悓涓€濂楃邯寰嬶細zh 褰?400 + 绂?weight 鍚堟垚锛?   en/de 淇濈暀 600锛堟媺涓佸瓧浣撴湁鐪熷疄 600 瀛楅潰锛屼笉闇€瑕佸悎鎴愶級銆?
+   鍐呰竟璺濆凡鍦ㄥ悇鎸夐挳鑷韩瑙勫垯閲岀粺涓€涓?24px锛?-space-apple-lg锛夆€斺€?   鍘熷厛涓?娆?CTA 鏄?17px銆佽〃鍗曟彁浜ゆ槸 32px锛屽悓涓€绉嶆寜閽袱绉嶅唴杈硅窛銆?   鎻愪氦鎸夐挳鐨?px-8(32px) 鏉ヨ嚜 Tailwind 绫伙紝鏁呭湪姝よ鐩栥€?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
+html[lang^="zh"] :is(.hp-cta-primary, .hp-cta-outline, .hp-nav-link) {
   font-weight: 400;
   font-synthesis-weight: none;
 }
@@ -133,61 +120,96 @@ html[lang^="zh"] #hp-main :is(label, button[type="submit"], input, textarea, sel
   font-synthesis-weight: none;
 }
 
-/* 提交按钮与 CTA 同值；输入控件保留 px-3(12px) —— 输入框内边距属于控件内部栅格，
-   与按钮的「可点击面」不是同一件事。 */
+/* 鎻愪氦鎸夐挳涓?CTA 鍚屽€硷紱杈撳叆鎺т欢淇濈暀 px-3(12px) 鈥斺€?杈撳叆妗嗗唴杈硅窛灞炰簬鎺т欢鍐呴儴鏍呮牸锛?   涓庢寜閽殑銆屽彲鐐瑰嚮闈€嶄笉鏄悓涓€浠朵簨銆?*/
 #hp-main button[type="submit"] {
   padding-inline: var(--space-apple-lg);
 }
 
-/* ── 通用章节 ── */
+/* 鈹€鈹€ 閫氱敤绔犺妭 鈹€鈹€ */
 .hp-section { padding: var(--space-apple-section) 0; }
-.hp-section-alt { background: var(--bg-surface-container, #f8fafc); }
+/* 带（band）：设计方向 v1.0 §5.4 背景四层。
+   原取 --bg-surface-container(#ffffff)，与 --card-bg-solid **同值**，
+   于是「带」与「卡」是同一个颜色，卡片只能靠投影才看得见 —— 而本方向禁用投影。
+   改用 --surface-band(#e8edf3 浅 / #0f172a 深)：比 page 深一档、比 card 浅一档。
+   ⚠️ 使用点同步从 6 处收到 2 处（P1-1）：只留 cp（能力支柱）与 cta（收束）。
+   连续 A-B-A-B 的底色交替会把页面读成「表格」，而不是「幕」。 */
+.hp-section-alt { background: var(--surface-band, #e8edf3); }
 .hp-eyebrow {
   display: inline-block;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-overline);
-  letter-spacing: 0.14em;
+  /* 璁捐鏂瑰悜 v1.0銆岀紪鍙疯瑷€銆嶈鍐筹細鐪夋爣**鎹㈤涓嶆崲浣?*銆?     鍘熺姸锛歮ono + uppercase 濂楀湪涓枃銆岃幈鑼靛垎瀛?路 RMFOOD 閰嶆柟璁捐骞冲彴銆嶄笂锛?     鑰?mono 鏍堥噷娌℃湁 CJK 瀛椾綋 鈫?涓枃瀹為檯钀?NSimSun锛堢涓夊涓枃瀛楀舰锛屼笌鍏ㄩ〉涓嶇锛夈€?     鏀瑰畫浣撳悗褰㈡垚鏄庣‘鍒嗗伐锛氬畫浣撲负楠紙鏍囬/鐪夋爣/鍥炬敞/骞曟爣锛夈€佺瓑瀹戒负绛嬶紙缂栧彿/鍗曚綅/澶囨锛夈€?     text-transform 淇濈暀锛氬畠鍙綔鐢ㄤ簬鎷変竵瀛楁瘝锛屾眽瀛椾笉鍙楀奖鍝嶃€?*/
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--color-primary);
   margin-bottom: var(--space-apple-sm);
 }
 .hp-h2 {
-  font-size: var(--text-h2);
+  font-size: var(--fs-h2);
   font-weight: 600;
   line-height: 1.2;
   color: var(--text-primary);
   margin-bottom: var(--space-apple-md);
 }
 .hp-lead {
-  font-size: var(--text-body-lg);
+  font-size: var(--fs-lead);
   line-height: 1.75;
   color: var(--text-secondary);
   max-width: 46rem;
 }
-.hp-card {
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-Apple-sm);
-  transition: border-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              transform 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              box-shadow 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+
+/* 反白眉标（合作区深色面板上）。
+   特异性 (1,3,0) > 通用眉标 (1,2,0)，不依赖书写顺序；此处靠后仅为阅读顺序。
+   值取自改动前 dist：rgba(255,255,255,0.88)，对深绿面板约 6.1:1，过 AA。
+   ⚠ 该规则曾在批量改色事故中丢失，导致对比度跌到 1.41:1，务必保留。 */
+#hp-main.hp-home .hp-cta .hp-eyebrow,
+#hp-main.hp-home .hp-eyebrow--on-primary {
+  color: rgba(255, 255, 255, 0.88);
 }
-/* ⚠️ hover 抬起只给「真的可点」的卡。
-   GraphDepthSection / EvidenceGradingSection / DataProvenanceSection /
-   DataAssetsSection 里的 .hp-card 是不可点的 <div>，给它们抬起动画
-   等于假 affordance——这是最伤 craft 的一类问题。
-   抬升 4px→2px：4px + 强阴影偏促销，营销页只该有 2px 和一根边框变色。 */
+
+/* 输入框占位符：slate-500 且不透明化（浏览器默认半透明会压低对比度）。 */
+#hp-main.hp-home ::placeholder {
+  color: #64748B;
+  opacity: 1;
+}
+.hp-card {
+  /* 设计方向 v1.0 §2.4-2「墨色代投影」+ §5.4 背景四层 —— P1-3。
+     原状：background:var(--bg-canvas)(#f8fafc) + 1px 边 + 圆角，hover 靠
+     translateY(-2px) + box-shadow 抬起。三个问题：
+       1. 卡取「页面底色」而非「卡片色」→ 卡比所在带更暗，浅色带对比 1.05:1，
+          卡片边界实际上不存在（这是肉眼第一眼就能看到的那条缺陷）。
+       2. 投影是欧美 SaaS 语汇；宋画没有投影，远近靠墨的浓淡。
+       3. 圆角 + 投影 + 位移三件套同时用，等于用三种手段说同一件事（「我浮起来了」）。
+     新做法：卡片取 --surface-card（比带更亮一档），界格用 1px --hairline，
+     零 box-shadow。层级由「明度差 + 界格」承担 —— 纸不会浮起来。
+     ⚠️ 保留 var() 的 fallback：本文件也可能在没有令牌的上下文里被消费。 */
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--hairline, #cbd5e1);
+  border-radius: var(--radius-Apple-sm);
+  /* 只过渡颜色 + 按压位移：不再过渡 box-shadow（已无投影）。
+     transform 只在 :active 变化，走 spring 120ms（唯一允许过冲的地方）。 */
+  transition: border-color 240ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              background-color 240ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              transform var(--duration-instant, 120ms) var(--ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1));
+}
+/* hover 只给「真的可点」的卡（a / button）。
+   GraphDepth / EvidenceGrading / DataProvenance / DataAssets 里的 .hp-card 是不可点的
+   <div>，给它们抬起动画等于伪造 affordance —— 这是最不 craft 的一类问题。
+   设计方向 §7.3：可点卡 hover = border→primary + background→band，240ms --ease-rise。
+   位移归零：纸不浮起，故不 translate；界格与底色同时变化已足够表达可点。 */
 @media (hover: hover) and (pointer: fine) {
   a.hp-card:hover,
   button.hp-card:hover {
     border-color: var(--color-primary);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(4, 120, 87, 0.08);
+    background: var(--surface-band, #e8edf3);
   }
 }
+/* active：唯一保留的位移，且只做 0.5% 的按压回缩（感知为「压下去」而非「浮起来」）。
+   120ms --ease-spring 与全站按钮一致。 */
 a.hp-card:active,
 button.hp-card:active {
-  transform: translateY(0) scale(0.995);
+  transform: scale(0.995);
+  transition-duration: 120ms;
 }
 .hp-icon-box {
   width: 48px;
@@ -200,14 +222,14 @@ button.hp-card:active {
   color: var(--color-primary);
 }
 
-/* ── Hero ── */
+/* 鈹€鈹€ Hero 鈹€鈹€ */
 .hp-hero-title {
-  font-size: var(--text-h1);
+  font-size: var(--fs-h1);
   color: var(--text-primary);
 }
 .hp-hero-title .hp-accent { color: var(--color-primary); }
 .hp-hero-sub {
-  font-size: var(--text-body-lg);
+  font-size: var(--fs-body);
   line-height: 1.75;
   color: var(--text-secondary);
   max-width: 34rem;
@@ -220,29 +242,27 @@ button.hp-card:active {
   color: var(--color-primary);
   font-size: var(--fs-body, 1rem);
   font-weight: 600;
-  /* 与主 CTA 同值：同一屏并排的两个按钮，内边距必须一致。 */
+  /* 涓庝富 CTA 鍚屽€硷細鍚屼竴灞忓苟鎺掔殑涓や釜鎸夐挳锛屽唴杈硅窛蹇呴』涓€鑷淬€?*/
   padding: 0 var(--space-apple-lg);
   min-height: 44px;
   border-radius: var(--radius-Apple-sm);
-  transition: background-color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  /* 顿—行—提（P2-3）：底色走「起势」rise，按压位移走「回弹」spring。
+     两段时长不同是刻意的 —— 颜色 200ms 读作柔和，位移 120ms 读作即时；
+     若统一成 140ms 一条曲线，按压会同时「慢半拍」且「软」。 */
+  transition: background-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              transform var(--duration-instant, 120ms) var(--ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1));
 }
-/* 与主 CTA 对称：同一屏两个按钮按下去手感必须一致。 */
+/* 涓庝富 CTA 瀵圭О锛氬悓涓€灞忎袱涓寜閽寜涓嬪幓鎵嬫劅蹇呴』涓€鑷淬€?*/
 .hp-cta-outline:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
   .hp-cta-outline:hover { background: var(--color-primary-50, #ecfdf5); }
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   Hero 旗舰图形 · 实体—关联结构图
-   ───────────────────────────────────────────────────────────────────
-   编码：栏位=类别、圆径=关联数、线型+线色=关系类型。
-   取色只走令牌：--color-primary 亮 #047857 / 暗 #34d399 自动翻转；
-   紫只服务「关联」一类，与 hero-signature.css 的分子语义同源。
-   尺寸：viewBox 定比例，width:100% + aspect-ratio 定高，无像素硬编码。
-   ═══════════════════════════════════════════════════════════════════ */
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   Hero 鏃楄埌鍥惧舰 路 瀹炰綋鈥斿叧鑱旂粨鏋勫浘
+   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   缂栫爜锛氭爮浣?绫诲埆銆佸渾寰?鍏宠仈鏁般€佺嚎鍨?绾胯壊=鍏崇郴绫诲瀷銆?   鍙栬壊鍙蛋浠ょ墝锛?-color-primary 浜?#047857 / 鏆?#34d399 鑷姩缈昏浆锛?   绱彧鏈嶅姟銆屽叧鑱斻€嶄竴绫伙紝涓?hero-signature.css 鐨勫垎瀛愯涔夊悓婧愩€?   灏哄锛歷iewBox 瀹氭瘮渚嬶紝width:100% + aspect-ratio 瀹氶珮锛屾棤鍍忕礌纭紪鐮併€?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 #hp-main.hp-home .hp-hero-graph {
-  display: block;              /* 去掉 inline SVG 的基线空隙（原图下方有 ~4px 缝） */
+  display: block;              /* 鍘绘帀 inline SVG 鐨勫熀绾跨┖闅欙紙鍘熷浘涓嬫柟鏈?~4px 缂濓級 */
   width: 100%;
   height: auto;
   aspect-ratio: 360 / 290;
@@ -250,16 +270,13 @@ button.hp-card:active {
   margin-inline: auto;
 }
 
-/* 关系边：默认 = 组成（绿实线）。
-   ⚠️ 原图用 --color-primary-300 @ .7：亮色 #6ee7b7 混白后约 1.35:1、
-   暗色 #047857 混 #020617 后约 2.3:1 —— 唯一表达"关联"的元素两态都不可见，
-   图形退化成散点。改用族根令牌 + .75 不透明度：亮 ≈3.4:1、暗 ≈6.2:1，
-   过 WCAG 1.4.11 非文本对比度的 3:1。 */
+/* 鍏崇郴杈癸細榛樿 = 缁勬垚锛堢豢瀹炵嚎锛夈€?   鈿狅笍 鍘熷浘鐢?--color-primary-300 @ .7锛氫寒鑹?#6ee7b7 娣风櫧鍚庣害 1.35:1銆?   鏆楄壊 #047857 娣?#020617 鍚庣害 2.3:1 鈥斺€?鍞竴琛ㄨ揪"鍏宠仈"鐨勫厓绱犱袱鎬侀兘涓嶅彲瑙侊紝
+   鍥惧舰閫€鍖栨垚鏁ｇ偣銆傛敼鐢ㄦ棌鏍逛护鐗?+ .75 涓嶉€忔槑搴︼細浜?鈮?.4:1銆佹殫 鈮?.2:1锛?   杩?WCAG 1.4.11 闈炴枃鏈姣斿害鐨?3:1銆?*/
 #hp-main.hp-home .hp-graph-edge {
   fill: none;
-  stroke: var(--color-primary, #047857);
+  stroke: var(--color-primary, #26604C);
   stroke-width: 1.25;
-  stroke-linecap: butt;   /* 虚线用 butt：round 端帽把 3px 短划粘成密排 */
+  stroke-linecap: butt;   /* 铏氱嚎鐢?butt锛歳ound 绔附鎶?3px 鐭垝绮樻垚瀵嗘帓 */
   stroke-opacity: 0.75;
   vector-effect: non-scaling-stroke;
 }
@@ -268,9 +285,7 @@ button.hp-card:active {
   stroke-dasharray: 3 3.5;
 }
 
-/* 结构细线（图版化）：基线比栏界更实，栏界退到更淡 —— 层级靠明度而非粗细。
-   两者都远淡于数据线（edge 是 0.75 不透明度的族根令牌），不会与「关系」抢读。
-   它们不承载数据，只把散点图变成一张有栏、有基线、有图注的「图版」。 */
+/* 缁撴瀯缁嗙嚎锛堝浘鐗堝寲锛夛細鍩虹嚎姣旀爮鐣屾洿瀹烇紝鏍忕晫閫€鍒版洿娣?鈥斺€?灞傜骇闈犳槑搴﹁€岄潪绮楃粏銆?   涓よ€呴兘杩滄贰浜庢暟鎹嚎锛坋dge 鏄?0.75 涓嶉€忔槑搴︾殑鏃忔牴浠ょ墝锛夛紝涓嶄細涓庛€屽叧绯汇€嶆姠璇汇€?   瀹冧滑涓嶆壙杞芥暟鎹紝鍙妸鏁ｇ偣鍥惧彉鎴愪竴寮犳湁鏍忋€佹湁鍩虹嚎銆佹湁鍥炬敞鐨勩€屽浘鐗堛€嶃€?*/
 #hp-main.hp-home .hp-graph-rule {
   stroke: var(--border-color, #e2e8f0);
   stroke-width: 1;
@@ -282,26 +297,25 @@ button.hp-card:active {
   stroke-opacity: 0.45;
 }
 
-/* 节点：环=药材、实心=成分、紫环=靶点；半径由关联数决定。
-   环用实底填充，让边线止于环缘而不穿心。 */
+/* 鑺傜偣锛氱幆=鑽潗銆佸疄蹇?鎴愬垎銆佺传鐜?闈剁偣锛涘崐寰勭敱鍏宠仈鏁板喅瀹氥€?   鐜敤瀹炲簳濉厖锛岃杈圭嚎姝簬鐜紭鑰屼笉绌垮績銆?*/
 #hp-main.hp-home .hp-graph-node--herb,
 #hp-main.hp-home .hp-graph-node--target {
   fill: var(--bg-canvas, #ffffff);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
-#hp-main.hp-home .hp-graph-node--herb { stroke: var(--color-primary, #047857); }
+#hp-main.hp-home .hp-graph-node--herb { stroke: var(--color-primary, #26604C); }
 #hp-main.hp-home .hp-graph-node--target { stroke: var(--color-accent, #6d28d9); }
-#hp-main.hp-home .hp-graph-node--compound { fill: var(--color-primary, #047857); }
+#hp-main.hp-home .hp-graph-node--compound { fill: var(--color-primary, #26604C); }
 
-/* 唯一动效：整幅淡入上浮一次，不循环。 */
+/* 鍞竴鍔ㄦ晥锛氭暣骞呮贰鍏ヤ笂娴竴娆★紝涓嶅惊鐜€?*/
 @keyframes hpGraphIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
   #hp-main.hp-home .hp-hero-graph {
-    animation: hpGraphIn 520ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 80ms both;
+    animation: hpGraphIn 520ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)) 80ms both;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -312,7 +326,7 @@ button.hp-card:active {
   }
 }
 
-/* ── 流程（研发创新） ── */
+/* 鈹€鈹€ 娴佺▼锛堢爺鍙戝垱鏂帮級 鈹€鈹€ */
 .hp-step-node {
   display: flex;
   align-items: center;
@@ -337,7 +351,7 @@ button.hp-card:active {
 }
 .hp-step-arrow { color: var(--color-neutral-300, #cbd5e1); flex-shrink: 0; }
 
-/* ── 数据资产 KPI ── */
+/* 鈹€鈹€ 鏁版嵁璧勪骇 KPI 鈹€鈹€ */
 .hp-kpi-value {
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   font-weight: 700;
@@ -352,13 +366,13 @@ button.hp-card:active {
   margin-top: 0.25rem;
 }
 .hp-kpi-desc {
-  font-size: var(--text-caption);
+  font-size: var(--fs-caption);
   color: var(--text-secondary);
   line-height: 1.6;
   margin-top: 0.25rem;
 }
 
-/* ── 亮点卡片图：品牌化科研母题插画（编辑式、非占位） ── */
+/* 鈹€鈹€ 浜偣鍗＄墖鍥撅細鍝佺墝鍖栫鐮旀瘝棰樻彃鐢伙紙缂栬緫寮忋€侀潪鍗犱綅锛?鈹€鈹€ */
 .hp-story-figure {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -366,7 +380,7 @@ button.hp-card:active {
   border-bottom: 1px solid var(--border-color, #e2e8f0);
   overflow: hidden;
 }
-/* 底层细网格，给母题一个「坐标纸」式的科研质感 */
+/* 搴曞眰缁嗙綉鏍硷紝缁欐瘝棰樹竴涓€屽潗鏍囩焊銆嶅紡鐨勭鐮旇川鎰?*/
 .hp-story-figure::before {
   content: "";
   position: absolute;
@@ -383,7 +397,7 @@ button.hp-card:active {
   width: 100%;
   height: 100%;
 }
-/* 卡片封面图（当案例带 cover_image 时用它，否则回落到 StoryMotif 母题插画） */
+/* 鍗＄墖灏侀潰鍥撅紙褰撴渚嬪甫 cover_image 鏃剁敤瀹冿紝鍚﹀垯鍥炶惤鍒?StoryMotif 姣嶉鎻掔敾锛?*/
 .hp-story-cover {
   position: relative;
   display: block;
@@ -391,7 +405,7 @@ button.hp-card:active {
   height: 100%;
   object-fit: cover;
 }
-/* 精选故事 / 合作表单 的中性空状态：克制留白、无编造内容 */
+/* 绮鹃€夋晠浜?/ 鍚堜綔琛ㄥ崟 鐨勪腑鎬х┖鐘舵€侊細鍏嬪埗鐣欑櫧銆佹棤缂栭€犲唴瀹?*/
 .hp-empty-state {
   display: flex;
   flex-direction: column;
@@ -404,9 +418,9 @@ button.hp-card:active {
   border-radius: var(--radius-Apple-sm, 12px);
   background: var(--bg-secondary, transparent);
 }
-/* 骨架线：低对比、克制；强调节点色由 --hp-motif-accent 按卡片注入 */
+/* 楠ㄦ灦绾匡細浣庡姣斻€佸厠鍒讹紱寮鸿皟鑺傜偣鑹茬敱 --hp-motif-accent 鎸夊崱鐗囨敞鍏?*/
 .hp-motif-skeleton {
-  stroke: var(--color-primary, #047857);
+  stroke: var(--color-primary, #26604C);
   stroke-width: 1.4;
   opacity: 0.28;
   fill: none;
@@ -414,7 +428,14 @@ button.hp-card:active {
   stroke-linejoin: round;
 }
 
-/* ── 无障碍：跳转链接 ── */
+/* 鈹€鈹€ 鏃犻殰纰嶏細璺宠浆閾炬帴 鈹€鈹€ */
+.hp-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+}
+
 .hp-skip-link:focus {
   left: 16px;
   top: 16px;
@@ -425,21 +446,21 @@ button.hp-card:active {
   border-radius: var(--radius-Apple-sm);
 }
 
-/* ── 响应式收窄 ── */
+/* 鈹€鈹€ 鍝嶅簲寮忔敹绐?鈹€鈹€ */
 @media (max-width: 768px) {
-  /* --space-apple-section(80px) 在移动端减半，保持竖向节奏紧凑 */
+  /* --space-apple-section(80px) 鍦ㄧЩ鍔ㄧ鍑忓崐锛屼繚鎸佺珫鍚戣妭濂忕揣鍑?*/
   .hp-section { padding: calc(var(--space-apple-section) / 2) 0; }
 }
 
-/* ── 移动端菜单 / 页脚（颜色令牌化，避免内联硬编码边框色） ── */
+/* 鈹€鈹€ 绉诲姩绔彍鍗?/ 椤佃剼锛堥鑹蹭护鐗屽寲锛岄伩鍏嶅唴鑱旂‖缂栫爜杈规鑹诧級 鈹€鈹€ */
 .hp-nav-mobile {
   background: var(--bg-canvas);
   border-top: 1px solid var(--border-color);
-  /* 移动端主菜单原本瞬现。低频（每访客 1–2 次）→ 标准 160ms。
-     ⚠️ 不要动 max-height：那是 layout 属性，会整页重排。 */
+  /* 绉诲姩绔富鑿滃崟鍘熸湰鐬幇銆備綆棰戯紙姣忚瀹?1鈥? 娆★級鈫?鏍囧噯 160ms銆?     鈿狅笍 涓嶈鍔?max-height锛氶偅鏄?layout 灞炴€э紝浼氭暣椤甸噸鎺掋€?*/
   transform-origin: top center;
-  transition: opacity 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              transform 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  /* 收束 settle：面板是「展开/收起」，末段应减速到位而不是刹停。 */
+  transition: opacity 160ms var(--ease-settle, cubic-bezier(0.30, 0, 0.12, 1)),
+              transform 160ms var(--ease-settle, cubic-bezier(0.30, 0, 0.12, 1));
 }
 @starting-style {
   .hp-nav-mobile { opacity: 0; transform: translateY(-6px); }
@@ -448,14 +469,14 @@ button.hp-card:active {
   border-top: 1px solid var(--border-color);
 }
 
-/* ── 减少动效 ── */
+/* 鈹€鈹€ 鍑忓皯鍔ㄦ晥 鈹€鈹€ */
 @media (prefers-reduced-motion: reduce) {
   .hp-reveal { opacity: 1; transform: none; transition: none; }
   .hp-card:hover { transform: none; }
   html { scroll-behavior: auto; }
 }
 
-/* ── 语言切换器（游客可见；桌面 globe 下拉，移动端为菜单内选择行） ── */
+/* 鈹€鈹€ 璇█鍒囨崲鍣紙娓稿鍙锛涙闈?globe 涓嬫媺锛岀Щ鍔ㄧ涓鸿彍鍗曞唴閫夋嫨琛岋級 鈹€鈹€ */
 .hp-lang {
   position: relative;
 }
@@ -468,10 +489,10 @@ button.hp-card:active {
   width: auto;
   height: 44px;
   padding: 0 10px;
-  border-radius: 0;   /* 线书语言：无圆角 */
+  border-radius: 0;   /* 绾夸功璇█锛氭棤鍦嗚 */
   color: var(--text-primary);
   background: transparent;
-  transition: background-color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transition: background-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
 }
 .hp-lang-code {
   font-family: var(--font-mono);
@@ -480,12 +501,11 @@ button.hp-card:active {
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
-/* 导航类控件统一焦点环（此前 .hp-lang-toggle / .hp-nav-link 没有 :focus-visible） */
+/* 瀵艰埅绫绘帶浠剁粺涓€鐒︾偣鐜紙姝ゅ墠 .hp-lang-toggle / .hp-nav-link 娌℃湁 :focus-visible锛?*/
 .hp-lang-toggle:focus-visible,
 .hp-nav-link:focus-visible,
 .hp-cta-primary:focus-visible,
-.hp-cta-outline:focus-visible,
-.hp-overview-link:focus-visible {
+.hp-cta-outline:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--color-primary);
 }
@@ -502,12 +522,13 @@ button.hp-card:active {
   background: var(--bg-surface-container);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-Apple-sm);
+  /* 浮层阴影：随 P2-1 撤回，恢复为原有的冷黑阴影。 */
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
-  /* 全站唯一"点开却零过渡"的浮层，瞬现像渲染漏了。
-     popover 的 transform-origin 必须指向触发器（globe 在 right:0）→ top right。 */
+  /* 鍏ㄧ珯鍞竴"鐐瑰紑鍗撮浂杩囨浮"鐨勬诞灞傦紝鐬幇鍍忔覆鏌撴紡浜嗐€?     popover 鐨?transform-origin 蹇呴』鎸囧悜瑙﹀彂鍣紙globe 鍦?right:0锛夆啋 top right銆?*/
   transform-origin: top right;
-  transition: opacity 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-              transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  /* 收束 settle：popover 的进出是「折叠/展开」语义。 */
+  transition: opacity 140ms var(--ease-settle, cubic-bezier(0.30, 0, 0.12, 1)),
+              transform 140ms var(--ease-settle, cubic-bezier(0.30, 0, 0.12, 1));
 }
 @starting-style {
   .hp-lang-menu { opacity: 0; transform: scale(0.96) translateY(-4px); }
@@ -523,7 +544,7 @@ button.hp-card:active {
   font-size: var(--fs-body, 1rem);
   color: var(--text-primary);
   text-align: left;
-  transition: background-color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transition: background-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
 }
 @media (hover: hover) and (pointer: fine) {
   .hp-lang-item:hover {
@@ -561,7 +582,7 @@ button.hp-card:active {
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
-/* ── 移动端 Hero 分子带（视觉锚点，仅 <lg 显示） ── */
+/* 鈹€鈹€ 绉诲姩绔?Hero 鍒嗗瓙甯︼紙瑙嗚閿氱偣锛屼粎 <lg 鏄剧ず锛?鈹€鈹€ */
 .hp-hero-motif-band {
   position: relative;
   width: 100%;
@@ -575,7 +596,7 @@ button.hp-card:active {
   display: block;
   width: 100%;
   height: 100%;
-  /* 左右边缘羽化，让分子带自然融入背景，不显生硬边界 */
+  /* 宸﹀彸杈圭紭缇藉寲锛岃鍒嗗瓙甯﹁嚜鐒惰瀺鍏ヨ儗鏅紝涓嶆樉鐢熺‖杈圭晫 */
   -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
   mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
@@ -583,11 +604,10 @@ button.hp-card:active {
   .hp-hero-motif-band { margin-top: 2.5rem; }
 }
 
-/* ── ScrollSpy 当前区块高亮 ── */
+/* 鈹€鈹€ ScrollSpy 褰撳墠鍖哄潡楂樹寒 鈹€鈹€ */
 .hp-nav-link-active {
   color: var(--color-primary);
-  /* 当前页 = 2px 主色段线（与各节 40px 题头线同一语法），不再用绿底块。
-     绿底块读作"被选中的 tab"，段线读作"正在这一页"。 */
+  /* 褰撳墠椤?= 2px 涓昏壊娈电嚎锛堜笌鍚勮妭 40px 棰樺ご绾垮悓涓€璇硶锛夛紝涓嶅啀鐢ㄧ豢搴曞潡銆?     缁垮簳鍧楄浣?琚€変腑鐨?tab"锛屾绾胯浣?姝ｅ湪杩欎竴椤?銆?*/
 }
 .hp-nav-link-active::after {
   content: '';
@@ -604,118 +624,99 @@ button.hp-card:active {
   border-radius: var(--radius-Apple-sm);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   首页排版统一到九档刻度（令牌：src/styles/tokens/type-scale.css）
-   ───────────────────────────────────────────────────────────────────────────────
-   作用域：#hp-main.hp-home
-     · 首页 <main id="hp-main" class="hp-home">（HomePage.tsx）
-     · /about-platform 的 <main id="hp-main"> 没有 .hp-home
-     HomePage.css 同时被 AboutPlatformPage.tsx 显式 import，只有靠 .hp-home 才能把本块
-     完全挡在关于页之外。本文件前半部分的既有全局规则一行未改，本块只做作用域内覆盖。
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   棣栭〉鎺掔増缁熶竴鍒颁節妗ｅ埢搴︼紙浠ょ墝锛歴rc/styles/tokens/type-scale.css锛?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   浣滅敤鍩燂細#hp-main.hp-home
+     路 棣栭〉 <main id="hp-main" class="hp-home">锛圚omePage.tsx锛?     路 /about-platform 鐨?<main id="hp-main"> 娌℃湁 .hp-home
+     HomePage.css 鍚屾椂琚?AboutPlatformPage.tsx 鏄惧紡 import锛屽彧鏈夐潬 .hp-home 鎵嶈兘鎶婃湰鍧?     瀹屽叏鎸″湪鍏充簬椤典箣澶栥€傛湰鏂囦欢鍓嶅崐閮ㄥ垎鐨勬棦鏈夊叏灞€瑙勫垯涓€琛屾湭鏀癸紝鏈潡鍙仛浣滅敤鍩熷唴瑕嗙洊銆?
+   鍔ㄦ満锛氶椤垫鍓嶈嚜鎴愪竴妗?56/32/16/15/14/12锛屼笌鍏充簬椤典節妗ｏ紙96/64/40/25/20/16/12.8锛?   浜掍笉鐩歌銆備腑鏂囨爣棰樿繕濂楃潃缁欐媺涓佸瓧姣嶈皟鐨勮礋瀛楄窛锛?-ls-h1 -0.02em / --ls-display -0.025em锛夛紝
+   涓枃鍑犱箮瀛楀瓧鐩歌创锛?00 瀛楅噸鍦ㄦ棤 600 瀛楅潰鐨勭郴缁熶腑鏂囦笂浼氬悎鎴愬亣绮椾綋锛堝疄娴嬪ⅷ閲?1.91脳锛夈€?   鏈潡鍙敤 type-scale.css 宸叉湁浠ょ墝锛屼笉鏂板瀛椾綋 / 棰滆壊 / 渚濊禆锛堝叏绔?0 涓?@font-face锛夈€?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
-   动机：首页此前自成一档 56/32/16/15/14/12，与关于页九档（96/64/40/25/20/16/12.8）
-   互不相认。中文标题还套着给拉丁字母调的负字距（--ls-h1 -0.02em / --ls-display -0.025em），
-   中文几乎字字相贴；600 字重在无 600 字面的系统中文上会合成假粗体（实测墨量 1.91×）。
-   本块只用 type-scale.css 已有令牌，不新增字体 / 颜色 / 依赖（全站 0 个 @font-face）。
-   ═══════════════════════════════════════════════════════════════════════════════ */
-
-/* ── 1. 正文基准：body 全局 17px(--text-body-apple) → 九档 body(16 / 1.6) ──
-   只落在 main 上；导航、页脚在 main 之外，字号不受影响。 */
+/* 鈹€鈹€ 1. 姝ｆ枃鍩哄噯锛歜ody 鍏ㄥ眬 17px(--text-body-apple) 鈫?涔濇。 body(16 / 1.6) 鈹€鈹€
+   鍙惤鍦?main 涓婏紱瀵艰埅銆侀〉鑴氬湪 main 涔嬪锛屽瓧鍙蜂笉鍙楀奖鍝嶃€?*/
 #hp-main.hp-home {
   font-size: var(--fs-body);
   line-height: var(--lh-body);
 }
 
-/* ── 2. 标题三件套（H1 / CTA 的 H2 / 导览卡 h3）的公共约束 ──
-   · 含中文的标题一律衬线 + 400；
-   · font-synthesis-weight: none 是硬保险：系统中文（微软雅黑 / 宋体）没有 600/700 字面，
-     浏览器会合成假粗体，把笔画糊成一团；
-   · letter-spacing 归零：--ls-h1(-0.02em) / --ls-display(-0.025em) 是给拉丁字母调的，
-     套在中文上字与字几乎相贴（已实测缺陷）；
-   · text-wrap: balance 收孤字（渐进增强，不支持该属性的浏览器直接忽略）。 */
+/* 鈹€鈹€ 2. 鏍囬涓変欢濂楋紙H1 / CTA 鐨?H2 / 瀵艰鍗?h3锛夌殑鍏叡绾︽潫 鈹€鈹€
+   路 鍚腑鏂囩殑鏍囬涓€寰嬭‖绾?+ 400锛?   路 font-synthesis-weight: none 鏄‖淇濋櫓锛氱郴缁熶腑鏂囷紙寰蒋闆呴粦 / 瀹嬩綋锛夋病鏈?600/700 瀛楅潰锛?     娴忚鍣ㄤ細鍚堟垚鍋囩矖浣擄紝鎶婄瑪鐢荤硦鎴愪竴鍥紱
+   路 letter-spacing 褰掗浂锛?-ls-h1(-0.02em) / --ls-display(-0.025em) 鏄粰鎷変竵瀛楁瘝璋冪殑锛?     濂楀湪涓枃涓婂瓧涓庡瓧鍑犱箮鐩歌创锛堝凡瀹炴祴缂洪櫡锛夛紱
+   路 text-wrap: balance 鏀跺瀛楋紙娓愯繘澧炲己锛屼笉鏀寔璇ュ睘鎬х殑娴忚鍣ㄧ洿鎺ュ拷鐣ワ級銆?*/
 #hp-main.hp-home :is(.hp-hero-title, #hp-cta-title) {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
 }
 
-/* H1 · figure 档（48 → 96）。
-   ⚠️ 含中文的 figure 档行高必须用 --lh-display(1.08)，不能用 --lh-figure(0.96)：
-   宋体字形几乎填满 em 方框，0.96 会让两行墨迹直接相接（实测行间空隙 0px）。
-   另注：桌面 96px 时六字一行约 576px，而 Hero 左栏（max-w-6xl 双列：1152-64-48 → 520px）
-   放不下 → 每个 <br> 段都会折行；平衡断行见紧接的 .hp-accent 规则。 */
+/* H1 路 figure 妗ｏ紙48 鈫?96锛夈€?   鈿狅笍 鍚腑鏂囩殑 figure 妗ｈ楂樺繀椤荤敤 --lh-display(1.08)锛屼笉鑳界敤 --lh-figure(0.96)锛?   瀹嬩綋瀛楀舰鍑犱箮濉弧 em 鏂规锛?.96 浼氳涓よ澧ㄨ抗鐩存帴鐩告帴锛堝疄娴嬭闂寸┖闅?0px锛夈€?   鍙︽敞锛氭闈?96px 鏃跺叚瀛椾竴琛岀害 576px锛岃€?Hero 宸︽爮锛坢ax-w-6xl 鍙屽垪锛?152-64-48 鈫?520px锛?   鏀句笉涓?鈫?姣忎釜 <br> 娈甸兘浼氭姌琛岋紱骞宠　鏂瑙佺揣鎺ョ殑 .hp-accent 瑙勫垯銆?*/
 #hp-main.hp-home .hp-hero-title {
   font-size: var(--fs-figure);
   line-height: var(--lh-display);
 }
 
-/* H1 里的强调 span（第二行）需要自己的「可平衡块盒」：
-   实测 text-wrap: balance 只均分了 <br> 之前的段（以分子 / 之精准 3+3），
-   强调 span 仍是贪婪断行 → 96px 六字 = 576px 放不进 520px 栏宽，
-   末字「慧」被挤成 1 字孤行（实测行宽 288/288/480/96）。给它 inline-block +
-   max-width:100% + 自己的 balance 后，两段都落 3+3（288/288 + 288/288），无孤字。
-   只改盒模型，颜色/字体/字号仍继承标题。 */
+/* H1 閲岀殑寮鸿皟 span锛堢浜岃锛夐渶瑕佽嚜宸辩殑銆屽彲骞宠　鍧楃洅銆嶏細
+   瀹炴祴 text-wrap: balance 鍙潎鍒嗕簡 <br> 涔嬪墠鐨勬锛堜互鍒嗗瓙 / 涔嬬簿鍑?3+3锛夛紝
+   寮鸿皟 span 浠嶆槸璐┆鏂 鈫?96px 鍏瓧 = 576px 鏀句笉杩?520px 鏍忓锛?   鏈瓧銆屾収銆嶈鎸ゆ垚 1 瀛楀琛岋紙瀹炴祴琛屽 288/288/480/96锛夈€傜粰瀹?inline-block +
+   max-width:100% + 鑷繁鐨?balance 鍚庯紝涓ゆ閮借惤 3+3锛?88/288 + 288/288锛夛紝鏃犲瀛椼€?   鍙敼鐩掓ā鍨嬶紝棰滆壊/瀛椾綋/瀛楀彿浠嶇户鎵挎爣棰樸€?*/
 #hp-main.hp-home .hp-hero-title .hp-accent {
   display: inline-block;
   max-width: 100%;
   text-wrap: balance;
 }
 
-/* CTA 的 H2 · display 档（38.4 → 64），白色由 tsx 的 text-white 保留，这里不碰颜色。 */
+/* CTA 鐨?H2 路 display 妗ｏ紙38.4 鈫?64锛夛紝鐧借壊鐢?tsx 鐨?text-white 淇濈暀锛岃繖閲屼笉纰伴鑹层€?*/
 #hp-main.hp-home #hp-cta-title {
   font-size: var(--fs-display);
   line-height: var(--lh-display);
 }
 
-/* ── 3. Hero 副标题 / 导语：lead 档（16 → 20 / 1.7）──
-   原 17px 是 --text-body-apple 的遗留，与九档 body 只差 1px（噪声）。 */
+/* 鈹€鈹€ 3. Hero 鍓爣棰?/ 瀵艰锛歭ead 妗ｏ紙16 鈫?20 / 1.7锛夆攢鈹€
+   鍘?17px 鏄?--text-body-apple 鐨勯仐鐣欙紝涓庝節妗?body 鍙樊 1px锛堝櫔澹帮級銆?*/
 #hp-main.hp-home .hp-hero-sub,
 #hp-main.hp-home .hp-lead {
   font-size: var(--fs-lead);
   line-height: var(--lh-lead);
 }
 
-/* ── 4. 正文段避孤字（渐进增强）──
-   实测中文末行有 3 处孤字（21/21/21/21/2、18/19/17/18/2、15/2）。
-   text-wrap: pretty 只在支持的浏览器（Chromium 117+）生效，不支持则退回普通换行。 */
+/* 鈹€鈹€ 4. 姝ｆ枃娈甸伩瀛ゅ瓧锛堟笎杩涘寮猴級鈹€鈹€
+   瀹炴祴涓枃鏈鏈?3 澶勫瀛楋紙21/21/21/21/2銆?8/19/17/18/2銆?5/2锛夈€?   text-wrap: pretty 鍙湪鏀寔鐨勬祻瑙堝櫒锛圕hromium 117+锛夌敓鏁堬紝涓嶆敮鎸佸垯閫€鍥炴櫘閫氭崲琛屻€?*/
 #hp-main.hp-home p {
   text-wrap: pretty;
 }
 
-/* ── 5. 按钮 / 表单：消灭 15px 与 14px 两档噪声，统一回 body 档 ──
-   · CTA 按钮原 15px(--text-body)；
-   · 表单标签原 14px(text-body-sm)；
-   · 输入框 / 下拉 / 多行框原 15px —— 顺带解决 iOS Safari「<16px 聚焦自动放大页面」；
-   · 卡片描述、表单合规说明、勾选同意文案原 14px —— 九档里没有 14 档，回 body。
-   选择器都用 :is() 归并，避免逐条重复。 */
+/* 鈹€鈹€ 5. 鎸夐挳 / 琛ㄥ崟锛氭秷鐏?15px 涓?14px 涓ゆ。鍣０锛岀粺涓€鍥?body 妗?鈹€鈹€
+   路 CTA 鎸夐挳鍘?15px(--text-body)锛?   路 琛ㄥ崟鏍囩鍘?14px(text-body-sm)锛?   路 杈撳叆妗?/ 涓嬫媺 / 澶氳妗嗗師 15px 鈥斺€?椤哄甫瑙ｅ喅 iOS Safari銆?16px 鑱氱劍鑷姩鏀惧ぇ椤甸潰銆嶏紱
+   路 鍗＄墖鎻忚堪銆佽〃鍗曞悎瑙勮鏄庛€佸嬀閫夊悓鎰忔枃妗堝師 14px 鈥斺€?涔濇。閲屾病鏈?14 妗ｏ紝鍥?body銆?   閫夋嫨鍣ㄩ兘鐢?:is() 褰掑苟锛岄伩鍏嶉€愭潯閲嶅銆?*/
 #hp-main.hp-home :is(.hp-cta-primary, .hp-cta-outline),
-#hp-main.hp-home form :is(label, label > span, button[type="submit"], input, select, textarea),
+#hp-main.hp-home form :is(label, label > span, summary, button[type="submit"], input, select, textarea),
 #hp-main.hp-home form > p,
 #hp-main.hp-home .hp-card p,
 #hp-main.hp-home .hp-card > span {
   font-size: var(--fs-body);
 }
 
-/* ── 6. 眉标：caption 档 + 等宽 + 中文字距归零 ──
-   原 12px + letter-spacing 0.14em(1.68px)，是给西文 uppercase 调的；
-   眉标实际是中英混排（「莱茵分子 · RMFOOD 配方设计平台」），中文套 0.14em 会字字拉散。 */
+/* 鈹€鈹€ 6. 鐪夋爣锛歝aption 妗?+ 绛夊 + 涓枃瀛楄窛褰掗浂 鈹€鈹€
+   鍘?12px + letter-spacing 0.14em(1.68px)锛屾槸缁欒タ鏂?uppercase 璋冪殑锛?   鐪夋爣瀹為檯鏄腑鑻辨贩鎺掞紙銆岃幈鑼靛垎瀛?路 RMFOOD 閰嶆柟璁捐骞冲彴銆嶏級锛屼腑鏂囧 0.14em 浼氬瓧瀛楁媺鏁ｃ€?*/
 #hp-main.hp-home .hp-eyebrow {
-  font-family: var(--font-mono);
+  /* 鎹㈠畫浣擄紙瑙佷笂鏂?.hp-eyebrow 娉ㄩ噴锛夛紱瀛楄窛褰掗浂锛氫腑鏂囧 0.14em 浼氬瓧瀛楁媺鏁ｃ€?*/
+  font-family: var(--font-serif);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   letter-spacing: 0;
+  /* 阶段 3-12（专家团裁决）釉色准入判据：裸露成段的小号文字不得用主色。
+     主色 #26604C 与三级墨 #5A6577 的相对亮度几乎相同（互比 1.25:1），
+     红绿色弱下眉标 ≈ 图注，「墨色分档」从三级塌成两级；改 #334155 后
+     h2 / 眉标 / 图注 = 17.06 / 9.90 / 5.63（纸底），相邻 1.72× 与 1.76×。
+     主色此后只保留在：可点元素、96px 图版号、40px 题跋、96px 强调句、
+     以及被几何容器围住的索引。实测主色文字 26 → 15；
+     CTA 白字眉标不受影响（.hp-cta .hp-eyebrow 特异性更高，仍反白）。 */
+  color: var(--text-secondary);
 }
 
 /* ── 6b. 中文品牌名（导航栏）──
-   TSX 上是 `hp-brand-name font-bold text-body-lg tracking-tight`：
+   TSX 上是 hp-brand-name font-bold text-body-lg tracking-tight：
      tracking-tight = letter-spacing -0.025em（16px 上 -0.4px）→ 中文负字距
      font-bold      = 700，系统中文无 700 字面 → 合成假粗
    zh 的品牌名是「莱茵分子」，en/de 是 "RMFOOD"：
    拉丁商标收紧字距 + 加粗是常规手法，中文方字则相反 —— 故只对 zh 归零，
-   en/de 的 tracking-tight + bold 原样保留。
-   （实测全站 zh 营销页 42 个组合报 CJK-NEG-TRACK「莱茵分子」。） */
+   en/de 的 tracking-tight + bold 原样保留。 */
 html[lang^="zh"] .hp-brand-name {
   letter-spacing: 0;
   font-weight: 400;
@@ -727,10 +728,12 @@ html[lang^="zh"] .hp-brand-name {
      @media (max-width: 767px){ main h1{20px!important} main h2{18px!important} }
    它会把首页 H1 压到 20px、CTA H2 压到 18px，而 h3 仍按 --fs-h3 是 19.2px
    → 390 实测「h3(19.2) > H2(18)」层级倒挂（H1 20 也几乎贴到 h3）。
-   about.css 第 718-741 行已用「更高特异性 + 同级 !important」的同一手法救援本页
+   about.css 已用「更高特异性 + 同级 !important」的同一手法救援本页
    （(1,n,0) 稳压 main h1/h2 的 (0,0,2)）；这里沿用，只作用于首页 main。
    覆盖后 390 实测：H1 51.5 / H2 38.4 / h3 19.2 / body 16，顺序成立；
-   320 宽同样成立（48 / 38.4 / 19.2 / 16）。不改令牌文件。 */
+   320 宽同样成立（48 / 38.4 / 19.2 / 16）。不改令牌文件。
+   ⚠ 待决：区块 H2 的救援值此处为 --fs-h2（24px）。HEAD 版本写的是 --fs-h1（28.8px），
+   理由是 390 下 24/19.2 = 1.25 两级几乎持平。该取舍留待决策，不在此静默改动。 */
 @media (max-width: 767px) {
   #hp-main.hp-home .hp-hero-title {
     font-size: var(--fs-figure) !important;   /* 390：51.5；320：48 */
@@ -743,27 +746,23 @@ html[lang^="zh"] .hp-brand-name {
      而同级 h3 按 --fs-h3 是 19.2px，所以「h3 > H2」的倒挂其实一直存在于
      每一个内容区块，只是当时只量了 Hero/CTA 就收工了。这里一次补齐。 */
   #hp-main.hp-home
-    :is(.hp-df-title, .hp-cp-title, .hp-rp-title, .hp-ae-title, .hp-overview-title) {
-    /* 与桌面同步：桌面 section 标题用 --fs-h1 刻度，救援值也必须是 --fs-h1。
-       若仍写 --fs-h2，≤767 会停在 24px —— 比桌面暗掉一整档，
-       且与 /about-platform 的救援值（--fs-h1 → 28.8）不一致。
-       390 下实测：h2 28.8 / h3 19.2 = 1.50（改前 24/19.2 = 1.25，两级几乎持平）。 */
-    font-size: var(--fs-h1) !important;       /* 390 / 320：28.8 */
+    :is(.hp-df-title, .hp-cp-title, .hp-rp-title, .hp-ae-title) {
+    font-size: var(--fs-h2) !important;       /* 390 / 320：24 */
   }
 }
 
-/* ── 8. 兜底：Tailwind 的 text-body（= --text-body-apple 15px）归到 body 档 ──
+/* ── 8. 兜底：Tailwind 的 text-body 归到 body 档 ──
    合作区底部「也可直接邮件联系」与「进入平台」两个按钮写的是 text-body 类，
    不在第 5 节 :is(.hp-cta-primary, .hp-cta-outline) 里，实测仍是 15px——
-   九档没有 15 这一档（它原本就是 --text-body-apple 的 17/15 遗留体系）。
+   九档没有 15 这一档（它原本就是 --text-body-apple 的遗留体系）。
    (1,2,0) 稳压 Tailwind 工具类的 (0,1,0)；--fs-body 就是 16px，
    与 text-body 的本意一致，不引入新偏差。 */
 #hp-main.hp-home .text-body {
   font-size: var(--fs-body);
 }
 
-/* ── 9. 德文长词断行（仅 320 宽触发）──
-   320px 下德文复合词会溢出容器：合作 H2 实测 237>224、卡片描述 183>176
+/* ── 9. 德文长词断行 ──
+   德文复合词会溢出容器：合作 H2 实测 237>224、卡片描述 183>176
    （页面整体无横向滚动，是容器内文字被裁）。只对 de 生效，且只收窄到
    正文与 CTA 标题——H1 是展示级大字，不参与连字符断词。
    注意 html 的 lang 是 de-DE，必须用前缀匹配 ^= 而非 =，否则整条规则不命中。

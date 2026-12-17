@@ -9,8 +9,9 @@
  * CSS 作用域：sections/capability-pillars.css，全部限定 #hp-main.hp-home。
  */
 import { useTranslation } from 'react-i18next';
-import { useReveal } from '../useReveal';
 import { CapabilityGlyph } from '../graphics/GraphPlate';
+// 阶段 3-5：节骨架收敛到 SectionShell
+import { SectionShell } from './SectionShell';
 
 /**
  * 序号与 pages.home.pillars.items 下标一一对应。
@@ -26,23 +27,16 @@ const CAP_GLYPHS = ['fuse', 'measure', 'tradeoff', 'evidence'] as const;
 
 export function CapabilityPillarsSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
 
   return (
-    <section
-      ref={ref}
-      className="hp-section hp-section-alt hp-capability-pillars"
-      aria-labelledby="hp-cp-title"
+    <SectionShell
+      prefix="hp-cp"
+      baseClass="hp-capability-pillars"
+      sectionClass="hp-section-alt"
+      eyebrow={t('pages.home.pillars.eyebrow')}
+      title={t('pages.home.pillars.title')}
     >
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
-        <div className="hp-cp-head hp-reveal">
-          <span className="hp-eyebrow">{t('pages.home.pillars.eyebrow')}</span>
-          <h2 id="hp-cp-title" className="hp-cp-title">
-            {t('pages.home.pillars.title')}
-          </h2>
-        </div>
-
-        <div className="hp-cp-grid">
+      <div className="hp-cp-grid">
           {PILLARS.map((index) => (
             <article
               key={index}
@@ -65,8 +59,7 @@ export function CapabilityPillarsSection() {
               <p className="hp-cp-card-desc">{t(`pages.home.pillars.items.${index}.desc`)}</p>
             </article>
           ))}
-        </div>
       </div>
-    </section>
+    </SectionShell>
   );
 }

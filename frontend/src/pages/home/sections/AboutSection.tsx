@@ -22,7 +22,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import '../about.css';
 import '../hero-graphics.css';
 import '../hero-signature.css';
@@ -129,10 +128,9 @@ function scrollToAnchor(e: React.MouseEvent<HTMLAnchorElement>, id: string) {
 
 export function AboutSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   return (
     <section
-      ref={ref}
+     
       id="about"
       className="hp-section hp-section-alt hp-about-section--roomy hp-reveal"
       aria-labelledby="hp-about-title"

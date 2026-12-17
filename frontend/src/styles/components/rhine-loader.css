@@ -1,0 +1,426 @@
+/*
+ * RhineLoader — 莱茵分子专属环形加载指示器
+ * ---------------------------------------------------------------
+ * 设计基线：Material Design 3 Circular Progress Indicator
+ *   · 48 × 48 画布 / r = 20 / 4px 描边（8.33%，与 M3 默认一致）
+ *   · 双阶段圆弧伸缩 + 容器匀速旋转 + 四色品牌序列
+ * 品牌基因：
+ *   · 「莱茵缺口」：圆弧最大 72%，圆弧断点永久 ≥28%（由底轨承托）
+ *   · 四色矿物颜料序列：蓝 → 红 → 黄 → 绿（青瓷为绿相锚点）
+ *   · 线宽随尺寸做光学补偿，小尺寸不糊、大尺寸不笨
+ *   · 颜色、线宽、时长全部令牌化，支持亮/暗主题与调用方覆写
+ *
+ * 依赖：styles/tokens/base.css + dark.css（颜色 / 文本 / 画布令牌）
+ * 注意：所有动效时长只在 environment.css 的 reduced-motion 权威落点降级；
+ *       本文件只做「属性级复位」，不再声明 duration。
+ */
+
+.rhine-loader {
+  /* ── 几何 ── */
+  --rhine-size: 48px;
+  --rhine-stroke: 4px;
+
+  /* ── 节奏（M3 强调缓动）── */
+  --rhine-duration: 1500ms;
+  --rhine-color-duration: 6000ms;
+
+  /* ── 品牌四色（亮色：矿物颜料 / 白底 ≥3:1）── */
+  --rhine-blue: var(--color-rhine-blue, #2563eb);
+  --rhine-red: var(--color-rhine-red, #dc2626);
+  --rhine-yellow: var(--color-rhine-yellow, #b7791f); /* 缃黄 · 白底 3.64:1 */
+  --rhine-green: var(--color-rhine-green, #32765e); /* 青瓷 · 品牌锚点 */
+  --rhine-track: var(--color-rhine-track, #26604c);
+  --rhine-track-opacity: 0.16;
+  --rhine-tick: var(--rhine-track);
+
+  /* 精细层：辉光呼吸范围（暗色在下方覆盖） */
+  --rhine-halo-low: 0.05;
+  --rhine-halo-high: 0.09;
+
+  /* reduced-motion 下保留一个可读的静态弧 */
+  --rhine-static: var(--rhine-green);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary-text, #26604c);
+  line-height: 1;
+}
+
+/* 光学补偿：16 / 20 / 24 / 32 / 48 对应 2.00 / 2.25 / 2.50 / 3.00 / 4.00 CSS px */
+.rhine-loader[data-size='xs'] {
+  --rhine-size: 16px;
+  --rhine-stroke: 6px;
+}
+.rhine-loader[data-size='sm'] {
+  --rhine-size: 20px;
+  --rhine-stroke: 5.4px;
+}
+.rhine-loader[data-size='md'] {
+  --rhine-size: 24px;
+  --rhine-stroke: 5px;
+}
+.rhine-loader[data-size='lg'] {
+  --rhine-size: 32px;
+  --rhine-stroke: 4.5px;
+}
+.rhine-loader[data-size='xl'] {
+  --rhine-size: 48px;
+  --rhine-stroke: 4px;
+}
+
+.rhine-loader__body {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* 视觉区：刻度盘与主环叠在同一网格单元，尺寸跟随 --rhine-size */
+.rhine-loader__visual {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--rhine-size);
+  height: var(--rhine-size);
+}
+
+.rhine-loader__visual > svg {
+  grid-area: 1 / 1;
+  width: var(--rhine-size);
+  height: var(--rhine-size);
+}
+
+.rhine-loader__dial {
+  display: block;
+  overflow: visible;
+}
+
+/* 精细层只在高分辨率大尺寸出现：12 格刻度 + 反向点状轨道 + 青瓷辉光 */
+.rhine-loader__halo {
+  fill: none;
+  stroke: var(--rhine-green);
+  stroke-width: 8;
+  opacity: var(--rhine-halo-low);
+  filter: blur(3px);
+  animation: rhine-halo 4s ease-in-out infinite;
+}
+
+.rhine-loader__ticks {
+  stroke: var(--rhine-tick);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+}
+
+.rhine-loader__tick {
+  opacity: 0.32;
+}
+
+.rhine-loader__tick--major {
+  stroke-width: 0.6;
+  opacity: 0.58;
+}
+
+.rhine-loader__orbit {
+  fill: none;
+  stroke: var(--rhine-track);
+  stroke-width: 0.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.4 2.2;
+  opacity: 0.62;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rhine-orbit 32s linear infinite;
+}
+
+.rhine-loader__text {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.rhine-loader__eyebrow {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.rhine-loader__svg {
+  display: block;
+  width: var(--rhine-size);
+  height: var(--rhine-size);
+  overflow: visible;
+  transform-origin: 50% 50%;
+  /* 360° 匀速无限旋转：线性曲线避免循环接缝处的顿挫 */
+  animation: rhine-rotate var(--rhine-duration) linear infinite;
+}
+
+.rhine-loader__track,
+.rhine-loader__arc {
+  fill: none;
+  stroke-width: var(--rhine-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rhine-loader__track {
+  stroke: var(--rhine-track);
+  stroke-opacity: var(--rhine-track-opacity);
+}
+
+.rhine-loader__arc {
+  stroke: var(--rhine-blue);
+  /* pathLength=100，故 dash 单位即百分比：最小 10%，最大 72% */
+  stroke-dasharray: 10 100;
+  stroke-dashoffset: 0;
+  animation:
+    rhine-arc var(--rhine-duration) infinite,
+    rhine-colors var(--rhine-color-duration) linear infinite;
+  will-change: stroke-dasharray, stroke-dashoffset, stroke;
+}
+
+/* 釉光高光：沿弧心叠一条极细白线，让四色环有陶瓷釉面的厚度 */
+.rhine-loader__arc-highlight {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: calc(var(--rhine-stroke) * 0.22);
+  stroke-linecap: round;
+  stroke-dasharray: 10 100;
+  stroke-dashoffset: 0;
+  opacity: 0.55;
+  animation: rhine-arc var(--rhine-duration) infinite;
+}
+
+.rhine-loader__caption {
+  max-width: 28ch;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary, #3a3a3c);
+  text-align: center;
+}
+
+/* 大尺寸说明文字：两侧细线 + 稍大的字号，形成标本标签感 */
+.rhine-loader[data-rich] .rhine-loader__caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 38ch;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
+.rhine-loader[data-rich] .rhine-loader__caption::before,
+.rhine-loader[data-rich] .rhine-loader__caption::after {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+/* ── 单色 / currentColor：用于按钮、彩色底、图标内联 ── */
+.rhine-loader[data-tone='current'] {
+  --rhine-track-opacity: 0.25;
+  --rhine-static: currentColor;
+  color: currentColor;
+}
+.rhine-loader[data-tone='current'] .rhine-loader__track {
+  stroke: currentColor;
+}
+.rhine-loader[data-tone='current'] .rhine-loader__arc {
+  stroke: currentColor;
+  animation: rhine-arc var(--rhine-duration) infinite;
+}
+/* 单色模式不需要品牌刻度盘与白色高光，避免在实底按钮上显脏 */
+.rhine-loader[data-tone='current'] .rhine-loader__dial,
+.rhine-loader[data-tone='current'] .rhine-loader__arc-highlight {
+  display: none;
+}
+
+/* ── 全屏遮罩：Material scrim 语义，沿用画布令牌 ── */
+.rhine-loader--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-canvas);
+  background: color-mix(in oklab, var(--bg-canvas) 88%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* ── 暗色主题：四色令牌在 dark.css 中提亮，此处校正底轨与说明文字 ── */
+.dark .rhine-loader {
+  --rhine-track-opacity: 0.22;
+  --rhine-halo-low: 0.08;
+  --rhine-halo-high: 0.14;
+}
+.dark .rhine-loader__tick {
+  opacity: 0.46;
+}
+.dark .rhine-loader__tick--major {
+  opacity: 0.72;
+}
+.dark .rhine-loader__orbit {
+  opacity: 0.72;
+}
+.dark .rhine-loader__caption {
+  color: var(--text-secondary, #cbd5e1);
+}
+
+/* ── 关键帧 1：容器旋转 ── */
+@keyframes rhine-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 精细层 1：点状轨道反向慢转，制造「仪器微调」的纵深 */
+@keyframes rhine-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* 精细层 2：青瓷辉光呼吸 */
+@keyframes rhine-halo {
+  0%,
+  100% {
+    opacity: var(--rhine-halo-low);
+  }
+  50% {
+    opacity: var(--rhine-halo-high);
+  }
+}
+
+/* ── 关键帧 2：圆弧伸缩（pathLength=100）──
+ * 0%   10%（0→10）        最小弧，位于起点
+ * 50%  72%（18→90）       最大弧，圆弧断点 28%「莱茵缺口」
+ * 100% 10%（90→100）      最小弧回到起点前侧，与 0% 视觉同位 → 无跳帧
+ * 0→50 用 M3 emphasized-decelerate，50→100 用 M3 emphasized-accelerate
+ */
+@keyframes rhine-arc {
+  0% {
+    stroke-dasharray: 10 100;
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  50% {
+    stroke-dasharray: 72 100;
+    stroke-dashoffset: -18;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
+  100% {
+    stroke-dasharray: 10 100;
+    stroke-dashoffset: -90;
+  }
+}
+
+/* ── 关键帧 3：四色无缝序列 ──
+ * 每个色相停留 20%（1.2s），用 5%（300ms，M3 short4）交叉过渡；
+ * 首尾同为蓝色，循环点无硬切。
+ */
+@keyframes rhine-colors {
+  0%,
+  20% {
+    stroke: var(--rhine-blue);
+  }
+  25%,
+  45% {
+    stroke: var(--rhine-red);
+  }
+  50%,
+  70% {
+    stroke: var(--rhine-yellow);
+  }
+  75%,
+  95% {
+    stroke: var(--rhine-green);
+  }
+  100% {
+    stroke: var(--rhine-blue);
+  }
+}
+
+/* ── 减少动效：属性级复位（时长降级由 environment.css 统一负责）──
+ * 保留 72% 静态弧 + 品牌青瓷，仍能表达「加载中」。
+ */
+@media (prefers-reduced-motion: reduce) {
+  .rhine-loader__svg {
+    animation: none;
+    transform: rotate(0deg);
+  }
+  .rhine-loader__arc {
+    animation: none;
+    stroke: var(--rhine-static);
+    stroke-dasharray: 72 100;
+    stroke-dashoffset: -18;
+  }
+  .rhine-loader__halo,
+  .rhine-loader__orbit {
+    animation: none;
+  }
+  .rhine-loader__halo {
+    opacity: var(--rhine-halo-high);
+  }
+  .rhine-loader__arc-highlight {
+    display: none;
+  }
+}
+
+.reduce-motion .rhine-loader__svg {
+  animation: none;
+  transform: rotate(0deg);
+}
+.reduce-motion .rhine-loader__arc {
+  animation: none;
+  stroke: var(--rhine-static);
+  stroke-dasharray: 72 100;
+  stroke-dashoffset: -18;
+}
+.reduce-motion .rhine-loader__halo,
+.reduce-motion .rhine-loader__orbit {
+  animation: none;
+}
+.reduce-motion .rhine-loader__halo {
+  opacity: var(--rhine-halo-high);
+}
+.reduce-motion .rhine-loader__arc-highlight {
+  display: none;
+}
+
+/* ── 强制颜色模式：交给系统色，避免品牌色被强制映射后消失 ── */
+@media (forced-colors: active) {
+  .rhine-loader__svg {
+    animation: none;
+  }
+  .rhine-loader__dial,
+  .rhine-loader__arc-highlight {
+    display: none;
+  }
+  .rhine-loader__track {
+    stroke: GrayText;
+  }
+  .rhine-loader__arc {
+    animation: none;
+    stroke: CanvasText;
+    stroke-dasharray: 72 100;
+    stroke-dashoffset: -18;
+  }
+}

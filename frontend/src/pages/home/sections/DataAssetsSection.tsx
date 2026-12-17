@@ -6,12 +6,10 @@
  */
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Dna, Network, ShieldCheck, Scale, Globe } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import { useHomeKpis, formatKpiValue } from '../useHomeKpis';
 
 export function DataAssetsSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   // 实时计数：仅卡片 0–3 有公开实时源；卡片 4/5（国标 / 国际法规）保持 i18n 静态值。
   // isLive=false（未上线/超时/失败）时，liveValues 全为 null → 全部回落到 i18n 静态 value。
   const { kpis, isLive } = useHomeKpis();
@@ -36,7 +34,7 @@ export function DataAssetsSection() {
     { icon: Globe, value: t('pages.home.dataAssets.items.5.value'), unit: t('pages.home.dataAssets.items.5.unit'), label: t('pages.home.dataAssets.items.5.label'), desc: t('pages.home.dataAssets.items.5.desc') },
   ];
   return (
-    <section ref={ref} id="data" className="hp-section" aria-labelledby="hp-data-title">
+    <section id="data" className="hp-section" aria-labelledby="hp-data-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.home.dataAssets.eyebrow')}</span>

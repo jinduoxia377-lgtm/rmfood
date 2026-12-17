@@ -1,15 +1,14 @@
 /**
  * PillarsSection — 首页「平台能力支柱」区块
- * 从 HomePage.tsx 原样搬移；自带 useReveal（挂在根 section，独立成页时亦可显现）。
- * i18n key / CSS 类名 / 结构不变。
+ * 从 HomePage.tsx 原样搬移；i18n key / CSS 类名 / 结构不变。
+ * 显现引擎由外层提供（`/platform` 走 SectionLayout 的 <main>）——
+ * 阶段 0-21：本节自带的 useReveal 已移除，它只是重复注册 observer。
  */
 import { useTranslation } from 'react-i18next';
 import { Database, Calculator, GitBranch, FileText } from 'lucide-react';
-import { useReveal } from '../useReveal';
 
 export function PillarsSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const pillars = [
     { icon: Database, title: t('pages.home.pillars.items.0.title'), desc: t('pages.home.pillars.items.0.desc') },
     { icon: Calculator, title: t('pages.home.pillars.items.1.title'), desc: t('pages.home.pillars.items.1.desc') },
@@ -17,7 +16,7 @@ export function PillarsSection() {
     { icon: FileText, title: t('pages.home.pillars.items.3.title'), desc: t('pages.home.pillars.items.3.desc') },
   ];
   return (
-    <section ref={ref} id="platform" className="hp-section" aria-labelledby="hp-platform-title">
+    <section id="platform" className="hp-section" aria-labelledby="hp-platform-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.home.pillars.eyebrow')}</span>

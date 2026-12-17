@@ -11,12 +11,19 @@
 
 /* ── 原语 ───────────────────────────────────────────────────────────────────── */
 
-/* 图版底色：这两节都是 .hp-section-alt → --bg-surface-container
-   （亮 #ffffff / 暗 #0f172a）。
-   ⚠️ 不等于 Hero 用的 --bg-canvas（亮 #f8fafc / 暗 #020617）：
-   暗色下照搬会在环里挖出一块比底色更深的圆（1.13:1），读成「环里有个脏点」。 */
+/* 图版底色：**跟随所在区块的真实底色**，不再硬编码某一层。
+   原状：写死 --bg-surface-container，隐含假设「这两节都是 .hp-section-alt」。
+   P1-1 把 alt 使用点从 6 处收到 2 处后，该假设失效 —— 图版会比区块底色亮一档，
+   在暗色下尤其明显（环里挖出一块更亮的圆，读成「脏点」）。
+   改为：区块声明自己的 --hp-plate-bg，图版只消费。这样以后增删 alt 不必改图形层。
+   ⚠️ 必须挂在 .hp-section（而非 :root）：同一页里 page / band 两种底色并存。 */
+#hp-main.hp-home .hp-section {
+  --hp-plate-bg: var(--surface-page, var(--bg-canvas, #f8fafc));
+}
+#hp-main.hp-home .hp-section-alt {
+  --hp-plate-bg: var(--surface-band, #e8edf3);
+}
 #hp-main.hp-home .hp-fig {
-  --hp-plate-bg: var(--bg-surface-container, var(--bg-canvas, #ffffff));
   fill: none;
 }
 

@@ -19,7 +19,6 @@
  * CSS：hp-* 骨架（HomePage.css / about.css 兜底）+ brand-icons.css + data-graphics.css。
  */
 import { useTranslation } from 'react-i18next';
-import { useReveal } from '../useReveal';
 import { useSyncStats, formatKpiNumber, formatSyncDate } from '../aboutData';
 import {
   HexLeafIcon,
@@ -66,7 +65,6 @@ function FreshnessTimeline({ lastSync }: { lastSync: string | null }) {
 
 export function DataProvenanceSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const stats = useSyncStats();
 
   const tcmsp = stats?.tcmsp;
@@ -97,7 +95,7 @@ export function DataProvenanceSection() {
 
   return (
     <section
-      ref={ref}
+     
       id="about-provenance"
       className="hp-section hp-about-section--compact hp-about-grid-bg"
       style={{ background: 'var(--bg-surface-container, #f8fafc)' }}

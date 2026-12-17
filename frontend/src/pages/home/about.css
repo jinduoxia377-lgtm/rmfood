@@ -6,41 +6,9 @@
 /* 徽章下方一行 caption 佐证，宽度收敛避免长句在移动端溢出 */
 .hp-about-badge-note {
   max-width: 22rem;
-  margin-top: var(--space-apple-xs, 0.25rem);
+  margin-top: var(--space-apple-xs, 8px);
 }
 
-/* ── M2 数据资产统计条 ── */
-/* 单行 4 卡紧凑 strip（区别于 /data 页 6 卡网格），卡内用 hp-kpi-* 语义类 */
-.hp-about-stats-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-apple-md);
-}
-@media (min-width: 640px) {
-  .hp-about-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1024px) {
-  .hp-about-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-/* strip 卡片比首页 hp-card 更紧凑：去掉 hover 位移，强调“数据快照”而非“可点卡片” */
-.hp-about-stats-card {
-  padding: var(--space-apple-md);
-}
-.hp-about-stats-card:hover {
-  transform: none;
-  box-shadow: none;
-}
-
-/* ── M3 方法论 pipeline 步骤下的一行说明 ── */
-.hp-about-step {
-  align-items: flex-start;
-}
-.hp-about-step-caption {
-  margin-top: var(--space-apple-xs, 0.25rem);
-  max-width: 16rem;
-  font-weight: 400;
-  white-space: normal;
-}
 
 /* ── M4 适用对象 / M5 CTA 卡片内边距统一走 hp-card + Tailwind p-6，无需额外类 ── */
 
@@ -57,14 +25,15 @@
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-Apple-sm, 0.5rem);
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              box-shadow var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
 }
 .hp-about-search-input::placeholder {
   color: var(--text-tertiary, var(--text-secondary));
 }
 .hp-about-search-input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-50, rgba(16, 185, 129, 0.12));
+  box-shadow: 0 0 0 3px var(--color-primary-50);
 }
 
 /* 可点击结果行（检索结果列表） */
@@ -80,7 +49,7 @@
 }
 .hp-about-result-row:hover,
 .hp-about-result-row:focus-visible {
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+  background: var(--color-primary-50);
   border-color: var(--border-color, #e2e8f0);
   outline: none;
 }
@@ -101,7 +70,7 @@
 }
 .hp-about-chip:hover,
 .hp-about-chip:focus-visible {
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.08));
+  background: var(--color-primary-50);
   border-color: var(--color-primary);
   outline: none;
 }
@@ -111,7 +80,7 @@
   display: inline-flex;
   align-items: center;
   color: var(--text-primary);
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+  background: var(--color-primary-50);
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-Apple-sm, 0.5rem);
 }
@@ -130,7 +99,7 @@
 }
 .hp-about-tab[aria-selected='true'] {
   color: var(--color-primary);
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.08));
+  background: var(--color-primary-50);
   border-color: var(--color-primary);
 }
 
@@ -139,7 +108,7 @@
   display: inline-flex;
   align-items: center;
   color: var(--color-primary);
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.1));
+  background: var(--color-primary-50);
   border: 1px solid var(--color-primary);
   border-radius: 9999px;
 }
@@ -158,7 +127,7 @@
   border-radius: var(--radius-Apple-sm, 0.5rem);
   margin-bottom: var(--space-apple-md, 1rem);
 }
-.hp-pe-type-group { margin-top: var(--space-apple-xs, 0.25rem); }
+.hp-pe-type-group { margin-top: var(--space-apple-xs, 8px); }
 /* 父分组行（parent_code），仅做折叠开关 */
 .hp-pe-parent {
   display: inline-flex;
@@ -196,13 +165,13 @@
 }
 .hp-pe-type-node:hover,
 .hp-pe-type-node:focus-visible {
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+  background: var(--color-primary-50);
   color: var(--text-primary);
   outline: none;
 }
 .hp-pe-type-node.is-active {
   color: var(--color-primary);
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.1));
+  background: var(--color-primary-50);
   border-color: var(--color-primary);
 }
 .hp-pe-type-name {
@@ -231,7 +200,7 @@
 
 /* 选中类型定义（循证克制，原样呈现） */
 .hp-pe-typedef {
-  padding: var(--space-apple-xs, 0.25rem) var(--space-apple-sm, 0.5rem);
+  padding: var(--space-apple-xs, 8px) var(--space-apple-sm, 0.5rem);
   margin-bottom: var(--space-apple-md, 1rem);
   color: var(--text-secondary);
   border-left: 2px solid var(--color-primary);
@@ -258,11 +227,12 @@
   border-radius: var(--radius-Apple-sm, 0.5rem);
   padding: 0.4rem 0.6rem;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              box-shadow var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
 }
 .hp-pe-select:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-50, rgba(16, 185, 129, 0.12));
+  box-shadow: 0 0 0 3px var(--color-primary-50);
 }
 
 /* 活性类型可搜索下拉（combobox） */
@@ -309,7 +279,7 @@
 }
 .hp-pe-combo-opt:hover,
 .hp-pe-combo-opt:focus-visible {
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.08));
+  background: var(--color-primary-50);
   outline: none;
 }
 .hp-pe-combo-count {
@@ -352,14 +322,14 @@
   text-align: left;
   padding: 0.5rem 0.75rem;
   color: var(--text-tertiary, var(--text-secondary));
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.04));
+  background: var(--color-primary-50);
   border-bottom: 1px solid var(--border-color, #e2e8f0);
   white-space: nowrap;
 }
 .hp-pe-row { cursor: pointer; transition: background-color 0.15s ease; }
 .hp-pe-row:hover,
-.hp-pe-row:focus-visible { background: var(--color-primary-50, rgba(16, 185, 129, 0.05)); outline: none; }
-.hp-pe-row.is-open { background: var(--color-primary-50, rgba(16, 185, 129, 0.06)); }
+.hp-pe-row:focus-visible { background: var(--color-primary-50); outline: none; }
+.hp-pe-row.is-open { background: var(--color-primary-50); }
 .hp-pe-cell { padding: 0.5rem 0.75rem; color: var(--text-secondary); vertical-align: top; }
 .hp-pe-seq {
   display: inline-flex;
@@ -389,7 +359,7 @@
 .hp-pe-badge-doi {
   color: var(--color-primary);
   border-color: var(--color-primary);
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.1));
+  background: var(--color-primary-50);
   text-decoration: none;
 }
 .hp-pe-badge-doi:hover { background: var(--color-primary); color: #fff; }
@@ -399,7 +369,7 @@
 /* 详情抽屉（行内展开）：机理 / DOI / 证据原样呈现 */
 .hp-pe-detail-row > td {
   padding: 0 0.75rem 0.75rem;
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.04));
+  background: var(--color-primary-50);
 }
 .hp-pe-detail {
   border-left: 2px solid var(--color-primary);
@@ -450,30 +420,13 @@
    否则取不到 --fs-*）。不污染共用 .hp-h2/.hp-lead 的其它页面。零新色零依赖，只用 clamp()+rem。
    配套 lh/ls（§四）：每档锁死 行高 + 字距 + 字重（字重在具体规则里给）。
    ═══════════════════════════════════════════════════════════════════════════════ */
-.hp-about-shell,
-.hp-about-cta-band,
-.hp-about-act__intro {
-  /* ── 字号（clamp：下限≈桌面 60–63%，移动端不爆版）── */
-  --fs-caption:   clamp(0.7rem, 0.55vw + 0.5rem, 0.8rem);     /* 11.2→12.8 */
-  --fs-body:      1rem;                                        /* 16 固定：手机上不再降到 14.4 */
-  --fs-lead:      clamp(1rem,   0.5vw  + 0.8rem,  1.25rem);     /* 16→20     */
-  --fs-h3:        clamp(1.2rem, 0.7vw  + 1rem,    1.5625rem);   /* 19.2→25   */
-  --fs-h2:        clamp(1.5rem, 1vw    + 1.2rem,  2rem);         /* 24→32     */
-  --fs-h1:        clamp(1.8rem, 1.5vw  + 1.4rem,  2.5rem);       /* 28.8→40   */
-  --fs-display:   clamp(2.4rem, 3.4vw  + 1.5rem,  4rem);         /* 38.4→64   */
-  --fs-figure:    clamp(3rem,   5vw    + 2rem,    6rem);         /* 48→96     */
-  --fs-figure-xl: clamp(3.6rem, 7vw    + 2rem,    8rem);         /* 57.6→128  */
-
-  /* ── 每档配套 行高 / 字距 ── */
-  --lh-caption: 1.4;  --ls-caption:  0.08em;
-  --lh-body:    1.6;  --ls-body:     0;
-  --lh-lead:    1.7;  --ls-lead:     0;
-  --lh-h3:      1.33; --ls-h3:      -0.01em;
-  --lh-h2:      1.2;  --ls-h2:      -0.015em;
-  --lh-h1:      1.15; --ls-h1:      -0.02em;
-  --lh-display: 1.08; --ls-display: -0.025em;
-  --lh-figure:  0.96; --ls-figure:  -0.04em;
-}
+/* ═══ TYPE SCALE · 已退役（设计方向 v1.0）═══
+   本块（.hp-about-shell / -cta-band / -act__intro 的 --fs--star---lh--star---ls-*）原为
+   /about-platform 唯一的字号来源，与 styles/tokens/type-scale.css **同值重复**。
+   问题：改 type-scale.css 不会同步到本页 —— 两页排版各自演化，这正是
+   「同一站点两套排版系统」的病根（type-scale.css 头部注释已记录，但副本未删）。
+   v1.0 起：AboutPlatformPage.tsx 补 import type-scale.css，本块退役。
+   ⚠️ 保留 selector 空块会误导读代码的人，故整块删除而非注释掉。 */
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    VERTICAL RHYTHM · section padding 三档（8px 基线，§三）
@@ -489,27 +442,11 @@
   --sect-compact: calc(var(--space-apple-section, 80px) * 0.5); /* 40 ：capability 工具壳 / 折叠切片 */
   --gap-act-intro: 2rem; /* 32：幕引底距，替代 0.42×80=33.6 */
 
-  /* 字号阶梯同步挂 #hp-main：转幕高潮 .hp-about-climax__head 与 .hp-about-climax__band
-     在 .hp-about-shell **之外**（section > band > stage > head，shell 只包下方交互），
-     若字号令牌只在 shell 上，高潮标题/巨数取不到 --fs-*，会退回静态 rem 且丢移动端 clamp。
-     挂 #hp-main 后全页（含 climax）统一可见；下方 shell/cta-band/intro 块保留为就近兜底。 */
-  --fs-caption:   clamp(0.7rem, 0.55vw + 0.5rem, 0.8rem);
-  --fs-body:      1rem;   /* 16 固定（原 clamp 下限 14.4 在手机上偏小） */
-  --fs-lead:      clamp(1rem,   0.5vw  + 0.8rem,  1.25rem);
-  --fs-h3:        clamp(1.2rem, 0.7vw  + 1rem,    1.5625rem);
-  --fs-h2:        clamp(1.5rem, 1vw    + 1.2rem,  2rem);
-  --fs-h1:        clamp(1.8rem, 1.5vw  + 1.4rem,  2.5rem);
-  --fs-display:   clamp(2.4rem, 3.4vw  + 1.5rem,  4rem);
-  --fs-figure:    clamp(3rem,   5vw    + 2rem,    6rem);
-  --fs-figure-xl: clamp(3.6rem, 7vw    + 2rem,    8rem);
-  --lh-caption: 1.4;  --ls-caption:  0.08em;
-  --lh-body:    1.6;  --ls-body:     0;
-  --lh-lead:    1.7;  --ls-lead:     0;
-  --lh-h3:      1.33; --ls-h3:      -0.01em;
-  --lh-h2:      1.2;  --ls-h2:      -0.015em;
-  --lh-h1:      1.15; --ls-h1:      -0.02em;
-  --lh-display: 1.08; --ls-display: -0.025em;
-  --lh-figure:  0.96; --ls-figure:  -0.04em;
+  /* ═══ 字号阶梯已退役：由 styles/tokens/type-scale.css 单一持有 ═══
+     原块曾在此重复声明 9 档 --fs-* + 8 组 --lh--star---ls-*，与 type-scale.css 同值。
+     退役理由：AboutPlatformPage.tsx 已补 import type-scale.css（此前漏引，
+     导致 / 与 /about-platform 各取一套刻度 —— 「同一站点两套排版系统」的病根）。
+     #hp-main 仍保留下方 --sect-* 节奏令牌 —— .hp-section 是其子孙，必须从公共祖先继承。 */
 }
 
 /* ═══ P13 正文段收敛：把 17/15/14/12 四档噪声压回 9 档刻度 ═══
@@ -728,7 +665,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
     font-size: var(--fs-figure) !important;   /* 51.5：签名宣言 */
   }
   #hp-main .hp-about-shell .hp-h2:not(.hp-about-hero-title) {
-    font-size: var(--fs-h1) !important;       /* 28.3：各幕 section h2 */
+    font-size: var(--fs-h2) !important;       /* 26：与全站 section h2 同档（设计方向 v1.0） */
   }
   #hp-main .hp-about-climax__head .hp-h2 {
     font-size: var(--fs-display) !important;  /* 37.3：转幕高潮（高于 section h2） */
@@ -778,7 +715,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
 .hp-about-gradient-text {
   /* A3 Hero 渐变收敛：绿→紫跨色相（--gradient-text-primary）改为同色相墨绿深浅渐变
      （primary-surface=绿700 → primary-500=翠绿），去掉紫收尾，最大文字更克制循证。 */
-  background: linear-gradient(135deg, var(--color-primary-surface, #047857), var(--color-primary-500, #10b981));
+  background: linear-gradient(135deg, var(--color-primary-surface), var(--color-primary-500));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -805,7 +742,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   border: 0;
   border-radius: var(--radius-pill, 9999px);
   /* A3：与 Hero 渐变标题同款墨绿渐变，强调下划线与标题同色相、不抢戏 */
-  background: linear-gradient(135deg, var(--color-primary-surface, #047857), var(--color-primary-500, #10b981));
+  background: linear-gradient(135deg, var(--color-primary-surface), var(--color-primary-500));
   margin: 0 0 var(--space-apple-md, 17px);
 }
 /* Hero 大型分子图腾：右侧视觉锚点，用主色/强调色多层透明度营造深度 */
@@ -829,11 +766,11 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   padding: var(--sect-roomy, 120px) 0; /* roomy 档 120：与 Hero 首尾呼吸对称（原 1.5×80 硬编码） */
   background:
     /* 右上光源：emerald 高光，撑起 focal + 进深（比原 0.08 明显但克制） */
-    radial-gradient(90% 80% at 88% 8%, rgba(16, 185, 129, 0.32), transparent 60%),
+    radial-gradient(90% 80% at 88% 8%, rgba(38, 96, 76, 0.32), transparent 60%),
     /* 左下压暗：制造对角纵深，避免平涂感 */
-    radial-gradient(70% 60% at 8% 96%, rgba(4, 78, 59, 0.55), transparent 62%),
+    radial-gradient(70% 60% at 8% 96%, rgba(7, 30, 22, 0.55), transparent 62%),
     /* 底色：真正有层次的深绿三段（墨绿→主色→压深），160° 在宽幅上近垂直读得出上深下压 */
-    linear-gradient(160deg, #064e3b 0%, #047857 48%, #065f46 100%);
+    linear-gradient(160deg, #14362A 0%, #26604C 48%, #1D4B3A 100%);
   color: #ffffff;
 }
 /* 收束过渡（CTA → 页脚）：深绿高潮带不能 0px 硬切到纯白页脚。
@@ -857,9 +794,9 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   );
   pointer-events: none;
 }
-/* a11y：深绿渐变带上的 eyebrow 用固定浅色 #d1fae5（亮暗主题均 ≥7:1）。
+/* a11y：深绿渐变带上的 eyebrow 用固定浅色 #E0F2EA（亮暗主题均 ≥7:1）。
    原 var(--color-primary-200) 在暗色色阶反转成深绿 #065f46，压深绿 band 几乎读不到。 */
-.hp-about-cta-band .hp-eyebrow { color: #d1fae5; }
+.hp-about-cta-band .hp-eyebrow { color: #E0F2EA; }
 /* A1+A2：CTA 标题启用衬线（典籍厚重）+ 升到 **figure 档 96px**，与 Hero 首尾尺度对称收尾。
    修 bug②：旧 clamp(2.75rem,5.5vw,5.5rem) 在 1440 解出 79.2px（5.5vw 主导），88px 只在
    ≥1600 视口才出现——「CTA 88」意图在主流屏不成立。现直接锁 --fs-figure(96)，1440 即成立，
@@ -892,7 +829,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
 }
 .hp-about-cta-band .hp-cta-primary {
   background: #ffffff;
-  color: var(--color-primary-surface, #047857);
+  color: var(--color-primary-surface);
   border-color: #ffffff;
 }
 .hp-about-cta-band .hp-cta-outline {
@@ -964,9 +901,9 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(90% 80% at 88% 8%, rgba(16, 185, 129, 0.30), transparent 60%),
-    radial-gradient(70% 60% at 8% 96%, rgba(4, 78, 59, 0.55), transparent 62%),
-    linear-gradient(160deg, #064e3b 0%, #047857 48%, #065f46 100%);
+    radial-gradient(90% 80% at 88% 8%, rgba(38, 96, 76, 0.30), transparent 60%),
+    radial-gradient(70% 60% at 8% 96%, rgba(7, 30, 22, 0.55), transparent 62%),
+    linear-gradient(160deg, #14362A 0%, #26604C 48%, #1D4B3A 100%);
   color: #ffffff;
 }
 /* 满宽出血带内的 12 栏舞台：铺满视口宽，左右内边距对齐页边距沟槽。
@@ -985,8 +922,8 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   max-width: 56rem;
   margin-bottom: calc(var(--space-apple-section, 80px) * 0.62);
 }
-/* a11y：转幕出血带 eyebrow 固定浅色 #d1fae5（亮暗 ≥7:1），避免暗色色阶反转成深绿不可读。 */
-.hp-about-climax__head .hp-eyebrow { color: #d1fae5; }
+/* a11y：转幕出血带 eyebrow 固定浅色 #E0F2EA（亮暗 ≥7:1），避免暗色色阶反转成深绿不可读。 */
+.hp-about-climax__head .hp-eyebrow { color: #E0F2EA; }
 /* 转幕高潮标题：修 bug①——此前的 clamp 解出 68px 且 font-family 丢了（实测 Inter 无衬线），
    是全页唯一非衬线的 h2，丢了这个页「section 标题=衬线典籍」的核心语义。
    现锁 --fs-display(64) + 衬线四件套（serif/600/1.08/−0.025em）。
@@ -1042,7 +979,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
 .hp-about-climax__nodes {
   display: flex;
   flex-direction: column;
-  gap: var(--space-apple-xs, 6px);
+  gap: var(--space-apple-xs, 8px);
 }
 /* 单个数据节点（药材 / 化合物 / 相关肽通用）：半透明白描边 chip，铺满栏宽 */
 .hp-about-climax__node {
@@ -1083,15 +1020,15 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   /* a11y：指标文字从 0.7 提到 0.92（≥4.5:1） */
   color: rgba(255, 255, 255, 0.92);
 }
-/* a11y：potential 节点指标用固定浅绿 #d1fae5（亮暗 ≥7:1），不用会反转成深绿的 primary-200 */
-.hp-about-climax__node--potential .hp-about-climax__node-metric { color: #d1fae5; }
+/* a11y：potential 节点指标用固定浅绿 #E0F2EA（亮暗 ≥7:1），不用会反转成深绿的 primary-200 */
+.hp-about-climax__node--potential .hp-about-climax__node-metric { color: #E0F2EA; }
 .hp-about-climax__more {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--fs-caption, 0.75rem);
   letter-spacing: 0.04em;
   /* a11y：more 链接文字从 0.62 提到 0.88（≥4.5:1） */
   color: rgba(255, 255, 255, 0.88);
-  margin-top: var(--space-apple-xs, 6px);
+  margin-top: var(--space-apple-xs, 8px);
 }
 /* 连线栏：垂直虚线 + 箭头，连起相邻两座车站 */
 .hp-about-climax__track {
@@ -1111,7 +1048,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
 }
 .hp-about-climax__track .hp-about-track-chevron {
   flex: 0 0 auto;
-  color: var(--color-primary-200, #a7f3d0);
+  color: var(--color-primary-200);
   margin: 6px 0;
 }
 
@@ -1196,7 +1133,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
 .hp-about-climax__toggle:hover {
   color: var(--color-primary);
   border-color: var(--color-primary);
-  background: var(--color-primary-50, rgba(16, 185, 129, 0.06));
+  background: var(--color-primary-50);
 }
 
 .hp-about-climax__toggle:focus-visible {
@@ -1217,7 +1154,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
 
 /* 展开后的完整数据面板：筛选/排序 + 化合物网格 + 相关肽 + 登录引导 */
 .hp-about-climax__panel {
-  padding-top: var(--space-apple-xs, 0.25rem);
+  padding-top: var(--space-apple-xs, 8px);
 }
 
 /* 390 窄屏：摘要与触发上下堆叠，触发左对齐（不居中，避免与表单提交按钮抢中轴） */
@@ -1325,7 +1262,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   height: 9px;
   border-radius: 50%;
   background: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-50, #ecfdf5);
+  box-shadow: 0 0 0 3px var(--color-primary-50);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -1350,10 +1287,10 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
 }
 
 /* A3 绿压深：section 标题色从默认正文色/亮翡翠 → 本草墨绿 primary-800(#065f46)。
-   暗色下 primary-800 反转为浅绿(#d1fae5)，在暗底上依旧清晰可读。 */
+   暗色下 primary-800 反转为浅绿(#E0F2EA)，在暗底上依旧清晰可读。 */
 .hp-about-shell .hp-h2,
 .hp-about-cta-band .hp-h2 {
-  color: var(--color-primary-800, #065f46);
+  color: var(--color-primary-800);
 }
 .hp-about-cta-band .hp-h2 { color: #ffffff; } /* CTA 深绿渐变带上保持白字 */
 
@@ -1381,7 +1318,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   line-height: var(--lh-h2);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--color-primary-800, #065f46);
+  color: var(--color-primary-800);
 }
 /* 图谱深度紧凑从数：h3 档 25px，构成非对称构图里的小卡层级。 */
 .hp-about-kpi-tiny {
@@ -1389,7 +1326,7 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   line-height: var(--lh-h3);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--color-primary-800, #065f46);
+  color: var(--color-primary-800);
 }
 /* A4 图谱深度 主数卡的紫色语义点缀：紫色 hairline 左边线 + 淡紫底，标出「化合物-靶点通路」
    这一最「分子/可计算」的关系类型为全模块焦点（克制：仅此一卡）。 */
@@ -1497,14 +1434,18 @@ html[lang^="zh"] #hp-main .hp-about-act__marker {
   font-variant-numeric: tabular-nums;
 }
 
-/* section h2：36/40/44 三档 h2 合并为一档 h1(40)，清掉 4–8px 噪声。
-   :not(.hp-about-hero-title) 把 Hero 巨字排除在外（Hero 由 hero-signature.css 接管）；
-   CTA h2 在 .hp-about-cta-band（非 shell），不受此规则影响（已单独 figure 96px）。
-   转幕高潮 h2 由下面 .hp-about-climax__head .hp-h2 覆盖为 display(64)，构成幕级 crescendo 顶点。
-   特异性 (0,3,0) > 共用 .hp-h2 (0,1,0)，且作用域锁死 .hp-about-shell，不污染其它页。 */
+/* section h2：设计方向 v1.0 统一到 --fs-h2(32)。
+   原状：本节声明 --fs-h1(40)，理由是「36/40/44 三档 h2 合并为一档 h1(40)」——
+   那是在旧阶梯里 40 是最接近的档；但新阶梯 h2=32 是**语义正确**的档，
+   而 h1(40) 专供页面主标题。继续占用 h1 会让「about 页 section 标题」与
+   「全站其它页 section 标题」相差 8px，同一站点两种层级。
+   幕级 crescendo 改由下一条（climax h2 → display 56）承担，不再靠抬 h2 本身。
+   :not(.hp-about-hero-title) 把 Hero 巨字排除（Hero 由 hero-signature.css 接管）；
+   CTA h2 在 .hp-about-cta-band（非 shell），不受此规则影响。
+   特异性 (0,3,0) > 共用 .hp-h2 (0,1,0)，作用域锁死 .hp-about-shell，不污染其它页。 */
 .hp-about-shell .hp-h2:not(.hp-about-hero-title) {
-  font-size: var(--fs-h1);            /* 40px：统一 section h2 */
-  line-height: var(--lh-h1);
+  font-size: var(--fs-h2);            /* 32px：与全站 section 标题同档 */
+  line-height: var(--lh-h2);
   letter-spacing: var(--ls-h1);
   margin-bottom: calc(var(--hp-about-baseline, 26px) * 1); /* 基线节奏 */
 }

@@ -378,7 +378,14 @@
   --bg-primary:     #FDF6E3;
   --bg-surface:     #FAF3E0;
   --text-primary:   #5C4B37;
-  --text-secondary: #8B7355;
+  /* 2026-12 审计：原 #8B7355 on 白底 #fff = 4.48:1，差 0.01~0.02 未达 4.5 AA
+     （页脚 bare 的 .sf-secondary/.sf-version 消费此令牌）。加深至 #6E5334
+     = 7.12:1 ✅ AA（亦 >7.0 AAA）。与相邻 sepia 令牌层级仍成立：
+     --text-primary #5C4B37 = 8.34:1 > 本值 7.12:1（主 > 次 不变）。
+     背景按实际计算：bare 页脚 .sf-bg = var(--bg-surface-container)，该令牌未被
+     本 sepia 块覆盖（漏覆盖属独立问题，仅记录不动手）→ 浅色下背景仍是白
+     #ffffff，故按白底计对比度。 */
+  --text-secondary: #6E5334;
 }
 [data-reading-mode="dark-read"] {
   --bg-canvas:      #1a1a2e;

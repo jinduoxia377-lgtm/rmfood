@@ -1,0 +1,85 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   FONT STACKS · 双语字体栈（拉丁在前 + CJK unicode-range 分离）
+   ═══════════════════════════════════════════════════════════════════════════
+   背景（实测）：
+     全站 0 个 @font-face；--font-sans 里 'Inter' 在前，中文没有指定面。
+     CDP CSS.getPlatformFontsForNode 实测：Hero 96px 中文 → SimSun；
+     正文 → Microsoft YaHei UI。32 处 'Noto Serif SC' 同样只是声明，并未加载。
+
+   为什么拉丁在前、而不是中文在前：
+     CSS 字体回退是**逐字形**的，而 CJK 字体自带拉丁字形（全角/半角都有）。
+     若把 'PingFang SC' 写在 'Inter' 之前，「AI / 612 / NF-κB」会被中文字体接管，
+     字宽与基线全变。正确解法是：拉丁在前，再用 unicode-range 把 CJK 面
+     单独声明成一个只负责汉字的 family。
+
+   为什么是 local() 而不是远程字体：
+     项目明确不加载 webfont（index.html 注释：避免国内 Google Fonts 超时）。
+     7 条 @font-face 全部 src:local()，**不新增任何字体文件、不发任何网络请求**，
+     只给系统已安装的字体套上 unicode-range 与 size-adjust。
+
+   为什么需要 size-adjust：
+     各平台 CJK 字体的 em 框与字形填充率不同（SimSun 偏满、PingFang 偏收）。
+     SimSun 给 104%，用于与 Inter 的 x-height 视觉对齐。
+     ⚠️ 这是初值，需在实机用 CDP 复测后再调，不要凭感觉改。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 无衬线 CJK 面（正文、按钮、表单、导航、页脚）───────────────────────── */
+@font-face {
+  font-family: 'RM Sans SC PingFang';
+  src: local('PingFang SC');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 100%;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}
+@font-face {
+  font-family: 'RM Sans SC YaHei';
+  src: local('Microsoft YaHei'), local('Microsoft YaHei UI');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 100%;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}
+@font-face {
+  font-family: 'RM Sans SC Noto';
+  src: local('Noto Sans CJK SC'), local('Noto Sans SC');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 100%;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}
+/* SimSun 在无衬线栈里是最后兜底：Windows 上 PingFang/YaHei 缺失时才落到它。 */
+@font-face {
+  font-family: 'RM Sans SC SimSun';
+  src: local('SimSun'), local('宋体');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 104%;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}
+
+/* ── 衬线 CJK 面（标题、幕标、眉标、图注、页脚）─────────────────────────── */
+@font-face {
+  font-family: 'RM Serif SC Songti';
+  src: local('Songti SC'), local('STSong');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 100%;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}
+@font-face {
+  font-family: 'RM Serif SC Noto';
+  src: local('Noto Serif CJK SC'), local('Noto Serif SC');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 100%;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}
+@font-face {
+  font-family: 'RM Serif SC SimSun';
+  src: local('SimSun'), local('宋体');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 100%;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}

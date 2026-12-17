@@ -10,7 +10,15 @@ main, .app-root, #root {
   z-index: 1;
 }
 
-/* ── 减少动效（无障碍） ── */
+/* ── 减少动效（无障碍）──
+   ★ 这是全站 reduced-motion 的**唯一权威落点**（设计方向 v1.0 §7.4 / P2-5）。
+     纪律：任何「时长/次数」层面的降级都写在这里；
+     组件文件里的 `@media (prefers-reduced-motion: reduce)` 只允许写**属性级复位**
+     （transform:none / opacity:1 / animation:none），不允许再声明 duration ——
+     两处都写 duration 会因层叠顺序产生「谁赢看文件加载顺序」的隐性 bug。
+
+     为什么是 0.01ms 而不是 0s：0s 会让某些浏览器的 transitionend 事件永不触发，
+     依赖该事件的 JS（如一次性 focus 处理）会卡住；0.01ms 仍触发事件且视觉不可察。 */
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
@@ -25,6 +33,14 @@ main, .app-root, #root {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* 滚动进度条（P2-2）：它在 reduced-motion 下没有意义 ——
+     进度条本身是「运动中的信息」，对运动敏感的用户应当整条不显示。
+     ⚠️ 必须写在这里而不是 HomePage.css：HomePage.css 里没有这条，
+        组件侧的复位只负责 reveal 的 transform/opacity。 */
+  #hp-scroll-progress {
+    display: none !important;
   }
 }
 

@@ -35,7 +35,6 @@ import {
   Info,
   BadgeCheck,
 } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import {
   useFoodMaterialSearch,
   fetchFoodMaterialDetail,
@@ -76,7 +75,6 @@ function ProfileBlock({
 
 export function IngredientSearchSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // 检索词：初始化自 ?q=（深链），双向同步 URL
@@ -165,7 +163,7 @@ export function IngredientSearchSection() {
   const showEmpty = hasQuery && !loading && (!results || results.length === 0);
 
   return (
-    <section ref={ref} id="about-platform-search" className="hp-section" aria-labelledby="hp-platform-search-title">
+    <section id="about-platform-search" className="hp-section" aria-labelledby="hp-platform-search-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.search.eyebrow')}</span>

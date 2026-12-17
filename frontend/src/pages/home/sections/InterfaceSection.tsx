@@ -15,10 +15,15 @@
  * 图版一律 lazy / async / low priority（不在首屏）、方角、无投影、1px 描边。
  */
 import { useTranslation } from 'react-i18next';
-import { useReveal } from '../useReveal';
-import logingShot from '@/assets/product-login.png';
-import settingsShot from '@/assets/product-settings.png';
-import themeShot from '@/assets/product-theme.png';
+// 阶段 3-5：节骨架收敛到 SectionShell（section / 容器 / head / eyebrow / h2 / lead）
+import { SectionShell } from './SectionShell';
+// 阶段 1-8：改为 WebP 并降到 2× 显示尺寸。
+// 原图 1525×918 / 1920×905，而实际显示只有 384×231 —— 也就是 4–5 倍超采样，
+// 402 KB 的 PNG 里有约 90% 的像素永远不会被看到。现在 768 宽（DPR 2 刚好够）：
+// 402 KB → 45 KB。宽高属性保持不变，避免首帧布局跳动。
+import logingShot from '@/assets/product-login.webp';
+import settingsShot from '@/assets/product-settings.webp';
+import themeShot from '@/assets/product-theme.webp';
 
 const ITEMS = [
   { key: 'loging', shot: logingShot },
@@ -28,45 +33,40 @@ const ITEMS = [
 
 export function InterfaceSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
 
   return (
-    <section ref={ref} className="hp-section hp-interface" aria-labelledby="hp-if-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
-        <div className="hp-if-head hp-reveal">
-          <span className="hp-eyebrow">{t('pages.home.interface.eyebrow')}</span>
-          <h2 id="hp-if-title" className="hp-if-title">
-            {t('pages.home.interface.title')}
-          </h2>
-          <p className="hp-if-lead">{t('pages.home.interface.lead')}</p>
-        </div>
-
-        <div className="hp-if-grid">
-          {ITEMS.map((it, i) => (
-            <figure
-              key={it.key}
-              className={`hp-if-cell hp-reveal hp-reveal-delay-${(i % 3) + 1}`}
-            >
-              <figcaption className="hp-if-cap">
-                <span className="hp-if-index" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span className="hp-if-name">{t(`pages.home.interface.items.${i}.name`)}</span>
-              </figcaption>
-              <img
-                src={it.shot}
-                alt={t(`pages.home.interface.items.${i}.alt`)}
-                width={1525}
-                height={918}
-                loading="lazy"
-                decoding="async"
-                fetchPriority="low"
-              />
-              <p className="hp-if-desc">{t(`pages.home.interface.items.${i}.desc`)}</p>
-            </figure>
-          ))}
-        </div>
+    <SectionShell
+      prefix="hp-if"
+      baseClass="hp-interface"
+      eyebrow={t('pages.home.interface.eyebrow')}
+      title={t('pages.home.interface.title')}
+      lead={t('pages.home.interface.lead')}
+    >
+      <div className="hp-if-grid">
+        {ITEMS.map((it, i) => (
+          <figure
+            key={it.key}
+            className={`hp-if-cell hp-reveal hp-reveal-delay-${(i % 3) + 1}`}
+          >
+            <figcaption className="hp-if-cap">
+              <span className="hp-if-index" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="hp-if-name">{t(`pages.home.interface.items.${i}.name`)}</span>
+            </figcaption>
+            <img
+              src={it.shot}
+              alt={t(`pages.home.interface.items.${i}.alt`)}
+              width={1525}
+              height={918}
+              loading="lazy"
+              decoding="async"
+              fetchPriority="low"
+            />
+            <p className="hp-if-desc">{t(`pages.home.interface.items.${i}.desc`)}</p>
+          </figure>
+        ))}
       </div>
-    </section>
+    </SectionShell>
   );
 }

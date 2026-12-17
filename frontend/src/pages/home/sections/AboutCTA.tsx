@@ -191,10 +191,15 @@ export function AboutCTA() {
           <h2 id="hp-about-cta-title" className="hp-h2">{t('pages.home.collaborate.title')}</h2>
           <p className="hp-lead">{t('pages.home.collaborate.paragraph')}</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link to="/login" className="hp-cta-primary">
-              {t('pages.home.collaborate.enterPlatform')} <ArrowRight size={16} />
+            {/* 阶段 2-8：与首页合作区同一处修正。原先是「进入平台 → /login」当主按钮，
+                与全站「需白名单准入」的前提矛盾：没准入的人点进去只会撞上登录页。
+                主按钮改「申请准入」，进入平台降为次级（给已获准入的人用）。 */}
+            <Link to="/whitelist-apply" className="hp-cta-primary">
+              {t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} />
             </Link>
-            <Link to="/innovation" className="hp-cta-outline">{t('pages.home.hero.ctaSecondary')}</Link>
+            <Link to="/login" className="hp-cta-outline">
+              {t('pages.home.collaborate.enterPlatform')}
+            </Link>
           </div>
         </div>
       </div>

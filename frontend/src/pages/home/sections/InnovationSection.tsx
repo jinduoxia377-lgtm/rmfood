@@ -1,14 +1,14 @@
 /**
  * InnovationSection — 首页「研发创新」区块（5 步流程 + 算法引擎）
- * 从 HomePage.tsx 原样搬移；自带 useReveal。i18n key / CSS 类名 / 结构不变。
+ * 从 HomePage.tsx 原样搬移；i18n key / CSS 类名 / 结构不变。
+ * 显现引擎由外层提供（首页 <main> 或 SectionLayout 的 <main>）——
+ * 阶段 0-21：本节自带的 useReveal 已移除，它只是重复注册 observer。
  */
 import { useTranslation } from 'react-i18next';
 import { FlaskConical, Shield, TestTubes, FileCheck, FileText, GitBranch, ArrowRight } from 'lucide-react';
-import { useReveal } from '../useReveal';
 
 export function InnovationSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const pipeline = [
     { icon: FlaskConical, label: t('pages.home.innovation.pipeline.design') },
     { icon: Shield, label: t('pages.home.innovation.pipeline.safety') },
@@ -18,7 +18,7 @@ export function InnovationSection() {
   ];
   const algorithms = [0, 1, 2, 3, 4, 5, 6].map((i) => t(`pages.home.innovation.algorithms.${i}`));
   return (
-    <section ref={ref} id="innovation" className="hp-section" style={{ background: 'var(--color-primary-50, #ecfdf5)' }} aria-labelledby="hp-inno-title">
+    <section id="innovation" className="hp-section" style={{ background: 'var(--color-primary-50, #ecfdf5)' }} aria-labelledby="hp-inno-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.home.innovation.eyebrow')}</span>

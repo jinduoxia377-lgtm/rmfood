@@ -41,6 +41,10 @@ export default function MobileBottomNav() {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const morePanelRef = useRef<HTMLDivElement>(null);
+  // 2026-12 a11y 审计（缺陷 3，WCAG 2.4.3）：「更多」触发按钮与面板关闭按钮的 ref，
+  // 用于面板开/关时的焦点管理（开→聚焦关闭按钮，关→焦点还给触发按钮）。
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const moreCloseRef = useRef<HTMLButtonElement>(null);
 
   // 根据用户角色过滤底部导航项
   const filteredItems = filterNavByRole(NAV_GROUPS, user?.role as string)
@@ -85,6 +89,46 @@ export default function MobileBottomNav() {
     return () => { document.body.style.overflow = ''; };
   }, [moreOpen]);
 
+  // 焦点管理（2026-12 a11y 审计缺陷 3，WCAG 2.4.3）：
+  // aria-modal 对话框须管理焦点 —— 打开时初始焦点进面板，Tab/Shift+Tab 在面板内
+  // 循环（关闭按钮 + 菜单链接），关闭时焦点回到「更多」触发按钮。
+  // Esc 关闭仍由上方 document 级 handler 负责，此处不重复监听。
+  useEffect(() => {
+    if (!moreOpen) return;
+    // 初始焦点：面板内关闭按钮（比焦点到容器更稳；容器 tabIndex=-1 时读屏易空报）
+    moreCloseRef.current?.focus({ preventScroll: true });
+
+    const panel = morePanelRef.current;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !panel) return;
+      // 可聚焦元素：关闭按钮 + 面板内全部链接（当前 5 个）
+      const focusables: HTMLElement[] = [
+        moreCloseRef.current,
+        ...Array.from(panel.querySelectorAll<HTMLElement>('a')),
+      ].filter((el): el is HTMLElement => el !== null && !el.hasAttribute('disabled'));
+      if (focusables.length === 0) return;
+      const idx = focusables.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey) {
+        if (idx <= 0) {
+          // 首个上 Shift+Tab → 跳回末个
+          e.preventDefault();
+          focusables[focusables.length - 1].focus();
+        }
+      } else if (idx === focusables.length - 1) {
+        // 末个上 Tab → 跳回首个
+        e.preventDefault();
+        focusables[0].focus();
+      }
+    };
+    panel?.addEventListener('keydown', handleKeyDown);
+    return () => {
+      panel?.removeEventListener('keydown', handleKeyDown);
+      // 面板已卸载（本 effect 随 moreOpen=false 清理）：焦点还给「更多」触发按钮
+      // （若布局组件随路由卸载，触发按钮可能已不存在，用 ?. 防御）
+      document.querySelector<HTMLElement>('[data-more-trigger]')?.focus();
+    };
+  }, [moreOpen]);
+
   return (
     <>
       {/* 底部导航栏 */}
@@ -93,8 +137,10 @@ export default function MobileBottomNav() {
         style={{
           /* A-11：原 56px 装不下「44px 图标 + 2px 间距 + 12px 标签(≈17px 行高)」
              = 63px，标签被挤压。抬到 64px（仍在 iOS 底部栏 56~64 的常规范畴），
-             图标容器同步 40→44 以满足 WCAG 2.5.5。 */
-          height: '64px',
+             图标容器同步 40→44 以满足 WCAG 2.5.5。
+             2026-12：改取 --bottom-nav-height 令牌（值仍为 64px），
+             与 SiteFooter 的让位量同源 —— 此前两处各自硬编码 64px。 */
+          height: 'var(--bottom-nav-height, 64px)',
           background: 'var(--bg-surface, #ffffff)',
           borderTop: '1px solid var(--border-color, #e2e8f0)',
           backdropFilter: 'blur(16px) saturate(180%)',
@@ -169,6 +215,8 @@ export default function MobileBottomNav() {
 
           {/* 更多按钮 */}
           <button
+            ref={moreTriggerRef}
+            data-more-trigger=""
             onClick={() => setMoreOpen(true)}
             className="flex flex-col items-center justify-center gap-0.5 flex-1 transition-all duration-200 focus:outline-none"
             style={{ color: 'var(--text-secondary, #64748b)' }}
@@ -197,10 +245,15 @@ export default function MobileBottomNav() {
       {/* "更多"面板 — z-[450]，低于命令面板 z-500，高于底部导航 150 与抽屉 400，层级统一 */}
       {moreOpen && (
         <div className="fixed inset-0 z-[450] flex items-end justify-center">
-          {/* 遮罩 — 覆盖全页（含底部导航），阻止主内容点击 */}
+          {/* 遮罩 — 覆盖全页（含底部导航），阻止主内容点击。
+              2026-12 a11y 审计（缺陷 2）：移除原 role="button" + tabIndex={0}。
+              aria-hidden 已把遮罩移出辅助技术/键盘焦点的语义树，但 tabIndex 仍留
+              键盘焦点 → 读屏用户 Tab 到此听到空白（焦点与读屏内容脱节的"幻影停点"）。
+              裁决：遮罩点击仅为触屏用户关闭面板的便利通道，键盘用户走关闭按钮/Esc，
+              故保留 aria-hidden="true" 与 onClick，去掉 role 与 tabIndex。 */}
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
-             role="button" tabIndex={0} onClick={() => setMoreOpen(false)}
+            onClick={() => setMoreOpen(false)}
             aria-hidden="true"
           />
 
@@ -235,9 +288,16 @@ export default function MobileBottomNav() {
               <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary, #0f172a)', fontSize: '16px' }}>
                 {t('nav.moreFunctions')}
               </h2>
+              {/* 2026-12 a11y 审计：
+                  缺陷 1（WCAG 2.5.8）：关闭按钮触控目标原 36×36（p-2 + 20px 图标）< 44×44，
+                  改 w-11 h-11（44px）grid 居中，观感不变（仅扩热区）。
+                  缺陷 3（WCAG 2.4.3）：挂 moreCloseRef —— 面板打开时（上方焦点 effect）
+                  初始焦点落到本按钮，Tab/Shift+Tab 循环也包含本按钮；aria-modal 对话框
+                  由此形成完整焦点管理。 */}
               <button
+                ref={moreCloseRef}
                 onClick={() => setMoreOpen(false)}
-                className="p-2 rounded-xl transition-all duration-200 hover:bg-[var(--bg-surface-hover)] focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-11 h-11 shrink-0 grid place-items-center rounded-xl transition-all duration-200 hover:bg-[var(--bg-surface-hover)] focus:outline-none focus:ring-2 focus:ring-primary-500"
                 aria-label={t('common.close')}
                 style={{ color: 'var(--text-secondary, #64748b)', borderRadius: 'var(--radius-xl, 16px)' }}
               >

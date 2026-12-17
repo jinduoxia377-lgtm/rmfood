@@ -34,7 +34,6 @@ import {
   Network,
   Search,
 } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import {
   fetchRankingPeptides,
   fetchRankingFoodHomology,
@@ -55,7 +54,6 @@ const PREVIEW_LIMIT = 25;
 
 export function RankingBrowserSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
 
@@ -158,7 +156,7 @@ export function RankingBrowserSection() {
   const showEmpty = !loading && (!items || items.length === 0);
 
   return (
-    <section ref={ref} id="about-platform-ranking" className="hp-section" aria-labelledby="hp-platform-ranking-title">
+    <section id="about-platform-ranking" className="hp-section" aria-labelledby="hp-platform-ranking-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-8">
           <span className="hp-eyebrow">{t('pages.about.platform.ranking.eyebrow')}</span>

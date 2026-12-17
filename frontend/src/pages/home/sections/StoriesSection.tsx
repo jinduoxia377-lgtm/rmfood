@@ -8,7 +8,6 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
-import { useReveal } from '../useReveal';
 import { useFeaturedStories } from '../useFeaturedStories';
 
 // 三张卡片共用同一套抽象几何语言（分子/结构/网络），仅按 variant 变换骨架
@@ -108,12 +107,11 @@ const STORY_ACCENTS = [
 
 export function StoriesSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const { stories, isLive } = useFeaturedStories();
   const hasRows = isLive && Array.isArray(stories) && stories.length > 0;
 
   return (
-    <section ref={ref} id="stories" className="hp-section hp-section-alt" aria-labelledby="hp-stories-title">
+    <section id="stories" className="hp-section hp-section-alt" aria-labelledby="hp-stories-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-10">
           <span className="hp-eyebrow">{t('pages.home.stories.eyebrow')}</span>

@@ -1,14 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════════════
-   数据底座区块 · 首页（6 类权威数据源）
-   ───────────────────────────────────────────────────────────────────────────────
-   作用域：#hp-main.hp-home
-     · 首页 <main id="hp-main" class="hp-home">（HomePage.tsx）
-     · /about-platform 的 <main id="hp-main"> 没有 .hp-home
-     HomePage.css 同时被 AboutPlatformPage.tsx 显式 import，只有靠 .hp-home
-     才能把本块完全挡在关于页之外。
-   字号：只用九档令牌（src/styles/tokens/type-scale.css），不新增刻度。
-   颜色：只用语义令牌，深色模式自动翻转，本文件无一处硬编码 hex。
-   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   鏁版嵁搴曞骇鍖哄潡 路 棣栭〉锛? 绫绘潈濞佹暟鎹簮锛?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   浣滅敤鍩燂細#hp-main.hp-home
+     路 棣栭〉 <main id="hp-main" class="hp-home">锛圚omePage.tsx锛?     路 /about-platform 鐨?<main id="hp-main"> 娌℃湁 .hp-home
+     HomePage.css 鍚屾椂琚?AboutPlatformPage.tsx 鏄惧紡 import锛屽彧鏈夐潬 .hp-home
+     鎵嶈兘鎶婃湰鍧楀畬鍏ㄦ尅鍦ㄥ叧浜庨〉涔嬪銆?   瀛楀彿锛氬彧鐢ㄤ節妗ｄ护鐗岋紙src/styles/tokens/type-scale.css锛夛紝涓嶆柊澧炲埢搴︺€?   棰滆壊锛氬彧鐢ㄨ涔変护鐗岋紝娣辫壊妯″紡鑷姩缈昏浆锛屾湰鏂囦欢鏃犱竴澶勭‖缂栫爜 hex銆?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
 #hp-main.hp-home .hp-df-head {
   max-width: 44rem;
@@ -17,13 +11,8 @@
 
 #hp-main.hp-home .hp-df-title {
   margin: var(--space-apple-sm) 0 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-h1);
-  line-height: var(--lh-h1);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;          /* 中文标题严禁负字距 */
-  text-wrap: balance;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
   color: var(--text-primary);
 }
 
@@ -36,12 +25,9 @@
   text-wrap: pretty;
 }
 
-/* ── 数据表形态（而非 6 张卡片）──
-   这节的内容是「可比较的量」，表格是它的本征形式；卡片边框会暗示「六个独立产品」，
-   把数据降格成功能。三条规则线（首行上 / 行间 / 末行下）把它读成一张表。
-   两行等高（grid-auto-rows: 1fr），中线才能用 top: 50% 精确落在行边界上。
-   （注：原计划让三条线通栏出血到视口两侧，但 `width: 100vw` 在 Windows 上
-     含滚动条宽度，会引入 17px 横向溢出，收益不值这个风险，故只到版心宽度。） */
+/* 鈹€鈹€ 鏁版嵁琛ㄥ舰鎬侊紙鑰岄潪 6 寮犲崱鐗囷級鈹€鈹€
+   杩欒妭鐨勫唴瀹规槸銆屽彲姣旇緝鐨勯噺銆嶏紝琛ㄦ牸鏄畠鐨勬湰寰佸舰寮忥紱鍗＄墖杈规浼氭殫绀恒€屽叚涓嫭绔嬩骇鍝併€嶏紝
+   鎶婃暟鎹檷鏍兼垚鍔熻兘銆備笁鏉¤鍒欑嚎锛堥琛屼笂 / 琛岄棿 / 鏈涓嬶級鎶婂畠璇绘垚涓€寮犺〃銆?   涓よ绛夐珮锛坓rid-auto-rows: 1fr锛夛紝涓嚎鎵嶈兘鐢?top: 50% 绮剧‘钀藉湪琛岃竟鐣屼笂銆?   锛堟敞锛氬師璁″垝璁╀笁鏉＄嚎閫氭爮鍑鸿鍒拌鍙ｄ袱渚э紝浣?`width: 100vw` 鍦?Windows 涓?     鍚粴鍔ㄦ潯瀹藉害锛屼細寮曞叆 17px 妯悜婧㈠嚭锛屾敹鐩婁笉鍊艰繖涓闄╋紝鏁呭彧鍒扮増蹇冨搴︺€傦級 */
 #hp-main.hp-home .hp-df-grid {
   position: relative;
   display: block;
@@ -53,7 +39,7 @@
   counter-reset: hp-df-row;
 }
 
-/* 行间中线：单列账本下不再需要（行与行靠 border-top 分段） */
+/* 琛岄棿涓嚎锛氬崟鍒楄处鏈笅涓嶅啀闇€瑕侊紙琛屼笌琛岄潬 border-top 鍒嗘锛?*/
 #hp-main.hp-home .hp-df-grid::after {
   display: none;
 }
@@ -76,22 +62,23 @@
 #hp-main.hp-home .hp-df-card:first-child {
   border-top: 0;
 }
-/* 行序号 01–06：等宽小字 + tertiary 灰，与本页其余序号同族 */
+/* 琛屽簭鍙?01鈥?6锛氱瓑瀹藉皬瀛?+ tertiary 鐏帮紝涓庢湰椤靛叾浣欏簭鍙峰悓鏃?*/
 #hp-main.hp-home .hp-df-card::before {
   content: counter(hp-df-row, decimal-leading-zero);
   grid-area: idx;
-  font-family: var(--font-mono);
+  /* 阶段 3-4：编号归无衬线 + tabular-nums，与 96px folio `01` 同族。 */
+  font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary, var(--text-secondary));
-  padding-top: 0.55em;   /* 与 label 第一行的基线对齐 */
+  padding-top: 0.55em;   /* 涓?label 绗竴琛岀殑鍩虹嚎瀵归綈 */
 }
 #hp-main.hp-home .hp-df-card > .hp-df-value {
   grid-area: value;
   align-self: center;
-  justify-content: flex-end;   /* 数字列右对齐 → 个位成列 */
+  justify-content: flex-end;   /* 鏁板瓧鍒楀彸瀵归綈 鈫?涓綅鎴愬垪 */
 }
 #hp-main.hp-home .hp-df-card > .hp-df-label {
   grid-area: label;
@@ -120,31 +107,33 @@
   }
 }
 
-/* 数字 + 单位：基线对齐，用 flex gap（不是空格字符，避免被 text-wrap 拆开）。
-   ⚠️ 原为 gap: 0.15em —— 作者显然按 40px 数字算（=6px），但这个 <p> 自身的
-   基准字号是 15px（全局 p 规则），em 以自身字号解析，实测只有 2.25px，
-   数字与单位几乎贴死。改为与 kpi 档同值的绝对值，不再受字号巧合影响。 */
+/* 鏁板瓧 + 鍗曚綅锛氬熀绾垮榻愶紝鐢?flex gap锛堜笉鏄┖鏍煎瓧绗︼紝閬垮厤琚?text-wrap 鎷嗗紑锛夈€?   鈿狅笍 鍘熶负 gap: 0.15em 鈥斺€?浣滆€呮樉鐒舵寜 40px 鏁板瓧绠楋紙=6px锛夛紝浣嗚繖涓?<p> 鑷韩鐨?   鍩哄噯瀛楀彿鏄?15px锛堝叏灞€ p 瑙勫垯锛夛紝em 浠ヨ嚜韬瓧鍙疯В鏋愶紝瀹炴祴鍙湁 2.25px锛?   鏁板瓧涓庡崟浣嶅嚑涔庤创姝汇€傛敼涓轰笌 kpi 妗ｅ悓鍊肩殑缁濆鍊硷紝涓嶅啀鍙楀瓧鍙峰阀鍚堝奖鍝嶃€?*/
 #hp-main.hp-home .hp-df-value {
   display: flex;
   align-items: baseline;
   gap: 0.375rem;
   margin: 0;
+  /* 显式钉住基准字号：这是 <p>，此前落到全局 p{font-size:var(--text-body)}=15px，
+     成为全页唯一的档外字号（九档里没有 15px）。数字 .hp-df-num 自带 40px，不受影响。 */
+  font-size: var(--fs-body);
   color: var(--text-primary);
 }
 
 #hp-main.hp-home .hp-df-num {
-  /* ⚠️ 原为 var(--font-serif)。实测这是全页**唯一**用衬线渲染数字的元素：
-     眉标 / 图注 / 账本序号 01-04 / 引擎序号 01-07 / 管线序号 —— 全部是等宽；
-     /about-platform 的数字地形（3,595条 / 612 / 34）也全部是等宽。
-     项目自己的字体分工写着「等宽=可计算」，而这一节的语义正是「可比较的量」。
-     衬线数字在系统字体下是 proportional（不等宽），tabular-nums 也救不回列对齐；
-     换等宽后 6 个数字的个位、逗号、小数点自然成列，与上方 12.8px 等宽序号同族。 */
-  font-family: var(--font-mono);
-  font-size: var(--fs-h1);
+  /* 设计方向 v1.0 修正：KPI 数字由等宽改为正文字 + tabular figures。
+     原状：--font-mono 40px，但 JetBrains Mono 本项目不加载 → 实际落 Consolas；
+     而单位（.hp-df-unit）是 sans —— 同一条数据线两套 vertical metrics，
+     靠 align-items:baseline 硬凑，数字与单位永远差一点。
+     依据：科研年报（Nature / NEJM）数字用正文字 + tabular figures，
+     mono 是 IDE 语汇；tabular-nums + lining-nums 保证 6 张卡数字个位对齐。
+     保留 tabular-nums：这是「可比较的量」的唯一正确表达，与字体族无关。 */
+  font-family: var(--font-sans);
+  font-size: var(--fs-h1);              /* 40：KPI 是全页第二大的数字阶，与幕标同档 */
   line-height: var(--lh-h1);
-  font-weight: 400;
+  font-weight: 500;
   font-synthesis-weight: none;
-  font-variant-numeric: tabular-nums;  /* 6 张卡数字纵向对齐 */
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
   letter-spacing: 0;
 }
 
@@ -183,119 +172,43 @@
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   数据底座图版 · 四栏六记号（不编码任何数量）
-   ───────────────────────────────────────────────────────────────────────────────
-   为什么是结构图而不是统计图：6 个数的单位互不相同（味/条/节点/种/项/源），
-   求和得 15,320，不描述任何现实对象；任何共享数值轴都会伪造可比性。
-   本图唯一量纲是「项」—— 1 记号 = 1 项，长度/面积/半径一律不编码数值。
+/* ═══ P2-4 · 「四栏 · 六记号」图版已删除（设计方向 v1.0 §5.5）═══
+   本文件原有 .hp-df-fig / -figcap / -plate / -pier / -base / -mark / -mark--pending
+   / -lanes / -lane / -lane-name / -lane-items 共 11 条规则，全部随 DOM 一并删除 ——
+   删 DOM 不删样式就是留死规则，下次改版会有人对着不存在的元素调样式。
 
-   造型语言继承 Hero 的实体—关联结构图（栏界 + 基线 + 等线重记号），
-   但**不画边**：「3 源」是国际法规源、不是其余 5 项的上游，画血缘即伪造。
+   为什么删：该图把下方账本的**同 6 项**按「数据形态」重排成 4 栏，再画 6 个等半径记号。
+   同一批事实编码两次，读者要在两套空间组织之间做映射才能确认「这 6 个是一回事」，
+   而映射不产生任何新信息。实测该区块 1129px → 约 640px。
 
-   取色跟随本节而非 Hero：本节表格线用 --border-default，
-   Hero 图版用 --border-color —— 若图版比它下方的表格线更重，暗色下层级会倒挂。
+   ⚠️ 与设计文档的一处偏差：§5.5 写「6 点改 2×3」，但本文件此前已把 6 张卡片
+      改成**单列账本**（见上方「数据表形态」注释：这是「可比较的量」，表格是其本征形式）。
+      账本优于 2×3 卡片网格 —— 后者会让「可比较」重新退化成「六个独立产品」。
+      故本条只执行「删图版」，不执行「改 2×3」：后者已被更好的方案取代。
+      图版原本承载的三条语义（记号=1 项 / 无共同分母 / 不画汇流边）本就写在图注文字里。 */
 
-   响应式：<1024 整块隐藏（与表格 3 列 → 2 列的 1023 断点互补，不留 1px 夹层）。
-   图版不含表格以外的任何信息，隐藏零损失；缩到 390 会让 r=7 缩成 2px、
-   栏宽 95px 放不下德语栏名，并破坏全页「零横向滚动」的既有成果。
-   ═══════════════════════════════════════════════════════════════════════════════ */
 
-#hp-main.hp-home .hp-df-fig {
-  display: none;
-}
-
-/* 图注：沿用 Hero 图注的等宽 / caption 档 / 字距 0，但**不画下方 hairline** ——
-   本节已有 3 条通栏横线（首行上 / 行间 / 末行下），再加图注线与基线就是 5 条，
-   会把「两张表叠在一起」。图版自己的基线已足够图版化。 */
-#hp-main.hp-home .hp-df-figcap {
-  margin: 0 0 var(--space-apple-sm);
-  font-family: var(--font-mono);
+/* 阶段 2-5 / 2-6：数据底座的「可验证性 + 证据分级」尾注。
+   与上方 6 格账本用同一条 1px 界格隔开：界格之上是「有什么」，之下是「凭什么信」。
+   caption 档 + tertiary 墨 —— 它必须可读，但不与 6 个大数字争注意力。 */
+#hp-main.hp-home .hp-df-grading {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default);
   font-size: var(--fs-caption);
-  line-height: var(--lh-caption, 1.4);
+  line-height: var(--lh-body, 1.7);
+  color: var(--text-tertiary);
   letter-spacing: 0;
-  color: var(--text-secondary);
-  text-wrap: balance;
 }
 
-#hp-main.hp-home .hp-df-plate {
-  display: block;                 /* 去掉 inline SVG 的基线空隙 */
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1152 / 84;        /* = viewBox，与几何常量同源 */
-  overflow: visible;
+#hp-main.hp-home .hp-df-grading__link {
+  color: var(--color-primary);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
 }
 
-/* 栏界 / 基线：只做图版结构，不承载数据。
-   non-scaling-stroke 保证 1px 在 960–1088px 的任何缩放比下都是 1px 而不是 0.83px。 */
-#hp-main.hp-home .hp-df-pier,
-#hp-main.hp-home .hp-df-base {
-  stroke: var(--border-default, #e2e8f0);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-/* 栏界：从 --border-default（浅底 1.23:1，几乎不可见）升到 --color-neutral-300
-   （亮 1.48:1 / 暗 12.02:1），并去掉 0.45 透明度——栏界是「四栏」这一信息本身，
-   读不到就不该画。基线保持 --border-default 同值（与表格线同色）。 */
-#hp-main.hp-home .hp-df-pier {
-  stroke: var(--color-neutral-300, #cbd5e1);
-  stroke-opacity: 1;
-}
-#hp-main.hp-home .hp-df-base { stroke-opacity: 0.9; }
-
-/* 记号：空心环（呼应 Hero 的药材/靶点环），等半径、等线重。
-   fill 取本节底色，让基线止于环缘而不穿心。
-   ⚠️ 必须是 --bg-surface-container（亮 #ffffff / 暗 #0f172a），
-   不是 Hero 用的 --bg-canvas（亮 #f8fafc / 暗 #020617）——
-   本节是 .hp-section-alt，底色就是 --bg-surface-container。 */
-#hp-main.hp-home .hp-df-mark {
-  fill: var(--bg-surface-container, #ffffff);
-  stroke: var(--color-primary, #047857);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-}
-/* 唯一「对接中」的一项：虚线 + 紫。两条通道冗余编码，不靠颜色单通道。 */
-#hp-main.hp-home .hp-df-mark--pending {
-  stroke: var(--color-accent, #6d28d9);
-  stroke-dasharray: 3 3.4;
-}
-
-/* 图注栏：四等分 + 与图版版心左缘对齐（2.7778% = 32/1152）。
-   两者百分比基准相同（同一个 100% 宽容器），故无需任何测量即逐像素重合。 */
-#hp-main.hp-home .hp-df-lanes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 0;
-  margin: var(--space-apple-sm) 0 0;
-  padding: 0 2.7778%;
-  list-style: none;
-}
-
-#hp-main.hp-home .hp-df-lane {
-  padding-inline: 8px;
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption, 1.4);
-  letter-spacing: 0;
-  text-wrap: balance;
-  overflow-wrap: break-word;      /* 德语复合词兜底（不溢出的最后一道保险） */
-}
-
-#hp-main.hp-home .hp-df-lane-name,
-#hp-main.hp-home .hp-df-lane-items {
-  display: block;
-}
-#hp-main.hp-home .hp-df-lane-name { color: var(--text-primary); }
-#hp-main.hp-home .hp-df-lane-items { color: var(--text-secondary); }
-
-/* 德文连字符断行：与 HomePage.css 同一手法（lang 是 de-DE，必须前缀匹配 ^=）。
-   栏宽在 1024 视口约 227px、1152 以上约 257px，而德语复合词单字可能超过栏宽。 */
-html[lang^="de"] #hp-main.hp-home .hp-df-lane {
-  hyphens: auto;
-}
-
-@media (min-width: 1024px) {
-  #hp-main.hp-home .hp-df-fig {
-    display: block;
-    margin: 0 0 var(--space-apple-xl);   /* 32：与下方 6 格表的气口 */
-  }
+#hp-main.hp-home .hp-df-grading__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }

@@ -1,10 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════════════
-   研发链路区块 · 首页（五环节）
-   ───────────────────────────────────────────────────────────────────────────────
-   作用域：#hp-main.hp-home（HomePage.css 也被 /about-platform 加载）。
-   版式：桌面 5 列横向 + 一条贯穿的连接线；平板 3 列；手机纵向堆叠并隐藏连接线。
-   字号：只用九档令牌。颜色：只用语义令牌，无硬编码 hex。
-   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   鐮斿彂閾捐矾鍖哄潡 路 棣栭〉锛堜簲鐜妭锛?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   浣滅敤鍩燂細#hp-main.hp-home锛圚omePage.css 涔熻 /about-platform 鍔犺浇锛夈€?   鐗堝紡锛氭闈?5 鍒楁í鍚?+ 涓€鏉¤疮绌跨殑杩炴帴绾匡紱骞虫澘 3 鍒楋紱鎵嬫満绾靛悜鍫嗗彔骞堕殣钘忚繛鎺ョ嚎銆?   瀛楀彿锛氬彧鐢ㄤ節妗ｄ护鐗屻€傞鑹诧細鍙敤璇箟浠ょ墝锛屾棤纭紪鐮?hex銆?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
 #hp-main.hp-home .hp-rp-head {
   max-width: 44rem;
@@ -13,17 +8,12 @@
 
 #hp-main.hp-home .hp-rp-title {
   margin: var(--space-apple-sm) 0 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-h1);
-  line-height: var(--lh-h1);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
   color: var(--text-primary);
 }
 
-/* 轨道：marker 尺寸 44px，连接线画在 marker 垂直中心（22px）处 */
+/* 杞ㄩ亾锛歮arker 灏哄 44px锛岃繛鎺ョ嚎鐢诲湪 marker 鍨傜洿涓績锛?2px锛夊 */
 #hp-main.hp-home .hp-rp-track {
   position: relative;
   display: grid;
@@ -49,14 +39,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-apple-sm);
-  padding-top: 68px; /* 44px marker + 24px 呼吸 */
+  padding-top: 68px; /* 44px marker + 24px 鍛煎惛 */
 }
 
-/* 时间轴节点：44px 描边圆，内容从「20px lucide 图标」改为「02 这样的编号」。
-   几何不变（仍是 44px 圆、仍用 bg-surface 盖住连接线形成「节点串在线上」），
-   变的是标记语言 —— 与本页能力支柱(01–04)、算法引擎(01–07) 统一为编号。
-   ⚠️ 顺带修掉一个死属性：TSX 上长期挂着 data-order，但没有任何 CSS 消费它，
-   所以研发链路的序号此前**从未显示**过。现在它真的渲染在节点里。 */
+/* 鏃堕棿杞磋妭鐐癸細44px 鎻忚竟鍦嗭紝鍐呭浠庛€?0px lucide 鍥炬爣銆嶆敼涓恒€?2 杩欐牱鐨勭紪鍙枫€嶃€?   鍑犱綍涓嶅彉锛堜粛鏄?44px 鍦嗐€佷粛鐢?bg-surface 鐩栦綇杩炴帴绾垮舰鎴愩€岃妭鐐逛覆鍦ㄧ嚎涓娿€嶏級锛?   鍙樼殑鏄爣璁拌瑷€ 鈥斺€?涓庢湰椤佃兘鍔涙敮鏌?01鈥?4)銆佺畻娉曞紩鎿?01鈥?7) 缁熶竴涓虹紪鍙枫€?   鈿狅笍 椤哄甫淇帀涓€涓灞炴€э細TSX 涓婇暱鏈熸寕鐫€ data-order锛屼絾娌℃湁浠讳綍 CSS 娑堣垂瀹冿紝
+   鎵€浠ョ爺鍙戦摼璺殑搴忓彿姝ゅ墠**浠庢湭鏄剧ず**杩囥€傜幇鍦ㄥ畠鐪熺殑娓叉煋鍦ㄨ妭鐐归噷銆?*/
 #hp-main.hp-home .hp-rp-marker {
   position: absolute;
   top: 0;
@@ -68,31 +55,27 @@
   height: 44px;
   border: 1px solid var(--border-default);
   border-radius: 50%;
-  background: var(--bg-surface); /* 盖住连接线，形成「节点串在线上」 */
+  background: var(--bg-surface); /* 鐩栦綇杩炴帴绾匡紝褰㈡垚銆岃妭鐐逛覆鍦ㄧ嚎涓娿€?*/
   color: var(--color-primary);
 }
 
-/* 节点内的编号：等宽 + tabular，与另两处序号同族；字号归 caption 档。
-   用 primary 实色（而非 tertiary 灰）：它现在是时间轴的节点标记，
-   需要在 44px 圆里立得住；灰色在 1px 描边圆里会读成「圆里有个脏点」。 */
+/* 鑺傜偣鍐呯殑缂栧彿锛氱瓑瀹?+ tabular锛屼笌鍙︿袱澶勫簭鍙峰悓鏃忥紱瀛楀彿褰?caption 妗ｃ€?   鐢?primary 瀹炶壊锛堣€岄潪 tertiary 鐏帮級锛氬畠鐜板湪鏄椂闂磋酱鐨勮妭鐐规爣璁帮紝
+   闇€瑕佸湪 44px 鍦嗛噷绔嬪緱浣忥紱鐏拌壊鍦?1px 鎻忚竟鍦嗛噷浼氳鎴愩€屽渾閲屾湁涓剰鐐广€嶃€?*/
 #hp-main.hp-home .hp-rp-index {
-  font-family: var(--font-mono);
+  /* 阶段 3-4：编号归无衬线 + tabular-nums，与 96px folio `01` 同族。 */
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
+  color: var(--text-tertiary);
+  /* 3-12：cp/ae/if 三处索引早为 tertiary，rp 曾是唯一孤例；对齐而非新增规则 */
 }
-
 #hp-main.hp-home .hp-rp-name {
   margin: 0;
-  font-family: var(--font-serif);
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
   color: var(--text-primary);
 }
 
@@ -102,7 +85,7 @@
   line-height: var(--lh-body);
   letter-spacing: 0;
   color: var(--text-secondary);
-  text-wrap: balance;   /* pretty 对纯 CJK 无效（靠词边界重排，中文无空格） */
+  text-wrap: balance;
 }
 
 @media (max-width: 1023px) {
@@ -126,5 +109,20 @@
   }
   #hp-main.hp-home .hp-rp-marker {
     top: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  #hp-main.hp-home .hp-rp-body {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    column-gap: 48px;
+  }
+  #hp-main.hp-home .hp-rp-body .hp-rp-track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #hp-main.hp-home .hp-rp-body .hp-rp-step {
+    grid-template-columns: 44px minmax(0, 1fr);
   }
 }

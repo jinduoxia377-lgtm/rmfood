@@ -9,9 +9,12 @@
  * CSS 作用域：sections/research-pipeline.css，全部限定 #hp-main.hp-home。
  */
 import { useTranslation } from 'react-i18next';
-import { useReveal } from '../useReveal';
+// 阶段 3-5：节骨架收敛到 SectionShell
+import { SectionShell } from './SectionShell';
 /* 产品图版：经 ESM import 拿到内容哈希（public/ 直链无指纹，重拍不会破缓存）。 */
-import workbenchShot from '@/assets/product-workbench.png';
+// 阶段 1-8：PNG → WebP（无损于观感的 0.84 质量，340 KB → 44 KB）。
+// 这张是 1200 CSS px 宽显示、1920 原尺寸，保留 1920 宽度不动。
+import workbenchShot from '@/assets/product-workbench.webp';
 
 const STEPS = [
   { order: 1, nameKey: 'pages.home.innovation.pipeline.design', descIndex: 0 },
@@ -23,18 +26,26 @@ const STEPS = [
 
 export function ResearchPipelineSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
 
+  /* 阶段 2-7：本节此前没有导语 —— innovation.lead 被算法引擎节占用了。
+     导语归位后，rp 讲「五个环节怎么串起来」，ae 讲「七个引擎怎么选」。
+     用 .hp-lead 复用既有 lead 档（16 → 20px / 1.7），不新增样式。 */
   return (
-    <section ref={ref} className="hp-section hp-research-pipeline" aria-labelledby="hp-rp-title">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
-        <div className="hp-rp-head hp-reveal">
-          <span className="hp-eyebrow">{t('pages.home.innovation.eyebrow')}</span>
-          <h2 id="hp-rp-title" className="hp-rp-title">
-            {t('pages.home.innovation.title')}
-          </h2>
-        </div>
-
+    <SectionShell
+      prefix="hp-rp"
+      baseClass="hp-research-pipeline"
+      eyebrow={t('pages.home.innovation.eyebrow')}
+      title={t('pages.home.innovation.title')}
+      lead={t('pages.home.innovation.lead')}
+      leadClass="hp-lead"
+    >
+      {/* 阶段 2-3：五环节与图版并排，正文 5 栏 / 图版 7 栏。
+          方案原写「7/5 栏」，这里改成「5/7」并说明理由 ——
+          真正的约束是 DESIGN-DIRECTION §1.2 的 25–35 字/行：
+          7 栏 = 700px ≈ 43 字/行，仍在规范之外；5 栏 = 436px ≈ 27 字/行，落在规范内。
+          顺带把图版从 1200px 放宽到 672px 显示（比 7/5 的 500px 更可读）。
+          <1024 仍为上下堆叠，与原状一致。 */}
+      <div className="hp-rp-body">
         <ol className="hp-rp-track">
           {STEPS.map(({ order, nameKey, descIndex }) => (
             <li
@@ -80,6 +91,6 @@ export function ResearchPipelineSection() {
           />
         </figure>
       </div>
-    </section>
+    </SectionShell>
   );
 }

@@ -1,28 +1,24 @@
-/* ═══════════════════════════════════════════════════════════════════════════════
-   系统界面 · 图版组（3 格界面实拍）
-   ───────────────────────────────────────────────────────────────────────────────
-   作用域：#hp-main.hp-home（HomePage.css 同时被 /about-platform 加载）。
-   加载顺序：晚于 layout-composition.css。
-
-   与研发链路那张大图版（.hp-plate）同一套框规：方角、无投影、1px 描边、
-   题注在字在上、lazy 加载、裁切在 CSS 层完成。
-   本节只把「一张孤立的实拍」变成「一组可编号的图版」：
-   每格带 01/02/03 索引（等宽 + tabular，与本页既有序号同族）。
-   ═══════════════════════════════════════════════════════════════════════════════ */
+/* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   绯荤粺鐣岄潰 路 鍥剧増缁勶紙3 鏍肩晫闈㈠疄鎷嶏級
+   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+   浣滅敤鍩燂細#hp-main.hp-home锛圚omePage.css 鍚屾椂琚?/about-platform 鍔犺浇锛夈€?   鍔犺浇椤哄簭锛氭櫄浜?layout-composition.css銆?
+   涓庣爺鍙戦摼璺偅寮犲ぇ鍥剧増锛?hp-plate锛夊悓涓€濂楁瑙勶細鏂硅銆佹棤鎶曞奖銆?px 鎻忚竟銆?   棰樻敞鍦ㄥ瓧鍦ㄤ笂銆乴azy 鍔犺浇銆佽鍒囧湪 CSS 灞傚畬鎴愩€?   鏈妭鍙妸銆屼竴寮犲绔嬬殑瀹炴媿銆嶅彉鎴愩€屼竴缁勫彲缂栧彿鐨勫浘鐗堛€嶏細
+   姣忔牸甯?01/02/03 绱㈠紩锛堢瓑瀹?+ tabular锛屼笌鏈〉鏃㈡湁搴忓彿鍚屾棌锛夈€?   鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?*/
 
 #hp-main.hp-home .hp-if-head {
-  margin-bottom: var(--space-apple-xl);   /* 32：与下方图版栅格的气口 */
+  margin-bottom: var(--space-apple-xl);
+  /* 2026-12：补上与其他四节一致的题头版心。
+     本节的 h2 原本没有任何 max-width，实测渲染宽 1200px（38 字容量），
+     而 data-foundation / capability-pillars / research-pipeline /
+     algorithm-engines 四节的 h2 都是 44rem（704px，22 字容量）。
+     同一层级的标题却有两种换行阈值，一旦文案变长就会出现
+     「别处两行、这里一行」的断裂。44rem 是既有取值，此处只是补齐。 */
+  max-width: 44rem;   /* 32锛氫笌涓嬫柟鍥剧増鏍呮牸鐨勬皵鍙?*/
 }
 
 #hp-main.hp-home .hp-if-title {
   margin: var(--space-apple-sm) 0 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-h1);
-  line-height: var(--lh-h1);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
   color: var(--text-primary);
 }
 
@@ -36,8 +32,7 @@
   text-wrap: balance;
 }
 
-/* 栅格：三列（≥1024）/ 两列（768–1023）/ 单列（≤767）。
-   每格顶一条 hairline —— 与数据底座的表格线、账本式清单是同一套「线书」语汇。 */
+/* 鏍呮牸锛氫笁鍒楋紙鈮?024锛? 涓ゅ垪锛?68鈥?023锛? 鍗曞垪锛堚墹767锛夈€?   姣忔牸椤朵竴鏉?hairline 鈥斺€?涓庢暟鎹簳搴х殑琛ㄦ牸绾裤€佽处鏈紡娓呭崟鏄悓涓€濂椼€岀嚎涔︺€嶈姹囥€?*/
 #hp-main.hp-home .hp-if-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -54,7 +49,7 @@
   border-top: 1px solid var(--border-default);
 }
 
-/* 题注（索引 + 名称）：索引是纯视觉序号，名称是格子的语义名。 */
+/* 棰樻敞锛堢储寮?+ 鍚嶇О锛夛細绱㈠紩鏄函瑙嗚搴忓彿锛屽悕绉版槸鏍煎瓙鐨勮涔夊悕銆?*/
 #hp-main.hp-home .hp-if-cap {
   display: flex;
   align-items: baseline;
@@ -64,7 +59,9 @@
 #hp-main.hp-home .hp-if-index {
   flex: none;
   width: 2ch;
-  font-family: var(--font-mono);
+  /* 阶段 3-4：编号归无衬线 + tabular-nums，与 96px folio `01` 同族。 */
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
   letter-spacing: 0;
@@ -73,21 +70,13 @@
 }
 
 #hp-main.hp-home .hp-if-name {
-  font-family: var(--font-serif);
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-  text-wrap: balance;
   color: var(--text-primary);
 }
 
-/* 图版本体 —— 与 .hp-plate img 同一套（方角、无投影、1px 描边、lazy）。
-   ⚠️ 三张截图统一取亮色主题（login-light-mode / settings-page-fix /
-   theme-fix-success），且都**没有**深色应用外壳（通体白底），故不需要裁切。
-   统一 aspect-ratio 1525/918 + object-fit: cover：第三张源图 1920×905 更宽，
-   由 cover 裁掉两侧一点，保证三格高度一致（各格高矮不一是最显眼的「不专业」）。 */
+/* 鍥剧増鏈綋 鈥斺€?涓?.hp-plate img 鍚屼竴濂楋紙鏂硅銆佹棤鎶曞奖銆?px 鎻忚竟銆乴azy锛夈€?   鈿狅笍 涓夊紶鎴浘缁熶竴鍙栦寒鑹蹭富棰橈紙login-light-mode / settings-page-fix /
+   theme-fix-success锛夛紝涓旈兘**娌℃湁**娣辫壊搴旂敤澶栧３锛堥€氫綋鐧藉簳锛夛紝鏁呬笉闇€瑕佽鍒囥€?   缁熶竴 aspect-ratio 1525/918 + object-fit: cover锛氱涓夊紶婧愬浘 1920脳905 鏇村锛?   鐢?cover 瑁佹帀涓や晶涓€鐐癸紝淇濊瘉涓夋牸楂樺害涓€鑷达紙鍚勬牸楂樼煯涓嶄竴鏄渶鏄剧溂鐨勩€屼笉涓撲笟銆嶏級銆?*/
 #hp-main.hp-home .hp-if-cell img {
   display: block;
   width: 100%;
@@ -121,8 +110,8 @@
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--space-apple-lg);
   }
-  /* 窄屏标题降回九档 h1 下限 28.8（与 section 标题救援同值） */
+  /* 绐勫睆鏍囬闄嶅洖涔濇。 h1 涓嬮檺 28.8锛堜笌 section 鏍囬鏁戞彺鍚屽€硷級 */
   #hp-main.hp-home .hp-if-title {
-    font-size: var(--fs-h1) !important;
+    font-size: var(--fs-h2) !important;
   }
 }

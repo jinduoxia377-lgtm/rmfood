@@ -19,7 +19,6 @@
  * CSS：hp-* 骨架（HomePage.css / about.css 兜底）+ brand-icons.css + data-graphics.css。
  */
 import { useTranslation } from 'react-i18next';
-import { useReveal } from '../useReveal';
 import { useTypeStats, formatKpiNumber } from '../aboutData';
 import {
   HexLeafIcon,
@@ -56,7 +55,6 @@ function StrengthMeter({ filled, lv }: { filled: number; lv: 1 | 2 | 3 }) {
 
 export function EvidenceGradingSection() {
   const { t } = useTranslation();
-  const ref = useReveal<HTMLElement>();
   const stats = useTypeStats();
 
   const totals = stats?.totals;
@@ -98,7 +96,7 @@ export function EvidenceGradingSection() {
   ].filter((p) => p.value !== null); // 缺 0/缺失 → 隐藏徽标
 
   return (
-    <section ref={ref} id="about-evidence" className="hp-section hp-about-section--compact hp-about-grid-bg" aria-labelledby="hp-about-evidence-title">
+    <section id="about-evidence" className="hp-section hp-about-section--compact hp-about-grid-bg" aria-labelledby="hp-about-evidence-title">
       <div className="hp-about-shell max-w-6xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-6">
           <span className="hp-eyebrow">{t('pages.about.evidence.eyebrow')}</span>
