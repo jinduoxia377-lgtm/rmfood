@@ -333,18 +333,13 @@ export default function SiteFooter({ variant, tone = 'light' }: SiteFooterProps)
         aria-label={t('common.footer.ariaLabelBare')}
         className="sf-root sf-root--bare shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2"
       >
-        {/* 2026-12 合规修复：bare 变体此前在 :329 提前 return，只渲染品牌/版本/ICP/©，
-            完全不渲染 ComplianceNotice。而 MainLayout 用的正是 bare，导致 /databases、
-            /formulas/cases、/ai 等**含功效内容的页面没有任何页脚合规声明**。
-            本组件上方注释原写「全 variant 一致」，与实现不符，现补上。
-            ⚠️ 冻结区纪律：直接复用 <ComplianceNotice />，不另写样式、不改文案，
-            受众声明与免责声明两个字符串一字未动（仅出现在更多页面）。
-            容器 w-full 只为在 flex-wrap 下独占一行；.sf-secondary 仍是 footer 的
-            直接子元素，<768 的纵向堆叠规则（site-footer.css .sf-root--bare > .sf-secondary）
-            依赖这一层关系，不可再包一层 div。 */}
-        <div className="w-full">
-          <ComplianceNotice />
-        </div>
+        {/* 2026-12 裁决（产品方明确要求，勿再加回）：登录后页面用 bare 变体，
+            **不显示**受众声明与免责声明。
+            此前曾按「本组件注释与实现不符」把 <ComplianceNotice /> 加进本分支，
+            实测 ≥768px 增加 87.9px、390px 增加 135.7px，已被否决并撤回。
+            故本组件上方注释原写「全 variant 一致」是错的，正确表述是：
+            bare 变体**刻意不含**合规声明，只有 marketing / info 变体含。
+            ⚠️ 冻结区纪律：本分支只渲染 品牌·平台名 / 版本号 / ICP / © 四段。 */}
         {/* 2026-12 审计：bare 变体无导航列/链接，原共用键 common.footer.ariaLabel（「页脚 — 品牌信息与导航」）
             承诺「导航」失实，且读屏会按 contentinfo 地标 + 「页脚」前缀双重播报 → 拆出 ariaLabelBare
             （三语已落盘：品牌与版权信息 / Brand and copyright information / Marken- und Rechthinweise）。
@@ -398,11 +393,10 @@ export default function SiteFooter({ variant, tone = 'light' }: SiteFooterProps)
       {/* 认证标识带（仅 marketing dark） */}
       {isDark && <CertificationBand />}
 
-      {/* 受众声明 + 免责声明 + 版权行。
+      {/* 受众声明 + 免责声明 + 版权行 —— 仅 marketing / info 变体渲染。
           ⚠️ 原文写「ComplianceNotice 统一渲染，全 variant 一致」——那是错的：
-          bare 变体在本函数开头就 return 了，根本走不到这里。2026-12 起 bare 分支
-          单独渲染 <ComplianceNotice />，版权行仍用它的紧凑写法。
-          因此「一致」只指**文案内容**一致，不是同一段 DOM。 */}
+          bare 变体在本函数开头就 return 了，根本走不到这里，且按产品方裁决
+          bare **刻意不含**合规声明（见上方 bare 分支内的 2026-12 裁决注释）。 */}
       <CopyrightRow />
     </footer>
   );
