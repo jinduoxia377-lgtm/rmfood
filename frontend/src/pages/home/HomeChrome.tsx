@@ -11,6 +11,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@/components/ai/features/i18n';
 import { localePath } from '@/i18n/localePath';
 import { ArrowRight, Menu, X, Globe } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth';
 
 // ── 语言切换器（游客可见；桌面 globe 下拉，移动端为菜单内选择行） ──
 export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile' }) {
@@ -109,6 +110,13 @@ export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile
 export function HomeNav() {
   const { t } = useTranslation();
   const location = useLocation();
+  /* 2026-12：首页 CTA 按登录态分流。
+     登录用户仍可停留在公开官网首页（/ 不再把他弹去仪表盘），
+     此时导航的「进入平台」不该再指向 /login —— 那会被 GuestGuard
+     再弹一次到 /dashboard，等于一次无意义的重定向闪屏。
+     已登录 → 直达工作台；未登录 → 走登录页（原行为不变）。 */
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const enterPlatformTo = isAuthenticated ? '/dashboard' : '/login';
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -198,7 +206,7 @@ export function HomeNav() {
           {i18n.language.startsWith('zh') && (
             <Link to="/landing" className="hidden sm:inline-flex hp-nav-link">{t('pages.home.nav.promotion')}</Link>
           )}
-          <Link to="/login" className="hp-cta-primary">
+          <Link to={enterPlatformTo} className="hp-cta-primary">
             {t('pages.home.nav.enterPlatform')} <ArrowRight size={16} />
           </Link>
           <button
@@ -229,7 +237,7 @@ export function HomeNav() {
               </Link>
             ))}
             <div className="hp-nav-mobile-divider pt-2 mt-2">
-              <Link to="/login" className="hp-cta-primary w-full justify-center">
+              <Link to={enterPlatformTo} className="hp-cta-primary w-full justify-center">
                 {t('pages.home.nav.enterPlatform')} <ArrowRight size={16} />
               </Link>
             </div>

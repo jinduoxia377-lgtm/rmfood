@@ -39,6 +39,7 @@ export default {
       users: 'Benutzer',
       auditLogs: 'Auditprotokolle',
       settings: 'Einstellungen',
+      home: 'Offizielle Website',
     },
     // Allgemeine Layout-Texte
     moreFunctions: 'Weitere Funktionen',

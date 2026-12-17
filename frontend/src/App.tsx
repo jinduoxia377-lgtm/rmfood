@@ -276,15 +276,23 @@ function WhitelistPreload() {
  * 企业门户首页（HomePage，含 SEO canonical http://rmfood.cn/），
  * 而非促销落地页（LandingPage 已移至 /landing，canonical http://rmfood.cn/landing）。
  */
-function RootRoute() {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  // ✅ 补 isLoading 守卫：persist 异步恢复/启动静默校验完成前 isAuthenticated 尚为 false，
-  // 已登录用户访问 / 会先渲染企业首页再 <Navigate> 到 dashboard，产生可见闪烁。
-  // 与 AuthGuard/GuestGuard 保持同一竞态处理（加载中返回 Loading，不闪现）。
-  const isLoading = useAuthStore((s) => s.isLoading);
-  if (isLoading) return <LoadingComponent />;
-  if (!isAuthenticated) return <HomePage />;
-  return <Navigate to="/dashboard" replace />;
+// 导出仅供回归测试（src/tests/RootRoute.test.tsx）断言"登录态仍渲染首页"，
+// 业务代码请勿从 App.tsx 直接引 RootRoute。
+export function RootRoute() {
+  /* 2026-12 修复（登录后看不到首页）：
+     旧实现是 `if (isAuthenticated) return <Navigate to="/dashboard" replace />`，
+     于是同一套路由对游客渲染首页、对登录用户却永远弹去仪表盘 —— 用户登录后
+     访问站点根 URL（书签、外链、地址栏直接输入 localhost:3000）就再也回不到
+     企业官网首页。这属于明显的可用性倒退，且游客与登录用户看到的站点根入口
+     应当一致（企业官网是公开资产，不属于某个身份）。
+     现在 / 对任何身份都渲染 HomePage：
+       - 登录动作本身仍由 LoginPage 落 /dashboard，进入工作台的路径不变；
+       - 首页导航与底部 CTA 在登录态直接指向 /dashboard（见 HomeChrome /
+         HomePage），不会再绕 /login 触发 GuestGuard 再弹一次；
+       - 不再需要在 isAuthenticated 期间等 /auth/me（原 loading 闸门只为
+         "重定向前别闪首页"），匿名与登录用户都能立刻拿到首页，LCP 不再
+         被最长 15s 的认证检查拖住。 */
+  return <HomePage />;
 }
 
 /* ═══════════════════════════════════════════
@@ -395,16 +403,19 @@ const router = createBrowserRouter([
     { path: `/de${path}`, element },
   ]),
 
-  // 公开路由 — 企业官网首页（未登录访客的站点根入口）
+  // 公开路由 — 企业官网首页（站点根入口，对任何身份可见）
   // / 不再被 AuthGuard 包裹：AuthGuard 会把未登录访客弹到 /login，
-  // 而企业首页必须对游客可见。RootRoute 内部自行分流（游客→HomePage，已登录→/dashboard）。
+  // 而企业首页必须对游客可见。
+  // 2026-12 修复：RootRoute 不再对已登录用户重定向到 /dashboard —— 那会让登录用户
+  // 再也回不到官网首页（游客能看、登录用户看不到）。进入工作台改由首页导航 CTA
+  // （HomeChrome）、应用壳侧边栏「官网首页」与登录动作本身承担。
   {
     path: '/',
     element: <RootRoute />,
   },
   // 公开路由 — 多语言首页静态 URL（GEO hreflang：/en /de 为声明给 AI 引擎的独立语言 URL）。
   // 与 / 等价、仅初始语言不同：i18n.ts 初始语言读 URL 路径（/en→en-US、/de→de-DE），
-  // RootRoute 内部分流同 /（游客→英文/德文 HomePage，已登录→/dashboard）。
+  // RootRoute 对任何身份渲染 HomePage，因此 /en /de 同样对登录用户可见。
   // 构建期 home-snapshot.mjs 为 /en /de 各产出预渲染静态页，AI 爬虫不执行 JS 也能读到对应语言全文。
   {
     path: '/en',

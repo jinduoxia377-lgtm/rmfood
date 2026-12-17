@@ -16,7 +16,9 @@
  *   - 全部数字来自已核验事实（dataSources.ts / algorithms.ts / pipeline.ts）
  *
  * i18n：全部可见文案经 react-i18next t('pages.home.*') 组装。
- * 路由：公开访问（未登录访客的根入口）；已登录用户由 App.tsx 重定向到 /dashboard。
+ * 路由：公开访问（站点根入口，对任何身份可见）。2026-12 起已登录用户访问 /
+ * 也渲染本页（此前被 App.tsx 重定向到 /dashboard，导致登录后看不到官网首页）；
+ * 进入工作台由首页导航 CTA、应用壳侧边栏「官网首页」与登录动作承担。
  */
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -83,6 +85,11 @@ const EVIDENCE_INDEXES = [0, 1, 2] as const;
 
 function Hero() {
   const { t } = useTranslation();
+  /* 2026-12：登录用户也能看到首页后，首屏主 CTA 不能再喊「申请准入」——
+     他早已通过准入，点下去会被 GuestGuard 直接弹回 /dashboard（多一次跳转闪屏），
+     页脚还写着「提交后由团队审核」，语义上是把老用户当成访客。
+     登录态改为「进入平台 → /dashboard」，与导航 CTA 保持一致。 */
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   return (
     <section className="hp-section hp-hero" aria-labelledby="hp-hero-title">
       {/* 栅格 7/5 而非 50/50：H1 是 figure 档（--fs-figure，1440 下 96px），
@@ -102,15 +109,20 @@ function Hero() {
           </p>
           <div className="flex flex-wrap items-center gap-4 mt-8">
             {/* 阶段 2-2：主 CTA 直达白名单申请（GuestGuard 公开路由），不再先进登录页。 */}
-            <Link to="/whitelist-apply" className="hp-cta-primary">{t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} /></Link>
+            <Link
+              to={isAuthenticated ? '/dashboard' : '/whitelist-apply'}
+              className="hp-cta-primary"
+            >
+              {t(isAuthenticated ? 'pages.home.nav.enterPlatform' : 'pages.home.hero.ctaPrimary')} <ArrowRight size={16} />
+            </Link>
             {/* 阶段 2-8：次级 CTA 原先跳 /innovation，把读者送出首页；而「研发路径」
                 与「优化引擎」两节就在下方两屏内，内容重复。改为页内锚点。
                 落点 #hp-rp-title 由 SectionShell 的 `${prefix}-title` 派生，已核实在 DOM 中存在。 */}
             <a href="#hp-rp-title" className="hp-cta-outline">{t('pages.home.hero.ctaSecondary')}</a>
           </div>
           {/* 预期管理：白名单不是走过场，先把「要审核」讲在前面，
-              比点进去再被拦下更尊重读者。 */}
-          <p className="hp-hero-cta-note">{t('pages.home.hero.ctaNote')}</p>
+              比点进去再被拦下更尊重读者。已登录用户无需此说明（他已在平台内）。 */}
+          {!isAuthenticated && <p className="hp-hero-cta-note">{t('pages.home.hero.ctaNote')}</p>}
           <HeroMotifBand />
         </div>
         {/* 图版化：原先是一张没有 caption 的裸 SVG——在编辑设计里，无 caption
@@ -182,9 +194,15 @@ function Hero() {
 /* 阶段 3-6：表单（字段 / 客户端校验 / 真实 POST / 四类错误态）拆到
    collaborate/CollaborateForm.tsx。这里只留 section 编排。 */
 import { CollaborateForm } from './collaborate/CollaborateForm';
+import { useAuthStore } from '@/stores/auth';
 
 function Collaborate() {
   const { t } = useTranslation();
+  /* 2026-12：与 HomeChrome 同一处修正。/ 对登录用户也渲染首页后，
+     底部「进入平台」若仍指向 /login，会被 GuestGuard 再弹去 /dashboard；
+     登录态直接给 /dashboard，未登录维持 /login。 */
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const enterPlatformTo = isAuthenticated ? '/dashboard' : '/login';
   return (
     <section className="hp-section hp-cta" aria-labelledby="hp-cta-title">
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
@@ -214,15 +232,17 @@ function Collaborate() {
                     首屏已在 2-2 改过，底部这一处漏改，于是同一页两处 CTA 意图相反：
                     上面说「平台需白名单准入」，下面却直接把人送进登录页。
                     进入平台降为次级（给已获准入的人），邮件联系降为文字链。 */}
+                {!isAuthenticated && (
+                  <Link
+                    to="/whitelist-apply"
+                    className="inline-flex items-center gap-2 bg-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body"
+                    style={{ color: 'var(--color-primary-surface)' }}
+                  >
+                    {t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} />
+                  </Link>
+                )}
                 <Link
-                  to="/whitelist-apply"
-                  className="inline-flex items-center gap-2 bg-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body"
-                  style={{ color: 'var(--color-primary-surface)' }}
-                >
-                  {t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} />
-                </Link>
-                <Link
-                  to="/login"
+                  to={enterPlatformTo}
                   className="inline-flex items-center gap-2 border border-white/60 text-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body hover:bg-white/10 transition-colors"
                 >
                   {t('pages.home.collaborate.enterPlatform')}

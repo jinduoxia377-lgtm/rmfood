@@ -483,10 +483,11 @@ ErrorBoundary
                       └── ToastContainer
 ```
 
-**三层路由守卫**
+**路由守卫与站点根入口**
 
 | 守卫 | 范围 | 逻辑 |
 |:-----|:-----|:-----|
+| `RootRoute` | `/`、`/en`、`/de` | **对任何身份都渲染企业官网首页（HomePage）**，不重定向。进入工作台由首页导航 CTA、应用壳侧边栏「官网首页」与登录动作承担（2026-12 修复：此前登录用户访问 `/` 会被弹到 `/dashboard`，导致登录后再也看不到官网首页） |
 | `AuthGuard` | 受保护子路由 | 未认证 → `/login`；persist 恢复中 → Loading |
 | `GuestGuard` | `/login`、`/forgot-password` | 已登录 → `/dashboard` |
 | `AdminGuard` | `/users`、`/audit-logs` | 非 ADMIN → `/dashboard` |

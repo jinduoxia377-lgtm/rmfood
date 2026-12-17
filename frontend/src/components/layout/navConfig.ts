@@ -34,6 +34,7 @@ import {
   Barcode,
   Dna,
   Bot,
+  Globe,
 } from 'lucide-react';
 
 // ── 类型定义 ──
@@ -66,6 +67,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/formulas',        key: 'formulas',        label: '配方管理', icon: FlaskConical },
       { to: '/formulas/cases',  key: 'caseLibrary',     label: '案例库',   icon: BookOpen },
       { to: '/batches',         key: 'batches',         label: '生产批次', icon: Package },
+      // 2026-12：登录后回公开官网首页的唯一可发现入口。
+      // 背景：`/` 曾对登录用户强制重定向到 /dashboard，应用壳又没有任何指向 / 的链接，
+      // 登录用户只能手输 URL 才能看到企业官网。现在 `/` 对任何身份都渲染 HomePage，
+      // 这一项让「从工作台回官网」成为一次点击。
+      // 放在 core 组而非 system 组：system 组在侧栏「更多功能」折叠区内，默认不可见。
+      { to: '/',                key: 'home',            label: '官网首页', icon: Globe },
     ],
   },
   {
@@ -141,6 +148,8 @@ export const MOBILE_BOTTOM_NAV_ITEMS = [
 // 该路径才视为激活。/dashboard 仍走精确匹配。
 export function isActive(to: string, pathname: string): boolean {
   if (to === '/dashboard') return pathname === '/dashboard';
+  // '/' 必须精确匹配：pathname.startsWith('/') 恒为真，否则「官网首页」会在每一页都高亮。
+  if (to === '/') return pathname === '/';
   if (!pathname.startsWith(to)) return false;
   // 收集所有会匹配当前 pathname 的 nav 路径，若存在比 to 更长的，则 to 不激活
   const allPaths = [

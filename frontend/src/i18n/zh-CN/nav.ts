@@ -39,6 +39,7 @@ export default {
       users: '用户管理',
       auditLogs: '审计日志',
       settings: '系统设置',
+      home: '官网首页',
     },
     // 布局通用文案
     moreFunctions: '更多功能',

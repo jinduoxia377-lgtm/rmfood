@@ -39,6 +39,7 @@ export default {
       users: 'Users',
       auditLogs: 'Audit Logs',
       settings: 'Settings',
+      home: 'Official Site',
     },
     // Layout common strings
     moreFunctions: 'More Features',
