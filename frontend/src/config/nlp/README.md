@@ -318,7 +318,8 @@ const entities = await this.entityExtractor.extract(cleanText)
 **症状**：控制台显示 `[NLPConfigService] ❌ 配置加载失败`
 
 **解决方案**：
-1. 检查JSON文件是否存在于 `/public/config/nlp/` 目录
+1. 确认 `src/config/nlp/` 下的 4 个 JSON 已随构建打进 JS 包
+   （2026-12 起配置改为构建期静态导入，不再走 HTTP，`public/config/nlp/` 已删除）
 2. 验证JSON格式是否正确（可使用在线JSON验证器）
 3. 检查网络请求（浏览器开发者工具 → Network标签）
 4. 确认CORS设置（如果从不同域加载）
@@ -446,7 +447,8 @@ describe('NLP配置外部化', () => {
 
 **Breaking Changes**：
 - ⚠️ `EntityExtractor.extract()` 改为异步方法
-- ⚠️ 需要在 `public/config/nlp/` 部署配置文件
+- ✅ 配置随构建内联进 JS 包，无需单独部署配置文件
+  （2026-12 起 `public/config/nlp/` 已删除，禁止放回静态目录：那会让合规判定规则可被公网直读）
 
 **迁移成本**：低（约30分钟）
 
@@ -472,26 +474,24 @@ await initializeNLPConfigs({ preLoad: [true, true] })
 
 ### 3. 国际化扩展
 
-创建多语言配置目录：
+> ⚠️ **2026-12 变更**：`basePath` 已废弃（调用会打一条 warning 并被忽略）。
+> 配置改为构建期静态导入，**不能再通过 `public/config/nlp/<lang>/` 放多语言 JSON 并在运行时切换**。
 
-```
-public/config/
-├── nlp/
-│   ├── zh-CN/          # 中文配置
-│   │   ├── textNormalization.json
-│   │   └── ...
-│   └── en-US/          # 英文配置
-│       ├── textNormalization.json
-│       └── ...
-```
+若确需多语言配置，按语言拆成静态模块，在构建期选择：
 
-根据用户语言动态切换：
 ```typescript
+// src/config/nlp/index.ts
+import zhConfig from './zh-CN/textNormalization.json'
+import enConfig from './en-US/textNormalization.json'
+
 const lang = getUserLanguage()
-await initializeNLPConfigs({
-  basePath: `/config/nlp/${lang}`
-})
+configService.registerLoader('textNormalization', async () =>
+  lang.startsWith('en') ? enConfig : zhConfig,
+)
 ```
+
+若将来确实需要"部署后热更新规则"，应改为从**需要鉴权的后端接口**获取，
+而不是放回静态目录——静态目录里的合规判定规则任何人都能直接下载。
 
 ---
 

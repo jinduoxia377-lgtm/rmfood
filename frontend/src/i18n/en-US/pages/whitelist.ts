@@ -52,7 +52,7 @@ export default {
 
     success: {
       title: 'Application Submitted',
-      desc: 'You will be notified by email within 1-2 business days',
+      desc: 'You will be notified by email within 7 calendar days',
       requestId: 'Application ID',
       reviewing: 'Under Review',
       reviewDeadline: 'Review deadline',

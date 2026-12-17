@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..api.deps import get_db_session
-from ..core.config import settings
+from ..core.config import self_registration_enabled, settings
 from ..core.multi_tenant.tenant_security import p0_1_isolation_enabled
 from ..models.enums import UserRole
 from ..models.organization import Organization, OrganizationMember
@@ -164,7 +164,17 @@ async def _assign_dedicated_org(db: AsyncSession, user: User) -> None:
 
 @router.post("/register", response_model=UserResponse, status_code=201, summary="用户注册")
 async def register(data: UserCreate, db: AsyncSession = Depends(get_db_session)):
-    """注册新用户，默认角色为 researcher"""
+    """注册新用户，默认角色为 researcher。
+
+    2026-12 安全整改：本端点**保留**（为将来开放自助注册预留），但默认关闭。
+    原因是它无鉴权，可直接创建 ``role=RESEARCHER, is_active=True`` 的可用账号，
+    等于绕过白名单准入审核。开启方式：环境变量 ``AUTH_SELF_REGISTRATION=on``。
+    """
+    if not self_registration_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="自助注册暂未开放。如需使用平台，请提交准入申请。",
+        )
     service = AuthService(db)
     try:
         user = await service.register(

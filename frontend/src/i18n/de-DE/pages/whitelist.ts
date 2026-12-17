@@ -52,7 +52,7 @@ export default {
 
     success: {
       title: 'Bewerbung eingereicht',
-      desc: 'Sie werden innerhalb von 1–2 Werktagen per E-Mail benachrichtigt',
+      desc: 'Sie werden innerhalb von 7 Kalendertagen per E-Mail benachrichtigt',
       requestId: 'Bewerbungs-ID',
       reviewing: 'In Prüfung',
       reviewDeadline: 'Prüfungsfrist',

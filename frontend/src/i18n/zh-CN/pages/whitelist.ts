@@ -55,7 +55,7 @@ export default {
     // ── 提交成功 / 审核中 ──
     success: {
       title: '申请已提交',
-      desc: '审核结果将在 1-2 个工作日内邮件通知您',
+      desc: '审核结果将在 7 个自然日内邮件通知您（以申请页显示的截止日期为准）',
       requestId: '申请编号',
       reviewing: '审核中',
       reviewDeadline: '预计审核截止',

@@ -1073,3 +1073,30 @@ class _LazySettings:
 
 # 创建懒代理实例，供 backward-compatible 导入使用
 settings = _LazySettings()
+
+
+# ═════════════════════════════════════════════
+# 🟡 自助注册开关（默认关闭）
+# ═════════════════════════════════════════════
+
+
+def self_registration_enabled() -> bool:
+    """自助注册开关。**默认 OFF**。
+
+    背景：``POST /api/v1/auth/register`` 是为「将来开放自助注册」保留的端点
+    （产品决定保留代码，不删除）。但该端点无任何鉴权，一旦可达即可创建
+    ``role=RESEARCHER, is_active=True`` 的可用账号，等于绕过白名单准入审核。
+    因此默认关闭，仅在明确配置 ``AUTH_SELF_REGISTRATION=on`` 时开放。
+
+    取值：``on`` / ``1`` / ``true`` / ``yes``（大小写不敏感）为开启，其余一律关闭。
+    生效方式：**下次服务启动**（本函数随进程读取 env）。
+
+    注意：后端测试依赖该端点注册用户，``backend/tests/conftest.py`` 已统一
+    置为 ``on``，故测试行为不变。
+    """
+    return os.environ.get("AUTH_SELF_REGISTRATION", "off").strip().lower() in (
+        "on",
+        "1",
+        "true",
+        "yes",
+    )

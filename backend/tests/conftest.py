@@ -31,6 +31,11 @@ if _PROJECT_ROOT not in sys.path:
 # 配置 chromadb 在测试环境中静默
 os.environ.setdefault("CHROMA_NO_TELEMETRY", "1")
 
+# 自助注册端点（/api/v1/auth/register）生产默认关闭（见 core/config.py
+# self_registration_enabled）。后端测试大量通过该端点造用户，故测试期统一开启，
+# 保持既有测试行为不变；此设置不影响生产（生产需显式配置该变量才开启）。
+os.environ.setdefault("AUTH_SELF_REGISTRATION", "on")
+
 # 在导入任何模型前先加载 base，确保 SQLAlchemy metadata 唯一
 # ── 共享测试夹具 ───────────────────────────────────────────────────
 import pytest  # noqa: E402

@@ -3,9 +3,9 @@
 ## ✅ 部署前检查
 
 ### 1. 文件部署
-- [ ] 确认 `public/config/nlp/` 目录包含4个JSON文件
-- [ ] 验证JSON文件格式正确（无语法错误）
-- [ ] 检查文件权限（可读）
+- [x] 确认 `src/config/nlp/` 下 4 个 JSON 存在（2026-12 起改为构建期静态导入，`public/config/nlp/` 已删除）
+- [ ] 验证JSON文件格式正确（`npx tsc -b` 与 `vite build` 会在构建期直接报错）
+- [x] 文件权限：不再需要（配置不再作为静态资源对外提供）
 
 ### 2. 代码集成
 - [ ] `main.tsx` 已添加 `initializeNLPConfigs()` 调用
