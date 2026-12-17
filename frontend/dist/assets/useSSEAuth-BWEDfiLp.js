@@ -1,1 +1,0 @@
-function e(){return localStorage.getItem(`token`)||sessionStorage.getItem(`token`)||``}export{e as t};
