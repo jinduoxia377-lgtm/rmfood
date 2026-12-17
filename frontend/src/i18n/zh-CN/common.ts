@@ -124,37 +124,46 @@ export default {
     // 全站统一页脚（SiteFooter）— 品牌名/全称/邮箱/官网来自 app.config，不做 i18n
     footer: {
       ariaLabel: '页脚 — 品牌信息与导航',
+      // 2026-12 a11y 审计：bare 变体（/dashboard 等应用壳）只有品牌/版本/备案/版权四段文本，
+      // 没有任何导航列或链接 —— 共用 ariaLabel 的「导航」承诺失实，读屏用户进入
+      // contentinfo 地标会预期落空。且原值以「页脚」开头，与地标自身播报
+      // （contentinfo/页脚）重复成「页脚，页脚 — …」。故按 variant 拆键：
+      // bare 用本键（无前缀、无「导航」），marketing/info 仍用 ariaLabel。
+      ariaLabelBare: '品牌与版权信息',
       // 品牌宣言（页脚品牌区）：定位统一为「药食同源配方研发」，与 About / CTA 一致；
       // 已从 RHINE_BRAND_CONFIG.description（原中文硬编码）迁来，三语言语义一致、无疗效暗示。
       brandDescription:
         '集成中医药知识图谱与生物活性肽数据库，结合多目标优化算法，为药食同源功能性食品的配方研发提供智能化辅助',
       nav: {
-        platformTitle: '平台',
+        // 列名「平台」→「产品」：原列名与首项「平台能力」互相复述。
+        productTitle: '产品',
         resourcesTitle: '资源',
         companyTitle: '公司',
-        platform: '产品平台',
-        innovation: '创新能力',
-        data: '数据资产',
+        // platform/innovation/data 三键已删除 —— 产品列改用顶栏同键
+        // pages.home.nav.links.*（平台能力/研发创新/数据资源），避免同路由两名。
         docs: '使用文档',
         api: 'API 参考',
         faqs: '常见问题',
-        about: '关于我们',
+        // /about 是公司简介（含发展里程碑），与 /about-platform 平台介绍区分。
+        // 原名「关于我们」在德语下与 /about-platform 的「Über uns」完全同名。
+        about: '公司简介',
         careers: '加入我们',
         privacy: '隐私政策',
         terms: '服务条款',
       },
       contact: {
-        title: '联系我们',
-        emailLabel: '邮箱',
-        siteLabel: '官网',
+        // 2026-12：contact.title / emailLabel / siteLabel 三个死键已删除 ——
+        // 联系列已改为组件内常量 CONTACT_ITEMS（邮箱/官网走锚点，地址走 address 键），
+        // 全仓 grep 确认零引用。仅保留 address。
         address: '福建省厦门市思明区',
       },
       social: {
+        // 2026-12：wechat 死键已删除（SOCIAL_LINKS 已只保留 GitHub，
+        // 微信入口待公众号/二维码方案确定后再加回）。
         github: 'GitHub',
-        wechat: '微信',
       },
       certifications: {
-        title: '安全合规',
+        // 2026-12：title 死键已删除（认证带只渲染 4 个 item 的 name/desc + disclaimer）。
         class3: { name: '等保三级设计', desc: '已按网络安全等级保护三级要求开展架构设计与数据治理；未取得第三方认证' },
         iso27001: { name: 'ISO 27001 设计', desc: '已按 ISO 27001 要求开展信息安全管理体系设计；未取得第三方认证' },
         soc2: { name: 'SOC 2 设计', desc: '已按 SOC 2 Type II 要求开展安全与合规治理设计；未取得第三方认证' },
@@ -164,6 +173,17 @@ export default {
       disclaimer: '免责声明：本网站旨在介绍公司的目标和愿景，并为阅览者提供基本的公司信息和研究进展信息，该等信息应仅作参考，不存在任何产品推广意图，也不构成对任何药物或诊疗方式的推广或推荐。本公司将根据实际业务情况，不时地更新本网站，请以最新版本为准。',
       audienceNotice: '本网站的内容仅供全球地区的医疗卫生专业人士参考。',
       copyright: {
+        /* 2026-12 i18n 修复：公司法定全称原为 app.config.ts 的中文字面量
+           （RHINE_BRAND_CONFIG.fullName），页脚直接渲染，导致 EN/DE 下整行回退中文。
+           现收敛到本命名空间，页脚统一走 t()。 */
+        companyFullName: '莱茵（厦门）分子生物科技有限公司',
+        /* 整行模板。占位符与改造前的中文渲染逐字一致（只有公司名/年份），
+           避免修复 i18n 的同时改动视觉文案。 */
+        line: '© {{year}} {{company}}',
+        /* 带「保留所有权利」的整行：登录 / 找回 / 重置密码页左栏品牌面板使用。
+           与 line 分开是为了让页脚保持原文案（页脚历史上不显示该短语），
+           同时让 allRightsReserved 这个三语键真正被引用（此前是零引用死键）。 */
+        lineWithRights: '© {{year}} {{company}} {{reserved}}',
         allRightsReserved: '保留所有权利',
         businessLicense: '公安备案信息以官网公示为准',
         icpLabel: '公安联网备案',

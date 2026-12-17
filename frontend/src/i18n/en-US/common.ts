@@ -123,38 +123,46 @@ export default {
     // Unified site footer (SiteFooter) — brand name/full name/email/site come from app.config, not i18n
     footer: {
       ariaLabel: 'Footer — brand info and navigation',
+      // 2026-12 a11y audit: the bare variant (app shell such as /dashboard) holds only
+      // brand/version/filing/copyright text — no nav columns, no links. Sharing ariaLabel's
+      // "navigation" promise is therefore inaccurate for screen-reader users, and the
+      // "Footer —" prefix duplicates the landmark's own announcement. Split by variant:
+      // bare uses this key (no prefix, no "navigation"); marketing/info keep ariaLabel.
+      ariaLabelBare: 'Brand and copyright information',
       // Footer brand statement: positioning unified to "food-medicine homology formula R&D",
       // consistent with About / CTA. Migrated from RHINE_BRAND_CONFIG.description
       // (previously a single hardcoded Chinese string); semantically aligned across all languages, no efficacy claims.
       brandDescription:
         'Integrating a Traditional Chinese Medicine knowledge graph with a bioactive-peptide database and multi-objective optimization algorithms to provide intelligent research support for developing food-medicine homology functional-food formulas.',
       nav: {
-        platformTitle: 'Platform',
+        // Column title "Platform" renamed to "Product": it restated the first
+        // item ("Capabilities"). product/innovation/data keys removed — the
+        // product column now reuses the header keys (pages.home.nav.links.*).
+        productTitle: 'Product',
         resourcesTitle: 'Resources',
         companyTitle: 'Company',
-        platform: 'Product Platform',
-        innovation: 'Innovation',
-        data: 'Data Assets',
         docs: 'Documentation',
         api: 'API Reference',
         faqs: 'FAQs',
-        about: 'About Us',
+        // /about is the company profile (milestones), distinct from
+        // /about-platform. "About Us" vs the header's "About" was too close.
+        about: 'Company Profile',
         careers: 'Careers',
         privacy: 'Privacy Policy',
         terms: 'Terms of Service',
       },
       contact: {
-        title: 'Contact Us',
-        emailLabel: 'Email',
-        siteLabel: 'Website',
+        // 2026-12: dead keys contact.title / emailLabel / siteLabel removed —
+        // the contact column now uses the component constant CONTACT_ITEMS
+        // (email/website as anchors, address via the address key); zero refs confirmed.
         address: 'Siming District, Xiamen, Fujian, China',
       },
       social: {
+        // 2026-12: dead key wechat removed (SOCIAL_LINKS keeps GitHub only).
         github: 'GitHub',
-        wechat: 'WeChat',
       },
       certifications: {
-        title: 'Security & Compliance',
+        // 2026-12: dead key title removed (the band renders item name/desc + disclaimer only).
         class3: { name: 'MLPS Level 3 Design', desc: 'Architecture and data governance carried out per China MLPS Level 3 requirements; no third-party certification obtained' },
         iso27001: { name: 'ISO 27001 Design', desc: 'Information security management system designed per ISO 27001 requirements; no third-party certification obtained' },
         soc2: { name: 'SOC 2 Design', desc: 'Security and compliance governance designed per SOC 2 Type II requirements; no third-party certification obtained' },
@@ -164,6 +172,20 @@ export default {
       disclaimer: 'Disclaimer: This website is intended to present the company\'s goals and vision and to provide visitors with basic corporate information and updates on research progress. Such information is provided for reference only, reflects no intention to promote any product, and constitutes neither promotion of nor recommendation for any drug or therapeutic approach. The company may update this website from time to time in line with its actual business; please refer to the most recent version.',
       audienceNotice: 'The content of this website is intended solely for reference by healthcare professionals worldwide.',
       copyright: {
+        /* 2026-12 i18n fix: the legal company name used to be a Chinese literal in
+           app.config.ts (RHINE_BRAND_CONFIG.fullName) rendered directly by the footer,
+           so EN/DE pages showed a Chinese copyright line. Now resolved via t().
+           "Rhine" matches RHINE_BRAND_CONFIG.nameEn ('Rhine Molecular') and
+           pages.home.brand.copyrightYear — note ai.report.professional still spells
+           it "Rhein", which is a separate inconsistency. */
+        companyFullName: 'Rhine (Xiamen) Molecular Biotechnology Co., Ltd.',
+        /* Whole-line template; placeholders mirror the previous rendering exactly. */
+        line: '© {{year}} {{company}}',
+        /* Line including "All rights reserved" — used by the brand panel on the
+           login / forgot-password / reset-password pages. Kept separate from `line`
+           so the site footer keeps its historical wording, while finally wiring up
+           the previously unreferenced allRightsReserved key. */
+        lineWithRights: '© {{year}} {{company}} {{reserved}}',
         allRightsReserved: 'All rights reserved',
         businessLicense: 'Public security filing information as published on the official website',
         icpLabel: 'Public security network filing',

@@ -46,11 +46,22 @@ export default {
         'Combining traditional food-therapy wisdom with modern molecular science, RMFOOD is an AI-driven ' +
         'platform for quantifiable, evidence-based research into food-medicine homology formulas — ' +
         'serving R&D institutions, functional-food companies and research teams.',
-      ctaPrimary: 'Enter Platform',
+      ctaPrimary: 'Request access',
       ctaSecondary: 'Explore the R&D System',
+      ctaNote: 'Access is whitelisted; each request is reviewed by our team.',
       /* Hero figure caption. Must state "not measured data": the SVG is an
          abstract schematic with fixed coordinates, unrelated to graph scale. */
       motifCaption: 'Astragalus structure schematic · solid = composition, dashed = association; herb–compound–target (illustrative, not measured data)',
+      evidence: {
+        label: 'Data foundation · current snapshot',
+        link: 'See the data foundation',
+        items: [
+          { name: 'TCMSP herbs', value: '612', unit: 'entries' },
+          { name: 'DFBP bioactive peptides', value: '11,660', unit: 'records' },
+          { name: 'Neo4j knowledge graph', value: '1,215', unit: 'nodes' },
+        ],
+        note: 'Counts are database records, not live metrics. Methodology and last update are documented in the data foundation section.',
+      },
     /* Hero plate column names and node ids (HTML text, not in-SVG text —
        in-SVG text would not follow the language switch). */
     motifColumns: ['Herb', 'Compound', 'Target'],
@@ -93,7 +104,7 @@ export default {
         },
         {
           title: 'Multi-Objective Optimization',
-          desc: '7 algorithm engines + 5 synergy mechanisms balance formulation targets, safety, cost and palatability.',
+          desc: 'Searches a multi-objective solution set across formulation targets, safety, cost and palatability, yielding interpretable, iterable plans.',
         },
         {
           title: 'Evidence-Based R&D Reports',
@@ -105,9 +116,8 @@ export default {
       eyebrow: 'R&D Innovation',
       title: 'A Drug-Development-Style Pathway Driving Formula Innovation',
       lead:
-        'RMFOOD integrates 7 optimization algorithm engines and 5 synergy mechanisms. A unified scheduler intelligently ' +
-        'matches the optimal solving strategy, combining the traditional Jun-Chen-Zuo-Shi pairing principle with modern ' +
-        'network-pharmacology prediction to produce interpretable, iterable formula solutions.',
+        'From formula design to the academic report, all five stages share one dataset and one ' +
+        'traceable chain — each stage output is the next stage input, with no manual hand-over break.',
       pipeline: {
         design: 'Formula Design',
         safety: 'Safety & Compliance',
@@ -118,13 +128,16 @@ export default {
       /* One-line description per pipeline stage (`pipeline` only holds the names).
          Compliance: describes process and deliverables only — no efficacy claims. */
       pipelineDesc: [
-        'Produces ingredient composition and ratio plans from multi-source data and optimization algorithms, with Jun-Chen-Zuo-Shi rationale and modern mechanism notes.',
-        'Cross-checks against 106 statutory pairing contraindications and 1,724 national food-safety standards, flagging risk items.',
+        'Produces ingredient composition and ratio plans from multi-source data and optimization algorithms, with formula rationale and modern mechanism notes.',
+        'Cross-checks against statutory pairing contraindications and 1,724 national food-safety standards, flagging risk items.',
         'Outputs an executable validation plan and test indicators, linking to laboratory measurement; results are written back to the R&D record.',
         'Aggregates test data into the quantified indicators and batch records a Certificate of Analysis (COA) requires.',
         'Assembles the argumentation chain and citations into a structured report suitable for scientific review and patent drafting.',
       ],
       enginesTitle: 'Seven Optimization Engines, Matched Automatically by a Unified Scheduler',
+      enginesLead:
+        'Engines compete on the objective function; every result ships with its mechanistic rationale ' +
+        'and a re-runnable call record.',
       enginesEyebrow: 'Optimization engine',
       /* Dispatch topology caption. Same pattern as hero.motifCaption:
          what it is → what the marks encode → "(illustrative, not measured data)".
@@ -151,6 +164,9 @@ export default {
       eyebrow: 'Data Assets',
       title: 'A Quantifiable, Authoritative Data Foundation',
       lead: 'Unified governance of multi-source, heterogeneous data provides traceable support for formula design, mechanism explanation and compliance review.',
+      gradingNote:
+        'Every record is graded by level of confirmation: literature-verified / PubMed-audited / synthetic, unverified (synthetic records are excluded from training).',
+      gradingLink: 'See evidence grading and live counts',
       items: [
         {
           label: 'TCMSP Medicinal Herbs',
@@ -183,10 +199,10 @@ export default {
           desc: 'GB 2760 / 14880 / 28050 and more',
         },
         {
-          label: 'International Regulations (integration in progress)',
-          value: '3',
+          label: 'International Regulatory Materials (planned, not connected)',
+          value: '0',
           unit: 'sources',
-          desc: 'FDA GRAS · EFSA · JFSA',
+          desc: 'Planned index: FDA GRAS list · EFSA public assessments · JFSA Japan public materials; not currently used in compliance determination',
         },
       ],
       /* Data-foundation plate (structural, never encodes magnitude).
@@ -197,13 +213,13 @@ export default {
         caption:
           'Six holdings across four layers. One mark is one holding — marks never encode magnitude.',
         aria:
-          'Structural diagram: six data holdings across four layers, one of them integration in progress ' +
+          'Structural diagram: six data holdings across four layers, one of them planned and not yet connected ' +
           '(dashed mark). Marks count holdings only and do not encode magnitude; all figures appear in the table below.',
         lanes: [
           'Database holdings',
           'Knowledge graph',
           'Statutory catalogues & standards',
-          'International regulations',
+          'International regulatory materials',
         ],
       },
     },
@@ -244,7 +260,7 @@ export default {
         {
           tag: 'Compliance Screening',
           title: 'Pairing-Contraindication Compliance Check',
-          desc: 'Automated checks against 106 statutory pairing contraindications, combined with allergen annotation and compliance pre-assessment to surface formula risks early.',
+          desc: 'Automated checks against statutory pairing contraindications, combined with allergen annotation and compliance pre-assessment to surface formula risks early.',
         },
         {
           tag: 'Knowledge Graph',
@@ -271,6 +287,7 @@ export default {
         namePlaceholder: 'Your name',
         emailLabel: 'Email',
         emailPlaceholder: 'name@example.com',
+        optionalSummary: 'Additional details (optional)',
         orgLabel: 'Organization / Company (optional)',
         orgPlaceholder: 'Your institution or company',
         phoneLabel: 'Phone (optional)',
@@ -287,10 +304,10 @@ export default {
         consent: 'I agree to be contacted regarding this collaboration inquiry.',
         submit: 'Submit Inquiry',
         submitting: 'Submitting…',
-        success: 'We have received your collaboration inquiry and will get back to you shortly.',
+        success: 'We have received your collaboration inquiry. We will contact you at the email address you provided.',
         errorRateLimited: 'Submissions are too frequent. Please try again later.',
         errorRateLimitedRetry: 'You may retry in about {{seconds}} seconds.',
-        errorDuplicate: 'You have submitted recently. We will process it shortly.',
+        errorDuplicate: 'You have submitted recently, so there is no need to send it again.',
         errorGeneric: 'Submission failed. Please try again later or contact us by email below.',
         secondaryEmail: 'Or reach us directly by email:',
         validation: {

@@ -48,11 +48,22 @@ export default {
         'und ist eine KI-gestützte Plattform für quantifizierbare, evidenzbasierte Forschung zu ' +
         'Rezepturen der Arznei- und Lebensmittel-Homologie – für F&E-Institutionen, Hersteller ' +
         'funktioneller Lebensmittel und Forschungsteams.',
-      ctaPrimary: 'Plattform betreten',
+      ctaPrimary: 'Zugang beantragen',
       ctaSecondary: 'F&E-System entdecken',
+      ctaNote: 'Der Zugang ist auf eine Whitelist beschränkt; jede Anfrage wird von unserem Team geprüft.',
       /* Bildunterschrift der Hero-Abbildung. Muss „keine Realdaten“ nennen:
          das SVG ist ein abstraktes Schema mit festen Koordinaten. */
       motifCaption: 'Astragalus-Strukturschema · durchgezogen = Zusammensetzung, gestrichelt = Assoziation; Arzneipflanze–Wirkstoff–Target (schematisch, keine Realdaten)',
+      evidence: {
+        label: 'Datenbasis · aktueller Stand',
+        link: 'Zur Datenbasis',
+        items: [
+          { name: 'TCMSP-Heilpflanzen', value: '612', unit: 'Einträge' },
+          { name: 'DFBP-Wirkstoffpeptide', value: '11.660', unit: 'Einträge' },
+          { name: 'Neo4j-Wissensgraph', value: '1.215', unit: 'Knoten' },
+        ],
+        note: 'Angegeben ist die Anzahl der Datenbankeinträge, keine Echtzeitkennzahlen. Erhebungsmethode und Aktualisierungsstand sind im Abschnitt „Datenbasis“ dokumentiert.',
+      },
     /* Spaltennamen und Knoten-IDs der Hero-Tafel (HTML-Text, kein Text im SVG —
        Text im SVG folgt dem Sprachwechsel nicht). */
     motifColumns: ['Arzneipflanze', 'Wirkstoff', 'Target'],
@@ -96,7 +107,7 @@ export default {
         },
         {
           title: 'Mehrzieloptimierung',
-          desc: '7 Algorithmus-Engines + 5 Synergiemechanismen balancieren Formulierungsziele, Sicherheit, Kosten und Schmackhaftigkeit.',
+          desc: 'Sucht eine Mehrziel-Lösungsmenge über Formulierungsziele, Sicherheit, Kosten und Schmackhaftigkeit hinweg und liefert interpretierbare, iterierbare Pläne.',
         },
         {
           title: 'Evidenzbasierte F&E-Berichte',
@@ -108,9 +119,8 @@ export default {
       eyebrow: 'F&E-Innovation',
       title: 'Ein an der Arzneimittelentwicklung orientierter Weg für Rezeptur-Innovation',
       lead:
-        'RMFOOD integriert 7 Optimierungsalgorithmen und 5 Synergiemechanismen. Ein vereinheitlichter Scheduler ' +
-        'wählt die optimale Lösungsstrategie und kombiniert das traditionelle Jun-Chen-Zuo-Shi-Prinzip mit moderner ' +
-        'Netzwerkpharmakologie, um interpretierbare, iterierbare Rezepturlösungen zu erzeugen.',
+        'Von der Rezepturkonstruktion bis zum wissenschaftlichen Bericht teilen alle fünf Schritte ' +
+        'einen Datensatz und eine nachvollziehbare Kette – jeder Output ist der Input des nächsten Schritts.',
       pipeline: {
         design: 'Rezepturkonstruktion',
         safety: 'Sicherheit & Konformität',
@@ -121,13 +131,16 @@ export default {
       /* Einzeilige Beschreibung je Prozessschritt (`pipeline` enthält nur die Namen).
          Compliance: beschreibt ausschließlich Ablauf und Ergebnisse — keine Wirkversprechen. */
       pipelineDesc: [
-        'Erzeugt aus multiquelligen Daten und Optimierungsalgorithmen Inhaltsstoffzusammensetzung und Verhältnisse, ergänzt um Jun-Chen-Zuo-Shi-Begründung und moderne Wirkmechanismen.',
-        'Prüft gegen 106 gesetzliche Kombinationskontraindikationen und 1.724 nationale Lebensmittelsicherheitsstandards und markiert Risikopositionen.',
+        'Erzeugt aus multiquelligen Daten und Optimierungsalgorithmen Inhaltsstoffzusammensetzung und Verhältnisse, ergänzt um Rezepturbegründung und moderne Wirkmechanismen.',
+        'Prüft gegen gesetzliche Kombinationskontraindikationen und 1.724 nationale Lebensmittelsicherheitsstandards und markiert Risikopositionen.',
         'Erstellt einen ausführbaren Validierungsplan mit Prüfkennzahlen, verknüpft mit der Labormessung; Ergebnisse fließen in die F&E-Akte zurück.',
         'Fasst Prüfdaten zu den quantifizierten Kennzahlen und Chargenaufzeichnungen zusammen, die ein Analysezertifikat (COA) erfordert.',
         'Fügt Argumentationskette und Quellenangaben zu einem strukturierten Bericht für wissenschaftliche Begutachtung und Patententwurf zusammen.',
       ],
       enginesTitle: 'Sieben Optimierungs-Engines, automatisch vom vereinheitlichten Scheduler gewählt',
+      enginesLead:
+        'Die Engines konkurrieren um die Zielfunktion; jedes Ergebnis kommt mit mechanistischer Begründung ' +
+        'und wiederholbarem Aufrufprotokoll.',
       enginesEyebrow: 'Optimierungs-Engine',
       /* Verteilungsschema-Untertitel. Gleiches Muster wie hero.motifCaption:
          was es ist → was die Marken kodieren → "(schematisch, keine Realdaten)".
@@ -154,6 +167,9 @@ export default {
       eyebrow: 'Datenressourcen',
       title: 'Ein quantifizierbares, autoritatives Datenfundament',
       lead: 'Einheitliche Verwaltung multiquelliger, heterogener Daten liefert nachverfolgbare Grundlagen für Rezepturkonstruktion, Wirkmechanismen und Konformitätsprüfung.',
+      gradingNote:
+        'Jeder Eintrag ist nach Bestätigungsgrad klassifiziert: literaturgestützt / PubMed-geprüft / synthetisch, unbestätigt (synthetische Einträge werden nicht zum Training verwendet).',
+      gradingLink: 'Evidenzstufen und aktuelle Zahlen ansehen',
       items: [
         {
           label: 'TCMSP Heilkräuter',
@@ -186,10 +202,10 @@ export default {
           desc: 'GB 2760 / 14880 / 28050 u. a.',
         },
         {
-          label: 'Internationale Vorschriften (Anbindung in Arbeit)',
-          value: '3',
+          label: 'Internationale Regulierungsunterlagen (geplant, nicht angebunden)',
+          value: '0',
           unit: 'Quellen',
-          desc: 'FDA GRAS · EFSA · JFSA',
+          desc: 'Geplanter Index: FDA-GRAS-Liste · EFSA-Stellungnahmen · JFSA Japan; derzeit nicht für die Compliance-Bewertung genutzt',
         },
       ],
       /* Bildtafel des Datenfundaments (strukturell, kodiert nie eine Größe).
@@ -200,38 +216,38 @@ export default {
         caption:
           'Sechs Bestände in vier Ebenen. Eine Marke ist ein Bestand — Marken kodieren keine Größe.',
         aria:
-          'Strukturdiagramm: sechs Datenbestände in vier Ebenen, davon einer in Anbindung ' +
+          'Strukturdiagramm: sechs Datenbestände in vier Ebenen, davon einer geplant und noch nicht angebunden ' +
           '(gestrichelte Marke). Marken zählen nur Bestände und kodieren keine Größe; alle Zahlen stehen in der Tabelle darunter.',
         lanes: [
           'Datenbankbestände',
           'Wissensgraph',
           'Gesetzliche Kataloge & Standards',
-          'Internationale Vorschriften',
+          'Internationale Regulierungsunterlagen',
         ],
       },
     },
-    /* System-Oberfleche · Bildtafel-Grupe (drei Oberflechen-Screenshots).
-       Der Text beschreibt nur den Ufbau der Oberfleche – keine Wirksamkeitsaussage;
+    /* System-Oberfläche · Bildtafel-Gruppe (drei Oberflächen-Screenshots).
+       Der Text beschreibt nur den Aufbau der Oberfläche – keine Wirksamkeitsaussage;
        alle Zahlen im Bild sind ausdrücklich als beispielhaft gekennzeichnet. */
     interface: {
-      eyebrow: 'System-Oberfleche',
-      title: 'Eine Oberfleche, auf der Daten und Entscheidungen gleichermassen nachprüfbar send',
-      lead: 'Screenshots der System-Oberfleche. Jedes Bild zeigt nur die Gestalt und den Ufbau des Schirms; die Zahlen im Bild send beispielhaft, keine realen Geschäftsdaten.',
+      eyebrow: 'System-Oberfläche',
+      title: 'Eine Oberfläche, auf der Daten und Entscheidungen gleichermaßen nachprüfbar sind',
+      lead: 'Screenshots der System-Oberfläche. Jedes Bild zeigt nur die Gestalt und den Aufbau des Schirms; die Zahlen im Bild sind beispielhaft, keine realen Geschäftsdaten.',
       items: [
         {
           name: 'Anmeldung · einheitlicher Identitätszugang',
-          alt: 'Anmeldungs-Oberfleche-Screenshot',
-          desc: 'Identität, Organisation und persöhnliche Einstellungen gelangen von einer Stelle.',
+          alt: 'Screenshot der Anmeldung mit einheitlichem Identitätszugang',
+          desc: 'Identität, Organisation und persönliche Einstellungen sind an einer Stelle erreichbar.',
         },
         {
-          name: 'Einstellungen · Oberfleche & Zuggenglichkeit',
-          alt: 'Einstellungs-Screenshot: Oberflechen- und Zuggenglichkeitsoptionen',
-          desc: 'Schriftgröße, Kontrast und Lesemodus send in einem Schirm verstelbar.',
+          name: 'Einstellungen · Oberfläche & Zugänglichkeit',
+          alt: 'Einstellungs-Screenshot: Optionen für Oberfläche und Zugänglichkeit',
+          desc: 'Schriftgröße, Kontrast und Lesemodus sind in einem Schirm verstellbar.',
         },
         {
           name: 'Einstellungen · Theme & Anzeige',
           alt: 'Einstellungs-Screenshot: Theme- und Anzeigoptionen',
-          desc: 'Theme, Schriftgröße und Kontrast werden hier verstelt; der Wechsel greift sofort.',
+          desc: 'Theme, Schriftgröße und Kontrast werden hier verstellt; der Wechsel greift sofort.',
         },
       ],
     },
@@ -247,7 +263,7 @@ export default {
         {
           tag: 'Konformitätsprüfung',
           title: 'Prüfung von Kombinationskontraindikationen',
-          desc: 'Automatisierte Prüfung gegen 106 gesetzliche Kombinationskontraindikationen, kombiniert mit Allergenkennzeichnung und Konformitätsvorbewertung, um Rezepturrisiken früh zu erkennen.',
+          desc: 'Automatisierte Prüfung gegen gesetzliche Kombinationskontraindikationen, kombiniert mit Allergenkennzeichnung und Konformitätsvorbewertung, um Rezepturrisiken früh zu erkennen.',
         },
         {
           tag: 'Wissensgraph',
@@ -275,6 +291,7 @@ export default {
         namePlaceholder: 'Ihr Name',
         emailLabel: 'E-Mail',
         emailPlaceholder: 'name@example.com',
+        optionalSummary: 'Zusätzliche Angaben (optional)',
         orgLabel: 'Organisation / Unternehmen (optional)',
         orgPlaceholder: 'Ihre Institution oder Ihr Unternehmen',
         phoneLabel: 'Telefon (optional)',
@@ -291,10 +308,10 @@ export default {
         consent: 'Ich stimme zu, dass Sie mich bezüglich dieses Kooperationsanliegens kontaktieren.',
         submit: 'Anliegen senden',
         submitting: 'Wird gesendet…',
-        success: 'Wir haben Ihr Kooperationsanliegen erhalten und melden uns in Kürze bei Ihnen.',
+        success: 'Wir haben Ihr Kooperationsanliegen erhalten. Wir melden uns über die von Ihnen angegebene E-Mail-Adresse.',
         errorRateLimited: 'Die Übermittlungen erfolgen zu häufig. Bitte versuchen Sie es später erneut.',
         errorRateLimitedRetry: 'Sie können es in etwa {{seconds}} Sekunden erneut versuchen.',
-        errorDuplicate: 'Sie haben kürzlich bereits übermittelt. Wir werden es in Kürze bearbeiten.',
+        errorDuplicate: 'Sie haben kürzlich bereits übermittelt. Eine erneute Übermittlung ist nicht nötig.',
         errorGeneric: 'Übermittlung fehlgeschlagen. Bitte versuchen Sie es später erneut oder kontaktieren Sie uns unten per E-Mail.',
         secondaryEmail: 'Oder erreichen Sie uns direkt per E-Mail:',
         validation: {
