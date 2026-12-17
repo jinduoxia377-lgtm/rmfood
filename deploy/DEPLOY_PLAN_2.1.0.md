@@ -50,7 +50,9 @@
 | `prebuilt-dist` | `COPY frontend/dist/ /` | `frontend/dist/`（本地构建产物） |
 | `frontend-runtime` | `COPY --from=prebuilt-dist / /usr/share/nginx/html`；`COPY deploy/nginx/nginx.conf /etc/nginx/conf.d/default.conf` | `deploy/nginx/nginx.conf` |
 
-> `prebuilt-dist` 为**首选**路径（使用现成 `frontend/dist`）。`frontend-builder`（node:20-alpine，`npm ci && npm run build`）为**回退**，仅在 `prebuilt-dist` 缺失/为空时启用；本机 `frontend/dist` 已存在（241 文件），故采用 prebuilt-dist，**不需要**上传 `frontend/` 源码。
+> ⚠️ **订正（2026-12）**：原文称「`frontend-builder` 为回退，仅在 `prebuilt-dist` 缺失/为空时启用」——**这不成立**。Docker 不能按条件启用某个构建阶段：`prebuilt-dist` 阶段一旦执行 `COPY frontend/dist/ /`，源目录缺失就会让构建直接失败，不存在自动回退；`frontend-builder` 定义了却没有任何阶段通过 `COPY --from=frontend-builder` 引用它，属于死代码。
+>
+> 2026-12 变更（commit `e6dd60fb`）：`frontend/dist/` 等 7 个目录、675 个构建产物已从版本控制移除（`.gitignore` 的 L198 / L273 早已覆盖）。因此 **dist 只能由文件系统提供**：`deploy/deploy.sh` 已在构建镜像前显式执行 `npm run build` 并校验 `dist/index.html`；新克隆的仓库不含 dist，直接 `docker compose build` 会失败——这是预期行为，不是回归。
 
 **部署/运行时配置（不进入镜像、但服务器需要）**：
 

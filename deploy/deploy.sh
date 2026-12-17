@@ -98,6 +98,21 @@ else
     warn "ufw 未安装，请手动配置防火墙"
 fi
 
+# ===== 第 5.5 步：构建前端产物 =====
+# 2026-12：frontend/dist/ 已从版本控制移除（commit e6dd60fb，675 个构建产物解跟踪）。
+# deploy/Dockerfile.deploy 的 prebuilt-dist 阶段是 `COPY frontend/dist/ /`，
+# 产物缺失会让 docker build 直接失败；产物残缺（例如只 pull 了代码没重新构建）
+# 则会静默少发一批 chunk。故在此显式构建，把「必须先构建」从口头约定变成流程保证。
+info "构建前端产物（dist/ 已不在版本控制中）..."
+if [ ! -d "${PROJECT_ROOT}/frontend/node_modules" ]; then
+    error "frontend/node_modules 不存在，无法构建前端产物。请先执行：cd frontend && npm install"
+fi
+( cd "${PROJECT_ROOT}/frontend" && npm run build ) || error "前端构建失败，已终止部署"
+if [ ! -f "${PROJECT_ROOT}/frontend/dist/index.html" ]; then
+    error "前端构建后仍缺少 dist/index.html，已终止部署"
+fi
+success "前端产物已生成"
+
 # ===== 第 6 步：构建 Docker 镜像 =====
 info "开始构建 Docker 镜像..."
 info "（首次构建约需 5-10 分钟，请耐心等候）"

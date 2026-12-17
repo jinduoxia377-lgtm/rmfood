@@ -5,7 +5,7 @@
  *   - fetchWithTimeout：带 10s 超时的 fetch 包装（AbortController）
  *   - friendlyError：错误消息人性化映射（网络异常/超时/HTTP 状态）
  *   - LRUCache：通用 LRU 内存缓存，避免重复请求
- *   - submitDemoBooking：预约演示提交（POST /api/v1/leads/demo-booking）
+ *   - submitDemoBooking：预约演示 / 企业版咨询提交（POST /api/v1/collaboration/inquiries）
  *   - cachedDemoChat：带 LRU 缓存的演示对话（POST /api/v1/ai/demo/chat）
  *
  * 所有 fetch 调用均使用 try/catch + 10s 超时，后端不可用时优雅降级。
@@ -118,20 +118,44 @@ export interface DemoBookingResponse {
 }
 
 /**
- * 提交预约演示表单。
- * POST /api/v1/leads/demo-booking
+ * 提交预约演示 / 企业版咨询表单。
+ *
+ * 2026-12 修复：原实现 POST `/api/v1/leads/demo-booking`，但该端点在**后端不存在**
+ * （backend/app/api 下无 leads 模块，_LAZY_ROUTER_MODULES 无 leads，main.py 亦无注册）。
+ * 即 landing 两个表单一直提交到 404，用户永远只看到报错，而页面同时承诺
+ * 「24 小时内联系」「1 个工作日内联系」——承诺从未被兑现过。
+ *
+ * 现改走已存在且已测试的公开端点 POST /api/v1/collaboration/inquiries
+ * （公开·按 IP 限流 5 次/600 秒·同邮箱幂等 409·120 秒冷却）：
+ *   company  → organization
+ *   industry / budget / notes → message（拼成一段供商务分诊）
+ *   inquiryType → 'other'（该端点白名单仅 research|partnership|data|other）
+ *   consent  → true（端点强制；同意条款已在 cta/pricing 的 dialogDesc 中告知）
+ * 响应 { id, status, message } 与 DemoBookingResponse 的 id 兼容。
  */
 export async function submitDemoBooking(
   payload: DemoBookingPayload,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<DemoBookingResponse> {
+  const lines: string[] = ['预约产品演示 / 企业版咨询'];
+  if (payload.industry) lines.push(`行业：${payload.industry}`);
+  if (payload.budget) lines.push(`预算区间：${payload.budget}`);
+  if (payload.notes) lines.push(`补充说明：${payload.notes}`);
+
   const res = await fetchWithTimeout(
-    '/api/v1/leads/demo-booking',
+    '/api/v1/collaboration/inquiries',
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        name: payload.name,
+        email: payload.email,
+        organization: payload.company || undefined,
+        inquiryType: 'other',
+        message: lines.join('\n').slice(0, 4000),
+        consent: true,
+      }),
     },
     timeoutMs,
   );

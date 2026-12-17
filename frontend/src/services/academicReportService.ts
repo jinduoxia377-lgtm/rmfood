@@ -751,7 +751,7 @@ export class AcademicReportService {
  ];
  return {
  table: marketData,
- conclusion: '以上市场信息为基于公开行业资料的定性描述，不构成实测数据。本配方针对免疫增强和抗疲劳双重功效，具体市场前景需结合权威市场研究报告评估。',
+ conclusion: '以上市场信息为基于公开行业资料的定性描述，不构成实测数据。本配方围绕免疫调节与抗疲劳方向设计（基于文献报道的潜力，尚未经动物试验或人群研究验证），具体市场前景需结合权威市场研究报告评估。',
  };
  }
  private generateEpidemiologyData(): {
@@ -1216,7 +1216,7 @@ private generateProductionDecayTable(): {
 - 茯苓、山楂为佐使，健脾消食，调和诸药。
 
 **功效协同性：**
-- 各成分功效互补，共同实现${effects.join('、')}等功效；
+- 各成分在文献报道的功效方向上互补，共同覆盖${effects.join('、')}等方向（尚未经本品验证）；
 - 黄芪多糖与枸杞多糖协同作用，增强免疫功能；
 - 党参皂苷与茯苓多糖协同作用，调节胃肠功能。
 
