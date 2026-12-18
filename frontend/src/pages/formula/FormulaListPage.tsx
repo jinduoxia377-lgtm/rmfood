@@ -804,7 +804,10 @@ export default function FormulaListPage() {
     return {
       total: statistics.total_formulas || total,
       draft: statistics.status_distribution?.draft || 0,
-      pendingReview: statistics.status_distribution?.in_review || 0,
+      // 后端 status_distribution 的键直接来自状态枚举，实际是 `pending_review`；
+      // 这里原先读 `in_review`，于是「待审核」卡恒为 0（而列表里明明有待审配方，
+      // 2+0+3 也对不上 total 8）。保留 `in_review` 兜底以防旧接口形态。
+      pendingReview: statistics.status_distribution?.pending_review ?? statistics.status_distribution?.in_review ?? 0,
       approved: statistics.status_distribution?.approved || 0,
       monthlyNew: statistics.recent_creations?.reduce((sum, item) => sum + item.count, 0) || 0,
       trend:

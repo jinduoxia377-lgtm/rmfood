@@ -186,7 +186,7 @@ function renderCard({ card, hasFeature, data, trendsData, formulasData, experime
     const idx = statIndexMap[card.type]
     const formulasTotal = (data?.formulas?.total ?? 0) as number
     const experimentsTotal = (data?.experiments?.total ?? 0) as number
-    const experimentsByStatus = (data?.experiments?.by_status || {}) as Record<string, number>
+    const experimentsByStatus = lowerKeys(data?.experiments?.by_status)
 
     if (idx === 0) {
       props.total = formulasTotal
@@ -227,7 +227,7 @@ function renderCard({ card, hasFeature, data, trendsData, formulasData, experime
 
   // Bar chart
   if (card.type === 'chart-experiment-bar') {
-    const byStatus = data?.experiments?.by_status
+    const byStatus = lowerKeys(data?.experiments?.by_status)
     const entries = byStatus
       ? Object.entries(byStatus).filter(([, value]) => typeof value === 'number' && value > 0).map(([status, value]) => ({
           name: i18n.exists(`common.statusLabels.${status}`) ? i18n.t(`common.statusLabels.${status}`) : status, count: value, key: status,
@@ -325,6 +325,18 @@ function renderCard({ card, hasFeature, data, trendsData, formulasData, experime
         <EmptyState icon={<Sparkles size={48} />} title={card.title} description={i18n.t('pages.dashboard.comingSoon')} />
       </CardContent>
     </Card>
+  )
+}
+
+/* 后端 `/dashboard/statistics` 的 `by_status` 键来自 Postgres 枚举，实测为大写
+   （PLANNED / IN_PROGRESS / COMPLETED），而本页与 i18n 的 `common.statusLabels`
+   都按小写取键 —— 于是「进行中 / 已完成」两张卡恒为 0，实验状态图例也退回英文枚举名。
+   枚举标签本身无法在数据层改成小写（`'in_progress'::experimentstatus` 会被拒），
+   故在这里统一归一化，取键与图表都用小写。 */
+function lowerKeys(source: Record<string, number> | undefined | null): Record<string, number> {
+  if (!source) return {}
+  return Object.fromEntries(
+    Object.entries(source).map(([key, value]) => [String(key).toLowerCase(), value]),
   )
 }
 

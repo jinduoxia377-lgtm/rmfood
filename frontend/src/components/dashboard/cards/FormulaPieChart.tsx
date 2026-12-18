@@ -96,9 +96,13 @@ export const FormulaPieChart: FC<Props> = ({ data, loading }) => {
             {/* UX-12：移动端 label={false} 关闭外部标签（原外部 name+% 标签+引线在窄卡
                 内被 .card overflow:hidden 裁切），改由下方 HTML 图例承载名称+占比；
                 桌面保留外部标签。半径同步缩小以适配窄容器。 */}
+            {/* UX-12：外部 name+% 标签 + 引线在窄卡内会被 .card 的 overflow:hidden 硬裁，
+                实测 4 列栅格下「待审核 38%」被截成「核 38%」——图注本身成了视觉噪点。
+                故所有断点统一关闭外部标签，名称与占比一律交给下方 HTML 图例承载：
+                图例不裁切、可换行、可被读屏逐项朗读，且与移动端是同一套实现。 */}
             <Pie rootTabIndex={-1} data={data} cx="50%" cy="50%" innerRadius={isMobile ? 38 : 50} outerRadius={isMobile ? 62 : 80} paddingAngle={3} dataKey="value"
-              label={isMobile ? false : ({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-              labelLine={isMobile ? false : { stroke: 'var(--text-muted)', strokeWidth: 0.8, opacity: 0.5 }}>
+              label={false}
+              labelLine={false}>
               {data.map((entry) => (
                 <Cell key={entry.key} fill={COLORS[entry.key] ?? 'var(--color-neutral-500)'} />
               ))}
@@ -106,22 +110,20 @@ export const FormulaPieChart: FC<Props> = ({ data, loading }) => {
             <Tooltip {...tooltipStyle} />
           </PieChart>
         </ResponsiveContainer>
-        {/* UX-12：移动端紧凑图例（色点+名称+占比），两列网格，永不裁切 */}
-        {isMobile && (
-          <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5" aria-label={title}>
-            {data.map((entry) => {
-              const total = data.reduce((s, d) => s + d.value, 0) || 1
-              const pct = ((entry.value / total) * 100).toFixed(0)
-              return (
-                <li key={entry.key} className="flex items-center gap-1.5 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-[var(--radius-pill)] shrink-0" style={{ backgroundColor: COLORS[entry.key] ?? 'var(--color-neutral-500)' }} aria-hidden="true" />
-                  <span className="text-xs text-[var(--text-secondary)] truncate">{entry.name}</span>
-                  <span className="text-xs text-[var(--text-muted)] ml-auto shrink-0 tabular-nums">{pct}%</span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        {/* 图例：色点+名称+占比，两列网格，任何宽度都不裁切 */}
+        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5" aria-label={title}>
+          {data.map((entry) => {
+            const total = data.reduce((s, d) => s + d.value, 0) || 1
+            const pct = ((entry.value / total) * 100).toFixed(0)
+            return (
+              <li key={entry.key} className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-[var(--radius-pill)] shrink-0" style={{ backgroundColor: COLORS[entry.key] ?? 'var(--color-neutral-500)' }} aria-hidden="true" />
+                <span className="text-xs text-[var(--text-secondary)] truncate">{entry.name}</span>
+                <span className="text-xs text-[var(--text-muted)] ml-auto shrink-0 tabular-nums">{pct}%</span>
+              </li>
+            )
+          })}
+        </ul>
       </CardContent>
     </Card>
   )
