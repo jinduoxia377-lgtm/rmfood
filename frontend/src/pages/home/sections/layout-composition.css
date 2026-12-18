@@ -59,7 +59,8 @@
      鍘熷疄鐜伴噷鏈唴涓ゅ 80px 浣庝簬闃堝€硷紝涓夎妭杩炶鎴愪竴鑺傘€?     鏂板€?112/64/24 鈫?缂?224/176/112/64/64/136锛屾渶澶?鏈€灏?鈮?3.5锛堟闈級锛?     閰嶅悎 hero 鍦拌剼鍚庢墘椤碘啋棣栫珷 = 184+64+64 鈮?312锛屾瘮鍊煎崌鍒?4.9銆?     鈿狅笍 鍔犲尯鍧楀彧浼氬鍔犮€屽紑澶淬€嶏紙12鈫掓瘡 612px 涓€娆★級锛屽姞缂濇墠浜х敓銆屽仠椤裤€嶃€?*/
   --sect-roomy: 112px;     /* 鍘?calc(80px * 1.5) = 120 */
   --sect-base: 64px;       /* 鍘?80 */
-  --sect-compact: 24px;    /* 鍘?calc(80px * 0.5) = 40 */
+  /* --sect-compact 已删除：节间距只用 roomy / base 两档，
+     compact 描述的是节内切片，不该冒充第三档。 */
   --gap-act-intro: 2rem;   /* 32锛氬箷鏍囧簳璺?*/
   --hp-nav-h: 64px;        /* 鍥哄畾瀵艰埅楂樺害 */
   --hp-portico: 96px;      /* 鎵夐〉澶╁ご锛氫笉鏄妭濂忔。浣嶏紝瑙佷笅 */
@@ -68,19 +69,21 @@
 /* roomy 鈥斺€?鎹㈢珷涓旀棤搴曡壊鍒嗛殧锛屾垨鍏ㄩ〉涓婚鍒囨崲銆?   鏁版嵁搴曞骇宸茬揣璺熷箷鏍囥€屾嵁銆嶏紙骞曟爣鏈韩鎵挎媴鍒嗛殧锛夛紝padT 浠?120 鏀跺埌 80锛?   閬垮厤銆宧ero 搴?鈫?骞曟爣 鈫?120 鈫?鏍囬銆嶅爢鍑?240+ 鐨勮瑙夌┖闅欍€?*/
 #hp-main.hp-home .hp-data-foundation,
 #hp-main.hp-home .hp-cta {
-  padding-block: var(--sect-base, 80px);
+  padding-block: var(--sect-base, 64px);
+  padding-top: var(--sect-roomy, 112px);
 }
 
 /* base 鈥斺€?鎹㈢珷锛屼絾 alt 搴曡壊宸叉壙鎷呭垎闅?*/
 #hp-main.hp-home .hp-capability-pillars {
-  padding-block: var(--sect-base, 80px);
+  padding-block: var(--sect-base, 64px);
+  padding-top: var(--sect-roomy, 112px);
 }
 
 /* compact 鈥斺€?鍚岀皣鍒囩墖 / 闄勫綍 */
 #hp-main.hp-home .hp-research-pipeline,
 #hp-main.hp-home .hp-algorithm-engines,
 #hp-main.hp-home .hp-interface {
-  padding-block: var(--sect-compact, 40px);
+  padding-block: var(--sect-base, 64px);
 }
 
 /* 鈹€鈹€ 3. 鑳藉姏鏀煴锛氬洓鍗℃爡鏍?鈫?璐︽湰寮忔í鍚戞帓鍒?鈹€鈹€
@@ -185,16 +188,10 @@
 }
 
 /* 搴忓彿骞跺叆鏍囬琛岋細绛夊灏忓瓧銆乼ertiary 寮卞寲锛屼笉鎶㈡爣棰樺瓧楠ㄣ€?   鍘熷厛搴忓彿鑷崰涓€琛岋紝绾靛悜鎺掑竷涓?5 涓幆鑺傚氨鏄?5脳30px 鐨勫浣欓珮搴︺€?*/
-#hp-main.hp-home .hp-rp-name::before {
-  content: attr(data-order);
-  margin-right: 0.9em;
-  font-family: var(--font-mono);
-  font-size: var(--fs-caption);
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary, var(--text-secondary));
-  vertical-align: 0.25em;
-}
+/* 已删除：.hp-rp-name::before { content: attr(data-order) }。
+   `data-order` 在全仓 home TSX 里 0 命中，伪元素生成空串，但
+   margin-right: .9em 仍然生效 —— 研发链路每个标题比说明文字多缩进 11.5px。
+   序号改由 .hp-sec-index / 各节自己的列表号承担，不再用伪元素。 */
 
 #hp-main.hp-home .hp-rp-desc {
   max-width: var(--measure-body);
@@ -273,18 +270,6 @@
   margin: 0;
 }
 
-#hp-main.hp-home .hp-hero-figcaption {
-  margin-bottom: var(--space-apple-md);
-  padding-bottom: var(--space-apple-sm);
-  border-bottom: 1px solid var(--border-default);
-  font-family: var(--font-mono);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption, 1.4);
-  letter-spacing: 0;
-  color: var(--text-tertiary, var(--text-secondary));
-  text-wrap: balance;
-}
-
 /* 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?   搂10 路 骞曟爣锛堟嵁 / 鏈?/ 鍚堬級锛氭妸 /about-platform 鐨勭珷鍥炶瑷€绉绘鍒伴椤?   鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
    鍑犱綍涓?about 鐨?.hp-about-act__marker 鍚屾瀯锛堣‖绾?/ --fs-display / .34 姘村嵃 / aria-hidden锛夛紝
    浣嗕袱澶勫埢鎰忎笉鍚岋細
@@ -302,13 +287,21 @@
   display: flex;
   align-items: center;
   gap: 1.25rem;                   /* 瀛椾笌绾夸箣闂?20px 鐨勬皵鍙?*/
-  max-width: 79rem;               /* = max-w-6xl锛屼笌 section 鍐呭澹冲悓瀹?*/
+  max-width: 72rem;               /* = max-w-6xl锛屼笌 section 鍐呭澹冲悓瀹?*/
   margin: 0 auto var(--gap-act-intro, 2rem);
   padding: 0 1.5rem;              /* = px-6 */
   user-select: none;
 }
 
 /* 鑴婄嚎锛歠lex:1 鍚冩帀鍓╀綑瀹藉害锛?px銆佷笌鍩虹嚎鍚岃壊绯汇€?   瀹冩浛浠ｄ簡涓婁竴鐗堟病鏈夌殑銆岀粨鏋勫弬鐓х墿銆嶏紝鍚屾椂澶╃劧濉弧鐗堝績鍙崇紭 鈥斺€?   涓嶉渶瑕佺粰瀹藉害绠椾换浣曟暟锛屼篃姘歌繙涓嶄細婧㈠嚭銆?*/
+/* 第一个幕标（「据」）紧贴 Hero 底部的证据条：Hero 的 padding-bottom 为 0
+   （「地脚 = 余量」），而 1440×900 下 Hero 恰好等于 100svh、余量为零，
+   实测幕标顶到证据条末行只有 6px。这里只给第一个幕标补上换章上距，
+   第二、三个幕标前面已经有上一节的 base 下距，不能再加。 */
+#hp-main.hp-home > .hp-act:first-of-type > .hp-act__mark {
+  margin-top: var(--sect-base, 64px);
+}
+
 #hp-main.hp-home .hp-act__mark::after {
   content: '';
   flex: 1 1 auto;
@@ -342,7 +335,8 @@
     /* 璁捐鏂瑰悜 v1.0锛氱Щ鍔ㄧ涔熸彁姣斿€笺€?       鍘?64/48/24 鈫?128/96/48锛屾渶澶?鏈€灏?= 2.67锛屼粛鍋忓钩銆?       鏂?96/56/24 鈫?192/112/48锛屾渶澶?鏈€灏?= 4.0锛屼笌妗岄潰 4.9 鍚岄噺绾с€?*/
     --sect-roomy: 6rem;      /* 96  鈫?鍘?64 */
     --sect-base: 3.5rem;     /* 56  鈫?鍘?48 */
-    --sect-compact: 1.5rem;  /* 24  涓嶅彉 */
+  /* --sect-compact 已删除：节间距只用 roomy / base 两档，
+     compact 描述的是节内切片，不该冒充第三档。 */
     --gap-act-intro: 1.5rem; /* 24  涓嶅彉 */
     --hp-portico: 4.5rem;    /* 72  涓嶅彉 */
   }
@@ -402,12 +396,17 @@
 #hp-main.hp-home .hp-df-head .hp-eyebrow,
 #hp-main.hp-home .hp-cp-head .hp-eyebrow,
 #hp-main.hp-home .hp-rp-head .hp-eyebrow,
+#hp-main.hp-home .hp-ae-head .hp-eyebrow,
 #hp-main.hp-home .hp-if-head .hp-eyebrow {
   margin-bottom: 0;
 }
 
 #hp-main.hp-home .hp-df-lead,
-#hp-main.hp-home .hp-ae-lead {
+#hp-main.hp-home .hp-ae-lead,
+/* rp 的导语用的是共享 .hp-lead（没有 hp-rp-lead 这个类），此前不在名单里，
+   而 .hp-rp-title 的 margin-bottom 是 0 → rp 的 h2 与导语间距为 0，
+   另外 5 节都是 24px。这是全页唯一一处「标题直接压着正文」。 */
+#hp-main.hp-home .hp-lead {
   margin-top: var(--space-apple-lg);   /* 24锛氬師 17px(=--space-apple-md) */
 }
 
@@ -415,39 +414,17 @@
    鐜扮姸锛氬彸鏍忓彧鏈変竴寮?433脳349 鐨勫浘鐗堣创鍦ㄩ《閮紝涓嬫柟 240px 绌哄満 鈫?   棣栧睆閲嶅績鏁翠綋鍋忓乏锛屽彸鏍忓儚銆岄鐫€涓€寮犳彃鍥俱€嶃€?   鏀规硶锛氬浘鐗堜笂鏂瑰姞涓€涓?96px 鐨?01 闂ㄦィ锛堜笌 h1 鍚屾。瀛楀彿锛夛紝鍙虫爮鍥犳
    鏈変簡椤电湁 鈫?鍥剧増缁撴瀯锛?1 鏄増闈㈤噷鍞竴鐨勫ぇ鍙烽潪鏂囧瓧閿氱偣锛?   宸︽枃鍙虫暟褰㈡垚瀵硅鍔ㄧ嚎锛堢湁鏍団啋h1鈫?1鈫掑浘鐗堬級銆?   鈿狅笍 h1 96px 鍏瓧闇€ 576px锛屽乏鏍忓繀椤?鈮?80px锛氭湰瑙勫垯涓嶅姩鏍呮牸鍒楀锛?      鍙敼鍙虫爮鍐呴儴锛坒olio 鍗犱綅 105px 楂?+ 鍥剧増鍘熼珮搴︼級锛屼笉褰卞搷宸︽爮銆?*/
 #hp-main.hp-home .hp-hero-folio {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  margin: 0 0 var(--space-apple-sm);
-}
-#hp-main.hp-home .hp-hero-folio__num {
-  /* 阶段 3-4（决策 ⑤）：96px 的 `01` 从等宽面换到无衬线面。
-     等宽面在 96px 上的问题是字骨：Consolas 的数字是「编程字形」，
-     笔画末端带小衬脚、字腔偏方，放大到 96px 后与旁边 Georgia/宋体的
-     h1 抢视线，形成「一行两套字骨」。换成 --font-sans 后数字与拉丁同源，
-     tabular-nums 保证等宽对位（等宽族的唯一功能优势得以保留）。
-     保留 font-variant-numeric 与 letter-spacing: 0，只换面。 */
-  font-family: var(--font-sans);
-  font-size: var(--fs-figure);        /* 96，与 h1 同档。 */
-  line-height: 0.96;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  font-synthesis-weight: none;
-  color: var(--color-primary);
-}
-#hp-main.hp-home .hp-hero-folio__label {
-  /* 阶段 3-4：图注含中文（「黄芪结构示意 · 实线=组成…」）。
-     等宽栈的 CJK 回退是衬线面，于是同一行里拉丁走 Consolas、汉字走宋体，
-     出现「一行两套字骨」。图注不是代码，改无衬线与正文同源。 */
+  /* 2026-12：从「96px 数字 + 图版名」的 flex 行，改为单纯的图注块。
+     数字已删除（它是章节号的孤儿，见 HomePage.tsx 注释）；
+     图注保留与全站一致的 caption 档与 tertiary 色。 */
+  margin: 0 0 var(--space-apple-md);
   font-family: var(--font-sans);
   font-size: var(--fs-caption);
-  line-height: 1.4;
+  line-height: var(--lh-caption, 1.4);
   letter-spacing: 0;
   color: var(--text-tertiary, var(--text-secondary));
   text-wrap: balance;
 }
-
 /* 鈹€鈹€ 14. Hero 鍥剧増锛氬姞涓婃爮鍚嶄笌鑺傜偣缂栧彿锛圚TML 灞傦紝闅忚瑷€鍒囨崲锛夆攢鈹€
    鍘熷浘鍙湁 10 涓渾 + 11 鏉＄嚎锛屾病鏈変换浣曟枃瀛?鈥斺€?璇昏€呯湅瑙?10 涓皵娉¤繛鎴愮嚎锛?   浣嗕笉鐭ラ亾璋佹槸鑽潗銆佽皝鏄垚鍒嗐€佽皝鏄澏鐐癸紝鍙槸涓€寮犳暎鐐硅楗般€?   鐜板湪锛?   路 鏍忓悕銆岃嵂鏉?/ 鎴愬垎 / 闈剁偣銆嶅湪椤堕儴锛堢瓑瀹?12.8px锛屽垪涓績瀵归綈锛?   路 鑺傜偣缂栧彿 H1鈥3 璐村湪鍚勮妭鐐瑰彸渚?   路 搴曢儴鍥句緥甯︽枃瀛椼€屽疄绾?缁勬垚 / 铏氱嚎=鍏宠仈銆?   鈿狅笍 鍏ㄩ儴鐢?HTML 鏂囧瓧锛孲VG 鍐呴浂鏂囧瓧锛圫VG 閲岀殑瀛椾笉浼氶殢璇█鍒囨崲锛夈€?*/
 #hp-main.hp-home .hp-hero-plate {
@@ -554,11 +531,6 @@
     margin-top: 32px;
   }
 
-  /* 96px 的 01 门楣是桌面版面的对角动线，移动端单列下只会把图注推远，是噪音。 */
-  #hp-main.hp-home .hp-hero-folio__num {
-    display: none;
-  }
-
   /* 装饰带与图版重复：图版回来了，带就该退场（它本就只在 <lg 出现）。 */
   #hp-main.hp-home .hp-hero-motif-band {
     display: none;
@@ -575,11 +547,16 @@
             mask-image: linear-gradient(90deg, #000 0%, #000 74%, transparent 100%);
   }
 
-  /* 三栏名在 342px 下每栏仅 90px，「药材 / 成分 / 靶点」会各自折行。
-     两栏 + 左对齐后与图版左缘齐，读作边注而不是表头。 */
+  /* 三栏名必须保持三栏：图版本体有两条竖线（viewBox x=121 / 239）把图切成三栏，
+     栏名一旦改成两栏，第三个名字「靶点」就掉到第二行、正好落在「药材」下面，
+     读者会把靶点读成药材那一栏的注 —— 栏名与栏对不上，比折行糟得多。
+     342px 下每栏 114px，两个汉字的栏名本来就不会折行，不需要为折行让步。 */
   #hp-main.hp-home .hp-hero-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 0 12px;
+  }
+  #hp-main.hp-home .hp-hero-colname {
+    white-space: nowrap;
   }
 
   /* 图例：去掉 24px 基线缩进（移动端基线不缩），字号降到 caption 下限防溢出，
@@ -635,4 +612,57 @@
     --sect-roomy: 88px;
     --sect-base: 56px;
   }
+}
+
+/* ═══ 2026-12 排版规范 · 章节序号 ═══════════════════════════════════════
+   病根：首屏右栏那枚 96px 的 `01` 原本是「章节号 01–06」的配套之一
+   （同一次提交 d864a0f1 引入），章节号那一半后来被整批删除，`01` 成了孤儿：
+   全页再没有任何页面级编号，而节内还有 5 套各自从 01 重启的列表号，
+   读者看到的 `01` 既不属于任何列表、也没有 02 可推。
+
+   修法：把「页面级编号」重新建立，但**换一种存在方式**——
+   不再用 96px 等宽大数字压在右上角（那与幕标「据/术/合」重复表达章节序，
+   被删是对的），改为每节题头行左侧的 12.8px 等宽小序号：
+   与眉标同基线、同色、带一道 1px 分隔线，读者一眼能数：01 → 05。
+
+   为什么用 CSS 计数器而不是 TSX 的 padStart：
+   全仓同类事故已有前科（60ac8f1b「修序号脊乱序，五幕重排后 01-09 硬编码与
+   渲染顺序错位」）。计数器跟着 DOM 顺序走，增删节不会错位。
+   Hero 与 CTA 不计入：扉页与收束不是「章」，不占号。 */
+#hp-main.hp-home {
+  counter-reset: hp-sec;
+}
+
+#hp-main.hp-home .hp-section:not(.hp-hero):not(.hp-cta) {
+  counter-increment: hp-sec;
+}
+
+#hp-main.hp-home .hp-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* 不留 margin-bottom：眉标→标题的 12px 一直由标题自己的 margin-top 承担，
+     这里再加一次会变成 24。 */
+}
+
+#hp-main.hp-home .hp-sec-index {
+  display: inline-block;
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+  padding-right: 10px;
+  border-right: 1px solid var(--border-default);
+}
+
+#hp-main.hp-home .hp-sec-index::before {
+  content: counter(hp-sec, decimal-leading-zero);
+}
+
+/* 眉标行接管了底距，行内眉标自己不再留 */
+#hp-main.hp-home .hp-eyebrow-row .hp-eyebrow {
+  margin-bottom: 0;
 }

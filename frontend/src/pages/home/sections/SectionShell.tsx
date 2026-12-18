@@ -79,7 +79,16 @@ export function SectionShell({
     >
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <div className={`${prefix}-head hp-reveal`}>
-          <span className="hp-eyebrow">{eyebrow}</span>
+          {/* 章节序号：数字本身由 CSS 计数器生成（见 layout-composition.css
+              「章节序号」一节），这里只提供挂钩。用计数器而不是把 01/02/03
+              写进 TSX，是因为本仓库已经出过一次「序号硬编码与渲染顺序错位」
+              的事故（60ac8f1b）；计数器跟着 DOM 走，增删节不会错位。
+              aria-hidden：序号是版面秩序，不是内容 —— 读屏用户靠 h2 定位，
+              多播一个「01」只是噪音。 */}
+          <div className="hp-eyebrow-row">
+            <span className="hp-sec-index" aria-hidden="true" />
+            <span className="hp-eyebrow">{eyebrow}</span>
+          </div>
           <h2 id={titleId} className={`${prefix}-title`}>
             {title}
           </h2>

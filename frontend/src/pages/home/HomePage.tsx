@@ -25,7 +25,7 @@ import { Link } from 'react-router-dom';
 /* 阶段 3-6：表单拆出后，useRef/useState/FormEvent 与 4 个表单图标
    （CheckCircle2/AlertCircle/Loader2 及 Mail 的提交态用法）全部随之下移。
    这里只留页面编排真正用到的：箭头（CTA）、Mail（CTA 的邮件入口）、ChevronRight（导航卡）。 */
-import { ArrowRight, Mail, ChevronRight } from 'lucide-react';
+import { ArrowRight, Mail } from 'lucide-react';
 import HomeSEO from './HomeSEO';
 import { useReveal } from './useReveal';
 import { HomeNav } from './HomeChrome';
@@ -134,17 +134,17 @@ function Hero() {
         {/* P1-4：移除 `hidden lg:block` —— 图版在移动端不再消失。
             移动端的显隐、羽化、两栏名、图例收口全部在
             sections/layout-composition.css 的 @media (max-width:1023px) 里。 */}
-        <figure className="hp-hero-figure" aria-label={t('pages.home.hero.motifCaption')}>
-          {/* 右栏门楣：01 大号等宽数字（96px，与 h1 同档）+ 图版名。
-              它填补了右栏顶部的空白：原先图注贴顶后，右栏下方是 240px 的空场，
-              首屏重心整个偏到了左边。现在右栏有了「页眉」→ 图注 → 图，
-              左文右数构成版面里唯一的对角动线。 */}
-          <div className="hp-hero-folio" aria-hidden="true">
-            <span className="hp-hero-folio__num">01</span>
-            <span className="hp-hero-folio__label">
-              {t('pages.home.hero.motifCaption')}
-            </span>
-          </div>
+        <figure className="hp-hero-figure">
+          {/* 2026-12 排版规范：右栏顶部原本是「96px 的 01 + 图版名」。
+              那枚 01 是「章节号 01–06」这套体系的一半（同一次提交引入），
+              章节号整批删除后它成了孤儿：全页再没有 02，读者却会把它读成
+              「第 1 章」，这正是「01 之后就没有」的来源。
+              扉页不占章号 —— 编号改由各节题头行的 01–05 承担（见 SectionShell），
+              右栏只保留图版注，且改成真正的 <figcaption>：
+              figure 因此不再需要 aria-label，可访问名由图注自动提供。 */}
+          <figcaption className="hp-hero-folio">
+            {t('pages.home.hero.motifCaption')}
+          </figcaption>
           <MoleculeVisual />
         </figure>
       </div>

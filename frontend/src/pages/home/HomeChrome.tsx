@@ -185,7 +185,11 @@ export function HomeNav() {
           <span className="hp-brand-name font-bold text-body-lg tracking-tight leading-none">{t('pages.home.brand.name')}</span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-1">
+        {/* 断点从 md(768) 提到 lg(1024)：768 下「关于平台/平台能力/研发创新/
+            数据资源/精选 + 宣传页 + 进入平台 + 语言 + 品牌」一共要 884px，
+            实测 768 时每个导航项被压成两行（高 67px，1024 以上是 44px）。
+            768–1023 是平板竖屏，改用汉堡菜单比挤成两行更正常。 */}
+        <div className="hidden lg:flex items-center gap-1">
           {navLinks.map((l) => (
             <Link
               key={l.to}
@@ -204,14 +208,20 @@ export function HomeNav() {
               十余个组件仍硬编码中文，/en/landing 与 /de/landing 目前重定向回 /en、/de。
               在非中文站显示该入口，点下去等于原地刷新。 */}
           {i18n.language.startsWith('zh') && (
-            <Link to="/landing" className="hidden sm:inline-flex hp-nav-link">{t('pages.home.nav.promotion')}</Link>
+            /* 外面套一层 span 承载 `hidden`：`.hp-nav-link` 自己带 display，
+               会把 Tailwind 的 `.hidden` 覆盖掉（Tailwind v4 的 utilities 在
+               @layer 里，输给无层的页面 CSS），所以直接在 Link 上写 hidden
+               是无效的 —— 实测 768 下该链接仍然是 display:flex。 */
+            <span className="hidden lg:block">
+              <Link to="/landing" className="hp-nav-link">{t('pages.home.nav.promotion')}</Link>
+            </span>
           )}
           <Link to={enterPlatformTo} className="hp-cta-primary">
             {t('pages.home.nav.enterPlatform')} <ArrowRight size={16} />
           </Link>
           <button
             type="button"
-            className="md:hidden w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-[var(--radius-Apple-sm)]"
+            className="lg:hidden w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-[var(--radius-Apple-sm)]"
             aria-expanded={open}
             aria-label={open ? t('pages.home.nav.menuClose') : t('pages.home.nav.menuOpen')}
             onClick={() => setOpen(!open)}
@@ -222,7 +232,7 @@ export function HomeNav() {
       </div>
 
       {open && (
-        <div className="hp-nav-mobile md:hidden">
+        <div className="hp-nav-mobile lg:hidden">
           <div className="px-6 py-4 space-y-1">
             {navLinks.map((l) => (
               <Link

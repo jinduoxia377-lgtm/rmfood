@@ -642,9 +642,6 @@ button.hp-card:active {
    路 鍚腑鏂囩殑鏍囬涓€寰嬭‖绾?+ 400锛?   路 font-synthesis-weight: none 鏄‖淇濋櫓锛氱郴缁熶腑鏂囷紙寰蒋闆呴粦 / 瀹嬩綋锛夋病鏈?600/700 瀛楅潰锛?     娴忚鍣ㄤ細鍚堟垚鍋囩矖浣擄紝鎶婄瑪鐢荤硦鎴愪竴鍥紱
    路 letter-spacing 褰掗浂锛?-ls-h1(-0.02em) / --ls-display(-0.025em) 鏄粰鎷変竵瀛楁瘝璋冪殑锛?     濂楀湪涓枃涓婂瓧涓庡瓧鍑犱箮鐩歌创锛堝凡瀹炴祴缂洪櫡锛夛紱
    路 text-wrap: balance 鏀跺瀛楋紙娓愯繘澧炲己锛屼笉鏀寔璇ュ睘鎬х殑娴忚鍣ㄧ洿鎺ュ拷鐣ワ級銆?*/
-#hp-main.hp-home :is(.hp-hero-title, #hp-cta-title) {
-}
-
 /* H1 路 figure 妗ｏ紙48 鈫?96锛夈€?   鈿狅笍 鍚腑鏂囩殑 figure 妗ｈ楂樺繀椤荤敤 --lh-display(1.08)锛屼笉鑳界敤 --lh-figure(0.96)锛?   瀹嬩綋瀛楀舰鍑犱箮濉弧 em 鏂规锛?.96 浼氳涓よ澧ㄨ抗鐩存帴鐩告帴锛堝疄娴嬭闂寸┖闅?0px锛夈€?   鍙︽敞锛氭闈?96px 鏃跺叚瀛椾竴琛岀害 576px锛岃€?Hero 宸︽爮锛坢ax-w-6xl 鍙屽垪锛?152-64-48 鈫?520px锛?   鏀句笉涓?鈫?姣忎釜 <br> 娈甸兘浼氭姌琛岋紱骞宠　鏂瑙佺揣鎺ョ殑 .hp-accent 瑙勫垯銆?*/
 #hp-main.hp-home .hp-hero-title {
   font-size: var(--fs-figure);
