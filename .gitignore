@@ -526,3 +526,11 @@ frontend/tsc_out.txt
 
 # ---- Homepage plate re-shoot scratch (masters archived in docs/screenshots/product-2026-12) ----
 /.tmp-screens/
+
+# ---- 设计评审过程产物（文档 *.md 已入库，截图与探测数据不入库）----
+.design-review/shots/
+.design-review/cases-shots/
+.design-review/backup-*/
+.design-review/*.json
+.design-review/*.txt
+.design-review/capture.mjs
