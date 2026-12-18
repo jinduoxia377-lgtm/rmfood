@@ -1,8 +1,14 @@
-/**
+﻿/**
  * 中文导航文案（与 navConfig.ts 的 key 一一对应）
  */
 export default {
   nav: {
+    // 公开页导航（PublicLayout）文案
+    public: {
+      home: '首页',
+      freeTrial: '免费试用',
+      language: '语言',
+    },
     groups: {
       core: '核心工作',
       lab: '实验中心',
@@ -31,11 +37,14 @@ export default {
       peptideStructure: '肽链结构',
       regulations: '法规标准',
       terminology: '术语辞典',
+      peptideDictionary: '食源多肽',
+      herbDictionary: '中药材库',
       workflows: '流程管理',
       analytics: '数据分析',
       organizations: '组织架构',
       integrations: '系统集成',
       notifications: '消息通知',
+      newsManage: '新闻管理',
       users: '用户管理',
       auditLogs: '审计日志',
       settings: '系统设置',
@@ -59,5 +68,21 @@ export default {
     settings: '设置',
     keyboardShortcuts: '键盘快捷键',
     keyboardShortcutsHint: '键盘快捷键 (Ctrl+/)',
+    // 顶栏用户菜单（UserMenu.tsx）—— 2026-12 从组件内硬编码中文迁出，
+    // 与新增的语言切换入口同处一个表面，必须一起本地化。
+    userMenu: {
+      label: '用户菜单',
+      title: '账户菜单',
+      guestName: '未登录',
+      settings: '账户设置',
+      logout: '退出登录',
+      roles: {
+        admin: '管理员',
+        reviewer: '审核员',
+        formulator: '配方师',
+        researcher: '研究员',
+        guest: '访客',
+      },
+    },
   },
 }

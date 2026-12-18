@@ -16,6 +16,8 @@ export default {
         innovation: 'F&E-Innovation',
         data: 'Datenressourcen',
         stories: 'Highlights',
+        /* Newsroom: 6. Eintrag der Hauptnavigation + Footer nutzen denselben Key (02-frontend §2.2) */
+        news: 'Aktuelles',
       },
       promotion: 'Landingpage',
       enterPlatform: 'Plattform betreten',

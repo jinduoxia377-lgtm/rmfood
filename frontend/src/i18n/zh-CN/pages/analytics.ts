@@ -30,6 +30,8 @@ export default {
     reset: '重置',
     applyFilters: '应用筛选',
     noUserData: '暂无用户数据',
+    noTrendData: '暂无趋势数据',
+    firstLoadHint: '首次加载可能需要较长时间，请耐心等待',
     statTotalFormulas: '配方总数',
     statExperiments: '实验次数',
     statActiveUsers: '活跃用户',

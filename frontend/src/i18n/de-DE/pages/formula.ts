@@ -159,6 +159,7 @@ export default {
         share: 'Teilen',
         export: 'Exportieren',
         delete: 'Löschen',
+        operationLog: 'Aktivitätsprotokoll',
         editing: 'Wird bearbeitet',
         versionPrefix: 'Version v{{version}}',
         createdAt: 'Erstellt am',

@@ -30,6 +30,8 @@ export default {
     reset: 'Reset',
     applyFilters: 'Apply Filters',
     noUserData: 'No user data',
+    noTrendData: 'No trend data',
+    firstLoadHint: 'The first load may take a while. Please wait.',
     statTotalFormulas: 'Total Formulas',
     statExperiments: 'Experiments',
     statActiveUsers: 'Active Users',

@@ -159,6 +159,7 @@ export default {
         share: '分享',
         export: '导出',
         delete: '删除',
+        operationLog: '操作日志',
         editing: '编辑中',
         versionPrefix: '版本 v{{version}}',
         createdAt: '创建于',

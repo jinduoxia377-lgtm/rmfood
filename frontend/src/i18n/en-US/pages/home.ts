@@ -15,6 +15,8 @@ export default {
         innovation: 'R&D Innovation',
         data: 'Data Resources',
         stories: 'Highlights',
+        /* Newsroom: top-nav 6th item + footer reuse the same key (02-frontend §2.2) */
+        news: 'News',
       },
       promotion: 'Landing Page',
       enterPlatform: 'Enter Platform',

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 中文语言包汇总
  * 按模块拆分（ai/common/nav/pages/*），构建时深合并进 translation 命名空间
  */
@@ -39,13 +39,18 @@ import experimentShare from './pages/experimentShare'
 import experimentDetail from './pages/experimentDetail'
 import home from './pages/home'
 import about from './pages/about'
+import auth from './pages/auth'
+import peptideCatalog from './pages/peptideCatalog'
+import herbCatalog from './pages/herbCatalog'
 import collaborationInquiries from './pages/collaborationInquiries'
+import news from './pages/news'
+import newsAdmin from './pages/newsAdmin'
 
 export default {
   translation: deepMerge(
     { ai },
     common,
     nav,
-    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, collaborationInquiries) },
+    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, auth, peptideCatalog, herbCatalog, collaborationInquiries, news, newsAdmin) },
   ),
 }

@@ -16,6 +16,8 @@ export default {
         innovation: '研发创新',
         data: '数据资源',
         stories: '精选',
+        /* 莱茵新闻：顶栏第 6 项 + 页脚复用同一 key（02-frontend §2.2） */
+        news: '莱茵新闻',
       },
       promotion: '宣传页',
       enterPlatform: '进入平台',
