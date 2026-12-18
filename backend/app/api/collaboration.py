@@ -20,14 +20,18 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..api.deps import get_db_session
+from ..api.deps import get_db_session, require_role
+from ..core.rbac.permission import Permission, PermissionChecker
 from ..models.collaboration_inquiry import CollaborationInquiry, CollaborationInquiryStatus
+from ..models.models import User, UserRole
 from ..services.public_read_rate_limit import rate_limit_dependency
 from ..utils.client_ip import get_client_ip
 
@@ -206,3 +210,176 @@ async def create_collaboration_inquiry(
         status="received",
         message="received",
     )
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 管理端：分诊队列（列表 + 状态流转）
+# ══════════════════════════════════════════════════════════════════════
+# 为什么需要这两个端点：POST 只写不读，导致线索进了库却没有任何入口可看
+# （只有连库跑 SQL）。这里补上「谁能看、怎么跟进」的读侧与状态机。
+#
+# 合规边界不变：本表只存联系方式 + 中性意向文本，不含任何健康声明；
+# 管理端只做状态流转，不做医学解读，也不把这些数据用于健康相关流程。
+#
+# 权限：ADMIN 角色 + USER_READ（读）/ USER_UPDATE（改）。
+# 沿用 pre_register_requests 的取舍 —— 两者都是「入站联系人的待办队列」，
+# 读的是联系信息，故用 user:* 权限而不是新增一组权限点。
+
+
+class CollaborationInquiryOut(BaseModel):
+    """分诊队列单条记录（管理端）。"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    organization: str | None = None
+    phone: str | None = None
+    inquiry_type: str
+    message: str
+    consent: bool
+    status: str
+    ip_address: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class CollaborationInquiryListResponse(BaseModel):
+    """分页列表 + 各状态计数（供前端 Tab 角标）。"""
+
+    items: list[CollaborationInquiryOut]
+    total: int
+    page: int
+    page_size: int
+    status_counts: dict[str, int]
+
+
+class CollaborationInquiryStatusUpdate(BaseModel):
+    """PATCH 请求体：只允许状态机内的三个值。"""
+
+    status: Literal["new", "contacted", "closed"]
+
+
+@router.get(
+    "/inquiries",
+    response_model=CollaborationInquiryListResponse,
+    summary="合作意向分诊队列（管理员）",
+)
+async def list_collaboration_inquiries(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    # 用别名：参数名 status 会遮蔽 fastapi.status 模块（POST 端点还在用它）
+    status_filter: str | None = Query(None, alias="status", description="状态: new/contacted/closed"),
+    inquiry_type: str | None = Query(None, description="合作类型: research/partnership/data/other"),
+    search: str | None = Query(None, description="搜索姓名/邮箱/机构/意向说明"),
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """分页查看合作意向队列，按创建时间倒序，返回 status_counts 供前端 Tab 角标。"""
+    perm_checker = PermissionChecker(current_user)
+    perm_checker.require_permission(Permission.USER_READ)
+
+    stmt = select(CollaborationInquiry)
+    if status_filter:
+        stmt = stmt.where(CollaborationInquiry.status == status_filter)
+    if inquiry_type:
+        stmt = stmt.where(CollaborationInquiry.inquiry_type == inquiry_type)
+    if search and search.strip():
+        like = f"%{search.strip()}%"
+        stmt = stmt.where(
+            or_(
+                CollaborationInquiry.name.ilike(like),
+                CollaborationInquiry.email.ilike(like),
+                CollaborationInquiry.organization.ilike(like),
+                CollaborationInquiry.message.ilike(like),
+            )
+        )
+
+    total = (
+        await db.execute(select(func.count()).select_from(stmt.subquery()))
+    ).scalar_one()
+
+    rows = (
+        await db.execute(
+            stmt.order_by(
+                CollaborationInquiry.created_at.desc(),
+                CollaborationInquiry.id.desc(),
+            )
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).scalars().all()
+
+    counts: dict[str, int] = {
+        CollaborationInquiryStatus.NEW: 0,
+        CollaborationInquiryStatus.CONTACTED: 0,
+        CollaborationInquiryStatus.CLOSED: 0,
+    }
+    for row_status, row_count in (
+        await db.execute(
+            select(CollaborationInquiry.status, func.count()).group_by(
+                CollaborationInquiry.status
+            )
+        )
+    ).all():
+        counts[row_status] = row_count
+
+    return CollaborationInquiryListResponse(
+        items=[CollaborationInquiryOut.model_validate(r) for r in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
+        status_counts=counts,
+    )
+
+
+@router.patch(
+    "/inquiries/{inquiry_id}",
+    response_model=CollaborationInquiryOut,
+    summary="更新合作意向分诊状态（管理员）",
+)
+async def update_collaboration_inquiry_status(
+    inquiry_id: int,
+    data: CollaborationInquiryStatusUpdate,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """流转分诊状态：new → contacted → closed（也允许改回 new）。
+
+    注意：唯一索引只约束「同一邮箱仅一条 new」，所以把记录改成 contacted/closed
+    之后，该邮箱可以重新提交 —— 这是刻意的，否则一次误标就永久锁死。
+    反过来改回 new 时若同邮箱已有另一条 new，会撞唯一索引 → 409。
+    """
+    perm_checker = PermissionChecker(current_user)
+    perm_checker.require_permission(Permission.USER_UPDATE)
+
+    inquiry = await db.get(CollaborationInquiry, inquiry_id)
+    if inquiry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
+
+    previous = inquiry.status
+    if previous == data.status:
+        # 幂等：状态没变就直接返回，不写库、不刷 updated_at
+        return CollaborationInquiryOut.model_validate(inquiry)
+
+    inquiry.status = data.status
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        logger.info(
+            "[AUDIT] collaboration triage conflict id=%s target=%s by=%s",
+            inquiry_id, data.status, current_user.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="duplicate_active",
+        )
+    await db.refresh(inquiry)
+
+    logger.info(
+        "[AUDIT] collaboration triage id=%s %s->%s by=%s",
+        inquiry_id, previous, data.status, current_user.id,
+    )
+    return CollaborationInquiryOut.model_validate(inquiry)

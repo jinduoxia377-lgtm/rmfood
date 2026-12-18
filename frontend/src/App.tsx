@@ -124,6 +124,7 @@ const AgentPage = lazyWithPreload(() => import('@/pages/agent/AgentPage'));
 
 // 🔒 P3-1: 管理员页面 - 大体积（含图表/审计功能）
 const AuditLogPage = lazyWithPreload(() => import('@/pages/admin/AuditLogPage'));
+const CollaborationInquiriesPage = lazyWithPreload(() => import('@/pages/admin/CollaborationInquiriesPage'));
 
 // 🔒 P3-1: 404 页面 - 极小文件同步加载
 const NotFoundPage = lazyWithPreload(() => import('@/pages/NotFoundPage'));
@@ -868,6 +869,19 @@ const router = createBrowserRouter([
           <Suspense fallback={<LoadingComponent />}>
             <AdminGuard>
               <AuditLogPage />
+            </AdminGuard>
+          </Suspense>
+        ),
+      },
+      {
+        // 首页合作表单的入站线索（后台分诊队列）
+        path: 'collaboration-inquiries',
+        element: (
+          <Suspense fallback={<LoadingComponent />}>
+            <AdminGuard>
+              <ModuleErrorBoundary moduleName="合作意向">
+                <CollaborationInquiriesPage />
+              </ModuleErrorBoundary>
             </AdminGuard>
           </Suspense>
         ),
