@@ -129,11 +129,6 @@ export default {
       // "Footer —" prefix duplicates the landmark's own announcement. Split by variant:
       // bare uses this key (no prefix, no "navigation"); marketing/info keep ariaLabel.
       ariaLabelBare: 'Brand and copyright information',
-      // Footer brand statement: positioning unified to "food-medicine homology formula R&D",
-      // consistent with About / CTA. Migrated from RHINE_BRAND_CONFIG.description
-      // (previously a single hardcoded Chinese string); semantically aligned across all languages, no efficacy claims.
-      brandDescription:
-        'Integrating a Traditional Chinese Medicine knowledge graph with a bioactive-peptide database and multi-objective optimization algorithms to provide intelligent research support for developing food-medicine homology functional-food formulas.',
       nav: {
         // Column title "Platform" renamed to "Product": it restated the first
         // item ("Capabilities"). product/innovation/data keys removed — the

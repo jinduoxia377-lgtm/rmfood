@@ -130,11 +130,6 @@ export default {
       // Aufteilung nach Variante: bare nutzt diesen Schlüssel (ohne Präfix,
       // ohne "Navigation"); marketing/info behalten ariaLabel.
       ariaLabelBare: 'Marken- und Rechthinweise',
-      // Markenbekenntnis der Fußzeile: Positionierung auf „F&E zu Rezepturen der Arznei- und Lebensmittel-Homologie“
-      // vereinheitlicht, konsistent mit About / CTA. Aus RHINE_BRAND_CONFIG.description migriert
-      // (zuvor eine einzelne hartkodierte chinesische Zeichenkette); über alle Sprachen inhaltlich abgestimmt, keine Heilaussagen.
-      brandDescription:
-        'Vereint einen Wissensgraphen der Traditionellen Chinesischen Medizin mit einer Datenbank bioaktiver Peptide und Mehrzieloptimierung, um die Rezeptur-F&E für funktionelle Lebensmittel der Arznei- und Lebensmittel-Homologie intelligent zu unterstützen.',
       nav: {
         // Spaltentitel "Plattform" → "Produkt": wiederholte das erste Item
         // ("Funktionen"). platform/innovation/data entfallen — die Produkt-

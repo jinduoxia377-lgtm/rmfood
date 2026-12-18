@@ -187,28 +187,16 @@ function BrandBlock({ withSocial }: { withSocial: boolean }) {
   );
 }
 
-/* ── 页脚题跋：品牌陈述 ──
-   2026-12：从品牌列内搬出，独占栅格之后的一整行。
-   为什么是「题跋」而不是「栏内条目」：51 字的连续陈述放在 3 栏（276px）
-   里只有 17 字/行、@1024 只有 13 字/行；而 12 栏算术决定它在列内最多
-   做到 4 栏 = 23.7 字（仍低于中文下限 25 字）。
-   题跋形态是中文编辑传统里的收尾文字（卷末题识），与本站「素笺·釉色·界格」
-   的方向一致：1px 界格分隔、左缘落在 A 轴（x=120，与陈述原位完全重合，
-   不新增对齐轴）、行宽 34em = 544px = 34 字/行。 */
+/* ── 页脚题跋：法务链接 ──
+   2026-12：本行原本是 51 字的品牌陈述（从品牌列内搬出，独占栅格之后一整行，
+   理由是中文字符下限 —— 列内 17 字/行）。该陈述已按要求删除。
+   本行保留：它承载法务链接（隐私政策 / 服务条款），并仍在底部冻结区
+   （「本网站的内容仅供…」）之上，未触碰该区。
+   1px 界格 + 左缘落在 A 轴是本站的分层语言（不靠投影），不随内容退场。 */
 function Colophon() {
   const { t, i18n } = useTranslation();
   return (
     <div className="sf-colophon">
-      <p className="sf-brand-desc">
-        {/* 2026-12 审计：三语 common.ts 均有 footer.brandDescription 键，
-            defaultValue 永不生效；且 RHINE_BRAND_CONFIG.description 是已分叉的过期中文文案
-            （i18n 迁移源），保留构成陷阱 → 改纯 t()。
-            2026-12 追加：该 config 字段的其余消费者（Login/Reset/Forgot 三页的 headline）
-            也已迁 i18n（pages.auth.brand.headline），字段本身已从 app.config.ts 删除。 */}
-        {t('common.footer.brandDescription')}
-      </p>
-      {/* 法务链接（隐私政策 / 服务条款）自「公司」列移入本带右端。
-          本带在底部冻结区（「本网站的内容仅供…」）之上，未触碰该区。 */}
       <ul className="sf-legal-links">
         {FOOTER_LEGAL.map(link => (
           <li key={link.to}>

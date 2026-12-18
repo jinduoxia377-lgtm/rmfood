@@ -35,9 +35,6 @@ const keys = [
   // ── marketing / info 变体共用的地标标签 ──
   'translation.common.footer.ariaLabel',
 
-  // ── 题跋（Colophon）品牌陈述 ──
-  'translation.common.footer.brandDescription',
-
   // ── 品牌块联系方式 ──
   'translation.common.footer.contact.address',
   'translation.common.footer.social.github',

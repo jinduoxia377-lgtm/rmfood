@@ -130,10 +130,6 @@ export default {
       // （contentinfo/页脚）重复成「页脚，页脚 — …」。故按 variant 拆键：
       // bare 用本键（无前缀、无「导航」），marketing/info 仍用 ariaLabel。
       ariaLabelBare: '品牌与版权信息',
-      // 品牌宣言（页脚品牌区）：定位统一为「药食同源配方研发」，与 About / CTA 一致；
-      // 已从 RHINE_BRAND_CONFIG.description（原中文硬编码）迁来，三语言语义一致、无疗效暗示。
-      brandDescription:
-        '集成中医药知识图谱与生物活性肽数据库，结合多目标优化算法，为药食同源功能性食品的配方研发提供智能化辅助',
       nav: {
         // 列名「平台」→「产品」：原列名与首项「平台能力」互相复述。
         productTitle: '产品',

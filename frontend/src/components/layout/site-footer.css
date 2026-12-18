@@ -114,8 +114,10 @@
   margin-top: var(--space-6, 1.5rem);
   padding-top: var(--space-4, 1rem);
   border-top: 1px solid var(--sf-border);
-  /* 陈述在左、法务链接在右。align-items:flex-end 让法务链接与陈述末行齐底；
-     法务链接高 44px、陈述 2 行 54.4px，故纵向居中后不增加本带高度。 */
+  /* 2026-12：品牌陈述删除后本带只剩法务链接（单一子项），
+     space-between 会把它放到行首 —— 这正是想要的位置：
+     左缘落在 A 轴，与上方品牌列、下方版权行同一条竖线。
+     align-items / gap 保留：将来若再加一项，横向排布仍然成立。 */
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -123,30 +125,6 @@
   gap: var(--space-3, 0.75rem) var(--space-6, 1.5rem);
 }
 
-.sf-brand-desc {
-  font-family: var(--font-serif, 'Noto Serif SC', Georgia, serif);
-  font-size: var(--fs-body, 1rem);
-  color: var(--sf-secondary);
-  /* ── 行宽：这个模块的核心缺陷在这里 ──
-     原写 `max-width: 24em`（=384px）是**死令牌**：陈述当时在品牌列内，
-     列宽只有 276px，先于 max-width 生效，令牌从未起作用。实测每行 17 字。
-     项目规范要求中文正文 25–35 字/行、最佳 30–34 字（--measure-* 注释）。
-     现在陈述独占通栏，本规则用 34em 令牌：
-       · @1440 / @1024 / @834 → 令牌 544px 是约束 → 34 字/行、2 行
-       · @390 → 视口 342px 是约束 → 21 字/行、3 行（16px 正文的物理上限）
-     中文必须用 em 不能用 ch：ch 是 "0" 的 advance，CJK 下只有 0.5em。 */
-  max-width: var(--measure-body, 34em);
-  /* 中文恒 0 字距 */
-  letter-spacing: 0;
-  line-height: var(--lh-body, 1.7);
-  /* 底距由 .sf-colophon 的 padding 与容器 py-12 承担，原 mb-5 是「列内段落」的量 */
-  margin: 0;
-  /* ⚠️ 绝对不要加 text-wrap: balance。
-     实测它会**收窄行盒**：@1440 481→416px（26 字/行），
-     @1024 381→272px（17 字/行），@390 342→272px（17 字/行）——
-     等于把本次修复原样取消。balance 只对「行数已定、末行过短」的
-     短标题有益；这里是 2 行的正文段落，不需要。 */
-}
 .sf-secondary {
   color: var(--sf-secondary);
 }
