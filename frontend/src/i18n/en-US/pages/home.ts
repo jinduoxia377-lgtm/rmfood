@@ -232,19 +232,19 @@ export default {
       lead: 'Screenshots of the system interface. Each image only shows the shape and composition of the screen; figures shown are illustrative, not actual business data.',
       items: [
         {
-          name: 'Sign-in · unified identity entry',
-          alt: 'Sign-in interface screenshot',
-          desc: 'Identity, organisation and personal settings enter from one place.',
+          name: 'AI Assistant · formulation dialogue',
+          alt: 'AI Assistant screen: system navigation on the left; a formulation dialogue and input field on the right; figures are sample data.',
+          desc: 'Ask follow-ups on ingredients, ratios and process; replies stay in one thread.',
         },
         {
-          name: 'Settings · interface & accessibility',
-          alt: 'Settings interface screenshot: interface and accessibility options',
-          desc: 'Type size, contrast and reading mode are adjustable in one screen.',
+          name: 'Formulas · composition & versions',
+          alt: 'Formulas screen: system navigation on the left; a formula list with composition counts, version and status on the right; figures are sample data.',
+          desc: 'Search formulas by name and status, then read composition, version and approval progress.',
         },
         {
-          name: 'Settings · theme & display',
-          alt: 'Settings interface screenshot: theme and display options',
-          desc: 'Theme, type size and contrast are adjusted here; switching applies instantly.',
+          name: 'Case Library · reference formulas',
+          alt: 'Case Library screen: system navigation on the left; category filters, statistic cards and a grid of case cards on the right; figures are sample data.',
+          desc: 'Browse past formula cases, filter by category and open one to read.',
         },
       ],
     },

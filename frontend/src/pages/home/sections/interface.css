@@ -74,9 +74,11 @@
   line-height: var(--lh-h3);
   color: var(--text-primary);
 }
-
-/* 鍥剧増鏈綋 鈥斺€?涓?.hp-plate img 鍚屼竴濂楋紙鏂硅銆佹棤鎶曞奖銆?px 鎻忚竟銆乴azy锛夈€?   鈿狅笍 涓夊紶鎴浘缁熶竴鍙栦寒鑹蹭富棰橈紙login-light-mode / settings-page-fix /
-   theme-fix-success锛夛紝涓旈兘**娌℃湁**娣辫壊搴旂敤澶栧３锛堥€氫綋鐧藉簳锛夛紝鏁呬笉闇€瑕佽鍒囥€?   缁熶竴 aspect-ratio 1525/918 + object-fit: cover锛氱涓夊紶婧愬浘 1920脳905 鏇村锛?   鐢?cover 瑁佹帀涓や晶涓€鐐癸紝淇濊瘉涓夋牸楂樺害涓€鑷达紙鍚勬牸楂樼煯涓嶄竴鏄渶鏄剧溂鐨勩€屼笉涓撲笟銆嶏級銆?*/
+/* 图版本体 —— 与 .hp-plate img 同一套框规（方角、无投影、1px 描边、lazy）。
+   ⚠️ 三张截图统一取亮色主题（2026-12 重拍：product-ai / product-formulas /
+   product-cases，1440×867 @ DPR2，侧栏展开，zh-CN），逐像素采样均为亮底、
+   无深色应用外壳，故不需要任何裁切。统一 aspect-ratio 1525/918 + object-fit:
+   cover：源图 768×462 与框同比例，裁切量 < 1px；三格等高，避免高矮不齐。 */
 #hp-main.hp-home .hp-if-cell img {
   display: block;
   width: 100%;

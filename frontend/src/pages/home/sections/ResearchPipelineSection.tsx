@@ -12,8 +12,9 @@ import { useTranslation } from 'react-i18next';
 // 阶段 3-5：节骨架收敛到 SectionShell
 import { SectionShell } from './SectionShell';
 /* 产品图版：经 ESM import 拿到内容哈希（public/ 直链无指纹，重拍不会破缓存）。 */
-// 阶段 1-8：PNG → WebP（无损于观感的 0.84 质量，340 KB → 44 KB）。
-// 这张是 1200 CSS px 宽显示、1920 原尺寸，保留 1920 宽度不动。
+// 2026-12 重拍：与「系统界面」三格同一台相机（1440×867 @ DPR2，亮色、zh-CN、侧栏展开），
+// 产物 1920×1156。旧图是 1920×1080（16:9），放进 1525/918 的框里被 cover 裁掉两侧
+// 各 3.28%；现在源图与框同比例，一像素都不裁。WebP q84：70 KB。
 import workbenchShot from '@/assets/product-workbench.webp';
 
 const STEPS = [
@@ -68,14 +69,16 @@ export function ResearchPipelineSection() {
           ))}
         </ol>
 
-        {/* 图版：产品工作台 —— 全页唯一一张界面实拍。
+        {/* 图版：产品工作台（系统概览）—— 全页唯一一张大幅界面实拍。
             位置理由（不是「好不好看」，是「这句话能不能被图作证」）：
-            这一节的五个环节正是截图里在跑的东西（配方 / 实验 / 批准 / 进行中实验 / 研发趋势），
-            图注不必东拉西扯。放到其余任何一节都只能是「能力的配图」= 纯装饰。
+            这一节的五个环节正是截图里在跑的东西（配方总数 / 实验总数 / 进行中 /
+            已完成 / 研发趋势），图注不必东拉西扯。放到其余任何一节都只能是
+            「能力的配图」= 纯装饰。
             题注语法与 Hero 一致：字在上、hairline 在字下、图在下。
             合规：图注必须写明「数值为示例」——截图里的数字不是业务指标。
-            2026-12 换图：改用 docs/screenshots/screenshot-dashboard.png（1920×1080 亮色
-            主题）。新图无深色应用外壳，故不再做 71px 裁切。 */}
+            2026-12 重拍：不再是 docs/screenshots 里那张 1920×1080 的旧图（16:9，
+            与 1525/918 的框比例不符，被 cover 裁掉两侧各 3.28%，且数据为空态），
+            改用当前构建的实拍 1920×1156，与「系统界面」三格同一台相机。 */}
         <figure className="hp-plate hp-reveal">
           <figcaption className="hp-plate-caption">
             {t('pages.home.innovation.plateCaption')}
@@ -84,7 +87,7 @@ export function ResearchPipelineSection() {
             src={workbenchShot}
             alt={t('pages.home.innovation.plateAlt')}
             width={1920}
-            height={1080}
+            height={1156}
             loading="lazy"
             decoding="async"
             fetchPriority="low"

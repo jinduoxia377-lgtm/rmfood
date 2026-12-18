@@ -235,19 +235,19 @@ export default {
       lead: 'Screenshots der System-Oberfläche. Jedes Bild zeigt nur die Gestalt und den Aufbau des Schirms; die Zahlen im Bild sind beispielhaft, keine realen Geschäftsdaten.',
       items: [
         {
-          name: 'Anmeldung · einheitlicher Identitätszugang',
-          alt: 'Screenshot der Anmeldung mit einheitlichem Identitätszugang',
-          desc: 'Identität, Organisation und persönliche Einstellungen sind an einer Stelle erreichbar.',
+          name: 'KI-Assistent · Formulierungsdialog',
+          alt: 'Screenshot des KI-Assistenten: links die Systemnavigation, rechts der Formulierungsdialog mit Eingabefeld; die Zahlen sind Beispieldaten.',
+          desc: 'Zutaten, Verhältnisse und Verfahren im Dialog nachfragen; Antworten bleiben im selben Verlauf.',
         },
         {
-          name: 'Einstellungen · Oberfläche & Zugänglichkeit',
-          alt: 'Einstellungs-Screenshot: Optionen für Oberfläche und Zugänglichkeit',
-          desc: 'Schriftgröße, Kontrast und Lesemodus sind in einem Schirm verstellbar.',
+          name: 'Formeln · Rezeptur & Versionen',
+          alt: 'Screenshot der Formelübersicht: links die Systemnavigation, rechts die Formelliste mit Zutatenzahl, Version und Status; die Zahlen sind Beispieldaten.',
+          desc: 'Formeln nach Name und Status suchen und Rezeptur, Version sowie Freigabestand prüfen.',
         },
         {
-          name: 'Einstellungen · Theme & Anzeige',
-          alt: 'Einstellungs-Screenshot: Theme- und Anzeigoptionen',
-          desc: 'Theme, Schriftgröße und Kontrast werden hier verstellt; der Wechsel greift sofort.',
+          name: 'Fallbibliothek · Referenzformeln',
+          alt: 'Screenshot der Fallbibliothek: links die Systemnavigation, rechts Kategoriefilter, Kennzahlenkarten und ein Raster von Fallkarten; die Zahlen sind Beispieldaten.',
+          desc: 'Frühere Formulierungsfälle durchsehen, nach Kategorie filtern und zum Lesen öffnen.',
         },
       ],
     },
