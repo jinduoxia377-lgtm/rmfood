@@ -15,6 +15,8 @@ from ..deps import get_current_user, get_db_session
 
 # Shared router for search module.
 from . import router
+from ._redaction import PLACEHOLDER as ENZYME_PLACEHOLDER
+from ._redaction import project_for_viewer
 
 logger = logging.getLogger(__name__)
 
@@ -374,9 +376,17 @@ async def list_snapshots(
 @router.get("/dashboard/overview", summary="实时仪表盘概览")
 async def dashboard_overview(
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
-    """实时仪表盘概览数据 — 从 PostgreSQL 数据库聚合多源统计（公开接口）"""
+    """实时仪表盘概览数据 — 从 PostgreSQL 数据库聚合多源统计（公开接口）
+
+    P0 泄漏收口：匿名响应经 `project_for_viewer` 投影 —— 删除 hydrolysis_enzyme 键、
+    值内酶种名打码，且酶种分布（原以酶名为 key）上卷为单一「已隐去」桶；
+    登录请求原样返回内部看板视图。聚合 SQL 未改动。
+    """
     from datetime import datetime
+
+    is_authenticated = current_user is not None
 
     # ── 1. 基础计数（优先从 PostgreSQL 查询）──
     herb_total_result = await db.execute(select(func.count()).select_from(TCMHerb))
@@ -588,7 +598,16 @@ async def dashboard_overview(
     # 图谱统计（保持原有逻辑）
     graph_stats = await graph_service.get_graph_stats()
 
-    return {
+    # P0 泄漏收口：匿名视角把酶种分布上卷为单一桶（否则每个酶名都变成同名的
+    # 「〔酶种已隐去〕」条目，既无意义又暴露「共几种酶」），计数求和保留量级信息。
+    enzymes_payload = [{"enzyme": k, "count": v} for k, v in top_enzymes]
+    if not is_authenticated:
+        enzymes_payload = (
+            [{"enzyme": ENZYME_PLACEHOLDER, "count": sum(v for _k, v in top_enzymes)}]
+            if top_enzymes else []
+        )
+
+    return project_for_viewer({
         "timestamp": datetime.now().isoformat(),
         "data_source": "postgresql" if (use_herb_db or use_peptide_db) else "memory_fallback",
         "summary": {
@@ -611,12 +630,12 @@ async def dashboard_overview(
         "seq_length_distribution": seq_len_distribution,
         "categories": [{"category": k, "count": v} for k, v in top_categories],
         "activity_types": [{"type": k, "count": v} for k, v in top_activity_types],
-        "enzymes": [{"enzyme": k, "count": v} for k, v in top_enzymes],
+        "enzymes": enzymes_payload,
         "source_organisms": [{"organism": k, "count": v} for k, v in top_organisms],
         "top_herbs_by_ob": high_ob_herbs[:15],
         "top_active_peptides": high_activity_peptides[:20],
         "graph_stats": graph_stats,
-    }
+    }, is_authenticated=is_authenticated)
 
 
 # ═══════════════════════════════════════════

@@ -51,6 +51,8 @@ from .enums import (
     ExperimentStatus,
     FormulaStatus,
     IngredientLotStatus,
+    # 莱茵新闻（Rhein News）状态机
+    NewsStatus,
     NotificationStatus,
     NotificationType,
     ProjectPhase,
@@ -120,6 +122,17 @@ from .ingredient_lot import IngredientLot
 from .knowledge_graph import KGEdge, KGNode
 from .material_field_review import MaterialFieldReview
 from .mcp_server import McpServerConfig
+
+# 莱茵新闻（Rhein News）模块 —— 6 表（03-backend.md §1.2）
+# 必须在此导出：alembic env.py 的 Base.metadata 与运行时 mapper 配置都依赖它
+from .news import (
+    NewsArticle,
+    NewsArticleRevision,
+    NewsArticleTag,
+    NewsArticleTranslation,
+    NewsCategory,
+    NewsTag,
+)
 from .notification import Notification, NotificationPreference
 
 # 组织/租户与 API Key（必须在此注册，否则 SQLAlchemy 配置 Organization 关系时
@@ -201,6 +214,14 @@ __all__ = [
     "SyncAction",
     "SyncStatus",
     "SuggestionType",
+    # 莱茵新闻（Rhein News）
+    "NewsStatus",
+    "NewsCategory",
+    "NewsTag",
+    "NewsArticleTag",
+    "NewsArticle",
+    "NewsArticleTranslation",
+    "NewsArticleRevision",
     # 核心模型
     "User",
     "Formula",

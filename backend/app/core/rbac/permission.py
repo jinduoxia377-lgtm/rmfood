@@ -34,6 +34,14 @@ class Permission:
     # AI服务权限
     AI_USE = "ai:use"
 
+    # 莱茵新闻权限（EDITOR 写稿、REVIEWER 审核+发布、ADMIN 兜底）
+    NEWS_CREATE = "news:create"
+    NEWS_READ = "news:read"
+    NEWS_UPDATE = "news:update"
+    NEWS_DELETE = "news:delete"
+    NEWS_REVIEW = "news:review"
+    NEWS_PUBLISH = "news:publish"
+
     # 用户管理权限
     USER_CREATE = "user:create"
     USER_READ = "user:read"
@@ -78,6 +86,20 @@ ROLE_PERMISSIONS = {
         Permission.EXPERIMENT_READ,
         Permission.DATABASE_SEARCH,
         Permission.AUDIT_VIEW,
+        Permission.NEWS_READ,
+        Permission.NEWS_UPDATE,
+        Permission.NEWS_REVIEW,
+        Permission.NEWS_PUBLISH,
+    ],
+    # 新闻编辑：写稿 + 提交审核；不参与审核/发布（00-方案总览 Q3）
+    UserRole.EDITOR: [
+        Permission.FORMULA_READ,
+        Permission.DATABASE_SEARCH,
+        Permission.AI_USE,
+        Permission.NEWS_CREATE,
+        Permission.NEWS_READ,
+        Permission.NEWS_UPDATE,
+        Permission.NEWS_DELETE,
     ],
     UserRole.ADMIN: [
         Permission.FORMULA_CREATE,
@@ -100,6 +122,12 @@ ROLE_PERMISSIONS = {
         Permission.USER_DELETE,
         Permission.SYSTEM_CONFIG,
         Permission.AUDIT_VIEW,
+        Permission.NEWS_CREATE,
+        Permission.NEWS_READ,
+        Permission.NEWS_UPDATE,
+        Permission.NEWS_DELETE,
+        Permission.NEWS_REVIEW,
+        Permission.NEWS_PUBLISH,
     ],
 }
 

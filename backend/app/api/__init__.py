@@ -16,6 +16,7 @@ from .homepage import router as homepage_router  # 首页数据资产 KPI（公�
 from .knowledge_graph import (
     router as knowledge_graph_router,  # 知识图谱分析（立即加载，智能分析核心功能）
 )
+from .news_admin import router as news_admin_router  # 莱茵新闻管理端（EDITOR/REVIEWER/ADMIN）
 from .oauth2_auth import router as oauth2_router
 from .users import router as users_router
 
@@ -33,6 +34,7 @@ api_router.include_router(databases_router)
 api_router.include_router(knowledge_graph_router)
 api_router.include_router(homepage_router)  # /api/v1/homepage/kpis
 api_router.include_router(collaboration_router)  # /api/v1/collaboration/inquiries
+api_router.include_router(news_admin_router)  # /api/v1/admin/news（莱茵新闻撰写/审核/发布）
 
 # ── 阶段2: 非关键路由延迟注册 ──
 _LAZY_ROUTER_MODULES = [

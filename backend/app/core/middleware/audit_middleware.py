@@ -344,6 +344,14 @@ class AuditMiddleware(BaseHTTPMiddleware if _STARLETTE_AVAILABLE else object):
             if len(self._records) > 10000:
                 self._records = self._records[-5000:]
 
+            # 持久化落库：只落变更类请求（POST/PUT/DELETE/PATCH）与非 2xx（错误/安全事件），
+            # GET 读请求只留内存缓冲，避免健康检查/列表查询灌爆 audit_logs 表。
+            # 异常安全：落库失败仅记日志，绝不影响主流程（外层 except 兜底）。
+            if record.method in ("POST", "PUT", "DELETE", "PATCH") or (
+                record.status_code is not None and record.status_code >= 400
+            ):
+                await self._persist_record(record)
+
             # 根据严重等级选择日志级别输出
             self._emit_log(record)
 
@@ -354,6 +362,47 @@ class AuditMiddleware(BaseHTTPMiddleware if _STARLETTE_AVAILABLE else object):
         except Exception as exc:
             # 审计失败不影响主流程，但要记录下来
             logger.error(f"🛡️ 审计记录失败: {exc}", exc_info=True)
+
+    async def _persist_record(self, record: "AuditRecord") -> None:
+        """把 AuditRecord 持久化到 audit_logs（真实列），metadata 折叠进 details JSON。
+
+        - 用独立 session（不占用请求的 session，避免事务/生命周期耦合）。
+        - 诚实降级：无 DB 列对应的字段（username/severity/status_code/duration/path 等）
+          全部折叠进 details JSON，不臆造列。
+        - 任何异常都吞掉（只记日志），绝不阻断请求主流程。
+        """
+        try:
+            from app.core.database import async_session_maker
+            from app.models.system import AuditLog
+
+            details = {
+                "http_method": record.method,
+                "path": record.path,
+                "status_code": record.status_code,
+                "duration_ms": round(record.duration_ms, 2),
+                "severity": record.severity,
+                "username": record.username,
+                "user_role": record.user_role,
+                "query_params": record.query_params,
+                "checksum_chain": record.checksum_chain,
+                "error": record.error,
+                "request_id": record.request_id,
+            }
+            log = AuditLog(
+                action=record.action,
+                resource_type="http",
+                resource_id=None,
+                user_id=record.user_id,
+                details=details,
+                ip_address=record.client_ip,
+                user_agent=record.user_agent,
+                request_id=record.request_id,
+            )
+            async with async_session_maker() as session:
+                session.add(log)
+                await session.commit()
+        except Exception as exc:  # 落库失败不影响主流程
+            logger.error(f"🛡️ 审计落库失败 (request={record.request_id}): {exc}")
 
     def _compute_chain(self, request_id: str, timestamp: datetime,
                        user_id: Optional[int], status_code: int) -> str:

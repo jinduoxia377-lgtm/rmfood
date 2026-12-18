@@ -9,6 +9,10 @@ class UserRole(str, enum.Enum):
     FORMULATOR = "formulator"
     REVIEWER = "reviewer"
     ADMIN = "admin"
+    # 莱茵新闻编辑角色（03-backend.md §4.2 方案 A）：
+    # users.role 列是 VARCHAR(20)、存大写枚举名、无 CHECK 约束 → 新增成员**零 DB 迁移**。
+    # 语义：EDITOR 写稿/提交审核，REVIEWER 审核+下线，ADMIN 兜底直发（00-方案总览 Q3）。
+    EDITOR = "editor"
 
 
 class FormulaStatus(str, enum.Enum):
@@ -17,6 +21,21 @@ class FormulaStatus(str, enum.Enum):
     APPROVED = "approved"
     PUBLISHED = "published"
     REJECTED = "rejected"
+    ARCHIVED = "archived"
+
+
+class NewsStatus(str, enum.Enum):
+    """莱茵新闻文章状态（6 态，03-backend.md §1.3 / 00-方案总览 D1 裁决）
+
+    DB 列 ``news_articles.status`` 为 ``String(20)``，存 value，不建 PG 枚举、
+    不建 CHECK 约束；应用层用本枚举校验。
+    """
+
+    DRAFT = "draft"
+    PENDING_REVIEW = "pending_review"
+    SCHEDULED = "scheduled"
+    PUBLISHED = "published"
+    OFFLINE = "offline"
     ARCHIVED = "archived"
 
 

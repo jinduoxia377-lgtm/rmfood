@@ -105,6 +105,15 @@ async def get_current_user(
             logger.warning(f"用户已被禁用 (ID={user_id})")
             return None
 
+        # 写入 request.state，供 AuditMiddleware 记录「谁」在操作（此前无人写入，
+        # 导致 HTTP 审计 uid/username 恒为 None）。
+        try:
+            request.state.user_id = user.id
+            request.state.username = user.username
+            request.state.user_role = getattr(user, "role", None)
+        except Exception:
+            pass
+
         return user
 
     except HTTPException as e:
@@ -138,6 +147,30 @@ async def get_current_active_user(
             detail="账户已被禁用，请联系管理员"
         )
 
+    return current_user
+
+
+async def require_user(
+    current_user: Annotated[Optional[User], Depends(get_current_user)]
+) -> User:
+    """严格认证依赖：未登录/令牌无效 → 401（带 WWW-Authenticate: Bearer）。
+
+    为什么不能直接复用 get_current_user：
+    - get_current_user 的 HTTPBearer 是 auto_error=False 的**可选认证**，匿名/无效令牌
+      一律返回 None 而不是抛错。若端点写 `current_user: User = Depends(get_current_user)`
+      再自行 `if current_user is None`，任何漏判都等于"假鉴权"。
+    - 本依赖把"必须登录"做成显式、可复用、可被测试覆盖的单点（P0 泄漏收口用）。
+
+    行为（与 get_current_active_user 等价，但作为严格语义的独立入口保留）：
+    - 无 Authorization/Cookie 令牌、令牌无效/过期、用户不存在/已禁用 → 401 + Bearer 挑战；
+    - 已登录且 is_active → 返回 User。
+    """
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="需要登录后访问",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return current_user
 
 
@@ -277,6 +310,13 @@ def _get_user_permissions(user: User) -> List[str]:
             "experiment:read", "experiment:review",
             "user:read",
             "audit:read",
+            # 新闻：审核 + 发布 + 下线（REVIEWER 不写稿）
+            "news:read", "news:update", "news:review", "news:publish",
+        ],
+        UserRole.EDITOR: [
+            # 新闻编辑：写稿 + 提交审核；无审核/发布权限
+            "news:create", "news:read", "news:update", "news:delete",
+            "formula:read", "ingredient:read", "peptide:read",
         ],
         UserRole.ADMIN: [
             "*",  # 管理员拥有所有权限

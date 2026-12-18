@@ -117,6 +117,22 @@ class Formula(ClassifiedMixin, Base):
     ai_recommendations: Mapped[dict | None] = mapped_column(JSON, default=dict)
     synergy_analysis: Mapped[dict | None] = mapped_column(JSON, default=dict)
 
+    # ── 深度分析结果持久化（迁移 20261203_000001 补齐）──
+    # analysis/save 端点支持 6 类分析：synergy/safety 落下面 synergy_analysis/safety_check，
+    # 其余 4 类落这里。此前这 4 列不存在 → save 静默丢数据（返回 200 但不入库）。
+    stability_analysis: Mapped[dict | None] = mapped_column(
+        JSON, default=dict, comment="稳定性预测分析结果"
+    )
+    taste_analysis: Mapped[dict | None] = mapped_column(
+        JSON, default=dict, comment="风味预测分析结果"
+    )
+    compatibility_analysis: Mapped[dict | None] = mapped_column(
+        JSON, default=dict, comment="兼容性检测分析结果"
+    )
+    effect_prediction: Mapped[dict | None] = mapped_column(
+        JSON, default=dict, comment="效果曲线预测结果"
+    )
+
     # 通用元数据（对应数据库已有列 metadata_json，用于营养摘要等附加信息）
     metadata_json: Mapped[dict | None] = mapped_column("metadata_json", JSON, default=dict)
 

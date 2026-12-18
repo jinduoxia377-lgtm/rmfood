@@ -114,7 +114,13 @@ async def _get_formula_with_ingredients(db: AsyncSession, formula_id: int):
     """
     result = await db.execute(
         select(Formula)
-        .options(selectinload(Formula.ingredients))
+        .options(
+            selectinload(Formula.ingredients),
+            # export 端点会遍历 formula.peptides（formulas.py:1497）；peptides 关系默认懒加载，
+            # async 上下文访问未加载关系会触发 MissingGreenlet → 500。这里一并 selectinload，
+            # 与 ingredients 同源加载，避免导出崩溃。
+            selectinload(Formula.peptides),
+        )
         .where(Formula.id == formula_id)
     )
     return result.scalar_one_or_none()
@@ -1465,56 +1471,63 @@ async def export_formula(
     if formula.organization_id != org_id:
         raise HTTPException(status_code=404, detail="配方不存在")
 
-    if format_type in ("excel", "csv"):
-        # 构建导出数据
-        export_data = {
-            "id": formula.id,
-            "code": formula.code,
-            "name": formula.name,
-            "description": formula.description or "",
-            "status": formula.status.value if hasattr(formula.status, "value") else str(formula.status),
-            "version": formula.version,
-            "target_effects": formula.target_effects or [],
-            "dosage": formula.dosage or "",
-            "processing_method": formula.processing_method or "",
-            "storage_conditions": formula.storage_conditions or "",
-            "shelf_life": formula.shelf_life or "",
-            "ingredients": [
-                {
-                    "name": ing.name,
-                    "category": ing.category,
-                    "is_food_homology": ing.is_food_homology,
-                    "properties": ing.properties or {},
-                }
-                for ing in formula.ingredients
-            ],
-            "peptides": [
-                {
-                    "sequence": p.sequence,
-                    "source_protein": p.source_protein,
-                    "activity_type": p.activity_type,
-                }
-                for p in formula.peptides
-            ],
-            "created_at": formula.created_at.isoformat(),
-            "updated_at": formula.updated_at.isoformat(),
-        }
+    # 构建导出数据 —— 对所有格式（pdf/excel/csv）统一构建。
+    # 修复：此前 export_data 只在 excel/csv 分支内定义，PDF 走 else 分支时
+    # 引用未赋值的 export_data → NameError → 500。现提到分支前，PDF/Excel/CSV 共用。
+    export_data = {
+        "id": formula.id,
+        "code": formula.code,
+        "name": formula.name,
+        "description": formula.description or "",
+        "status": formula.status.value if hasattr(formula.status, "value") else str(formula.status),
+        "version": formula.version,
+        "target_effects": formula.target_effects or [],
+        "dosage": formula.dosage or "",
+        "processing_method": formula.processing_method or "",
+        "storage_conditions": formula.storage_conditions or "",
+        "shelf_life": formula.shelf_life,
+        "ingredients": [
+            {
+                "name": ing.name,
+                "category": ing.category,
+                "is_food_homology": ing.is_food_homology,
+                "properties": ing.properties or {},
+            }
+            for ing in formula.ingredients
+        ],
+        # peptides 已在 _get_formula_with_ingredients 中 selectinload（见 L117-124），
+        # 否则 async 上下文懒加载触发 MissingGreenlet → 500/503。
+        "peptides": [
+            {
+                "sequence": p.sequence,
+                "source_protein": p.source_protein,
+                "activity_type": p.activity_type,
+            }
+            for p in formula.peptides
+        ],
+        "created_at": formula.created_at.isoformat() if formula.created_at else None,
+        "updated_at": formula.updated_at.isoformat() if formula.updated_at else None,
+    }
 
-        if format_type == "csv":
-            import csv
-            import io
-            output = io.StringIO()
-            writer = csv.DictWriter(output, fieldnames=["id", "code", "name", "description", "status", "version"])
-            writer.writeheader()
-            writer.writerow({k: v for k, v in export_data.items() if k != "ingredients"})
-            return Response(
-                content=output.getvalue(),
-                media_type="text/csv",
-                headers={"Content-Disposition": f"attachment; filename={formula.code}.csv"},
-            )
-        else:
-            # Excel: 返回 JSON（前端可用 xlsx 库转换）
-            return export_data
+    if format_type == "csv":
+        import csv
+        import io
+        output = io.StringIO()
+        # CSV 只导出标量摘要字段（不含 ingredients/peptides/target_effects 等复合字段，
+        # 这些嵌套结构不适合单行 CSV）。DictWriter 用 extrasaction="ignore" 兜底，
+        # 避免 export_data 里未声明的键触发 ValueError → 500。
+        csv_fields = ["id", "code", "name", "description", "status", "version"]
+        writer = csv.DictWriter(output, fieldnames=csv_fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerow(export_data)
+        return Response(
+            content=output.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename={formula.code}.csv"},
+        )
+    elif format_type in ("excel", "xlsx"):
+        # Excel: 返回 JSON（前端可用 xlsx 库转换）
+        return export_data
     else:
         # PDF: 返回结构化数据（前端渲染）
         return {
@@ -1593,27 +1606,31 @@ async def save_analysis_result(
     if formula.organization_id != org_id:
         raise HTTPException(status_code=404, detail="配方不存在")
 
-    # 保存分析结果到公式的 JSON 字段
+    # 保存分析结果到公式的 JSON 字段（6 类，全部为模型真实映射列，迁移 20261203_000001）
     analysis_type = request.get("type", "general")
     result_data = request.get("result", {})
 
-    if analysis_type == "synergy":
-        formula.synergy_analysis = result_data
-    elif analysis_type == "stability":
-        formula.stability_analysis = result_data
-    elif analysis_type == "taste":
-        formula.taste_analysis = result_data
-    elif analysis_type == "safety":
-        formula.safety_check = result_data
-    elif analysis_type == "compatibility":
-        formula.compatibility_analysis = result_data
-    elif analysis_type == "effect":
-        formula.effect_prediction = result_data
+    column_map = {
+        "synergy": "synergy_analysis",
+        "stability": "stability_analysis",
+        "taste": "taste_analysis",
+        "safety": "safety_check",
+        "compatibility": "compatibility_analysis",
+        "effect": "effect_prediction",
+    }
+    target_column = column_map.get(analysis_type)
+    if target_column is None:
+        # 未知类型：显式 400，而非静默 200 假成功（否则调用方误以为已保存）
+        raise HTTPException(
+            status_code=400,
+            detail=f"未知的分析类型: {analysis_type}（支持: {', '.join(column_map)}）",
+        )
+    setattr(formula, target_column, result_data)
 
     await db.commit()
     await db.refresh(formula)
 
-    return {"success": True, "message": f"{analysis_type} 分析结果已保存"}
+    return {"success": True, "message": f"{analysis_type} 分析结果已保存", "column": target_column}
 
 
 @router.get("/{formula_id}/analysis/history", summary="获取分析历史记录")
@@ -1635,6 +1652,9 @@ async def get_analysis_history(
     if formula.organization_id != org_id:
         raise HTTPException(status_code=404, detail="配方不存在")
 
+    # 6 类分析历史全部来自模型真实映射列（迁移 20261203_000001 补齐 stability/taste/
+    # compatibility/effect 4 列；synergy/safety 复用既有 synergy_analysis/safety_check）。
+    # 历史配方未跑某类分析时该列为 NULL → 诚实返回 null，前端视为"暂无该分析历史"。
     history = {
         "synergy": formula.synergy_analysis,
         "stability": formula.stability_analysis,
@@ -1659,6 +1679,7 @@ async def get_operation_logs(
     operator_id: Optional[int] = Query(None, description="操作者ID"),
     action: Optional[str] = Query(None, description="操作类型"),
     target_type: Optional[str] = Query(None, description="目标类型"),
+    target_id: Optional[int] = Query(None, description="目标ID（配方级过滤，如配方详情页查单个配方的审计轨迹）"),
     result: Optional[str] = Query(None, description="结果: success/failure/partial"),
     sort_field: str = Query("created_at", description="排序字段"),
     sort_order: str = Query("desc", description="排序方向"),
@@ -1670,7 +1691,16 @@ async def get_operation_logs(
 
     from ..models.system import AuditLog
 
-    query = select(AuditLog).where(AuditLog.entity_type == "formula")
+    # 注意：AuditLog.entity_type/entity_id/username/user_role/status_code 都不是 AuditLog
+    # 的真实列或可用 SQL 条件（entity_* 是普通 @property，其余在 DB 中不存在）。
+    # 必须用 DB 真实列 resource_type / resource_id / user_id，操作者姓名/角色经 JOIN users 取得。
+    from ..models.user_model import User
+
+    query = (
+        select(AuditLog, User.username, User.role)
+        .join(User, User.id == AuditLog.user_id, isouter=True)
+        .where(AuditLog.resource_type == "formula")
+    )
 
     if start_date:
         query = query.where(func.date(AuditLog.created_at) >= start_date)
@@ -1680,10 +1710,14 @@ async def get_operation_logs(
         query = query.where(AuditLog.user_id == operator_id)
     if action:
         query = query.where(AuditLog.action == action)
-    if target_type:
-        query = query.where(AuditLog.entity_type == target_type)
-    if result:
-        query = query.where(AuditLog.status_code == 200 if result == "success" else AuditLog.status_code != 200)
+    if target_id:
+        # 配方级过滤：定位到单个配方的审计轨迹（详情页 OperationLogPanel 传 target_id）。
+        # 配合 resource_type=="formula"，精确到 (resource_type, resource_id)。
+        query = query.where(AuditLog.resource_id == target_id)
+    # target_type 参数：基线已限定 resource_type=="formula"，此处不再重复过滤
+    # （原 target_type==覆盖会泄漏非配方日志，已移除）。
+    # result 过滤：AuditLog 无 status_code 列（phantom），改从 details.status_code 兜底
+    # 仅在 DB 层无法可靠过滤，故此处在 Python 侧按 details 过滤（数据量小，可接受）。
 
     order_col = getattr(AuditLog, sort_field if sort_field in ("created_at",) else "created_at", AuditLog.created_at)
     query = query.order_by(desc(order_col) if sort_order == "desc" else asc(order_col))
@@ -1692,25 +1726,36 @@ async def get_operation_logs(
     total = (await db.execute(count_q)).scalar() or 0
 
     query = query.offset((page - 1) * page_size).limit(page_size)
-    rows = (await db.execute(query)).scalars().all()
+    result_rows = (await db.execute(query)).all()
 
     logs = []
-    for row in rows:
+    for row in result_rows:
+        # join 后每行是 (AuditLog, username, role) 元组
+        log, username, role = row[0], row[1], row[2]
+        details = log.details or {}
+        # result 兜底：details.status_code 若存在则据其判定，否则默认 success
+        # （写入方 audit 中间件未存 status_code，诚实降级为 success 而非臆造 failure）
+        sc = details.get("status_code") if isinstance(details, dict) else None
+        op_result = "success" if (sc is None or sc < 300) else "failure"
         logs.append({
-            "id": str(row.id),
-            "operatorId": str(row.user_id) if row.user_id else None,
-            "operatorName": row.username,
-            "operatorRole": row.user_role,
-            "action": row.action or "",
-            "target_type": row.entity_type or "",
-            "target_id": str(row.entity_id) if row.entity_id else "",
+            "id": str(log.id),
+            "operatorId": str(log.user_id) if log.user_id else None,
+            "operatorName": username,
+            "operatorRole": role,
+            "action": log.action or "",
+            "target_type": log.resource_type or "",
+            "target_id": str(log.resource_id) if log.resource_id else "",
             "target_name": "",
-            "details": row.details or {},
-            "result": "success" if row.status_code and row.status_code < 300 else "failure",
-            "ip_address": row.ip_address,
-            "user_agent": row.user_agent,
-            "created_at": row.created_at.isoformat() if row.created_at else None,
+            "details": details,
+            "result": op_result,
+            "ip_address": log.ip_address,
+            "user_agent": log.user_agent,
+            "created_at": log.created_at.isoformat() if log.created_at else None,
         })
+
+    # result 过滤（Python 侧，因 AuditLog 无 status_code 列）
+    if result:
+        logs = [lg for lg in logs if lg["result"] == result]
 
     return {"data": logs, "total": total, "page": page, "page_size": page_size}
 

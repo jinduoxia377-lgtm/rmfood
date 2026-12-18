@@ -325,11 +325,31 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     - 自动清理过期记录
     """
 
+    # ── 公开只读命名空间放行（00-方案总览 §5.3 上线阻塞项 P0）──
+    # 生产全局配额是 30 次/分/IP，而公开新闻一屏就要 3~5 个请求（列表+分类+标签+
+    # sitemap），正常浏览必然被 429 打挂。这里**仅**对 GET/HEAD 的
+    # /api/v1/public/news* 放行，改由该路由自带的端点级 rate_limit_dependency
+    # （列表 60/min、搜索 30/min、详情 120/min、分类/标签/XML 60/min）+ CDN 缓存
+    # 承担；写方法（如阅读上报 POST）仍走全局限流，保留防刷能力。
+    # 不扩大到整个 /public：肽目录等公开只读端点尚无端点级限流，保留全局保护。
+    PUBLIC_READ_PREFIXES: tuple[str, ...] = ("/api/v1/public/news",)
+    PUBLIC_READ_METHODS = frozenset({"GET", "HEAD"})
+
+    @classmethod
+    def is_public_read(cls, method: str, path: str) -> bool:
+        """该请求是否属于「公开只读」放行范围（供单测直接断言）。"""
+        return method in cls.PUBLIC_READ_METHODS and any(
+            path.startswith(prefix) for prefix in cls.PUBLIC_READ_PREFIXES
+        )
+
     def __init__(self, app, config: Optional[RateLimitConfig] = None):
         super().__init__(app)
         self.limiter = SlidingWindowRateLimiter(config)
 
     async def dispatch(self, request: Request, call_next):
+        if self.is_public_read(request.method, request.url.path):
+            return await call_next(request)
+
         client_ip = self._get_client_ip(request)
         user_agent = request.headers.get("user-agent", "")[:200]
 
@@ -989,6 +1009,13 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
         # CSRF cookie 不可靠，与 pre-register 对称）。安全性由 IP 限流 + 邮箱冷却 + 幂等
         # 唯一索引保障，且仅入库联系方式、无副作用、无医学解读。
         if request.url.path.startswith("/api/v1/collaboration/inquiries"):
+            return await call_next(request)
+        # 莱茵新闻公开读端点豁免 CSRF（03-backend.md §6.4）：
+        # P6 阅读上报是**匿名 POST**，访客没有 CSRF cookie → 双提交必然 403。
+        # 安全性由端点级 60 次/分/IP 限流 + 1h/slug/IP 去重 + 条件 UPDATE 保障，
+        # 且该端点只做 view_count+1、无可利用副作用。范围限定 /api/v1/public/news，
+        # 不扩大到整个 /public（肽目录等只读 GET 本就无 CSRF 面）。
+        if request.url.path.startswith("/api/v1/public/news"):
             return await call_next(request)
         # 白名单申请流程端点豁免 CSRF（未登录访客提交，与 pre-register 对称）
         if request.url.path.startswith("/api/v1/auth/whitelist"):

@@ -11,13 +11,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...models import (
     BioactivePeptide,
     TCMHerb,
+    User,
 )
 from ...services.data_sources.graph_service import graph_service
 from ...services.peptide_analyzer.activity_resolver import resolve_activity
-from ..deps import get_db_session
+from ..deps import get_current_user, get_db_session
 
 # Shared router for dashboard module.
 from . import router
+from ._redaction import project_for_viewer
 
 logger = logging.getLogger(__name__)
 
@@ -143,6 +145,7 @@ async def ranking_food_homology(
 @router.get("/ranking/active-peptides", summary="高活性肽活性排行")
 async def ranking_active_peptides(
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     高活性肽活性排行 — 基于 PostgreSQL 活性肽数据的 ACE 抑制肽活性排名
@@ -150,7 +153,12 @@ async def ranking_active_peptides(
     （值越小活性越高）；activity_value 并列时按 activity_score 降序打破平局
     活性评分公式: activity_score = (1000 / (activity_value + 0.01)) * log(seq_length + 1)
     （公开接口，无需认证）
+
+    P0 泄漏收口：匿名响应经 `project_for_viewer` 投影 —— 删除 hydrolysis_enzyme 键，
+    其余字段值里的酶种名打码为「〔酶种已隐去〕」；登录请求原样返回内部视图。
+    聚合 SQL 未改动（内部看板口径不变）。
     """
+    is_authenticated = current_user is not None
     from datetime import datetime
     from math import log
 
@@ -216,12 +224,12 @@ async def ranking_active_peptides(
         )
         total = total_result.scalar() or 0
 
-        return {
+        return project_for_viewer({
             "items": top20,
             "total": total,
             "generated_at": datetime.now().isoformat(),
             "data_source": "database",
-        }
+        }, is_authenticated=is_authenticated)
 
     # ── Fallback: 内存数据 ──
     from ...services.data_sources.dfbp_client import DFBP_PEPTIDE_DATABASE
@@ -264,11 +272,11 @@ async def ranking_active_peptides(
     for i, item in enumerate(top20, 1):
         item["rank"] = i
 
-    return {
+    return project_for_viewer({
         "items": top20,
         "total": len(candidates),
         "generated_at": datetime.now().isoformat(),
-    }
+    }, is_authenticated=is_authenticated)
 
 
 @router.get("/dashboard/trends", summary="数据趋势分析")
@@ -554,12 +562,17 @@ async def get_search_suggestions(
 async def cross_database_search(
     herb_name: str = Query(..., min_length=1, description="药材名称"),
     db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     交叉检索 — 根据药材名检索相关活性肽和化合物信息
     用于发现药材-食物蛋白-活性肽之间的潜在关联（公开接口）
+
+    P0 泄漏收口：匿名响应的 related_peptides 经 `project_for_viewer` 投影 ——
+    删除 hydrolysis_enzyme 键并对值内酶种名打码；登录请求原样返回内部视图。
     """
     # ── 数据库优先：查找目标药材 ──
+    is_authenticated = current_user is not None
     target_herb = None
     is_from_db = False
 
@@ -677,7 +690,7 @@ async def cross_database_search(
 
     related_peptides.sort(key=lambda x: x["relevance_score"], reverse=True)
 
-    return {
+    return project_for_viewer({
         "herb": {
             "name_cn": target_herb["name_cn"],
             "name_latin": target_herb["name_latin"],
@@ -694,7 +707,7 @@ async def cross_database_search(
             "high_relevance_peptides": len([p for p in related_peptides if p["relevance_score"] >= 5]),
         },
         "data_source": "database" if is_from_db else "memory_fallback",
-    }
+    }, is_authenticated=is_authenticated)
 
 
 @router.get("/data-quality")

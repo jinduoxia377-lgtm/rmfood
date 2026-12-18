@@ -23,10 +23,11 @@ from ...services.peptide_analyzer.activity_resolver import (
     resolve_activity,
 )
 from ...services.search.ttl_cache import search_result_cache
-from ..deps import get_current_user, get_db_session
+from ..deps import get_current_user, get_db_session, require_user
 
 # Shared router for peptides module.
 from . import router
+from ._redaction import ENZYME_RE, ENZYME_TOKENS, redact_enzyme_text
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,55 @@ EXPORT_MAX_ROWS = 100_000
 
 # 逐条文献 DOI 溯源的 provenance 值（区分「逐条 DOI 确证」vs「数据库级 APD 背书」）
 PROVENANCE_LITERATURE = "literature_confirmed"
+
+# ── P0 泄漏收口：内部/机密字段的对外可见性 ─────────────────────────────
+# hydrolysis_enzyme（酶种）属企业机密（方案 S1/S3 已拍板：一律隐藏，含泛称），
+# **任何身份都不下发**，故列表/详情构造响应时根本不写入该键。
+#
+# food_material_id（内部食材关联 ID）与 needs_review（内部审核态）是内部字段：
+# - 匿名：不下发（采用「删除键」而非置 None——不向匿名响应暴露字段名，
+#   也避免前端把 null 误读为「该肽没有酶/无需复核」）；
+# - 登录：保留（内部数据库页需要「待复核」标记与食材关联）。
+_ANON_HIDDEN_FIELDS = ("food_material_id", "needs_review")
+
+
+def _strip_confidential(item: dict) -> dict:
+    """从单条响应中移除机密字段（hydrolysis_enzyme 绝不下发）。
+
+    防御性兜底：正常路径已不写入该键，此处再兜一次，防止未来有人把
+    p.hydrolysis_enzyme 加回构造处而绕过收口。
+    """
+    return {k: v for k, v in item.items() if k != "hydrolysis_enzyme"}
+
+
+# 匿名视角下 evidence_note 的酶种打码：复用共享投影工具（单一词表，避免多处漂移）。
+# 背景：evidence_note 是**公开 PubMed 文献原文片段**，但其中会带出酶种名
+# （实测全库仅 16 行命中：3 lit + 13 pubmed_audited，如「…papain/ficin 酶解…」）。
+# 对外发布口径要求「任何酶名值不外露」，故匿名视角统一替换为占位符，
+# 不删除原句（保留文献可读性），也不影响登录用户的内部视图。
+_ANON_ENZYME_TOKENS = ENZYME_TOKENS
+_ANON_ENZYME_RE = ENZYME_RE
+_redact_enzyme_terms = redact_enzyme_text
+
+
+def _project_for_viewer(items: list[dict], *, is_authenticated: bool) -> list[dict]:
+    """按查看者身份投影列表响应（不修改入参，避免污染进程内 TTL 缓存）。
+
+    匿名：删除 _ANON_HIDDEN_FIELDS 中的内部字段，并对 evidence_note 的酶种打码；
+    登录：保留内部字段（needs_review / food_material_id），但水解酶一律不下发。
+    """
+    if is_authenticated:
+        return [_strip_confidential(i) for i in items]
+    projected = []
+    for i in items:
+        out = {
+            k: v for k, v in i.items()
+            if k not in _ANON_HIDDEN_FIELDS and k != "hydrolysis_enzyme"
+        }
+        if "evidence_note" in out:
+            out["evidence_note"] = _redact_enzyme_terms(out["evidence_note"])
+        projected.append(out)
+    return projected
 
 
 def _derive_traceability(provenance, literature_doi) -> str:
@@ -589,7 +639,15 @@ async def search_peptides(
     )
     cached = search_result_cache.get(cache_key)
     if cached is not None:
-        return cached
+        # P0 泄漏收口：缓存里存的是「登录可见的完整内部视图」，按当前查看者再投影，
+        # 保证匿名请求永远拿不到 needs_review / food_material_id（缓存 key 不含身份，
+        # 故投影必须发生在缓存读取之后，而不是缓存写入之前）。
+        return {
+            **cached,
+            "items": _project_for_viewer(
+                cached["items"], is_authenticated=current_user is not None
+            ),
+        }
 
     # ── 理化范围参数合法性校验（min<=max；非法 400 而非静默空集）──
     for lo, hi, label in (
@@ -875,7 +933,7 @@ async def search_peptides(
                 "net_charge": getattr(p, "net_charge", None),
                 "isoelectric_point": getattr(p, "isoelectric_point", None),
                 "hydrophobicity": getattr(p, "hydrophobicity", None),
-                "hydrolysis_enzyme": p.hydrolysis_enzyme,
+                # P0 泄漏收口：不写入 hydrolysis_enzyme（酶种属企业机密，任何身份都不下发）
                 # D4 肽链长度分级（派生回显，便于前端展示/核对；NULL=未知残基数）
                 "chain_length_class": _classify_chain_length(p.length),
                 "length": p.length,
@@ -895,8 +953,14 @@ async def search_peptides(
             "page": page,
             "page_size": page_size,
         }
+        # 缓存存「登录可见的完整内部视图」（不含水解酶），匿名读取时再投影剥离内部字段
         search_result_cache.put(cache_key, result)
-        return result
+        return {
+            **result,
+            "items": _project_for_viewer(
+                result["items"], is_authenticated=current_user is not None
+            ),
+        }
 
     # Fallback: 从内存知识库搜索
     from ...services.data_sources.dfbp_client import DFBP_PEPTIDE_DATABASE
@@ -972,7 +1036,7 @@ async def search_peptides(
                 "activity_display": act["activity_display"],
                 "needs_review": pep.get("needs_review"),
                 "molecular_weight": pep.get("molecular_weight"),
-                "hydrolysis_enzyme": pep.get("hydrolysis_enzyme"),
+                # P0 泄漏收口：不写入 hydrolysis_enzyme（酶种属企业机密，任何身份都不下发）
                 "chain_length_class": _classify_chain_length(pep.get("length")),
                 "length": pep.get("length"),
                 # 内存库无溯源/食材关联列，填默认值保持响应结构一致
@@ -992,7 +1056,7 @@ async def search_peptides(
     total_fb = len(results)
     paginated = results[(page - 1) * page_size : page * page_size]
     return {
-        "items": paginated,
+        "items": _project_for_viewer(paginated, is_authenticated=current_user is not None),
         "total": total_fb,
         "page": page,
         "page_size": page_size,
@@ -1027,12 +1091,18 @@ async def export_peptides_csv(
     sort: str = Query("sequence"),
     order: str = Query("asc", pattern="^(asc|desc)$"),
     db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(get_current_user),
+    # P0 泄漏收口：必须登录（严格依赖 → 匿名 401）。注意不能复用 get_current_user：
+    # 它是 auto_error=False 的可选认证，匿名只会返回 None，等于假鉴权。
+    current_user: User = Depends(require_user),
 ):
     """按当前筛选导出全部匹配行 CSV（无分页；安全上限 EXPORT_MAX_ROWS）。
 
+    鉴权（P0 收口）：必须登录，匿名/无效令牌 → 401（WWW-Authenticate: Bearer）。
     列与前端 PeptidesTab 导出 CSV 一致；理化 NULL 导空串（不导 0，与列表诚实一致）。
     值多为受控码/原文（诚实导出库内实值）；链长分级用中文标签（有后端常量）。
+
+    列数变更（P0，21 列，原 22 列）：已**移除「水解酶」列**——酶种（含商品酶名与
+    通用蛋白酶名）属企业机密，方案 S1/S3 已拍板「一律隐藏」，故即使登录用户也不导出。
     """
     conditions, _ = await _peptide_filter_conditions(
         db,
@@ -1069,10 +1139,12 @@ async def export_peptides_csv(
     def _physico(v, digits: int) -> str:
         return "" if v is None else f"{float(v):.{digits}f}"
 
+    # P0 泄漏收口：列数 22 → 21，移除「水解酶」（企业机密，任何身份都不导出）。
+    # 前端 PeptidesTab 只把响应当二进制 blob 下载，不解析列，故列数变化不影响调用方。
     headers = [
         "序列", "长度", "链长分级", "来源蛋白", "来源生物", "来源界",
         "来源类型", "活性类型", "功能码", "活性值", "单位",
-        "效价方向", "分子量(Da)", "净电荷", "等电点(pI)", "疏水性(KD)", "水解酶", "溯源分层",
+        "效价方向", "分子量(Da)", "净电荷", "等电点(pI)", "疏水性(KD)", "溯源分层",
         "文献DOI", "可溯源性", "待复核",
         "机理证据等级",
     ]
@@ -1100,7 +1172,7 @@ async def export_peptides_csv(
             _physico(getattr(p, "net_charge", None), 2),
             _physico(getattr(p, "isoelectric_point", None), 2),
             _physico(getattr(p, "hydrophobicity", None), 3),
-            _cell(p.hydrolysis_enzyme),
+            # P0 泄漏收口：不导出 p.hydrolysis_enzyme（酶种属企业机密）
             _cell(p.provenance),
             _cell(p.literature_doi),
             _derive_traceability(p.provenance, p.literature_doi),
@@ -1221,13 +1293,26 @@ async def get_peptide_types(
     }
 
 
+def _project_detail_for_viewer(payload: dict, *, is_authenticated: bool) -> dict:
+    """详情端点按查看者身份投影（列表投影的单条版本）。
+
+    匿名：删除 needs_review / food_material_id；水解酶任何身份都不下发。
+    """
+    return _project_for_viewer([payload], is_authenticated=is_authenticated)[0]
+
+
 @router.get("/peptides/{peptide_id}", summary="活性肽详情")
 async def get_peptide_detail(
     peptide_id: int,
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    """获取活性肽完整信息（支持内存数据负数 ID）"""
+    """获取活性肽完整信息（支持内存数据负数 ID）。
+
+    P0 泄漏收口：匿名不下发 needs_review / food_material_id（删键，不置 None）；
+    hydrolysis_enzyme 对任何身份都不下发（酶种属企业机密）。
+    """
+    is_authenticated = current_user is not None
     # 负数 ID：从内存知识库获取
     if peptide_id < 0:
         from ...services.data_sources.dfbp_client import DFBP_PEPTIDE_DATABASE
@@ -1239,7 +1324,7 @@ async def get_peptide_detail(
             _val, _unit, _act = _suppress_synthetic_quant(
                 pep, pep.get("activity_value"), pep.get("activity_unit", ""), _act
             )
-            return {
+            payload = {
                 "id": peptide_id,
                 "sequence": pep.get("sequence", ""),
                 "source_protein": pep.get("source_protein", ""),
@@ -1256,13 +1341,16 @@ async def get_peptide_detail(
                 "activity_display": _act["activity_display"],
                 "needs_review": pep.get("needs_review"),
                 "molecular_weight": pep.get("molecular_weight"),
-                "hydrolysis_enzyme": pep.get("hydrolysis_enzyme"),
+                # P0 泄漏收口：不写入 hydrolysis_enzyme（酶种属企业机密，任何身份都不下发）
                 "chain_length_class": _classify_chain_length(pep.get("length")),
                 "length": pep.get("length"),
                 "provenance": pep.get("provenance"),
                 "dfbp_id": pep.get("dfbp_id"),
                 "literature_doi": pep.get("literature_doi"),
             }
+            return _project_detail_for_viewer(
+                payload, is_authenticated=is_authenticated
+            )
         raise HTTPException(404, detail="活性肽不存在")
 
     peptide = (await db.execute(
@@ -1276,7 +1364,7 @@ async def get_peptide_detail(
     act_value, act_unit, act = _suppress_synthetic_quant(
         peptide, peptide.activity_value, peptide.activity_unit, act
     )
-    return {
+    return _project_detail_for_viewer({
         "id": peptide.id,
         "name": getattr(peptide, "name", None),
         "sequence": peptide.sequence,
@@ -1313,7 +1401,7 @@ async def get_peptide_detail(
         "net_charge": getattr(peptide, "net_charge", None),
         "isoelectric_point": getattr(peptide, "isoelectric_point", None),
         "hydrophobicity": getattr(peptide, "hydrophobicity", None),
-        "hydrolysis_enzyme": peptide.hydrolysis_enzyme,
+        # P0 泄漏收口：不写入 hydrolysis_enzyme（酶种属企业机密，任何身份都不下发）
         # D4 派生分级 + 残基数
         "chain_length_class": _classify_chain_length(peptide.length),
         "length": peptide.length,
@@ -1329,7 +1417,7 @@ async def get_peptide_detail(
         "traceability": _derive_traceability(
             peptide.provenance, peptide.literature_doi
         ),
-    }
+    }, is_authenticated=is_authenticated)
 
 
 # ═══════════════════════════════════════════

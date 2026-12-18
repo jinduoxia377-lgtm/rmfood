@@ -2,6 +2,7 @@
 
 - GET /databases/rmchm/herbs         — RMCHM 中药材检索（714+ 种）
 - GET /databases/rmchm/herbs/:id     — RMCHM 药材详情（含化合物/靶点/疾病）
+- GET /databases/rmchm/herbs/:id/relations — RMCHM 药材成分/靶点/疾病明细（公开只读）
 - GET /databases/rmchm/stats         — RMCHM 统计
 - GET /databases/cfam/herbs          — CFAM 官方药食同源目录（111 条）
 - GET /databases/cfam/herbs/:id      — CFAM 药材详情
@@ -13,10 +14,10 @@ from __future__ import annotations
 import logging
 import os
 import re
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db_session
@@ -93,6 +94,149 @@ async def get_rmchm_herb_detail(
     if not herb:
         raise HTTPException(status_code=404, detail=f"RMCHM 药材未找到: id={herb_id}")
     return {"success": True, "data": herb.to_dict(include_relations=True)}
+
+
+def _to_float(value: Any) -> Optional[float]:
+    """把 PostgreSQL DECIMAL 列（asyncpg 返回 Decimal）转成 JSON 友好的 float。
+
+    None 原样返回，让前端能区分「缺失」与「0」。
+    """
+    return float(value) if value is not None else None
+
+
+@router.get("/rmchm/herbs/{herb_id}/relations", summary="RMCHM 药材成分/靶点/疾病明细")
+async def get_rmchm_herb_relations(
+    herb_id: int,
+    limit: int = Query(20, ge=1, le=50),
+    db: AsyncSession = Depends(get_db_session),
+):
+    """公开只读：按药材返回成分 / 靶点 / 疾病明细（分页上限由 limit 控制）。
+
+    为什么用裸 SQL：rmchm_herb_compounds / rmchm_herb_targets / rmchm_herb_diseases
+    这三张明细表是 scripts/merge_to_rmchm.py 建表时直接用 DDL 创建的，项目里既没有
+    对应的 ORM 模型、relationship，也没有 alembic 迁移。为了不新增模型/迁移（也避免
+    触发 metadata 变更），这里用 SQLAlchemy Core 的 text() + 绑定参数查询。
+
+    为什么返回真实计数：rmchm_herbs.compounds_count / targets_count / diseases_count
+    这三列是导入时快照出来的统计值，已知不可信（compounds_count 有 35 处与实际不符，
+    targets_count / diseases_count 被封顶在 50）。前端需要可信口径，因此 counts 一律
+    用 SELECT COUNT(*) 实算，且不受 limit 影响。
+
+    覆盖情况：228 味药材完全没有明细数据，此时正常返回 200 + 三个空数组 + 全 0 计数，
+    不抛 404（只有药材本身不存在才 404，与详情接口语义一致）。
+    """
+    # 先按主键取 rmchm_id：既判断药材是否存在（与详情接口同样的 404 文案），
+    # 又让后面三张明细表复用同一个 rmchm_id，避免重复读 rmchm_herbs。
+    rmchm_id = (
+        await db.execute(select(RMCHMHerb.rmchm_id).where(RMCHMHerb.id == herb_id))
+    ).scalar_one_or_none()
+    if rmchm_id is None:
+        raise HTTPException(status_code=404, detail=f"RMCHM 药材未找到: id={herb_id}")
+
+    params = {"rmchm_id": rmchm_id, "limit": limit}
+
+    # 成分：真实总数 + 按成药性（OB）倒序取前 limit 条；NULL 排最后，避免空值占据首屏。
+    compounds_count = (
+        await db.execute(
+            text("SELECT COUNT(*) FROM rmchm_herb_compounds WHERE rmchm_id = :rmchm_id"),
+            params,
+        )
+    ).scalar() or 0
+    compound_rows = (
+        await db.execute(
+            text(
+                """
+                SELECT compound_name, mol_id, ob, dl, mw
+                FROM rmchm_herb_compounds
+                WHERE rmchm_id = :rmchm_id
+                ORDER BY ob DESC NULLS LAST
+                LIMIT :limit
+                """
+            ),
+            params,
+        )
+    ).mappings().all()
+
+    # 靶点：按名称升序；只暴露前端需要的 name/tar_id/kegg，不返回 drugbank_id 等内部列。
+    targets_count = (
+        await db.execute(
+            text("SELECT COUNT(*) FROM rmchm_herb_targets WHERE rmchm_id = :rmchm_id"),
+            params,
+        )
+    ).scalar() or 0
+    target_rows = (
+        await db.execute(
+            text(
+                """
+                SELECT target_name, tar_id, kegg
+                FROM rmchm_herb_targets
+                WHERE rmchm_id = :rmchm_id
+                ORDER BY target_name ASC
+                LIMIT :limit
+                """
+            ),
+            params,
+        )
+    ).mappings().all()
+
+    # 疾病：按名称升序；只暴露 name/icd10，不返回 dis_id/icd9。
+    diseases_count = (
+        await db.execute(
+            text("SELECT COUNT(*) FROM rmchm_herb_diseases WHERE rmchm_id = :rmchm_id"),
+            params,
+        )
+    ).scalar() or 0
+    disease_rows = (
+        await db.execute(
+            text(
+                """
+                SELECT disease_name, icd10
+                FROM rmchm_herb_diseases
+                WHERE rmchm_id = :rmchm_id
+                ORDER BY disease_name ASC
+                LIMIT :limit
+                """
+            ),
+            params,
+        )
+    ).mappings().all()
+
+    return {
+        "success": True,
+        "data": {
+            "rmchm_id": rmchm_id,
+            "compounds": [
+                {
+                    "name": r["compound_name"] or "",
+                    "mol_id": r["mol_id"] or "",
+                    "ob": _to_float(r["ob"]),
+                    "dl": _to_float(r["dl"]),
+                    "mw": _to_float(r["mw"]),
+                }
+                for r in compound_rows
+            ],
+            "targets": [
+                {
+                    "name": r["target_name"] or "",
+                    "tar_id": r["tar_id"] or "",
+                    "kegg": r["kegg"] or "",
+                }
+                for r in target_rows
+            ],
+            "diseases": [
+                {
+                    "name": r["disease_name"] or "",
+                    "icd10": r["icd10"] or "",
+                }
+                for r in disease_rows
+            ],
+            "counts": {
+                "compounds": compounds_count,
+                "targets": targets_count,
+                "diseases": diseases_count,
+            },
+        },
+    }
 
 
 @router.get("/rmchm/stats", summary="RMCHM 统计")

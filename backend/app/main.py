@@ -358,6 +358,13 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"[Startup] 白名单就绪性自检失败（非致命）: {e}")
 
+    # ── 莱茵新闻：定时发布扫尾（每 60s，条件 UPDATE 幂等）──
+    try:
+        from .services.news_admin_service import start_news_publish_loop
+        start_news_publish_loop()
+    except Exception as e:
+        logger.warning(f"[Startup] 新闻定时发布扫尾启动失败（非致命）: {e}")
+
     yield
     # ── 关闭阶段：释放资源 ──
     logger.info("应用关闭中...")
@@ -380,6 +387,13 @@ async def lifespan(app: FastAPI):
         logger.info("[Shutdown] 定时数据同步调度器已停止")
     except Exception as e:
         logger.warning(f"[Shutdown] 定时同步调度器清理异常: {e}")
+    # 5b2. 停止新闻定时发布扫尾
+    try:
+        from .services.news_admin_service import stop_news_publish_loop
+        await stop_news_publish_loop()
+        logger.info("[Shutdown] 新闻定时发布扫尾已停止")
+    except Exception as e:
+        logger.warning(f"[Shutdown] 新闻定时发布扫尾清理异常（非致命）: {e}")
     # 4c. 停止 WebSocket 心跳
     try:
         ws_manager = get_ws_manager()
@@ -670,7 +684,9 @@ Authorization: Bearer <your_access_token>
     try:
         app.add_middleware(AuditMiddleware,
             include_paths=["/api/v1/"],
-            exclude_paths=["/health", "/metrics", "/static", "/docs", "/redoc", "/openapi.json"],
+            # /api/v1/public/news：公开阅读上报（POST）与匿名 GET 不该落 audit_logs
+            # （03-backend.md §6.4；否则阅读量会把审计表灌爆）。
+            exclude_paths=["/health", "/metrics", "/static", "/docs", "/redoc", "/openapi.json", "/api/v1/public/news"],
             sampling_rate=1.0,
             record_body=False,
             alert_threshold_ms=5000,
@@ -962,6 +978,13 @@ Authorization: Bearer <your_access_token>
         logger.info("[Articles] 健康知识文章API注册成功")
     except Exception as e:
         logger.warning(f"[Articles] 文章路由注册失败（非阻塞）: {e}")
+    # ── 公开只读投影 API（肽目录：无需鉴权，只读，响应带 Cache-Control）──
+    try:
+        from .api.public import router as public_catalog_router
+        app.include_router(public_catalog_router, prefix=_eff_api_prefix(public_catalog_router))
+        logger.info("[PublicCatalog] 公开只读肽目录路由注册成功")
+    except Exception as e:
+        logger.warning(f"[PublicCatalog] 公开只读肽目录路由注册失败（非阻塞）: {e}")
     # ── API v1 根路径 ──
     @app.get("/api/v1", tags=["系统"])
     async def api_v1_root():

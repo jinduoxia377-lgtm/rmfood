@@ -117,6 +117,8 @@ class User(Base):
             UserRole.GUEST: 0,
             UserRole.RESEARCHER: 1,
             UserRole.FORMULATOR: 2,
+            # 莱茵新闻编辑：与 REVIEWER 同级（03-backend.md §4.2），不改变既有 0-4 相对序
+            UserRole.EDITOR: 3,
             UserRole.REVIEWER: 3,
             UserRole.ADMIN: 4,
         }

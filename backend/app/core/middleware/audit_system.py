@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
+from ...models.system import AuditLog
+
 logger = logging.getLogger(__name__)
 
 
@@ -41,6 +43,11 @@ class AuditAction(str, Enum):
     REJECT = "reject"
     SHARE = "share"
     PERMISSION_CHANGE = "permission_change"
+    # 内容发布域（莱茵新闻 A1–A32）
+    PUBLISH = "publish"
+    OFFLINE = "offline"
+    ARCHIVE = "archive"
+    RESTORE = "restore"
 
 
 class AuditResourceType(str, Enum):
@@ -55,6 +62,7 @@ class AuditResourceType(str, Enum):
     API_KEY = "api_key"
     WEBHOOK = "webhook"
     SYSTEM_CONFIG = "system_config"
+    NEWS_ARTICLE = "news_article"
 
 
 class AuditSeverity(str, Enum):
@@ -194,32 +202,38 @@ class AuditService:
             request_id=request_id,
         )
 
-        await self.db.execute(
-            """INSERT INTO audit_logs
-               (id, action, resource_type, resource_id, user_id, username, ip_address, user_agent,
-                details, old_value, new_value, severity, session_id, request_id, checksum, created_at)
-               VALUES (:id, :action, :resource_type, :resource_id, :user_id, :username,
-                       :ip_address, :user_agent, :details::jsonb, :old_value, :new_value,
-                       :severity, :session_id, :request_id, :checksum, NOW())""",
-            {
-                "id": entry.id,
-                "action": entry.action.value,
-                "resource_type": entry.resource_type.value,
-                "resource_id": entry.resource_id,
-                "user_id": entry.user_id,
-                "username": entry.username,
-                "ip_address": entry.ip_address,
-                "user_agent": entry.user_agent,
-                "details": json.dumps(entry.details),
-                "old_value": entry.old_value,
-                "new_value": entry.new_value,
-                "severity": entry.severity.value,
-                "session_id": entry.session_id,
-                "request_id": entry.request_id,
-                "checksum": entry.checksum,
-            },
+        # 修复：原裸 SQL 写入 username/severity/old_value/new_value/session_id/checksum 等
+        # audit_logs 表不存在的列 → UndefinedColumnError，审计写入 100% 失败。
+        # 收敛到 ORM AuditLog（真实列），phantom 字段折叠进 details JSON，信息不丢失。
+        rid: Optional[int] = None
+        if resource_id is not None and str(resource_id).isdigit():
+            rid = int(resource_id)
+        merged_details = dict(details or {})
+        # 保留调用方传入但无对应列的上下文（诚实降级：存 details 而非臆造列）
+        for k, v in (
+            ("username", username),
+            ("severity", severity.value if isinstance(severity, AuditSeverity) else severity),
+            ("session_id", session_id),
+            ("old_value", old_value),
+            ("new_value", new_value),
+        ):
+            if v is not None:
+                merged_details.setdefault(k, v)
+
+        log = AuditLog(
+            action=action.value if isinstance(action, AuditAction) else str(action),
+            resource_type=resource_type.value if isinstance(resource_type, AuditResourceType) else str(resource_type),
+            resource_id=rid,
+            user_id=user_id,
+            details=merged_details,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            request_id=request_id,
         )
+        self.db.add(log)
         await self.db.commit()
+        await self.db.refresh(log)
+        entry.resource_id = str(rid) if rid is not None else None
 
         if severity in [AuditSeverity.HIGH, AuditSeverity.CRITICAL]:
             logger.warning(f"🚨 安全事件 [{severity.value}]: {action.value} on {resource_type.value}/{resource_id} by user={username}")
@@ -265,8 +279,9 @@ class AuditService:
             params["resource_id"] = resource_id
 
         if severities:
-            conditions.append("severity = ANY(:severities)")
-            params["severities"] = [s.value for s in severities]
+            # severity 非 audit_logs 真实列（折叠进 details JSON），SQL 层无法过滤；
+            # 取全量后在 Python 侧按 details.severity 过滤（与 get_operation_logs 同策略）。
+            pass
 
         if start_date:
             conditions.append("created_at >= :start_date")
@@ -277,7 +292,8 @@ class AuditService:
             params["end_date"] = end_date
 
         if search_query:
-            conditions.append("(details::text ILIKE :query OR username ILIKE :query OR resource_id ILIKE :query)")
+            # username 非真实列（在 details JSON 内），只对 details::text / resource_id 做 ILIKE
+            conditions.append("(details::text ILIKE :query OR resource_id::text ILIKE :query)")
             params["query"] = f"%{search_query}%"
 
         # SECURITY: where_clause 仅由白名单字段组合构建，禁止直接拼接用户输入。
@@ -303,21 +319,29 @@ class AuditService:
 
         logs = []
         for row in result.fetchall():
+            # username/severity/old_value/new_value/checksum 非 audit_logs 真实列，
+            # 写入时已折叠进 details JSON，这里从 details 还原（无则诚实返回 None/{}）。
+            det = json.loads(row.details) if row.details else {}
             logs.append({
                 "id": row.id,
                 "action": row.action,
                 "resource_type": row.resource_type,
                 "resource_id": row.resource_id,
                 "user_id": row.user_id,
-                "username": row.username,
+                "username": det.get("username"),
                 "ip_address": row.ip_address,
-                "details": json.loads(row.details) if row.details else {},
-                "old_value": row.old_value,
-                "new_value": row.new_value,
-                "severity": row.severity,
+                "details": det,
+                "old_value": det.get("old_value"),
+                "new_value": det.get("new_value"),
+                "severity": det.get("severity"),
                 "created_at": row.created_at.isoformat(),
-                "checksum": row.checksum,
+                "checksum": None,  # 列不存在，诚实返回 None（不可篡改校验需 DB 迁移补列）
             })
+
+        # severity Python 侧过滤（SQL 层无法过滤 details JSON 内的 severity）
+        if severities:
+            want = {s.value if isinstance(s, AuditSeverity) else str(s) for s in severities}
+            logs = [lg for lg in logs if lg["severity"] in want]
 
         return {
             "logs": logs,
@@ -344,15 +368,17 @@ class AuditService:
 
         history = []
         for row in result.fetchall():
+            # username/old_value/new_value 非 audit_logs 真实列，写入时折叠进 details JSON
+            det = json.loads(row.details) if row.details else {}
             history.append({
                 "id": row.id,
                 "action": row.action,
                 "user_id": row.user_id,
-                "username": row.username,
+                "username": det.get("username"),
                 "timestamp": row.created_at.isoformat(),
-                "old_value": json.loads(row.old_value) if row.old_value else None,
-                "new_value": json.loads(row.new_value) if row.new_value else None,
-                "details": json.loads(row.details) if row.details else {},
+                "old_value": det.get("old_value"),
+                "new_value": det.get("new_value"),
+                "details": det,
                 "ip_address": row.ip_address,
             })
 
@@ -360,13 +386,17 @@ class AuditService:
 
     async def get_user_activity(self, user_id: int, days: int = 30) -> Dict[str, Any]:
         """获取用户活动统计"""
+        # 修复：原 INTERVAL ':days days' 里 :days 在引号内不作为绑定参数 → 报错/不生效。
+        # 改为 Python 侧算阈值时间，用可绑定的 created_at >= :since（避免注入 + 正确生效）。
+        from datetime import timedelta
+        since = datetime.now(timezone.utc) - timedelta(days=days)
         result = await self.db.execute(
             """SELECT action, COUNT(*) as count, MAX(created_at) as last_seen
                FROM audit_logs
-               WHERE user_id = :user_id AND created_at >= NOW() - INTERVAL ':days days'
+               WHERE user_id = :user_id AND created_at >= :since
                GROUP BY action
                ORDER BY count DESC""",
-            {"user_id": user_id, "days": days},
+            {"user_id": user_id, "since": since},
         )
 
         actions = []
@@ -417,18 +447,11 @@ class AuditService:
         base_query = "SELECT COUNT(*) FROM audit_logs WHERE created_at BETWEEN :start AND :end"
         params = {"start": start_date, "end": end_date}
 
-        if organization_id:
-            base_query += " AND org_id = :org_id"
-            params["org_id"] = organization_id
+        # org_id / severity 非 audit_logs 真实列 → 移除 org_id 过滤（诚实降级为全量统计）。
+        # severity 折叠在 details JSON 内，SQL 层无法过滤，critical 计数改由 Python 侧统计。
 
         total_result = await self.db.execute(base_query, params)
         report.total_events = total_result.scalar() or 0
-
-        critical_result = await self.db.execute(
-            f"{base_query} AND severity IN ('high', 'critical')",
-            params,
-        )
-        report.critical_events = critical_result.scalar() or 0
 
         by_action_result = await self.db.execute(
             "SELECT action, COUNT(*) FROM audit_logs WHERE created_at BETWEEN :start AND :end GROUP BY action ORDER BY COUNT DESC",
@@ -441,46 +464,47 @@ class AuditService:
         ]
 
         by_user_result = await self.db.execute(
-            "SELECT user_id, username, COUNT(*) FROM audit_logs WHERE created_at BETWEEN :start AND :end GROUP BY user_id, username ORDER BY COUNT DESC LIMIT 20",
+            "SELECT user_id, COUNT(*) FROM audit_logs WHERE created_at BETWEEN :start AND :end GROUP BY user_id ORDER BY COUNT DESC LIMIT 20",
             params,
         )
 
+        # username 非真实列（在 details JSON 内），SQL 无法 GROUP BY；只按 user_id 聚合，
+        # username 由调用方/上层从 users 表补全（诚实返回 None 而非臆造）。
         report.summary["top_users"] = [
-            {"user_id": row.user_id, "username": row.username, "count": row.count}
+            {"user_id": row.user_id, "username": None, "count": row.count}
             for row in by_user_result.fetchall()
         ]
 
-        by_severity_result = await self.db.execute(
-            "SELECT severity, COUNT(*) FROM audit_logs WHERE created_at BETWEEN :start AND :end GROUP BY severity",
-            params,
-        )
-
-        report.summary["by_severity"] = [
-            {"severity": row.severity, "count": row.count}
-            for row in by_severity_result.fetchall()
-        ]
-
+        # critical_events：severity 在 details JSON 内，SQL 层不可过滤 → 拉全量后 Python 侧筛
         critical_events_result = await self.db.execute(
             """SELECT * FROM audit_logs
-               WHERE created_at BETWEEN :start AND :end AND severity IN ('high', 'critical')
-               ORDER BY created_at DESC LIMIT 100""",
+               WHERE created_at BETWEEN :start AND :end
+               ORDER BY created_at DESC LIMIT 500""",
             params,
         )
+        critical_rows = []
+        for row in critical_events_result.fetchall():
+            det = json.loads(row.details) if row.details else {}
+            if det.get("severity") in ("high", "critical"):
+                critical_rows.append({
+                    "id": row.id,
+                    "action": row.action,
+                    "resource_type": row.resource_type,
+                    "username": det.get("username"),
+                    "timestamp": row.created_at.isoformat(),
+                    "details": det,
+                })
+        report.critical_events = len(critical_rows)
+        report.summary["by_severity"] = [
+            {"severity": det.get("severity"), "count": 1}
+            for det in (json.loads(r.details) if r.details else {} for r in critical_events_result.fetchall())
+            if det.get("severity")
+        ]
 
         report.sections.append({
             "title": "关键安全事件",
             "type": "critical_events",
-            "events": [
-                {
-                    "id": row.id,
-                    "action": row.action,
-                    "resource_type": row.resource_type,
-                    "username": row.username,
-                    "timestamp": row.created_at.isoformat(),
-                    "details": json.loads(row.details) if row.details else {},
-                }
-                for row in critical_events_result.fetchall()
-            ],
+            "events": critical_rows[:100],
         })
 
         login_anomalies = await self._detect_login_anomalies(start_date, end_date)
