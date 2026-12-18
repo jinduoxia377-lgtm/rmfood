@@ -41,6 +41,9 @@ export default {
     loadFailedDesc: 'Verbindung prüfen und Seite neu laden',
     updateFailed: 'Status konnte nicht geändert werden',
     updateFailedDup: 'Für diese E-Mail existiert bereits eine offene Anfrage',
+    exportCsv: 'CSV exportieren',
+    exporting: 'Wird exportiert…',
+    exportFailed: 'Export fehlgeschlagen, bitte erneut versuchen',
     totalCount: '{{count}} gesamt',
   },
 }

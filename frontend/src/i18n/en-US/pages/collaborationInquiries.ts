@@ -41,6 +41,9 @@ export default {
     loadFailedDesc: 'Check your connection and refresh the page',
     updateFailed: 'Could not update status',
     updateFailedDup: 'This email already has a pending inquiry, so it cannot be reopened',
+    exportCsv: 'Export CSV',
+    exporting: 'Exporting…',
+    exportFailed: 'Export failed, please try again',
     totalCount: '{{count}} in total',
   },
 }

@@ -55,4 +55,10 @@ export const collaborationAdminApi = {
     api
       .patch<CollaborationInquiry>(`/collaboration/inquiries/${id}`, { status })
       .then((r) => r.data),
+
+  /** CSV 导出：与列表同一套筛选，但不分页（导出要整批）。 */
+  exportCsv: (params?: Omit<CollaborationInquiryQuery, 'page' | 'page_size'>) =>
+    api
+      .get<Blob>('/collaboration/inquiries/export', { params, responseType: 'blob' })
+      .then((r) => r.data),
 }

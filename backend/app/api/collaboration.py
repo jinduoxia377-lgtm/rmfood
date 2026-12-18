@@ -18,11 +18,13 @@ collaboration_inquiries，供商务/科研团队后续分诊。
 """
 from __future__ import annotations
 
+import csv
+import io
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -30,7 +32,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..api.deps import get_db_session, require_role
 from ..core.rbac.permission import Permission, PermissionChecker
+from ..core.realtime.notification_center import NotificationCategory, NotificationService
 from ..models.collaboration_inquiry import CollaborationInquiry, CollaborationInquiryStatus
+from ..models.enums import NotificationType
 from ..models.models import User, UserRole
 from ..services.public_read_rate_limit import rate_limit_dependency
 from ..utils.client_ip import get_client_ip
@@ -46,6 +50,20 @@ _SUBMIT_COOLDOWN_SECONDS = 120
 _RATE_LIMIT_BUCKET = "collab-inquiry"
 _RATE_LIMIT_MAX_REQUESTS = 5
 _RATE_LIMIT_WINDOW_SECONDS = 600
+
+# CSV 导出与站内通知用的中文标签：导出表是给商务/科研内部跟进用的，
+# 刻意不走 i18n（表头固定中文，Excel 打开即是可读的中文列）。
+_INQUIRY_TYPE_LABELS = {
+    "research": "科研合作",
+    "partnership": "产业合作",
+    "data": "数据合作",
+    "other": "其他",
+}
+_INQUIRY_STATUS_LABELS = {
+    CollaborationInquiryStatus.NEW: "待处理",
+    CollaborationInquiryStatus.CONTACTED: "已联系",
+    CollaborationInquiryStatus.CLOSED: "已关闭",
+}
 
 
 class CollaborationInquiryCreate(BaseModel):
@@ -100,6 +118,37 @@ class CollaborationInquiryResponse(BaseModel):
     id: int
     status: str = "received"
     message: str = "received"
+
+
+async def _notify_admins_of_inquiry(db: AsyncSession, inquiry: CollaborationInquiry) -> None:
+    """给所有管理员发一条站内通知（新合作意向）。
+
+    为什么是站内通知而不是邮件：本项目的邮件渠道默认关闭
+    （NotificationService.senders 里 EMAIL.enabled=False），真发邮件要依赖 SMTP 配置；
+    站内通知零外部依赖，管理员登录后立刻能在「消息通知」看到。
+
+    调用方负责吞掉异常 —— 通知失败绝不能让公开提交失败。
+    """
+    admin_ids = (
+        await db.execute(select(User.id).where(User.role == UserRole.ADMIN))
+    ).scalars().all()
+    if not admin_ids:
+        return
+
+    type_label = _INQUIRY_TYPE_LABELS.get(inquiry.inquiry_type, inquiry.inquiry_type)
+    org = inquiry.organization or "未填机构"
+    service = NotificationService(db)
+    for admin_id in admin_ids:
+        await service.create_notification(
+            user_id=admin_id,
+            type_=NotificationType.SYSTEM,
+            title="新的合作意向",
+            content=f"{inquiry.name}（{org}）提交了「{type_label}」意向，请前往分诊队列跟进。",
+            link="/collaboration-inquiries",
+            category=NotificationCategory.COLLABORATION,
+            metadata={"inquiry_id": inquiry.id, "inquiry_type": inquiry.inquiry_type},
+        )
+    await db.commit()
 
 
 @router.post(
@@ -194,6 +243,8 @@ async def create_collaboration_inquiry(
     db.add(inquiry)
     await db.commit()
     await db.refresh(inquiry)
+    # 先取值：下面的通知失败会 rollback，届时 ORM 对象属性已失效
+    inquiry_id = inquiry.id
 
     logger.info(
         "[AUDIT] collaboration new email=%s name=%s org=%s type=%s inquiry_id=%s ip=%s",
@@ -201,12 +252,18 @@ async def create_collaboration_inquiry(
         data.name.strip(),
         (data.organization or "-"),
         data.inquiry_type,
-        inquiry.id,
+        inquiry_id,
         ip,
     )
 
+    try:
+        await _notify_admins_of_inquiry(db, inquiry)
+    except Exception as exc:  # noqa: BLE001 - 通知是旁路，失败只记日志
+        await db.rollback()
+        logger.warning("新询价站内通知失败（不影响提交）inquiry_id=%s: %s", inquiry_id, exc)
+
     return CollaborationInquiryResponse(
-        id=inquiry.id,
+        id=inquiry_id,
         status="received",
         message="received",
     )
@@ -280,21 +337,9 @@ async def list_collaboration_inquiries(
     perm_checker = PermissionChecker(current_user)
     perm_checker.require_permission(Permission.USER_READ)
 
-    stmt = select(CollaborationInquiry)
-    if status_filter:
-        stmt = stmt.where(CollaborationInquiry.status == status_filter)
-    if inquiry_type:
-        stmt = stmt.where(CollaborationInquiry.inquiry_type == inquiry_type)
-    if search and search.strip():
-        like = f"%{search.strip()}%"
-        stmt = stmt.where(
-            or_(
-                CollaborationInquiry.name.ilike(like),
-                CollaborationInquiry.email.ilike(like),
-                CollaborationInquiry.organization.ilike(like),
-                CollaborationInquiry.message.ilike(like),
-            )
-        )
+    stmt = _filtered_inquiries_stmt(
+        status_filter=status_filter, inquiry_type=inquiry_type, search=search
+    )
 
     total = (
         await db.execute(select(func.count()).select_from(stmt.subquery()))
@@ -331,6 +376,98 @@ async def list_collaboration_inquiries(
         page=page,
         page_size=page_size,
         status_counts=counts,
+    )
+
+
+def _filtered_inquiries_stmt(
+    *,
+    status_filter: str | None,
+    inquiry_type: str | None,
+    search: str | None,
+):
+    """列表与导出共用的筛选条件 —— 两处各写一遍必然会漂移。"""
+    stmt = select(CollaborationInquiry)
+    if status_filter:
+        stmt = stmt.where(CollaborationInquiry.status == status_filter)
+    if inquiry_type:
+        stmt = stmt.where(CollaborationInquiry.inquiry_type == inquiry_type)
+    if search and search.strip():
+        like = f"%{search.strip()}%"
+        stmt = stmt.where(
+            or_(
+                CollaborationInquiry.name.ilike(like),
+                CollaborationInquiry.email.ilike(like),
+                CollaborationInquiry.organization.ilike(like),
+                CollaborationInquiry.message.ilike(like),
+            )
+        )
+    return stmt
+
+
+@router.get(
+    "/inquiries/export",
+    summary="导出合作意向（CSV，管理员）",
+    response_class=Response,
+)
+async def export_collaboration_inquiries(
+    status_filter: str | None = Query(None, alias="status", description="状态: new/contacted/closed"),
+    inquiry_type: str | None = Query(None, description="合作类型: research/partnership/data/other"),
+    search: str | None = Query(None, description="搜索姓名/邮箱/机构/意向说明"),
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """导出 CSV（UTF-8 BOM，Excel 双击打开不乱码）。
+
+    与列表端点共用筛选条件：页面上筛完再导出，导出的就是眼前这批。
+    不分页 —— 导出本来就是要整批拿去跟进，分页反而制造「只导出了 20 条」的坑。
+    """
+    perm_checker = PermissionChecker(current_user)
+    perm_checker.require_permission(Permission.USER_READ)
+
+    stmt = _filtered_inquiries_stmt(
+        status_filter=status_filter, inquiry_type=inquiry_type, search=search
+    )
+    rows = (
+        await db.execute(
+            stmt.order_by(
+                CollaborationInquiry.created_at.desc(),
+                CollaborationInquiry.id.desc(),
+            )
+        )
+    ).scalars().all()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        ["ID", "提交时间(UTC)", "姓名", "邮箱", "机构", "电话", "合作类型", "状态", "同意联系", "意向说明", "IP"]
+    )
+    for row in rows:
+        writer.writerow(
+            [
+                row.id,
+                row.created_at.astimezone(timezone.utc).isoformat() if row.created_at else "",
+                row.name,
+                row.email,
+                row.organization or "",
+                row.phone or "",
+                _INQUIRY_TYPE_LABELS.get(row.inquiry_type, row.inquiry_type),
+                _INQUIRY_STATUS_LABELS.get(row.status, row.status),
+                "是" if row.consent else "否",
+                row.message,
+                row.ip_address or "",
+            ]
+        )
+
+    payload = ("\ufeff" + buf.getvalue()).encode("utf-8")
+    filename = (
+        "collaboration_inquiries_"
+        + datetime.now(timezone.utc).strftime("%Y%m%d")
+        + ".csv"
+    )
+    return Response(
+        content=payload,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

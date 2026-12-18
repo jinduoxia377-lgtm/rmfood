@@ -19,6 +19,7 @@ import {
   Building2,
   Check,
   Copy,
+  Download,
   Inbox,
   Mail,
   Phone,
@@ -75,6 +76,8 @@ export default function CollaborationInquiriesPage() {
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [copiedId, setCopiedId] = useState<number | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState(false)
 
   /* 输入停顿 350ms 再发请求：分诊队列通常只有几十条，
      但没必要让每个按键都打一次后端（也避免 IME 组字中间态触发查询）。 */
@@ -132,6 +135,34 @@ export default function CollaborationInquiriesPage() {
       )
     } catch {
       /* 剪贴板在非安全上下文会被拒绝：静默失败，邮箱本身就在页面上可选。 */
+    }
+  }
+
+  /** 导出当前筛选结果：后端回 blob，前端触发下载，文件名带日期。 */
+  async function handleExport() {
+    setExporting(true)
+    setExportError(false)
+    try {
+      const blob = await collaborationAdminApi.exportCsv({
+        status: status || undefined,
+        inquiry_type: type || undefined,
+        search: search || undefined,
+      })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `collaboration_inquiries_${new Date()
+        .toISOString()
+        .slice(0, 10)
+        .replace(/-/g, '')}.csv`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      setExportError(true)
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -247,18 +278,30 @@ export default function CollaborationInquiriesPage() {
           ))}
         </select>
 
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={exporting || total === 0}
+          className="min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-Apple-sm)] text-xs font-medium bg-[var(--bg-secondary)] border border-[var(--border-color)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Download size={14} />
+          {exporting
+            ? t('pages.collaborationInquiries.exporting')
+            : t('pages.collaborationInquiries.exportCsv')}
+        </button>
+
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
           {t('pages.collaborationInquiries.totalCount', { count: total })}
         </span>
       </div>
 
-      {mutationErrorText ? (
+      {mutationErrorText || exportError ? (
         <p
           role="alert"
           className="text-xs text-danger-700 dark:text-danger-600 flex items-center gap-1.5"
         >
           <AlertCircle size={14} className="shrink-0" />
-          {mutationErrorText}
+          {mutationErrorText ?? t('pages.collaborationInquiries.exportFailed')}
         </p>
       ) : null}
 

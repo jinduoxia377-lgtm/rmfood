@@ -41,6 +41,9 @@ export default {
     loadFailedDesc: '请检查网络后刷新重试',
     updateFailed: '状态更新失败',
     updateFailedDup: '该邮箱已有一条「待处理」记录，无法改回待处理',
+    exportCsv: '导出 CSV',
+    exporting: '导出中…',
+    exportFailed: '导出失败，请重试',
     totalCount: '共 {{count}} 条',
   },
 }
