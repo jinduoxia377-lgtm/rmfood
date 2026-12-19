@@ -1,0 +1,516 @@
+/**
+ * PeptideCatalogPage — 食源活性多肽目录页
+ *
+ * 路由：/peptide-dictionary（及 /en、/de 前缀版本）
+ * 访问：公开，无需登录（外壳由 CatalogRouteShell 按登录态切换）
+ * 版式参考：https://www.glbiochem.co.jp/zh/peptide-dictionary
+ *          —— 分类分组卡片 + 证据四档图例 + 名称/序列/缩写检索
+ *
+ * 数据来源：src/knowledge/peptide-catalog.json（莱茵研发部附件转录，24 条）。
+ * 本页只做检索、分类与版式，数据与文案全部来自 api/catalog.ts、knowledge loader 与 i18n 语言包。
+ *
+ * 底部「数据说明」区承载数据集级要素：数据集范围、口径说明（`catalogDatasetNote`，
+ * 默认收起的可折叠区块）、快照日期、脱敏版本（`catalogSanitizationVersion` /
+ * `catalogSanitizedAt` / `catalogDisclosureNotice`）、标注图例（7 条）、证据等级（4 条）、
+ * 数据缺口清单（15 条）。
+ * 这些表随 `_meta` 由 `loadPeptideCatalogMeta()` 单独加载；`_meta` 缺失时该查询失败，
+ * 说明区降级为不渲染表格，不影响条目列表。
+ */
+import { useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
+import { fetchPeptideCatalog } from '@/api/catalog';
+import { usePublicPeptideCategories } from '@/api/publicPeptideCatalog';
+import {
+  countCatalogItems,
+  filterCatalogCategories,
+  loadPeptideCatalogMeta,
+  searchCatalogItems,
+} from '@/knowledge/peptideCatalog';
+import { localePath } from '@/i18n/localePath';
+import { useDebounce } from '@/hooks/useDebounce';
+import { Button, CardSkeleton, EmptyState } from '@/components/ui';
+import CatalogHeader from '@/components/catalog/CatalogHeader';
+import CatalogSearchBar from '@/components/catalog/CatalogSearchBar';
+import CatalogCategoryRail from '@/components/catalog/CatalogCategoryRail';
+import CatalogCard from '@/components/catalog/CatalogCard';
+import PeptideFamilyView from './PeptideFamilyView';
+import type { CatalogCategory } from '@/types/catalog';
+
+const NS = 'pages.peptideCatalog';
+const ROUTE = '/peptide-dictionary';
+
+/**
+ * 分类名的语言策略。
+ *
+ * 数据层每条分类都带 `catalogCategoryNameEn`（数据源原文），但没有德文名。
+ * 五个来源分区是固定集合，直接用界面文案（三语齐全），比英文数据值更符合界面语言；
+ * 其余分类（未来可能新增）才回退英文名，英文名也缺失时回落中文数据值，
+ * 此时必须标 `lang="zh-CN"` 让屏幕阅读器按中文发音。
+ */
+const PARTITION_LABEL_KEYS: Record<string, string> = {
+  milk: 'familyPartitionMilk',
+  plant: 'familyPartitionPlant',
+  animal: 'familyPartitionAnimal',
+  aquatic: 'familyPartitionAquatic',
+  other: 'familyPartitionOther',
+};
+
+function categoryNameOf(
+  category: CatalogCategory,
+  isZh: boolean,
+  t: (key: string) => string,
+): { text: string; lang?: string } {
+  const labelKey = PARTITION_LABEL_KEYS[category.catalogCategoryId];
+  if (!isZh && labelKey) {
+    return { text: t(`${NS}.${labelKey}`) };
+  }
+  if (!isZh && category.catalogCategoryNameEn) {
+    return { text: category.catalogCategoryNameEn };
+  }
+  return { text: category.catalogCategoryName, lang: 'zh-CN' };
+}
+
+/** 数据表统一的可访问名称 + 窄屏横向滚动容器 */
+function NotesTable({
+  label,
+  wide,
+  children,
+}: {
+  label: string;
+  wide?: 'evidence' | 'gaps';
+  children: ReactNode;
+}) {
+  return (
+    <div className="catalog-value__scroll">
+      <table
+        className={`catalog-notes__table${wide ? ` catalog-notes__table--${wide}` : ''}`}
+        aria-label={label}
+      >
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export default function PeptideCatalogPage() {
+  const { t, i18n } = useTranslation();
+  const isZh = i18n.language.toLowerCase().startsWith('zh');
+  const [keyword, setKeyword] = useState('');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const debouncedKeyword = useDebounce(keyword, 250);
+
+  // 视图：按来源（默认）/ 按蛋白家族，写入 URL query（?view=family），刷新后仍生效。
+  // 两个视图共用同一批 24 条辞条，只是分组维度不同，不再是页面上两块独立内容。
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: 'source' | 'family' = searchParams.get('view') === 'family' ? 'family' : 'source';
+  const publicCategoriesQuery = usePublicPeptideCategories();
+
+  const setView = (next: 'source' | 'family') => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'family') params.set('view', 'family');
+    else params.delete('view');
+    setSearchParams(params, { replace: true });
+  };
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['catalog', 'peptide'],
+    queryFn: fetchPeptideCatalog,
+    staleTime: Infinity,
+  });
+
+  // 数据集元信息（快照日期 / 范围 / 三张说明表）
+  const { data: meta } = useQuery({
+    queryKey: ['catalog', 'peptide', 'meta'],
+    queryFn: loadPeptideCatalogMeta,
+    staleTime: Infinity,
+  });
+
+  const categories = useMemo(
+    () =>
+      data
+        ? filterCatalogCategories(data, categoryId, searchCatalogItems(data, debouncedKeyword))
+        : [],
+    [data, categoryId, debouncedKeyword],
+  );
+
+  const railOptions = useMemo(
+    () =>
+      data
+        ? data.catalogCategories.map((category) => ({
+            id: category.catalogCategoryId,
+            // 五个来源分区直接用界面分区文案（三语齐全）；未知分类才回退数据英文名/中文名
+            name: categoryNameOf(category, isZh, t).text,
+            count: category.catalogCategoryItems.length,
+          }))
+        : [],
+    [data, isZh, t],
+  );
+
+  const matchedCount = categories.reduce((sum, category) => sum + category.catalogCategoryItems.length, 0);
+
+  const stats = [
+    { label: t(`${NS}.statCategories`), value: data ? String(data.catalogCategories.length) : '—' },
+    {
+      label: t(`${NS}.statItems`),
+      value: data ? String(countCatalogItems(data)) : '—',
+    },
+    { label: t(`${NS}.statVersion`), value: data?.catalogDatasetVersion ?? '—' },
+  ];
+
+  const legendLevels = [
+    { key: 'clinical', text: t(`${NS}.evidenceClinical`) },
+    { key: 'rct', text: t(`${NS}.evidenceRct`) },
+    { key: 'limited', text: t(`${NS}.evidenceLimited`) },
+    { key: 'preclinical', text: t(`${NS}.evidencePreclinical`) },
+  ];
+
+  const annotationLegend = meta?.catalogAnnotationLegend ?? [];
+  const evidenceLegend = meta?.catalogEvidenceLegend ?? [];
+  const dataGaps = meta?.catalogDataGaps ?? [];
+  const ingredientAxis = meta?.catalogIngredientAxis ?? [];
+  const ingredientAxisNote = meta?.catalogIngredientAxisNote ?? '';
+  const datasetScope = meta?.catalogDatasetScope ?? '';
+  const datasetNote = meta?.catalogDatasetNote ?? '';
+  const snapshotDate = meta?.catalogSnapshotDate ?? '';
+  const sanitizationVersion = meta?.catalogSanitizationVersion ?? '';
+  const sanitizedAt = meta?.catalogSanitizedAt ?? '';
+  const disclosureNotice = meta?.catalogDisclosureNotice ?? '';
+
+  return (
+    <div className="catalog-page">
+      <CatalogHeader
+        title={t(`${NS}.title`)}
+        subtitle={t(`${NS}.subtitle`)}
+        stats={stats}
+        sourceLabel={t(`${NS}.sourceLabel`)}
+        sourceValue={data?.catalogDatasetSource ?? '—'}
+        sourceLang="zh-CN"
+      >
+        <div className="catalog-legend">
+          <h2 className="catalog-legend__title">{t(`${NS}.evidenceLegendTitle`)}</h2>
+          <p className="catalog-legend__body">{t(`${NS}.evidenceLegendBody`)}</p>
+          <ul className="catalog-legend__list">
+            {legendLevels.map((level) => (
+              <li key={level.key} className="catalog-legend__item">
+                <span className={`catalog-legend__dot catalog-legend__dot--${level.key}`} aria-hidden="true" />
+                {level.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </CatalogHeader>
+
+      <div className="catalog-toolbar">
+        <CatalogSearchBar
+          value={keyword}
+          onChange={setKeyword}
+          placeholder={t(`${NS}.searchPlaceholder`)}
+          label={t(`${NS}.searchLabel`)}
+          clearLabel={t(`${NS}.clearSearch`)}
+        />
+        <div className="catalog-viewswitch" role="group" aria-label={t(`${NS}.viewLabel`)}>
+          <button
+            type="button"
+            className={`catalog-viewswitch__btn${view === 'source' ? ' catalog-viewswitch__btn--active' : ''}`}
+            aria-pressed={view === 'source'}
+            onClick={() => setView('source')}
+          >
+            {t(`${NS}.viewBySource`)}
+          </button>
+          <button
+            type="button"
+            className={`catalog-viewswitch__btn${view === 'family' ? ' catalog-viewswitch__btn--active' : ''}`}
+            aria-pressed={view === 'family'}
+            onClick={() => setView('family')}
+          >
+            {t(`${NS}.viewByFamily`)}
+          </button>
+        </div>
+        {view === 'source' ? (
+          <CatalogCategoryRail
+            categories={railOptions}
+            activeId={categoryId}
+            onSelect={setCategoryId}
+            allLabel={t(`${NS}.filterAll`)}
+            label={t(`${NS}.filterLabel`)}
+          />
+        ) : null}
+      </div>
+
+      {isLoading ? (
+        <div className="catalog-state">
+          <CardSkeleton count={8} />
+        </div>
+      ) : isError ? (
+        <div className="catalog-state">
+          <EmptyState
+            variant="error"
+            title={t(`${NS}.errorTitle`)}
+            description={t(`${NS}.errorDesc`)}
+            action={<Button onClick={() => refetch()}>{t(`${NS}.retry`)}</Button>}
+          />
+        </div>
+      ) : matchedCount === 0 ? (
+        <div className="catalog-state">
+          <EmptyState
+            title={t(`${NS}.emptyTitle`)}
+            description={t(`${NS}.emptyDesc`)}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setKeyword('');
+                  setCategoryId(null);
+                }}
+              >
+                {t(`${NS}.clearSearchAction`)}
+              </Button>
+            }
+          />
+        </div>
+      ) : view === 'family' ? (
+        <PeptideFamilyView
+          families={publicCategoriesQuery.data?.categories ?? []}
+          categories={categories}
+          lang={i18n.language}
+        />
+      ) : (
+        categories.map((category) => {
+          const view = categoryNameOf(category, isZh, t);
+          return (
+            <section key={category.catalogCategoryId} className="catalog-section">
+              {/* en/de 用英文分类名；回落中文时标 zh-CN（数据值，不是界面文案） */}
+              <h2 className="catalog-section__title" lang={view.lang}>
+                {view.text}
+                <span className="catalog-section__count">
+                  {category.catalogCategoryItems.length}
+                </span>
+              </h2>
+              {category.catalogCategoryDesc ? (
+                // 分类描述是数据源中文原文，不翻译
+                <p className="catalog-section__desc" lang="zh-CN">
+                  {category.catalogCategoryDesc}
+                </p>
+              ) : null}
+              <div className="catalog-grid">
+                {category.catalogCategoryItems.map((item) => (
+                  <CatalogCard
+                    key={item.catalogItemId}
+                    item={item}
+                    to={localePath(`${ROUTE}/${item.catalogItemId}`, i18n.language)}
+                    lang={i18n.language}
+                    openLabel={t(`${NS}.title`)}
+                    // 多肽数据里的 catalogItemAlias 存的是「代表序列/组成」，不是别名；
+                    // 序列已在详情 fact 组展示，列表卡不再以「别名」语义重复展示。
+                    showAlias={false}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })
+      )}
+
+      {data ? (
+        <section className="catalog-notes" aria-labelledby="peptide-catalog-notes-title">
+          <h2 id="peptide-catalog-notes-title" className="catalog-notes__title">
+            {t(`${NS}.dataNotesTitle`)}
+          </h2>
+
+          {/* 口径与来源属附录：默认收起，不再横在条目列表与家族视图之间 */}
+          <details className="catalog-notes__fold">
+            <summary className="catalog-notes__fold-summary">
+              {t(`${NS}.dataNotesToggle`)}
+            </summary>
+
+          {datasetScope ? (
+            <div className="catalog-notes__block">
+              <h3 className="catalog-notes__block-title">{t(`${NS}.dataNotesScopeTitle`)}</h3>
+              <p className="catalog-notes__scope" lang="zh-CN">
+                {datasetScope}
+              </p>
+            </div>
+          ) : null}
+
+          {datasetNote ? (
+            // 口径说明：唯一披露「未纳入 S8 专家分工 / R2·R3·R4 其余正文 / GLBiochem 辞条」
+            // 「S1 与 docx 依据并存」「S5 与 docx 目标标准并存」「S2 只列 23 条」的文本。
+            // 默认收起：原生 <details>/<summary> 支持键盘 Enter/Space 展开，无需额外 JS。
+            <details className="catalog-notes__details">
+              <summary className="catalog-notes__details-summary">
+                {t(`${NS}.datasetNoteTitle`)}
+              </summary>
+              <p className="catalog-notes__details-body" lang="zh-CN">
+                {datasetNote}
+              </p>
+            </details>
+          ) : null}
+
+          <p className="catalog-notes__meta">
+            <span className="catalog-notes__meta-label">{t(`${NS}.dataNotesSnapshotLabel`)}</span>
+            {snapshotDate ? <time dateTime={snapshotDate}>{snapshotDate}</time> : <span>—</span>}
+          </p>
+
+          {sanitizationVersion || sanitizedAt || disclosureNotice ? (
+            // 脱敏版本小节：工艺信息只公开概括表述，这里显式给出「哪些维度未公开」，
+            // 避免访客误以为工艺信息完整（方案 §3.6 的列表页披露位）。
+            <div className="catalog-notes__block">
+              <h3 className="catalog-notes__block-title">
+                {t(`${NS}.dataNotesSanitizationTitle`)}
+              </h3>
+              {sanitizationVersion || sanitizedAt ? (
+                <p className="catalog-notes__scope">
+                  {t(`${NS}.dataNotesSanitizationBody`, {
+                    version: sanitizationVersion || '—',
+                    at: sanitizedAt || '—',
+                  })}
+                </p>
+              ) : null}
+              {disclosureNotice ? (
+                // 数据层固定披露文案（中文原文），与上方界面文案并列展示
+                <p className="catalog-notes__scope" lang="zh-CN">
+                  {disclosureNotice}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {annotationLegend.length > 0 ? (
+            <div className="catalog-notes__block">
+              <h3 className="catalog-notes__block-title">{t(`${NS}.annotationLegendTitle`)}</h3>
+              <NotesTable label={t(`${NS}.annotationLegendTitle`)}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t(`${NS}.legendKeyHead`)}</th>
+                    <th scope="col">{t(`${NS}.legendMeaningHead`)}</th>
+                    <th scope="col">{t(`${NS}.legendUsageHead`)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {annotationLegend.map((entry, index) => (
+                    <tr key={`${entry.catalogLegendKey}-${index}`}>
+                      <td lang="zh-CN">{entry.catalogLegendKey}</td>
+                      <td lang="zh-CN">{entry.catalogLegendMeaning}</td>
+                      <td lang="zh-CN">{entry.catalogLegendUsage}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </NotesTable>
+            </div>
+          ) : null}
+
+          {evidenceLegend.length > 0 ? (
+            <div className="catalog-notes__block">
+              <h3 className="catalog-notes__block-title">{t(`${NS}.evidenceGradeTableTitle`)}</h3>
+              <NotesTable label={t(`${NS}.evidenceGradeTableTitle`)} wide="evidence">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(`${NS}.evidenceGradeHead`)}</th>
+                    <th scope="col">{t(`${NS}.evidenceMeaningHead`)}</th>
+                    <th scope="col">{t(`${NS}.evidenceChinaClaimableHead`)}</th>
+                    <th scope="col">{t(`${NS}.evidenceHandlingHead`)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {evidenceLegend.map((entry, index) => (
+                    <tr key={`${entry.catalogEvidenceGrade}-${index}`}>
+                      <td lang="zh-CN">{entry.catalogEvidenceGrade}</td>
+                      <td lang="zh-CN">{entry.catalogEvidenceMeaning}</td>
+                      <td lang="zh-CN">{entry.catalogEvidenceChinaClaimable}</td>
+                      <td lang="zh-CN">{entry.catalogEvidenceHandling}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </NotesTable>
+            </div>
+          ) : null}
+
+          {dataGaps.length > 0 ? (
+            <div className="catalog-notes__block">
+              <h3 className="catalog-notes__block-title">{t(`${NS}.dataGapsTitle`)}</h3>
+              <NotesTable label={t(`${NS}.dataGapsTitle`)} wide="gaps">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(`${NS}.gapIdHead`)}</th>
+                    <th scope="col">{t(`${NS}.gapItemHead`)}</th>
+                    <th scope="col">{t(`${NS}.gapStatusHead`)}</th>
+                    <th scope="col">{t(`${NS}.gapImpactHead`)}</th>
+                    <th scope="col">{t(`${NS}.gapActionHead`)}</th>
+                    <th scope="col">{t(`${NS}.gapPriorityHead`)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dataGaps.map((entry, index) => {
+                    const isP0 = entry.catalogGapPriority === 'P0';
+                    return (
+                      // P0 只做「首列细色条 + 优先级胶囊」的克制强调，不整行铺告警色
+                      <tr
+                        key={`${entry.catalogGapId}-${index}`}
+                        className={isP0 ? 'catalog-notes__row--p0' : undefined}
+                      >
+                        <td lang="zh-CN">{entry.catalogGapId}</td>
+                        <td lang="zh-CN">{entry.catalogGapItem}</td>
+                        <td lang="zh-CN">{entry.catalogGapStatus}</td>
+                        <td lang="zh-CN">{entry.catalogGapImpact}</td>
+                        <td lang="zh-CN">{entry.catalogGapAction}</td>
+                        <td>
+                          <span
+                            className={`catalog-notes__priority${
+                              isP0 ? ' catalog-notes__priority--p0' : ''
+                            }`}
+                          >
+                            {entry.catalogGapPriority}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </NotesTable>
+            </div>
+          ) : null}
+
+          {ingredientAxis.length > 0 ? (
+            <div className="catalog-notes__block">
+              <h3 className="catalog-notes__block-title">{t(`${NS}.ingredientAxisTitle`)}</h3>
+              <NotesTable label={t(`${NS}.ingredientAxisTitle`)} wide="gaps">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(`${NS}.ingredientNameHead`)}</th>
+                    <th scope="col">{t(`${NS}.ingredientCodesHead`)}</th>
+                    <th scope="col">{t(`${NS}.ingredientEvidenceHead`)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ingredientAxis.map((entry) => (
+                    <tr key={entry.catalogIngredientDbId}>
+                      <td lang="zh-CN">{entry.catalogIngredientName}</td>
+                      <td lang="zh-CN">{entry.catalogIngredientCodes.join('、')}</td>
+                      <td>
+                        {t(`${NS}.ingredientEvidenceCell`, {
+                          lit: entry.catalogIngredientLiteratureCount,
+                          syn: entry.catalogIngredientSyntheticCount,
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </NotesTable>
+              {ingredientAxisNote ? (
+                <p className="catalog-notes__scope" lang="zh-CN">
+                  {ingredientAxisNote}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <p className="catalog-disclaimer__body">{t(`${NS}.zhOriginalNote`)}</p>
+          </details>
+        </section>
+      ) : null}
+
+    </div>
+  );
+}

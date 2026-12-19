@@ -13,12 +13,11 @@ import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/utils/queryClient';
 import { useEffect, Suspense, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useAuthStore } from '@/stores/auth';
 import { usePlan, type PlanFeature } from '@/utils/plan';
-import LandingPage from '@/pages/landing/LandingPage';
 import HomePage from '@/pages/home/HomePage';
-import InvitationAcceptPage from '@/pages/invitations/InvitationAcceptPage';
 import { UserRole } from '@/types/index';
 import { ThemeProvider } from '@/stores/ThemeProvider';
 // T-R1 / D-41：原此处 import { RadixThemeProvider } from '@/theme/RadixThemeProvider'。
@@ -26,10 +25,15 @@ import { ThemeProvider } from '@/stores/ThemeProvider';
 // 导致 <Theme> 只渲染出一个没有令牌定义的 wrapper，其内联 --accent-* 覆盖也无效。
 // 已移除该依赖与 Provider（仅 2 个消费点，均为非必要包装），令牌体系统一由
 // styles/tokens/{base,dark}.css + .dark 类负责。
-import MainLayout from '@/components/layout/MainLayout';
-import BillingPage from '@/pages/billing/BillingPage';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { ModuleErrorBoundary } from '@/components/ai/features';
+// 阶段 1-4：直接从 @/core/errorBoundary 取，不要走 @/components/ai/features 桶。
+// 桶文件会 re-export ChatTab / FormulaPanel / ChatInputArea，而它们一路链到
+// recharts、three、@react-three/drei、@monogrid/gainmap-js —— 首屏因此背上了
+// 约 430 KB gzip 的图表与 WebGL 代码，而首页有 0 个 canvas、0 张图表。
+// （同一教训在 AIAssistantPage 里已有记录：「避免 barrel export 链导致 Tree-shaking 失效」）
+import { ModuleErrorBoundary } from '@/core/errorBoundary';
+import { ContentGuard } from '@/components/content/ContentGuard';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ToastContainer } from '@/components/ui/ToastContainer';
 import { ShortcutHelpProvider } from '@/hooks/useKeyboardShortcuts.tsx';
@@ -38,13 +42,27 @@ import { AiQuotaNotice } from '@/components/ai/AiQuotaNotice';
 // 🔒 P3-1: 可预加载懒加载（空闲时预加载）
 import { lazyWithPreload } from '@/components/LazyLoad.tsx';
 
-// 🔒 P3-1: 关键页面直接导入，确保首屏加载速度
-// 这些文件体积小，同步加载无影响首屏性能
+// 🔒 阶段 1-2：只保留两个同步导入的页面 —— 首页（站点根入口）与登录页
+// （首页主 CTA 的落点，转化路径上最不能多一次往返）。
+// 其余 7 个原本静态导入的页面改为 lazyWithPreload：它们都不在首屏渲染路径上，
+// 却各自把整块依赖（图表库 / 表单库 / 仪表盘组件）压进了 entry chunk。
 import LoginPage from '@/pages/auth/LoginPage';
-import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
-import ResetPasswordPage from '@/pages/auth/ResetPasswordPage';
-import DashboardPage from '@/pages/dashboard/DashboardPage';
-import RadixDemoPage from '@/pages/radix-demo/RadixDemoPage';
+
+const LandingPage = lazyWithPreload(() => import('@/pages/landing/LandingPage'));
+const InvitationAcceptPage = lazyWithPreload(() => import('@/pages/invitations/InvitationAcceptPage'));
+const BillingPage = lazyWithPreload(() => import('@/pages/billing/BillingPage'));
+const ForgotPasswordPage = lazyWithPreload(() => import('@/pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazyWithPreload(() => import('@/pages/auth/ResetPasswordPage'));
+const DashboardPage = lazyWithPreload(() => import('@/pages/dashboard/DashboardPage'));
+const RadixDemoPage = lazyWithPreload(() => import('@/pages/radix-demo/RadixDemoPage'));
+
+// 阶段 1-5：应用壳本身也懒加载。
+// 这两个外壳只在「已登录」或「原料目录」路由下才需要，却把
+// framer-motion、CommandPalette、NotificationCenter、侧边栏、用户菜单
+// 整条依赖链压进了首页的 critical path。首页一个都用不到。
+const MainLayout = lazyWithPreload(() => import('@/components/layout/MainLayout'));
+// 原料目录（食源活性多肽 / 中药材库）外壳：按登录态在应用壳与公开壳之间切换
+const CatalogRouteShell = lazyWithPreload(() => import('@/components/catalog/CatalogRouteShell'));
 
 
 // 🔒 P3-1: 公开信息页面（无需认证）
@@ -64,6 +82,19 @@ const InnovationPage = lazyWithPreload(() => import('@/pages/InnovationPage'));
 const DataPage = lazyWithPreload(() => import('@/pages/DataPage'));
 const StoriesPage = lazyWithPreload(() => import('@/pages/StoriesPage'));
 const AboutPlatformPage = lazyWithPreload(() => import('@/pages/AboutPlatformPage'));
+
+// 莱茵新闻公开侧（/news 列表 / 分类 / 标签 / 详情；含 /en /de 镜像）。
+// 懒加载对齐上方公开页风格；外壳 NewsLayout 自带 type-scale.css 与 news.css。
+const NewsLayout = lazyWithPreload(() => import('@/pages/news/NewsLayout'));
+const NewsListPage = lazyWithPreload(() => import('@/pages/news/NewsListPage'));
+const NewsCategoryPage = lazyWithPreload(() => import('@/pages/news/NewsCategoryPage'));
+const NewsTagPage = lazyWithPreload(() => import('@/pages/news/NewsTagPage'));
+const NewsDetailPage = lazyWithPreload(() => import('@/pages/news/NewsDetailPage'));
+
+// 莱茵新闻管理端（/content/news：列表 / 新建 / 编辑；EDITOR/REVIEWER/ADMIN）
+const NewsAdminLayout = lazyWithPreload(() => import('@/pages/content/news/NewsAdminLayout'));
+const NewsAdminListPage = lazyWithPreload(() => import('@/pages/content/news/NewsAdminListPage'));
+const NewsEditorPage = lazyWithPreload(() => import('@/pages/content/news/NewsEditorPage'));
 
 // 页面懒加载
 const FormulaListPage = lazyWithPreload(() => import('@/pages/formula/FormulaListPage'));
@@ -114,6 +145,15 @@ const RegulationsPage = lazyWithPreload(() => import('@/pages/regulations/Regula
 
 // 🔒 术语管理页面
 const TerminologyPage = lazyWithPreload(() => import('@/pages/terminology/TerminologyPage'));
+
+// 🔒 公开原料目录页（无需登录）— 食源活性多肽 / 中药材库
+const PeptideCatalogPage = lazyWithPreload(() => import('@/pages/peptide-catalog/PeptideCatalogPage'));
+const PeptideCatalogDetailPage = lazyWithPreload(() => import('@/pages/peptide-catalog/PeptideCatalogDetailPage'));
+const PublicPeptideSequenceDetailPage = lazyWithPreload(
+  () => import('@/pages/peptide-catalog/PublicPeptideSequenceDetailPage'),
+);
+const HerbCatalogPage = lazyWithPreload(() => import('@/pages/herb-catalog/HerbCatalogPage'));
+const HerbCatalogDetailPage = lazyWithPreload(() => import('@/pages/herb-catalog/HerbCatalogDetailPage'));
 
 // 🔒 P3-1: 用户/设置/通知 - 标准懒加载
 const UserManagementPage = lazyWithPreload(() => import('@/pages/user/UserManagementPage'));
@@ -242,22 +282,18 @@ function PlanGuard({ feature, children }: { feature: PlanFeature; children: Reac
 }
 
 // 加载组件，用于Suspense的fallback
-const LoadingComponent = () => (
+function LoadingComponent() {
+  const { t } = useTranslation();
+  const loadingText = t('common.loading');
+
   /* D-74 配套：显式绑定画布令牌，避免依赖祖先容器的背景色
      （曾因 MainLayout 根容器在暗色下仍是浅底而出现 2.45:1 的「加载中…」）。 */
-  <div className="flex items-center justify-center h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
-    <div className="text-center">
-      <div
-        className="inline-block rounded-full h-8 w-8 border-t-2 border-b-2 animate-spin mb-4"
-        style={{
-          borderColor: 'var(--color-primary-600, var(--color-primary, var(--color-primary-400)))',
-          borderTopColor: 'var(--color-primary, var(--color-primary-400))',
-        }}
-      ></div>
-      <p className="text-neutral-600 dark:text-neutral-400">加载中...</p>
+  return (
+    <div className="flex items-center justify-center h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
+      <RhineLoader size="xl" eyebrow="RHINE MOLECULAR" text={loadingText} label={loadingText} />
     </div>
-  </div>
-);
+  );
+}
 
 /**
  * 白名单申请页预加载：登录页挂载时提前加载该页面资源，
@@ -310,6 +346,105 @@ const SECTION_LANG_ROUTES = [
   { path: '/about-platform', element: <Suspense fallback={<LoadingComponent />}><AboutPlatformPage /></Suspense> },
 ];
 
+// 公开原料目录页的 (基准路径 → 列表/详情元素) 表。
+// 每张表按「无前缀 / /en / /de」各生成一条嵌套路由：
+//   父级 CatalogRouteShell 决定外壳（已登录 → MainLayout 应用壳，游客 → PublicLayout 公开壳），
+//   子级 index（目录）与详情页由 Suspense 包裹的懒加载组件渲染。
+// 语言不写在路由里：i18n.ts 的 langFromPath() 读 pathname 首段即得 en-US / de-DE。
+interface CatalogRouteConfig {
+  base: string;
+  detailParam: string;
+  list: ReactNode;
+  detail: ReactNode;
+  /**
+   * 额外的静态段详情路由（当前只有多肽公开序列：sequence/:code）。
+   * React Router 按「静态段优先」匹配，因此 `/peptide-dictionary/sequence/PT-...`
+   * 不会落到 `:code` 的 LP 详情页；这里把静态段显式放在 children 前面。
+   */
+  sequenceDetail?: ReactNode;
+}
+
+const CATALOG_ROUTES: CatalogRouteConfig[] = [
+  {
+    base: '/peptide-dictionary',
+    detailParam: ':code',
+    list: <PeptideCatalogPage />,
+    detail: <PeptideCatalogDetailPage />,
+    sequenceDetail: <PublicPeptideSequenceDetailPage />,
+  },
+  {
+    base: '/herb-dictionary',
+    detailParam: ':id',
+    list: <HerbCatalogPage />,
+    detail: <HerbCatalogDetailPage />,
+  },
+];
+
+const CATALOG_LOCALE_ROUTES = CATALOG_ROUTES.flatMap(
+  ({ base, detailParam, list, detail, sequenceDetail }) =>
+    [base, `/en${base}`, `/de${base}`].map((path) => ({
+      path,
+      element: (
+        <Suspense fallback={<LoadingComponent />}>
+          <CatalogRouteShell />
+        </Suspense>
+      ),
+      children: [
+        ...(sequenceDetail
+          ? [
+              {
+                path: 'sequence/:code',
+                element: <Suspense fallback={<LoadingComponent />}>{sequenceDetail}</Suspense>,
+              },
+            ]
+          : []),
+        { index: true, element: <Suspense fallback={<LoadingComponent />}>{list}</Suspense> },
+        {
+          path: detailParam,
+          element: <Suspense fallback={<LoadingComponent />}>{detail}</Suspense>,
+        },
+      ],
+    })),
+);
+
+/**
+ * 莱茵新闻公开路由（docs/news/02-frontend.md §3 / 04-design §1）。
+ *
+ * 与 CATALOG_LOCALE_ROUTES 同一范式：父级 NewsLayout（= SectionLayout 公开壳，
+ * `<main id="hp-main">` 必须存在，否则 --fs-* 九档令牌全部 UNDEFINED），
+ * 子级 index / category / t / 详情。
+ *
+ * ⚠️ 子路由顺序即匹配优先级的一部分：`category/:slug`、`t/:tag` 是**静态段**，
+ * 必须排在 `:slug` 之前，否则 `/news/category/company` 会被详情路由吞掉。
+ * 详情路由放在 children 最后（02-frontend §3.2）。
+ *
+ * 搜索不单独建路由：`/news?q=`（02-frontend §8，禁止新增 /news/search）。
+ */
+const NEWS_LOCALE_ROUTES = ['/news', '/en/news', '/de/news'].map((path) => ({
+  path,
+  element: (
+    <Suspense fallback={<LoadingComponent />}>
+      <NewsLayout />
+    </Suspense>
+  ),
+  children: [
+    { index: true, element: <Suspense fallback={<LoadingComponent />}><NewsListPage /></Suspense> },
+    {
+      path: 'category/:slug',
+      element: <Suspense fallback={<LoadingComponent />}><NewsCategoryPage /></Suspense>,
+    },
+    {
+      path: 't/:tag',
+      element: <Suspense fallback={<LoadingComponent />}><NewsTagPage /></Suspense>,
+    },
+    // 详情必须最后：前面两条静态段优先，否则 /news/category/company 会被 :slug 吞掉
+    {
+      path: ':slug',
+      element: <Suspense fallback={<LoadingComponent />}><NewsDetailPage /></Suspense>,
+    },
+  ],
+}));
+
 const router = createBrowserRouter([
   // 公开路由 — 登录页
   {
@@ -326,7 +461,9 @@ const router = createBrowserRouter([
     path: '/forgot-password',
     element: (
       <GuestGuard>
-        <ForgotPasswordPage />
+        <Suspense fallback={<LoadingComponent />}>
+          <ForgotPasswordPage />
+        </Suspense>
       </GuestGuard>
     ),
   },
@@ -335,7 +472,9 @@ const router = createBrowserRouter([
     path: '/auth/reset-password',
     element: (
       <GuestGuard>
-        <ResetPasswordPage />
+        <Suspense fallback={<LoadingComponent />}>
+          <ResetPasswordPage />
+        </Suspense>
       </GuestGuard>
     ),
   },
@@ -353,7 +492,7 @@ const router = createBrowserRouter([
   // 公开路由 — 公官网着陆页
   {
     path: '/landing',
-    element: <LandingPage />,
+    element: <Suspense fallback={<LoadingComponent />}><LandingPage /></Suspense>,
   },
   // 公开路由 — 着陆页多语言 URL（/en/landing /de/landing）。
   //
@@ -376,7 +515,7 @@ const router = createBrowserRouter([
   // 公开路由 — 接受组织邀请
   {
     path: '/invitations/accept',
-    element: <InvitationAcceptPage />,
+    element: <Suspense fallback={<LoadingComponent />}><InvitationAcceptPage /></Suspense>,
   },
   // 公开路由 — 信息页面
   { path: '/docs',   element: <DocsPage /> },
@@ -403,6 +542,14 @@ const router = createBrowserRouter([
     { path: `/en${path}`, element },
     { path: `/de${path}`, element },
   ]),
+
+  // 公开路由 — 原料目录（食源活性多肽 / 中药材库）及其 /en、/de 前缀版本。
+  // 不包 AuthGuard/PlanGuard：未登录访客可直接查询；登录用户经 CatalogRouteShell 仍落在应用壳内。
+  ...CATALOG_LOCALE_ROUTES,
+
+  // 公开路由 — 莱茵新闻（列表 / 分类 / 标签 / 详情）及其 /en、/de 前缀版本。
+  // 不包 AuthGuard：新闻是公开资产；外壳 NewsLayout 落在 #hp-main 内。
+  ...NEWS_LOCALE_ROUTES,
 
   // 公开路由 — 企业官网首页（站点根入口，对任何身份可见）
   // / 不再被 AuthGuard 包裹：AuthGuard 会把未登录访客弹到 /login，
@@ -432,22 +579,75 @@ const router = createBrowserRouter([
   {
     element: (
       <AuthGuard>
-        <MainLayout />
+        <Suspense fallback={<LoadingComponent />}>
+          <MainLayout />
+        </Suspense>
       </AuthGuard>
     ),
     children: [
       { path: 'formula', element: <Navigate to="/formulas" replace /> },
       {
         path: 'dashboard',
-        element: <DashboardPage />,
+        element: (
+          <Suspense fallback={<LoadingComponent />}>
+            <DashboardPage />
+          </Suspense>
+        ),
       },
       {
         path: 'billing',
-        element: <BillingPage />,
+        element: (
+          <Suspense fallback={<LoadingComponent />}>
+            <BillingPage />
+          </Suspense>
+        ),
       },
       {
         path: 'radix-demo',
-        element: <RadixDemoPage />,
+        element: (
+          <Suspense fallback={<LoadingComponent />}>
+            <RadixDemoPage />
+          </Suspense>
+        ),
+      },
+
+      // 莱茵新闻管理端（EDITOR 写稿 / REVIEWER 审核发布 / ADMIN 兜底）
+      // ContentGuard 在路由层拦 403，避免无权限用户先拉接口再白屏。
+      {
+        path: 'content/news',
+        element: (
+          <Suspense fallback={<LoadingComponent />}>
+            <ContentGuard>
+              <NewsAdminLayout />
+            </ContentGuard>
+          </Suspense>
+        ),
+        children: [
+          {
+            index: true,
+            element: (
+              <Suspense fallback={<LoadingComponent />}>
+                <NewsAdminListPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'new',
+            element: (
+              <Suspense fallback={<LoadingComponent />}>
+                <NewsEditorPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ':id/edit',
+            element: (
+              <Suspense fallback={<LoadingComponent />}>
+                <NewsEditorPage />
+              </Suspense>
+            ),
+          },
+        ],
       },
 
       // 配方管理

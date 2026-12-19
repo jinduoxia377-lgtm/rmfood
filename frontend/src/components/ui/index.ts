@@ -116,6 +116,8 @@ export type { EmptyStateType } from './EmptyStateIllustration'
 
 export { TableSkeleton, ListSkeleton, DetailSkeleton, CardSkeleton, FormSkeleton, ChartSkeleton, FormulaCardSkeleton, FormulaListSkeleton } from './SkeletonPresets'
 
+export { RhineLoader } from './RhineLoader'
+export type { RhineLoaderProps, RhineLoaderSize, RhineLoaderTone } from './RhineLoader'
 export { LoadingSpinner, ProgressSpinner } from './LoadingSpinner'
 export { LoadingState, FormulaGenerateSkeleton, PanelSkeleton } from './LoadingState'
 

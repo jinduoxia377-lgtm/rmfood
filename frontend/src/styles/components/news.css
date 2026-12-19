@@ -1,0 +1,1259 @@
+/**
+ * 莱茵新闻 · 公开页样式（/news、/news/:slug、/news/category/:slug、/news/t/:tag）
+ *
+ * 权威依据：docs/news/04-design.md §4（列表）/ §5（详情）/ §7（令牌）/ §11（踩坑）。
+ *
+ * 纪律：
+ * - 类名前缀一律 `news-*`，与 `hp-*` / `lp-*` / `catalog-*` 隔离。
+ * - **颜色令牌 0 新增**：全部复用 tokens/base.css 的语义令牌，暗色由 dark.css 自动翻转。
+ * - 9 个非颜色令牌只在 `.news-page` 作用域内声明（04 §7.3；GATE-08 只要求
+ *   「该名字在任一已加载样式表中被声明过」，不要求 :root）。
+ * - 不写 `#fff` / `rgba()` 字面量（暗色必翻车）。
+ * - 不重复声明 `prefers-reduced-motion` 的 duration（environment.css 是唯一权威），
+ *   只做属性复位。
+ * - 本文件由 `pages/news/NewsLayout.tsx` import，随路由 chunk 加载，不进 index.css。
+ */
+
+/* ── 局部非颜色令牌（唯一声明处）──────────────────────────────── */
+#hp-main.news-page,
+.news-page {
+  --news-measure: var(--measure-body);                                      /* 34em 正文行宽 */
+  --news-toc-width: 200px;                                                  /* 目录栏宽 */
+  --news-toc-offset: calc(64px + var(--safe-area-inset-top, 0px) + 24px);   /* 目录 sticky 偏移 */
+  --news-cover-ratio: 16 / 9;                                               /* 封面比例 */
+  --news-quote-rule-w: 3px;                                                 /* 引用左规线宽 */
+  --news-progress-h: 2px;                                                   /* 阅读进度条高 */
+  --news-card-excerpt-lines: 3;                                             /* 卡片摘要行数 */
+  --news-avatar-size: 40px;                                                 /* 作者头像直径 */
+  --news-rail-width: 200px;                                                 /* 侧栏宽（04 §3.1：目录 200 / 正文 544 / 侧栏 200） */
+}
+
+/* ── 页面容器 ───────────────────────────────────────────────────
+   .hp-nav 是 fixed 64px，第一屏必须留出导航高度（04 §3.2）。
+   容器宽 1152（= max-w-6xl，与首页/子页同一档，04 §3.2）：
+   详情页三栏 200 + 48 + 正文 + 48 + 200 需要 1088 的内容宽，
+   用 1120 时正文会被挤到 440px（实测），低于 34em 行宽。 */
+.news-page__inner {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: calc(64px + var(--safe-area-inset-top, 0px) + 48px) 24px 80px;
+}
+
+@media (min-width: 1024px) {
+  .news-page__inner {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+.news-page__section {
+  margin-top: 40px;
+}
+
+.news-page__section + .news-page__section {
+  margin-top: 48px;
+}
+
+/* ── 视觉隐藏（仅供读屏）：搜索框的可见 <label> ── */
+.news-search__label,
+.news-sort__label,
+.news-share__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── 面包屑 ───────────────────────────────────────────────────── */
+.news-crumbs {
+  margin: 0 0 24px;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-tertiary);
+}
+
+.news-crumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-crumbs__sep {
+  color: var(--text-tertiary);
+}
+
+.news-crumbs__link {
+  color: var(--text-tertiary);
+  text-decoration: none;
+}
+
+.news-crumbs__link:hover {
+  color: var(--color-primary-text);
+}
+
+/* 末项 = 文章标题，可能是长句（实测详情页 30 字）。
+   单行省略，避免面包屑把 h1 再抄一遍并撑成两行；完整标题下方 h1 已有。 */
+.news-crumbs__list > li {
+  min-width: 0;
+}
+
+.news-crumbs__current {
+  display: block;
+  max-width: 40ch;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── 页头 ─────────────────────────────────────────────────────── */
+/* 页头容器本身不排版，只承担与下方内容（tabs / toolbar）的间距。
+   标题、副标题、眉标的字号与行高各自定义，避免在这里再叠一层 margin。 */
+.news-page__header {
+  margin: 0 0 32px;
+}
+
+/* 有 lead 时 .news-subtitle 自带 40px 下边距，会与页头的 32px 叠加；
+   在页头内统一收敛，保证「有 lead」与「无 lead」两种页头下方间距一致。 */
+.news-page__header > .news-subtitle {
+  margin-bottom: 0;
+}
+
+.news-eyebrow {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary);
+}
+
+.news-title {
+  margin: 0 0 16px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  letter-spacing: var(--ls-h1);
+  color: var(--text-primary);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.news-subtitle {
+  margin: 0 0 40px;
+  max-width: var(--measure-lead);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  color: var(--text-secondary);
+}
+
+/* ── 分类 nav（链接 + aria-current="page"，04 §4.3 / D6）──────── */
+.news-tabs {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.news-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.news-tab {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: color var(--duration-quick, 200ms) var(--ease-rise), border-color var(--duration-quick, 200ms) var(--ease-rise);
+}
+
+.news-tab:hover {
+  color: var(--text-primary);
+}
+
+.news-tab--active {
+  font-weight: 600;
+  color: var(--text-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+/* ── 工具条：搜索 + 排序 ───────────────────────────────────────── */
+.news-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.news-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 320px;
+}
+
+.news-search__icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.news-search__input {
+  width: 100%;
+  min-height: 44px;
+  /* 16px 下限：低于此值 iOS 聚焦会自动放大（mobile.css 同口径） */
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-sm);
+  padding: 0 40px 0 36px;
+}
+
+.news-search__input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.news-search__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.news-search__clear {
+  position: absolute;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-tertiary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-Apple-sm);
+  cursor: pointer;
+}
+
+.news-search__clear:hover {
+  color: var(--text-primary);
+}
+
+.news-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+}
+
+.news-sort__select {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-sm);
+}
+
+/* 结果计数（aria-live 播报区） */
+.news-result-count {
+  margin: 16px 0 0;
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 置顶区（1 大卡 + ≤2 小卡，仅第 1 页且无筛选）────────────── */
+.news-pinned {
+  display: grid;
+  gap: 32px;
+  margin-top: 32px;
+}
+
+@media (min-width: 1024px) {
+  .news-pinned {
+    grid-template-columns: 7fr 5fr;
+    align-items: center;
+  }
+}
+
+.news-pinned__lead {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-lg);
+  background: var(--surface-card);
+  overflow: hidden;
+  transition: border-color var(--duration-quick, 200ms) var(--ease-rise), background-color var(--duration-quick, 200ms) var(--ease-rise);
+}
+
+.news-pinned__lead:hover {
+  border-color: var(--color-primary);
+  background: var(--surface-band);
+}
+
+/* 置顶大卡封面：与详情页同比例，但不加 1px 内框（外框已由卡片承担） */
+.news-pinned__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--news-cover-ratio);
+  object-fit: cover;
+  background: var(--surface-band);
+}
+
+.news-pinned__lead-body {
+  padding: 24px;
+}
+
+@media (min-width: 1024px) {
+  .news-pinned__lead-body {
+    padding: 32px;
+  }
+}
+
+.news-pinned__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-pinned__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-pinned__item {
+  display: block;
+  padding: 20px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-pinned__item + .news-pinned__item {
+  border-top: 1px solid var(--hairline);
+}
+
+.news-pinned__item-title {
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-pinned__item:hover .news-pinned__item-title {
+  color: var(--color-primary-text);
+}
+
+/* ── 卡片网格（桌面 2 列 / 平板 2 列 / 移动 1 列，D4 裁决）────── */
+.news-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .news-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .news-grid {
+    gap: 32px;
+  }
+}
+
+/* 卡片：零投影，1px 界格代替浮起（04 §4.6） */
+.news-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-md);
+  overflow: hidden;
+  transition: border-color var(--duration-quick, 200ms) var(--ease-rise), background-color var(--duration-quick, 200ms) var(--ease-rise);
+}
+
+.news-card:hover {
+  border-color: var(--color-primary);
+  background: var(--surface-band);
+}
+
+.news-card:active {
+  transform: scale(0.995);
+}
+
+/* 标题链接铺满卡片：整卡可点，但 DOM 里只有一条 <a>（键盘只 Tab 一次） */
+.news-card__title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-card__title-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.news-card__title-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.news-card__category {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-primary-text);
+}
+
+.news-card__cover,
+.news-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--news-cover-ratio);
+  object-fit: cover;
+  background: var(--surface-band);
+}
+
+.news-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  padding: 24px;
+}
+
+.news-card__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--text-primary);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color var(--duration-quick, 200ms) var(--ease-rise);
+}
+
+.news-card:hover .news-card__title {
+  color: var(--color-primary-text);
+}
+
+.news-card__excerpt {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: var(--news-card-excerpt-lines);
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-card__meta {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 元信息分隔点（非文本装饰） */
+.news-meta__dot {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 8px;
+  border-radius: var(--radius-pill, 9999px);
+  background: var(--text-tertiary);
+  opacity: 0.6;
+  vertical-align: middle;
+}
+
+/* 标签 chip */
+.news-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--fs-caption);
+  color: var(--color-primary-text);
+  background: var(--color-primary-container);
+  border-radius: var(--radius-pill, 9999px);
+  text-decoration: none;
+}
+
+.news-tag:hover {
+  color: var(--color-primary-text);
+  border: 1px solid var(--color-primary-border);
+}
+
+.news-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── 分页（44px 触控 + i18n，D5 裁决：不复用 Common.tsx 的 32px 分页）── */
+.news-pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 48px;
+}
+
+.news-pagination__pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.news-pagination__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+}
+
+.news-pagination__btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--color-primary-border);
+}
+
+.news-pagination__btn:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.news-pagination__btn[aria-current='page'] {
+  color: var(--color-on-primary-surface);
+  background: var(--color-primary-surface);
+  border-color: var(--color-primary-surface);
+}
+
+.news-pagination__ellipsis {
+  padding: 0 4px;
+  color: var(--text-tertiary);
+}
+
+.news-pagination__count {
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 移动端：只留上一页/下一页 + 页码文本（04 §4.7） */
+@media (max-width: 639px) {
+  .news-pagination__pages .news-pagination__btn--num {
+    display: none;
+  }
+}
+
+/* ── 三态：空 / 错误（04 §4.8）──────────────────────────────── */
+.news-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+  margin-top: 32px;
+  padding: 32px 20px;
+  text-align: center;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-Apple-sm);
+}
+
+.news-empty__icon {
+  color: var(--text-tertiary);
+}
+
+.news-empty--error .news-empty__icon {
+  color: var(--color-error);
+}
+
+.news-empty__title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--text-primary);
+}
+
+.news-empty__desc {
+  margin: 0;
+  max-width: var(--measure-lead);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+}
+
+.news-empty__action {
+  margin-top: 12px;
+}
+
+/* 三态里的文字链动作（回到列表 / 清除筛选）：最小 44px 触控高度 */
+.news-empty__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-primary-text);
+  text-decoration: none;
+}
+
+.news-empty__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 三态里的按钮动作（重试 / 清除筛选）。不复用 .news-share__btn —— 那是分享条的语义。 */
+.news-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-on-primary-surface);
+  background: var(--color-primary-surface);
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color var(--duration-quick, 200ms) var(--ease-rise);
+}
+
+.news-action-btn:hover {
+  background: var(--color-primary-container);
+}
+
+.news-action-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ── 骨架（尺寸与真实卡片一致，防 CLS）───────────────────────── */
+.news-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding-bottom: 24px;
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-md);
+  overflow: hidden;
+}
+
+.news-skeleton__cover {
+  width: 100%;
+  aspect-ratio: var(--news-cover-ratio);
+}
+
+.news-skeleton__line {
+  height: 16px;
+  margin: 0 24px;
+}
+
+.news-skeleton__line--title {
+  height: 24px;
+}
+
+.news-skeleton__line--w40 {
+  width: 40%;
+}
+
+.news-skeleton__line--w100 {
+  width: calc(100% - 48px);
+}
+
+.news-skeleton__line--w70 {
+  width: calc(70% - 48px);
+}
+
+/* 详情页骨架：不是卡片网格，而是一段纵向文本行，宽度按 34em 正文测量 */
+.news-skeleton--article {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: var(--measure-body);
+  margin-top: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.news-skeleton--article .news-skeleton__line {
+  margin: 0;
+}
+
+.news-skeleton--article .news-skeleton__line--w70 {
+  width: 70%;
+}
+
+.news-skeleton--article .news-skeleton__line--w100 {
+  width: 100%;
+}
+
+/* ── 详情页 ───────────────────────────────────────────────────── */
+.news-detail {
+  /* 详情页用满容器宽度（04 §3.1：1088 内容宽），
+     宽度约束下沉到 .news-article 的 --measure-body，不再在页面级收窄。 */
+  max-width: none;
+}
+
+.news-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.news-detail__back:hover {
+  color: var(--color-primary-text);
+}
+
+.news-detail__head {
+  margin-bottom: 40px;
+}
+
+.news-detail__lead {
+  margin: 16px 0 0;
+  max-width: var(--measure-lead);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  color: var(--text-secondary);
+}
+
+.news-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 24px;
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.news-byline__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--news-avatar-size);
+  height: var(--news-avatar-size);
+  border-radius: var(--radius-pill, 9999px);
+  background: var(--color-primary-container);
+  color: var(--color-primary-text);
+  font-family: var(--font-serif);
+  font-size: var(--fs-body);
+  overflow: hidden;
+}
+
+.news-byline__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.news-byline__name {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* 归档 / 译文缺失提示 */
+.news-notice {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-primary);
+  background: var(--color-warning-container);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-Apple-sm);
+}
+
+.news-cover-figure {
+  margin: 0 0 40px;
+}
+
+.news-cover-figure .news-cover {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-lg);
+}
+
+/* 三栏：目录 / 正文 / 侧栏（≥1280 三栏，1024–1279 两栏，<1024 单栏，04 §3.1）
+   1024–1279 时相关阅读下沉到正文下方并横跨整行 —— 强行三栏会把正文
+   挤到 344px（实测），低于 34em 行宽。 */
+.news-article-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+@media (min-width: 1024px) {
+  .news-article-grid:not(.news-article-grid--no-toc) {
+    grid-template-columns: var(--news-toc-width) minmax(0, 1fr);
+    gap: 48px;
+  }
+
+  .news-article-grid--with-rail .news-related-wrap {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1280px) {
+  .news-article-grid--with-rail:not(.news-article-grid--no-toc) {
+    grid-template-columns: var(--news-toc-width) minmax(0, 1fr) var(--news-rail-width);
+  }
+
+  .news-article-grid--no-toc.news-article-grid--with-rail {
+    grid-template-columns: minmax(0, 1fr) var(--news-rail-width);
+  }
+
+  .news-article-grid--with-rail .news-related-wrap {
+    grid-column: auto;
+  }
+}
+
+/* 正文：复用 MarkdownRenderer 的 chat-md-* 结构，仅做最小排版覆盖 */
+.news-article {
+  max-width: var(--news-measure);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+}
+
+/* MarkdownRenderer 根节点（chat-md-root news-article__body）：
+   只做继承与断行，不引入第二套宽度 —— 宽度归 .news-article 管。 */
+.news-article__body {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* 文章正文只允许 ## 起步：即使后端数据里出现 #，也不让页面出现第二个 h1 视觉层级 */
+.news-article .chat-md-h1 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+}
+
+.news-article .chat-md-h2 {
+  margin: 48px 0 16px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  letter-spacing: var(--ls-h2);
+  color: var(--text-primary);
+}
+
+.news-article .chat-md-h3 {
+  margin: 32px 0 12px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--text-primary);
+}
+
+.news-article .chat-md-h4 {
+  margin: 24px 0 8px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.news-article .chat-md-p {
+  margin: 0 0 20px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+}
+
+.news-article .chat-md-blockquote {
+  margin: 32px 0;
+  padding-left: 24px;
+  border-left: var(--news-quote-rule-w) solid var(--color-primary-border);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  color: var(--text-primary);
+}
+
+.news-article .chat-md-table {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+.news-article .chat-md-th {
+  background: var(--surface-band);
+  color: var(--text-primary);
+}
+
+.news-article .chat-md-td,
+.news-article .chat-md-th {
+  border-color: var(--hairline);
+  font-variant-numeric: tabular-nums;
+}
+
+.news-article .chat-md-pre,
+.news-article .chat-md-inline-code {
+  font-family: var(--font-mono);
+  background: var(--bg-tertiary);
+}
+
+.news-article .chat-md-link {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 目录 */
+.news-toc {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+@media (min-width: 1024px) {
+  .news-toc {
+    position: sticky;
+    top: var(--news-toc-offset);
+    align-self: start;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+.news-toc__title {
+  margin: 0 0 12px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.news-toc__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-toc__item + .news-toc__item {
+  margin-top: 12px;
+}
+
+.news-toc__link {
+  display: block;
+  padding-left: 12px;
+  font-size: var(--fs-body);
+  color: var(--text-tertiary);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: color var(--duration-quick, 200ms) var(--ease-standard, ease), border-color var(--duration-quick, 200ms) var(--ease-standard, ease);
+}
+
+.news-toc__link:hover {
+  color: var(--text-primary);
+}
+
+.news-toc__link[aria-current='location'] {
+  color: var(--color-primary-text);
+  font-weight: 600;
+  border-left-color: var(--color-primary);
+}
+
+.news-toc__link--h3 {
+  padding-left: 24px;
+  font-size: var(--fs-caption);
+}
+
+/* 侧栏：相关阅读 */
+.news-related-wrap {
+  align-self: start;
+}
+
+.news-related {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-related__item + .news-related__item {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.news-related__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-related__meta {
+  display: block;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-tertiary);
+}
+
+.news-related__title {
+  margin: 6px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-related__link:hover .news-related__title {
+  color: var(--color-primary-text);
+}
+
+/* 区块小标题（置顶 / 相关阅读 / 标签）。
+   04 §7 给的是 --fs-caption，但实测 12.8px + --text-tertiary 在 1440 下
+   读起来像一行糊掉的灰字，且比卡片内的分类标签（--fs-caption）还没有层级。
+   提到 --fs-body + --text-secondary：仍是「小标题」语气，但可读。
+   颜色不新增，只换已登记的语义令牌。 */
+.news-section-title {
+  margin: 0 0 16px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+/* 文末区块：标签 + 分享 */
+.news-detail__footer {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--hairline);
+}
+
+.news-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.news-share__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-sm);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.news-share__btn:hover {
+  color: var(--color-primary-text);
+  border-color: var(--color-primary-border);
+}
+
+.news-share__status {
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+}
+
+.news-detail__back-bottom {
+  margin-top: 64px;
+  text-align: center;
+}
+
+/* ── 德语长复合词断行（/de/news 会踩，04 §4.6）──────────────── */
+#hp-main.news-page .news-card,
+#hp-main.news-page .news-pinned__title,
+#hp-main.news-page .news-pinned__item-title {
+  overflow-wrap: break-word;
+}
+
+html[lang^='de'] #hp-main.news-page .news-card :is(h2, h3, p) {
+  hyphens: auto;
+}
+
+/* ── 标题字号归位（特异性纠正）────────────────────────────────
+   SectionLayout 会加载 subpage-typography.css，其中
+   `#hp-main.hp-subpage h2 { font-size: var(--fs-h2) }`（特异性 1,1,1）
+   把子页**所有** h2 统一成大标题。新闻页里这些元素语义上必须是标题标签
+   （列表里一篇文章 = 一个 section → h2），但视觉上是三级标题，
+   于是实测「置顶」被渲染成 40px、卡片标题被撑成 --fs-h2。
+   这里用 (1,2,0) 夺回字号/行高控制权；字族、颜色、weight、截断
+   仍由上方各组件规则决定，不在此重复。 */
+#hp-main.news-page .news-section-title {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+#hp-main.news-page .news-card__title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+
+#hp-main.news-page .news-pinned__title {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+}
+
+#hp-main.news-page .news-pinned__item-title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+
+/* 只有 1 条置顶时没有小卡列，7fr/5fr 会留出半屏空白（实测 1440 下 450px）。
+   单条时改为整幅堆叠：封面在上（21:9 压扁，避免 16:9 在 1088 宽变成 612 高），
+   文字在下并限制在 --measure-lead。
+   注意：**不能**用左右两栏 —— 无封面的文章会把文字放进左栏、右栏留空。 */
+@media (min-width: 1024px) {
+  .news-pinned--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .news-pinned--single .news-pinned__cover {
+    aspect-ratio: 21 / 9;
+    max-height: 380px;
+  }
+
+  .news-pinned--single .news-pinned__lead-body {
+    padding: 40px;
+  }
+
+  .news-pinned--single .news-pinned__title {
+    max-width: var(--measure-lead);
+  }
+}
+
+/* ── 移动端救援 ─────────────────────────────────────────────────
+   styles/utilities/mobile.css 有 `main h1{20px!important} main h2{18px!important}`，
+   必须同级 !important 才能夺回（04 §11.2）。 */
+@media (max-width: 767px) {
+  #hp-main.news-page .news-title,
+  #hp-main.news-page .news-card__title,
+  #hp-main.news-page .news-article :is(h2, .chat-md-h2) {
+    font-size: var(--fs-h1) !important;
+  }
+
+  #hp-main.news-page .news-card__title {
+    font-size: var(--fs-h3) !important;
+  }
+
+  #hp-main.news-page .news-article .chat-md-h2 {
+    font-size: var(--fs-h2) !important;
+  }
+
+  #hp-main.news-page .news-article .chat-md-h3 {
+    font-size: var(--fs-h3) !important;
+  }
+
+  #hp-main.news-page .news-card__excerpt {
+    --news-card-excerpt-lines: 2;
+  }
+}
+
+/* ── 动效复位（只复位属性，不写 duration，04 §8.3）──────────── */
+@media (prefers-reduced-motion: reduce) {
+  #hp-main.news-page .news-card:active {
+    transform: none;
+  }
+}
+
+/* ── 打印：隐藏目录 / 分享 / 分页 ─────────────────────────────── */
+@media print {
+  .news-toc,
+  .news-share,
+  .news-pagination,
+  .news-crumbs {
+    display: none;
+  }
+}

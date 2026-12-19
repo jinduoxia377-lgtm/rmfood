@@ -1,0 +1,1404 @@
+/**
+ * 原料目录（食源活性多肽 / 中药材库）专用样式
+ *
+ * 被 pages/peptide-catalog 与 pages/herb-catalog 复用，由 src/index.css 统一 @import。
+ * 只用设计令牌（--bg-* / --text-* / --border-* / --radius-* / --space-*），
+ * 因此暗色模式自动跟随 tokens/dark.css，无需单独覆盖。
+ */
+
+/* ── 公开页语言切换器 ──
+   2026-12：`.public-lang*` 规则已迁到 `styles/components/language-switch.css`，
+   由 `components/layout/LanguageSwitch.tsx` 自行 import。
+   原因：本文件刻意不在 index.css 里 @import（只随 CatalogRouteShell chunk 加载），
+   而切换器现在也要挂在 MainLayout 应用壳上，放在这里会丢样式。 */
+
+/* ── 页面容器 ─────────────────────────────────────────── */
+.catalog-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-apple-lg, 32px) var(--space-apple-md, 24px) 64px;
+  color: var(--text-primary);
+}
+
+/* ── 页头 ─────────────────────────────────────────────── */
+.catalog-header {
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: var(--space-apple-md, 24px);
+  margin-bottom: var(--space-apple-lg, 32px);
+}
+
+.catalog-header__title {
+  font-size: var(--text-h2, 2rem);
+  line-height: var(--text-h2-line-height, 1.25);
+  font-weight: var(--text-h2-font-weight, 600);
+  letter-spacing: var(--text-h2-tracking, -0.015em);
+  margin: 0 0 8px;
+}
+
+.catalog-header__subtitle {
+  max-width: 46rem;
+  font-size: var(--text-body, 0.9375rem);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-apple-md, 24px);
+}
+
+.catalog-header__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-apple-md, 24px);
+  margin: 0 0 12px;
+}
+
+.catalog-header__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.catalog-header__stat dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.catalog-header__stat dd {
+  margin: 0;
+  font-size: var(--text-h4, 1.375rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-header__source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.catalog-header__source-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* ── 证据档位图例 ─────────────────────────────────────── */
+.catalog-legend {
+  margin-top: var(--space-apple-md, 24px);
+  padding: 12px 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm, 6px);
+}
+
+.catalog-legend__title {
+  font-size: var(--text-body-sm, 0.875rem);
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.catalog-legend__body {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+}
+
+.catalog-legend__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.catalog-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.catalog-legend__dot--clinical {
+  background: var(--color-info);
+}
+.catalog-legend__dot--rct {
+  background: var(--color-success);
+}
+.catalog-legend__dot--limited {
+  background: var(--color-warning);
+}
+.catalog-legend__dot--preclinical {
+  background: var(--color-neutral-400);
+}
+
+/* ── 工具栏（检索 + 分类）─────────────────────────────── */
+.catalog-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: var(--space-apple-md, 24px);
+}
+
+.catalog-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 34rem;
+}
+
+.catalog-search__icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.catalog-search__input {
+  width: 100%;
+  padding-left: 36px !important;
+  padding-right: 36px;
+}
+
+.catalog-search__clear {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.catalog-search__clear:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+/* ── 分类筛选条 ───────────────────────────────────────── */
+.catalog-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catalog-rail__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: var(--text-body-sm, 0.875rem);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.catalog-rail__chip:hover {
+  border-color: var(--border-color-hover);
+  color: var(--text-primary);
+}
+
+.catalog-rail__chip[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-container);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+.catalog-rail__count {
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.catalog-rail__chip[aria-pressed='true'] .catalog-rail__count {
+  color: inherit;
+}
+
+/* ── 分类目录（中药材首屏）───────────────────────────── */
+.catalog-directory {
+  margin-bottom: var(--space-apple-lg, 32px);
+}
+
+.catalog-directory__title {
+  font-size: var(--text-h4, 1.375rem);
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.catalog-directory__desc {
+  font-size: var(--text-body-sm, 0.875rem);
+  color: var(--text-secondary);
+  margin: 0 0 16px;
+}
+
+.catalog-directory__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.catalog-dir-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: left;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm, 6px);
+  background: var(--bg-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.catalog-dir-card:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.catalog-dir-card__name {
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.catalog-dir-card__count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 条目网格与卡片 ───────────────────────────────────── */
+.catalog-section {
+  margin-bottom: var(--space-apple-lg, 32px);
+}
+
+.catalog-section__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--text-h3, 1.5rem);
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.catalog-section__count {
+  font-size: var(--text-body-sm, 0.875rem);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* 分类描述（数据源中文原文，位于分区标题下方） */
+.catalog-section__desc {
+  max-width: 46rem;
+  font-size: var(--text-body-sm, 0.875rem);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0 0 12px;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.catalog-card {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm, 6px);
+  background: var(--bg-secondary);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.catalog-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 1px 2px var(--border-subtle-hover);
+}
+
+.catalog-card__image {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--radius-Apple-sm, 6px);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.catalog-card__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.catalog-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.catalog-card__title {
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.catalog-card__code {
+  font-size: 0.6875rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.catalog-card__en {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.catalog-card__alias {
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-muted);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catalog-card__summary {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 2px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.catalog-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.catalog-card__source {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ── 详情页 ───────────────────────────────────────────── */
+.catalog-detail {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-apple-lg, 32px) var(--space-apple-md, 24px) 64px;
+  color: var(--text-primary);
+}
+
+.catalog-detail__breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.catalog-detail__breadcrumb a {
+  color: var(--color-primary-text);
+  text-decoration: none;
+}
+
+.catalog-detail__breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.catalog-hero {
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: var(--space-apple-md, 24px);
+  margin-bottom: var(--space-apple-md, 24px);
+}
+
+.catalog-hero__eyebrow {
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 6px;
+}
+
+.catalog-hero__title {
+  font-size: var(--text-h2, 2rem);
+  line-height: var(--text-h2-line-height, 1.25);
+  font-weight: var(--text-h2-font-weight, 600);
+  margin: 0 0 4px;
+}
+
+.catalog-hero__sub {
+  font-size: var(--text-body, 0.9375rem);
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+}
+
+.catalog-hero__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.catalog-hero__image {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius-Apple-sm, 6px);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.catalog-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.catalog-detail__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-apple-lg, 32px);
+  align-items: start;
+}
+
+.catalog-detail__main {
+  min-width: 0;
+}
+
+.catalog-detail__aside {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-md, 24px);
+}
+
+/* ── 字段组 ───────────────────────────────────────────── */
+.catalog-group {
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm, 6px);
+  background: var(--bg-secondary);
+  margin-bottom: 12px;
+}
+
+.catalog-group__title {
+  font-size: var(--text-h4, 1.375rem);
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.catalog-group__note {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--color-warning-text);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-Apple-sm, 6px);
+  padding: 8px 10px;
+  margin: 0 0 10px;
+}
+
+/* 口径说明（如实算计数）不是警告：用中性底色，避免被读成页面出错 */
+.catalog-group__note--info {
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+}
+
+/* 组尾脚注：口径补充（如 OB 可大于 100%），不是告警，用弱化小字 */
+.catalog-group__footnote {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 8px 0 0;
+}
+
+.catalog-group__list {
+  margin: 0;
+}
+
+.catalog-group__row {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.catalog-group__row:first-child {
+  border-top: none;
+}
+
+.catalog-group__row dt {
+  font-size: var(--text-body-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.catalog-group__row dd {
+  margin: 0;
+  min-width: 0;
+}
+
+/* ── 字段值 ───────────────────────────────────────────── */
+.catalog-value {
+  font-size: var(--text-body-sm, 0.875rem);
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.catalog-value--text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* 值 + 告警标签同一行：标签随窄屏换行，不把长文本挤成竖排 */
+.catalog-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.catalog-value-row .catalog-value--text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.catalog-value__badge {
+  flex-shrink: 0;
+}
+
+.catalog-value--sequence {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.catalog-value--sequence code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-Apple-sm, 6px);
+  padding: 4px 8px;
+  word-break: break-all;
+}
+
+.catalog-value__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm, 6px);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.catalog-value__copy:hover {
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
+}
+
+.catalog-value--spec {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* 规格表 + 复制按钮：表格区独立横向滚动，按钮固定在右上角起手位置 */
+.catalog-value__spec {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.catalog-value__spec-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.catalog-value--spec th,
+.catalog-value--spec td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 10px 4px 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.catalog-value--spec th {
+  width: 132px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── 结构化表格（成分 / 靶点 / 疾病）────────────────────── */
+/* 窄屏横向滚动交给外层容器：成分表 5 列放不下，整表滑动比把长标识挤成竖排可读 */
+.catalog-value__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.catalog-value--table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表头小号大写，与 .catalog-value--spec 的标签视觉层级保持一致 */
+.catalog-value--table th {
+  padding: 0 12px 6px 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.catalog-value--table td {
+  padding: 7px 12px 7px 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  vertical-align: top;
+  text-align: left;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.catalog-value--table tr:last-child td {
+  border-bottom: none;
+}
+
+.catalog-value--chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.catalog-value__chip {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+/* ── 详情页页脚与相关条目 ─────────────────────────────── */
+.catalog-detail__footer {
+  margin-top: var(--space-apple-lg, 32px);
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.catalog-disclaimer__title {
+  font-size: var(--text-body-sm, 0.875rem);
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.catalog-disclaimer__body {
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.catalog-related__title {
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.catalog-related__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-related__link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-Apple-sm, 6px);
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.catalog-related__link:hover {
+  background: var(--bg-tertiary);
+}
+
+.catalog-related__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+/* ── 列表页「数据说明」区（标注图例 / 证据等级 / 数据缺口）── */
+.catalog-notes {
+  margin-top: var(--space-apple-lg, 32px);
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.catalog-notes__title {
+  font-size: var(--text-h3, 1.5rem);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.catalog-notes__block {
+  margin-top: 20px;
+}
+
+.catalog-notes__block-title {
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.catalog-notes__scope {
+  max-width: 52rem;
+  font-size: var(--text-body-sm, 0.875rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* 列表页「数据说明」里的口径说明：默认收起，原生 <details> 自带键盘展开 */
+.catalog-notes__details {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary);
+}
+
+.catalog-notes__details-summary {
+  cursor: pointer;
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.catalog-notes__details-summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 口径说明是数据源原文，保留原始换行（pre-line） */
+.catalog-notes__details-body {
+  max-width: 52rem;
+  margin: 8px 0 0;
+  font-size: var(--text-body-sm, 0.875rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+.catalog-notes__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 12px 0 0;
+}
+
+.catalog-notes__meta-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* 表格本体与详情页结构化表格同一视觉层级；窄屏横向滚动由 .catalog-value__scroll 承担 */
+.catalog-notes__table {
+  width: 100%;
+  min-width: 28rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-notes__table--evidence {
+  min-width: 36rem;
+}
+
+.catalog-notes__table--gaps {
+  min-width: 52rem;
+}
+
+.catalog-notes__table th {
+  padding: 0 12px 6px 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.catalog-notes__table td {
+  padding: 7px 12px 7px 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  vertical-align: top;
+  text-align: left;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.catalog-notes__table tr:last-child td {
+  border-bottom: none;
+}
+
+.catalog-notes__table td:first-child {
+  white-space: nowrap;
+}
+
+/* P0 强调：首列一道细色条 + 优先级胶囊，不整行铺告警色 */
+.catalog-notes__row--p0 td:first-child {
+  box-shadow: inset 2px 0 0 var(--color-warning);
+}
+
+.catalog-notes__priority {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.catalog-notes__priority--p0 {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+/* ── 分页与状态 ───────────────────────────────────────── */
+.catalog-pager {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-apple-md, 24px);
+}
+
+.catalog-state {
+  padding: 48px 0;
+}
+
+/* ── 响应式 ───────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .catalog-detail__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog-detail__aside {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .catalog-page,
+  .catalog-detail {
+    padding: 20px 16px 48px;
+  }
+
+  .catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog-group__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .catalog-value--spec th {
+    width: 104px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-card,
+  .catalog-dir-card,
+  .catalog-rail__chip {
+    transition: none;
+  }
+
+  .catalog-dir-card:hover {
+    transform: none;
+  }
+}
+
+/* ===== 词典式区块（版式参考 GL Biochem 肽合成辞典） =====
+   定义导读 / 作用与证据等级 / 人体证据评述 / 可标边界 四块用这里的类；
+   法规卡与工艺卡复用 .catalog-group，不再另起一套视觉。 */
+
+.catalog-dict {
+  margin-top: 28px;
+}
+
+.catalog-dict__lead {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.catalog-dict__body {
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+}
+
+.catalog-dict__hint {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 0 0 10px;
+}
+
+.catalog-dict__scroll {
+  overflow-x: auto;
+}
+
+.catalog-dict__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.catalog-dict__table th,
+.catalog-dict__table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.catalog-dict__table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-top: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.catalog-dict__table tbody th {
+  width: 22%;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.catalog-dict__stage {
+  display: inline-block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-Apple-sm, 6px);
+  padding: 2px 8px;
+}
+
+/* 「外源汇总」标记：提示该行数据不属于本条，弱化一档但仍可读 */
+.catalog-dict__scope {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong, var(--border));
+  border-radius: var(--radius-Apple-sm, 6px);
+  padding: 1px 6px;
+  vertical-align: 1px;
+}
+
+.catalog-dict__subtitle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 16px 0 8px;
+}
+
+.catalog-dict__subtitle--ok {
+  color: var(--color-success-text);
+}
+
+.catalog-dict__subtitle--warn {
+  color: var(--color-warning-text);
+}
+
+.catalog-dict__list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .catalog-dict__table tbody th {
+    width: auto;
+  }
+
+  .catalog-dict__table th,
+  .catalog-dict__table td {
+    padding: 8px 10px;
+  }
+}
+
+/* ===== 章节化布局（信息架构规范 v1） =====
+   5 个 h2 章节 + 10 个 h3 区块：h2 用序号与细线承担层级，h3 缩到 1rem，
+   避免十几个 1.375rem 标题并排导致「一长串、没有层级」。 */
+
+.catalog-chapter {
+  margin-bottom: 32px;
+}
+
+.catalog-chapter__title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.catalog-chapter__index {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* h3 区块标题：比章节小一档，且不再自带分隔线 */
+.catalog-block__title {
+  font-size: 1rem;
+  margin: 0 0 10px;
+}
+
+/* 裸渲染：嵌在自有外框的区块里时去掉双重边框 */
+.catalog-group--bare {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+/* 清单小标题：不是标题元素（层级已由 h3 占用），只做视觉分组 */
+.catalog-dict__label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin: 12px 0 6px;
+}
+
+.catalog-dict__label--ok {
+  color: var(--color-success-text);
+}
+
+.catalog-dict__label--warn {
+  color: var(--color-warning-text);
+}
+
+.catalog-dict__chip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.catalog-dict__chip-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* 页内目录 */
+.catalog-toc {
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-Apple-sm, 6px);
+  background: var(--bg-secondary);
+}
+
+.catalog-toc__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+
+.catalog-toc__list,
+.catalog-toc__sublist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-toc__sublist {
+  margin: 2px 0 6px 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.catalog-toc__link {
+  display: block;
+  padding: 3px 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.catalog-toc__link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.catalog-toc__link--sub {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* 首屏三个结论（证据档 / 判定 / 可标） */
+.catalog-hero__verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 0;
+}
+
+.catalog-hero__verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.catalog-hero__verdict-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.catalog-hero__verdict-note {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 8px 0 0;
+}
+
+/* 右栏三槽位：关键事实 / 目录 / 相似条目 */
+.catalog-detail__rail {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-md, 24px);
+  min-width: 0;
+}
+
+/* 德语长标题不得撑破 390px */
+.catalog-chapter__title,
+.catalog-block__title,
+.catalog-toc__link {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1024px) {
+  /* 右栏拆开参与重排：关键事实与目录移到正文之前，相似条目留在正文之后。
+     display:contents 让子元素成为布局直接子项，DOM 顺序不变、文本不重复。 */
+  .catalog-detail__rail {
+    display: contents;
+  }
+
+  .catalog-detail__layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-apple-md, 24px);
+  }
+
+  .catalog-detail__facts {
+    order: -3;
+  }
+
+  .catalog-detail__toc {
+    order: -2;
+  }
+
+  .catalog-detail__main {
+    order: 0;
+  }
+
+  .catalog-detail__aside {
+    order: 1;
+  }
+
+  .catalog-detail__related {
+    order: 2;
+  }
+}
+
+/* 视图切换：按来源 / 按蛋白家族。两个视图共用同一批辞条，只是分组维度不同 */
+.catalog-viewswitch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-Apple-sm, 6px);
+}
+
+.catalog-viewswitch__btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  padding: 6px 14px;
+  border-radius: var(--radius-Apple-sm, 6px);
+  cursor: pointer;
+}
+
+.catalog-viewswitch__btn:hover {
+  color: var(--text-primary);
+}
+
+.catalog-viewswitch__btn--active {
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.catalog-viewswitch__btn:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--text-primary));
+  outline-offset: 1px;
+}
+
+/* 家族视图：辞条归属是人工编排的编辑索引，必须显式标注 */
+.catalog-family__badge {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.catalog-family__toggle {
+  margin: 12px 0 0;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  padding: 6px 12px;
+  border-radius: var(--radius-Apple-sm, 6px);
+  cursor: pointer;
+}
+
+.catalog-family__toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong, var(--border));
+}
+
+.catalog-family__empty,
+.catalog-family__meta {
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.catalog-family__sequences {
+  margin-top: 12px;
+}
+
+.catalog-family__table code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.8125rem;
+}
+
+.catalog-family__seq-link {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.catalog-family__seq-link:hover code {
+  text-decoration: underline;
+}
+
+.catalog-family__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.catalog-family__actions .catalog-family__toggle {
+  margin: 0;
+}
+
+/* 数据说明属附录：默认收起，不再横在条目列表与家族视图之间 */
+.catalog-notes__fold {
+  margin-top: 8px;
+}
+
+.catalog-notes__fold-summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  padding: 6px 0;
+}
