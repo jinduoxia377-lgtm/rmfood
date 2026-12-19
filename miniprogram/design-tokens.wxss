@@ -36,7 +36,15 @@ page {
   --color-system-cyan: #40E8D6;
 
   /* 品牌色系 - 对齐桌面端实际落地 L0 令牌（base.css --color-primary=#047857）
-     说明：桌面 Web 实际运行为绿色系（非 DESIGN.md §2.1 的蓝色），小程序以桌面落地值为准 */
+     说明：桌面 Web 实际运行为绿色系（非 DESIGN.md §2.1 的蓝色），小程序以桌面落地值为准
+
+     ⚠️ 命名冲突提醒（2026-12）：这里的 `--color-brand-*` 是**功能主色**（按钮/选中态），
+     对应桌面 `--color-primary-*`，与桌面新增的 `--color-brand-*`（标识蓝 #3D3E99）
+     **不是同一个东西**。桌面标识蓝是品牌资产、不参与交互，二者刻意分离。
+     小程序目前没有消费标识蓝的界面；登录页标识走位图资产
+     `miniprogram/assets/images/logo.png`（源自 `frontend/public/brand/rhine-mark.png`）。
+     另：桌面主色在 2026-12 已收敛到青瓷 --color-primary-700 #26604C，本文件仍为旧绿 #047857，
+     属于待对齐项，不在本次标识改造范围内。 */
   --color-brand-primary: #047857;          /* 桌面 --color-primary（亮色实底） */
   --color-brand-primary-active: #059669;  /* 桌面 -600（按压态） */
   --color-brand-primary-emphasis: #10b981; /* 桌面 -500（强调/图标） */

@@ -39,6 +39,13 @@
   /* hover 态同样不参与反转：暗色下比 base 略亮，青瓷-300 #26604C + 白字 = 7.34:1 ✅ AAA */
   --color-primary-surface-hover: var(--color-primary-300);
 
+  /* ═══ Brand Mark（莱茵分子标识蓝 #3D3E99）═══
+     标识资产是固定色、不参与色阶反转：深色底改用 rhine-*-light 资产
+     （白字标 + 白底镂空图形），由 BrandLogo 的 tone 切换，不靠改色。
+     这里只把品牌面板渐变压深一档，使其与暗色画布（#020617）分离。 */
+  --color-brand-panel-from: #23235E;
+  --color-brand-panel-to: #0C0C24;
+
   /* ═══ Brand Secondary: Ocean Blue (dark mode 提亮) ═══ */
   --color-secondary-50: #172554;
   --color-secondary-100: #1e3a8a;

@@ -1,0 +1,16 @@
+{
+  "name": "莱茵分子 — 药食同源 AI 配方研发平台",
+  "short_name": "莱茵分子",
+  "description": "药食同源AI配方研发平台：TCMSP、DFBP、Neo4j知识图谱与多目标优化",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3D3E99",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/brand/rhine-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

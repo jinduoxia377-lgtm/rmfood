@@ -75,6 +75,35 @@
   /* hover 态同样不参与反转：比 base 更深，白字 7.53:1（≥4.5:1 AA） */
   --color-primary-surface-hover: var(--color-primary-800);
 
+  /* ═══ Brand Mark: 莱茵分子标识蓝（#3D3E99）═══
+     真实品牌标识（frontend/public/brand/，母版 PNG 实测）的主色：R61 G62 B153，
+     白字 8.94:1 ✅ AAA。与「青瓷」功能主色（--color-primary #26604C）**刻意分离**：
+     标识是品牌资产、不可改色；界面主色是功能语义、已按 WCAG 调优。
+     两者只在品牌时刻（认证页品牌面板、页脚标识区）交汇。
+     ⚠️ 不要把 --color-brand 当作按钮/链接的交互实底 —— 交互色统一走
+     --color-primary-surface，否则暗色反转与既有对比度审计会失效。 */
+  --color-brand-50: #F3F3FB;
+  --color-brand-100: #E5E5F6;
+  --color-brand-200: #C9C9E9;
+  --color-brand-300: #A5A5D7;
+  --color-brand-400: #7C7CC0;
+  --color-brand-500: #5B5CA8;
+  --color-brand-600: #47479A;
+  --color-brand-700: #3D3E99;
+  --color-brand-800: #2F2F75;
+  --color-brand-900: #232357;
+  --color-brand-950: #14143A;
+
+  --color-brand: var(--color-brand-700, #3D3E99);
+  --color-brand-rgb: 61, 62, 153;
+  /* 实底 + 白字：与 --color-primary-surface 同约定，不参与暗色反转 */
+  --color-brand-surface: var(--color-brand-700, #3D3E99);
+  --color-on-brand-surface: #ffffff;
+  --color-brand-surface-hover: var(--color-brand-800, #2F2F75);
+  /* 品牌面板（认证页左栏）深底渐变端点 —— 由标识蓝下压得到，保证白字 ≥ 12:1 */
+  --color-brand-panel-from: #2C2D74;
+  --color-brand-panel-to: #14143A;
+
   /* ═══ Brand Secondary: Ocean Blue (#3B82F6) ═══ */
   --color-secondary-50: #eff6ff;
   --color-secondary-100: #dbeafe;

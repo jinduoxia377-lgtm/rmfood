@@ -15,7 +15,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Beaker,
   Mail,
   MapPin,
   Globe,
@@ -26,6 +25,7 @@ import {
   UserCheck,
   type LucideIcon,
 } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BRAND_CONFIG, ICP_CONFIG } from '@/config';
 import { envConfig } from '@/config/env';
 import { FOOTER_NAV, FOOTER_NAV_COLUMNS, FOOTER_LEGAL } from '@/constants/footerNav';
@@ -111,7 +111,7 @@ function CopyrightRow() {
   );
 }
 
-/* ── 品牌区（Beaker + 品牌名 + 品牌陈述 + 联系方式）──
+/* ── 品牌区（BrandLogo + 品牌名 + 品牌陈述 + 联系方式）──
    2026-12 重设计：联系方式并入品牌块。
    依据：原布局把「联系我们」独立成一栏，但只有 2 条内容，占 1/6 栅格
    （173px），实测桌面列高 281px 里 155px 是空白；移动端它与 5 条的
@@ -129,14 +129,14 @@ function CopyrightRow() {
    最终裁决：陈述不属于「栏内条目」，它是页脚的**题跋（colophon）** ——
    独占栅格之后的一整行，行宽交给 `--measure-body`（34em）。
    本列因此回到 3 栏，只承载字标 + 联系方式；导航三列宽度也全部还原。 */
-function BrandBlock({ withSocial }: { withSocial: boolean }) {
+function BrandBlock({ withSocial, tone }: { withSocial: boolean; tone: 'auto' | 'light' | 'dark' }) {
   const { t } = useTranslation();
   return (
     <div className="col-span-2 md:col-span-3 lg:col-span-3">
       <div className="flex items-center gap-2 mb-3">
-        <div className="sf-icon w-7 h-7 rounded-[var(--radius-Apple-sm)] flex items-center justify-center shrink-0">
-          <Beaker size={14} strokeWidth={2.2} />
-        </div>
+        {/* 真实品牌标识：仅图形；相邻 BRAND_CONFIG.name 已承载品牌名，故 alt="" 装饰性。
+            tone：marketing dark 页脚在浅色主题下也是深底，需强制深色版标识。 */}
+        <BrandLogo variant="mark" height={26} tone={tone} alt="" />
         <span className="sf-name font-bold text-sm tracking-tight">{BRAND_CONFIG.name}</span>
       </div>
       {/* 2026-12：品牌陈述已移出本列，改为栅格之后的通栏题跋（见 <Colophon>）。
@@ -227,10 +227,15 @@ function Colophon() {
    「Platform 导航地标」+「Platform 三级标题」。 */
 function NavColumns() {
   const { t, i18n } = useTranslation();
+  /* 仅中文站渲染的条目（zhOnlyRender）：当前用于 /landing「宣传页」。
+     非中文站隐藏而不是改指向 —— /en/landing、/de/landing 是重定向，
+     显示出来等于给用户一个「点了原地刷新」的链接。 */
+  const isZh = i18n.language?.toLowerCase().startsWith('zh');
   return (
     <>
       {FOOTER_NAV_COLUMNS.map((col, idx) => {
         const isLast = idx === FOOTER_NAV_COLUMNS.length - 1;
+        const links = FOOTER_NAV[col.key].filter((link) => !link.zhOnlyRender || isZh);
         return (
           <nav
             key={col.key}
@@ -244,7 +249,7 @@ function NavColumns() {
               {t(col.titleKey)}
             </h2>
             <ul className="sf-list">
-              {FOOTER_NAV[col.key].map(link => (
+              {links.map(link => (
                 <li key={link.to}>
                   {/* localePath：/platform 这类有语言变体的营销页补上 /en /de 前缀，
                       /docs /about 这类无变体的原样返回（避免 404）。
@@ -371,7 +376,7 @@ export default function SiteFooter({ variant, tone = 'light' }: SiteFooterProps)
             "contact@rmfood.cn"(143px) 撑破列宽导致全站横向滚动
             （该缺陷在 6 栏时代实测过：768 视口 scrollWidth 815）。 */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-x-8 gap-y-8 lg:gap-y-10">
-          <BrandBlock withSocial={withSocial} />
+          <BrandBlock withSocial={withSocial} tone={isDark ? 'dark' : 'auto'} />
           <NavColumns />
         </div>
 
