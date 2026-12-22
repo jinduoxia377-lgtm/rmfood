@@ -13,6 +13,7 @@
  * - Accessibility compliant (WCAG 2.1 AA)
  */
 import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   TrendingUp, TrendingDown, Minus, BarChart3, PieChart as PieIcon, Activity,
   Users, FileText, FlaskConical, Zap, Download, RefreshCw,
@@ -122,6 +123,7 @@ interface DashboardData {
 }
 
 export function AnalyticsDashboard() {
+  const { t } = useTranslation()
   // D-40：等价于原 useTheme().getCurrentColors()（后者实为同一 store 的派生视图）
   const { theme } = useTheme()
    
@@ -427,10 +429,10 @@ export function AnalyticsDashboard() {
           <Loader2 className="w-12 h-12 animate-spin" style={{ color: colors.primary }} />
           <div className="text-center space-y-2">
             <p className="text-lg font-medium" style={{ color: colors.textPrimary }}>
-              正在加载数据分析中心...
+              {t('pages.analytics.loading')}
             </p>
             <p className="text-sm" style={{ color: colors.textSecondary }}>
-              首次加载可能需要较长时间，请耐心等待
+              {t('pages.analytics.firstLoadHint')}
             </p>
           </div>
 

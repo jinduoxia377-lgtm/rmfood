@@ -1,5 +1,6 @@
 ﻿import { GraphNode } from '../types'
 import type { ExternalData } from '../hooks/useGraphState'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 
 // 兼容旧引用：外部数据条目即 useGraphState 的 ExternalData
 export type ExternalDataItem = ExternalData
@@ -58,7 +59,7 @@ export default function ExternalDataPanel({
       <div className="p-3 max-h-[55dvh] overflow-y-auto custom-scrollbar">
         {externalLoadingId === selectedNode.label ? (
           <div className="flex flex-col items-center py-6 gap-2">
-            <div className="w-6 h-6 border-2 border-info-200 border-t-info-500 rounded-full animate-spin" />
+            <RhineLoader size="md" decorative />
             <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">正在查询外部数据库...</p>
           </div>
         ) : externalData ? (

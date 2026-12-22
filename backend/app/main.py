@@ -4,6 +4,7 @@ FastAPI 应用工厂 + 生命周期事件
 """
 # NOTE: DATABASE_URL is provided via Docker environment variables.
 # Do NOT call load_dotenv here to avoid overwriting container env vars.
+import logging as _logging
 import os
 
 if os.environ.get("ENV", "development") in ("development", "test"):
@@ -467,6 +468,23 @@ def create_app() -> FastAPI:
     # 预初始化 settings 确保环境变量已加载
     from app.core.config import settings as _init_settings
     _ = _init_settings.database.url
+
+    # 启动可观测性（2026-12 启动事故复盘）：根 logger 默认 WARNING，会吞掉
+    # [Startup]/[AI Warmup] 等 INFO 级关键启动日志，导致重启失败时只能看到
+    # uvicorn 的 INFO 和零星 warning。开发/测试环境给 app.* 挂 INFO 级 stderr
+    # handler（只覆盖本项目日志，不放大 httpx/sqlalchemy 等第三方噪声）。
+    if _init_settings.is_development or _init_settings.is_test:
+        _app_logger = _logging.getLogger("app")
+        if not any(getattr(h, "_rmfood_app_handler", False) for h in _app_logger.handlers):
+            _app_handler = _logging.StreamHandler()
+            _app_handler.setLevel(_logging.INFO)
+            _app_handler.setFormatter(
+                _logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+            )
+            _app_handler._rmfood_app_handler = True  # type: ignore[attr-defined]
+            _app_logger.addHandler(_app_handler)
+        _app_logger.setLevel(_logging.INFO)
+        _app_logger.propagate = False
 
     app = FastAPI(
         title=settings.app_name,

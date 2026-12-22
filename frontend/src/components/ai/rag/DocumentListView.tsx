@@ -16,7 +16,8 @@
  * 便于从 KnowledgeBasePanel 逐步接线而不改动其现有查询逻辑。
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -115,8 +116,9 @@ const CATEGORY_META: Record<
 
 /** 分页按钮基础样式 */
 const PAGER_BUTTON_CLASS =
-  'flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border border-[var(--border-color)] ' +
+  'flex min-h-9 items-center gap-1 rounded-md border border-[var(--border-color)] px-3 text-xs ' +
   'text-[var(--text-secondary)] transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ' +
   'disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent'
 
 // ═══════════════════════════════════════════
@@ -212,6 +214,26 @@ function DocumentRow({
   })
   const versionsText = t('ai.knowledge.docVersions', { count: doc.total_versions ?? 0 })
 
+  // 删除确认层：唯一 id（无障碍标题/描述关联）+ 焦点管理（打开即聚焦「确认」，Esc 取消）
+  const confirmBaseId = useId()
+  const confirmTitleId = `${confirmBaseId}-title`
+  const confirmDescId = `${confirmBaseId}-desc`
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (isConfirming) confirmRef.current?.focus()
+  }, [isConfirming])
+
+  const onConfirmKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCancelDelete()
+      }
+    },
+    [onCancelDelete],
+  )
+
   // 受保护文档（平台种子/本草古籍）的删除按钮禁用；i18n 无专门的「不可删除」键
   // （且本次禁止改动 i18n），故用分类文案作 title 提示。
   const deleteTitle = doc.is_protected
@@ -241,7 +263,7 @@ function DocumentRow({
             {displayName}
           </span>
           <span
-            className="truncate font-mono text-[11px] text-[var(--text-muted)]"
+            className="truncate font-mono text-xs text-[var(--text-muted)]"
             title={doc.filename}
           >
             {doc.filename}
@@ -249,10 +271,10 @@ function DocumentRow({
         </div>
 
         {/* 右侧元信息：分类徽标 + 块数 + 版本数 + 更新时间（窄屏隐藏，信息不丢但避免换行） */}
-        <div className="hidden flex-shrink-0 items-center gap-2 text-[11px] text-[var(--text-muted)] md:flex">
+        <div className="hidden flex-shrink-0 items-center gap-2 text-xs text-[var(--text-muted)] md:flex">
           <span
             className={clsx(
-              'inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium',
+              'inline-flex items-center rounded-full border px-1.5 py-0.5 text-xs font-medium',
               meta.badgeClass,
             )}
             title={`${t('ai.knowledge.docCategory')}: ${categoryLabel}`}
@@ -278,11 +300,11 @@ function DocumentRow({
             aria-expanded={isExpanded}
             aria-label={isExpanded ? t('ai.knowledge.docCollapse') : t('ai.knowledge.docExpand')}
             title={isExpanded ? t('ai.knowledge.docCollapse') : t('ai.knowledge.docExpand')}
-            className="rounded-lg p-1.5 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-neutral-800"
           >
             <ChevronDown
               className={clsx(
-                'h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-200',
+                'h-4 w-4 text-[var(--text-muted)] transition-transform duration-200',
                 isExpanded && 'rotate-180',
               )}
             />
@@ -296,16 +318,16 @@ function DocumentRow({
               title={deleteTitle}
               data-protected={doc.is_protected ? 'true' : undefined}
               className={clsx(
-                'rounded-lg p-1.5 transition-colors',
+                'inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger-surface)]',
                 doc.is_protected
                   ? 'cursor-not-allowed opacity-40'
-                  : 'hover:bg-error-50 dark:hover:bg-error-950/30',
+                  : 'hover:bg-[var(--color-error-bg)]',
               )}
             >
               {isDeleting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-error-500" />
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--color-error)]" />
               ) : (
-                <Trash2 className="h-3.5 w-3.5 text-error-400 hover:text-error-600" />
+                <Trash2 className="h-4 w-4 text-[var(--color-error)]" />
               )}
             </button>
           )}
@@ -315,7 +337,7 @@ function DocumentRow({
       {/* 版本历史（展开时按需加载） */}
       {isExpanded && (
         <div className="bg-neutral-50/70 px-3 pb-3 pt-1 dark:bg-neutral-900/40">
-          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             <History className="h-3 w-3" aria-hidden="true" />
             {t('ai.knowledge.docVersionHistory')}
           </p>
@@ -364,12 +386,17 @@ function DocumentRow({
 
       {/* 删除内联二次确认 */}
       {isConfirming && (
-        <div className="flex flex-col gap-2 border-t border-error-200/60 bg-error-50/70 px-3 py-2.5 dark:border-error-900/30 dark:bg-error-300/10 sm:flex-row sm:items-center">
+        <div
+          role="alertdialog"
+          aria-labelledby={confirmTitleId}
+          aria-describedby={confirmDescId}
+          className="flex flex-col gap-2 border-t border-[var(--border-color)] bg-[var(--color-error-bg)] px-3 py-2.5 sm:flex-row sm:items-center"
+        >
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-error-600 dark:text-error-400">
+            <p id={confirmTitleId} className="text-xs font-semibold text-[var(--text-primary)]">
               {t('ai.knowledge.docDeleteConfirmTitle')}
             </p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            <p id={confirmDescId} className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
               {t('ai.knowledge.docDeleteConfirmDesc', { name: displayName })}
             </p>
           </div>
@@ -377,15 +404,17 @@ function DocumentRow({
             <button
               type="button"
               onClick={onCancelDelete}
-              className="rounded-lg border border-[var(--border-color)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="min-h-9 rounded-lg border border-[var(--border-color)] bg-[var(--card-bg-solid)] px-3 text-xs text-[var(--text-secondary)] transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1"
             >
               {t('ai.knowledge.docDeleteCancel')}
             </button>
             <button
+              ref={confirmRef}
               type="button"
               onClick={onConfirmDelete}
+              onKeyDown={onConfirmKeyDown}
               disabled={isDeleting}
-              className="flex items-center gap-1 rounded-lg bg-error-600 px-2.5 py-1 text-xs text-white transition-colors hover:bg-error-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex min-h-9 items-center gap-1 rounded-lg bg-[var(--color-danger-surface)] px-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-danger-surface-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger-surface)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isDeleting && <Loader2 className="h-3 w-3 animate-spin" />}
               {t('ai.knowledge.docDeleteConfirm')}
@@ -558,10 +587,11 @@ export function DocumentListView({
 
   const chipClass = (active: boolean) =>
     clsx(
-      'px-2.5 py-1 rounded-full text-xs border transition-colors',
+      'inline-flex min-h-9 items-center rounded-full border px-3 text-xs transition-colors',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
       active
-        ? 'surface-primary border-primary-700 dark:border-primary-600'
-        : 'bg-white dark:bg-neutral-900 border-[var(--border-color)] text-[var(--text-secondary)] hover:border-primary-400 dark:hover:border-primary-600',
+        ? 'surface-primary border-transparent'
+        : 'bg-card border-[var(--border-color)] text-[var(--text-secondary)] hover:border-primary-400 dark:hover:border-primary-600',
     )
 
   return (
@@ -625,7 +655,7 @@ export function DocumentListView({
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder={t('ai.knowledge.docSearchPlaceholder')}
               aria-label={t('ai.knowledge.docSearchPlaceholder')}
-              className="w-full rounded-lg border border-[var(--border-color)] bg-white py-1.5 pl-8 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-[var(--border-color)] bg-card py-1.5 pl-8 pr-8 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             />
             {searchInput !== query && (
               <Loader2
@@ -648,7 +678,7 @@ export function DocumentListView({
                 setSort(event.target.value as RAGDocumentSort)
                 setPage(1)
               }}
-              className="rounded-lg border border-[var(--border-color)] bg-white px-2 py-1.5 text-xs text-[var(--text-secondary)] focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-neutral-900"
+              className="rounded-lg border border-[var(--border-color)] bg-card px-2 py-1.5 text-xs text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -661,9 +691,12 @@ export function DocumentListView({
 
         {/* 三态：错误 / 加载 / 空 / 列表 */}
         {error ? (
-          <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-            <AlertCircle className="h-6 w-6 text-error-500" aria-hidden="true" />
-            <p className="text-sm text-error-600 dark:text-error-400">
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center"
+          >
+            <AlertCircle className="h-6 w-6 text-[var(--color-error)]" aria-hidden="true" />
+            <p className="text-sm text-[var(--text-primary)]">
               {t('ai.knowledge.docLoadError')}
             </p>
             <p className="max-w-full break-all text-xs text-[var(--text-muted)]">{error}</p>
@@ -671,7 +704,7 @@ export function DocumentListView({
               <button
                 type="button"
                 onClick={onRetry}
-                className="mt-1 rounded-lg surface-primary px-3 py-1.5 text-xs transition-colors"
+                className="mt-1 min-h-9 rounded-lg surface-primary px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
               >
                 {t('ai.knowledge.retry')}
               </button>

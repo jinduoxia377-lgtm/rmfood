@@ -24,6 +24,7 @@ import { NewsCard } from './components/NewsCard';
 import { NewsPageHeader } from './components/NewsPageHeader';
 import { NewsPagination } from './components/NewsPagination';
 import { NewsPinned } from './components/NewsPinned';
+import { NewsSidebar } from './components/NewsSidebar';
 import { NewsSkeleton } from './components/NewsSkeleton';
 import { NewsState } from './components/NewsState';
 import { NewsTabs } from './components/NewsTabs';
@@ -129,6 +130,9 @@ export function NewsListContent({
 
   const retryLabel = t('pages.news.list.retry');
 
+  /** tag 页不显示分类侧栏（标签本身就是它的导航），其余两种模式在 ≥1024 用侧栏 */
+  const showSidebar = mode !== 'tag';
+
   return (
     <>
       <NewsSEO
@@ -136,13 +140,27 @@ export function NewsListContent({
         path={listPath}
         title={mode === 'all' ? t('pages.news.list.title') : pageTitle}
         description={pageLead}
+        items={items.map((item) => ({ name: item.title, path: `/news/${item.slug}` }))}
+        noindex={Boolean(params.q)}
       />
 
       {breadcrumbs.length > 0 && <NewsBreadcrumb items={breadcrumbs} />}
 
       <NewsPageHeader eyebrow={eyebrow} title={pageTitle} lead={pageLead} />
 
-      <NewsTabs categories={categories} activeCode={mode === 'category' ? slug : undefined} />
+      {/* ≥1024：分类侧栏 + 主列；<1024：仍是「横向 tabs + 单列」（见 news.css 的
+          @media 段，两边互斥显示，不会让同一组分类在一屏出现两次）。 */}
+      <div className={showSidebar ? 'news-layout' : undefined}>
+        {showSidebar && (
+          <NewsSidebar
+            categories={categories}
+            tags={tags}
+            activeCode={mode === 'category' ? slug : undefined}
+          />
+        )}
+
+        <div className="news-layout__main">
+          <NewsTabs categories={categories} activeCode={mode === 'category' ? slug : undefined} />
 
       <NewsToolbar
         q={params.q}
@@ -273,6 +291,8 @@ export function NewsListContent({
           )}
         </>
       )}
+        </div>
+      </div>
     </>
   );
 }

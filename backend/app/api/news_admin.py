@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
@@ -97,6 +97,27 @@ def _parse_dt(value: Any) -> datetime | None:
 # ══════════════════════════════════════════════════════════════════════════
 
 
+#: GEO 列表项约束（与 ArticleIn / TranslationIn 共用）
+GeoTakeaway = Annotated[str, Field(max_length=300)]
+GeoEntity = Annotated[str, Field(max_length=100)]
+GeoTargetQuery = Annotated[str, Field(max_length=200)]
+
+
+class FaqItem(BaseModel):
+    """GEO FAQ 条目（question/answer 均非空）。"""
+
+    question: str = Field(..., min_length=1, max_length=300)
+    answer: str = Field(..., min_length=1, max_length=2000)
+
+
+class CitationItem(BaseModel):
+    """GEO 引用条目（url 必须以 http:// 或 https:// 开头）。"""
+
+    title: str = Field(..., min_length=1, max_length=300)
+    url: str = Field(..., min_length=1, max_length=500, pattern=r"^https?://")
+    publisher: str | None = Field(None, max_length=200)
+
+
 class ArticleIn(BaseModel):
     """A2/A4 共用：全部可选，由服务层决定必填与内容锁。"""
 
@@ -111,6 +132,13 @@ class ArticleIn(BaseModel):
     seo_title: Optional[str] = None
     seo_description: Optional[str] = None
     seo_keywords: Optional[list[str]] = None
+    # ── GEO（生成式引擎优化）字段；geo_target_queries 仅内部使用 ──
+    geo_answer: Optional[str] = Field(None, max_length=2000)
+    geo_takeaways: Optional[list[GeoTakeaway]] = Field(None, max_length=8)
+    geo_faq: Optional[list[FaqItem]] = Field(None, max_length=10)
+    geo_citations: Optional[list[CitationItem]] = Field(None, max_length=20)
+    geo_entities: Optional[list[GeoEntity]] = Field(None, max_length=20)
+    geo_target_queries: Optional[list[GeoTargetQuery]] = Field(None, max_length=10)
     canonical_url: Optional[str] = None
     og_image_url: Optional[str] = None
     source_type: Optional[Literal["original", "reprint", "translation"]] = None
@@ -167,6 +195,8 @@ class TagIn(BaseModel):
 
 
 class TranslationIn(BaseModel):
+    """A29 译文 upsert 请求体（``TranslationPayload``）。"""
+
     slug: Optional[str] = None
     title: Optional[str] = None
     subtitle: Optional[str] = None
@@ -175,8 +205,21 @@ class TranslationIn(BaseModel):
     seo_title: Optional[str] = None
     seo_description: Optional[str] = None
     seo_keywords: Optional[list[str]] = None
+    # ── GEO（生成式引擎优化）字段；geo_target_queries 仅内部使用 ──
+    geo_answer: Optional[str] = Field(None, max_length=2000)
+    geo_takeaways: Optional[list[GeoTakeaway]] = Field(None, max_length=8)
+    geo_faq: Optional[list[FaqItem]] = Field(None, max_length=10)
+    geo_citations: Optional[list[CitationItem]] = Field(None, max_length=20)
+    geo_entities: Optional[list[GeoEntity]] = Field(None, max_length=20)
+    geo_target_queries: Optional[list[GeoTargetQuery]] = Field(None, max_length=10)
     cover_image_url: Optional[str] = None
     cover_image_alt: Optional[str] = None
+    # 译文乐观锁基准（该 locale 已有译文行时与 updated_at 比对）
+    base_updated_at: Optional[datetime] = None
+
+
+#: 契约别名：路由层/调用方按 ``TranslationPayload`` 引用译文请求体
+TranslationPayload = TranslationIn
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -524,15 +567,16 @@ async def publish_article(
 @router.post("/{article_id}/unpublish")
 async def unpublish_article(
     article_id: int,
-    payload: ReasonIn,
     request: Request,
+    # 理由是可选的：允许客户端直接 POST 空体（以前空体会 422 body: Field required）
+    payload: ReasonIn | None = None,
     user: User = Depends(require_permissions(["news:publish"])),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
     article = await svc.unpublish_article(
         db,
         article_id=article_id,
-        reason=payload.reason,
+        reason=payload.reason if payload else None,
         actor=user,
         ip_address=_ip(request),
         user_agent=_ua(request),
@@ -565,15 +609,16 @@ async def schedule_article(
 @router.post("/{article_id}/archive")
 async def archive_article(
     article_id: int,
-    payload: ReasonIn,
     request: Request,
+    # 理由是可选的：允许客户端直接 POST 空体（以前空体会 422 body: Field required）
+    payload: ReasonIn | None = None,
     user: User = Depends(require_permissions(["news:publish"])),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
     article = await svc.archive_article(
         db,
         article_id=article_id,
-        reason=payload.reason,
+        reason=payload.reason if payload else None,
         actor=user,
         ip_address=_ip(request),
         user_agent=_ua(request),
@@ -644,8 +689,9 @@ async def get_revision(
 async def restore_revision(
     article_id: int,
     revision_id: int,
-    payload: ReasonIn,
     request: Request,
+    # 理由是可选的：允许客户端直接 POST 空体（以前空体会 422 body: Field required）
+    payload: ReasonIn | None = None,
     user: User = Depends(require_permissions(["news:update"])),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
@@ -653,7 +699,7 @@ async def restore_revision(
         db,
         article_id=article_id,
         revision_id=revision_id,
-        note=payload.note,
+        note=payload.note if payload else None,
         actor=user,
         ip_address=_ip(request),
         user_agent=_ua(request),
@@ -674,6 +720,17 @@ async def preview_token(
 # ══════════════════════════════════════════════════════════════════════════
 
 
+@router.get("/{article_id}/translations")
+async def list_translations(
+    article_id: int,
+    _user: User = Depends(require_permissions(["news:read"])),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict[str, Any]:
+    """A29 译文列表（含正文）：编辑器加载 en/de 现有译文。"""
+    items = await svc.list_translations(db, article_id=article_id)
+    return {"items": items, "total": len(items)}
+
+
 @router.put("/{article_id}/translations/{locale}")
 async def upsert_translation(
     article_id: int,
@@ -682,20 +739,17 @@ async def upsert_translation(
     user: User = Depends(require_permissions(["news:update"])),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
+    data = payload.model_dump(exclude_unset=True)
+    base_updated_at = data.pop("base_updated_at", None)
     row = await svc.upsert_translation(
         db,
         article_id=article_id,
         locale=locale,
-        data=payload.model_dump(exclude_unset=True),
+        data=data,
+        base_updated_at=base_updated_at,
     )
-    return {
-        "id": int(row.id),
-        "article_id": int(row.article_id),
-        "locale": row.locale,
-        "slug": row.slug,
-        "title": row.title,
-        "is_published": bool(row.is_published),
-    }
+    # 返回完整译文投影（与 GET /{id}/translations 列表项同结构）
+    return svc.project_translation_full(row)
 
 
 @router.delete("/{article_id}/translations/{locale}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)

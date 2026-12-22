@@ -203,9 +203,23 @@ export async function listDocuments(
   return response.data.documents;
 }
 
+/**
+ * 删除文档的超时上限（毫秒）。
+ *
+ * R-6 根因之一：后端 `DELETE /rag/documents/{filename}` 在删完向量后会踢一个
+ * 后台 BM25 全量重建线程，期间 uvicorn 事件循环被纯 Python 分词占满，
+ * 实测该请求耗时 20–50s，远超全局 30s 超时（config/env.ts）。
+ * 一旦客户端先超时，react-query 会按 `mutations.retry: 1` 重发一次 DELETE，
+ * 而「成功后的 invalidate」要等第二次请求返回才发生 —— 列表行因此在 UI 上
+ * 滞留 60s+（R-6）。这里给删除单独放宽超时，避免把「慢」误判成「失败」。
+ */
+const RAG_DELETE_TIMEOUT = 120_000;
+
 /** 从知识库删除文档 */
 export async function deleteDocument(filename: string): Promise<void> {
-  await api.delete(`/rag/documents/${encodeURIComponent(filename)}`);
+  await api.delete(`/rag/documents/${encodeURIComponent(filename)}`, {
+    timeout: RAG_DELETE_TIMEOUT,
+  });
 }
 
 /** 获取知识库统计 */
@@ -424,6 +438,42 @@ export async function listDocumentsWithSummary(
 }
 
 /**
+ * 从文档列表响应中移除一篇文档（纯函数，供 react-query 乐观更新使用）。
+ *
+ * R-6：删除接口慢（实测 20–50s），若等 mutation 成功后再 invalidate，
+ * 列表行会在 UI 上滞留几十秒。onMutate 阶段用本函数直接把该行从缓存里摘掉，
+ * 行立即消失；mutation 失败时调用方用快照回滚。
+ *
+ * 同时按分类与分块数下调 `summary`，让统计条 / 分类 chips / 总块数立即一致，
+ * 不必等 `/rag/documents` 重取回来才对齐。
+ *
+ * 未命中（文档已不在缓存里）时原样返回，避免无谓的引用变化触发重渲染。
+ */
+export function removeDocumentFromListResponse(
+  response: RAGDocumentsResponse | undefined,
+  filename: string,
+): RAGDocumentsResponse | undefined {
+  if (!response) return response;
+  const removed = response.documents.find((doc) => doc.filename === filename);
+  if (!removed) return response;
+
+  const documents = response.documents.filter((doc) => doc.filename !== filename);
+  if (!response.summary) return { ...response, documents };
+
+  const summary: RAGDocumentsSummary = {
+    seed: response.summary.seed ?? 0,
+    ancient_book: response.summary.ancient_book ?? 0,
+    upload: response.summary.upload ?? 0,
+    total_chunks: response.summary.total_chunks ?? 0,
+  };
+  const category: RAGDocumentCategory = removed.category ?? 'upload';
+  summary[category] = Math.max(0, summary[category] - 1);
+  summary.total_chunks = Math.max(0, summary.total_chunks - (removed.chunks ?? 0));
+
+  return { ...response, documents, summary };
+}
+
+/**
  * 单个文档版本历史（后端 `GET /rag/documents/{filename}/versions`）。
  * 实际返回字段为 `chunks`（不是 chunk_count）；为兼容可能的字段差异，
  * 归一化时同时接受 `chunks` 与 `chunk_count`。
@@ -454,8 +504,11 @@ interface RawRAGDocumentVersion {
  * 文档不存在时后端返回 404，此处抛错由调用方降级展示。
  */
 export async function listDocumentVersions(filename: string): Promise<RAGDocumentVersion[]> {
+  // 用查询参数端点：古籍文件名含 '/'（ancient/xxx.md），路径参数版在 ASGI 解码后
+  // 会被拆成多段而 404；后端 /rag/documents/versions?filename=... 专为此提供。
   const response = await api.get<{ filename: string; versions: RawRAGDocumentVersion[] }>(
-    `/rag/documents/${encodeURIComponent(filename)}/versions`,
+    '/rag/documents/versions',
+    { params: { filename } },
   );
   const versions = response.data?.versions ?? [];
   return versions.map((item) => ({

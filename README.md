@@ -5,7 +5,7 @@
 > 传统中医食疗智慧 × 现代营养学 × 分子生物学数据库 × 多目标优化算法
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.0.0-brightgreen.svg" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-2.2.0-brightgreen.svg" alt="Version" />
   <img src="https://img.shields.io/github/v/release/rmfood/rmfood-platform?label=Release&color=brightgreen" alt="Release" />
   <img src="https://img.shields.io/badge/Python-3.12+-blue.svg" alt="Python" />
   <img src="https://img.shields.io/badge/FastAPI-0.115.0-green.svg" alt="FastAPI" />
@@ -21,7 +21,7 @@
 > **本文档的数据口径**
 >
 > 本 README 中所有规模数字均来自仓库实测（`git ls-files` + `git ls-tree HEAD` + `tsc --noEmit` + `grep` 统计），
-> 统计基准日为 **2026-10-28**，基准提交 **`216c247`**（`v2.0.0` 后第 3 个提交，含 RAG 修复）。
+> 统计基准日为 **2026-12-21**，基准提交 **`fffe7f21`**（品牌标识资产系统 / 目录页 v2 / 莱茵新闻合入）。
 > 发布版本号由 [CHANGELOG.md](CHANGELOG.md) 与 [git tag](https://github.com/rmfood/rmfood-platform/tags) 权威记录，
 > 见 [ADR-038 语义化版本发布体系](docs/adr/ADR-038-语义化版本发布体系.md)。
 > 凡无法实测的口径（成熟度百分比）均明确标注来源或标注「待复核」，不写推测数字。
@@ -146,19 +146,19 @@ npm run qc:baseline    # 仅在有意保留新增违规时刷新 print/console �
 
 | 轴 | 当前值 | 含义 | 权威位置 | 运行时暴露 |
 |:--:|:------:|:-----|:---------|:-----------|
-| **A. 平台发布版本** | **`2.0.0`** | 整个平台迭代到第几代 | `package.json` | `app.version`、`/api/v1/info` 的 `app_version` |
+| **A. 平台发布版本** | **`2.2.0`** | 整个平台迭代到第几代 | `package.json` | `app.version`、`/api/v1/info` 的 `app_version` |
 | **B. REST API 契约版本** | **`v1`** | 接口协议第几版 | [`backend/app/api/api_version.py`](backend/app/api/api_version.py) | `X-API-Version` 响应头、`api_versions` 矩阵 |
 
 **两轴独立演进**：平台 `2.x` 全程运行 API `v1`。实测 `GET /api/v1/info`
-返回 `{"api_version": "1.0.0", "app_version": "2.0.0"}`，两轴并列可见。
+返回 `{"api_version": "1.0.0", "app_version": "2.2.0"}`，两轴并列可见。
 平台 MAJOR 不必然意味着 API MAJOR，反之亦然。
 
 ### 其他代际标记（模块内部代号，不纳入平台版本）
 
 | 层级 | 当前代数 | 依据（可核查） |
 |:-----|:--------:|:---------------|
-| **架构决策** | **ADR-039**（共 48 篇 ADR 文档） | [docs/adr/index.md](docs/adr/index.md)，最新 ADR-039（API 契约版本命名统一）日期 2026-10-25 |
-| **数据库迁移** | **第 75 个 Alembic 版本文件** | `git ls-files backend/alembic/versions/*.py` = 75 |
+| **架构决策** | **ADR-048**（共 48 篇编号文档 + 8 组同号续篇，57 个 `.md`） | [docs/adr/index.md](docs/adr/index.md)，最新 ADR-048（品牌标识资产系统）日期 2026-12-18 |
+| **数据库迁移** | **第 103 个 Alembic 版本文件** | `git ls-files backend/alembic/versions/*.py` = 103 |
 | **AI 助手中心（模块 CHANGELOG）** | **v8.0.0** | [frontend/src/components/ai/features/CHANGELOG.md](frontend/src/components/ai/features/CHANGELOG.md)：`[8.0.0] - 2026-05-12` |
 | **AI 助手中心（源码标记）** | **v9.0** | `KnowledgeGraph.tsx` / `usePerformanceMonitor.ts` / `useReportGenerator.ts` / `MemoizedChatMessage.tsx` / `GraphTab.tsx` 内标记 |
 | **前端子系统** | **v8.0 → v9.0** | v8.0：`useFormulaManager` / `useOfflineManager` / `ChatInputArea` / `formulaTransformer` / `useKeyboardShortcuts`；v9.0：`KnowledgeGraph` / `usePerformanceMonitor` / `useReportGenerator` / `MemoizedChatMessage`（流式渲染引擎） |
@@ -178,7 +178,7 @@ npm run qc:baseline    # 仅在有意保留新增违规时刷新 print/console �
 | 版本端点 | `/api`、`/api/v1/info` 未注册 | — | ✅ 修复 `_IncludedRouter.path` AttributeError，端点首次成功注册 |
 | AI 模块版本 | README = v10.0 | 模块 CHANGELOG = v8.0.0 | ⏸️ 保留为正交轴，README 不再宣称 AI v10.0 |
 | 引擎版本 | V2 / V3 / V4 混用 | 易被误读为平台 v4.0 | ⏸️ 登记为「引擎内部代号」，独立 ADR 待定 |
-| 迁移数量 | 旧 README = 16 个 | 实测 = 75 个 | ✅ 本文件已更正为 75 |
+| 迁移数量 | 旧 README = 16 个 | 实测 = **103 个**（2026-12-21 复核） | ✅ 本文件已更正 |
 | TS 错误数 | 旧 README = 140 个 | 实测 = **0 个** | ✅ 本文件已更正为 0 |
 
 ---
@@ -187,108 +187,119 @@ npm run qc:baseline    # 仅在有意保留新增违规时刷新 print/console �
 
 > 统计方法：`git -c core.quotepath=false ls-files`（仅统计版本库跟踪文件，
 > 不含 `node_modules` / `venv` / `__pycache__`；禁用路径转义以正确统计含中文名的文件）
-> 统计时间：2026-10-28 ｜ 基准提交：**`216c247`** ｜ 累计提交：**567 次**
+> 统计时间：2026-12-21 ｜ 基准提交：**`fffe7f21`** ｜ 累计提交：**1,021 次**
+>
+> 较上轮（2026-10-28，567 次提交 / 1,731 跟踪文件）：**+454 次提交**，
+> 跟踪文件 **1,731 → 9,077**（含 2026-12 新闻、目录 v2、品牌资产等新增模块）。
 
 ### 总量
 
 | 维度 | 实测数量 |
 |:-----|:--------:|
-| Git 提交总数 | **567** |
-| 发布标签（`git tag -l`） | **1**（`v2.0.0`） |
-| 后端 Python 文件（`backend/` 全部） | **1,430** |
-| 后端应用代码（`backend/app/`，`.py`） | **783** |
-| 后端 API 端点装饰器 | **890** |
-| 前端源码文件（`frontend/src/`） | **1,486** |
-| 前端测试文件（`__tests__` + `*.test.*` + `*.spec.*`） | **143** |
-| 后端测试文件（`backend/tests/` 184 + `app/tests/` 13 + 根 `tests/` 23） | **220** |
-| Alembic 迁移版本文件（`backend/alembic/versions/`） | **75** |
-| 微信小程序源码（不含 `miniprogram_npm` 依赖） | **356** |
-| 文档资产（`docs/`） | **587** |
-| 架构决策记录（`docs/adr/`，`.md`） | **47**（+`index.md` 索引 = 48） |
+| Git 提交总数 | **1,021** |
+| 发布标签（`git tag -l`） | **1**（仅 `v2.0.0`；`2.1.0` 与 `2.2.0` 已进 CHANGELOG 但未打 tag） |
+| 后端 Python 文件（`backend/` 全部） | **1,682** |
+| 后端应用代码（`backend/app/`，`.py`） | **861** |
+| 后端 API 端点装饰器 | **949** |
+| 前端源码文件（`frontend/src/`） | **1,801** |
+| 前端测试文件（`__tests__` + `*.test.*` + `*.spec.*`） | **242** |
+| 后端测试文件（`backend/tests/` + `app/tests/` + 根 `tests/`） | **314** |
+| Alembic 迁移版本文件（`backend/alembic/versions/`） | **103** |
+| 微信小程序源码（不含 `miniprogram_npm` 依赖） | **327** |
+| 文档资产（`docs/`） | **738** |
+| 架构决策记录（`docs/adr/`，`.md`） | **57**（编号 001–048 + 8 组同号续篇 + `index.md`） |
 | GitHub Actions 工作流 | **2**（含 11 个 Job） |
 | 版本治理脚本（`scripts/version/`） | **3** |
 
-### 后端分层（`backend/app/`，783 个 `.py` 文件）
+### 后端分层（`backend/app/`，861 个 `.py` 文件）
 
 | 层 | 文件数 | 说明 |
 |:---|:------:|:-----|
-| `services/` | **402** | 业务服务，20+ 子域（全部文件 421） |
-| `api/` | **132** | 路由层（顶层 61 / `v1/` 44 / `db_modules/` 14 / `ai_modules/` 13；全部文件 133） |
-| `core/` | **99** | 核心基础设施（配置/数据库/安全/RBAC/可观测/性能/实时/合规） |
-| `models/` | **55** | SQLAlchemy ORM 模型 |
+| `services/` | **441** | 业务服务，34 个子包 / 20+ 业务域 |
+| `api/` | **142** | 路由层（顶层 64 / `v1/` 44 / `db_modules/` 16 / `ai_modules/` 15 / `public/` 3） |
+| `core/` | **104** | 核心基础设施（配置/数据库/安全/RBAC/可观测/性能/实时/合规） |
+| `models/` | **65** | SQLAlchemy ORM 模型 |
 | `schemas/` | **22** | Pydantic Schema |
 | `domain/` | **17** | 领域层（端口 + 领域模型，零外部依赖） |
 | `infrastructure/` | **16** | 适配器实现 |
-| `tests/` | 13 | 应用内测试 |
-| `utils/` | 10 | 工具（加密/邮件/验证码/设备指纹） |
+| `tests/` | 15 | 应用内测试 |
+| `utils/` | 13 | 工具（加密/邮件/验证码/设备指纹/新闻安全） |
 | `cqrs/` | 7 | 命令查询职责分离 + 事件处理器 |
 | `application/` | 3 | 应用门面（`mobile_facade` / `rag_service`） |
-| 其他（`data/` `factories/` `middleware/` `websockets/` + 根） | 7 | `main.py` / `version.py`（版本单一事实源，ADR-038）/ `__init__.py` / `mock_ai_responses` / `adapters_factory` / `data_masking` / `notification_handler` |
+| 其他（`data/` `factories/` `middleware/` `websockets/` `mcp_server/` + 根） | 16 | `main.py` / `version.py`（版本单一事实源，ADR-038）/ `__init__.py` / `mock_ai_responses` / `adapters_factory` / `data_masking` / `notification_handler` |
 
-### 后端服务子域 Top（`backend/app/services/`）
+### 后端服务子域 Top（`backend/app/services/`，34 个子包）
 
 | 子域 | 文件数 | 核心职责 |
 |:-----|:------:|:---------|
-| `ai/` | 139 | Agent 编排 / 算法 / 模型 / 对话 / RAG / 安全 / Prompt / Provider |
-| `formula/` | 42 | 配伍 / 协同 / 营养 / 稳定性 / 口感 / 质量 / 安全预警 / LP 求解 |
-| `data_sources/` | 27 | TCMSP / DFBP / Open Food Facts / 图服务 / 法规 / 采集管线 |
+| `ai/` | 163 | Agent 编排 / 算法 / 模型 / 对话 / RAG / 安全 / Prompt / Provider / 辨证 |
+| `data_sources/` | 44 | TCMSP / DFBP / Open Food Facts / 图服务 / 法规 / 采集管线 / 药典剂量库 |
+| `formula/` | 44 | 配伍 / 协同 / 营养 / 稳定性 / 口感 / 质量 / 安全预警 / LP 求解 / 内容本地化 |
 | `ai_models/` | 25 | 神经网络引擎 / MCTS / 模拟退火 / 梯度下降 / PepInvent / 打分器 |
-| `peptide_analyzer/` | 14 | 活性预测 / 安全预测 / ML 训练 / NumPy MLP / 真实数据源客户端 |
+| `peptide_analyzer/` | 15 | 活性预测 / 安全预测 / ML 训练 / NumPy MLP / 真实数据源客户端 |
+| `search/` | 13 | BM25 / 混合 / 向量 / ES / 流式 / 合规 / 中文 NLP / 食品原料检索 / TTL 缓存 |
 | `import_engine/` | 12 | 导入适配器 / Celery 任务 / 映射器 |
-| `search/` | 11 | BM25 / 混合 / 向量 / ES / 流式 / 合规 / 中文 NLP |
+| `mcp_server/` | 10 | MCP 域工具（成分/疾病/配方/药材/知识图谱 7 个 domain 模块） |
 | `openfoodfacts/` | 9 | OFF 客户端 / 加载 / 本地化 / 映射 / 同步追踪 |
 | `peptide_analysis_v2/` | 7 | 特征抽取 / 预处理 / UniProt / SwissProt |
 | `batch/` / `sync/` | 6 / 6 | 批次溯源 ｜ 同步协议 / 冲突 / Diff |
 | `kg/` | 5 | 图引擎 / 图查询 / 推理 Agent / 推理引擎 |
-| `report/` / `compliance/` / `nutrition/` / `experiment/` | 4 / 4 / 4 / 4 | 报告 ｜ 合规 ｜ 营养标签 ｜ 仪器解析 |
+| `report/` / `compliance/` / `experiment/` | 5 / 4 / 4 | 报告与深度分析 ｜ 合规 ｜ 仪器解析 |
 
-### 前端分层（`frontend/src/`，1,486 文件）
+### 前端分层（`frontend/src/`，1,801 文件）
 
 | 层 | 文件数 | 层 | 文件数 |
 |:---|:------:|:---|:------:|
-| `components/` | **782** | `hooks/` | 62 |
-| `pages/` | **189** | `services/` | 52 |
-| `i18n/` | **105** | `api/` | 46 |
-| `utils/` | 71 | `types/` | 33 |
-| `config/` | 30 | `stores/` | 24 |
-| `src/__tests__/` / `src/tests/`（顶层） | 19 / 11 | `theme-pro/` / `theme/` | 5 / 4 |
+| `components/` | **854** | `hooks/` | 62 |
+| `pages/` | **350** | `services/` | 49 |
+| `i18n/` | **145** | `api/` | 55 |
+| `utils/` | 74 | `types/` | 34 |
+| `config/` | 31 | `stores/` | 26 |
+| `styles/` | 23 | `theme/` / `theme-pro/` | 4 / 5 |
 
-> 全 `frontend/src/` 测试文件合计 **143 个**（含各子目录内嵌 `__tests__/` 与 `*.test.*` / `*.spec.*`）。
+> 全 `frontend/src/` 测试文件合计 **242 个**（含各子目录内嵌 `__tests__/` 与 `*.test.*` / `*.spec.*`）。
+> i18n 由「中英双语」升级为**中 / 英 / 德三语**（129 个语言包文件）。
 
-### 前端组件域（`frontend/src/components/`，782 文件）
+### 前端组件域（`frontend/src/components/`，854 文件 / 32 域）
 
 | 组件域 | 文件数 | 组件域 | 文件数 |
 |:-------|:------:|:-------|:------:|
-| **`ai/`** | **516** | `layout/` | 6 |
-| `ui/` | 63 | `search/` / `inference/` / `nutrition/` | 4 / 4 / 4 |
-| `database/` | 57 | `coa/` / `theme/` | 4 / 4 |
-| `dashboard/` | 23 | `experiment/` / `report/` / `sync/` | 3 / 2 / 2 |
-| `analytics/` | 22 | `molecule/` / `import/` / `file/` | 2 / 2 / 2 |
-| `formula/` | 19 | 其余（batch / workflow / auth / team / mobile / integrations / notification） | 各 1 |
-| `academic/` | 19 | | |
-| `history-sidebar/` | 8 | | |
+| **`ai/`** | **563** | `layout/` | 8 |
+| `ui/` | 66 | `history-sidebar/` | 8 |
+| `database/` | 59 | `search/` / `coa/` / `nutrition/` | 4 / 4 / 4 |
+| `dashboard/` | 23 | `theme/` | 4 |
+| `analytics/` | 22 | `experiment/` / `report/` / `sync/` | 3 / 2 / 2 |
+| `academic/` | 19 | `molecule/` / `import/` / `file/` | 2 / 2 / 2 |
+| `formula/` | 18 | 其余（batch / workflow / auth / team / mobile / integrations / notification / content / brand / seo） | 各 1–3 |
+| **`catalog/`** | **13** | | |
 
-### 后端文件分布（`backend/` 全量 1,731 个跟踪文件）
+> `catalog/` 与 `brand/`、`content/`、`seo/` 为 2026-11~12 新增域：
+> 原料目录共享外壳、品牌标识统一渲染入口、内容管理护栏、SEO/GEO 注入助手。
+
+### 后端文件分布（`backend/` 全量 2,086 个跟踪文件）
 
 | 位置 | 文件数 | 位置 | 文件数 |
 |:-----|:------:|:-----|:------:|
-| `app/` | 855 | `scripts/` | 372 |
-| `app/services/` | 421 | `tests/` | 189 |
-| `static/` | 109 | `alembic/` | 79 |
-| `app/api/` | 133 | `migrations/` | 22 |
-| `app/core/` | 100 | `backend/` 根目录 | 64 |
-| `app/models/` | 55 | `requirements/` | 12 |
-| `app/data/` | 44 | 其余（`ml_artifacts`/`data`/`deploy`/`services`/`.github`/`reports`/`conf`/`config`） | 29 |
+| `app/` | 935 | `scripts/` | 497 |
+| `app/services/` | 441 | `tests/` | 254 |
+| `static/` | 109 | `alembic/` | 107 |
+| `app/api/` | 142 | `migrations/` | 25 |
+| `app/core/` | 104 | `backend/` 根目录 | 71 |
+| `app/models/` | 65 | `requirements*` | 17 |
+| `app/data/` | 44 | 其余（`ml_artifacts`/`data`/`deploy`/`services`/`.github`/`reports`/`conf`/`config`） | 71 |
 
-> 其中 Python 源文件共 **1,430 个**（`app/` 783 + `tests/` 184 + `scripts/` 351 +
-> `alembic/` 76 + `backend/` 根目录 36）。
+> 其中 Python 源文件共 **1,682 个**（`app/` 861 + `tests/` 249 + `scripts/` 497 +
+> `alembic/` 103 + `backend/` 根目录 36）。
 >
 > **运行期产物已移出索引**（2026-10-25 仓库卫生治理）：`pg_data_new/` 971 +
 > `coverage_measurements/` 95 + `pytest-of-Administrator/` 73 = **1,139 个文件**已
 > `git rm --cached`（仅移出索引，磁盘文件保留），治理前占 `backend/` 跟踪文件的 39.4%。
-> 三者均已加入 `.gitignore`。总量 **2,891 → 1,731**。另将根目录 21 个一次性
+> 三者均已加入 `.gitignore`。另将根目录 21 个一次性
 > 临时输出/误操作产物移出索引并归档至 `backend/archive/trash-2026-10-25/`（52 文件
 > 共 42.9 MB，磁盘保留）。
+>
+> **2026-12 再次治理**：7 个构建产物目录 / 675 个文件从版本控制移除（commit `e6dd60fb`），
+> 过程产物加入 `.gitignore`（`c11ecfb7`）。
 
 ---
 
@@ -298,24 +309,45 @@ npm run qc:baseline    # 仅在有意保留新增违规时刷新 print/console �
 
 | 端 | 目录 | 状态 | 说明 |
 |:---|:-----|:----:|:-----|
-| **Web 前端** | `frontend/` | 主交付 | React 19 + Vite 8 + TS 5.7，33 个一级页面域 |
-| **微信小程序** | `miniprogram/` | 并行迭代 | 31 个自定义组件 + 3 个分包 + 14 个主包页面域 |
-| **后端 API** | `backend/` | 主服务 | FastAPI，890 个端点，`/api/v1` 主前缀 |
+| **Web 前端** | `frontend/` | 主交付 | React 19 + Vite 8 + TS 5.7，38 个一级页面域，中/英/德三语 |
+| **微信小程序** | `miniprogram/` | 并行迭代 | 32 个自定义组件 + 3 个分包 + 14 个主包页面域 |
+| **后端 API** | `backend/` | 主服务 | FastAPI，949 个端点，`/api/v1` 主前缀 |
+| **公开内容面** | `backend/app/api/public/` | 2026-12 新增 | 匿名只读投影：莱茵新闻 + 食源肽目录（白名单字段，禁写） |
 
-### Web 前端：33 个一级页面域
+### Web 前端：38 个一级页面域
 
 | 分类 | 页面域 |
 |:-----|:-------|
 | **AI 与研发** | `ai`（AI 助手中心）、`agent`（Agent 工作流）、`workflow`（可视化工作流）、`experiment`（实验管理）、`stability`（稳定性）、`peptide-structure`（肽链结构分析）、`ingredient`（成分分析） |
 | **配方与产品** | `formula`（配方管理，最复杂域）、`batch`（批次）、`label` / `labels`（标签）、`terminology`（术语标准化） |
 | **数据与知识** | `database`（数据检索中心，6 Tab）、`analytics`（数据分析，4 Tab）、`documents`（文档）、`regulations`（法规）、`compliance`（合规标准） |
+| **公开原料目录** 🆕 | `peptide-catalog`（食源肽字典：辞条 / 家族 / 公开序列）、`herb-catalog`（中药材库目录） |
+| **内容与品牌** 🆕 | `news`（莱茵新闻，三语公开栏目）、`content`（新闻管理端）、`home`（企业官网首页 + 5 栏目） |
 | **企业与协作** | `organizations`（组织管理，6 Tab）、`teams` 相关、`invitations`（邀请）、`billing`（订阅计费）、`integrations`（集成）、`notification`（通知） |
-| **系统与治理** | `dashboard`（首页仪表盘）、`settings`（设置）、`user`、`admin`（管理后台）、`auth`（认证）、`whitelist`（白名单预注册） |
+| **系统与治理** | `dashboard`（首页仪表盘）、`settings`（设置）、`user`、`admin`（管理后台 + 合作意向分诊）、`auth`（认证）、`whitelist`（白名单预注册） |
 | **公开与营销** | `landing`（落地页）、`public`（公开文档/FAQ/定价）、`radix-demo`（组件演示） |
+
+### 2026-11 ~ 2026-12 新增能力矩阵
+
+| 模块 | 交付内容 | 关键提交 / 依据 |
+|:-----|:---------|:----------------|
+| **食品原料库** | 全量 128 味富集；TCMSP OB%/DL 真实派生值（11 伪 → 86 真）；Wikimedia 图片 0 → 91/128；毒性分级 / 合规 / 过敏原；**专家字段级审校面板 + provenance 溯源表**；512 维语义嵌入 + 混合检索 | 2026-11-06 ~ 11-25，`市售产品` 系列 22 次提交 |
+| **市售产品 / OFF** | OFF 在线实时搜索、详情抽屉多语种配料、NOVA 判定卡、多图切换、Open Prices 价格补全、零售全文检索 `search_vector` | 2026-11-07 ~ 11-25 |
+| **食源肽数据库** | 机理证据等级徽章 + 筛选；DOI 逐条 / 数据库级 APD / PMID 审计**三档溯源**；PubMed 摘要逐字富集 505 行；理化属性（MW / 净电荷 / pI / 疏水性）过滤与排序；全库 CSV 导出；序列规范化列；3D 结构一键查看；**清除 7,633 条编造 DFBP 溯源 + 合成行定量值置空** | 2026-11-24 ~ 11-28，35 次 `peptides` 提交 |
+| **中医辨证体系** | 证型扩展至 11 个（血瘀 / 阳虚寒盛 / 食滞胃脘 / 心脾两虚 / 肝阳上亢 …）；舌脉录入地基；体质 + 客观指标作为生成一等输入；**辨证推理链透明化**（体质→证型→治法→经典方）；君臣佐使剂量约束真正驱动 GA | 2026-11-25 ~ 11-26，`syndrome` 系列 |
+| **莱茵新闻** 🆕 | 三语公开栏目 + 匿名只读 JSON/RSS/sitemap + EDITOR/REVIEWER/ADMIN 后台 + 6 态审核状态机（14 条合法转换，条件 UPDATE 防并发）+ 修订快照（保留 30 版）+ GEO 字段（answer/takeaways/FAQ/citations） | 2026-12-19，`9a3970ad` / `f268418b` / `93b2c294` |
+| **公开原料目录 v2** 🆕 | 食源肽字典（L1 策展 60 条 / 5 分类 + L2 文献确证 291 条）+ 22 个食源家族视图 + 公开序列详情（12 白名单字段）；中药材目录（RMCHM 分类 → 条目 → 成分/靶点/疾病）；免登录可查，按登录态自动切外壳 | 2026-12-19，`f268418b` |
+| **品牌标识系统** 🆕 | 20 个固定资产（full / mark / light / mono 按语境派生）+ 唯一渲染入口 `BrandLogo` + favicon / apple-touch / PWA manifest + `--color-brand-*` 令牌层（标识蓝 `#3D3E99` 与功能青瓷刻意分离） | ADR-048，2026-12-18 ~ 12-19 |
+| **合作意向分诊** 🆕 | 管理端读侧队列（筛选 / 排序 / 分页 / 详情 / 批量）+ `new → contacted → closed` 状态机（行锁 + 部分唯一索引）+ CSV 导出（防公式注入）+ 新询价站内通知 | 2026-12-18，`cf2a572d` / `90ff1700` |
+| **首页设计系统** 🆕 | 设计语言「素笺 · 釉色 · 界格」：暖白纸底 + 青瓷釉色（降彩度 30%）+ 12 栏界格 + **九档字阶**（`type-scale.css` 唯一权威）+ 幕标章回结构（据 / 术 / 合）+ Hero 图版三条编码律 | 2026-12-15 ~ 12-18，`2b0724d8` / `427bf97a` |
+| **GEO 预渲染** 🆕 | 构建期无浏览器预渲染 **18 页**（3 首页 + 5 栏目 × 3 语）+ hreflang 四标签互指 + JSON-LD `@graph` + `robots.txt` 放行 11 个 AI 爬虫 + `llms.txt` + `landing:guard` 6 项防退化 | ADR-047，2026-12-03 |
+| **三语 i18n** 🆕 | 中 / 英 / 德 129 个语言包（43 命名空间 × 3）+ `localePrefixes.ts` 唯一权威 + URL 前缀优先判定 + 三层护栏（key 守卫 / 页面断言 / 硬编码扫描） | 2026-12-15 ~ 12-19 |
+
+> 🆕 标记为 2026-10-28 之后新增或重构的模块。
 
 ### AI 智能助手中心（`/ai`，核心模块）
 
-位于 [frontend/src/components/ai/features/](frontend/src/components/ai/features/)，406 个文件。
+位于 [frontend/src/components/ai/features/](frontend/src/components/ai/features/)，443 个文件（`components/ai/` 全域 563）。
 Tab 入口定义于 `features/` 顶层：
 
 | Tab | 组件 | 能力 |
@@ -369,10 +401,10 @@ E 平台库 `safety_off` 结构化报告 ✅ → F 缓存键 / `name_cn` / 分�
 
 | 维度 | 实测 |
 |:-----|:-----|
-| 自定义组件 | **31 个**（含 Apple 系列设计语言组件 + `GlobalIcons` 统一图标） |
+| 自定义组件 | **32 个**（含 Apple 系列设计语言组件 + `GlobalIcons` 统一图标） |
 | 主包页面域 | **14 个** |
 | 分包 | **3 个**：`chat`（对话）、`formulas`（配方列表/详情）、`ingredient`（成分分析） |
-| 源码文件（不含 npm 依赖） | **356 个** |
+| 源码文件（不含 npm 依赖） | **327 个** |
 
 **组件清单**：`AppleButton` / `AppleCard` / `AppleList` / `AppleNavBar` / `AppleSearchBar` / `Avatar` / `Badge` / `Button` / `Card` / `Checkbox` / `Divider` / `EmptyState` / `ErrorBoundary` / `FormulaCard` / `GlobalIcons` / `HealthScore` / `Icon` / `Input` / `LazyImage` / `Loading` / `Modal` / `NavBar` / `NutritionLabel` / `ProgressBar` / `Radio` / `SkeletonLoader` / `Stepper` / `Switch` / `Tabs` / `Tag` / `Toast` / `VirtualList`
 
@@ -384,26 +416,29 @@ E 平台库 `safety_off` 结构化报告 ✅ → F 缓存键 / `name_cn` / 分�
 
 | 域 | 关键模块 |
 |:---|:---------|
-| **AI 服务** | `services/ai/` — Agent 编排（14 工具 + MCP 桥）、算法库（GA/NSGA-3/MOEA-D/MCTS/贝叶斯/LP/统一优化器）、模型（GAN 判别器/自回归生成器/RL 调参/信号编码器）、对话引擎、RAG、安全（Prompt 防护/输出过滤/指令层级/批量检查） |
-| **配方引擎** | `services/formula/` — 七步引擎、协同引擎 + 计算器、营养引擎 + 缓存、稳定性预测、口感预测、功效模拟、框架引擎、质量引擎、保存引擎、色香引擎、PK/PD 数据库、LP 求解器、多算法编排器、安全预警系统 |
-| **肽分析** | `peptide_analyzer/` + `peptide_analysis_v2/` — 活性预测、安全预测、NumPy MLP、真实 ML 训练、SwissProt/UniProt 客户端、特征抽取、预处理 |
-| **数据源** | `data_sources/` — TCMSP / DFBP / Open Food Facts / 图服务 / 中国法规 / 自动同步 / 采集管线 + 校验器 |
-| **搜索** | `search/` — BM25 / 混合 / 向量 / ES / 流式 / 中文 NLP / 合规引擎 v1/v2 / 搜索分析 / 优化器 |
+| **AI 服务** | `services/ai/` — Agent 编排（14 工具 + MCP 桥）、算法库（GA/NSGA-3/MOEA-D/MCTS/贝叶斯/LP/统一优化器 + MILP 剂量精修）、模型（GAN 判别器/自回归生成器/RL 调参/信号编码器）、对话引擎、RAG、安全（Prompt 防护/输出过滤/指令层级/批量检查/**`safety_gate` + `herb_whitelist` + `canonical_names`**）、**辨证（`syndrome/syndrome_induction`）**、**配方智能（`formula_intelligence`）**、**偏好向量（`preference_vector_service`）** |
+| **配方引擎** | `services/formula/` — 七步引擎、协同引擎 + 计算器、营养引擎 + 缓存、稳定性预测、口感预测、功效模拟、框架引擎、质量引擎、保存引擎、色香引擎、PK/PD 数据库、LP 求解器、多算法编排器、安全预警系统、**内容本地化（`content_localization`）**、**安全检查构建器（`safety_check_builder`）** |
+| **肽分析** | `peptide_analyzer/` + `peptide_analysis_v2/` — 活性预测、安全预测、NumPy MLP、真实 ML 训练、SwissProt/UniProt 客户端、特征抽取、预处理、**活性归属解析（`activity_resolver`）** |
+| **数据源** | `data_sources/` — TCMSP / DFBP / Open Food Facts / 图服务 / 中国法规 / 自动同步 / 采集管线 + 校验器、**SymMap 关系（`symmap_relations`）**、**药典剂量库（`herb_dosage_database`）** |
+| **搜索** | `search/` — BM25 / 混合 / 向量 / ES / 流式 / 中文 NLP / 合规引擎 v1/v2 / 搜索分析 / 优化器、**食品原料检索（`food_search` + 拼音）**、**TTL 缓存** |
 | **知识图谱** | `kg/` — 图引擎、图查询、推理 Agent、推理引擎 |
 | **实验与批次** | `experiment/`（ANIML/JCAMP 解析 + 信号处理）、`batch/`（批次/样本追踪/自定义字段/价格影响）、`doe/`（实验设计）、`coa_generator` + `coa_service`（COA） |
 | **合规与营养** | `compliance/`（合规引擎 + 预设约束）、`nutrition/`（营养数据库 + 标签生成 + 导出）、`label_check` / `label_generator` |
+| **公开内容面** 🆕 | `public/` — 莱茵新闻（`news_service` 1460 行：状态机 / 三语回退 / L1 TTL 缓存 / ETag / 阅读去重 / 预览 token）、新闻管理端（`news_admin_service` 2132 行：乐观锁 / 内容锁 / 修订 / 审计 / 译文 / 60s 定时发布）、公开肽目录投影（`public_read_rate_limit`） |
+| **商务线索** 🆕 | `api/collaboration.py` — 公开 POST（IP 限流 5/600s + 邮箱去重 + 冷却）与管理端分诊队列（状态机 + CSV 导出 + ADMIN 站内通知） |
 | **企业能力** | `multi_tenant/`（隔离策略 + 租户 AI 配置 + 配额）、`sync/`（协议 + 冲突 + Diff + 变更队列）、`team/`、`version/`、`notification/`（@提及解析）、`audit_service` |
-| **扩展框架** | `plugin_registry/`、`mcp_server/`、`fact_engine/`、`import_engine/`（适配器 + Celery）、`document_extractor/` |
+| **扩展框架** | `plugin_registry/`、`mcp_server/`（**7 个 domain 工具模块**）、`fact_engine/`、`import_engine/`（适配器 + Celery）、`document_extractor/` |
 | **架构分层** | `domain/`（端口：agent/bot/herb/knowledge/mobile/rag/sensory/registration）、`infrastructure/`（适配器实现 + 事件总线 + 微服务网关）、`cqrs/`（事件处理器 + 查询）、`application/`（门面） |
 
 ### 后端 API 域
 
-`backend/app/api/` 共 132 个文件、890 个端点：
+`backend/app/api/` 共 142 个文件、949 个端点：
 
-- **顶层路由（61 个文件）**：`auth` / `oauth2_auth` / `users` / `user_settings` / `formulas` / `ingredients` / `experiments` / `ai` / `chat` / `databases` / `knowledge_base` / `knowledge_graph` / `search` / `search_analytics` / `dashboard` / `workflows` / `notifications` / `websocket` / `analytics` / `analytics_scheduler` / `organizations` / `teams` / `integrations` / `file_generator` / `attachments` / `comments` / `comment_likes` / `activity` / `categories` / `tags` / `terminology` / `admin` / `audit` / `enterprise` / `pre_register` / `pre_register_admin` / `whitelist` / `sync` / `articles` / `api_version` / `router_registry` + **肽模块 7 个**（`peptides` / `peptide_analysis_routes` / `peptide_design_routes` / `peptide_structure_routes` / `advanced_peptide` / `food_peptide_routes` / `pepinvent`）+ `lab_validation` / `formula_integration` / `formula_validation` / `coa_routes` / `herb_food` / `herb_images` / `rmchm_images` / `mobile` / `rag_router`
+- **顶层路由（64 个文件）**：`auth` / `oauth2_auth` / `users` / `user_settings` / `formulas` / `ingredients` / `experiments` / `ai` / `chat` / `databases` / `knowledge_base` / `knowledge_graph` / `search` / `search_analytics` / `dashboard` / `workflows` / `notifications` / `websocket` / `analytics` / `analytics_scheduler` / `organizations` / `teams` / `integrations` / `file_generator` / `attachments` / `comments` / `comment_likes` / `activity` / `categories` / `tags` / `terminology` / `admin` / `audit` / `enterprise` / `pre_register` / `pre_register_admin` / `whitelist` / `sync` / `articles` / `api_version` / `router_registry` + **肽模块 7 个**（`peptides` / `peptide_analysis_routes` / `peptide_design_routes` / `peptide_structure_routes` / `advanced_peptide` / `food_peptide_routes` / `pepinvent`）+ `lab_validation` / `formula_integration` / `formula_validation` / `coa_routes` / `herb_food` / `herb_images` / `rmchm_images` / `mobile` / `rag_router` + 🆕 **`news_admin`**（780 行 / 33 路由）/ **`collaboration`**（合作意向）/ **`homepage`**（官网栏目数据）
 - **`v1/`（44 个文件）**：企业级路由 — `ai_task` / `agent` / `bot` / `group` / `batches` / `samples` / `tasks` / `task_group` / `doe` / `experiment_data` / `formula_cases` / `ingredient_analysis` / `kg` / `report` / `report_export` / `document` / `import` / `compliance` / `label` / `label_check` / `stability` / `metrics` / `usage` / `quota` / `tenant` / `version` / `sync` / `team` / `team_dashboard` / `notification` / `websocket` / `workflow_exec` / `plugin` / `mcp` / `admin_mcp` / `github_mcp` / `data_flywheel` / `fact_engine` / `explainability` / `core` / `query` / `mo_stream` / `ray`
-- **`db_modules/`（14 个文件）**：数据检索中心 — `herbs`（TCMSP/SymMap/药食同源）/ `compounds` / `peptides` / `cfam_herbs` / `database_extras`（RMCHM/CFAM/药材图片）/ `food_materials` / `retail_products` / `pantry`（收藏）/ `openfoodfacts` / `search`（统一搜索 + 知识图谱 + 同步）/ `dashboard`（热度排行 + 趋势 + 数据质量）/ `sync` / `import_db`
-- **`ai_modules/`（13 个文件）**：`chat` / `generation` / `generation_v2` / `optimization` / `genetic` / `recommendations` / `coordination` / `experiment` / `models_and_tools` / `versions` / `demo` / `utility_endpoints`
+- **`db_modules/`（16 个文件）**：数据检索中心 — `herbs`（TCMSP/SymMap/药食同源）/ `compounds` / `peptides` / `cfam_herbs` / `database_extras`（RMCHM/CFAM/药材图片）/ `food_materials` / `retail_products` / `pantry`（收藏）/ `openfoodfacts` / `search`（统一搜索 + 知识图谱 + 同步）/ `dashboard`（热度排行 + 趋势 + 数据质量）/ `sync` / `import_db` + 🆕 `_redaction`（公开字段脱敏）/ `peptide_type_stats`（肽分档统计）
+- **`ai_modules/`（15 个文件）**：`chat` / `generation` / `generation_v2` / `optimization` / `genetic` / `recommendations` / `coordination` / `experiment` / `models_and_tools` / `versions` / `demo` / `utility_endpoints` / `outbound_guard` + 🆕 `formula_intelligence`（配方校验 + 知识检索）/ `report_analysis`（深度分析）
+- **`public/`（3 个文件）** 🆕：**匿名只读投影**统一挂载点，共享 `APIRouter(prefix="/public")`；`news.py`（570 行：列表 / 详情 / 分类 / 标签 / sitemap.xml / rss.xml / 预览 / 阅读上报）+ `peptide_catalog.py`（515 行：公开肽目录 L2）；响应一律**白名单字段**、绝不 `model_dump` ORM、`Cache-Control: public, max-age=300`、禁 DDL/DML
 
 ---
 
@@ -415,22 +450,23 @@ E 平台库 `safety_off` 结构化报告 ✅ → F 缓存键 / `name_cn` / 分�
 ┌─────────────────────────────────────────────────────────────────┐
 │                        交付端                                    │
 │   Web 前端 (React 19 + TS 5.7 + Vite 8 + Tailwind 4)            │
-│   微信小程序 (原生 + 31 组件 + 3 分包)                           │
+│   · 38 页面域 · 中/英/德三语 · 构建期预渲染 18 页 (ADR-047)      │
+│   微信小程序 (原生 + 32 组件 + 3 分包)                           │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │ REST / WebSocket / SSE
 ┌───────────────────────────────▼─────────────────────────────────┐
 │                     后端 (FastAPI 0.115 / Python 3.12)          │
 │                                                                  │
-│   api (132 文件 / 890 端点)                                     │
-│     ├─ 顶层 61  ─┬─ v1/ 44  ─┬─ db_modules/ 14  ─┬─ ai_modules/ 13 │
-│        │                                              │          │
-│   application (门面) ─── core (99 模块基础设施)               │
+│   api (142 文件 / 949 端点)                                     │
+│     顶层 64 │ v1/ 44 │ db_modules/ 16 │ ai_modules/ 15 │ public/ 3 │
+│                                                        ↑ 匿名只读投影 │
+│   application (门面) ─── core (104 模块基础设施)               │
 │        │                    │                            │      │
 │   domain (端口) ─────── infrastructure (适配器)              │
 │        │                    │                            │      │
-│   cqrs (事件/查询) ── services (402 文件 / 20+ 子域)          │
+│   cqrs (事件/查询) ── services (441 文件 / 34 子包)          │
 │                              │                              │    │
-│   models (55 ORM) ─── schemas (22 Pydantic)                 │
+│   models (65 ORM) ─── schemas (22 Pydantic)                 │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
         ┌───────────────┬───────┴───────┬────────────────┬─────────┐
@@ -438,7 +474,7 @@ E 平台库 `safety_off` 结构化报告 ✅ → F 缓存键 / `name_cn` / 分�
    PostgreSQL 16     Redis 7        ChromaDB        Neo4j (可选)  Elasticsearch (可选)
    16+ 迁移表         缓存/队列      向量检索           知识图谱       全文搜索
         │
-        └── Alembic 75 个迁移版本
+        └── Alembic 103 个迁移版本
 ```
 
 ### 后端架构模式
@@ -490,23 +526,58 @@ ErrorBoundary
 | `RootRoute` | `/`、`/en`、`/de` | **对任何身份都渲染企业官网首页（HomePage）**，不重定向。进入工作台由首页导航 CTA、应用壳侧边栏「官网首页」与登录动作承担（2026-12 修复：此前登录用户访问 `/` 会被弹到 `/dashboard`，导致登录后再也看不到官网首页） |
 | `AuthGuard` | 受保护子路由 | 未认证 → `/login`；persist 恢复中 → Loading |
 | `GuestGuard` | `/login`、`/forgot-password` | 已登录 → `/dashboard` |
-| `AdminGuard` | `/users`、`/audit-logs` | 非 ADMIN → `/dashboard` |
+| `AdminGuard` | `/users`、`/audit-logs`、`/collaboration-inquiries` | 非 ADMIN → `/dashboard` |
+| `ContentGuard` 🆕 | `/content/news/*` | 仅 `editor` / `reviewer` / `admin`（后端 `require_permissions` 为最终裁决） |
+| `PlanGuard` 🆕 | `/analytics`、`/peptide-structure` | 套餐能力校验，未授权显示升级提示 |
+
+**公开路由（无守卫）** 🆕
+
+| 路由 | 说明 |
+|:-----|:-----|
+| `/news`、`/news/category/:slug`、`/news/t/:tag`、`/news/:slug`（+`/en`、`/de`） | 莱茵新闻三语公开栏目 |
+| `/peptide-dictionary`、`/peptide-dictionary/:code`、`/peptide-dictionary/sequence/:code`（+`/en`、`/de`） | 食源肽字典（辞条 / 公开序列） |
+| `/herb-dictionary`、`/herb-dictionary/:id`（+`/en`、`/de`） | 中药材库目录 |
+| `/platform`、`/innovation`、`/data`、`/stories`、`/about-platform`（+`/en`、`/de`） | 企业官网 5 个栏目页（构建期预渲染） |
+
+> 原料目录使用 `CatalogRouteShell`：已登录 → `MainLayout`，游客 → `PublicLayout`，会话恢复中先占位。
 
 **关键 npm 脚本**（`frontend/package.json`）
 
 | 命令 | 用途 |
 |:-----|:-----|
-| `dev` / `build` / `preview` | 开发 / 生产构建（`tsc -b && vite build`）/ 预览 |
-| `lint` | ESLint 9 flat config |
+| `dev` / `preview` | 开发（`:3000`）/ 预览 |
+| `build` | 生产构建 = `tsc -b && vite build && node scripts/home-snapshot.mjs`（**含 18 页 GEO 预渲染**） |
+| `build:prerender` | 跳过 `tsc` 的预渲染构建 |
+| `lint` / `typecheck` | ESLint 9 flat config / `tsc -b --noEmit` |
 | `test` / `test:watch` / `test:coverage` / `test:ci` / `test:ui` | Vitest 系列 |
-| `test:e2e` / `test:e2e:ui` | Playwright |
-| `tokens:generate` / `tokens:watch` | **Design Token 生成器**（`scripts/generate-css-variables.ts`） |
+| `test:e2e` / `test:e2e:ui` | Playwright（四浏览器） |
 | `theme:gate` / `theme:gate:m1` / `theme:gate:ci` | **主题门禁**（含 `--require-render` 渲染强制校验） |
 | `theme:audit:css` / `theme:validate` | 主题隔离审计 / 令牌校验 |
 | `ui:guard` / `ui:guard:baseline` | **UI 一致性守卫**（基线对比） |
+| **`i18n:guard`** 🆕 | **三语 key 一致性守卫**（Vite SSR 真加载模块，非正则） |
+| **`landing:guard`** 🆕 | 落地页守卫：数据真实性 / 路由死链 / JSON-LD / 暗色残留 / **prerender 防退化** |
+| **`prerender:landing`** 🆕 | Playwright 渲染 `/landing` → 静态 HTML |
+| **`build:pep-section`** 🆕 | 肽段静态章节生成 |
+| **`build:landing-static`** 🆕 | 落地页静态化全链路（build → prerender → pep-section → guard） |
 | `audit:lighthouse` | Lighthouse 性能审计 |
 | `build:optimized` | Terser 优化构建 |
 | `postinstall` | 安装后钩子 |
+
+### GEO 预渲染与三语 URL（ADR-047）
+
+首页原为 CSR 空壳（生产 HTML 仅 8.8KB），不执行 JS 的生成式爬虫只能抓到空白页。方案：**构建期预渲染、无浏览器依赖**（否决 `vite-plugin-prerender` 的 Chromium 重依赖与 Next/Remix SSR 的部署冲突）。
+
+| 项 | 实现 |
+|:---|:---|
+| 预渲染范围 | **18 页** = 3 首页（`/`、`/en`、`/de`）+ 5 栏目 × 3 语（`platform` / `innovation` / `data` / `stories` / `about-platform`） |
+| 文案来源 | 单一事实源 `src/i18n/*/pages/home.ts`，Node 22 `--experimental-strip-types` 加载，**不复制字符串** |
+| 注入内容 | `<head>` 全套（title / description / canonical / og / twitter / JSON-LD `@graph`）+ `#root` 内首屏可见快照（带 `data-prerendered` 标记） |
+| 幂等 | `stripAllPrerender` 先剥除所有预渲染块再注入，防跨页正文污染 |
+| hreflang | 四标签互指（`zh-CN` / `en-US` / `de-DE` / `x-default→zh`）+ `og:locale:alternate` |
+| 三语 URL | `zh` 无前缀 / `en` → `/en` / `de` → `/de`；`localePrefixes.ts` 为唯一权威 |
+| nginx | 精确 `location = /en`、`= /de`（尾斜杠 301）+ 5 栏目正则直吐静态页，不进 SPA |
+| 爬虫入口 | `robots.txt` 显式放行 **11 个 AI / 生成式爬虫**（GPTBot / OAI-SearchBot / ClaudeBot / PerplexityBot / Google-Extended / Applebot-Extended / cohere-ai / Bytespider 等）+ `llms.txt` |
+| 防退化 | `landing:guard` 6 项：数据真实性黑名单 / 路由死链 / JSON-LD 单一来源 / 暗色 `#fff` 残留 / 静态页双源一致 / **prerender 13 区块齐备 + URL 全 apex** |
 
 ### 前端技术栈
 
@@ -526,7 +597,7 @@ ErrorBoundary
 | 图表 | Recharts / d3 | ^2.15.3 / ^7.9.0 |
 | 动效 | framer-motion | ^12.40.0 |
 | 拖拽 | @dnd-kit/core + sortable + utilities | ^6.3.1 / ^10.0.0 / ^3.2.2 |
-| 国际化 | i18next + react-i18next | ^26.2.0 / ^17.0.8 |
+| 国际化 | i18next + react-i18next（**中 / 英 / 德三语**，43 命名空间） | ^26.2.0 / ^17.0.8 |
 | HTTP / 安全 | axios / dompurify | ^1.10.0 / ^3.4.2 |
 | 导出 | jspdf + jspdf-autotable / exceljs / docx / html2canvas / qrcode | ^4.2.1 / ^5.0.7 / ^4.4.0 / ^9.6.1 / ^1.4.1 / ^1.5.4 |
 | 搜索 / 工具 | fuse.js / date-fns / lodash-es | ^7.3.0 / ^4.1.0 / ^4.18.1 |
@@ -566,27 +637,32 @@ ErrorBoundary
 
 ## 迭代里程碑时间线
 
-> 数据来源：`git log`（567 次提交，2026-06-10 → 2026-10-27）+ [docs/adr/index.md](docs/adr/index.md)
+> 数据来源：`git log`（1,021 次提交，2026-06-10 → 2026-12-19）+ [docs/adr/index.md](docs/adr/index.md)
 
 ### 提交分布
 
 | 月份 | 提交数 | 占比 |
 |:-----|:------:|:----:|
-| 2026-06 | 25 | 4.4% |
-| 2026-07 | 48 | 8.5% |
-| 2026-08 | 150 | 26.6% |
-| 2026-09 | 136 | 24.1% |
-| 2026-10 | 204 | 36.2% |
+| 2026-06 | 25 | 2.4% |
+| 2026-07 | 48 | 4.7% |
+| 2026-08 | 150 | 14.7% |
+| 2026-09 | 136 | 13.3% |
+| 2026-10 | 284 | 27.8% |
+| **2026-11** | **255** | **25.0%** |
+| **2026-12** | **123** | **12.0%** |
 
 | 提交类型 | 数量 | 类型 | 数量 |
 |:---------|:----:|:-----|:----:|
-| `fix` | 272 | `chore` | 42 |
-| `feat` | 80 | `refactor` | 36 |
-| `docs` | 73 | 其他 | 32 |
-| | | `test` | 14 |
-| | | `style` / `ci` | 7 / 2 |
+| `fix` | 433 | `chore` | 78 |
+| `feat` | 231 | `refactor` | 49 |
+| `docs` | 97 | 其他 | 63 |
+| `design` | 11 | `test` | 22 |
+| `i18n` | 2 | `style` / `perf` / `build` / `data` | 9 |
 
-> `fix` 占 48% 说明项目处于**高强度打磨与整改期**，而非纯功能扩张期。
+> `fix` 仍占约 42%，但 2026-11 ~ 12 的 `feat` 占比显著回升（151 次）——
+> 项目从「打磨整改期」转入**功能扩张 + 数据诚信治理并行期**。
+> 2026-11-25 起建立 [开发规划路线图](docs/开发规划路线图_2026-11-25.md)「批次制」治理，
+> 已完成 **51 批**，每批含 `docs(roadmap)` 回写。
 
 ### 关键里程碑
 
@@ -612,42 +688,66 @@ ErrorBoundary
 | **2026-10-25** | AI 阈值集中化重构完成（14 个引擎）+ 已知成分接入后端稳定性数据库 | commits `f7e1b18` → `05a7759` |
 | **2026-10-25** | 🏷️ **首个正式发布 `v2.0.0`**：建立语义化版本体系（8 承载点 + 3 脚本 + CI 门禁）、补 LICENSE、建 CHANGELOG | ADR-038 / CHANGELOG.md |
 | **2026-10-26** | 版本治理加固 + 仓库卫生治理 + 发布文档集（`3d3d810`）；提交钩子从未执行的修复与单一权威合并（`ed219ed`） | commits `3d3d810` / `ed219ed` |
-| **2026-10-27** | RAG 修复：翻译体系 / UI 主题 / Markdown 排版三大问题（`216c247`，当前 HEAD） | commit `216c247` |
+| **2026-10-27** | RAG 修复：翻译体系 / UI 主题 / Markdown 排版三大问题 | commit `216c247` |
 | **2026-10-28** | 🧭 **RAG 知识库服务级端到端闭环**：Phase 5 收尾（基准/监控/文档/部署）+ P0-1..P0-5 + P1-6 服务级实测通过 + P0/P1/P2/P3 主体项全部修复 | `reports/rag-*.md` |
+| **2026-10-30** | 🏷️ **发布 `v2.1.0`**：白名单组织体系 + 租户隔离（tenant scope）+ 任务提交注册表 + RAG 100% 功能闭环（禁忌 29→55/142）+ 智能体 P1/P2/P3 修复 | CHANGELOG `[2.1.0]` |
+| **2026-11-06 ~ 11-25** | 🥗 **食品原料库深度建设**：TCMSP OB%/DL 真实派生值（11 伪 → 86 真）、Wikimedia 图片 0 → 91/128、毒性分级 / 过敏原 / 合规、**专家字段级审校 + provenance 溯源**、512 维语义嵌入 + 混合检索 | `food-materials` 22 次提交 |
+| **2026-11-07 ~ 11-25** | 🛒 **市售产品 / Open Food Facts**：在线实时搜索、多语种配料抽屉、NOVA 判定卡、Open Prices 价格补全、零售 `search_vector` 全文检索 | `retail-*` 系列 |
+| **2026-11-24 ~ 11-28** | 🧬 **食源肽数据库治理**：三档溯源（DOI / APD / PMID 审计）、PubMed 逐字富集 505 行、理化属性过滤排序、全库 CSV 导出、3D 结构查看、**清除 7,633 条编造溯源 + 合成行定量值置空** | `peptides` 35 次提交 |
+| **2026-11-25 ~ 11-26** | 🌿 **中医辨证体系扩展**：证型 7 → 11（血瘀 / 阳虚寒盛 / 食滞胃脘 / 心脾两虚 / 肝阳上亢 …）、舌脉录入地基、体质 + 客观指标作为一等输入、**辨证推理链透明化**、君臣佐使剂量约束真正驱动 GA | `syndrome` 系列 |
+| **2026-11-25** | 📋 **建立批次制开发治理**：`docs/开发规划路线图_2026-11-25.md`（4 位专家并行勘察汇总，P0/P1/P2 分级 + 「有据可做 / 需先验证前提 / 暂缓」诚实标注），累计 51 批 | roadmap 文档 |
+| **2026-12-03** | 🔍 **ADR-047 首页 GEO 预渲染**：构建期无浏览器预渲染 18 页 + hreflang 四标签 + JSON-LD `@graph` + `robots.txt` 放行 11 个 AI 爬虫 + `llms.txt` | ADR-047 |
+| **2026-12-04** | 🏠 企业官网拆为 5 个独立路由页（platform / innovation / data / stories / about-platform）+ 每页 SEO + 构建期预渲染 + nginx 直出 | commit `cd98583a` |
+| **2026-12-15 ~ 12-18** | 🎨 **首页设计系统落地**「素笺 · 釉色 · 界格」：暖白纸底 + 青瓷釉色 + 12 栏界格 + **九档字阶** + 幕标章回（据 / 术 / 合）+ Hero 图版三条编码律 | `2b0724d8` / `427bf97a` |
+| **2026-12-15 ~ 12-19** | 🌐 **三语 i18n 收口**：中/英/德 129 个语言包（43 命名空间 × 3）、`localePrefixes.ts` 唯一权威、三层护栏（key 守卫 / 页面断言 / 硬编码扫描） | `c4cefb9a` / `a78a5cb1` |
+| **2026-12-18** | 🤝 **合作意向分诊队列**：读侧队列 + `new → contacted → closed` 状态机 + CSV 导出（防公式注入）+ ADMIN 站内通知 | `cf2a572d` / `90ff1700` |
+| **2026-12-19** | 🏷️ **品牌标识资产系统**（ADR-048）：20 个固定资产 + 唯一渲染入口 `BrandLogo` + PWA manifest + `--color-brand-*` 令牌层 | ADR-048，`fffe7f21` |
+| **2026-12-19** | 📰 **莱茵新闻模块**：三语公开栏目 + 匿名只读投影（JSON/RSS/sitemap）+ 6 态审核状态机 + 修订快照 + GEO 字段 | `9a3970ad` / `f268418b` |
+| **2026-12-19** | 📚 **公开原料目录 v2**：食源肽字典（L1 60 条 + L2 291 条 + 22 家族 + 公开序列）+ 中药材目录，免登录可查 | `f268418b`（当前 HEAD） |
+| **2026-12-21** | 🏷️ **发布 `v2.2.0`**：收纳 `v2.1.0` 之后 451 次提交——公开内容面（新闻 / 原料目录 v2）、食源肽与食品原料数据治理、中医辨证 7→11 证型、首页设计系统 + GEO 预渲染 + 三语 i18n、品牌标识系统、合作意向分诊；MINOR 提升，**无破坏性 API 变更**（API 仍为 `v1`） | CHANGELOG `[2.2.0]` / ADR-038 |
 
-### 2026-10-28 提交批次（当前最新）
+### 2026-12-19 提交批次（当前最新，HEAD = `fffe7f21`）
 
 ```
-216c247  fix(rag): 修复翻译体系/UI主题/Markdown排版三大问题
-ed219ed  fix(hooks): 修复提交钩子从未执行的问题并合并为单一权威
-3d3d810  chore(release): 版本治理加固 + 仓库卫生治理 + 发布文档集
-5feace6  release: v2.0.0 建立正式语义化版本发布体系 (ADR-038)
-05a7759  feat(stability): 已知成分接入后端稳定性数据库并新增专项测试
-8c64305  refactor(ai): 集中 formulaExtractorService 提取阈值
-319b9ec  refactor(ai): 集中 nlpProcessor 规则评分阈值
-faa0d15  refactor(ai): 集中 FormulaGeneticOptimizer 评分阈值并修复 structured 日志
-1b878d4  refactor(ai): 集中 FormulaKnowledgeGraph 兼容性阈值
-45283cd  refactor(ai): 集中 FormulaInferenceEngine 推断阈值
-6514ac9  refactor(ai): 集中 professionalIntelligenceEngineV4 专家级别阈值
-44f27b2  refactor(ai): 集中 promptEngineeringFramework 评分与等级阈值
-0707229  refactor(ai): 集中 intelligentSuggestionGenerator 建议生成阈值
-69c6756  refactor(ai): 集中 knowledgeGraphUpdater 健康状态阈值
-e0cc846  refactor(ai): 集中 expertIntelligenceEngine 置信度阈值
-4b01f96  refactor(ai): 集中 promptOptimizer 质量分级与复杂度阈值
-6c3a4db  refactor(ai): 集中 formulaDesignEngine 配伍与评分阈值
-f852de8  refactor(ai): 集中 sentimentEngine 情感强度评分阈值
-f7e1b18  refactor(ai): 集中 deepThinkingService 深度思考置信度评分阈值
+fffe7f21  feat(brand): 品牌标识资产系统与统一渲染入口，补 PWA 图标与 manifest
+f268418b  feat(catalog,news): 目录页 v2（肽字典/家族/公开序列）与莱茵新闻前端，路由接线
+9a3970ad  feat(backend): 莱茵新闻模块、公开面匿名投影、审计身份修复、配方深度分析落库
+93b2c294  i18n: 新增 news / newsAdmin 命名空间，补齐四组文案与 locale 前缀解析
+c11ecfb7  chore(repo): 过程产物加入忽略清单
+93dda420  docs(design): 设计评审文档入库——设计方向、首页深度方案、专家裁决、站点地图审计
+90ff1700  feat(collaboration): 意向队列 CSV 导出 + 新询价站内通知
+cf2a572d  feat(collaboration): 合作意向分诊队列（读侧 + 状态流转）
+0497d9ea  design(formula-cases): 案例库页面对齐仪表盘设计语言，修复横幅对比度与筛选控件
+b6e135b3  design(home,footer): 收紧首页模块间距 30%，删除页脚品牌陈述
+427bf97a  design(home): 首页版面规范 v2——编号、轴、节奏、节头四项归位
+8ff45c91  fix(dashboard,formulas): 状态统计键名对不上，进行中/已完成/待审核恒为 0
+03b1f31d  design(home): 首页图版重拍——系统界面三格与研发链路大图换成当前构建实拍
+12c305e7  fix(home): 登录后仍可访问企业官网首页（/ 不再重定向到 /dashboard）
 ```
 
-> **当前工作重心**：双线并行——AI 模块「魔法数字治理」（14 个引擎阈值集中化，可维护性整改）与
-> **RAG 知识库服务级闭环**（Phase 5 收尾 + P0-1..P0-5 + P1-6 端到端实测通过，P0/P1/P2/P3 主体项全部修复）。
-> RAG 剩余为非功能性/数据补全项（LLM 超时参数、reranker 缺装、平台库字段补全度），见 [已知技术债务](#已知技术债务)。
+### 2026-12-17 提交批次（仓库卫生 + 合规收口）
+
+```
+26e203a0  fix(compliance): 页脚合规声明补全、报告措辞中性化、landing 表单接上真实端点
+e6dd60fb  chore(repo): 构建产物从版本控制移除（7 个目录 / 675 个文件）
+6fff337b  i18n(home,footer): 首页与页脚文案——九档字阶口径、CTA 与转化文案、页脚信息架构
+2b0724d8  design(home): 首页设计系统落地——素笺·釉色·界格 + 九级字阶 + 页脚信息架构
+1f3f2065  security: 内部资料撤出静态根目录，自助注册默认关闭
+```
+
+> **当前工作重心**（2026-12）：**三条线并行**
+>
+> 1. **公开内容面建设** —— 莱茵新闻 + 公开原料目录 v2 + 匿名只读投影，把「对外可见」做成独立可审计的接口层（白名单字段、限流、缓存、GEO）。
+> 2. **设计系统与品牌收口** —— 首页「素笺·釉色·界格」设计语言 + 九档字阶 + 品牌标识资产系统（ADR-048）+ 三语 i18n 全覆盖。
+> 3. **数据诚信治理** —— 按 [开发规划路线图](docs/开发规划路线图_2026-11-25.md) 批次制推进，坚守「零编造」红线：清除编造 DFBP 溯源 7,633 条、合成行定量值置空、伪引用文献整段诚实降级、TCMSP OB%/DL 11 伪 → 86 真。
+>
+> 遗留风险见 [已知技术债务](#已知技术债务)，其中新闻模块 GEO 面板与部分前端文件尚未提交入库。
 
 ---
 
 ## 架构决策记录（ADR）
 
-> 完整索引：[docs/adr/index.md](docs/adr/index.md) ｜ 48 篇文档，编号 001–039 + 7 组同号续篇
+> 完整索引：[docs/adr/index.md](docs/adr/index.md) ｜ 57 个文档，编号 001–048 + 8 组同号续篇
 
 ### 当前活跃 ADR
 
@@ -692,10 +792,20 @@ f7e1b18  refactor(ai): 集中 deepThinkingService 深度思考置信度评分阈
 | 037 | [页头表面令牌（不参与反转的实底色）](docs/adr/ADR-037-页头表面令牌（不参与反转的实底色）.md) | ✅ 已接受 | 2026-10-02 | 前端/UI/UX |
 | 038 | [语义化版本发布体系](docs/adr/ADR-038-语义化版本发布体系.md) | ✅ 已接受 | 2026-10-25 | 工程治理/版本管理 |
 | 039 | [API 契约版本命名统一](docs/adr/ADR-039-API契约版本命名统一.md) | 📋 提案 | 2026-10-25 | 工程治理/API 契约 |
+| **040** | [前后端会话 ID 空间统一（`client_session_id`）](docs/adr/ADR-040-前后端会话ID空间统一.md) | ✅ 已接受 | 2026-10-31 | AI 对话/数据模型 |
+| **041** | [对话实时进度条 SSE 协议](docs/adr/ADR-041-对话实时进度条SSE协议.md) | ✅ 已接受 | 2026-10-31 | AI 对话/SSE |
+| **042** | [对话暂停状态机修复（P0）](docs/adr/ADR-042-对话暂停状态机修复.md) | ✅ 已接受 | 2026-10-31 | AI 对话/状态机 |
+| **043** | [流式输出安全过滤](docs/adr/ADR-043-流式输出安全过滤.md) | ✅ 已接受 | 2026-10-31 | AI 对话/安全 |
+| **044** | [对话响应缓存安全加固](docs/adr/ADR-044-对话响应缓存安全加固.md) | ✅ 已接受 | 2026-10-31 | AI 对话/缓存 |
+| **045** | [对话接口限流与配额计数修正](docs/adr/ADR-045-对话接口限流与配额计数修正.md) | ✅ 已接受 | 2026-10-31 | AI 对话/成本治理 |
+| **046** | [数据库连接池与批量测试连接重置治理](docs/adr/ADR-046-数据库连接池与批量测试连接重置治理.md) | ✅ 已拍板已实施 | 2026-11-21 | 后端/数据访问/测试基建 |
+| **046b** | [科学配方生成引擎 v2 架构](docs/adr/ADR-046-科学配方生成引擎v2架构.md) | 📋 提案 | 2026-11-09 | AI 配方生成/领域架构 |
+| **047** | [首页 GEO 生成式引擎优化与构建期预渲染](docs/adr/ADR-047-首页GEO预渲染架构决策.md) | ✅ 已接受 | 2026-12-03 | 前端/GEO/SEO/构建 |
+| **048** | [品牌标识资产系统与统一渲染入口](docs/adr/ADR-048-品牌标识资产系统与统一渲染入口.md) | ✅ 已接受 | 2026-12-18 | 前端/设计系统/品牌 |
 
 ### 同号多文档登记（M4 治理裁决）
 
-> 历史原因有 7 组编号被两个不同主题的文档共用。**M4 裁决**：不删除、不改名
+> 历史原因有 8 组编号被两个不同主题的文档共用。**M4 裁决**：不删除、不改名
 > （避免破坏跨文档引用），以 `NNNb` 后缀登记续篇；**后续新 ADR 从 036 起编号**。
 
 | 编号 | 主文档 | 续篇（NNNb） | 说明 |
@@ -707,6 +817,7 @@ f7e1b18  refactor(ai): 集中 deepThinkingService 深度思考置信度评分阈
 | 029 | IMPLEMENTATION（对话框架实现） | AI 对话框架重构方案（029b） | 实现篇 + 方案篇 |
 | 030 | 组织管理页面功能补全 | 配方在线验证工作流架构设计（030b） | 不同领域，历史误编号 |
 | 034 | 成分列表 Tab UI 修复 | 深度修复（034b） | 浅层篇 + 深度篇 |
+| **046** 🆕 | 数据库连接池与批量测试连接重置治理 | 科学配方生成引擎 v2 架构（046b） | 不同领域（数据访问 vs AI 配方生成），历史误编号 |
 
 ### ADR 编写原则
 
@@ -742,11 +853,14 @@ f7e1b18  refactor(ai): 集中 deepThinkingService 深度思考置信度评分阈
 | **主题门禁** | `npm run theme:gate` / `theme:gate:ci`（`--require-render`） | 设计令牌一致性，CI 强制 |
 | **主题审计** | `npm run theme:audit:css` / `theme:validate` | CSS 隔离审计 + 令牌校验 |
 | **UI 守卫** | `npm run ui:guard` / `ui:guard:baseline` | UI 一致性基线对比 |
+| **i18n 守卫** 🆕 | `npm run i18n:guard` | 三语 key 一致性（Vite SSR 真加载模块，避免正则假阳性） |
+| **落地页守卫** 🆕 | `npm run landing:guard` | 数据真实性黑名单 / 路由死链 / JSON-LD / 暗色残留 / **prerender 防退化** |
+| **硬编码扫描** 🆕 | `node scripts/i18n-hardcode-guard.mjs --strict` | 补 key 护栏看不见的硬编码中文（字符串 / JSX 文本 / alt·aria-label） |
 | **令牌生成** | `npm run tokens:generate` | 从 TS 定义生成 CSS 变量（单一事实源） |
 | **性能审计** | `npm run audit:lighthouse` | Lighthouse 评分 |
 | **包体分析** | `rollup-plugin-visualizer` | 依赖体积可视化 |
 | **提交钩子** | `.husky/pre-commit`（9 节：肽结构防还原 / print·console 棘轮 / as any / tsc / ruff / UI 护栏 / 未定义名称 / 版本门禁） | `npm run hooks:setup` 接线到 `.git/hooks/pre-commit` |
-| **print/console 棘轮** | `npm run qc:baseline`（刷新）/ `node scripts/qc-ratchet.mjs print\|console` | 逐文件计数基线，只减不增：存量 94 处 print + 9 处 console 不阻塞，新增即阻塞 |
+| **print/console 棘轮** | `npm run qc:baseline`（刷新）/ `node scripts/qc-ratchet.mjs print\|console` | 逐文件计数基线，只减不增：存量 **18 个文件** 的 print + **7 个文件** 的 console 不阻塞，新增即阻塞 |
 | **后端扫描** | pip-audit + bandit | 依赖 CVE + AST 安全扫描 |
 
 ### 代码健康度（上一轮审计记录，2026-06-10，待下次全面复评）
@@ -769,25 +883,28 @@ f7e1b18  refactor(ai): 集中 deepThinkingService 深度思考置信度评分阈
 
 | 层 | 文件数 | 说明 |
 |:---|:------:|:-----|
-| 前端测试 | **143** | Vitest + @testing-library/react（`__tests__` + `*.test.*` + `*.spec.*`） |
-| 后端测试（`backend/tests/`） | **184** | pytest，分层 unit / integration / e2e |
-| 应用内测试（`backend/app/tests/`） | 13 | api / integration / e2e / unit |
-| 根目录测试（`tests/`） | 23 | 跨模块 |
+| 前端测试 | **242** | Vitest + @testing-library/react（`__tests__` + `*.test.*` + `*.spec.*`） |
+| 后端测试（`backend/tests/`） | **249** | pytest，分层 unit / integration / api / security / e2e（全量文件 254） |
+| 应用内测试（`backend/app/tests/`） | 15 | api / integration / e2e / unit |
+| 根目录测试（`tests/`） | 45 | 跨模块 + e2e / fixtures / performance / security |
+| **合计** | **≈551** | 较上轮（143 + 220 = 363）**+188** |
 
 ### 后端测试分层
 
 ```
-backend/tests/                       (184 文件)
+backend/tests/                       (249 个 .py / 254 全量)
 ├── unit/            单元测试
 ├── integration/     集成测试（含 testcontainers[postgres]）
+├── api/             接口测试
+├── security/        安全专项
 ├── e2e/             端到端
 └── 其余             功能/专项测试
 ```
 
-### AI 模块测试（`frontend/src/components/ai/features/`，共 79 个测试相关文件）
+### AI 模块测试（`frontend/src/components/ai/features/`，共 **133** 个测试相关文件 / 13 个 `__tests__` 目录）
 
-- `features/__tests__/`（48 个）：`unit/`（ChatTab 结构修复反馈与校验、FormulaValidationModal、FormulaVisualization、agent-workflow、useChatMessages、useChatSessions、useExportManager、useFormulaManager、useStreamingText、reportPlumbing、useReportGeneratorExport）、`components/`（AdvancedFilter、BatchOperationBar、DialogInput、FormulaCard、MessageList、ThinkingWithInput）、`integration/`（chatFlow、smartChatIntegration）、`safety`、`helpers/testRenderer`
-- 各子域内嵌 `__tests__/`（31 个）：`utils/` 13、`components/` 7、`hooks/` 4、`services/` 3、`GenerateTab/` 2、`state/` 1
+- 覆盖：聊天流式渲染、会话管理、生成与校验、Agent 工作流、报告管线、导出、安全过滤、i18n 三语渲染、键盘可达性（WAI-ARIA Tabs）
+- 另有 AI 端到端（Playwright）：`features/__tests__/e2e/` 四浏览器 + `frontend/e2e/news/` 独立配置
 
 ### 运行命令速查
 
@@ -919,7 +1036,7 @@ pip install -r requirements.txt
 cp ../.env.example .env
 # 编辑 .env：SECRET_KEY 和 ADMIN_PASSWORD 为必填项
 
-alembic upgrade head            # 75 个迁移版本
+alembic upgrade head            # 103 个迁移版本
 # 不要加 --reload（Windows 本机 StatReload 会持续占用 CPU；改代码后手动重启）
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
@@ -977,68 +1094,74 @@ Dockerfile 变体：`Dockerfile`（全量）/ `Dockerfile.backend-only` / `Docke
 rmfood-platform/
 │
 ├── backend/                                  # 后端 (FastAPI / Python 3.12)
-│   ├── app/                                  # 应用代码 (783 文件)
-│   │   ├── api/                              # 路由 (132 文件 / 890 端点)
-│   │   │   ├── (顶层 61) auth users formulas experiments ai chat ...
+│   ├── app/                                  # 应用代码 (861 文件)
+│   │   ├── api/                              # 路由 (142 文件 / 949 端点)
+│   │   │   ├── (顶层 64) auth users formulas experiments ai chat ...
 │   │   │   │              肽模块 7 个 peptides*/peptide_*_routes/pepinvent
+│   │   │   │              🆕 news_admin collaboration homepage
 │   │   │   ├── v1/  (44)    企业级路由 ai_task agent batch doe report ...
-│   │   │   ├── db_modules/ (14) 数据检索中心 herbs compounds peptides off ...
-│   │   │   └── ai_modules/(13)  generation optimization genetic ...
-│   │   ├── core/                (99)  配置/数据库/安全/RBAC/可观测/性能/实时/合规
-│   │   ├── services/            (402) ai formula data_sources ai_models ...
-│   │   ├── models/              (55)  SQLAlchemy ORM
+│   │   │   ├── db_modules/ (16) 数据检索中心 herbs compounds peptides off ...
+│   │   │   ├── ai_modules/ (15) generation optimization genetic ...
+│   │   │   └── public/ (3)  🆕 匿名只读投影 news + peptide_catalog
+│   │   ├── core/                (104) 配置/数据库/安全/RBAC/可观测/性能/实时/合规
+│   │   ├── services/            (441) ai formula data_sources ai_models ... (34 子包)
+│   │   │   └── ai/              (163) agent algorithms rag safety syndrome ...
+│   │   ├── models/              (65)  SQLAlchemy ORM
 │   │   ├── schemas/             (22)  Pydantic
 │   │   ├── domain/              (17)  领域端口（六边形架构）
 │   │   ├── infrastructure/      (16)  适配器实现
 │   │   ├── cqrs/                (7)   事件处理器 + 查询
 │   │   ├── application/         (3)   门面
-│   │   ├── utils/ middleware/ websockets/ data/ factories/
-│   │   ├── tests/               (13)
+│   │   ├── utils/ middleware/ websockets/ mcp_server/ data/ factories/
+│   │   ├── tests/               (15)
 │   │   ├── version.py           # 版本单一事实源（ADR-038）
-│   │   └── main.py              # 工厂模式 + lifespan + 36 处路由注册
-│   ├── alembic/versions/         (75 迁移版本)
-│   ├── tests/                    (189)
-│   ├── scripts/                  (372)
+│   │   └── main.py              # 工厂模式 + lifespan + 路由注册
+│   ├── alembic/versions/         (103 迁移版本)
+│   ├── tests/                    (249 .py / 254 全量)
+│   ├── scripts/                  (497)
 │   └── requirements*.txt         # 主 + clean + dev + requirements/{base,api,db,ml,dev,prod}
 │
 ├── frontend/                               # 前端 (React 19 / Vite 8 / TS 5.7)
-│   ├── src/                              (1,486 文件)
-│   │   ├── pages/              (189)  33 个一级页面域
-│   │   ├── components/         (782)  ai(516) ui(63) database(57) dashboard(23) ...
-│   │   │   └── ai/features/    (406)  12 Tab + components(101) services(57)
-│   │   │                          hooks(44) __tests__(48) GenerateTab(36)
-│   │   │   └── ai/features/components/pro/   专业版对话组件 (22)
-│   │   │   └── ai/features/components/structured/blocks/  结构化消息块 (10)
-│   │   ├── i18n/               (105)  中英双语，AI 模块独立命名空间
+│   ├── src/                              (1,801 文件)
+│   │   ├── pages/              (350)  38 个一级页面域
+│   │   │   └── 🆕 news/ content/ peptide-catalog/ herb-catalog/ home/
+│   │   ├── components/         (854)  ai(563) ui(66) database(59) dashboard(23) ...
+│   │   │   ├── ai/features/    (443)  12 Tab + components services hooks __tests__
+│   │   │   │   ├── components/pro/            专业版对话组件 (22)
+│   │   │   │   └── components/structured/blocks/  结构化消息块 (10)
+│   │   │   └── 🆕 catalog(13) brand content seo
+│   │   ├── i18n/               (145)  中 / 英 / 德三语，43 命名空间 × 3
 │   │   ├── utils/ hooks/ services/ api/ types/ config/ stores/
 │   │   ├── theme/ theme-pro/ styles/ design-system/
-│   │   ├── __tests__/ + tests/    (全 src 测试文件 143)
-│   │   ├── App.tsx             # 3 守卫 + RouterProvider + 6 Provider
+│   │   ├── __tests__/ + tests/    (全 src 测试文件 242)
+│   │   ├── App.tsx             # 6 守卫 + RouterProvider + 6 Provider
 │   │   └── main.tsx
-│   ├── scripts/                  # tokens/theme-gate/ui-guard/postinstall
-│   ├── public/
-│   ├── vite.config.ts / tsconfig*.json / eslint.config.js
+│   ├── scripts/                  # theme-gate/i18n-guard/landing-guard/ui-guard/home-snapshot
+│   ├── public/                   # 🆕 brand/(20 资产) llms.txt robots.txt sitemap.xml
+│   ├── landing-static/           # 🆕 落地页静态化产物 + 登录态探测 landing.js
+│   ├── vite.config.ts / vite.landing.config.ts / tsconfig*.json
 │   └── package.json
 │
 ├── miniprogram/                            # 微信小程序
 │   ├── pages/   (14 主包页面域, 73 文件)
 │   ├── packages/(3 分包: chat formulas ingredient, 16 文件)
-│   ├── components/ (31 组件, 128 文件)
+│   ├── components/ (32 组件, 128 文件)
 │   ├── utils/ (49) assets/ (34) docs/ (17)
 │   └── miniprogram_npm/ (634, 第三方依赖, 不计入源码)
 │
-├── docs/                                    # 文档资产 (587)
-│   ├── adr/          (48)   架构决策记录 ← 权威索引
-│   ├── release/      (3)    发布流程（总览 / CHECKLIST / ROLLBACK）
+├── docs/                                    # 文档资产 (738)
+│   ├── adr/          (57)   架构决策记录 ← 权威索引（001–048 + 8 组续篇）
+│   ├── release/      (8)    发布流程（总览 / CHECKLIST / ROLLBACK）
 │   ├── reports/      (49)   审计报告
-│   ├── assets/       (28)   设计资产
-│   ├── plans/        (38)   实施计划
-│   ├── reviews/      (27)   代码审查
-│   ├── ai/ (14) design/ (13) deployment/ (8) integrations/ (4)
-│   ├── superpowers/ (8) deepseek-harness-analysis/ (8)
+│   ├── reviews/      (89)   代码审查
+│   ├── plans/        (40)   实施计划
+│   ├── design/       (32)   设计规范（设计方向 / 首页版面规范 / 站点地图审计）
+│   ├── deployment/   (8)    部署指南
+│   ├── ai/ algorithms/ api/ assets/ marketing/ news/ ops/ security/ tests/
+│   ├── 开发规划路线图_2026-11-25.md   # 🆕 批次制开发治理（51 批）
 │   └── 中国普通配方设计思路/ 营养成分表公式算法/ 食源性多肽原材料COA/
 │
-├── tests/                 # 根级测试 (7)
+├── tests/                 # 根级测试 (45)
 ├── scripts/               # 项目级脚本
 │   └── version/         # 版本治理（version-sources / check-version / bump-version + 2 测试）
 ├── backend/archive/       # 卫生治理归档区（已 gitignore，仅本地留存，不入库）
@@ -1104,7 +1227,7 @@ GitHub Actions（[.github/workflows/](.github/workflows/)），Node 20 + Python 
 ### 数据库迁移
 
 ```bash
-alembic upgrade head          # 75 个迁移版本
+alembic upgrade head          # 103 个迁移版本
 alembic revision --autogenerate -m "描述"
 alembic downgrade -1          # 回滚一个版本
 ```
@@ -1124,9 +1247,9 @@ alembic downgrade -1          # 回滚一个版本
 | 🟠 P1 | **ADR 编号历史误编号 7 组** | 已通过 `NNNb` 后缀治理，但旧编号仍在文件系统中并存，易误读 |
 | 🟠 P1 | **REST API 契约版本内部不一致** | `CURRENT_API_VERSION = "1.0.0"` 与 `API_MATRIX` 的 `v1`/`v2` 键名不对齐；实测另有三处 `X-API-Version` 注入点三种取值、`api_root` 硬编码脱钩、`deprecates: "2026-01-01"` 已过期 10 个月仍标 `current`、`api_versioning.py`（795 行）从未注册。**方案已成型**：见 [ADR-039](docs/adr/ADR-039-API契约版本命名统一.md)（📋 提案，推荐双轨制），待评审接受后实施 |
 | 🟡 P2 | **`transformers` 曾列为依赖但源码 0 引用** | 旧 README 声明 Transformers ≥4.35.0，实测无引用，需从文档中移除 |
-| 🟡 P2 | **后端 `services/` 体量过大（402 文件）** | 子域边界清晰但缺乏模块间契约约束，需考虑引入接口层 |
+| 🟡 P2 | **后端 `services/` 体量过大（441 文件）** | 子域边界清晰但缺乏模块间契约约束，需考虑引入接口层 |
 | 🟡 P2 | **`backend/` 根目录 40 个一次性脚本入库** | 实测 40 个 tracked 脚本 = 启动/停止 12 + 探针/排障 28（README 旧称 36，偏低）。根目录 21 个一次性临时输出已移出索引并归档；**40 个脚本本体仍待决策**（迁入 `scripts/` 或删除，其中 12 个启动脚本与根 `start.ps1` 冗余）。另有 3 个 untracked 脚本，含 `test_chat_user_key.py` 硬编码 `password = "admin123"`（已被 `backend/test_*.py` 忽略，不会入库） |
-| 🟡 P2 | **测试覆盖率偏低** | 上一轮审计 6.5/10，阈值 60%，目标 80%；当前 143 前端 + 220 后端测试文件 |
+| 🟡 P2 | **测试覆盖率偏低** | 上一轮审计 6.5/10，阈值 60%，目标 80%；当前 **242 前端 + 314 后端**测试文件 |
 | 🟡 P2 | **AI 阈值集中化仅完成前端 14 个引擎** | 后端对应引擎（`services/ai/`）的硬编码阈值尚未同步治理 |
 | 🟡 P2 | **AI 模块版本号仍与平台版本正交** | 模块 CHANGELOG = v8.0.0、源码标记 = v9.0，与平台 `v2.0.0` 互不驱动。刻意未合并（见 ADR-038），待 AI 模块下一次大版本决策 |
 | 🟢 P3 | **`docs/` 根目录 310 个文件** | 文档散落，需按主题归档（`reports` / `reviews` / `plans` 已分目录） |
@@ -1142,6 +1265,41 @@ alembic downgrade -1          # 回滚一个版本
 | 🟠 P1 | **工作区脏状态（750 处未提交改动）** | 截至 2026-10-28 工作区有 750 处未提交改动（含 17 处删除、292 处未跟踪）；其中 RAG 源码 14 文件已于 2026-10-28 `git add` 纳入跟踪，剩余未跟踪主要为 `reports/` 等本地验证产物。README tracked 口径基于 HEAD 提交态，与工作区实况存在差异，需在提交前收敛 |
 | 🟡 P2 | **RAG 遗留非功能性项** | LLM 偶发 >150s 超时（`formula_design` 重场景，建议客户端超时 >200s / 重试）；`reranker` 缺装（自动降级）；平台库部分字段为空（数据补全度） |
 | 🟡 P2 | **测试计数口径** | 后端测试 `.py` 文件 = **220**（`backend/tests/` 184 + `app/tests/` 13 + 根 `tests/` 23）；`backend/tests/` 全量文件（含非 `.py`）为 **189**，两种口径勿混用 |
+
+### 2026-12 复核新增（新闻 / 目录 v2 / 品牌 / 数据诚信）
+
+| 优先级 | 项 | 说明 |
+|:-------|:---|:-----|
+| 🟠 P1 | **新闻模块部分文件未入库** | `20261221_000002_add_news_geo_fields.py`、`NewsGeoPanel.tsx`、`NewsTranslationPanel.tsx`、`NewsMarkdownEditor.tsx`、`NewsTaxonomyPage.tsx`、`pages/news/components/NewsGeoBlocks.tsx`、`NewsSidebar.tsx`、`frontend/e2e/news/*` 在 `git status` 中为**未跟踪**；已跟踪的 news 后端/前端文件也处于 modified 状态。提交 `9a3970ad` 自述「本机无 Postgres，后端测试无法实跑」——**该模块尚未经数据库实跑验证** |
+| 🟠 P1 | **`torch` 依赖仍未声明**（沿用 2026-10-25 发现） | 源码 9 个文件 `import torch`，`requirements*.txt` 仍无声明；`models/` 仅 `best_generator.pt`，而 `.env.example` 指向另两个 `pepinvent_*.pt` 文件缺失 |
+| 🟠 P1 | **Alembic 迁移链存在多 head** | `versions/` 103 个 `.py`，脚本解析出 79 个 revision、**27 个未被引用的 head**；初始基线 `20260502_000000_initial_schema`，最新 `20261221_000002_add_news_geo_fields`。不可简单视为单主线，合并前须 `alembic merge` 评估 |
+| 🟠 P1 | **品牌资产重建脚本未入库** | ADR-048 与 `public/brand/README.md` 称 `temp/build_brand_assets.py` 是「唯一事实源」，但 `temp/` 被 `.gitignore` 忽略 → **新克隆环境无法重建品牌资产** |
+| 🟡 P2 | **ADR-046 编号冲突** | 同时存在「数据库连接池治理」与「科学配方生成引擎 v2 架构」两份，已按 `NNNb` 登记（046b），但索引仍有歧义 |
+| 🟡 P2 | **ADR-047 正文未随实现更新** | ADR D1 仍写「只产出 `dist/index.html`」，而 `home-snapshot.mjs` 已扩为 **18 页**（3 首页 + 15 子页） |
+| 🟡 P2 | **公开目录 sitemap 与实际参数不一致** | `sitemap.xml` 列了 22 条 `?family=CODE`，但列表页只读 `?view=family`、家族筛选不写 URL → 这些参数页**实际不会生效**；sitemap 也缺 `/herb-dictionary` 与 `/sequence/` 条目 |
+| 🟡 P2 | **公开目录缺 SEO 组件** | `pages/peptide-catalog`、`pages/herb-catalog` 均无 `setMeta` / `setCanonical` / JSON-LD（对比 news 有 `NewsSEO`），纯 SPA 下仅依赖 `index.html` 全局 meta |
+| 🟡 P2 | **食源家族数量口径不一** | 前端注释「22 个食源家族」，`docs/plans/peptide-catalog-v2-redaction-and-expansion.md` 与后端 docstring 为「291 条 / 16 个家族」，后端 `counts.l1` 为 24 → 对外口径需统一 |
+| 🟡 P2 | **公开目录入口缺失** | `PublicLayout` 导航只有「首页 / 登录」，首页与落地页均未链接两个目录页；游客只能靠直达 URL、sitemap 或登录后侧边栏进入 |
+| 🟡 P2 | **`PublicPeptideFamilies` / `PublicPeptideSequences` 未接线** | 全仓仅测试文件引用，生产页面无导入 → 「公开序列库」没有独立带筛选的列表入口 |
+| 🟡 P2 | **小程序配置漂移** | `config/env.js` 硬编码 `development` 与内网 IP `172.20.6.83`；生产占位域名 `api.rmfood.com` 与证书/隧道域名 `agnet.ltd` 不一致；`api.js` 的 `tokenKey='rmfood_token'` 与 `app.js` 读写的 `access_token` 键名不同 |
+| 🟡 P2 | **小程序 5 个页面未注册** | `login` / `compare` / `test` / `profile/favorites` / `profile/feedback` 磁盘存在但不在 `app.json` 的 `pages` / `subpackages` 中 |
+| 🟢 P3 | **`llms.txt` / `robots.txt` 未入库** | `llms.txt` 为未跟踪（`??`）、`robots.txt` 为 modified（`M`）；`git log -- frontend/public/llms.txt` 无记录，是否已随镜像发布待确认 |
+| 🟢 P3 | **`backend/` 根目录一次性脚本仍待决策** | 40 个 tracked 脚本（启动/停止 12 + 探针/排障 28），其中 12 个与根 `start.ps1` 冗余 |
+| 🟢 P3 | **`docs/` 根目录 313 个文件** | 文档散落，需按主题归档（`reports` / `reviews` / `plans` 已分目录） |
+| 🟢 P3 | **CI `rollback` job 不回滚数据库** | 仅回滚镜像，全程无 `alembic` 调用；带迁移的版本被回滚后数据库仍停在新 schema |
+
+### 2026-12 已解决项
+
+| 项 | 原状态 | 解决方式 |
+|:---|:-------|:---------|
+| 🟠 **数据诚信：编造溯源** | `synthetic_unverified` 7,633 条带假 `dfbp_id`；7,560 行合成肽带编造 IC50/μM | 清除假 DFBP 溯源；合成行 `activity_value` / `value_numeric` / `value_unit` **置空**；新增三档 `traceability`（`doi` / `database` / `none`）派生字段 |
+| 🟠 **数据诚信：伪引用文献** | `LITERATURE_DATABASE` 24 条带 DOI 文献经 CrossRef 核验为**整库系统性编造**（0/24 作者匹配、14 条 DOI 指向无关论文、10 条 DOI 不存在） | 报告服务剥离伪引用渲染，整段诚实降级为「文献证据待核验」；回归测试 3/3 |
+| 🟠 **数据诚信：伪造 OB%/DL** | 食品原料 OB%/DL 为编造值 | TCMSP 二次匹配补真实派生值，**11 伪 → 86 真** |
+| 🟠 **机制空转：君臣佐使** | `skeleton_constraints` 算出但从未传入 GA，角色为事后贴标签 | `optimize()` 新增 `skeleton_constraints` 参数；`_evaluate_structural_compliance` 追加骨架君药命中加分，经 fitness 生效；契约测试 7/7 |
+| 🟡 **构建产物入库** | 7 个构建产物目录 / 675 个文件被跟踪 | `git rm --cached` + `.gitignore` 过程产物规则（commit `e6dd60fb` / `c11ecfb7`） |
+| 🟡 **内部资料泄露风险** | 内部资料位于静态根目录；自助注册开放 | 内部资料撤出静态根目录，**自助注册默认关闭**（commit `1f3f2065`） |
+| 🟡 **审计身份缺失** | `request.state.user_id/username` 无人写入，HTTP 审计 uid 恒为 `None` | 修复写入链路，新闻模块审计身份正确落库 |
+| 🟡 **ADR-046 连接池提案** | 📋 提案 | 升级为「已拍板已实施」，补部署灰度指引（commit `3b38c062`） |
 
 ### 本轮已解决（v2.0.0，2026-10-25）
 

@@ -497,6 +497,10 @@
   --radius-Apple-md: 11px;     /* Pearl Button */
   --radius-Apple-lg: 18px;     /* 工具卡片 */
 
+  /* 对话框视口保护默认值（Modal/dialog 内联覆盖；此处兜底避免 GATE-08 未声明引用） */
+  --dialog-max-h: 90dvh;
+  --dialog-abs-max-w: calc(100vw - 1rem);
+
   /* Apple 风格排版 */
   --text-body-apple: 17px;
   --text-body-apple-lh: 1.47;

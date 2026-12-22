@@ -20,6 +20,13 @@ import {
 
 interface MarkdownRendererProps {
   content: string
+  /**
+   * 是否渲染内置的 h2 目录（默认：h2 ≥ 3 时显示，保持 AI 对话既有行为）。
+   * 新闻详情页自带 sticky 目录，传 `false` 关闭内置目录（02-frontend §6.6）。
+   */
+  showToc?: boolean
+  /** 正文外层附加类名（如新闻页的 `news-article` 作用域） */
+  className?: string
 }
 
 type AlignType = 'left' | 'center' | 'right'
@@ -504,7 +511,7 @@ function parseMarkdown(content: string, t: TranslateFn): ParseResult {
 /*  Main Component                                                     */
 /* ------------------------------------------------------------------ */
 
-export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
+export default function MarkdownRenderer({ content, showToc, className }: MarkdownRendererProps) {
   const { t } = useTranslation()
   const { elements, headings } = useMemo(
     () => parseMarkdown(content, t),
@@ -512,10 +519,11 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
   )
 
   const h2Headings = headings.filter(h => h.level === 2)
-  const showTOC = h2Headings.length >= 3
+  // 默认值不变（AI 对话零回归）：仅在调用方显式传 showToc 时才改变行为
+  const showTOC = showToc ?? (h2Headings.length >= 3)
 
   return (
-    <div className="chat-md-root">
+    <div className={['chat-md-root', className].filter(Boolean).join(' ')}>
       {showTOC && (
         <nav className="chat-md-toc">
           <details open>

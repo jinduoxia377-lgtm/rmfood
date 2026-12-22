@@ -147,8 +147,8 @@ describe('PersonalizedRecommendations', () => {
 
     render(<PersonalizedRecommendations />)
 
-    expect(screen.getByText('3种原料')).toBeInTheDocument()
-    expect(screen.getByText('2种原料')).toBeInTheDocument()
+    expect(screen.getByText('3 种原料')).toBeInTheDocument()
+    expect(screen.getByText('2 种原料')).toBeInTheDocument()
   })
 
   it('displays scores correctly', () => {

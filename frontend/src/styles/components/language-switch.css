@@ -1,0 +1,58 @@
+/**
+ * LanguageSwitch（公开页 + 应用壳语言切换器）样式
+ *
+ * 2026-12：原规则住在 `styles/components/catalog.css`，而该文件被刻意排除在
+ * index.css 之外（只在 CatalogRouteShell 里 import，随目录路由 chunk 加载）。
+ * 一旦把切换器挂到 MainLayout 顶栏，应用壳里就**没有这套样式** ——
+ * 会渲染出三个无边框、无间距的裸按钮。
+ *
+ * 故拆出本文件并由 `components/layout/LanguageSwitch.tsx` 自行 import，
+ * 使组件在任何挂载点都自带样式（自包含），不再依赖某条路由是否先被访问过。
+ *
+ * 只用设计令牌（--bg-* / --text-* / --border-*），暗色自动跟随 tokens/dark.css。
+ */
+
+.public-lang {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.public-lang__button {
+  flex: none;
+  min-width: 32px;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.public-lang__button:hover {
+  color: var(--text-primary);
+}
+
+.public-lang__button[aria-pressed='true'] {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* 应用壳顶栏里的紧凑变体：按钮高 32px，保证整组不超过 44px 的触控行高 */
+.public-lang--compact {
+  padding: 1px;
+}
+
+.public-lang--compact .public-lang__button {
+  min-width: 30px;
+  padding: 4px 7px;
+}

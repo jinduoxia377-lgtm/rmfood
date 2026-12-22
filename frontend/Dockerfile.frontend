@@ -23,7 +23,10 @@ RUN npm run build
 FROM nginx:alpine AS production
 
 # 复制自定义 nginx 配置
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# ⚠️ 路径必须是 docker/nginx.conf：本 Dockerfile 的构建上下文是 frontend/，
+#    而 frontend/nginx.conf 并不存在（配置实际在 frontend/docker/nginx.conf）。
+#    原先写 `COPY nginx.conf` 会让构建在第二阶段直接失败，镜像根本产不出来。
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
 # 从构建阶段复制构建产物
 COPY --from=builder /app/dist /usr/share/nginx/html

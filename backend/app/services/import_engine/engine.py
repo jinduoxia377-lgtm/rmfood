@@ -10,6 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .adapters.base import BaseAdapter, FieldMapper
@@ -89,8 +90,13 @@ class ImportEngine:
         error_count = 0
         batch_buffer: list[dict] = []
         last_log_count = 0
+        # 手写行号计数：enumerate() 不支持异步迭代器，
+        # `async for i, row in enumerate(adapter.iterate())` 会直接
+        # TypeError: 'async_generator' object is not iterable —— run() 一行都处理不了。
+        row_num_idx = 0
 
-        async for row_num_idx, raw_row in enumerate(adapter.iterate(), start=1):
+        async for raw_row in adapter.iterate():
+            row_num_idx += 1
             try:
                 mapped, errors = mapper.map(raw_row)
                 if errors:
@@ -171,7 +177,10 @@ class ImportEngine:
         if not batch:
             return {"inserted": 0, "updated": 0}
 
-        from sqlalchemy import text
+        # NOTE: text() 提到模块顶层导入 —— 函数内导入会让
+        # `app.services.import_engine.engine.text` 不存在，
+        # tests/services/import_engine/test_engine.py 的
+        # @patch("...engine.text") 直接 AttributeError（5 个测试长期失败）。
 
         # 提取所有列名
         all_columns = set()

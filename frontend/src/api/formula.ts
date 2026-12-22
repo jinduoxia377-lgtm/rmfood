@@ -675,15 +675,46 @@ export async function rollbackToVersion(
 
 // ==================== 15. AI 推荐 API ====================
 
-export async function getAIRecommendations(effects: string[]): Promise<{
-  id: string
+/** 后端 GET /formulas/recommendations 返回的成分级推荐项（formula_module.get_ai_recommendations） */
+export interface AIIngredientRecommendation {
+  ingredient_id: number
   name: string
+  name_cn: string | null
+  category: string | null
+  is_food_homology: boolean
+  /** 后端原始加权分（0~70+），非 0~1；展示时按需归一化 */
   score: number
-  ingredients: { name: string; dosage: string }[]
-  effects: string[]
-}[]> {
-  const response = await api.post(`${FORMULA_BASE_URL}/ai/recommendations`, { effects })
-  return response.data
+  match_reasons: string[]
+}
+
+/**
+ * AI 成分推荐（原始成分级形状）。
+ * 修复：此前误调 POST /formulas/ai/recommendations（该路由不存在 → 404）。
+ * 后端真实端点为 GET /formulas/recommendations，body 为 AIRecommendationRequest
+ * {target_effects, preferred_categories?, max_results?}（formulas.py:322, schemas/formula.py:121）。
+ *
+ * 保持返回后端原始成分级形状：FormulaNewPage 直接消费（category/is_food_homology/
+ * match_reasons/数值 score，点击添加成分到配方）。需要卡片形状的调用方
+ * （FormulaDetailPage Tab5）自行映射，见该页 loadRecommendations。
+ */
+export async function getAIRecommendations(
+  effects: string[],
+  options?: { preferred_categories?: string[]; max_results?: number },
+): Promise<AIIngredientRecommendation[]> {
+  const response = await api.get<{ recommendations: AIIngredientRecommendation[]; total: number }>(
+    `${FORMULA_BASE_URL}/recommendations`,
+    {
+      // 后端 get_recommendations 用 data: AIRecommendationRequest（Pydantic body），
+      // FastAPI GET 端点从 request body 读取（非 query string）。实测 GET+body 才 200，
+      // GET+params 因 body 缺失 → 422。故用 data 而非 params。
+      data: {
+        target_effects: effects,
+        preferred_categories: options?.preferred_categories ?? [],
+        max_results: options?.max_results ?? 6,
+      },
+    },
+  )
+  return response.data?.recommendations ?? []
 }
 
 // ==================== 16. 导入导出 API ====================

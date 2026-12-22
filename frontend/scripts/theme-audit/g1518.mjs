@@ -241,15 +241,34 @@ async function startEnv(base) {
   const page = await ctx.newPage();
   try {
     await page.goto(base + '/login', { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await page.waitForTimeout(3000);
-    const pw = await page.$('input[type="password"]');
-    if (pw) {
-      await page.fill('input[type="text"]', process.env.THEME_GATE_USER || 'admin');
-      await page.fill('input[type="password"]', process.env.THEME_GATE_PASS || 'admin123');
-      await page.locator('button[type="submit"], button:has-text("登录"), button:has-text("进入平台")').first().click();
-      try { await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 45000 }); } catch {}
-      await page.waitForTimeout(2500);
+    // 开发环境首屏可能慢（Vite 按需编译），固定 waitForTimeout 会拿不到表单
+    await page.waitForSelector('input[type="password"]', { state: 'visible', timeout: 60000 });
+    // 开发库管理员密码来自 backend/.env 的 DEV_TEST_PASSWORD（init_db 启动时同步）；
+    // 旧默认 'admin123' 与后端实际密码不一致 → 登录失败后所有渲染门禁连锁超时。
+    const gateUser = process.env.THEME_GATE_USER || 'admin';
+    const gatePass = process.env.THEME_GATE_PASS || process.env.DEV_TEST_PASSWORD || 'smoke_test_2026';
+
+    let loggedIn = false;
+    for (let attempt = 0; attempt < 2 && !loggedIn; attempt += 1) {
+      if (attempt > 0) await page.goto(base + '/login', { waitUntil: 'domcontentloaded' });
+      await page.fill('input[type="text"]', gateUser);
+      await page.fill('input[type="password"]', gatePass);
+      const submit = page.locator('button[type="submit"], button:has-text("登录"), button:has-text("进入平台")').first();
+      // 登录页有失败冷却：按钮禁用时点击无效，必须先等它可用
+      await submit.waitFor({ state: 'visible', timeout: 30000 });
+      await submit.click();
+      try {
+        await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 45000 });
+        loggedIn = true;
+      } catch {
+        await page.waitForTimeout(1500);
+      }
     }
+    if (!loggedIn) {
+      await browser.close();
+      return { available: false, reason: `登录失败（${gateUser}）：停在 /login，请检查后端与 DEV_TEST_PASSWORD` };
+    }
+    await page.waitForTimeout(2000);
     return { available: true, browser, ctx, page };
   } catch (e) {
     await browser.close();
@@ -259,8 +278,30 @@ async function startEnv(base) {
 
 /** GATE-15：在已登录的 page 上执行「选配色 → 调字号 → 切暗色 → reload → 断言」 */
 export async function g15(page, baseUrl) {
+  // 固定 waitForTimeout 在开发环境会偶发抢跑：Vite 按需编译 /settings 时
+  // 2.5s 内 radiogroup 还没挂载，随后的 .nth(1).click() 直接 30s 超时。
+  // 改为显式等元素，并给一次整页重载的机会。
+  const themeReady = async () => {
+    try {
+      await page.waitForSelector(GROUP('配色方案'), { state: 'attached', timeout: 45000 });
+      await page.waitForSelector(GROUP('字体大小'), { state: 'attached', timeout: 20000 });
+      await page.waitForSelector(GROUP('明暗模式'), { state: 'attached', timeout: 20000 });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   await page.goto(baseUrl + '/settings?tab=theme', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.waitForTimeout(2500);
+  if (!(await themeReady())) {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    if (!(await themeReady())) {
+      const reason = '外观设置页未渲染出「配色方案 / 字体大小 / 明暗模式」三组选项（dev server 或登录态异常）';
+      gateRec('GATE-15', 'M4', '配色/字号/明暗刷新后保持（冷启动回放）', 'fail', reason);
+      return { failures: [reason], before: null, afterClick: null, afterReload: null };
+    }
+  }
+  await page.waitForTimeout(800);
 
   const readTokens = () => page.evaluate(() => {
     const s = getComputedStyle(document.documentElement);

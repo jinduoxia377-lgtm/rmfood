@@ -3,8 +3,11 @@
 # Nginx 提供 HTTPS (端口 443) 反向代理到 agnet.ltd
 #
 # 启动方式:
+#   # 本文件位于 docker/dev/，Docker Compose 以该文件所在目录为基准解析相对路径。
+#   # 必须显式把 --project-directory 指到仓库根，否则下面 ./docker/nginx/... 与
+#   # ./certs、./logs 会落到 docker/dev/docker/... 而全部落空。
 #   cd D:\RMFOODFP
-#   docker compose -f docker-compose.dev-ssl.yml up -d
+#   docker compose --project-directory . -f docker/dev/docker-compose.dev-ssl.yml up -d
 #
 # 访问地址:
 #   https://agnet.ltd (前端)

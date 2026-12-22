@@ -52,7 +52,28 @@ export interface AdminNewsItem {
   translations: Record<string, NewsTranslationBrief>;
 }
 
-export interface AdminNewsDetail extends AdminNewsItem {
+export interface NewsGeoFaq {
+  question: string;
+  answer: string;
+}
+
+export interface NewsGeoCitation {
+  title: string;
+  url: string;
+  publisher?: string | null;
+}
+
+/** GEO 字段（v1.2）：管理端详情与译文共用；后端可能返回 null/缺省，读取方要归一化 */
+export interface NewsGeoFields {
+  geo_answer: string | null;
+  geo_takeaways: string[] | null;
+  geo_faq: NewsGeoFaq[] | null;
+  geo_citations: NewsGeoCitation[] | null;
+  geo_entities: string[] | null;
+  geo_target_queries: string[] | null;
+}
+
+export interface AdminNewsDetail extends AdminNewsItem, NewsGeoFields {
   content_markdown: string;
   cover_image_url: string | null;
   cover_image_alt: string | null;
@@ -104,6 +125,12 @@ export interface NewsDraftPayload {
   seo_title?: string | null;
   seo_description?: string | null;
   seo_keywords?: string[];
+  geo_answer?: string | null;
+  geo_takeaways?: string[];
+  geo_faq?: NewsGeoFaq[];
+  geo_citations?: NewsGeoCitation[];
+  geo_entities?: string[];
+  geo_target_queries?: string[];
   canonical_url?: string | null;
   og_image_url?: string | null;
   source_type?: 'original' | 'reprint' | 'translation';
@@ -251,8 +278,66 @@ export async function uploadNewsImage(file: File): Promise<{
 }> {
   const form = new FormData();
   form.append('file', file);
-  const { data } = await api.post(`${BASE}/uploads`, form);
+  // 共享 axios 实例默认 Content-Type: application/json；上传必须显式声明 multipart，
+  // 否则后端只看到 JSON 空体 → 422 "body.file: Field required"（封面图上传失败的根因）。
+  const { data } = await api.post(`${BASE}/uploads`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
   return data;
+}
+
+export interface NewsCategoryPayload {
+  code?: string;
+  name?: string;
+  name_en?: string | null;
+  name_de?: string | null;
+  description?: string | null;
+  parent_id?: number | null;
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface NewsTagPayload {
+  name?: string;
+  slug?: string;
+  name_en?: string | null;
+  name_de?: string | null;
+  color?: string | null;
+}
+
+export interface ArticleTranslation extends NewsGeoFields {
+  locale: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  summary: string | null;
+  content_markdown: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  seo_keywords: string[];
+  is_published: boolean;
+  published_at: string | null;
+  updated_at: string | null;
+  created_at: string | null;
+}
+
+export interface TranslationPayload {
+  slug: string;
+  title: string;
+  subtitle?: string | null;
+  summary?: string | null;
+  content_markdown: string;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  seo_keywords?: string[];
+  geo_answer?: string | null;
+  geo_takeaways?: string[];
+  geo_faq?: NewsGeoFaq[];
+  geo_citations?: NewsGeoCitation[];
+  geo_entities?: string[];
+  geo_target_queries?: string[];
+  /** 乐观锁基准：译文列表返回的 updated_at 原样回传 */
+  base_updated_at?: string | null;
 }
 
 export async function listCategories(): Promise<NewsCategoryItem[]> {
@@ -260,11 +345,79 @@ export async function listCategories(): Promise<NewsCategoryItem[]> {
   return data.items;
 }
 
+export async function createCategory(payload: NewsCategoryPayload): Promise<NewsCategoryItem> {
+  const { data } = await api.post<NewsCategoryItem>(`${BASE}/categories`, payload);
+  return data;
+}
+
+export async function updateCategory(
+  id: number,
+  payload: NewsCategoryPayload,
+): Promise<NewsCategoryItem> {
+  const { data } = await api.put<NewsCategoryItem>(`${BASE}/categories/${id}`, payload);
+  return data;
+}
+
+export async function deleteCategory(id: number): Promise<void> {
+  await api.delete(`${BASE}/categories/${id}`);
+}
+
 export async function listTags(q?: string): Promise<NewsTagItem[]> {
   const { data } = await api.get<{ items: NewsTagItem[] }>(`${BASE}/tags`, {
     params: q ? { q } : undefined,
   });
   return data.items;
+}
+
+export async function createTag(payload: NewsTagPayload): Promise<NewsTagItem> {
+  const { data } = await api.post<NewsTagItem>(`${BASE}/tags`, payload);
+  return data;
+}
+
+export async function updateTag(id: number, payload: NewsTagPayload): Promise<NewsTagItem> {
+  const { data } = await api.put<NewsTagItem>(`${BASE}/tags/${id}`, payload);
+  return data;
+}
+
+export async function deleteTag(id: number): Promise<void> {
+  await api.delete(`${BASE}/tags/${id}`);
+}
+
+export async function listTranslations(articleId: number): Promise<ArticleTranslation[]> {
+  const { data } = await api.get<{ items: ArticleTranslation[] }>(
+    `${BASE}/${articleId}/translations`,
+  );
+  return data.items;
+}
+
+export async function upsertTranslation(
+  articleId: number,
+  locale: string,
+  payload: TranslationPayload,
+): Promise<ArticleTranslation> {
+  const { data } = await api.put<ArticleTranslation>(
+    `${BASE}/${articleId}/translations/${locale}`,
+    payload,
+  );
+  return data;
+}
+
+export async function deleteTranslation(articleId: number, locale: string): Promise<void> {
+  await api.delete(`${BASE}/${articleId}/translations/${locale}`);
+}
+
+export async function publishTranslation(
+  articleId: number,
+  locale: string,
+): Promise<ArticleTranslation> {
+  const { data } = await api.post<ArticleTranslation>(
+    `${BASE}/${articleId}/translations/${locale}/publish`,
+  );
+  return data;
+}
+
+export async function reorderNews(items: { id: number; pin_weight: number }[]): Promise<void> {
+  await api.post(`${BASE}/reorder`, { items });
 }
 
 export async function listRevisions(

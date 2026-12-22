@@ -27,7 +27,12 @@ export function NewsPinned({ items, locale }: { items: NewsListItem[]; locale: s
           否则 7fr/5fr 会在右侧留出半屏空白（实测 1440 下 450px 空栏）。 */}
       <div className={`news-pinned${rest.length === 0 ? ' news-pinned--single' : ''}`}>
         <Link className="news-pinned__lead" to={localePath(`/news/${lead.slug}`, i18n.language)}>
-          <NewsCover src={lead.coverImage} alt="" className="news-pinned__cover" loading="eager" />
+          <NewsCover
+            src={lead.coverImage}
+            alt={lead.coverImageAlt ?? ''}
+            className="news-pinned__cover"
+            loading="eager"
+          />
           <div className="news-pinned__lead-body">
             {/* 不再在卡内重复「置顶」字样：正上方区块标题已经是「置顶」，
                 卡内再标一次等于同一信息连读两遍。 */}

@@ -651,16 +651,27 @@ class LLMService:
         response_format: dict | None = None,
         model: str | None = None,
         temperature: float | None = None,
+        max_tokens: int | None = None,
+        top_p: float | None = None,
+        frequency_penalty: float | None = None,
+        presence_penalty: float | None = None,
     ) -> dict[str, Any]:
-        # model / temperature 支持按调用覆盖（DS Bot 移植：每个 Bot 独立选模型）
+        # model / 采样参数支持按调用覆盖（DS Bot 移植：每个 Bot 独立选模型；
+        # 对话页「模型设置」的 5 个滑块也经此透传）。None = 沿用实例配置。
         payload: dict[str, Any] = {
             "model": model or self.config.model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "max_tokens": self.config.max_tokens,
+            "max_tokens": self.config.max_tokens if max_tokens is None else max_tokens,
             "temperature": self.config.temperature if temperature is None else temperature,
-            "top_p": self.config.top_p,
+            "top_p": self.config.top_p if top_p is None else top_p,
             "stream": stream,
         }
+        # penalties 此前完全不下发：仅在调用方显式提供时加入，缺省不改变请求体
+        # （向后兼容，也避免对不支持该参数的上游造成意外 400）。
+        if frequency_penalty is not None:
+            payload["frequency_penalty"] = frequency_penalty
+        if presence_penalty is not None:
+            payload["presence_penalty"] = presence_penalty
         if tools:
             payload["tools"] = tools
         if response_format:
@@ -674,6 +685,10 @@ class LLMService:
         response_format: dict | None = None,
         model: str | None = None,
         temperature: float | None = None,
+        max_tokens: int | None = None,
+        top_p: float | None = None,
+        frequency_penalty: float | None = None,
+        presence_penalty: float | None = None,
     ) -> LLMResponse:
         """
         非流式对话
@@ -684,6 +699,10 @@ class LLMService:
             response_format: 响应格式约束
             model: 按调用覆盖模型 ID（DS Bot 移植，可选）
             temperature: 按调用覆盖温度（可选）
+            max_tokens: 按调用覆盖单次回复上限（可选，缺省用实例配置）
+            top_p: 按调用覆盖核采样（可选，缺省用实例配置）
+            frequency_penalty: 频率惩罚（可选，缺省不下发）
+            presence_penalty: 存在惩罚（可选，缺省不下发）
 
         Returns:
             LLMResponse
@@ -695,7 +714,8 @@ class LLMService:
         headers = self._build_headers()
         payload = self._build_payload(
             messages, stream=False, tools=tools, response_format=response_format,
-            model=model, temperature=temperature,
+            model=model, temperature=temperature, max_tokens=max_tokens, top_p=top_p,
+            frequency_penalty=frequency_penalty, presence_penalty=presence_penalty,
         )
         started = time.monotonic()
 
@@ -775,6 +795,10 @@ class LLMService:
         tools: list[dict] | None = None,
         model: str | None = None,
         temperature: float | None = None,
+        max_tokens: int | None = None,
+        top_p: float | None = None,
+        frequency_penalty: float | None = None,
+        presence_penalty: float | None = None,
         meta: StreamMeta | None = None,
     ) -> AsyncIterator[str]:
         """
@@ -785,6 +809,10 @@ class LLMService:
             tools: 函数调用定义（Function Calling）
             model: 按调用覆盖模型 ID（DS Bot 移植，可选）
             temperature: 按调用覆盖温度（可选）
+            max_tokens: 按调用覆盖单次回复上限（可选，缺省用实例配置）
+            top_p: 按调用覆盖核采样（可选，缺省用实例配置）
+            frequency_penalty: 频率惩罚（可选，缺省不下发）
+            presence_penalty: 存在惩罚（可选，缺省不下发）
             meta: 可选流式结果载体（StreamMeta）。传入时，本方法会把上游 SSE 中的
                 finish_reason（归一化为 stop/length/content_filter/...）与 usage 回填到
                 该对象，供调用方判断是否被 max_tokens 截断。不传则行为与历史版本完全一致
@@ -803,7 +831,8 @@ class LLMService:
         headers = self._build_headers()
         payload = self._build_payload(
             messages, stream=True, tools=tools,
-            model=model, temperature=temperature,
+            model=model, temperature=temperature, max_tokens=max_tokens, top_p=top_p,
+            frequency_penalty=frequency_penalty, presence_penalty=presence_penalty,
         )
 
         logger.info(f"[chat_stream] 开始流式请求: URL={url}, model={payload.get('model')}, msg_count={len(payload.get('messages', []))}, stream={payload.get('stream')}")
@@ -841,7 +870,15 @@ class LLMService:
                             # 降级为非流式调用，再把结果切分成块以流式输出，避免前端 502。
                             logger.warning(f"[chat_stream] 流式触发限流(429)，降级为非流式: {error_detail}")
                             try:
-                                non_stream = await self.chat(messages, model=model, temperature=temperature)
+                                non_stream = await self.chat(
+                                    messages,
+                                    model=model,
+                                    temperature=temperature,
+                                    max_tokens=max_tokens,
+                                    top_p=top_p,
+                                    frequency_penalty=frequency_penalty,
+                                    presence_penalty=presence_penalty,
+                                )
                                 content = non_stream.content or ""
                                 for segment in _split_text_into_chunks(content):
                                     yield segment

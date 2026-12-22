@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 合规标准页面 — 独立页面版（仪表盘框架升级）
  * 展示国家标准（GB 2760/GB 14880/药食同源）、禁忌搭配、合规检查
  *
@@ -934,7 +934,7 @@ export default function RegulationsPage() {
                     </thead>
                     <tbody>
                       {gb14880Loading ? (
-                        <tr><td colSpan={6} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">加载中...</td></tr>
+                        <tr><td colSpan={6} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">{t('pages.regulations.loading')}</td></tr>
                       ) : sortedGb14880.length === 0 ? (
                         <tr><td colSpan={6} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">暂无数据</td></tr>
                       ) : sortedGb14880.map((e: any, i: number) => (
@@ -1004,7 +1004,7 @@ export default function RegulationsPage() {
                     </thead>
                     <tbody>
                       {limitsLoading ? (
-                        <tr><td colSpan={3} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">加载中...</td></tr>
+                        <tr><td colSpan={3} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">{t('pages.regulations.loading')}</td></tr>
                       ) : Object.entries(limits).length === 0 ? (
                         <tr><td colSpan={3} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">暂无数据</td></tr>
                       ) : Object.entries(limits)
@@ -1065,7 +1065,7 @@ export default function RegulationsPage() {
                     </thead>
                     <tbody>
                       {prohibitedLoading ? (
-                        <tr><td colSpan={2} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">加载中...</td></tr>
+                        <tr><td colSpan={2} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">{t('pages.regulations.loading')}</td></tr>
                       ) : filteredProhibited.length === 0 ? (
                         <tr><td colSpan={2} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">暂无数据</td></tr>
                       ) : filteredProhibited.map((p: any, i: number) => (
@@ -1125,7 +1125,7 @@ export default function RegulationsPage() {
                     </thead>
                     <tbody>
                       {gbProhibitedLoading ? (
-                        <tr><td colSpan={5} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">加载中...</td></tr>
+                        <tr><td colSpan={5} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">{t('pages.regulations.loading')}</td></tr>
                       ) : gbProhibitedItems.length === 0 ? (
                         <tr><td colSpan={5} className="px-[var(--space-apple-md)] py-8 text-center text-[var(--text-muted)] text-sm">暂无数据</td></tr>
                       ) : gbProhibitedItems.map((item: any, i: number) => (

@@ -376,7 +376,11 @@ describe('HerbCatalogDetailPage', () => {
     expect(fetchHerbImageUrl).toHaveBeenCalledWith(HERB_NAME);
     const img = document.querySelector('.catalog-hero__image');
     expect(img?.getAttribute('alt')).toBe(HERB_NAME);
-    expect(img?.getAttribute('src')).toBe('/api/v1/rmchm/images/白花蛇舌草.jpg');
+    expect(img?.getAttribute('src')).toBe(
+      // resolveMediaUrl 会把中文按 RFC 3986 百分号编码——浏览器两种都认，
+      // 但 fetch / CSS url() / preload / SSR 不会自动编码，统一出口必须编码。
+      '/api/v1/rmchm/images/%E7%99%BD%E8%8A%B1%E8%9B%87%E8%88%8C%E8%8D%89.jpg',
+    );
   });
 
   it('图片来源代号翻成人话，不直接渲染代号', async () => {

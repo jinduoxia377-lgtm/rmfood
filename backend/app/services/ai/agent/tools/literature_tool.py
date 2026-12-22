@@ -8,12 +8,27 @@ from __future__ import annotations
 import logging
 import time
 
-from app.services.ai.rag.rag_service import rag_service
-from app.services.ai.rag.source_display import get_display_name
-
 from . import BaseAgentTool, ToolResult, register_tool
 
 logger = logging.getLogger(__name__)
+
+
+def _get_rag_service():
+    """惰性获取 RAGService 代理。
+
+    顶层 import 会把 rag 包（chromadb / jieba 等）拉进启动链，因此下沉到
+    首次真正执行工具时再导入；rag_service 本身是惰性代理，不会构造实例。
+    """
+    from app.services.ai.rag.rag_service import rag_service
+
+    return rag_service
+
+
+def _get_display_name(source: str) -> str:
+    """惰性获取来源展示名（避免导入期加载 rag 包）。"""
+    from app.services.ai.rag.source_display import get_display_name
+
+    return get_display_name(source)
 
 
 @register_tool
@@ -63,13 +78,13 @@ class LiteratureSearchTool(BaseAgentTool):
             _raw_uid = context.get("user_id")
             user_id: str = str(_raw_uid) if _raw_uid else None
 
-            result = await rag_service.augment_query(query, top_k=top_k, user_id=user_id)
+            result = await _get_rag_service().augment_query(query, top_k=top_k, user_id=user_id)
 
             items = [
                 {
                     "content": c.chunk.content[:300],
                     "source": c.chunk.metadata.get("source", "unknown"),
-                    "display_name": get_display_name(c.chunk.metadata.get("source", "unknown")),
+                    "display_name": _get_display_name(c.chunk.metadata.get("source", "unknown")),
                     "score": round(c.score, 4),
                     "section": c.chunk.metadata.get("section", ""),
                 }

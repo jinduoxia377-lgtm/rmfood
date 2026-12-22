@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 配方编辑页 - 独立组件（增强版）
  * 加载现有配方数据到表单，支持修改后保存
  * 复用 FormulaNewPage 的表单逻辑（成分搜索、AI推荐、功效标签）
@@ -10,6 +10,7 @@
  * - UI 统一化（对齐 UserManagementPage 弹窗样式）
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -782,13 +783,13 @@ export default function FormulaEditPage() {
                     </h3>
                     {recLoading ? (
                       <div className="flex items-center gap-2 text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                        <div className="w-4 h-4 border-2 border-[var(--color-primary-border)] border-t-primary-600 rounded-[var(--radius-pill)] animate-spin" />
+                        <RhineLoader size="xs" decorative />
                         正在分析推荐...
                       </div>
                     ) : recData && Array.isArray(recData) && recData.length > 0 ? (
                       <div className="grid gap-2">
                         {(Array.isArray(recData) ? recData : []).map((rec, i) => {
-                          const recId = ((rec as Record<string, unknown>).ingredient_id as string ?? `rec-${i}`);
+                          const recId = String(rec.ingredient_id ?? `rec-${i}`);
                           return (
                           <div
                             key={recId}
@@ -796,7 +797,7 @@ export default function FormulaEditPage() {
                           >
                             <div>
                               <p className="text-sm font-medium text-[var(--text-primary)]">{rec.name}</p>
-                              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{((rec as Record<string, unknown>).match_reasons as string[] ?? []).join(' · ') || ''}</p>
+                              <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{rec.match_reasons?.join(' · ') || ''}</p>
                             </div>
                             <span className="text-xs font-medium text-[var(--color-primary-text)]">
                               {rec.score}分
@@ -1292,7 +1293,7 @@ function HerbSearchDropdown({
     return (
       <div className="absolute z-20 mt-1 w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[var(--radius-Apple-md)] shadow-xl overflow-hidden">
         <div className="p-[var(--space-apple-sm)] text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-          <div className="w-4 h-4 border-2 border-[var(--color-primary-border)] border-t-primary-600 rounded-[var(--radius-pill)] animate-spin mx-auto" />
+          <RhineLoader size="xs" decorative className="mx-auto" />
         </div>
       </div>
     );

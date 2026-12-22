@@ -25,6 +25,7 @@ PepINVENT 肽设计引擎适配器层 - 企业级增强版
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import logging
 import random
 from dataclasses import dataclass, field
@@ -32,24 +33,56 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-try:
-    import torch
 
-    TORCH_AVAILABLE = True
-except (ImportError, OSError):
-    TORCH_AVAILABLE = False
-    torch = None  # type: ignore
+def _probe_module(name: str) -> bool:
+    """仅探测依赖是否存在，不真正 import（避免导入期付出秒级开销）"""
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
 
-try:
-    from rdkit import Chem
-    from rdkit.Chem import Descriptors, rdMolDescriptors
 
-    RDKIT_AVAILABLE = True
-except ImportError:
-    RDKIT_AVAILABLE = False
-    Chem = None  # type: ignore
-    Descriptors = None  # type: ignore
-    rdMolDescriptors = None  # type: ignore  # noqa: N816
+# 顶层只用 find_spec 探测可用性；真正的 import 下沉到首次使用处（见 _get_torch/_get_rdkit）
+TORCH_AVAILABLE = _probe_module("torch")
+RDKIT_AVAILABLE = _probe_module("rdkit")
+
+# 延迟导入占位：首次真正使用时由 _get_torch() / _get_rdkit() 填充，保证整个进程只导入一次
+torch: Any = None
+Chem: Any = None
+Descriptors: Any = None
+rdMolDescriptors: Any = None  # noqa: N816
+
+_torch_import_attempted = False
+_rdkit_import_attempted = False
+
+
+def _get_torch() -> Any:
+    """首次使用时才真正导入 torch（顶层仅 find_spec 探测，节省约 3-5s 启动开销）"""
+    global torch, _torch_import_attempted
+    if torch is None and not _torch_import_attempted:
+        _torch_import_attempted = True
+        if TORCH_AVAILABLE:
+            try:
+                import torch
+            except (ImportError, OSError) as e:
+                # OSError: 部分环境缺少 CUDA 运行库等
+                logger.warning("torch 延迟导入失败，GPU 功能降级: %s", e)
+    return torch
+
+
+def _get_rdkit() -> Any:
+    """首次使用时才真正导入 rdkit.Chem（顶层仅 find_spec 探测）"""
+    global Chem, Descriptors, rdMolDescriptors, _rdkit_import_attempted
+    if Chem is None and not _rdkit_import_attempted:
+        _rdkit_import_attempted = True
+        if RDKIT_AVAILABLE:
+            try:
+                from rdkit import Chem
+                from rdkit.Chem import Descriptors, rdMolDescriptors
+            except ImportError as e:
+                logger.warning("rdkit 延迟导入失败，SMILES 生成降级: %s", e)
+    return Chem
+
 
 try:
     import pepinvent
@@ -324,13 +357,15 @@ class PepinventAdapter:
                 self._initializing = False
 
     def _load_generative_model(self, path: str) -> Any:
-        if TORCH_AVAILABLE and torch is not None:
-            return torch.load(path, map_location=self._device)
+        torch_module = _get_torch()
+        if torch_module is not None:
+            return torch_module.load(path, map_location=self._device)
         return None
 
     def _load_predictor_model(self, path: str) -> Any:
-        if TORCH_AVAILABLE and torch is not None:
-            return torch.load(path, map_location=self._device)
+        torch_module = _get_torch()
+        if torch_module is not None:
+            return torch_module.load(path, map_location=self._device)
         return None
 
     async def cleanup(self):
@@ -342,9 +377,10 @@ class PepinventAdapter:
             del self._predictor_model
             self._predictor_model = None
 
-        if TORCH_AVAILABLE and torch is not None:
-            if self._device == "cuda":
-                torch.cuda.empty_cache()
+        # 仅当 torch 已被真正加载时才释放显存：未加载则不存在 GPU 占用，
+        # 避免 cleanup() 触发一次无谓的惰性 torch 导入
+        if torch is not None and self._device == "cuda":
+            torch.cuda.empty_cache()
 
         self._initialized = False
         logger.info("🧹 PepINVERT 资源已释放")
@@ -979,7 +1015,8 @@ class PepinventAdapter:
             return intersection / union
 
     def _sequence_to_smiles(self, sequence: str) -> Optional[str]:
-        if not RDKIT_AVAILABLE or Chem is None:
+        # 首次调用时才导入 rdkit（顶层仅 find_spec 探测）
+        if _get_rdkit() is None:
             return None
 
         try:

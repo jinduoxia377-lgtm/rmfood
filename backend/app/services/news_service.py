@@ -734,6 +734,50 @@ def _content_view(
     }
 
 
+def _geo_view(
+    article: NewsArticle, translation: NewsArticleTranslation | None
+) -> dict[str, Any]:
+    """GEO 公开投影（``geo_target_queries`` 不公开）。
+
+    当前 locale 有已发布译文时逐字段优先取译文；译文对应字段为空
+    （None / 空串 / 空列表）则回退到文章（中文 canonical）字段。
+    """
+
+    def pick_text(name: str) -> str | None:
+        if translation is not None:
+            value = getattr(translation, name, None)
+            if value:
+                return value
+        return getattr(article, name, None) or None
+
+    def pick_list(name: str) -> list[Any]:
+        if translation is not None:
+            value = getattr(translation, name, None)
+            if value:
+                return list(value)
+        return list(getattr(article, name, None) or [])
+
+    return {
+        "answer": pick_text("geo_answer"),
+        "takeaways": pick_list("geo_takeaways"),
+        "faq": [
+            {"question": item.get("question"), "answer": item.get("answer")}
+            for item in pick_list("geo_faq")
+            if isinstance(item, dict)
+        ],
+        "citations": [
+            {
+                "title": item.get("title"),
+                "url": item.get("url"),
+                "publisher": item.get("publisher"),
+            }
+            for item in pick_list("geo_citations")
+            if isinstance(item, dict)
+        ],
+        "entities": pick_list("geo_entities"),
+    }
+
+
 def project_public_item(
     article: NewsArticle,
     *,
@@ -752,6 +796,7 @@ def project_public_item(
         "title": content["title"],
         "summary": content["summary"] or "",
         "coverImage": article.cover_image_url,
+        "coverImageAlt": article.cover_image_alt,
         "category": project_category(category, locale),
         "tags": list(tag_names),
         "author": author,
@@ -1038,12 +1083,19 @@ async def _build_detail(
     detail = dict(items[0])
     translations = await _translations_by_article(db, [int(article.id)])
     article_translations = translations.get(int(article.id), [])
-    content = _content_view(article, resolve_translation(article_translations, locale), locale)
+    translation = resolve_translation(article_translations, locale)
+    content = _content_view(article, translation, locale)
 
     detail.update(
         {
             "body": content["body"],
             "subtitle": content["subtitle"],
+            # 中文 canonical slug（en/de 详情页也用它做跨语言/规范链接）
+            "canonicalSlug": article.slug,
+            # GEO 结构化内容（当前 locale 已发布译文优先，译文空字段回退中文）
+            "geo": _geo_view(article, translation),
+            # 后台可单独指定社交分享图；前端优先用它，未填时回退到封面图
+            "ogImage": article.og_image_url,
             "seo": {
                 "title": content["seo_title"] or content["title"],
                 "description": content["seo_description"] or content["summary"] or "",
@@ -1112,6 +1164,10 @@ async def public_categories(db: AsyncSession, *, locale: str = "zh-CN") -> list[
     """P3 分类：``[{code, name, count}]``（数组，非 items；count=公开可见文章数）。"""
     locale_code = canonical_public_locale(locale)
     localized = localized_condition(locale_code)
+    # 不能写 `[localized] if localized else []`：SQLAlchemy 子句不支持布尔求值（en/de 会 500）
+    conditions = [public_list_condition()]
+    if localized is not None:
+        conditions.append(localized)
     rows = (
         await db.execute(
             select(NewsCategory)
@@ -1122,7 +1178,7 @@ async def public_categories(db: AsyncSession, *, locale: str = "zh-CN") -> list[
     count_rows = (
         await db.execute(
             select(NewsArticle.category_id, func.count())
-            .where(*([public_list_condition()] + ([localized] if localized else [])))
+            .where(*conditions)
             .group_by(NewsArticle.category_id)
         )
     ).all()
@@ -1144,12 +1200,17 @@ async def public_tags(
     locale_code = canonical_public_locale(locale)
     localized = localized_condition(locale_code)
     count = func.count(NewsArticleTag.article_id).label("count")
+    # 注意：不能写 `[localized] if localized else []`——SQLAlchemy 的表达式
+    # 子句不支持布尔求值，会抛 TypeError（en/de 直接 500）
+    conditions = [public_list_condition()]
+    if localized is not None:
+        conditions.append(localized)
     rows = (
         await db.execute(
             select(NewsTag, count)
             .join(NewsArticleTag, NewsArticleTag.tag_id == NewsTag.id)
             .join(NewsArticle, NewsArticle.id == NewsArticleTag.article_id)
-            .where(*([public_list_condition()] + ([localized] if localized else [])))
+            .where(*conditions)
             .group_by(NewsTag.id)
             .order_by(count.desc(), NewsTag.id)
             .limit(limit)

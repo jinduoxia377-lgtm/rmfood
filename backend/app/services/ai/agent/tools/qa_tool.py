@@ -9,13 +9,29 @@ from __future__ import annotations
 import logging
 import time
 
-from app.services.ai.rag.rag_service import rag_service
-from app.services.ai.rag.source_display import get_display_name
 from app.services.ai.safety import check_output, check_prompt
 
 from . import BaseAgentTool, ToolResult, register_tool
 
 logger = logging.getLogger(__name__)
+
+
+def _get_rag_service():
+    """惰性获取 RAGService 代理。
+
+    顶层 import 会把 rag 包（chromadb / jieba 等）拉进启动链，因此下沉到
+    首次真正执行工具时再导入；rag_service 本身是惰性代理，不会构造实例。
+    """
+    from app.services.ai.rag.rag_service import rag_service
+
+    return rag_service
+
+
+def _get_display_name(source: str) -> str:
+    """惰性获取来源展示名（避免导入期加载 rag 包）。"""
+    from app.services.ai.rag.source_display import get_display_name
+
+    return get_display_name(source)
 
 
 @register_tool
@@ -79,7 +95,7 @@ class QAAnswerTool(BaseAgentTool):
                 )
 
             # 调用 RAG 服务
-            result = await rag_service.augment_query(question, top_k=top_k, user_id=user_id)
+            result = await _get_rag_service().augment_query(question, top_k=top_k, user_id=user_id)
 
             # 构建答案
             answer_parts = [f"**问题**: {question}\n"]
@@ -88,7 +104,7 @@ class QAAnswerTool(BaseAgentTool):
                 answer_parts.append(f"**检索到 {len(result.chunks)} 条相关资料**:\n")
                 for i, chunk in enumerate(result.chunks, 1):
                     source = chunk.chunk.metadata.get("source", "未知来源")
-                    display_name = get_display_name(source)
+                    display_name = _get_display_name(source)
                     answer_parts.append(
                         f"\n---\n**[{i}] {display_name}** (相关度: {chunk.score:.2f})\n"
                         f"{chunk.chunk.content}"
@@ -98,7 +114,7 @@ class QAAnswerTool(BaseAgentTool):
                     answer_parts.append("\n---\n**参考来源**:\n")
                     for i, chunk in enumerate(result.chunks, 1):
                         source = chunk.chunk.metadata.get("source", "未知来源")
-                        display_name = get_display_name(source)
+                        display_name = _get_display_name(source)
                         answer_parts.append(
                             f"{i}. [{display_name}] (相关度: {chunk.score:.2f})\n"
                         )
@@ -132,7 +148,7 @@ class QAAnswerTool(BaseAgentTool):
                         for c in result.chunks
                     ],
                     "display_names": [
-                        get_display_name(c.chunk.metadata.get("source", "unknown"))
+                        _get_display_name(c.chunk.metadata.get("source", "unknown"))
                         for c in result.chunks
                     ],
                     "safety_check": {

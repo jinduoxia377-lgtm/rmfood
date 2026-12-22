@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SynergyRadarChart - 药食同源与多肽成分协同效果交互式雷达图
  *
  * 技术选型说明:
@@ -17,6 +17,7 @@
  * 7. 性能优化：React.memo + useMemo + requestAnimationFrame
  */
 
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import React, {
   useState,
   useCallback,
@@ -508,14 +509,7 @@ const SynergyRadarChartComponent: React.FC<SynergyRadarChartProps> = ({
             className="absolute inset-0 rounded-full border-4 animate-ping"
             style={{ borderColor: themeColors.axisText, borderTopColor: 'transparent' }}
           />
-          <div
-            className="absolute inset-2 rounded-full border-4 animate-spin"
-            style={{
-              borderColor: themeColors.axisText,
-              borderTopColor: 'var(--color-secondary-500)',
-              borderBottomColor: 'var(--color-secondary-500)',
-            }}
-          />
+          <RhineLoader size="xl" decorative className="absolute inset-2" />
         </div>
         <p className="text-sm font-medium" style={{ color: themeColors.textSecondary }}>
           {t('ai.synergy.ui.analyzing')}

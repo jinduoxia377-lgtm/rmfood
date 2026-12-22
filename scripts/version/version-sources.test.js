@@ -154,42 +154,47 @@ test('parseSemVer: 数值位由正则解析，build metadata 不会污染补丁�
   assert.equal(parseSemVer('2.0.5+2026.10').patch, 5);
 });
 
+/**
+ * 期望版本号：从权威源（根 package.json）动态读取，**不硬编码**。
+ *
+ * 历史教训：本文件曾把 8 处承载点的期望值写死为 `2.0.0`，2.0.0 → 2.1.0
+ * 提升时未同步，导致 6 个用例长期红着（测试本身没有回归价值反而制造噪音）。
+ * 断言的目标是「8 处解析到**同一**版本且格式合法」，而非「等于某个常量」。
+ */
+const AUTHORITATIVE_SOURCE = VERSION_SOURCES.find((s) => s.role.startsWith('权威源'));
+const EXPECTED = extractVersion(AUTHORITATIVE_SOURCE);
+
 test('extractVersion: 8 个承载点全部解析到同一版本', () => {
   assert.equal(VERSION_SOURCES.length, 8);
+  assert.match(EXPECTED, /^\d+\.\d+\.\d+/, `权威源版本号格式异常：${EXPECTED}`);
   const versions = VERSION_SOURCES.map((s) => ({ file: s.file, v: extractVersion(s) }));
-  assert.deepEqual(versions, [
-    { file: 'package.json', v: '2.0.0' },
-    { file: 'frontend/package.json', v: '2.0.0' },
-    { file: 'miniprogram/package.json', v: '2.0.0' },
-    { file: 'backend/pyproject.toml', v: '2.0.0' },
-    { file: 'backend/app/version.py', v: '2.0.0' },
-    { file: '.env.example', v: '2.0.0' },
-    { file: 'backend/.env.example', v: '2.0.0' },
-    { file: 'CHANGELOG.md', v: '2.0.0' },
-  ]);
+  assert.deepEqual(
+    versions,
+    VERSION_SOURCES.map((s) => ({ file: s.file, v: EXPECTED }))
+  );
 });
 
 test('extractVersion: package-json 从 JSON 顶层 version 字段读取', () => {
-  assert.equal(extractVersion(src('package.json')), '2.0.0');
-  assert.equal(extractVersion(src('frontend/package.json')), '2.0.0');
-  assert.equal(extractVersion(src('miniprogram/package.json')), '2.0.0');
+  assert.equal(extractVersion(src('package.json')), EXPECTED);
+  assert.equal(extractVersion(src('frontend/package.json')), EXPECTED);
+  assert.equal(extractVersion(src('miniprogram/package.json')), EXPECTED);
 });
 
 test('extractVersion: pyproject-toml 仅取 [project] 段内的 version', () => {
-  assert.equal(extractVersion(src('backend/pyproject.toml')), '2.0.0');
+  assert.equal(extractVersion(src('backend/pyproject.toml')), EXPECTED);
 });
 
 test('extractVersion: python-version 读取 __version__ 赋值行', () => {
-  assert.equal(extractVersion(src('backend/app/version.py')), '2.0.0');
+  assert.equal(extractVersion(src('backend/app/version.py')), EXPECTED);
 });
 
 test('extractVersion: env-example 读取 APP_VERSION 并去掉包裹引号', () => {
-  assert.equal(extractVersion(src('.env.example')), '2.0.0');
-  assert.equal(extractVersion(src('backend/.env.example')), '2.0.0');
+  assert.equal(extractVersion(src('.env.example')), EXPECTED);
+  assert.equal(extractVersion(src('backend/.env.example')), EXPECTED);
 });
 
 test('extractVersion: changelog 读取第一个非 Unreleased 的 [x.y.z] 条目', () => {
-  assert.equal(extractVersion(src('CHANGELOG.md')), '2.0.0');
+  assert.equal(extractVersion(src('CHANGELOG.md')), EXPECTED);
 });
 
 /* ──────────────────── 3. 双写清单漂移检测 ──────────────────── */

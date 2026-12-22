@@ -7,12 +7,14 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Badge as RadixBadge, Text as RadixText } from '@/components/ui/RadixComponents'
 import { Button, Badge, Card } from '@/components/ui'
 import { Sparkles, CheckCircle } from 'lucide-react'
 
 export default function RadixDemoPage() {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(false)
 
   return (
@@ -58,7 +60,7 @@ export default function RadixDemoPage() {
             <RadixText size="2" weight="medium" color="gray" className="mb-3">状态 States</RadixText>
             <div className="flex flex-wrap gap-3">
               <Button disabled>禁用</Button>
-              <Button loading>加载中...</Button>
+              <Button loading>{t('common.loading')}</Button>
               <Button
                 variant="primary"
                 onClick={() => {

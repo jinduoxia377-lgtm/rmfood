@@ -11,6 +11,7 @@
  * - 多选 + 批量配方合规检查（弹窗分组展示 violations/warnings/info）
  */
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   Card,
@@ -212,15 +213,18 @@ const CardSkeleton: React.FC = () => (
     </div>
   </div>
 );
-const CardSkeletonList: React.FC<{ count?: number }> = ({ count = CARD_SKELETON_COUNT }) => (
-  <div role="status" aria-label="加载中">
-    {/* P1-4：shimmer 样式整表只注入一次，避免 .map 内每张骨架卡重复注入 <style> */}
-    <CardSkeletonStyles />
-    {Array.from({ length: count }).map((_, i) => (
-      <CardSkeleton key={i} />
-    ))}
-  </div>
-);
+const CardSkeletonList: React.FC<{ count?: number }> = ({ count = CARD_SKELETON_COUNT }) => {
+  const { t } = useTranslation();
+  return (
+    <div role="status" aria-label={t('common.loading')}>
+      {/* P1-4：shimmer 样式整表只注入一次，避免 .map 内每张骨架卡重复注入 <style> */}
+      <CardSkeletonStyles />
+      {Array.from({ length: count }).map((_, i) => (
+        <CardSkeleton key={i} />
+      ))}
+    </div>
+  );
+};
 
 /**
  * 食品原料搜索结果卡片

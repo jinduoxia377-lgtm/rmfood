@@ -43,14 +43,13 @@ if (!fs.existsSync(builtHtml)) {
 
 fs.renameSync(builtHtml, indexHtml);
 
-// publicDir 已关闭；只拷贝落地页真正引用的静态资源（品牌 logo / favicon）。
-const logosSrc = path.join(root, 'public', 'logos');
-if (fs.existsSync(logosSrc)) {
-  fs.cpSync(logosSrc, path.join(outDir, 'logos'), { recursive: true });
-}
-const faviconSrc = path.join(root, 'public', 'favicon.svg');
-if (fs.existsSync(faviconSrc)) {
-  fs.copyFileSync(faviconSrc, path.join(outDir, 'favicon.svg'));
+// publicDir 已关闭；只拷贝落地页真正引用的静态资源。
+// landing.html 引用 /brand/*（rhine-mark.svg / favicon-32.png / favicon.ico / apple-touch-icon.png），
+// 因此整个 public/brand 目录需递归落到 <outDir>/brand，否则末尾自检会因 href 缺失而抛错。
+// 2026-12：旧的 public/logos 与 public/favicon.svg 占位资产已删除，不再拷贝。
+const brandSrc = path.join(root, 'public', 'brand');
+if (fs.existsSync(brandSrc)) {
+  fs.cpSync(brandSrc, path.join(outDir, 'brand'), { recursive: true });
 }
 
 // GitHub Pages 对未知路径返回 404.html；复制入口以支持客户端路由回退。

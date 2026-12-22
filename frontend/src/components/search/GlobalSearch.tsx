@@ -11,6 +11,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import {
   Search,
   X,
@@ -188,7 +189,7 @@ export function GlobalSearch() {
                 className="flex-1 bg-transparent outline-none text-lg text-neutral-900 dark:text-white placeholder:text-neutral-400"
               />
               {(query || isSearching) && (
-                <div className="w-5 h-5 border-2 border-secondary-500 border-t-transparent rounded-full animate-spin" />
+                <RhineLoader size="sm" decorative />
               )}
               <button
                 onClick={() => {

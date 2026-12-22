@@ -95,6 +95,7 @@ const NewsDetailPage = lazyWithPreload(() => import('@/pages/news/NewsDetailPage
 const NewsAdminLayout = lazyWithPreload(() => import('@/pages/content/news/NewsAdminLayout'));
 const NewsAdminListPage = lazyWithPreload(() => import('@/pages/content/news/NewsAdminListPage'));
 const NewsEditorPage = lazyWithPreload(() => import('@/pages/content/news/NewsEditorPage'));
+const NewsTaxonomyPage = lazyWithPreload(() => import('@/pages/content/news/NewsTaxonomyPage'));
 
 // 页面懒加载
 const FormulaListPage = lazyWithPreload(() => import('@/pages/formula/FormulaListPage'));
@@ -636,6 +637,14 @@ const router = createBrowserRouter([
             element: (
               <Suspense fallback={<LoadingComponent />}>
                 <NewsEditorPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'taxonomy',
+            element: (
+              <Suspense fallback={<LoadingComponent />}>
+                <NewsTaxonomyPage />
               </Suspense>
             ),
           },

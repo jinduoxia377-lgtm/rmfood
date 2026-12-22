@@ -4,6 +4,7 @@ import asyncio
 import datetime
 import hashlib
 import json
+import math
 import re
 
 
@@ -268,10 +269,12 @@ async def _stream_formula_continuation(
     overall_deadline: float,
     outcome: _ContinuationOutcome,
     log_prefix: str = "[chat_stream]",
+    sampling_params: dict[str, Any] | None = None,
 ):
     """对被 max_tokens 截断（finish_reason=="length"）的配方卡做自动续写。
 
-    - 复用与首轮相同的 model / temperature / max_tokens 配置（llm 实例内配置）。
+    - 复用与首轮相同的 model / temperature / max_tokens 配置（llm 实例内配置；
+      前端调节的推理参数经 sampling_params 一并透传，保证续写与首轮采样一致）。
     - 最多 LLM_CONTINUATION_MAX_ROUNDS 轮；每轮把「已生成全文」作为 assistant 前缀，
       追加一条续写指令 user 消息，再流式拼接。
     - 每轮受「单轮上限」与「总预算剩余」双重约束；空闲超时快速失败。
@@ -279,6 +282,11 @@ async def _stream_formula_continuation(
       最后一轮的 finish_reason（若仍为 "length" 则调用方放弃续写、走既有降级）。
     """
     from ...services.ai.providers.llm_provider import StreamMeta
+
+    # 首轮参数（含前端调节的 temperature/max_tokens/top_p/penalties）原样复用
+    cont_params: dict[str, Any] = dict(sampling_params or {})
+    if temperature_override is not None:
+        cont_params["temperature"] = temperature_override
 
     full_text = partial_answer
     for rnd in range(1, LLM_CONTINUATION_MAX_ROUNDS + 1):
@@ -302,8 +310,8 @@ async def _stream_formula_continuation(
             stream = llm.chat_stream(
                 cont_messages,
                 model=model_override,
-                temperature=temperature_override,
                 meta=meta,
+                **cont_params,
             )
             async with asyncio.timeout(round_budget):
                 while True:
@@ -348,6 +356,68 @@ async def _stream_formula_continuation(
     # 轮次耗尽或不再 length → 返回，调用方据 outcome.finish_reason 决定后续
 
 
+# ── 推理参数（temperature / max_tokens / top_p / penalties）范围钳制 ──
+# 前端「模型设置」的 5 个滑块值经 localStorage 持久化后随对话请求下发。
+# 这里是服务端的最后一道闸：越界值按边界钳制（而不是 422 拒绝），
+# 避免一个脏滑块值把整轮对话打成错误。字段缺失（None）→ 不传该参数，
+# 完全沿用 LLM 实例原有配置（向后兼容）。
+LLM_TEMPERATURE_RANGE = (0.0, 2.0)
+LLM_MAX_TOKENS_RANGE = (100, 8000)
+LLM_TOP_P_RANGE = (0.0, 1.0)
+LLM_PENALTY_RANGE = (-2.0, 2.0)
+
+
+def _clamp_float(value: Any, low: float, high: float) -> float | None:
+    """把浮点参数钳制到 [low, high]；非数值/NaN/inf 视为未提供。"""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return min(max(number, low), high)
+
+
+def _clamp_int(value: Any, low: int, high: int) -> int | None:
+    """把整数参数钳制到 [low, high]；非数值/NaN/inf 视为未提供。"""
+    number = _clamp_float(value, float(low), float(high))
+    return None if number is None else int(round(number))
+
+
+def _resolve_llm_sampling_params(req: "ChatRequest") -> dict[str, Any]:
+    """提取前端下发的推理参数并钳制；返回可直接 **展开 给 LLMService.chat/chat_stream 的字典。
+
+    未提供的字段不会出现在返回值中 → LLMService 使用实例自身配置，行为与改动前一致。
+    """
+    params: dict[str, Any] = {}
+
+    temperature = _clamp_float(getattr(req, "temperature", None), *LLM_TEMPERATURE_RANGE)
+    if temperature is not None:
+        params["temperature"] = temperature
+
+    max_tokens = _clamp_int(getattr(req, "max_tokens", None), *LLM_MAX_TOKENS_RANGE)
+    if max_tokens is not None:
+        params["max_tokens"] = max_tokens
+
+    top_p = _clamp_float(getattr(req, "top_p", None), *LLM_TOP_P_RANGE)
+    if top_p is not None:
+        params["top_p"] = top_p
+
+    frequency_penalty = _clamp_float(
+        getattr(req, "frequency_penalty", None), *LLM_PENALTY_RANGE
+    )
+    if frequency_penalty is not None:
+        params["frequency_penalty"] = frequency_penalty
+
+    presence_penalty = _clamp_float(
+        getattr(req, "presence_penalty", None), *LLM_PENALTY_RANGE
+    )
+    if presence_penalty is not None:
+        params["presence_penalty"] = presence_penalty
+
+    return params
+
+
 class ChatRequest(BaseModel):
     """智能对话请求"""
     model_config = {"extra": "ignore"}  # 忽略前端发送的额外字段（model 已被显式声明）
@@ -374,6 +444,30 @@ class ChatRequest(BaseModel):
     model: str | None = Field(
         None,
         description="模型覆盖：指定 LLM 模型名称（如 deepseek-chat, gpt-4o-mini），优先级低于 bot_id",
+    )
+    # ── 推理参数（可选）：来自前端「模型设置」的 5 个滑块 ──
+    # 这里只声明、不在 Field 上做 ge/le 约束：越界值由 _resolve_llm_sampling_params
+    # 统一钳制（temperature 0–2 / max_tokens 100–8000 / top_p 0–1 / penalties -2–2），
+    # 缺失时保持 None → 不覆盖 LLM 实例原有配置（向后兼容）。
+    temperature: float | None = Field(
+        None,
+        description="采样温度（0–2），越界钳制；缺省沿用服务端配置",
+    )
+    max_tokens: int | None = Field(
+        None,
+        description="单次回复最大 token 数（100–8000），越界钳制；缺省沿用服务端配置",
+    )
+    top_p: float | None = Field(
+        None,
+        description="核采样 top_p（0–1），越界钳制；缺省沿用服务端配置",
+    )
+    frequency_penalty: float | None = Field(
+        None,
+        description="频率惩罚（-2–2），越界钳制；缺省不向上游传递",
+    )
+    presence_penalty: float | None = Field(
+        None,
+        description="存在惩罚（-2–2），越界钳制；缺省不向上游传递",
     )
     # P2 统一会话 ID：前端本地会话标识（session-<ts>-<rand> 字符串）。
     # 携带时，_persist_chat_record 按 (user_id, client_session_id) 查找/创建会话，
@@ -1326,10 +1420,22 @@ async def chat(
             if rag_raw
             else "0"
         )
+        # 推理参数纳入缓存键：用户调节 temperature/max_tokens 等后，同一问题不应命中
+        # 旧参数生成的缓存答案（否则「调了不生效」）。未提供任何参数时不加 tag，
+        # 缓存键与改动前完全一致（向后兼容）。
+        sampling_params_for_cache = _resolve_llm_sampling_params(req)
+        sampling_cache_tag = (
+            ":lp:"
+            + hashlib.md5(
+                json.dumps(sampling_params_for_cache, sort_keys=True).encode()
+            ).hexdigest()[:8]
+            if sampling_params_for_cache
+            else ""
+        )
         cache_key = (
-            f"user:{current_user.id}:q:{question_hash}:ctx:{history_hash}:prof:{profile_hash}:rag:{rag_hash}{bot_cache_tag}{scenario_cache_tag}"
+            f"user:{current_user.id}:q:{question_hash}:ctx:{history_hash}:prof:{profile_hash}:rag:{rag_hash}{bot_cache_tag}{scenario_cache_tag}{sampling_cache_tag}"
             if user_llm is not None
-            else f"org:{tenant.org_id or 1}:q:{question_hash}:ctx:{history_hash}:prof:{profile_hash}:rag:{rag_hash}{bot_cache_tag}{scenario_cache_tag}"
+            else f"org:{tenant.org_id or 1}:q:{question_hash}:ctx:{history_hash}:prof:{profile_hash}:rag:{rag_hash}{bot_cache_tag}{scenario_cache_tag}{sampling_cache_tag}"
         )
         cached = await ai_cache.get(cache_key)
         if cached:
@@ -1441,13 +1547,18 @@ async def chat(
                 ))
         messages.append(LLMMessage(role="user", content=req.question))
 
+        # 推理参数：钳制后透传给 LLM（Bot 的 temperature 覆盖优先于请求值）
+        sampling_params = _resolve_llm_sampling_params(req)
+        if temperature_override is not None:
+            sampling_params["temperature"] = temperature_override
+
         # Use LLM streaming to collect the full response（使用按用户解析出的服务实例）
         # ── 超时：与流式对齐的总超时，防止上游 LLM 挂起 ──
         answer = ""
         _ns_started = time.monotonic()
         async with asyncio.timeout(LLM_NON_STREAM_TIMEOUT):
             async for chunk in llm.chat_stream(
-                messages, model=model_override, temperature=temperature_override,
+                messages, model=model_override, **sampling_params,
             ):
                 if chunk:
                     answer += chunk
@@ -1787,6 +1898,11 @@ async def chat_stream(
                 ))
         messages.append(LLMMessage(role="user", content=req.question))
 
+        # 推理参数：钳制后透传给 LLM（Bot 的 temperature 覆盖优先于请求值）
+        sampling_params = _resolve_llm_sampling_params(req)
+        if temperature_override is not None:
+            sampling_params["temperature"] = temperature_override
+
         logger.info(f"[chat_stream] 消息列表构建完成, 共 {len(messages)} 条消息, system_prompt长度={len(system_prompt)}, bot_id={getattr(req, 'bot_id', None)}")
 
 
@@ -1864,8 +1980,9 @@ async def chat_stream(
                     stream = None
                     try:
                         stream = llm.chat_stream(
-                            messages, model=model_override, temperature=temperature_override,
+                            messages, model=model_override,
                             meta=llm_stream_meta,
+                            **sampling_params,
                         )
                         # 首包超时：等待第一个内容分片（上游挂起/网关排队时快速失败）
                         try:
@@ -2074,6 +2191,7 @@ async def chat_stream(
                         temperature_override=temperature_override,
                         overall_deadline=_cont_deadline,
                         outcome=_cont_outcome,
+                        sampling_params=sampling_params,
                     ):
                         _cont_sanitized = _sanitize_stream_chunk(_cont_chunk)
                         full_answer += _cont_sanitized

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Deutsche Navigations-Texte (passend zu navConfig.ts Keys)
  */
 export default {
@@ -46,6 +46,7 @@ export default {
       newsManage: 'Newsverwaltung',
       users: 'Benutzer',
       auditLogs: 'Auditprotokolle',
+      collaborationInquiries: 'Kooperationsanfragen',
       settings: 'Einstellungen',
       home: 'Offizielle Website',
     },

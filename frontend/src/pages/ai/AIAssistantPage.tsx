@@ -38,6 +38,13 @@ import { ChatStateProvider } from '@/components/ai/features/ChatStateProvider';
 // P0-6: RAG 知识库共享 Context —— 单一 Provider 挂载于页面顶层，ChatStateProvider 与
 // knowledge tab 的 KnowledgeBasePanel 共用同一实例，消除「面板注入后 TopBar 不同步」。
 import { RAGContextProvider } from '@/hooks/useRAGContext';
+// R-4：「默认业务模型」此前只写不读（配置页写入 localStorage + 后端 SystemConfig，全项目无消费者）。
+// 这里把它接成「打开 /ai 时默认落在哪个工作台」—— 用户设置后行为真正变化。
+import {
+  readStoredBusinessModel,
+  useDefaultBusinessModel,
+  type BusinessModelType,
+} from '@/components/ai/features/hooks/useDefaultBusinessModel';
 import {
   Search,
   Settings,
@@ -120,6 +127,20 @@ type AITab =
   | 'knowledge'
   | 'config';
 
+/**
+ * R-4：业务默认模型 → AI 页入口 Tab 映射。
+ *
+ * 「默认模型」（formula_gpt / synergy_net / safety_checker / taste_predictor）原本只在
+ * 配置页被写入，没有任何业务入口读取，属承诺未兑现。现在它决定打开 `/ai` 时落在哪个
+ * 工作台：选 FormulaGPT 进「配方生成」，选 SafetyChecker 进「安全检查」，依此类推。
+ */
+const BUSINESS_MODEL_TAB: Record<BusinessModelType, AITab> = {
+  formula_gpt: 'generate',
+  synergy_net: 'synergy',
+  safety_checker: 'safety',
+  taste_predictor: 'taste',
+};
+
 /** 内联搜索下拉结果项 */
 interface GlobalSearchItem {
   type: string;
@@ -152,8 +173,24 @@ function normalizeSearchResults(data: unknown): GlobalSearchItem[] {
 
 export default function AIAssistantPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<AITab>('chat');
+  // R-4：首帧直接按用户已保存的默认业务模型决定入口 Tab。
+  // 用同步读 localStorage 的初始化函数（而非异步回填），避免先渲染 chat 再跳转的闪烁。
+  const [tab, setTab] = useState<AITab>(() => BUSINESS_MODEL_TAB[readStoredBusinessModel().modelType]);
   const [geneticMode, setGeneticMode] = useState<'single' | 'multi' | 'formula'>('single');
+
+  // R-4：跨设备 / 清缓存后由后端 GET /ai/models/default 回填。
+  // 仅在用户尚未手动切换过 Tab 时应用 —— 否则会在用户操作中途强行跳走。
+  const {
+    modelType: defaultBusinessModel,
+    configured: hasDefaultBusinessModel,
+    isLoading: defaultModelLoading,
+  } = useDefaultBusinessModel();
+  /** 用户是否已主动切换过 Tab（含统计卡跳转）；一旦为 true，远端回填不再生效 */
+  const userNavigatedRef = useRef(false);
+  useEffect(() => {
+    if (defaultModelLoading || !hasDefaultBusinessModel || userNavigatedRef.current) return;
+    setTab(BUSINESS_MODEL_TAB[defaultBusinessModel]);
+  }, [defaultBusinessModel, hasDefaultBusinessModel, defaultModelLoading]);
 
   // ===== 全局搜索（输入框内联搜索，仪表盘同款；Ctrl+K 另开模态框）=====
   const navigate = useNavigate();
@@ -309,6 +346,8 @@ export default function AIAssistantPage() {
 
   const handleTabChange = useCallback(
     (newTab: AITab) => {
+      // R-4：用户已手动选择，此后默认模型的远端回填不再抢占
+      userNavigatedRef.current = true;
       setTab(newTab);
       announceToScreenReader(t('ai.page.announce.tabSwitched', { label: getTabLabel(newTab) }));
     },
@@ -317,6 +356,7 @@ export default function AIAssistantPage() {
 
   const handleStatCardClick = useCallback(
     (tabTarget: AITab, label: string) => {
+      userNavigatedRef.current = true;
       setTab(tabTarget);
       announceToScreenReader(t('ai.page.announce.moduleOpened', { label }));
     },

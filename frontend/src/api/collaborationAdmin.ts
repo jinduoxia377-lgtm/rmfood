@@ -37,18 +37,27 @@ export interface CollaborationInquiryList {
   status_counts: Record<InquiryStatus, number>
 }
 
+export type InquirySort = 'newest' | 'oldest'
+
 export interface CollaborationInquiryQuery {
   page?: number
   page_size?: number
   status?: InquiryStatus
   inquiry_type?: InquiryType
   search?: string
+  /** newest = 最新提交优先；oldest = 等待最久优先 */
+  sort?: InquirySort
 }
 
 export const collaborationAdminApi = {
   list: (params?: CollaborationInquiryQuery) =>
     api
       .get<CollaborationInquiryList>('/collaboration/inquiries', { params })
+      .then((r) => r.data),
+
+  get: (id: number) =>
+    api
+      .get<CollaborationInquiry>(`/collaboration/inquiries/${id}`)
       .then((r) => r.data),
 
   updateStatus: (id: number, status: InquiryStatus) =>

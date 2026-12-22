@@ -2817,7 +2817,7 @@ export default function UserManagementPage() {
                               ? 'bg-[var(--color-success-container)] text-[var(--color-success-text)] dark:bg-[var(--color-success-container)]/25 dark:text-[var(--color-success-text)]'
                               : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] dark:bg-[var(--bg-tertiary)] dark:text-[var(--text-muted)]'
                           }`}>
-                            {twofaQuery.isLoading ? '加载中...' : twofaQuery.data?.enabled ? '已启用' : '未启用'}
+                            {twofaQuery.isLoading ? t('common.loading') : twofaQuery.data?.enabled ? t('common.statusEnabled') : t('common.statusDisabled')}
                           </span>
                           {!isSelf && !twofaQuery.data?.enabled && (
                             <Button size="sm" onClick={handleEnable2fa} disabled={twofaQuery.isLoading}>
@@ -2926,7 +2926,7 @@ export default function UserManagementPage() {
 
                     {userActivityQuery.isLoading ? (
                       <div className="py-8 text-center text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                        加载中...
+                        {t('common.loading')}
                       </div>
                     ) : !userActivityQuery.data?.items?.length ? (
                       <div className="py-8 text-center text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">

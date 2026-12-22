@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FileText,
@@ -375,7 +376,7 @@ export default function OperationLogPanel({ open, onClose, targetId, targetType 
         <div className="flex-1 overflow-auto px-6 py-4">
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-[var(--radius-pill)] h-8 w-8 border-b-2 border-[var(--color-primary)]"></div>
+              <RhineLoader size="lg" decorative />
             </div>
           ) : error ? (
             <div className="flex items-center justify-center h-64 text-[var(--color-error-text)]">加载失败，请重试</div>

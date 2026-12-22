@@ -38,6 +38,12 @@ export interface FooterNavLink {
   to: string;
   /** 无 /en /de 变体，目标页仅中文 → 渲染 hrefLang="zh-CN" */
   zhOnly?: boolean;
+  /**
+   * 仅中文站**渲染**（不是「仅标注语言」）。
+   * 用于 /landing 这类「在 /en /de 下点进去等于原地刷新」的入口：
+   * zhOnly 只影响 hrefLang，条目仍会在三语页脚出现，语义不够。
+   */
+  zhOnlyRender?: boolean;
 }
 
 export type FooterNavColumnKey = 'product' | 'resources' | 'company';
@@ -49,6 +55,12 @@ export const FOOTER_NAV: Record<FooterNavColumnKey, FooterNavLink[]> = {
     { labelKey: 'pages.home.nav.links.innovation', to: '/innovation' },
     { labelKey: 'pages.home.nav.links.data', to: '/data' },
     { labelKey: 'pages.home.nav.links.stories', to: '/stories' },
+    /* 「宣传页」从顶栏移到这里（00-方案总览 §7 拍板：顶栏移除、改页脚）。
+       复用顶栏同一个 i18n key（pages.home.nav.promotion），三语自动同源。
+       zhOnlyRender：/landing 内容是中国市场专属、十余个组件仍硬编码中文，
+       /en/landing、/de/landing 目前重定向回 /en、/de —— 在非中文站显示该入口，
+       点下去等于原地刷新，故非中文站不渲染（SiteFooter NavColumns 过滤）。 */
+    { labelKey: 'pages.home.nav.promotion', to: '/landing', zhOnlyRender: true },
   ],
   resources: [
     { labelKey: 'common.footer.nav.docs', to: '/docs', zhOnly: true },

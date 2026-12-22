@@ -2,6 +2,7 @@
  * 实验分享页 - 公开只读
  */
 import { useParams } from 'react-router-dom'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -44,7 +45,7 @@ export default function ExperimentSharePage() {
     return (
       <div className="min-h-screen bg-grid flex items-center justify-center" style={{ backgroundColor: 'var(--bg-canvas)' }}>
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-[var(--color-accent)] border-t-transparent rounded-[var(--radius-pill)] animate-spin mx-auto mb-[var(--space-apple-sm)]" />
+          <RhineLoader size="lg" decorative className="mx-auto mb-[var(--space-apple-sm)]" />
           <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.experimentShare.loading')}</p>
         </div>
       </div>

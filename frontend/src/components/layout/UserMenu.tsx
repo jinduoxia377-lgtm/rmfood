@@ -6,18 +6,21 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Settings, LogOut, ChevronDown } from 'lucide-react';
 import { resolveAvatarUrl } from '@/utils/avatarUrl';
 import type { User } from '@/types';
 
-const roleLabels: Record<string, string> = {
-  admin: '管理员',
-  ADMIN: '管理员',
-  reviewer: '审核员',
-  formulator: '配方师',
-  researcher: '研究员',
-  guest: '访客',
-};
+/**
+ * 角色 → i18n 键。
+ *
+ * 2026-12：原为组件内 `roleLabels` 中文常量（管理员/审核员/…），
+ * 而应用壳新增了语言切换入口 —— 切换器旁边若仍是中文菜单，
+ * 等于「语言体系没实现」。现迁到 nav.userMenu.roles.*，三语齐备。
+ *
+ * 后端返回的角色大小写不统一（`ADMIN` / `admin` 都出现过），故统一 lower-case 匹配。
+ */
+const ROLE_KEYS = ['admin', 'reviewer', 'formulator', 'researcher', 'guest'] as const;
 
 interface UserMenuProps {
   user: User | null;
@@ -28,6 +31,7 @@ export function UserMenu({ user, handleLogout }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   // 点击外部关闭
   useEffect(() => {
@@ -48,9 +52,12 @@ export function UserMenu({ user, handleLogout }: UserMenuProps) {
     };
   }, [open]);
 
-  const displayName = String(user?.fullName || user?.username || '') || '未登录';
+  const displayName = String(user?.fullName || user?.username || '') || t('nav.userMenu.guestName');
   const avatarSrc = resolveAvatarUrl(user?.avatarUrl);
-  const role = roleLabels[String(user?.role || 'guest')] ?? String(user?.role || '访客');
+  const roleRaw = String(user?.role || 'guest').toLowerCase();
+  const role = (ROLE_KEYS as readonly string[]).includes(roleRaw)
+    ? t(`nav.userMenu.roles.${roleRaw}`)
+    : String(user?.role || '');
 
   return (
     <div ref={menuRef} className="relative">
@@ -58,10 +65,10 @@ export function UserMenu({ user, handleLogout }: UserMenuProps) {
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1.5 min-h-[44px] pl-1 pr-1 rounded-lg transition-all duration-200 hover:bg-[var(--color-primary-50)] dark:hover:bg-[var(--color-primary)]/15 active:scale-95 focus:outline-none focus-visible:ring-0"
         style={{ color: 'var(--text-secondary)' }}
-        aria-label="用户菜单"
+        aria-label={t('nav.userMenu.label')}
         aria-expanded={open}
         aria-haspopup="menu"
-        title="账户菜单"
+        title={t('nav.userMenu.title')}
       >
         {avatarSrc ? (
           <img
@@ -122,7 +129,7 @@ export function UserMenu({ user, handleLogout }: UserMenuProps) {
               style={{ color: 'var(--text-primary)' }}
             >
               <Settings size={16} strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
-              <span style={{ fontSize: 'var(--text-body, 14px)', fontFamily: 'var(--font-sans)' }}>账户设置</span>
+              <span style={{ fontSize: 'var(--text-body, 14px)', fontFamily: 'var(--font-sans)' }}>{t('nav.userMenu.settings')}</span>
             </button>
             <button
               role="menuitem"
@@ -131,7 +138,7 @@ export function UserMenu({ user, handleLogout }: UserMenuProps) {
               style={{ color: 'var(--color-error)' }}
             >
               <LogOut size={16} strokeWidth={1.75} />
-              <span style={{ fontSize: 'var(--text-body, 14px)', fontFamily: 'var(--font-sans)' }}>退出登录</span>
+              <span style={{ fontSize: 'var(--text-body, 14px)', fontFamily: 'var(--font-sans)' }}>{t('nav.userMenu.logout')}</span>
             </button>
           </div>
         </div>

@@ -12,13 +12,18 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { KeepAliveOutlet } from '@/components/layout/KeepAliveOutlet';
+/* 阶段 1-7：AI 对话主题样式（77.1 KB）从入口 index.css 移到认证外壳。
+   公开页实测零 `.chat-*` 命中，不该为它付这 77 KB；
+   已登录页（AI 助手 / 配方 / 数据库等）全部在本外壳之下，照旧拿到。
+   与 chat-core / chat-interactions / chat-accessibility（由 EmptyState.tsx 引入）
+   同属 AI 样式族，放在外壳里保证这四份的加载顺序与作用域一致。 */
+import '@/components/ai/features/styles/chatTheme.css';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 import {
   FlaskConical,
   Settings,
   Menu,
   X,
-  Beaker,
   Keyboard,
   ChevronDown,
   MoreHorizontal,
@@ -33,7 +38,9 @@ import { useBreakpoint, useSwipe } from '@/hooks/useMobile';
 import { NotificationCenter } from '@/components/notification/NotificationCenter';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { UserMenu } from '@/components/layout/UserMenu';
+import LanguageSwitch from '@/components/layout/LanguageSwitch';
 import {
   NAV_GROUPS,
   filterNavByRole,
@@ -235,6 +242,18 @@ function MobileSidebarContent({
           </div>
         )}
       </nav>
+
+      {/* ── 抽屉底部：语言切换（2026-12）──
+          <900px 时顶栏的切换器被隐藏（顶栏放不下），入口统一落到这里。 */}
+      <div
+        className="shrink-0 px-3 py-3"
+        style={{
+          borderTop: '1px solid var(--border-color)',
+          background: 'var(--bg-surface-container-low)',
+        }}
+      >
+        <LanguageSwitch label={t('nav.public.language')} />
+      </div>
     </div>
   );
 }
@@ -407,12 +426,8 @@ export default function MainLayout() {
         {/* ── 左侧：Logo（品牌优先）；移动端额外显示菜单按钮（桌面端顶栏保持纯净） ── */}
         <div className="flex items-center gap-1 min-w-0">
           <div className="flex items-center gap-2 px-1 shrink-0" aria-label="RMFOOD">
-            <div
-              className="flex items-center justify-center shrink-0"
-              style={{ width: '36px', height: '36px', background: 'var(--color-primary-surface)', color: 'var(--color-on-primary-surface)', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06))' }}
-            >
-              <Beaker size={18} strokeWidth={2} />
-            </div>
+            {/* 真实品牌标识：仅图形（相邻的 RMFOOD 字标 + 副标题已承载品牌名，故 alt="" 装饰性） */}
+            <BrandLogo variant="mark" height={32} priority alt="" />
             <div className="hidden sm:block min-w-0 leading-none">
               <div className="font-bold tracking-tight" style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', letterSpacing: '-0.02em' }}>
                 RMFOOD
@@ -471,6 +486,15 @@ export default function MainLayout() {
           >
             <Keyboard size={18} />
           </button>
+          {/* ── 语言切换（2026-12 新增）──
+              此前 /dashboard 等应用壳页面**没有任何语言切换入口**（实测
+              `.public-lang__button` 计数为 0）：三语资源、语言路由、切换器组件都做了，
+              唯独没接进应用壳，用户只能手输 /en/… 前缀或回到目录页才能换语言。
+              <900px 隐藏：顶栏在手机档已挤满（通知/主题/新建/设置/用户），
+              再放三个按钮会溢出；手机与平板档的入口在抽屉底部。 */}
+          <div className="max-[900px]:hidden">
+            <LanguageSwitch compact label={t('nav.public.language')} />
+          </div>
           <UserMenu user={user} handleLogout={handleLogout} />
         </div>
       </header>

@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Badge, Button } from '@/components/ui';
 import { useToast } from '@/components/ui/Toast';
@@ -129,7 +130,7 @@ export const PersonalInfoSection: React.FC = () => {
       <Card>
         <CardContent className="py-12">
           <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-[var(--radius-pill)] h-8 w-8 border-b-2 border-[var(--color-primary)]" />
+            <RhineLoader size="lg" decorative />
           </div>
         </CardContent>
       </Card>
@@ -253,7 +254,7 @@ export const PersonalInfoSection: React.FC = () => {
           <div className="flex items-center gap-2 text-sm text-[var(--color-primary-text)]">
             {saving || saveStatus === 'saving' ? (
               <>
-                <div className="animate-spin rounded-[var(--radius-pill)] h-4 w-4 border-b-2 border-[var(--color-primary)]" />
+                <RhineLoader size="xs" decorative />
                 {t('pages.settings.profileSec.saving')}
               </>
             ) : saveStatus === 'saved' ? (

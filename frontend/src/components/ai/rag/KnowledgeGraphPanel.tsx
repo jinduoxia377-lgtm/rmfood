@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -43,12 +43,20 @@ import { Card } from '@/components/ui'
 type NodeKind = 'herb' | 'compound' | 'target' | 'disease'
 type NodeTypeFilter = '' | NodeKind
 
-/** 四类节点的固定配色（与 KnowledgeGraph 内部 category 着色保持一致） */
+/**
+ * 四类节点配色 —— 唯一真源为 L0 图谱令牌 `--kg-*`
+ * （`base.css:349-352` 亮色 / `dark.css:254-257` 暗色），随 `.dark` 自动换档。
+ *
+ * 禁止在本组件内硬编码十六进制：原值 `#10b981 / #3b82f6 / #8b5cf6 / #f59e0b`
+ * 是「亮色专用」的一组值，暗色画布 `#0f172a` 上对比度全部不足（C-1 单一真源、
+ * C-2 硬编码、C-12 组件内业务色常量对象）。改指 `--kg-*` 后，
+ * 「图谱节点 ↔ 图例 ↔ 统计条」三处恒等，且明暗两套对比度由令牌各自保证。
+ */
 const NODE_TYPE_COLORS: Record<NodeKind, string> = {
-  herb: '#10b981',
-  compound: '#3b82f6',
-  target: '#8b5cf6',
-  disease: '#f59e0b',
+  herb: 'var(--kg-herb)',
+  compound: 'var(--kg-compound)',
+  target: 'var(--kg-target)',
+  disease: 'var(--kg-disease)',
 }
 
 /** 节点类型 → i18n 键 */
@@ -317,14 +325,23 @@ function limitGraph(nodes: GraphNode[], links: GraphLink[], priorityIds: string[
 // 子组件
 // ═══════════════════════════════════════════
 
-/** 类型徽标（herb/compound/target/disease 使用固定色；未知类型回退中性灰） */
+/**
+ * 类型徽标（herb/compound/target/disease 用令牌色点区分；未知类型回退中性灰）。
+ *
+ * 可读性：徽标文字统一取 `--text-primary`（亮 `#1D1D1F` / 暗 `#f1f5f9`），
+ * 两套主题在卡片底上均 ≥ 7:1；**不把裸节点色当正文色** ——
+ * `--kg-herb`(#1E8E3E) / `--kg-target`(#D97706) 在白底上分别只有 4.20:1 / 3.19:1，
+ * 作 12px 正文不满足 AA 4.5:1。类型区分由左侧 6px 色点承担（图形元素只需 3:1，
+ * 实测亮 3.19–7.45:1 / 暗 4.74–10.25:1 全部达标），且满足 C-18「颜色不是唯一指示」
+ * ——色点旁始终有类型文案。
+ */
 function TypeBadge({ type }: { type?: string }) {
   const { t } = useTranslation()
   if (!type) return null
   const normalized = type.toLowerCase()
   if (!isNodeKind(normalized)) {
     return (
-      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap bg-neutral-100 text-[var(--text-secondary)] dark:bg-neutral-800 dark:text-neutral-300">
         {type}
       </span>
     )
@@ -332,9 +349,14 @@ function TypeBadge({ type }: { type?: string }) {
   const color = NODE_TYPE_COLORS[normalized]
   return (
     <span
-      className="px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap"
-      style={{ color, backgroundColor: `${color}1f` }}
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap text-[var(--text-primary)]"
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)` }}
     >
+      <span
+        className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+        style={{ backgroundColor: color }}
+        aria-hidden="true"
+      />
       {t(NODE_TYPE_LABEL_KEYS[normalized])}
     </span>
   )
@@ -366,7 +388,7 @@ function AnalysisSection({
           type="button"
           onClick={onRun}
           disabled={state.status === 'loading'}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] border border-[var(--border-color)] text-[var(--text-secondary)] transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-9 rounded-md text-xs border border-[var(--border-color)] text-[var(--text-secondary)] transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
           {state.status === 'loading' ? (
             <Loader2 className="w-3 h-3 animate-spin" />
@@ -378,15 +400,15 @@ function AnalysisSection({
       </div>
 
       {state.status === 'error' ? (
-        <p className="text-[11px] text-error-600 dark:text-error-400">
+        <p role="alert" className="text-xs text-error-600 dark:text-error-400">
           {t('ai.knowledge.graphLoadFailed')}
         </p>
       ) : state.status === 'success' && state.items.length === 0 ? (
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p role="status" className="text-xs text-[var(--text-muted)]">
           {t('ai.knowledge.graphAnalysisEmpty')}
         </p>
       ) : state.status === 'success' ? (
-        <ul className="max-h-56 overflow-y-auto space-y-0.5">
+        <ul className="max-h-56 overflow-y-auto space-y-0.5" aria-live="polite">
           {state.items.map((item) => (
             <li
               key={item.id}
@@ -394,14 +416,14 @@ function AnalysisSection({
             >
               <span className="flex items-center gap-1.5 min-w-0">
                 <span
-                  className="truncate text-[11px] text-[var(--text-primary)] dark:text-neutral-200"
+                  className="truncate text-xs text-[var(--text-primary)] dark:text-neutral-200"
                   title={item.label}
                 >
                   {item.label}
                 </span>
                 <TypeBadge type={item.type} />
               </span>
-              <span className="text-[11px] font-semibold tabular-nums text-[var(--text-secondary)] flex-shrink-0">
+              <span className="text-xs font-semibold tabular-nums text-[var(--text-secondary)] flex-shrink-0">
                 {item.value}
               </span>
             </li>
@@ -464,6 +486,12 @@ export function KnowledgeGraphPanel() {
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [suggestLoading, setSuggestLoading] = useState(false)
   const [suggestSettled, setSuggestSettled] = useState(false)
+  /**
+   * 联想列表的键盘高亮下标（WAI-ARIA combobox 的 aria-activedescendant 目标）。
+   * -1 = 无高亮：此时 Enter 走「以中心词搜索」，与鼠标未选中时行为一致。
+   */
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const suggestListRef = useRef<HTMLDivElement>(null)
   const skipSuggestRef = useRef(false)
   const suggestSeqRef = useRef(0)
 
@@ -530,6 +558,8 @@ export function KnowledgeGraphPanel() {
           setSuggestions(next)
           setSuggestOpen(true)
           setSuggestSettled(true)
+          // 新一轮结果：清空旧高亮，避免 aria-activedescendant 指向已失效的项
+          setActiveIndex(-1)
         } catch {
           if (seq !== suggestSeqRef.current) return
           setSuggestions([])
@@ -545,6 +575,18 @@ export function KnowledgeGraphPanel() {
       window.clearTimeout(timer)
     }
   }, [input, nodeType])
+
+  // 键盘高亮项滚动进可视区（联想列表 max-h-64，8 条会溢出）
+  useEffect(() => {
+    if (!suggestOpen || activeIndex < 0) return
+    const list = suggestListRef.current
+    if (!list) return
+    const option = list.querySelector<HTMLElement>(`#kg-suggestion-${activeIndex}`)
+    // jsdom 未实现 scrollIntoView，测试环境直接跳过
+    if (option && typeof option.scrollIntoView === 'function') {
+      option.scrollIntoView({ block: 'nearest' })
+    }
+  }, [activeIndex, suggestOpen])
 
   // ── 图数据归一 / 截断 ──
   const applyGraphData = useCallback(
@@ -579,6 +621,7 @@ export function KnowledgeGraphPanel() {
       setInput(targetCenter)
       setCenter(targetCenter)
       setSuggestOpen(false)
+      setActiveIndex(-1)
       setGraphState({ status: 'loading' })
       try {
         const data = (await databaseApi.findSubgraph(targetCenter, 2)) as RawCenterSubgraph
@@ -606,6 +649,7 @@ export function KnowledgeGraphPanel() {
       setSuggestOpen(false)
       setSuggestions([])
       setSuggestSettled(false)
+      setActiveIndex(-1)
       setGraphState({ status: 'loading' })
       try {
         const data = (await getNodeSubgraph(option.id, 2)) as RawNodeSubgraph
@@ -640,6 +684,8 @@ export function KnowledgeGraphPanel() {
     const value = event.target.value
     skipSuggestRef.current = false
     setInput(value)
+    // 输入变化即作废旧高亮（旧联想项已不对应当前 query）
+    setActiveIndex(-1)
     if (value.trim().length < 1) {
       setSuggestions([])
       setSuggestOpen(false)
@@ -655,6 +701,66 @@ export function KnowledgeGraphPanel() {
     if (!query) return
     void loadByCenter(query)
   }, [input, loadByCenter])
+
+  /**
+   * combobox 键盘交互（WAI-ARIA APG「Combobox with Listbox Popup」）：
+   * - ArrowDown / ArrowUp：在联想项间移动高亮并循环（未展开时先展开，落在首/末项）
+   * - Home / End：跳到首项 / 末项（仅在列表展开时接管，避免抢走输入框光标移动）
+   * - Enter：有高亮项 → 选中该项（等价于点击）；无高亮 → 以中心词搜索
+   * - Escape：关闭联想列表并清空高亮（输入内容保留）
+   * 高亮只改 `activeIndex`，焦点始终留在输入框 —— 由 `aria-activedescendant` 告知
+   * 辅助技术当前项，因此选项本身 `tabIndex={-1}` 不进入 Tab 序列。
+   */
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const optionCount = suggestions.length
+    const isOpen = suggestOpen && optionCount > 0
+
+    switch (event.key) {
+      case 'ArrowDown':
+        if (optionCount === 0) return
+        event.preventDefault()
+        if (!suggestOpen) {
+          setSuggestOpen(true)
+          setActiveIndex(0)
+          return
+        }
+        setActiveIndex((prev) => (prev + 1) % optionCount)
+        return
+      case 'ArrowUp':
+        if (optionCount === 0) return
+        event.preventDefault()
+        if (!suggestOpen) {
+          setSuggestOpen(true)
+          setActiveIndex(optionCount - 1)
+          return
+        }
+        setActiveIndex((prev) => (prev <= 0 ? optionCount - 1 : prev - 1))
+        return
+      case 'Home':
+        if (!isOpen) return
+        event.preventDefault()
+        setActiveIndex(0)
+        return
+      case 'End':
+        if (!isOpen) return
+        event.preventDefault()
+        setActiveIndex(optionCount - 1)
+        return
+      case 'Enter': {
+        event.preventDefault()
+        const active = isOpen && activeIndex >= 0 ? suggestions[activeIndex] : undefined
+        if (active) void loadNodeSubgraph(active)
+        else handleSubmit()
+        return
+      }
+      case 'Escape':
+        setSuggestOpen(false)
+        setActiveIndex(-1)
+        return
+      default:
+        return
+    }
+  }
 
   const handleRetry = useCallback(() => {
     const target = retryRef.current
@@ -807,46 +913,50 @@ export function KnowledgeGraphPanel() {
               aria-expanded={suggestOpen && suggestions.length > 0}
               aria-controls="kg-suggestions"
               aria-autocomplete="list"
+              aria-activedescendant={
+                suggestOpen && activeIndex >= 0 ? `kg-suggestion-${activeIndex}` : undefined
+              }
               value={input}
               onChange={handleInputChange}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  handleSubmit()
-                } else if (event.key === 'Escape') {
-                  setSuggestOpen(false)
-                }
-              }}
+              onKeyDown={handleSearchKeyDown}
               onFocus={() => {
                 if (suggestions.length > 0) setSuggestOpen(true)
               }}
               placeholder={t('ai.knowledge.graphSearchPlaceholder')}
               aria-label={t('ai.knowledge.graphSearchPlaceholder')}
-              className="w-full pl-8 pr-8 py-2 text-sm border border-[var(--border-color)] rounded-lg bg-white dark:bg-neutral-900 text-[var(--text-primary)] dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full pl-8 pr-8 py-2 text-sm border border-[var(--border-color)] rounded-lg bg-card text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             />
             {suggestLoading && (
               <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 animate-spin text-[var(--text-muted)]" />
             )}
 
-            {/* 联想下拉 */}
+            {/* 联想下拉（combobox + listbox；高亮由 activeIndex 驱动） */}
             {suggestOpen && suggestions.length > 0 && (
               <div
                 id="kg-suggestions"
+                ref={suggestListRef}
                 role="listbox"
                 aria-label={t('ai.knowledge.graphSearch')}
-                className="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 shadow-xl"
+                className="absolute z-30 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-[var(--border-color)] bg-card shadow-xl"
               >
-                {suggestions.map((option) => (
+                {suggestions.map((option, index) => (
                   <button
                     key={option.id}
+                    id={`kg-suggestion-${index}`}
                     type="button"
                     role="option"
-                    aria-selected={false}
+                    tabIndex={-1}
+                    aria-selected={index === activeIndex}
                     onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => void loadNodeSubgraph(option)}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 min-h-11 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 ${
+                      index === activeIndex
+                        ? 'bg-neutral-100 dark:bg-neutral-800'
+                        : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                    }`}
                   >
-                    <span className="min-w-0 flex-1 truncate text-sm text-[var(--text-primary)] dark:text-neutral-100">
+                    <span className="min-w-0 flex-1 truncate text-sm text-[var(--text-primary)]">
                       {option.label}
                     </span>
                     <TypeBadge type={option.type} />
@@ -855,7 +965,10 @@ export function KnowledgeGraphPanel() {
               </div>
             )}
             {suggestOpen && suggestSettled && suggestions.length === 0 && (
-              <div className="absolute z-30 mt-1 w-full rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 px-3 py-2 text-xs text-[var(--text-muted)] shadow-xl">
+              <div
+                role="status"
+                className="absolute z-30 mt-1 w-full rounded-lg border border-[var(--border-color)] bg-card px-3 py-2 text-xs text-[var(--text-muted)] shadow-xl"
+              >
                 {t('ai.knowledge.graphSearchNoResult')}
               </div>
             )}
@@ -868,7 +981,7 @@ export function KnowledgeGraphPanel() {
               setNodeType(event.target.value as NodeTypeFilter)
               setSuggestOpen(true)
             }}
-            className="sm:w-36 px-2 py-2 text-xs border border-[var(--border-color)] rounded-lg bg-white dark:bg-neutral-900 text-[var(--text-secondary)] focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="sm:w-36 px-2 py-2 text-xs border border-[var(--border-color)] rounded-lg bg-card text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             <option value="">{t('ai.knowledge.graphTypeAll')}</option>
             {NODE_KINDS.map((kind) => (
@@ -882,7 +995,7 @@ export function KnowledgeGraphPanel() {
             type="button"
             onClick={handleSubmit}
             disabled={!input.trim() || graphState.status === 'loading'}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold surface-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold surface-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             {graphState.status === 'loading' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -899,11 +1012,11 @@ export function KnowledgeGraphPanel() {
           {/* ── 图区 ── */}
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-color)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)] dark:text-white">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)] dark:text-white">
                 <Network className="w-4 h-4 text-primary-600 dark:text-primary-500" />
                 {t('ai.knowledge.knowledgeGraph')}
               </h3>
-              <span className="hidden sm:block text-[11px] text-[var(--text-muted)] truncate">
+              <span className="hidden sm:block text-xs text-[var(--text-muted)] truncate">
                 {t('ai.knowledge.graphClickNodeHint')}
               </span>
             </div>
@@ -911,6 +1024,7 @@ export function KnowledgeGraphPanel() {
             <div ref={graphBoxRef} className="relative overflow-hidden" style={{ height: GRAPH_HEIGHT }}>
               {graphState.status === 'loading' && (
                 <div
+                  role="status"
                   className="absolute inset-0 flex flex-col items-center justify-center gap-2"
                   aria-busy="true"
                 >
@@ -922,14 +1036,17 @@ export function KnowledgeGraphPanel() {
               )}
 
               {graphState.status === 'error' && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+                <div
+                  role="alert"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center"
+                >
                   <AlertCircle className="w-6 h-6 text-error-500" />
                   <p className="text-sm text-error-600 dark:text-error-400">
                     {t('ai.knowledge.graphLoadFailed')}
                   </p>
                   {graphState.message && (
                     <p
-                      className="text-[11px] text-[var(--text-muted)] max-w-sm truncate"
+                      className="text-xs text-[var(--text-muted)] max-w-sm truncate"
                       title={graphState.message}
                     >
                       {graphState.message}
@@ -938,7 +1055,7 @@ export function KnowledgeGraphPanel() {
                   <button
                     type="button"
                     onClick={handleRetry}
-                    className="mt-1 px-3 py-1.5 text-xs rounded-lg surface-primary transition-colors"
+                    className="mt-1 inline-flex items-center px-3 py-1.5 min-h-9 text-xs rounded-lg surface-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                   >
                     {t('ai.knowledge.retry')}
                   </button>
@@ -956,7 +1073,10 @@ export function KnowledgeGraphPanel() {
               )}
 
               {graphState.status === 'success' && graphState.data.nodes.length === 0 && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+                <div
+                  role="status"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center"
+                >
                   <AlertCircle className="w-6 h-6 text-[var(--text-muted)]" />
                   <p className="text-sm text-[var(--text-muted)]">
                     {t('ai.knowledge.graphNoNodes')}
@@ -977,7 +1097,10 @@ export function KnowledgeGraphPanel() {
             </div>
 
             {graphState.status === 'success' && graphState.data.truncated && (
-              <div className="flex items-center gap-1.5 px-3 py-2 border-t border-[var(--border-color)] bg-warning-50 dark:bg-warning-950/20 text-xs text-warning-700 dark:text-warning-400">
+              <div
+                role="status"
+                className="flex items-center gap-1.5 px-3 py-2 border-t border-[var(--border-color)] bg-warning-50 dark:bg-warning-950/20 text-xs text-warning-700 dark:text-warning-400"
+              >
                 <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>
                   {t('ai.knowledge.graphTooLarge', {
@@ -1026,7 +1149,7 @@ export function KnowledgeGraphPanel() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-color)] pt-2 text-[11px] text-[var(--text-secondary)]">
+            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-color)] pt-2 text-xs text-[var(--text-secondary)]">
               <span className="font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 {t('ai.knowledge.graphLegend')}
               </span>
@@ -1052,9 +1175,9 @@ export function KnowledgeGraphPanel() {
               onClick={() => setAnalysisOpen((open) => !open)}
               aria-expanded={analysisOpen}
               aria-controls="kg-analysis-body"
-              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
+              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-11 text-left transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
             >
-              <span className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)] dark:text-white">
+              <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)] dark:text-white">
                 <BarChart3 className="w-4 h-4 text-secondary-600 dark:text-secondary-500" />
                 {t('ai.knowledge.graphAnalysis')}
               </span>

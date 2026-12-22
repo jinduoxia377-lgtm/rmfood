@@ -1257,3 +1257,284 @@ html[lang^='de'] #hp-main.news-page .news-card :is(h2, h3, p) {
     display: none;
   }
 }
+
+/* ── 桌面侧栏（≥1024，v1.1）─────────────────────────────────────────
+   02-frontend §7.2：≥1024 列表为「左侧分类侧栏 + 主列」，<1024 仍是横向
+   tabs。两者**互斥**显示：桌面隐藏 tabs，否则同一组分类在一屏出现两次。
+   断点与容器 max-width(1152px) 对齐，侧栏 220px 后主列在 1024 宽下仍有
+   约 724px，两列卡片每张 ~346px，比旧 3 列方案的 297px 更宽，可读性不降。 */
+.news-side {
+  display: none;
+}
+
+.news-side__block + .news-side__block {
+  margin-top: 32px;
+}
+
+/* 必须带 #hp-main.news-page 前缀：全局 `#hp-main.hp-subpage h2 { font-size: var(--fs-h2) }`
+   （特异性 1,1,1）会盖过单纯类名 `.news-side__title`（0,1,0），
+   于是侧栏标题被渲染成 32px 的正文大标题 —— 实测踩过。 */
+#hp-main.news-page .news-side__title {
+  margin: 0 0 12px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.news-side__list,
+.news-side__tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-side__list li + li {
+  margin-top: 2px;
+}
+
+.news-side__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-Apple-md);
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--duration-quick, 200ms) var(--ease-rise),
+    background-color var(--duration-quick, 200ms) var(--ease-rise);
+}
+
+.news-side__link:hover {
+  color: var(--text-primary);
+  background: var(--surface-band);
+}
+
+.news-side__link--active {
+  font-weight: 600;
+  color: var(--color-primary-text);
+  background: var(--surface-band);
+}
+
+.news-side__count {
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.news-side__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.news-side__tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill, 999px);
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--duration-quick, 200ms) var(--ease-rise),
+    border-color var(--duration-quick, 200ms) var(--ease-rise);
+}
+
+.news-side__tag:hover {
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
+}
+
+@media (min-width: 1024px) {
+  .news-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  .news-side {
+    display: block;
+    position: sticky;
+    top: 88px;
+  }
+
+  /* 桌面已有侧栏，横向 tabs 收起来（同一组分类不重复出现） */
+  .news-layout .news-tabs {
+    display: none;
+  }
+}
+
+/* ── GEO：AI 摘要 / 关键要点 / FAQ / 来源引用（公开详情新增）────────
+   颜色只用语义令牌 + color-mix 从 --color-primary 派生，暗色随 dark.css 自动翻转。
+   长 URL / 德语复合词统一 overflow-wrap:anywhere，移动端不撑破容器。 */
+.news-geo {
+  margin: 32px 0 40px;
+  padding: 20px 24px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-Apple-md);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--surface-card));
+}
+
+.news-geo .news-section-title {
+  margin-bottom: 12px;
+}
+
+.news-geo__answer {
+  margin: 0;
+  max-width: var(--measure-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.news-geo__subtitle {
+  margin: 20px 0 8px;
+  font-family: var(--font-serif);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.news-geo__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  /* grid 会把 <li> 变成 grid item，原生 ::marker 因此失效 → 用自绘圆点 */
+  padding-left: 0;
+  list-style: none;
+  max-width: var(--measure-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.news-geo__list li {
+  position: relative;
+  padding-left: 1.1em;
+}
+
+.news-geo__list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.68em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.news-geo__list li::marker {
+  color: var(--color-primary);
+}
+
+.news-faq {
+  margin: 48px 0 0;
+}
+
+.news-faq__list {
+  display: grid;
+  gap: 8px;
+}
+
+.news-faq__item {
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-Apple-md);
+  background: var(--surface-card);
+}
+
+.news-faq__item summary {
+  padding: 14px 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.news-faq__item summary::marker {
+  color: var(--color-primary);
+}
+
+.news-faq__item summary:hover,
+.news-faq__item[open] summary {
+  color: var(--color-primary-text);
+}
+
+.news-faq__item p {
+  margin: 0;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.news-sources {
+  margin: 48px 0 0;
+  max-width: var(--measure-body);
+}
+
+.news-sources__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.25em;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+}
+
+.news-sources__item {
+  overflow-wrap: anywhere;
+}
+
+.news-sources__item a {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.news-sources__item a:hover {
+  color: var(--color-primary);
+}
+
+.news-sources__publisher {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 640px) {
+  .news-geo {
+    margin: 24px 0 32px;
+    padding: 16px;
+  }
+
+  .news-faq,
+  .news-sources {
+    margin-top: 36px;
+  }
+
+  .news-faq__item {
+    padding: 0 12px;
+  }
+}

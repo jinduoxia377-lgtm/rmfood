@@ -12,11 +12,25 @@ export const BRAND_CONFIG = {
   slogan: '药食同源功能性食品，专业配方研发平台',
   logo: {
     icon: 'Beaker',           // lucide-react icon name（无图片时的降级）
-    path: '/logos/logo.svg',  // 图片 logo 路径（public/ 目录下），空字符串则使用图标
+    /* 真实品牌标识（frontend/public/brand/，由 temp/build_brand_assets.py 生成）。
+       ⚠️ 不要在页面里直接写 <img src="/brand/..."> —— 统一用
+       @/components/brand/BrandLogo，它负责明暗变体、尺寸与可访问名称。 */
+    path: '/brand/rhine-full.png',          // 横版锁合（浅底）
+    pathDark: '/brand/rhine-full-light.png', // 横版锁合（深底，白字标）
+    mark: '/brand/rhine-mark.svg',           // 仅图形（矢量）
+    markDark: '/brand/rhine-mark-light.svg', // 仅图形（深底，白底镂空）
     size: {
       small: 24,
       medium: 28,
       large: 32,
+    },
+    /* 各语境推荐高度（px）—— BrandLogo 的 height 默认值来源 */
+    heights: {
+      header: 30,   // 应用页头 / 营销页头（锁合宽约 140px）
+      panel: 34,    // 认证页品牌面板（锁合宽约 158px）
+      footer: 26,   // 页脚字标
+      drawer: 28,   // 移动端抽屉
+      mark: 32,     // 仅图形位（头像 / 紧凑页头）
     },
   },
   copyright: `Copyright © ${new Date().getFullYear()} 莱茵（厦门）分子生物科技有限公司 所有权利保留`,
@@ -377,83 +391,48 @@ export const THEME_CONFIG = {
 };
 
 // ========== 莱茵分子 (Rhine Molecular) 品牌配置 ==========
+// ⚠️ 本对象只保留**品牌标识**（名字类，跨语言不译）。所有面向用户的**文案**
+// 已迁 i18n，不要再往这里加可翻译的中文字面量：
+//   · 页脚品牌宣言 → 已按用户要求删除（原 common.footer.brandDescription，2026-12）
+//   · 认证页品牌面板 tagline / headline / 三支柱
+//     → pages.auth.brand.*（components/auth/AuthBrandPanel.tsx）
+//   · 版权行 → common.footer.copyright.lineWithRights（@/i18n/useCopyrightText）
+// 2026-12 审计删除的死字段：tagline、description、copyright、pillars。
+// 它们此前被三个认证页直接渲染，导致 en-US / de-DE 下整块品牌面板回退中文；
+// 迁 i18n 后全仓零代码引用（grep 复核，仅剩注释提及），且与 i18n 文案已分叉
+// （config 写「融合分子生物学…从基因到配方的全链路研发平台」，i18n 写
+// 「药食同源配方研发」）—— 留着只会诱使下一个人再次引用过期中文。
 export const RHINE_BRAND_CONFIG = {
   name: '莱茵分子',
   nameEn: 'Rhine Molecular',
   fullName: '莱茵（厦门）分子生物科技有限公司',
-  tagline: '解码生命分子 · 赋能科学创新',
-  // ⚠️ 页脚品牌宣言已迁 i18n：SiteFooter 品牌区改用 t('common.footer.brandDescription')（三语言、
-  // 定位统一为「药食同源配方研发」，与 About/CTA 一致），不再读本字段，避免 EN/DE 页脚回退到中文。
-  // 本字段仍被登录/注册/忘记密码页作为 headline 直接渲染（见 LoginPage / ResetPasswordPage /
-  // ForgotPasswordPage），为保持兼容暂予保留，勿在页脚再次引用。
-  description: '融合分子生物学、人工智能与功能性食品科学，构建从基因到配方的全链路研发平台',
-  copyright: `© ${new Date().getFullYear()} 莱茵（厦门）分子生物科技有限公司 所有权利保留`,
-  pillars: [
-    {
-      icon: 'Dna',
-      title: '基因组学',
-      subtitle: 'Genomics',
-      description: '高通量测序与生物信息学分析，解码功能性成分的分子机制',
-    },
-    {
-      icon: 'BoxSelect',
-      title: '蛋白质组学',
-      subtitle: 'Proteomics',
-      description: '活性肽结构预测与分子动力学模拟，精准设计功能性配方',
-    },
-    {
-      icon: 'BrainCircuit',
-      title: '人工智能',
-      subtitle: 'AI-Powered',
-      description: '深度学习驱动的分子生成与多目标优化，加速科学发现',
-    },
-  ],
 };
 
 export const RHINE_LOGIN_CONFIG = {
-  messages: {
-    welcome: '欢迎回来',
-    prompt: '登录您的莱茵分子账户',
-    usernameLabel: '用户名',
-    passwordLabel: '密码',
-    usernamePlaceholder: '请输入用户名',
-    passwordPlaceholder: '请输入密码',
-    loginButton: '进入平台',
-    loggingIn: '验证中...',
-    loginSuccess: '身份验证通过，正在进入...',
-    errorAuth: '用户名或密码错误',
-    errorRateLimit: '验证请求过于频繁，请稍后再试',
-    errorNetwork: '网络连接异常，请检查网络',
-    rememberMe: '保持登录',
-    forgotPassword: '忘记密码？',
-    orContinueWith: '或使用以下方式登录',
-    securityNote: '安全加密传输 · 数据隔离保护',
-    privacyPolicy: '隐私政策',
-    termsOfService: '服务条款',
-    defaultAdmin: '默认管理员',
-  },
+  /* 2026-12 i18n 迁移：`messages`（20 条）与 `socialLogin[*].label`、
+     `passwordStrength.levels` 已全部迁至 src/i18n/{zh-CN,en-US,de-DE}/pages/auth.ts，
+     本对象只保留**非文案**的结构性配置。
+     ⚠️ 不要再往这里加中文字面量 —— 认证页文案统一走
+     useAuthMessages('login'|'forgot'|'reset')（@/i18n/useAuthMessages）。 */
   socialLogin: {
     wechat: {
       enabled: !!(import.meta.env.VITE_WECHAT_APPID && !import.meta.env.VITE_WECHAT_APPID.startsWith('YOUR_')),
-      label: '微信登录',
       color: '#07C160',
       oauthUrl: 'https://open.weixin.qq.com/connect/qrconnect',
     },
     qq: {
       enabled: !!(import.meta.env.VITE_QQ_APPID && !import.meta.env.VITE_QQ_APPID.startsWith('YOUR_')),
-      label: 'QQ登录',
       color: '#12B7F5',
       oauthUrl: 'https://graph.qq.com/oauth2.0/authorize',
     },
     github: {
       enabled: !!(import.meta.env.VITE_GITHUB_CLIENT_ID && !import.meta.env.VITE_GITHUB_CLIENT_ID.startsWith('YOUR_')),
-      label: 'GitHub',
       color: '#f0f6fc',
       oauthUrl: 'https://github.com/login/oauth/authorize',
     },
   },
   passwordStrength: {
-    levels: ['非常弱', '弱', '中等', '强', '非常强'] as string[],
+    // 仅保留颜色档位；档位文案（非常弱…非常强）在 pages.auth.strength.levels
     // 使用项目功能色: error #B91C1C → warning #ca8a04 → success #16a34a → primary var(--color-primary-500)
     colors: ['#B91C1C', '#ca8a04', '#ca8a04', '#16a34a', 'var(--color-primary-500)'] as string[],
   },
@@ -464,68 +443,26 @@ export const RHINE_LOGIN_CONFIG = {
 };
 
 // ========== 莱茵分子 (Rhine Molecular) 找回密码配置 ==========
+// 2026-12 i18n 迁移：`messages`（17 条）已迁至 src/i18n/*/pages/auth.ts，
+// 本对象只剩重发冷却时长这一项纯数值配置。
 export const RHINE_FORGOT_CONFIG = {
-  messages: {
-    title: '找回密码',
-    subtitle: '请输入您的注册邮箱，我们将发送密码重置链接',
-    emailLabel: '邮箱地址',
-    emailPlaceholder: '请输入您的邮箱地址',
-    submitButton: '发送重置链接',
-    sending: '发送中...',
-    successTitle: '密码重置邮件已发送',
-    successBody: '请检查您的邮箱，点击邮件中的链接重置密码（24 小时内有效）',
-    resend: '重新发送',
-    resendIn: '请 {seconds}s 后重新发送',
-    errorEmpty: '请输入邮箱地址',
-    errorInvalid: '请输入有效的邮箱地址',
-    errorSend: '发送失败，请检查邮箱地址后重试',
-    backToLogin: '返回登录',
-    securityNote: '安全加密传输 · 数据隔离保护',
-    privacyPolicy: '隐私政策',
-    termsOfService: '服务条款',
-  },
   resendCooldownSeconds: 60,
 };
 
-// ========== 莱茵分子 (Rhine Molecular) 重置密码配置 ==========
-export const RHINE_RESET_CONFIG = {
-  messages: {
-    title: '重置密码',
-    subtitle: '请设置您的新密码',
-    passwordLabel: '新密码',
-    passwordPlaceholder: '请输入新密码',
-    confirmLabel: '确认新密码',
-    confirmPlaceholder: '请再次输入新密码',
-    submitButton: '重置密码',
-    submitting: '提交中...',
-    successTitle: '密码重置成功',
-    successBody: '您的新密码已生效，请使用新密码登录',
-    goLogin: '去登录',
-    invalidTokenTitle: '重置链接无效或已过期',
-    invalidTokenBody: '该重置链接可能已被使用或已超过 24 小时有效期，请重新申请',
-    reapply: '重新申请',
-    backToLogin: '返回登录',
-    securityNote: '安全加密传输 · 数据隔离保护',
-    privacyPolicy: '隐私政策',
-    termsOfService: '服务条款',
-    errorEmptyPw: '请输入新密码',
-    errorShortPw: '密码至少需要 8 个字符',
-    errorComplexPw: '密码必须包含大小写字母和数字',
-    errorEmptyConfirm: '请再次输入新密码',
-    errorMismatch: '两次输入的密码不一致',
-    errorInvalidToken: '重置链接无效或已过期，请重新申请',
-    errorUserNotFound: '用户不存在，请重新申请',
-    errorConcurrent: '重置令牌正在被使用，请稍后再试',
-    errorNetwork: '网络连接异常，请检查网络',
-  },
-};
+// ========== 重置密码页配置：已整体迁入 i18n ==========
+// 原 RHINE_RESET_CONFIG 只有一个 `messages` 对象（27 条中文），已迁至
+// src/i18n/*/pages/auth.ts 的 pages.auth.reset.*，无任何非文案字段留存，
+// 故整个常量删除（2026-12）。不要再为认证页新增文案型 config 常量。
 
 // ========== ICP 备案号配置（单一数据源，login / landing 页脚共用） ==========
 export const ICP_CONFIG = {
   /** ICP 备案号（业务确认真实值，页脚渲染，紧跟版权文案之后） */
   icp: '闽ICP备2025096032号-2',
-  /** 网络经营备案信息 */
-  businessLicense: '公安备案信息以官网公示为准',
+  /* 2026-12 审计：businessLicense 死字段已删除（'公安备案信息以官网公示为准'）。
+     页脚实际渲染的是 i18n 键 common.footer.copyright.businessLicense（三语在
+     src/i18n/{zh-CN,en-US,de-DE}/common.ts），本字段全仓零引用 ——
+     两处同值并存时，任何单侧改动都会让 config 与 i18n 静默漂移。
+     ⚠️ 不要再在此处补回文案类字段，统一走 i18n。 */
 } as const;
 
 export default {
@@ -534,7 +471,6 @@ export default {
   RHINE_BRAND_CONFIG,
   RHINE_LOGIN_CONFIG,
   RHINE_FORGOT_CONFIG,
-  RHINE_RESET_CONFIG,
   DASHBOARD_PAGE_CONFIG,
   DASHBOARD_CONFIG,
   STATUS_CONFIG,

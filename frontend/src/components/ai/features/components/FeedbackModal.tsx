@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FeedbackModal — 配方效果反馈模态框（二期「反馈闭环」）
  *
  * 能力：
@@ -10,6 +10,7 @@
  * - 展示历史反馈 getFormulaFeedback（GET /ai/formula/{formula_id}/feedback）
  */
 import React, { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Star, X, Plus, Trash2, History, Send, Loader2 } from 'lucide-react'
 import {
   submitFormulaFeedback,
@@ -32,6 +33,7 @@ interface FeedbackModalProps {
 const EMPTY_METRIC_ROW = (): FormulaMetricUpdate => ({ metric_name: '', baseline_value: '', current_value: '', unit: '' })
 
 export function FeedbackModal({ formulaId, formulaName, onClose }: FeedbackModalProps) {
+  const { t } = useTranslation()
   const [rating, setRating] = useState(0)
   const [hoverRating, setHoverRating] = useState(0)
   const [symptomChange, setSymptomChange] = useState('')
@@ -311,7 +313,7 @@ export function FeedbackModal({ formulaId, formulaName, onClose }: FeedbackModal
               <h3 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">历史反馈</h3>
             </div>
             {historyLoading ? (
-              <p className="text-xs text-neutral-400 dark:text-neutral-500 px-1">加载中...</p>
+              <p className="text-xs text-neutral-400 dark:text-neutral-500 px-1">{t('common.loading')}</p>
             ) : history.length === 0 ? (
               <p className="text-xs text-neutral-400 dark:text-neutral-500 px-1">暂无历史反馈记录。</p>
             ) : (

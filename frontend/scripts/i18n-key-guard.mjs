@@ -17,7 +17,15 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const LOCALES = ['zh-CN', 'en-US', 'de-DE']
-const NAMESPACES = ['ai']
+/**
+ * 参与一致性比对的命名空间。
+ *
+ * 2026-12：原为 `['ai']` —— 只守住了 AI 模块，`common`（页脚/版权行）与 `nav`
+ * （顶栏/抽屉/用户菜单）**完全不在护栏内**。这正是「页脚版权行硬编码中文」
+ * 能长期存在的原因之一：护栏看不见，CI 就永远是绿的。
+ * 新增命名空间时请同时确认三语文件都能被 ssrLoadModule 加载。
+ */
+const NAMESPACES = ['ai', 'common', 'nav']
 
 const asJson = process.argv.slice(2).includes('--json')
 

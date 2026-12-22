@@ -74,9 +74,10 @@ def ai_herb_knowledge_ready() -> bool:
 async def _run_async_warmup() -> None:
     """后台预热 RAG 与 HerbKnowledge 索引，缩短 /generate 首次调用延迟。
 
-    - RAG：导入 rag_service（触发 ChromaDB collection 加载 + BM25 倒排索引构建 +
-      jieba 词典初始化），并执行一次真实检索 augment_query（触发本地/远程
-      embedding 模型加载与缓存）。首次请求因此命中已加载模型缓存。
+    - RAG：在线程池中构造 RAGService（打开 ChromaDB collection）并构建 BM25
+      倒排索引（分页 + 限时，含 jieba 词典初始化），再执行一次真实检索
+      augment_query（触发本地/远程 embedding 模型加载与缓存）。首次请求因此
+      命中已加载模型缓存。同步重活全部放 asyncio.to_thread，不阻塞事件循环。
     - HerbKnowledge：确认功效-药材索引（get_efficacy_to_herbs）已构建。
 
     预热失败仅告警，绝不阻塞应用启动。
@@ -101,9 +102,14 @@ async def _run_async_warmup() -> None:
     except Exception as e:
         logger.warning("[AI Warmup] HerbKnowledge 功效索引预热失败（忽略）: %s", e)
 
-    # 2. RAG 预热：导入 rag_service 并执行一次真实检索
+    # 2. RAG 预热：构造 RAGService + 构建 BM25 索引都是同步重活
+    # （打开 230MB ChromaDB、分页拉取 1.6 万块 + jieba 分词），必须放到工作线程，
+    # 否则会阻塞事件循环，导致预热期间健康检查超时。随后执行一次真实检索，
+    # 预热 embedding 模型缓存（embedding 内部已用线程池/异步 HTTP）。
     try:
-        from .rag.rag_service import rag_service
+        from .rag.rag_service import get_rag_service
+        rag_service = await asyncio.to_thread(get_rag_service)
+        await asyncio.to_thread(rag_service.warmup)
         await rag_service.augment_query("预热 增强免疫 药食同源 配伍禁忌", top_k=3)
         logger.info("[AI Warmup] RAG 预热完成（jieba/embedding/BM25 已加载）")
     except Exception as e:

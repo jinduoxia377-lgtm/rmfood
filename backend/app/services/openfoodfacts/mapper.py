@@ -9,6 +9,29 @@ from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
+_CANONICAL_MAPPER: Any = None
+
+
+def _canonical_mapper():
+    """生产 mapper 的单例（延迟导入：避免 app.services ↔ data_sources 循环导入）。"""
+    global _CANONICAL_MAPPER
+    if _CANONICAL_MAPPER is None:
+        from app.services.data_sources.openfoodfacts.mapper import OFFMapper as Canonical
+
+        _CANONICAL_MAPPER = Canonical()
+    return _CANONICAL_MAPPER
+
+
+def _canonical_parse_quantity(qty_str: str):
+    """复用生产 mapper 的 quantity 解析（支持 kg/mg/l 归一）。
+
+    旧实现只有 ml / g 两条正则，`"1.5 kg"` 直接解析失败 → weight_g=None。
+    """
+    from app.services.data_sources.openfoodfacts.mapper import _parse_quantity as _pq
+
+    return _pq(qty_str)
+
+
 
 class OFFMapper:
     """OFF 数据 → retail_products 字段映射"""
@@ -117,12 +140,23 @@ class OFFMapper:
         full_ingredients = raw_off.get("ingredients_text") or raw_off.get("ingredients_text_zh")
 
         # ── 营养成分 ──
-        nutriments = raw_off.get("nutriments", {})
-        key_ingredients = self._extract_nutriments(nutriments)
+        # key_ingredients 的**全部**契约字段（nutrition 子对象、nova_group、
+        # nutrition_grade、additives_n、serving_size、labels/countries/stores/
+        # ingredients/categories_tags 数组、origins 等 provenance）统一由生产
+        # mapper 生成 —— 两个 mapper 对同一 raw 必须逐字段一致（前端
+        # RetailProductDetailDrawer 的 asArray 契约）。
+        # 旧实现自己摊平写营养键、丢 0 值、遇字符串值抛 TypeError，与生产链路
+        # 长期不一致（15 个回归测试失败）。
+        canonical_mapped = _canonical_mapper().map_product(raw_off)
+        key_ingredients = (
+            dict(canonical_mapped["key_ingredients"]) if canonical_mapped else {"nutrition": {}}
+        )
 
         # ── 数量解析 ──
         quantity = raw_off.get("quantity", "")
-        volume_ml, weight_g = self._parse_quantity(quantity)
+        qty_value, qty_unit = _canonical_parse_quantity(quantity)
+        volume_ml = qty_value if qty_unit == "ml" else None
+        weight_g = qty_value if qty_unit == "g" else None
 
         # ── 图片 ──
         image_urls = self._extract_images(raw_off)
@@ -143,7 +177,7 @@ class OFFMapper:
             "brand": bool(brand),
             "category": bool(category),
             "ingredients": bool(full_ingredients),
-            "nutriments": bool(nutriments),
+            "nutriments": bool(raw_off.get("nutriments")),
             "images": bool(image_urls),
         })
 
@@ -234,32 +268,20 @@ class OFFMapper:
         return None
 
     def _extract_nutriments(self, nutriments: dict) -> Dict[str, Any]:
-        """从 nutriments 提取关键营养成分"""
+        """从 nutriments 提取关键营养成分（与生产 mapper 完全同源）
+
+        2026-12-21：原实现把营养素**摊平**进 key_ingredients（``energy_kcal`` /
+        ``proteins_g`` …），还把 ``nova_group`` / ``additives_count`` /
+        ``nutri_score`` 混在同一层，并用 ``val > 0`` 过滤 —— 0 值被丢弃，字符串值
+        直接 ``TypeError: '>' not supported between instances of 'str' and 'int'``。
+
+        生产 mapper（``app/services/data_sources/openfoodfacts/mapper.py``）已修正为
+        ``{"nutrition": {...}}`` 并剔除非营养素键（S1 修复）。这里直接复用它的实现，
+        保证两个 mapper 对同一 raw 的输出一致（见 test_off_data_quality 的同步契约）。
+        """
         if not nutriments:
-            return {}
-
-        result = {}
-        for off_key, rm_key in self.NUTRITION_FIELDS.items():
-            val = nutriments.get(off_key)
-            if val is not None and val > 0:
-                result[rm_key] = round(float(val), 4)
-
-        # Nutri-Score
-        nutri_score = nutriments.get("nutrition-score-fr") or nutriments.get("nutrition_grade_fr")
-        if nutri_score:
-            result["nutri_score"] = str(nutri_score).upper()
-
-        # NOVA Group
-        nova = nutriments.get("nova-group") or nutriments.get("nova_group")
-        if nova:
-            result["nova_group"] = int(nova)
-
-        # Additives count
-        additives_n = nutriments.get("additives_n")
-        if additives_n:
-            result["additives_count"] = int(additives_n)
-
-        return result
+            return {"nutrition": {}}
+        return _canonical_mapper()._extract_nutriments(nutriments)
 
     def _extract_images(self, raw_off: dict) -> list:
         """提取产品图片 URL"""
@@ -348,7 +370,9 @@ class OFFMapper:
 
         # 额外加分: nutriments 字段数量
         nutriments = raw_off.get("nutriments", {})
-        if nutriments:
+        # OFF 偶尔把 nutriments 返回成 list（脏数据）：`.values()` 会抛
+        # AttributeError（不在下面的 except 里），整条 map_product 崩掉。
+        if isinstance(nutriments, dict) and nutriments:
             try:
                 nutrient_count = sum(1 for v in nutriments.values() if v is not None and float(v) > 0)
                 if nutrient_count > 5:

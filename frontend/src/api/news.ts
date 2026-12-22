@@ -48,6 +48,8 @@ export interface NewsListItem {
   title: string;
   summary: string;
   coverImage: string | null;
+  /** 封面替代文字（编辑器可填；空时前端回退到标题） */
+  coverImageAlt: string | null;
   category: NewsCategoryRef | null;
   tags: string[];
   author: NewsAuthorRef | null;
@@ -67,16 +69,44 @@ export interface NewsSeo {
   keywords: string[];
 }
 
+/* ── GEO（生成式引擎优化）公开投影 ───────────────────────────── */
+
+export interface NewsGeoFaq {
+  question: string;
+  answer: string;
+}
+
+export interface NewsGeoCitation {
+  title: string;
+  url: string;
+  publisher?: string | null;
+}
+
+/** 公开详情的 GEO 摘要块；老文章可能为空对象或全空列表，渲染时需降级 */
+export interface NewsGeo {
+  answer?: string | null;
+  takeaways?: string[];
+  faq?: NewsGeoFaq[];
+  citations?: NewsGeoCitation[];
+  entities?: string[];
+}
+
 /** 详情：列表项 + 正文/SEO/译文/相关阅读 */
 export interface NewsDetail extends NewsListItem {
   /** Markdown 原文（D8：前端渲染，后端不做 HTML 输出） */
   body: string;
+  /** 后台单独指定的社交分享图；未填时回退 coverImage */
+  ogImage: string | null;
   seo: NewsSeo;
   /** 真实存在的语言版本：{ 'en': { slug, title } } */
   translations: Record<string, { slug: string; title: string }>;
   related: NewsListItem[];
   /** 已归档（内容仍可读，但不再更新；页面显示提示条） */
   archived?: boolean;
+  /** GEO 内容（AI 摘要 / 要点 / FAQ / 来源 / 实体）；老文章可缺省 */
+  geo?: NewsGeo | null;
+  /** 中文（canonical）slug；任何语言页都返回，用于生成 hreflang 的中文条目 */
+  canonicalSlug?: string | null;
 }
 
 export interface NewsPage<T> {

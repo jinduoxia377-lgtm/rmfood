@@ -27,6 +27,8 @@ export interface PeptideMaterial {
   id: string;
   /** food_materials.id */
   dbId: number;
+  /** 对应辞条编号（人工编排的映射，不是数据库外键） */
+  catalogCodes: string[];
   /** L1 原料名 */
   name: LocalizedText;
   origin: Origin;
@@ -78,6 +80,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'soy',
     dbId: 161,
+    catalogCodes: ['LP-06','LP-46','LP-47'],
     name: L('大豆肽粉', 'Soy peptide powder', 'Sojapeptidpulver'),
     origin: 'plant',
     sourceProtein: L(
@@ -109,6 +112,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'collagen',
     dbId: 162,
+    catalogCodes: ['LP-13','LP-31','LP-36','LP-38'],
     name: L('胶原蛋白肽', 'Collagen peptide', 'Kollagenpeptid'),
     origin: 'animal',
     sourceProtein: L(
@@ -144,6 +148,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'pea',
     dbId: 163,
+    catalogCodes: ['LP-25'],
     name: L('豌豆肽', 'Pea peptide', 'Erbsenpeptid'),
     origin: 'plant',
     sourceProtein: L(
@@ -171,6 +176,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'whey',
     dbId: 164,
+    catalogCodes: ['LP-03','LP-05'],
     name: L('乳清肽', 'Whey peptide', 'Molkenpeptid'),
     origin: 'animal',
     sourceProtein: L(
@@ -194,6 +200,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'egg-white',
     dbId: 165,
+    catalogCodes: ['LP-15'],
     name: L('蛋清肽', 'Egg white peptide', 'Eiklarpeptid'),
     origin: 'animal',
     sourceProtein: L(
@@ -217,6 +224,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'casein',
     dbId: 166,
+    catalogCodes: ['LP-01','LP-02','LP-04'],
     name: L('酪蛋白肽', 'Casein peptide', 'Caseinpeptid'),
     origin: 'animal',
     sourceProtein: L('牛乳酪蛋白', 'Bovine casein', 'Rindercasein'),
@@ -236,6 +244,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'rice',
     dbId: 167,
+    catalogCodes: ['LP-08'],
     name: L('大米肽', 'Rice peptide', 'Reispeptid'),
     origin: 'plant',
     sourceProtein: L('大米谷蛋白', 'Rice glutelin', 'Reis-Glutelin'),
@@ -259,6 +268,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'wheat',
     dbId: 168,
+    catalogCodes: ['LP-09'],
     name: L('小麦肽', 'Wheat peptide', 'Weizenpeptid'),
     origin: 'plant',
     sourceProtein: L(
@@ -286,6 +296,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'corn',
     dbId: 169,
+    catalogCodes: ['LP-11','LP-27'],
     name: L('玉米肽', 'Corn peptide', 'Maispeptid'),
     origin: 'plant',
     sourceProtein: L('玉米醇溶蛋白（zein）', 'Zein', 'Zein'),
@@ -313,6 +324,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'oat',
     dbId: 170,
+    catalogCodes: ['LP-28'],
     name: L('燕麦肽', 'Oat peptide', 'Haferpeptid'),
     origin: 'plant',
     sourceProtein: L(
@@ -340,6 +352,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'sesame',
     dbId: 171,
+    catalogCodes: ['LP-07'],
     name: L('芝麻肽', 'Sesame peptide', 'Sesampeptid'),
     origin: 'plant',
     sourceProtein: L('芝麻球蛋白', 'Sesame globulin', 'Sesam-Globulin'),
@@ -359,6 +372,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'lentil',
     dbId: 172,
+    catalogCodes: ['LP-39'],
     name: L('扁豆肽', 'Lentil peptide', 'Linsenpeptid'),
     origin: 'plant',
     sourceProtein: L('扁豆球蛋白', 'Lentil globulin', 'Linsen-Globulin'),
@@ -386,6 +400,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'bovine-bone-collagen',
     dbId: 173,
+    catalogCodes: ['LP-30','LP-38'],
     name: L(
       '牛骨胶原蛋白肽',
       'Bovine bone collagen peptide',
@@ -417,6 +432,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'spirulina',
     dbId: 174,
+    catalogCodes: ['LP-29'],
     name: L('螺旋藻肽', 'Spirulina peptide', 'Spirulinapeptid'),
     origin: 'algae',
     sourceProtein: L(
@@ -444,6 +460,7 @@ export const peptideMaterials: PeptideMaterial[] = [
   {
     id: 'mung-bean',
     dbId: 175,
+    catalogCodes: ['LP-26'],
     name: L('绿豆肽', 'Mung bean peptide', 'Mungbohnenpeptid'),
     origin: 'plant',
     sourceProtein: L('绿豆球蛋白', 'Mung bean globulin', 'Mungbohnen-Globulin'),

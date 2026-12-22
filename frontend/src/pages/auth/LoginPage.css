@@ -76,16 +76,17 @@
        muted  = 段落正文 (支柱描述)        0.75 → 6.0:1 */
   --on-brand-subtle: rgba(255, 255, 255, 0.70);
   --on-brand-muted: rgba(255, 255, 255, 0.75);
-  /* 品牌实底 — 深墨绿令牌化 (primary-900 → primary-950), 白字 4.5:1 AA。
-     暗色下 --color-primary-900 随色阶反转为浅色, 故 .dark 单独锁死深墨绿, 保证深底白字 (7.78:1 AAA)。 */
-  background: linear-gradient(160deg, var(--color-primary-900, #064e3b) 0%, var(--color-primary-950, #022c22) 100%);
+  /* 品牌实底 — 由真实标识蓝（#3D3E99）下压的深靛蓝渐变。
+     2026-12：原深墨绿渐变与蓝色标识互相打架（蓝块压在绿底上），现改为
+     标识同色系深底，白字对比度 ≥ 12:1。令牌见 base.css --color-brand-panel-*。 */
+  background: linear-gradient(160deg, var(--color-brand-panel-from, #2C2D74) 0%, var(--color-brand-panel-to, #14143A) 100%);
   color: #ffffff;
   z-index: 1;
 }
 
-/* 暗色模式 — 品牌面板保持深墨绿实底, 不受 primary 色阶反转影响 */
+/* 暗色模式 — 品牌面板保持深靛蓝实底, 不受 primary 色阶反转影响 */
 .dark .login-page .rhine-brand-panel {
-  background: linear-gradient(160deg, #064e3b 0%, #022c22 100%);
+  background: linear-gradient(160deg, var(--color-brand-panel-from, #23235E) 0%, var(--color-brand-panel-to, #0C0C24) 100%);
   color: #ffffff;
 }
 
@@ -103,7 +104,7 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse 60% 50% at 20% 30%,
-    rgba(16, 185, 129, 0.15), transparent 70%);
+    rgba(124, 124, 192, 0.22), transparent 70%);
 }
 
 .login-page .rhine-brand-panel-inner {
@@ -122,20 +123,11 @@
   align-items: center;
   gap: var(--space-3, 12px);
 }
-.login-page .rhine-brand-logo-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-lg, 10px);
-  /* F1-1修复(D-50对齐): 承载白色图标的实底必须使用【不参与暗色反转】的
-     --color-primary-surface (亮 #047857 / 暗 #065f46, 白图标 ≥5.5:1 AA)。
-     原 --color-primary-500 在暗色下反转为浅绿 #34d399, 白图标仅 ~1.9:1 FAIL。 */
-  background: var(--color-primary-surface, #047857);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-on-primary-surface, #ffffff);
-  /* 品牌标识呼吸光晕 — 令牌化 (primary-500), 与品牌面发光晕同源 */
-  box-shadow: 0 0 24px rgba(var(--color-primary-rgb, 16, 185, 129), 0.45);
+.login-page .rhine-brand-logo img[data-brand-logo] {
+  /* 真实品牌标识图形（BrandLogo mark 变体，tone="dark" = 白底镂空）。
+     2026-12：原占位 Shield 图标 + 青瓷实底圆角块已移除；标识自带蓝/白底，
+     这里只补一层与品牌面板同源的光晕。尺寸由 BrandLogo 内联样式给出。 */
+  box-shadow: 0 0 24px rgba(var(--color-brand-rgb, 61, 62, 153), 0.55);
 }
 .login-page .rhine-brand-logo-text {
   display: flex;
@@ -165,7 +157,7 @@
 .login-page .rhine-brand-tagline {
   font-size: var(--text-caption, 0.75rem);
   font-weight: 600;
-  color: var(--color-primary-400, #34d399);
+  color: var(--color-brand-200, #c9c9e9);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   margin: 0 0 var(--space-3, 12px);
@@ -210,7 +202,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-primary-400, #34d399);
+  color: var(--color-brand-200, #c9c9e9);
 }
 .login-page .rhine-pillar-body {
   display: flex;
@@ -255,7 +247,7 @@
 /* 暗色模式 — 品牌面板实底已由 .dark .rhine-brand-panel 锁死深墨绿; 纹理层微调入 (光晕略提亮) */
 .dark .login-page .rhine-brand-panel-bg::after {
   background: radial-gradient(ellipse 60% 50% at 20% 30%,
-    rgba(16, 185, 129, 0.2), transparent 70%);
+    rgba(124, 124, 192, 0.26), transparent 70%);
 }
 
 /* ================================================================
@@ -314,16 +306,8 @@
   align-items: center;
   gap: var(--space-2, 8px);
 }
-.rhine-mobile-logo-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-md, 8px);
-  background: var(--color-primary-600, #059669);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-}
+/* 2026-12：移动端品牌条的占位 Shield + 青瓷实底圆角块已移除，
+   改由 BrandLogo 直接渲染真实标识图形（标识自带方底，容器不再需要背景/圆角）。 */
 /* F3-5修复: 15px 硬编码 → 令牌 --text-body (0.9375rem = 15px, 等价但可随主题联动)
    F2-7: 移动端该节点为 <h1> (品牌面板隐藏后页面唯一的 h1), 重置标题默认 margin */
 .rhine-mobile-logo-text {

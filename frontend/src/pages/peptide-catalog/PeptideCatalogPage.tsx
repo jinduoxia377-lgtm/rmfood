@@ -37,6 +37,7 @@ import CatalogCategoryRail from '@/components/catalog/CatalogCategoryRail';
 import CatalogCard from '@/components/catalog/CatalogCard';
 import PeptideFamilyView from './PeptideFamilyView';
 import type { CatalogCategory } from '@/types/catalog';
+import '@/styles/components/catalog-peptide.css';
 
 const NS = 'pages.peptideCatalog';
 const ROUTE = '/peptide-dictionary';
@@ -55,6 +56,15 @@ const PARTITION_LABEL_KEYS: Record<string, string> = {
   animal: 'familyPartitionAnimal',
   aquatic: 'familyPartitionAquatic',
   other: 'familyPartitionOther',
+};
+
+/** 五个固定来源分区的界面描述（en/de 用译文，zh 优先数据原文） */
+const PARTITION_DESC_KEYS: Record<string, string> = {
+  milk: 'partitionDescMilk',
+  plant: 'partitionDescPlant',
+  animal: 'partitionDescAnimal',
+  aquatic: 'partitionDescAquatic',
+  other: 'partitionDescOther',
 };
 
 function categoryNameOf(
@@ -83,7 +93,13 @@ function NotesTable({
   children: ReactNode;
 }) {
   return (
-    <div className="catalog-value__scroll">
+    <div
+      className="catalog-value__scroll"
+      role="region"
+      aria-label={label}
+      // 窄屏下表格横向溢出：容器必须可聚焦，键盘用户才能用方向键读到右侧列
+      tabIndex={0}
+    >
       <table
         className={`catalog-notes__table${wide ? ` catalog-notes__table--${wide}` : ''}`}
         aria-label={label}
@@ -178,9 +194,17 @@ export default function PeptideCatalogPage() {
   const sanitizedAt = meta?.catalogSanitizedAt ?? '';
   const disclosureNotice = meta?.catalogDisclosureNotice ?? '';
 
+  const activeCategoryName = categoryId
+    ? railOptions.find((option) => option.id === categoryId)?.name ?? ''
+    : '';
+
   return (
-    <div className="catalog-page">
+    <div className="catalog-page catalog-page--peptide">
       <CatalogHeader
+        variant="editorial"
+        eyebrow={t(`${NS}.eyebrow`)}
+        composition={t(`${NS}.composition`)}
+        caveat={t(`${NS}.evidenceCaveat`)}
         title={t(`${NS}.title`)}
         subtitle={t(`${NS}.subtitle`)}
         stats={stats}
@@ -203,30 +227,32 @@ export default function PeptideCatalogPage() {
       </CatalogHeader>
 
       <div className="catalog-toolbar">
-        <CatalogSearchBar
-          value={keyword}
-          onChange={setKeyword}
-          placeholder={t(`${NS}.searchPlaceholder`)}
-          label={t(`${NS}.searchLabel`)}
-          clearLabel={t(`${NS}.clearSearch`)}
-        />
-        <div className="catalog-viewswitch" role="group" aria-label={t(`${NS}.viewLabel`)}>
-          <button
-            type="button"
-            className={`catalog-viewswitch__btn${view === 'source' ? ' catalog-viewswitch__btn--active' : ''}`}
-            aria-pressed={view === 'source'}
-            onClick={() => setView('source')}
-          >
-            {t(`${NS}.viewBySource`)}
-          </button>
-          <button
-            type="button"
-            className={`catalog-viewswitch__btn${view === 'family' ? ' catalog-viewswitch__btn--active' : ''}`}
-            aria-pressed={view === 'family'}
-            onClick={() => setView('family')}
-          >
-            {t(`${NS}.viewByFamily`)}
-          </button>
+        <div className="catalog-toolbar__row">
+          <CatalogSearchBar
+            value={keyword}
+            onChange={setKeyword}
+            placeholder={t(`${NS}.searchPlaceholder`)}
+            label={t(`${NS}.searchLabel`)}
+            clearLabel={t(`${NS}.clearSearch`)}
+          />
+          <div className="catalog-viewswitch" role="group" aria-label={t(`${NS}.viewLabel`)}>
+            <button
+              type="button"
+              className={`catalog-viewswitch__btn${view === 'source' ? ' catalog-viewswitch__btn--active' : ''}`}
+              aria-pressed={view === 'source'}
+              onClick={() => setView('source')}
+            >
+              {t(`${NS}.viewBySource`)}
+            </button>
+            <button
+              type="button"
+              className={`catalog-viewswitch__btn${view === 'family' ? ' catalog-viewswitch__btn--active' : ''}`}
+              aria-pressed={view === 'family'}
+              onClick={() => setView('family')}
+            >
+              {t(`${NS}.viewByFamily`)}
+            </button>
+          </div>
         </div>
         {view === 'source' ? (
           <CatalogCategoryRail
@@ -238,6 +264,31 @@ export default function PeptideCatalogPage() {
           />
         ) : null}
       </div>
+
+      {data ? (
+        <div className="catalog-resultbar">
+          <div className="catalog-resultbar__left">
+            <p className="catalog-resultbar__count" role="status" aria-live="polite">
+              {t(`${NS}.resultCount`, { count: matchedCount })}
+            </p>
+            <a className="catalog-resultbar__notes" href="#peptide-catalog-notes-title">
+              {t(`${NS}.evidenceLegendTitle`)}
+            </a>
+          </div>
+          {view === 'source' && categoryId ? (
+            <div className="catalog-resultbar__filter">
+              <span className="catalog-resultbar__chip">{activeCategoryName}</span>
+              <button
+                type="button"
+                className="catalog-resultbar__clear"
+                onClick={() => setCategoryId(null)}
+              >
+                {t(`${NS}.clearFilters`)}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {isLoading ? (
         <div className="catalog-state">
@@ -277,36 +328,61 @@ export default function PeptideCatalogPage() {
           lang={i18n.language}
         />
       ) : (
-        categories.map((category) => {
-          const view = categoryNameOf(category, isZh, t);
+        categories.map((category, index) => {
+          const sectionLabel = categoryNameOf(category, isZh, t);
+          const translatedDescKey = PARTITION_DESC_KEYS[category.catalogCategoryId];
+          const translatedDesc = translatedDescKey ? t(`${NS}.${translatedDescKey}`) : '';
+          const desc = isZh
+            ? category.catalogCategoryDesc || translatedDesc
+            : translatedDesc || category.catalogCategoryDesc;
+          const descLang = isZh || !translatedDesc ? 'zh-CN' : undefined;
           return (
-            <section key={category.catalogCategoryId} className="catalog-section">
-              {/* en/de 用英文分类名；回落中文时标 zh-CN（数据值，不是界面文案） */}
-              <h2 className="catalog-section__title" lang={view.lang}>
-                {view.text}
-                <span className="catalog-section__count">
-                  {category.catalogCategoryItems.length}
+            <section
+              key={category.catalogCategoryId}
+              id={`section-${category.catalogCategoryId}`}
+              aria-labelledby={`section-${category.catalogCategoryId}-title`}
+              className="catalog-section"
+            >
+              <div className="catalog-section__head">
+                <span className="catalog-section__index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
                 </span>
-              </h2>
-              {category.catalogCategoryDesc ? (
-                // 分类描述是数据源中文原文，不翻译
-                <p className="catalog-section__desc" lang="zh-CN">
-                  {category.catalogCategoryDesc}
+                {/* en/de 用界面分类名；回落中文时标 zh-CN（数据值，不是界面文案） */}
+                <h2
+                  id={`section-${category.catalogCategoryId}-title`}
+                  className="catalog-section__title"
+                  lang={sectionLabel.lang}
+                >
+                  {sectionLabel.text}
+                </h2>
+                <span className="catalog-section__count">
+                  {t(`${NS}.sectionCount`, { count: category.catalogCategoryItems.length })}
+                </span>
+              </div>
+              {desc ? (
+                // zh 用数据源原文；en/de 优先界面译文，缺译文时回落中文原文并标 zh-CN
+                <p className="catalog-section__desc" lang={descLang}>
+                  {desc}
                 </p>
               ) : null}
-              <div className="catalog-grid">
-                {category.catalogCategoryItems.map((item) => (
-                  <CatalogCard
-                    key={item.catalogItemId}
-                    item={item}
-                    to={localePath(`${ROUTE}/${item.catalogItemId}`, i18n.language)}
-                    lang={i18n.language}
-                    openLabel={t(`${NS}.title`)}
-                    // 多肽数据里的 catalogItemAlias 存的是「代表序列/组成」，不是别名；
-                    // 序列已在详情 fact 组展示，列表卡不再以「别名」语义重复展示。
-                    showAlias={false}
-                  />
-                ))}
+              <div className="catalog-plate">
+                <ul className="catalog-grid catalog-grid--list">
+                  {category.catalogCategoryItems.map((item) => (
+                    <li key={item.catalogItemId}>
+                      <CatalogCard
+                        variant="index"
+                        item={item}
+                        to={localePath(`${ROUTE}/${item.catalogItemId}`, i18n.language)}
+                        lang={i18n.language}
+                        openLabel={t(`${NS}.openEntry`)}
+                        sourceLabel={t(`${NS}.sourcePrefix`)}
+                        // 多肽数据里的 catalogItemAlias 存的是「代表序列/组成」，不是别名；
+                        // 序列已在详情 fact 组展示，列表卡不再以「别名」语义重复展示。
+                        showAlias={false}
+                      />
+                    </li>
+                  ))}
+                </ul>
               </div>
             </section>
           );
@@ -443,7 +519,7 @@ export default function PeptideCatalogPage() {
                 </thead>
                 <tbody>
                   {dataGaps.map((entry, index) => {
-                    const isP0 = entry.catalogGapPriority === 'P0';
+                    const isP0 = entry.catalogGapPriority === '高';
                     return (
                       // P0 只做「首列细色条 + 优先级胶囊」的克制强调，不整行铺告警色
                       <tr

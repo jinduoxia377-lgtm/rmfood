@@ -19,96 +19,29 @@
  */
 import {
   useState, useCallback, useRef, useEffect,
-  type FC, type FormEvent, type ChangeEvent,
+  type FormEvent, type ChangeEvent,
   type FocusEvent, type MouseEvent as RMouseEvent,
-  type CSSProperties,
 } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Mail, AlertCircle, CheckCircle2,
-  Shield, Dna, BoxSelect, BrainCircuit,
-  ArrowLeft, type LucideIcon,
+  Shield,
+  ArrowLeft,
 } from 'lucide-react'
-import { RHINE_BRAND_CONFIG, RHINE_FORGOT_CONFIG } from '@/config'
+import { RHINE_FORGOT_CONFIG } from '@/config'
+import { useAuthMessages } from '@/i18n/useAuthMessages'
+import { AuthBrandPanel } from '@/components/auth/AuthBrandPanel'
+import { BrandLogo } from '@/components/brand/BrandLogo'
 import { authApi } from '@/api/auth'
 import './ForgotPasswordPage.css'
-
-/* ═══════════════════════════════════════════════════════════════
-   Brand Panel — 桌面端左侧品牌叙事区 (≥1024px)
-   Logo + 主张 + 三大支柱 (基因组学 / 蛋白质组学 / 人工智能)
-   与登录页完全一致的品牌叙事面板
-   ═══════════════════════════════════════════════════════════════ */
-const PILLAR_ICON_MAP: Record<string, LucideIcon> = {
-  Dna: Dna,
-  BoxSelect: BoxSelect,
-  BrainCircuit: BrainCircuit,
-  Leaf: Dna,
-  Cpu: BrainCircuit,
-  Shield: Shield,
-}
-
-const BrandPanel: FC = () => {
-  const pillars = RHINE_BRAND_CONFIG.pillars
-
-  return (
-    <aside className="rhine-brand-panel" aria-label="品牌介绍">
-      {/* 背景纹理层 — 点阵网格 + 径向光晕, 与登录页同规格 */}
-      <div className="rhine-brand-panel-bg" aria-hidden="true" />
-
-      <div className="rhine-brand-panel-inner">
-        {/* ── 品牌标识 ── */}
-        <div className="rhine-brand-id">
-          <div className="rhine-brand-logo">
-            <div className="rhine-brand-logo-mark" aria-hidden="true">
-              <Shield size={20} />
-            </div>
-            <div className="rhine-brand-logo-text">
-              <span className="rhine-brand-name">{RHINE_BRAND_CONFIG.name}</span>
-              <span className="rhine-brand-name-en">{RHINE_BRAND_CONFIG.nameEn}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── 主张 ── */}
-        <div className="rhine-brand-claim">
-          <p className="rhine-brand-tagline">{RHINE_BRAND_CONFIG.tagline}</p>
-          <h1 className="rhine-brand-headline">{RHINE_BRAND_CONFIG.description}</h1>
-        </div>
-
-        {/* ── 三大支柱 ── */}
-        <ul className="rhine-brand-pillars">
-          {pillars.map((p, i) => {
-            const Icon = PILLAR_ICON_MAP[p.icon] ?? Shield
-            return (
-              <li key={p.title} className="rhine-pillar"
-                style={{ '--pillar-delay': `${i * 90}ms` } as CSSProperties}>
-                <span className="rhine-pillar-icon" aria-hidden="true">
-                  <Icon size={18} />
-                </span>
-                <span className="rhine-pillar-body">
-                  <span className="rhine-pillar-title">
-                    {p.title}
-                    <span className="rhine-pillar-subtitle">{p.subtitle}</span>
-                  </span>
-                  <span className="rhine-pillar-desc">{p.description}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-
-        {/* ── 底部版权 ── */}
-        <p className="rhine-brand-copyright">{RHINE_BRAND_CONFIG.copyright}</p>
-      </div>
-    </aside>
-  )
-}
 
 /* ═══════════════════════════════════════════════════════════════
    Main Component
    ═══════════════════════════════════════════════════════════════ */
 export default function ForgotPasswordPage() {
-  const msg = RHINE_FORGOT_CONFIG.messages
+  /* 2026-12：文案改由 i18n 提供（pages.auth.forgot.*），键名与旧
+     RHINE_FORGOT_CONFIG.messages 同形，渲染树无需改动。 */
+  const msg = useAuthMessages('forgot')
   const COOLDOWN_SECONDS = RHINE_FORGOT_CONFIG.resendCooldownSeconds
 
   const emailRef = useRef<HTMLInputElement>(null)
@@ -190,27 +123,27 @@ export default function ForgotPasswordPage() {
     r.addEventListener('animationend', () => r.remove())
   }, [])
 
-  const resendInLabel = msg.resendIn.replace('{seconds}', String(cooldown))
+  const resendInLabel = msg.resendIn(cooldown)
 
   /* ═════════════════════════════════════════════════════════════
      Render
      ═════════════════════════════════════════════════════════════ */
   return (
     <div className="rhine-page-root">
-      <a href="#rhine-forgot-form" className="rhine-skip-link">跳转到找回密码表单</a>
+      <a href="#rhine-forgot-form" className="rhine-skip-link">{msg.skipLink}</a>
 
-      <div className="forgot-page" role="main" aria-label="莱茵分子找回密码页面">
+      <div className="forgot-page" role="main" aria-label={msg.mainAriaLabel}>
         {/* 背景层 — 与登录页同基准: bg-grid 点阵 + var(--bg-canvas) */}
         <div className="rhine-bg-layer" aria-hidden="true" />
 
         {/* 品牌叙事面板 (桌面端) — 移动端收起, 由下方品牌条承接 */}
-        <BrandPanel />
+        <AuthBrandPanel />
 
         {/* 移动端品牌条 — <1024px 时页面唯一的 h1, 保证标题层级完整 */}
         <div className="rhine-mobile-brand">
           <div className="rhine-mobile-logo">
-            <div className="rhine-mobile-logo-icon" aria-hidden="true"><Shield size={17} /></div>
-            <h1 className="rhine-mobile-logo-text">{RHINE_BRAND_CONFIG.name}</h1>
+            <BrandLogo variant="mark" height={30} alt="" />
+            <h1 className="rhine-mobile-logo-text">{msg.brandName}</h1>
           </div>
         </div>
 
@@ -266,7 +199,7 @@ export default function ForgotPasswordPage() {
                 </div>
               ) : (
                 /* ── 表单 ── */
-                <form onSubmit={handleSubmit} noValidate aria-label="找回密码表单">
+                <form onSubmit={handleSubmit} noValidate aria-label={msg.formAriaLabel}>
                   <div className="rhine-form-group">
                     <label htmlFor="rhine-forgot-email" className="rhine-label">{msg.emailLabel}</label>
                     <div className="rhine-input-wrap">

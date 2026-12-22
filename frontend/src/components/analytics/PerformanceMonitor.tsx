@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useState, useRef } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import {
   Activity,
   Clock,
@@ -183,7 +184,7 @@ export default function PerformanceMonitor() {
   if (!report) {
     return (
       <div className="flex items-center justify-center h-32">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-600" />
+        <RhineLoader size="lg" decorative />
       </div>
     );
   }

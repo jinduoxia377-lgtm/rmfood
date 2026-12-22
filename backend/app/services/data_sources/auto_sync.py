@@ -106,17 +106,35 @@ if __name__ == "__main__":
     import asyncio
 
     async def one_shot_sync():
-        """一次性同步所有数据源（用于 cron/systemd 调用）"""
+        """一次性同步所有数据源（用于 cron/systemd 调用）
+
+        2026-12-21：两个数据源各自 try/except，与调度器里的 _sync_* 任务保持
+        同一语义 —— TCMSP 失败不该让 DFBP 也不跑（原来第一处异常直接冒泡，
+        第二个源永远轮不到）。全部成功才返回 0，否则非零退出码便于 cron 报警。
+        """
         from app.core.database.session import async_session_factory
+        from app.services.data_sources.dfbp_client import dfbp_service
+        from app.services.data_sources.tcmsp_client import tcmsp_service
 
-        async with async_session_factory() as db:
-            from app.services.data_sources.dfbp_client import dfbp_service
-            from app.services.data_sources.tcmsp_client import tcmsp_service
+        failures = 0
 
-            h_result = await tcmsp_service.sync_herbs(db, force=False)
+        try:
+            async with async_session_factory() as db:
+                h_result = await tcmsp_service.sync_herbs(db, force=False)
             logger.info(f"TCMSP sync: {h_result}")
+        except Exception as e:
+            failures += 1
+            logger.error(f"TCMSP sync failed: {e}", exc_info=True)
 
-            p_result = await dfbp_service.sync_peptides(db, force=False)
+        try:
+            async with async_session_factory() as db:
+                p_result = await dfbp_service.sync_peptides(db, force=False)
             logger.info(f"DFBP sync: {p_result}")
+        except Exception as e:
+            failures += 1
+            logger.error(f"DFBP sync failed: {e}", exc_info=True)
+
+        if failures:
+            raise SystemExit(1)
 
     asyncio.run(one_shot_sync())

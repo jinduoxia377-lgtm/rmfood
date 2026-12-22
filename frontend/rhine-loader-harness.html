@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RhineLoader · 莱茵环形加载</title>
+    <style>
+      .phase-0 .rhine-loader__svg { animation-delay: 0ms; }
+      .phase-0 .rhine-loader__arc { animation-delay: 0ms, 0ms; }
+      .phase-0 .rhine-loader__arc-highlight { animation-delay: 0ms; }
+      .phase-1 .rhine-loader__svg { animation-delay: -375ms; }
+      .phase-1 .rhine-loader__arc { animation-delay: -375ms, -1500ms; }
+      .phase-1 .rhine-loader__arc-highlight { animation-delay: -375ms; }
+      .phase-2 .rhine-loader__svg { animation-delay: -750ms; }
+      .phase-2 .rhine-loader__arc { animation-delay: -750ms, -3000ms; }
+      .phase-2 .rhine-loader__arc-highlight { animation-delay: -750ms; }
+      .phase-3 .rhine-loader__svg { animation-delay: -1125ms; }
+      .phase-3 .rhine-loader__arc { animation-delay: -1125ms, -4500ms; }
+      .phase-3 .rhine-loader__arc-highlight { animation-delay: -1125ms; }
+      html.paused * { animation-play-state: paused !important; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/dev/rhine-loader-harness.tsx"></script>
+  </body>
+</html>

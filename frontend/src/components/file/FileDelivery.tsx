@@ -1,5 +1,6 @@
 // 文件交付组件
 import React, { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card, Button, Progress, Alert, Badge, Modal } from '@/components/ui'
 import type { TaskStatus as TaskStatusType } from '@/types/fileGenerator'
 import { FileFormat } from '@/types/fileGenerator'
@@ -16,6 +17,7 @@ interface FileDeliveryProps {
 }
 
 export function FileDelivery({ taskId, filename, format, onClose }: FileDeliveryProps) {
+  const { t } = useTranslation()
   const [status, setStatus] = useState<TaskStatusType | null>(null)
   const [, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -45,10 +47,10 @@ export function FileDelivery({ taskId, filename, format, onClose }: FileDelivery
   }
 
   const statusText = {
-    pending: '等待中',
-    processing: '处理中',
-    completed: '已完成',
-    failed: '失败',
+    pending: t('common.statusPending'),
+    processing: t('common.statusProcessing'),
+    completed: t('common.statusCompleted'),
+    failed: t('common.statusFailed'),
   }
 
   const statusColor = {
@@ -147,7 +149,7 @@ export function FileDelivery({ taskId, filename, format, onClose }: FileDelivery
                 <span>{statusText[status.status]}</span>
               </div>
             ) : (
-              '加载中...'
+              t('common.loading')
             )}
           </Badge>
         </div>

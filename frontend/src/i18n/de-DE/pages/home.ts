@@ -253,6 +253,14 @@ export default {
         },
       ],
     },
+    news: {
+      eyebrow: 'Aktuelles',
+      title: 'Neues aus dem Unternehmen',
+      lead: 'Meilensteine, Produktveröffentlichungen, regulatorische Hinweise und Forschungskooperationen – jeder Beitrag ist ein veröffentlichter Artikel der Redaktion.',
+      viewAll: 'Alle News',
+      empty: 'Die Redaktion bereitet die ersten Beiträge vor – schauen Sie bald wieder vorbei.',
+      readingMinutes: '{{count}} Min. Lesezeit',
+    },
     stories: {
       eyebrow: 'Highlights',
       title: 'Kernfunktionen der Plattform entdecken',

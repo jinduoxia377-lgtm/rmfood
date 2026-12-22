@@ -18,6 +18,7 @@
  * 间距: gap-3 (12px) / p-4 (16px) / 卡片 p-5  — 紧凑 SaaS 仪表盘
  */
 import { useState, useEffect, useCallback } from 'react';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -34,7 +35,7 @@ import { ModelClient } from '@/api/modelClient';
 import type { ModelType } from '@/api/modelClient';
 import { logger } from '@/utils/safeLogger';
 import type { ModelStatus } from '@/api/modelClient';
-import { ConfigManager, dispatchConfigSync, validateConfigSync, decryptKeyAsync } from '@/utils/configManager';
+import { ConfigManager, dispatchConfigSync, validateConfigSync } from '@/utils/configManager';
 import type { ModelConfig } from '@/utils/configManager';
 import { useModelHealthPolling } from './features/hooks/useModelHealthSSE';
 import { compactionMonitor, getDashboardData } from './features/utils/compactionMonitor';
@@ -103,20 +104,54 @@ const SUB_MODELS = [
 ];
 
 // ════════════════════════════════════════════════════════════
-// 页面标题区（与 AIAssistantPage banner h2 风格一致: text-xl font-semibold）
+// 协议字段规范化（禁止把「展示文案」当作配置值使用）
+// ════════════════════════════════════════════════════════════
+
+/**
+ * 把后端返回的 base_url 规范成可用的 http(s) 地址。
+ *
+ * 历史缺陷：后端在 base_url 为空时返回硬编码中文哨兵「(使用提供商默认)」，
+ * 前端却用 `status.base_url !== t('ai.config.mgmt.providerDefault')` 比较 ——
+ * zh-CN 下恰好相等所以「碰巧正常」，en-US / de-DE 下不相等，
+ * 于是把中文哨兵写进了 base_url 输入框，保存后拼成
+ * `(使用提供商默认)/chat/completions`，LLM 调用直接失败。
+ *
+ * 正确做法：协议字段一律按 URL 合法性判断，绝不与用户可见文案做等值比较。
+ */
+function normalizeBaseUrl(value: string | null | undefined): string {
+  const raw = (value ?? '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return raw;
+  } catch {
+    return '';
+  }
+}
+
+/** Provider 的默认 baseUrl（无则空串，绝不回退到某个具体厂商，避免静默改配置） */
+function defaultBaseUrlFor(provider: string): string {
+  return LLM_PRESETS[provider]?.baseUrl ?? '';
+}
+
+
+// ════════════════════════════════════════════════════════════
+// 页面标题区（与 AIAssistantPage banner h2 风格一致: text-base font-semibold）
 // ════════════════════════════════════════════════════════════
 function PageHeader() {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-3 pb-3 mb-4 border-b" style={{ borderColor: 'var(--border-color)' }}>
-      <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-300/25 flex items-center justify-center flex-shrink-0">
-        <Settings className="w-5 h-5 text-primary-700 dark:text-primary-700" />
+    <div className="mb-4 flex items-center gap-3 border-b pb-3" style={{ borderColor: 'var(--border-color)' }}>
+      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-container)]">
+        <Settings className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
       </div>
       <div>
-        <h1 className="text-base font-bold leading-tight tracking-tight" style={{ color: 'var(--text-primary)' }}>
+        {/* 页面级 h1 由 AIAssistantPage 提供，此处降为 h2，避免同页两个 h1 且层级倒挂 */}
+        <h2 className="text-base font-semibold leading-tight tracking-tight" style={{ color: 'var(--text-primary)' }}>
           {t('ai.config.title')}
-        </h1>
-        <p className="text-xs font-normal mt-0.5" style={{ color: 'var(--text-muted)' }}>
+        </h2>
+        <p className="mt-0.5 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
           {t('ai.config.subtitle')}
         </p>
       </div>
@@ -143,7 +178,7 @@ function SectionHeader({
         <span className={iconColor}>{icon}</span>
       </div>
       <div className="flex-1 min-w-0">
-        <h2 className="text-sm font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</h2>
+        <h2 className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</h2>
         <p className="text-xs font-normal mt-0.5 leading-tight" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>
       </div>
       {action && <div className="flex items-center gap-2 flex-shrink-0">{action}</div>}
@@ -176,6 +211,7 @@ function HealthDashboard() {
   const [llmSaving, setLlmSaving] = useState(false);
   const [llmMsg, setLlmMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [llmModels, setLlmModels] = useState<string[]>([]);
+  const [llmModelError, setLlmModelError] = useState<string | null>(null);
   const [llmFetching, setLlmFetching] = useState(false);
   const [llmBackendLoading, setLlmBackendLoading] = useState(false);
 
@@ -195,7 +231,9 @@ function HealthDashboard() {
         setLlmMsg({ type: 'success', text: t('ai.config.mgmt.noPersonalKey') });
         return;
       }
-      if (status.base_url && status.base_url !== t('ai.config.mgmt.providerDefault')) setLlmBaseUrl(status.base_url);
+      // 只接受能解析为 http(s) 的地址；后端空值哨兵/任意文案一律忽略，回落到 Provider 预设
+      const loadedBaseUrl = normalizeBaseUrl(status.base_url);
+      setLlmBaseUrl(loadedBaseUrl || defaultBaseUrlFor(status.provider || llmProvider));
       if (status.provider) setLlmProvider(status.provider);
       if (status.model) setLlmModel(status.model);
       setLlmMsg({
@@ -207,49 +245,40 @@ function HealthDashboard() {
     }
   }, [t]);
 
-  /** 实时获取 Provider 可用模型列表（OpenAI 兼容 API） */
-  const fetchLlmModels = useCallback(async (provider: string, apiKey: string, baseUrl: string) => {
+  // 模型列表只走后端网关代理端点 /models/list：
+  // - 浏览器直连第三方会 CORS 失败，更严重的是会把 API Key 发往任意 baseUrl；
+  // - 代理失败时**不再降级直连**，而是显示明确错误 + 保留预设模型，绝不静默外发密钥。
+  const fetchLlmModelsViaProxy = useCallback(async (provider: string, apiKey: string, baseUrl: string) => {
     const preset = LLM_PRESETS[provider];
-    if (!preset) return;
-    // 预设模型已硬编码，无需请求
-    if (preset.models.length > 0) {
+    setLlmModelError(null);
+    // 预设自带模型清单时无需请求网关
+    if (preset?.models?.length) {
       setLlmModels(preset.models);
       return;
     }
-    // 动态获取：调用 {baseUrl}/models
+    const targetUrl = normalizeBaseUrl(baseUrl) || defaultBaseUrlFor(provider);
+    if (!targetUrl) {
+      setLlmModels([]);
+      setLlmModelError(t('ai.config.mgmt.baseUrlRequired'));
+      return;
+    }
     setLlmFetching(true);
     setLlmModels([]);
     try {
-      const url = baseUrl.endsWith('/models') ? baseUrl : `${baseUrl}/models`;
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${apiKey || 'no-key'}` },
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json() as { data?: { id: string }[] };
-      const models = data?.data?.map(m => m.id).filter(Boolean) || [];
-      setLlmModels(models.length > 0 ? models : [t('ai.config.mgmt.manualModelInput')]);
-    } catch {
-      setLlmModels([t('ai.config.mgmt.modelListUnavailable')]);
-    } finally {
-      setLlmFetching(false);
-    }
-  }, [t]);
-
-  // P1 模型列表走网关：优先走后端代理端点 /models/list（避免浏览器直连 LLM，
-  // 密钥不出后端、无 CORS 问题；旧直连逻辑保留为 fallback，代理失败时降级）。
-  const fetchLlmModelsViaProxy = useCallback(async (provider: string, apiKey: string, baseUrl: string) => {
-    try {
-      const targetUrl = baseUrl || LLM_PRESETS[provider]?.baseUrl || '';
       const data = await fetchWithCsrf<{ models?: string[] }>('/api/v1/ai/models/list', {
         method: 'POST',
         body: JSON.stringify({ provider, api_key: apiKey, base_url: targetUrl, timeout_ms: 8000 }),
       });
-      setLlmModels(data.models && data.models.length > 0 ? data.models : [t('ai.config.mgmt.manualModelInput')]);
+      const models = data.models ?? [];
+      setLlmModels(models);
+      if (models.length === 0) setLlmModelError(t('ai.config.mgmt.modelListUnavailable'));
     } catch {
-      // 代理不可用，降级到浏览器直连（旧路径）
-      fetchLlmModels(provider, apiKey, baseUrl);
+      setLlmModels([]);
+      setLlmModelError(t('ai.config.mgmt.modelListUnavailable'));
+    } finally {
+      setLlmFetching(false);
     }
-  }, [fetchLlmModels, t]);
+  }, [t]);
 
   // 组件挂载时初始化配置
   useEffect(() => {
@@ -344,6 +373,8 @@ function HealthDashboard() {
       localStorage.setItem('rmfood_llm_model', llmModel);
 
       if (userResult.success) {
+        // 保存成功后必须让健康看板重新拉取状态，否则徽标一直停留在旧值（P1-3）
+        void queryClient.invalidateQueries({ queryKey: ['ai-model-status'] });
         setLlmMsg({ type: 'success', text: userResult.keyMasked ? t('ai.config.mgmt.personalKeySavedWithMask', { masked: userResult.keyMasked }) : t('ai.config.mgmt.personalKeySaved') });
       } else {
         setLlmMsg({ type: 'error', text: userResult.message || t('ai.config.mgmt.personalKeySaveFailed') });
@@ -375,7 +406,7 @@ function HealthDashboard() {
             )}
             <button
               onClick={() => queryClient.refetchQueries({ queryKey: ['ai-model-status'] })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border border-[var(--border-color)] bg-card text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t('ai.config.refresh')}
@@ -388,7 +419,7 @@ function HealthDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
 
         {/* ── LLM 主卡（与 AIAssistantPage 统计卡风格一致: rounded-xl / shadow-sm / var(--border-color)）── */}
-        <div className="lg:col-span-2 rounded-xl border bg-white dark:bg-neutral-900 shadow-sm overflow-hidden transition-all duration-200 hover:shadow-md"
+        <div className="lg:col-span-2 rounded-xl border bg-card shadow-sm overflow-hidden transition-all duration-200 hover:shadow-md"
           style={{ borderColor: 'var(--border-color)' }}>
           {/* 状态色带 — 与页面 Tab 分组顶部强调色条一致: h-[2px] + left-4 right-4 + rounded-full */}
           <div className={`h-[2px] mx-4 rounded-full transition-colors duration-200 ${isLlmActive ? 'bg-success-500' : 'bg-warning-500'}`} />
@@ -405,7 +436,7 @@ function HealthDashboard() {
                   }
                 </div>
                 <div>
-                  <div className="text-sm font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>{t('ai.config.llm')}</div>
+                  <div className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>{t('ai.config.llm')}</div>
                   <div className="text-sm font-normal mt-0.5 leading-tight" style={{ color: 'var(--text-muted)' }}>
                     {llmStatus?.provider || t('ai.config.notConfigured')} · {llmStatus?.model || '—'}
                   </div>
@@ -422,7 +453,7 @@ function HealthDashboard() {
                 </span>
                 <button
                   onClick={() => setShowLlmQuick(!showLlmQuick)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border border-[var(--border-color)] bg-card text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
                 >
                   {showLlmQuick ? <ChevronDown className="w-3.5 h-3.5" /> : <Settings className="w-3.5 h-3.5" />}
                   {showLlmQuick ? t('ai.config.mgmt.collapse') : t('ai.config.mgmt.configure')}
@@ -441,7 +472,7 @@ function HealthDashboard() {
                     type="button"
                     onClick={handleLlmLoadFromBackend}
                     disabled={llmBackendLoading}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium border border-[var(--border-color)] bg-card text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150 disabled:opacity-50"
                   >
                     {llmBackendLoading ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Database className="w-3 h-3" />}
                     {t('ai.config.mgmt.loadPersonalKey')}
@@ -453,7 +484,7 @@ function HealthDashboard() {
                     <select
                       value={llmProvider}
                       onChange={(e) => setLlmProvider(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
+                      className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-card text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
                     >
                       {Object.entries(LLM_PRESETS).map(([k, v]) => (
                         <option key={k} value={k}>{v.label}</option>
@@ -461,8 +492,9 @@ function HealthDashboard() {
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-[var(--text-secondary)] block">Model</label>
+                    <label htmlFor="llm-quick-model" className="block text-sm font-semibold text-[var(--text-secondary)]">Model</label>
                     <select
+                      id="llm-quick-model"
                       value={llmModels.includes(llmModel) ? llmModel : ''}
                       onChange={(e) => {
                         const v = e.target.value;
@@ -474,7 +506,8 @@ function HealthDashboard() {
                         }
                       }}
                       disabled={llmFetching}
-                      className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
+                      aria-describedby={llmModelError ? 'llm-quick-model-error' : undefined}
+                      className="h-10 w-full rounded-lg border border-[var(--border-color)] bg-card px-3 text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
                     >
                       <option value="" disabled>{llmFetching ? t('ai.config.mgmt.loading') : t('ai.config.mgmt.selectModel')}</option>
                       {llmModels.map((m) => (
@@ -482,11 +515,17 @@ function HealthDashboard() {
                       ))}
                       <option value="__custom__">{t('ai.config.customInput')}</option>
                     </select>
+                    {llmModelError && (
+                      <p id="llm-quick-model-error" role="alert" className="text-xs text-[var(--color-error)]">
+                        {llmModelError}
+                      </p>
+                    )}
                     {(!llmModels.includes(llmModel) || llmModel === '') && !llmFetching && (
                       <Input
                         type="text"
                         value={llmModel}
                         onChange={(e) => setLlmModel(e.target.value)}
+                        aria-label={t('ai.config.mgmt.manualModelPlaceholder')}
                         placeholder={t('ai.config.mgmt.manualModelPlaceholder')}
                         className="h-9 font-mono text-xs"
                       />
@@ -494,47 +533,56 @@ function HealthDashboard() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-[var(--text-secondary)] block">{t('ai.config.requestUrl')}</label>
+                  <label htmlFor="llm-quick-base-url" className="block text-sm font-semibold text-[var(--text-secondary)]">{t('ai.config.requestUrl')}</label>
                   <Input
+                    id="llm-quick-base-url"
                     type="text"
                     value={llmBaseUrl}
                     onChange={(e) => setLlmBaseUrl(e.target.value)}
                     placeholder="https://api.xxx.com/v1"
+                    aria-describedby="llm-quick-base-url-hint"
                     className="h-10 font-mono text-xs"
                   />
-                  <p className="text-xs text-[var(--text-muted)]">
+                  <p id="llm-quick-base-url-hint" className="text-xs text-[var(--text-muted)]">
                     {t('ai.config.mgmt.baseUrlBlankProviderDefault')}
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-[var(--text-secondary)] block">{t('ai.config.apiKey')}</label>
+                  <label htmlFor="llm-quick-key" className="block text-sm font-semibold text-[var(--text-secondary)]">{t('ai.config.apiKey')}</label>
                   <Input
+                    id="llm-quick-key"
                     type="password"
                     value={llmKey}
                     onChange={(e) => setLlmKey(e.target.value)}
                     placeholder="sk-..."
+                    aria-describedby="llm-quick-key-hint"
                     className="h-10"
                   />
-                  <p className="text-xs text-[var(--text-muted)]">
-                    获取密钥: {LLM_PRESETS[llmProvider]?.keyHint}
+                  <p id="llm-quick-key-hint" className="text-xs text-[var(--text-muted)]">
+                    {t('ai.config.mgmt.keyHintLabel', { hint: LLM_PRESETS[llmProvider]?.keyHint ?? '' })}
                   </p>
                 </div>
                 {llmMsg && (
-                  <p className={`text-sm ${llmMsg.type === 'success' ? 'text-success-700 dark:text-success-600' : 'text-error-600 dark:text-error-700'}`}>
+                  <p
+                    role={llmMsg.type === 'success' ? 'status' : 'alert'}
+                    className={`text-sm ${llmMsg.type === 'success' ? 'text-[var(--color-success)]' : 'text-[var(--color-error)]'}`}
+                  >
                     {llmMsg.text}
                   </p>
                 )}
                 <div className="flex justify-end gap-2">
                   <button
+                    type="button"
                     onClick={() => { setShowLlmQuick(false); setLlmMsg(null); }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-card px-4 text-sm font-normal text-[var(--text-secondary)] transition-colors duration-150 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-neutral-800"
                   >
                     {t('ai.config.mgmt.cancel')}
                   </button>
                   <button
+                    type="button"
                     onClick={handleLlmTest}
                     disabled={llmTesting || llmSaving}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-card text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150 disabled:opacity-50"
                   >
                     {llmTesting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
                     {t('ai.config.mgmt.verify')}
@@ -592,10 +640,10 @@ function HealthDashboard() {
             const s = statuses?.[key] as BackendModelStatus | undefined;
             const isActive = s?.status === 'active';
             return (
-              <div key={key} className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[var(--border-color)] bg-white dark:bg-neutral-900 hover:border-[var(--border-color)] hover:shadow-sm transition-all duration-150">
+              <div key={key} className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[var(--border-color)] bg-card hover:border-[var(--border-color)] hover:shadow-sm transition-all duration-150">
                 <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isActive ? 'bg-success-500' : 'bg-neutral-300 dark:bg-neutral-600'}`} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold leading-none" style={{ color: 'var(--text-primary)' }}>{label}</div>
+                  <div className="text-sm font-semibold leading-none" style={{ color: 'var(--text-primary)' }}>{label}</div>
                   <div className="text-xs mt-0.5 leading-tight" style={{ color: 'var(--text-muted)' }}>{t(`ai.config.${descKey}`)}</div>
                 </div>
                 <span className="text-xs font-semibold flex-shrink-0" style={{ color: isActive ? 'var(--color-success)' : 'var(--text-muted)' }}>
@@ -609,7 +657,7 @@ function HealthDashboard() {
 
       {/* 健康进度条 */}
       {healthData?.length > 0 && (
-        <div className="p-5 rounded-xl border border-[var(--border-color)] bg-white dark:bg-neutral-900 shadow-sm">
+        <div className="p-5 rounded-xl border border-[var(--border-color)] bg-card shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <span className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>{t('ai.config.modelQuality')}</span>
             <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -623,7 +671,7 @@ function HealthDashboard() {
             {healthData.map((m) => (
               <div key={m.model}>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{m.model}</span>
+                  <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{m.model}</span>
                   <span className={`text-sm font-semibold tabular-nums ${
                     m.success_rate >= 98 ? 'text-success-700 dark:text-success-600'
                     : m.success_rate >= 95 ? 'text-warning-600 dark:text-warning-700'
@@ -667,25 +715,46 @@ function DefaultModelSection() {
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [backendSync, setBackendSync] = useState<'idle' | 'ok' | 'fail'>('idle');
 
+  // 从后端回填默认模型：此前只有 PUT 没有 GET，跨设备/清缓存后设置形同虚设
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await fetchWithCsrf<{ model_type?: string | null; configured?: boolean }>(
+          '/api/v1/ai/models/default',
+          { method: 'GET' },
+        );
+        const remote = data.model_type;
+        const valid = BUSINESS_MODELS.some((option) => option.value === remote);
+        if (!cancelled && data.configured && valid) {
+          setSelectedModel(remote as ModelType);
+          localStorage.setItem('rmfood_default_model', remote as string);
+        }
+      } catch {
+        // 读取失败时保留本地值，不打扰用户
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   const handleModelSelect = async (modelType: ModelType) => {
     setSelectedModel(modelType);
     setSaving(true); setSaveMsg(null);
     setBackendSync('idle');
     try {
       localStorage.setItem('rmfood_default_model', modelType);
-      setSaveMsg(t('ai.config.mgmt.setDefaultModel', { label: BUSINESS_MODELS.find((o: typeof BUSINESS_MODELS[0]) => o.value === modelType)?.label }));
-      // P1 默认模型持久化：尽力同步到后端（/ai 页统计与跨设备一致）
+      // 先把本地结果落定，再尝试同步后端；成功文案在同步结果确定后才展示，
+      // 避免「后端失败但界面报成功」（此前 fetch 未带 CSRF 头，PUT 必然 403）。
       try {
-        const res = await fetch('/api/v1/ai/models/default', {
+        await fetchWithCsrf('/api/v1/ai/models/default', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify({ model_type: modelType }),
         });
-        setBackendSync(res.ok ? 'ok' : 'fail');
+        setBackendSync('ok');
       } catch {
         setBackendSync('fail');
       }
+      setSaveMsg(t('ai.config.mgmt.setDefaultModel', { label: BUSINESS_MODELS.find((o: typeof BUSINESS_MODELS[0]) => o.value === modelType)?.label }));
       await queryClient.refetchQueries({ queryKey: ['ai-model-status'] });
     } catch { setSaveMsg(t('ai.config.mgmt.saveFailedRetry')); }
     finally { setSaving(false); setTimeout(() => setSaveMsg(null), 3000); }
@@ -704,10 +773,20 @@ function DefaultModelSection() {
         <div className="lg:col-span-2">
           <ModelSelector modelType={selectedModel} onModelChange={handleModelSelect} onParamsChange={() => {}} />
           {saveMsg && (
-            <div className="mt-3 px-3 py-2 rounded-lg text-sm font-semibold bg-success-50 dark:bg-success-300/20 text-success-700 dark:text-success-700 border border-success-200 dark:border-success-800/40 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+            <div
+              role="status"
+              className={clsx(
+                'mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold',
+                backendSync === 'fail'
+                  ? 'border-[var(--border-color)] bg-[var(--color-warning-bg)] text-[var(--text-primary)]'
+                  : 'border-[var(--border-color)] bg-[var(--color-success-bg)] text-[var(--text-primary)]',
+              )}
+            >
+              <CheckCircle2 className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
               {saveMsg}
-              {backendSync === 'fail' && <span className="ml-auto text-xs font-normal text-warning-600 dark:text-warning-700">{t('ai.config.notSyncedBackend')}</span>}
+              {backendSync === 'fail' && (
+                <span className="ml-auto text-xs font-normal text-[var(--text-muted)]">{t('ai.config.notSyncedBackend')}</span>
+              )}
             </div>
           )}
         </div>
@@ -719,7 +798,7 @@ function DefaultModelSection() {
                 className={`w-full text-left p-4 rounded-xl border transition-all duration-150 ${
                   isSelected
                     ? 'border-primary-300 dark:border-primary-700 bg-primary-50 dark:bg-primary-300/20 shadow-sm ring-1 ring-primary-500/20'
-                    : 'border-[var(--border-color)] bg-white dark:bg-neutral-900 hover:border-[var(--border-color)] hover:shadow-sm'
+                    : 'border-[var(--border-color)] bg-card hover:border-[var(--border-color)] hover:shadow-sm'
                 }`}>
                 <div className="flex items-center gap-3">
                   <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
@@ -756,29 +835,43 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [llmModels, setLlmModels] = useState<string[]>([]);
   const [llmFetching, setLlmFetching] = useState(false);
+  const [llmModelError, setLlmModelError] = useState<string | null>(null);
 
-  /** 实时获取 Provider 可用模型列表（OpenAI 兼容 API） */
+  /**
+   * 获取 Provider 可用模型列表。
+   *
+   * 只走服务端代理 `/api/v1/ai/models/list`：浏览器直连第三方 API 有两个硬问题 ——
+   * ① CORS 基本必然失败；② 会把用户 API Key 以 Authorization 头发往
+   *   `base_url` 里任意填写的地址（SSRF/密钥外泄）。代理由后端按白名单出站，
+   *   密钥不出服务端。代理失败时显示错误，不回退直连。
+   */
   const fetchLlmModels = useCallback(async (provider: string, apiKey: string, baseUrl?: string) => {
     const preset = LLM_PRESETS[provider];
     if (!preset) return;
+    setLlmModelError(null);
     if (preset.models.length > 0) {
       setLlmModels(preset.models);
       return;
     }
-    const targetUrl = baseUrl || preset.baseUrl;
+    const targetUrl = normalizeBaseUrl(baseUrl) || defaultBaseUrlFor(provider);
+    if (!targetUrl) {
+      setLlmModels([]);
+      setLlmModelError(t('ai.config.mgmt.baseUrlRequired'));
+      return;
+    }
     setLlmFetching(true);
     setLlmModels([]);
     try {
-      const url = targetUrl.endsWith('/models') ? targetUrl : `${targetUrl}/models`;
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${apiKey || 'no-key'}` },
+      const data = await fetchWithCsrf<{ models?: string[] }>('/api/v1/ai/models/list', {
+        method: 'POST',
+        body: JSON.stringify({ provider, api_key: apiKey, base_url: targetUrl, timeout_ms: 8000 }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json() as { data?: { id: string }[] };
-      const models = data?.data?.map(m => m.id).filter(Boolean) || [];
-      setLlmModels(models.length > 0 ? models : [t('ai.config.mgmt.manualModelInput')]);
+      const models = data.models ?? [];
+      setLlmModels(models);
+      if (models.length === 0) setLlmModelError(t('ai.config.mgmt.modelListUnavailable'));
     } catch {
-      setLlmModels([t('ai.config.mgmt.modelListUnavailable')]);
+      setLlmModels([]);
+      setLlmModelError(t('ai.config.mgmt.modelListUnavailable'));
     } finally {
       setLlmFetching(false);
     }
@@ -788,45 +881,39 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setConfigs(ConfigManager.getModelConfigs());
-      const llmCfg = ConfigManager.getModelConfig('llm');
-      if (llmCfg?.apiKey) {
-        const sp = localStorage.getItem('rmfood_llm_provider');
-        if (sp && LLM_PRESETS[sp]) setLlmProvider(sp);
-        const sm = localStorage.getItem('rmfood_llm_model');
-        if (sm) setLlmModel(sm);
-      }
+      // 安全修复 R-1：密钥不再从 localStorage 回填，仅恢复非机密的 provider / model 选择
+      const sp = localStorage.getItem('rmfood_llm_provider');
+      if (sp && LLM_PRESETS[sp]) setLlmProvider(sp);
+      const sm = localStorage.getItem('rmfood_llm_model');
+      if (sm) setLlmModel(sm);
     } catch { /* 初始化失败时静默 */ }
   }, []);
 
-  // P1 密钥存储升级消费：LLM 密钥可能为 RMF:2: AES-GCM 加密，同步读 getModelConfigs 解不开，
-  // 需在挂载时异步水合，把已升级密钥真正载入 UI 并更新 legacyUnencrypted 标记
-  const hydrateLlmKeyAsync = useCallback(async () => {
+  const [llmLegacyKey, setLlmLegacyKey] = useState(false);
+
+  // 安全修复 R-1：历史版本曾把 LLM 密钥（可逆 Base64 / RMF:2: AES 值 / 明文）写入
+  // localStorage。挂载时检测到残留值就地清除，并要求用户重新输入；密钥只保留在
+  // 本次会话的组件 state 中，绝不写回浏览器存储。
+  const purgeLegacyStoredLlmKey = useCallback(() => {
     try {
       const stored = localStorage.getItem('rmfood_model_configs');
       if (!stored) return;
-      const raw = JSON.parse(stored);
-      const encKey = (raw?.llm?.apiKey as string) || '';
-      if (!encKey.startsWith('RMF:2:')) return; // 非 AES 值，同步路径已可处理
-      const { raw: decrypted } = await decryptKeyAsync(encKey);
-      if (decrypted) {
-        setConfigs(prev => ({ ...prev, llm: { ...(prev.llm || ConfigManager.getDefaultModelConfig()), apiKey: decrypted } }));
-        // eslint-disable-next-line react-hooks/immutability
-        setLlmLegacyKey(false);
-      } else {
-        // 跨会话 DPAPI 密钥丢失：密钥不可用，强制重输
-        setConfigs(prev => ({ ...prev, llm: { ...(prev.llm || ConfigManager.getDefaultModelConfig()), apiKey: '' } }));
-        setLlmLegacyKey(true);
-      }
-    } catch { /* 解密失败时静默 */ }
+      const raw = JSON.parse(stored) as Record<string, any>;
+      const legacyKey = (raw?.llm?.apiKey as string) || '';
+      if (!legacyKey) return;
+      const { llm: legacyLlm, ...rest } = raw;
+      const cleanedLlm: Record<string, unknown> = { ...(legacyLlm || {}) };
+      delete cleanedLlm.apiKey;
+      localStorage.setItem('rmfood_model_configs', JSON.stringify({ ...rest, llm: cleanedLlm }));
+      setConfigs(prev => ({ ...prev, llm: { ...(prev.llm || ConfigManager.getDefaultModelConfig()), apiKey: '' } }));
+      setLlmLegacyKey(true);
+    } catch { /* 清理失败时静默 */ }
   }, []);
 
-  // P1 legacyUnencrypted 消费：检测当前 LLM 密钥是否为历史明文（未经 base64 编码入库），
-  // 若为明文则强制用户重新输入，避免把疑似明文当有效密钥继续使用
-  const [llmLegacyKey, setLlmLegacyKey] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    hydrateLlmKeyAsync();
-  }, [hydrateLlmKeyAsync]);
+    purgeLegacyStoredLlmKey();
+  }, [purgeLegacyStoredLlmKey]);
   const syncFromStorage = useCallback(() => {
     try {
       const latest = ConfigManager.getModelConfigs();
@@ -944,7 +1031,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-bold leading-none" style={{ color: 'var(--text-primary)' }}>{modelInfo.label}</div>
+            <div className="text-sm font-semibold leading-none" style={{ color: 'var(--text-primary)' }}>{modelInfo.label}</div>
             <div className="text-xs mt-0.5 leading-tight" style={{ color: 'var(--text-muted)' }}>{t(`ai.config.${modelInfo.descKey}`)}</div>
           </div>
           <div className="hidden md:flex items-center gap-3 flex-shrink-0">
@@ -976,7 +1063,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-[var(--text-secondary)] block">Provider</label>
                 <select value={llmProvider} onChange={e => handleProviderChange(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500">
+                  className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-card text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500">
                   {Object.entries(LLM_PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                 </select>
               </div>
@@ -990,7 +1077,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
                     else setLlmModel(v);
                   }}
                   disabled={llmFetching}
-                  className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
+                  className="w-full h-10 px-3 rounded-lg border border-[var(--border-color)] bg-card text-sm text-[var(--text-primary)] dark:text-white outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
                 >
                   <option value="" disabled>{llmFetching ? t('ai.config.mgmt.loading') : t('ai.config.mgmt.selectModel')}</option>
                   {llmModels.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -1087,7 +1174,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
               {t('ai.config.mgmt.saveConfig')}
             </button>
             <button onClick={() => handleReset(modelKey)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-white dark:bg-neutral-900 text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150">
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-normal border border-[var(--border-color)] bg-card text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150">
               <Trash2 className="w-3.5 h-3.5" />{t('ai.config.reset')}
             </button>
             {msg && (
@@ -1126,7 +1213,7 @@ function AdvancedConfigSection() {
       />
 
       {/* Accordion 容器 — 与 StatCard 风格一致 */}
-      <div className="rounded-xl border border-[var(--border-color)] bg-white dark:bg-neutral-900 shadow-sm overflow-hidden">
+      <div className="rounded-xl border border-[var(--border-color)] bg-card shadow-sm overflow-hidden">
         <Accordion type="single" collapsible className="w-full">
           {ADVANCED_MODELS.map(({ key }) => (
             <ModelConfigRow key={key} modelKey={key} status={statuses?.[key] as BackendModelStatus | undefined} />
@@ -1169,7 +1256,7 @@ function CompactionAndEventSourcing() {
   useEffect(() => chatEventLog.onChange(() => setEsData(collectLocalEventStats())), []);
 
   return (
-    <div className="mt-4 rounded-xl border border-[var(--border-color)] bg-white dark:bg-neutral-900 shadow-sm overflow-hidden">
+    <div className="mt-4 rounded-xl border border-[var(--border-color)] bg-card shadow-sm overflow-hidden">
       <button onClick={() => setShow(!show)}
         className="w-full flex items-center justify-between px-5 py-3 text-sm font-semibold text-[var(--text-secondary)] hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150"
       >
@@ -1191,7 +1278,7 @@ function CompactionAndEventSourcing() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Lock className="w-3.5 h-3.5 text-accent-500" />
-                  <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{t('ai.config.compactionMetrics')}</span>
+                  <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{t('ai.config.compactionMetrics')}</span>
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                   metrics.health.status === 'healthy'
@@ -1208,7 +1295,7 @@ function CompactionAndEventSourcing() {
                   { label: t('ai.config.mgmt.lockWait'), value: `${Math.round(metrics.metrics.avgLockWaitTime)}ms`, color: metrics.metrics.avgLockWaitTime > 500 ? 'text-error-600 dark:text-error-700' : 'text-warning-600 dark:text-warning-700' },
                   { label: t('ai.config.mgmt.timeoutCount'), value: metrics.metrics.lockTimeoutCount, color: metrics.metrics.lockTimeoutCount > 0 ? 'text-error-600 dark:text-error-700' : 'text-success-700 dark:text-success-600' },
                 ].map(({ label, value, color }) => (
-                  <div key={label} className="text-center p-3 rounded-xl bg-white dark:bg-neutral-900 border border-[var(--border-color)]">
+                  <div key={label} className="text-center p-3 rounded-xl bg-card border border-[var(--border-color)]">
                     <div className={`text-base font-semibold tabular-nums leading-none ${color}`}>{value}</div>
                   </div>
                 ))}
@@ -1233,7 +1320,7 @@ function CompactionAndEventSourcing() {
             <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-[var(--border-color)]">
               <div className="flex items-center gap-2 mb-4">
                 <Database className="w-3.5 h-3.5 text-secondary-500" />
-                <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{t('ai.config.eventSourceStats')}</span>
+                <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{t('ai.config.eventSourceStats')}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
@@ -1241,7 +1328,7 @@ function CompactionAndEventSourcing() {
                   { label: t('ai.config.mgmt.totalEvents'), value: esData?.total_events ?? 0, color: 'text-success-700 dark:text-success-600' },
                   { label: t('ai.config.mgmt.storageSize'), value: `${(esData?.db_size_kb ?? 0).toFixed(1)} KB`, color: 'text-accent-600 dark:text-accent-700' },
                 ].map(({ label, value, color }) => (
-                  <div key={label} className="text-center p-3 rounded-xl bg-white dark:bg-neutral-900 border border-[var(--border-color)]">
+                  <div key={label} className="text-center p-3 rounded-xl bg-card border border-[var(--border-color)]">
                     <div className={`text-base font-semibold tabular-nums leading-none ${color}`}>{value}</div>
                     <div className="text-xs mt-1.5 leading-tight text-[var(--text-muted)]">{label}</div>
                   </div>

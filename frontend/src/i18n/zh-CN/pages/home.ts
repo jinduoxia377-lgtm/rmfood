@@ -270,6 +270,14 @@ export default {
         },
       ],
     },
+    news: {
+      eyebrow: '动态',
+      title: '最新动态',
+      lead: '公司进展、产品发布、法规解读与科研合作，每一条都来自编辑部已发布的稿件。',
+      viewAll: '查看全部新闻',
+      empty: '编辑部正在准备内容，稍后回来看。',
+      readingMinutes: '{{count}} 分钟阅读',
+    },
     stories: {
       eyebrow: '精选',
       title: '探索平台核心能力',

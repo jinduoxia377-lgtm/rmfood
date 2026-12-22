@@ -724,12 +724,8 @@ class TCMSPSyncService:
         checksum_data = json.dumps(TCMSP_HERB_DATABASE, sort_keys=True, ensure_ascii=False)
         checksum = hashlib.md5(checksum_data.encode()).hexdigest()
 
-        # 去重旧的活跃快照
-        await db.execute(
-            DataSnapshot.__table__.update()
-            .where(DataSnapshot.source_db == "tcm_knowledge_base", DataSnapshot.is_active.is_(True))
-            .values(is_active=False)
-        )
+        # 旧的活跃快照在**新快照写成功之后**才下线（见函数尾部），
+        # 这样快照写失败时不会出现「一个活跃快照都没有」的空窗。
 
         # ── 批量加载现有药材（解决 N+1 问题）──
         all_existing = (await db.execute(select(TCMHerb))).scalars().all()
@@ -776,23 +772,59 @@ class TCMSPSyncService:
                 db.add(new_herb)
                 inserted += 1
 
-        # 创建快照
-        snapshot = DataSnapshot(
-            snapshot_id=snapshot_id,
-            source_db="tcm_knowledge_base",
-            total_records=self.herb_count,
-            checksum=checksum,
-            metadata_={"version": self.kb_version, "inserted": inserted, "updated": updated},
-            is_active=True,
-        )
-        db.add(snapshot)
+        # ── 创建快照（SAVEPOINT 隔离）──
+        # 快照写入失败**不能**连带回滚已同步的数据。2026-12-20 事故：库里
+        # data_snapshots 的历史列（table_name/record_id/snapshot_data）仍是
+        # NOT NULL，与模型漂移不一致 → 这里每轮都抛 IntegrityError，把 612 味
+        # 药材的 upsert 一起回滚，同步等于白跑（auto_sync 只看到一条错误日志）。
+        # 放进 SAVEPOINT 后：快照失败只丢快照，数据照常提交，并且旧快照继续
+        # 保持 active，statistics() 不会突然变空。
+        snapshot_written = False
+        snapshot_error: str | None = None
+        try:
+            async with db.begin_nested():
+                db.add(
+                    DataSnapshot(
+                        snapshot_id=snapshot_id,
+                        source_db="tcm_knowledge_base",
+                        total_records=self.herb_count,
+                        checksum=checksum,
+                        metadata_={
+                            "version": self.kb_version,
+                            "inserted": inserted,
+                            "updated": updated,
+                        },
+                        is_active=True,
+                    )
+                )
+            snapshot_written = True
+        except Exception as exc:  # noqa: BLE001 — 快照失败不应中断数据同步
+            snapshot_error = f"{type(exc).__name__}: {exc}"
+            logger.warning("[TCMSP] 快照写入失败（数据仍已提交）: %s", snapshot_error)
+
+        if snapshot_written:
+            # 新快照落库后再下线旧快照（排除刚写入的这条）
+            await db.execute(
+                DataSnapshot.__table__.update()
+                .where(
+                    DataSnapshot.source_db == "tcm_knowledge_base",
+                    DataSnapshot.is_active.is_(True),
+                    DataSnapshot.snapshot_id != snapshot_id,
+                )
+                .values(is_active=False)
+            )
 
         await db.commit()
-        logger.info(f"TCMSP 同步完成: 新增 {inserted}, 更新 {updated}, 总计 {self.herb_count}")
+        logger.info(
+            f"TCMSP 同步完成: 新增 {inserted}, 更新 {updated}, 总计 {self.herb_count}"
+            f"{'' if snapshot_written else '（快照未写入）'}"
+        )
 
         return {
             "status": "success",
             "snapshot_id": snapshot_id,
+            "snapshot_written": snapshot_written,
+            "snapshot_error": snapshot_error,
             "inserted": inserted,
             "updated": updated,
             "total_kb": self.herb_count,

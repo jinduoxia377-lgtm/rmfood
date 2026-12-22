@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import {
   Users,
   Plus,
@@ -319,7 +320,7 @@ export function TeamManagement({ className }: { className?: string }) {
         <div className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="w-6 h-6 border-2 border-secondary-500 border-t-transparent rounded-full animate-spin" />
+              <RhineLoader size="md" decorative />
             </div>
           ) : filteredTeams.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] px-4">
@@ -383,7 +384,7 @@ export function TeamManagement({ className }: { className?: string }) {
           </div>
         ) : !teamDetail ? (
           <div className="flex-1 flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-secondary-500 border-t-transparent rounded-full animate-spin" />
+            <RhineLoader size="lg" decorative />
           </div>
         ) : (
           <>

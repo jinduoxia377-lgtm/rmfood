@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   FileText, BookOpen, GraduationCap, ClipboardList, Settings, LayoutDashboard,
   Menu, X, Download, Save, Eye, Edit3, BookMarked, FileCode, FileText as FileTextIcon, Printer,
@@ -31,6 +32,7 @@ interface AcademicReportEditorProps {
 }
 
 export function AcademicReportEditor({ initialReport }: AcademicReportEditorProps = {}) {
+  const { t } = useTranslation();
   const [reportDoc, setReportDoc] = useState<ReportDocument | null>(
     () => initialReport ? reportItemToReportDocument(initialReport) : createNewDocument('research'),
   );
@@ -450,7 +452,7 @@ export function AcademicReportEditor({ initialReport }: AcademicReportEditorProp
     return (<div className="h-screen flex items-center justify-center" style={{ height: '100dvh' }}>
       <div className="text-center">
         <div className="text-6xl mb-4">📄</div>
-        <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">正在加载文档...</p>
+        <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('pages.academic.loading')}</p>
       </div>
     </div>);
   }

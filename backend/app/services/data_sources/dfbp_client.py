@@ -28,6 +28,24 @@ try:
 except (ImportError, Exception):
     _GENERATED_PEPTIDES = []
 
+
+def _as_text(value: Any) -> str | None:
+    """把知识库里的活性值统一转成文本。
+
+    ``BioactivePeptide.activity_value`` 在库里是自由文本列 ``String(100)``
+    （可能存 "10.54±1.38" 这类非纯数字，dashboard.py 用 regexp 过滤纯数字行）。
+    但 ``DFBP_PEPTIDE_DATABASE`` 里同一个字段是 float 与 str 混存，直接赋值会触发
+
+        asyncpg.DataError: invalid input for query argument $1: 5.0
+        (expected str, got float)
+
+    —— 7540 条肽链一条都写不进库（DFBP 同步此前从未成功过）。这里统一转文本，
+    保持与列语义一致，数值语义交给 ``value_numeric`` 列。
+    """
+    if value is None or isinstance(value, str):
+        return value
+    return str(value)
+
 # ═══════════════════════════════════════════
 # 内置 DFBP 活性肽知识库（300+ 序列）
 # ═══════════════════════════════════════════
@@ -275,26 +293,41 @@ class DFBPSyncService:
         checksum_data = json.dumps(DFBP_PEPTIDE_DATABASE, sort_keys=True, ensure_ascii=False)
         checksum = hashlib.md5(checksum_data.encode()).hexdigest()
 
-        # 去重旧的活跃快照
-        await db.execute(
-            DataSnapshot.__table__.update()
-            .where(DataSnapshot.source_db == "dfbp_knowledge_base", DataSnapshot.is_active.is_(True))
-            .values(is_active=False)
-        )
+        # 旧的活跃快照在**新快照写成功之后**才下线（见函数尾部），
+        # 这样快照写失败时不会出现「一个活跃快照都没有」的空窗。
 
         inserted = 0
         updated = 0
 
+        # ── 批量预载现有肽链（消除 N+1：原来每条 KB 记录一次 SELECT，7540 次）──
+        # 与 TCMSP 的 sync_herbs 保持一致的做法：先一次性把命中的行读进内存，
+        # 循环里只改对象，最后统一 commit。
+        #
+        # sequence 列没有唯一约束：库里有历史重复行（其它导入源按同一序列各写一行），
+        # scalar_one_or_none() 会抛 MultipleResultsFound。按 id 升序取同一序列的
+        # 第一次出现作为「代表行」，其余重复行不动（它们可能来自字段更完整的导入源，
+        # 不该被 KB 的窄字段覆盖）。
+        unique_seqs = list(dict.fromkeys(p["sequence"] for p in DFBP_PEPTIDE_DATABASE))
+        pep_map: dict[str, BioactivePeptide] = {}
+        for start in range(0, len(unique_seqs), 2000):
+            chunk = unique_seqs[start:start + 2000]
+            rows = (await db.execute(
+                select(BioactivePeptide)
+                .where(BioactivePeptide.sequence.in_(chunk))
+                .order_by(BioactivePeptide.id)
+            )).scalars().all()
+            for row in rows:
+                if row.sequence and row.sequence not in pep_map:
+                    pep_map[row.sequence] = row
+
         for pep_data in DFBP_PEPTIDE_DATABASE:
-            existing = (await db.execute(
-                select(BioactivePeptide).where(BioactivePeptide.sequence == pep_data["sequence"])
-            )).scalar_one_or_none()
+            existing = pep_map.get(pep_data["sequence"])
 
             if existing:
                 existing.source_protein = pep_data["source_protein"]
                 existing.source_organism = pep_data["source_organism"]
                 existing.activity_type = pep_data["activity_type"]
-                existing.activity_value = pep_data["activity_value"]
+                existing.activity_value = _as_text(pep_data["activity_value"])
                 existing.activity_unit = pep_data["activity_unit"]
                 existing.molecular_weight = pep_data["molecular_weight"]
                 existing.hydrolysis_enzyme = pep_data["hydrolysis_enzyme"]
@@ -309,7 +342,7 @@ class DFBPSyncService:
                     source_protein=pep_data["source_protein"],
                     source_organism=pep_data["source_organism"],
                     activity_type=pep_data["activity_type"],
-                    activity_value=pep_data["activity_value"],
+                    activity_value=_as_text(pep_data["activity_value"]),
                     activity_unit=pep_data["activity_unit"],
                     molecular_weight=pep_data["molecular_weight"],
                     hydrolysis_enzyme=pep_data["hydrolysis_enzyme"],
@@ -321,23 +354,57 @@ class DFBPSyncService:
                 db.add(new_pep)
                 inserted += 1
 
-        # 创建快照
-        snapshot = DataSnapshot(
-            snapshot_id=snapshot_id,
-            source_db="dfbp_knowledge_base",
-            total_records=self.peptide_count,
-            checksum=checksum,
-            metadata_={"version": self.kb_version, "inserted": inserted, "updated": updated},
-            is_active=True,
-        )
-        db.add(snapshot)
+        # ── 创建快照（SAVEPOINT 隔离）──
+        # 快照写入失败**不能**连带回滚已同步的数据（2026-12-20 data_snapshots
+        # 历史列 NOT NULL 与模型漂移 → 每轮 IntegrityError 把肽链 upsert 一起
+        # 回滚）。放进 SAVEPOINT 后：快照失败只丢快照，数据照常提交，旧快照
+        # 继续 active。
+        snapshot_written = False
+        snapshot_error: str | None = None
+        try:
+            async with db.begin_nested():
+                db.add(
+                    DataSnapshot(
+                        snapshot_id=snapshot_id,
+                        source_db="dfbp_knowledge_base",
+                        total_records=self.peptide_count,
+                        checksum=checksum,
+                        metadata_={
+                            "version": self.kb_version,
+                            "inserted": inserted,
+                            "updated": updated,
+                        },
+                        is_active=True,
+                    )
+                )
+            snapshot_written = True
+        except Exception as exc:  # noqa: BLE001 — 快照失败不应中断数据同步
+            snapshot_error = f"{type(exc).__name__}: {exc}"
+            logger.warning("[DFBP] 快照写入失败（数据仍已提交）: %s", snapshot_error)
+
+        if snapshot_written:
+            # 新快照落库后再下线旧快照（排除刚写入的这条）
+            await db.execute(
+                DataSnapshot.__table__.update()
+                .where(
+                    DataSnapshot.source_db == "dfbp_knowledge_base",
+                    DataSnapshot.is_active.is_(True),
+                    DataSnapshot.snapshot_id != snapshot_id,
+                )
+                .values(is_active=False)
+            )
 
         await db.commit()
-        logger.info(f"DFBP 同步完成: 新增 {inserted}, 更新 {updated}, 总计 {self.peptide_count}")
+        logger.info(
+            f"DFBP 同步完成: 新增 {inserted}, 更新 {updated}, 总计 {self.peptide_count}"
+            f"{'' if snapshot_written else '（快照未写入）'}"
+        )
 
         return {
             "status": "success",
             "snapshot_id": snapshot_id,
+            "snapshot_written": snapshot_written,
+            "snapshot_error": snapshot_error,
             "inserted": inserted,
             "updated": updated,
             "total_kb": self.peptide_count,

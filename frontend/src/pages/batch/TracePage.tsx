@@ -3,6 +3,7 @@
  * Phase 2: 双向追溯 + 真实批次数据选择 + 完整错误处理
  */
 import { useState, useEffect } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, Search, Package, TestTube, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -198,7 +199,7 @@ export default function TracePage() {
                 </div>
                 <Button onClick={handleBackwardTrace} disabled={loading || !batchId} className="w-full sm:w-auto">
                   {loading ? (
-                    <span className="flex items-center gap-2"><span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-[var(--radius-pill)] animate-spin" />查询中...</span>
+                    <span className="flex items-center gap-2"><RhineLoader size={12} tone="current" decorative />查询中...</span>
                   ) : (
                     <><Search size={14} /> 开始追溯</>
                   )}
@@ -228,7 +229,7 @@ export default function TracePage() {
               />
               <Button onClick={handleForwardTrace} disabled={loading || !lotCode.trim()}>
                 {loading ? (
-                  <span className="flex items-center gap-2"><span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-[var(--radius-pill)] animate-spin" />查询中...</span>
+                  <span className="flex items-center gap-2"><RhineLoader size={12} tone="current" decorative />查询中...</span>
                 ) : (
                   <><Search size={14} /> 追溯</>
                 )}

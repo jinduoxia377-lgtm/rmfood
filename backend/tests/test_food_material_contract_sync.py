@@ -40,6 +40,8 @@ from app.services.search.food_material_extra_whitelist import (
     FOOD_MATERIAL_EXTRA_ALLOWLIST,
 )
 from app.services.search.hybrid_search import (
+    K_RRF,
+    MIN_FUSED_SCORE,
     RRFFusion,
     filter_extra_fields,
 )
@@ -481,3 +483,65 @@ def test_detail_legacy_active_ingredients_array_unchanged():
     # 新增的兄弟字段确实存在且是结构化列表
     assert isinstance(got["active_ingredient_citations"], list)
     assert len(got["active_ingredient_citations"]) == len(got["active_ingredients"])
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 融合分数地板：只拦「纯向量弱命中」，不拦 BM25 命中
+# ─────────────────────────────────────────────────────────────────────────────
+def _row(material_id: int, name: str) -> dict:
+    return {"id": material_id, "name_cn": name, "category": "普通食品"}
+
+
+def test_fuse_keeps_bm25_only_hits_above_nothing():
+    """BM25 单独命中必须出现在结果里。
+
+    回归：``MIN_FUSED_SCORE``=0.008 是按「BM25+向量双路都命中」标定的
+    （0.4/61 + 0.3/61 ≈ 0.0115），而仅 BM25 命中的上限是 0.4/61 ≈ 0.0066。
+    旧实现统一按 0.008 过滤 → 向量路没召回同一条时整批 BM25 命中被静默滤光。
+    实测后果：11 个食源多肽产品行在默认权重下全部搜不到，仅 BM25 权重时全部可搜到。
+    """
+    bm25_only = RRFFusion(bm25_weight=0.4, vector_weight=0.3, rule_weight=0.3).fuse(
+        bm25_results=[_row(177, "牡蛎肽粉")],
+        vector_results=[],
+        query="牡蛎肽粉",
+    )
+    assert [r["id"] for r in bm25_only] == [177], (
+        "BM25 单独命中被分数地板滤掉了 —— 「搜产品全名搜不到」的静默空结果回来了"
+    )
+    # 顺带钉住标定前提：这条的融合分确实低于地板，所以能通过全靠「有 BM25 贡献」豁免
+    assert bm25_only[0]["score"] < MIN_FUSED_SCORE, (
+        "分数不再低于地板，说明权重/常数改过了，本测试的前提需重新核对"
+    )
+
+
+def test_fuse_still_drops_weak_vector_only_hits():
+    """诚实空态不能退化：没有 BM25 贡献的弱向量命中仍须被地板拦住。
+
+    乱码/无意义词产不出 tsquery，只会有一条弱向量命中（≈0.3/61≈0.0049）。
+    """
+    weak = RRFFusion(bm25_weight=0.4, vector_weight=0.3, rule_weight=0.3).fuse(
+        bm25_results=[],
+        vector_results=[{**_row(999, "无关项"), "similarity": 0.42}],
+        query="qwrtplk",
+    )
+    assert weak == [], "弱向量命中未被地板拦住 —— 诚实空态（乱码返回空）被击穿"
+
+
+def test_fuse_drops_vector_only_but_keeps_same_row_with_bm25():
+    """同一条行：有 BM25 贡献 → 留下；没有 → 若分数低于地板则丢弃。"""
+    fusion = RRFFusion(bm25_weight=0.4, vector_weight=0.3, rule_weight=0.3)
+    row = {**_row(177, "牡蛎肽粉"), "similarity": 0.5}
+
+    with_bm25 = fusion.fuse(bm25_results=[dict(row)], vector_results=[dict(row)], query="牡蛎肽粉")
+    assert [r["id"] for r in with_bm25] == [177]
+
+    vector_only = fusion.fuse(bm25_results=[], vector_results=[dict(row)], query="牡蛎肽粉")
+    assert vector_only == [], "纯向量路不应绕过地板"
+
+
+def test_fused_bm25_rank_score_is_weight_limited():
+    """把地板标定的数学前提写死，避免有人调权重后本修复静默失效。"""
+    worst_bm25_only = 0.4 * (1.0 / (K_RRF + 1))
+    assert worst_bm25_only < MIN_FUSED_SCORE
+    both_paths = 0.4 * (1.0 / (K_RRF + 1)) + 0.3 * (1.0 / (K_RRF + 1))
+    assert both_paths > MIN_FUSED_SCORE

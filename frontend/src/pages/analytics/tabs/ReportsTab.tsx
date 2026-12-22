@@ -3,6 +3,7 @@
  * 使用 Card+CardHeader+CardContent 统一卡片样式
  */
 import React, { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { logger } from '@/utils/safeLogger'
 import {
   FileText, Download, Clock, Plus,
@@ -35,6 +36,7 @@ interface Props {
 }
 
 export default function ReportsTab({ filters }: Props) {
+  const { t } = useTranslation()
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [showGenerator, setShowGenerator] = useState(false)
@@ -211,7 +213,7 @@ export default function ReportsTab({ filters }: Props) {
       <div className="flex items-center justify-center py-16">
         <div className="flex flex-col items-center gap-[var(--space-apple-sm)]">
           <Loader2 className="w-6 h-6 text-[var(--color-primary-text)] animate-spin" />
-          <span className="text-sm text-[var(--text-muted)]">正在加载报表模板…</span>
+          <span className="text-sm text-[var(--text-muted)]">{t('pages.analytics.loading')}</span>
         </div>
       </div>
     )

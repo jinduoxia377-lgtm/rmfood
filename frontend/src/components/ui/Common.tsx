@@ -179,6 +179,7 @@ export function Pagination({
   onPageChange,
   className,
 }: PaginationProps) {
+  const { t } = useTranslation()
   // 优先使用兼容模式
   const _page = currentPage ?? page ?? 1
   const totalPages = tp ?? (pageSize && total ? Math.ceil(total / pageSize) : 1)
@@ -200,64 +201,74 @@ export function Pagination({
 
   const pages = getPageNumbers()
 
+  /* 触控目标统一 44px（WCAG 2.5.5）；移动端只留上一页/下一页 + 「第 X / Y 页」，
+     避免 7 个页码按钮把 390px 视口撑破。文案走 common.pagination* 三语键。 */
+  const navButton =
+    'inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-Apple-sm)] text-sm transition-colors border border-[var(--border-color)] hover:bg-[var(--bg-tertiary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent'
+
   return (
-    <nav className={cn('flex items-center justify-between gap-4', className)} aria-label="分页">
+    <nav
+      className={cn('flex items-center justify-between gap-3', className)}
+      aria-label={t('common.paginationLabel', { defaultValue: 'Pagination' })}
+    >
       {/* 信息 */}
-      <span className="text-sm text-neutral-500 dark:text-neutral-400">
-        共 <span className="font-medium text-neutral-700 dark:text-neutral-300">{total ?? (tp ? _page * 10 : 0)}</span> 条
+      <span className="min-w-0 truncate text-xs text-[var(--text-muted)] sm:text-sm">
+        {total !== undefined
+          ? t('common.paginationTotal', { count: total })
+          : t('common.paginationPage', { current: _page })}
       </span>
 
-      {/* 页码 */}
-      <div className="flex items-center gap-1">
-        {/* 上一页 */}
+      <div className="flex shrink-0 items-center gap-1">
         <button
+          type="button"
           onClick={() => onPageChange(_page - 1)}
           disabled={_page <= 1}
-          className={cn(
-            'inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm transition-all duration-150',
-            'border border-neutral-200 dark:border-neutral-700',
-            'hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-600',
-            'disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent',
-          )}
-          aria-label="上一页"
+          className={navButton}
+          aria-label={t('common.paginationPrev', { defaultValue: 'Previous' })}
         >
           <ChevronLeft size={16} />
         </button>
 
-        {/* 页码按钮 */}
-        {pages.map((p, i) =>
-          p === '...' ? (
-            <span key={`dots-${i}`} className="w-8 h-8 flex items-center justify-center text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">
-              ...
-            </span>
-          ) : (
-            <button
-              key={p}
-              onClick={() => onPageChange(p)}
-              className={cn(
-                'w-8 h-8 rounded-lg text-sm font-medium transition-all duration-150',
-                p === _page
-                  ? 'bg-primary-container text-primary-main shadow-sm shadow-primary-600/20'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800',
-              )}
-              aria-current={p === _page ? 'page' : undefined}
-            >
-              {p}
-            </button>
-          ),
-        )}
+        {/* 页码按钮：移动端隐藏，改由「当前页 / 总页数」承担 */}
+        <div className="hidden items-center gap-1 sm:flex">
+          {pages.map((p, i) =>
+            p === '...' ? (
+              <span
+                key={`dots-${i}`}
+                className="flex h-11 w-8 items-center justify-center text-sm text-[var(--text-muted)]"
+                aria-hidden="true"
+              >
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                onClick={() => onPageChange(p)}
+                className={cn(
+                  'h-11 min-w-[44px] rounded-[var(--radius-Apple-sm)] px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]',
+                  p === _page
+                    ? 'bg-[var(--color-primary-container)] text-[var(--color-primary-text)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]',
+                )}
+                aria-current={p === _page ? 'page' : undefined}
+              >
+                {p}
+              </button>
+            ),
+          )}
+        </div>
 
-        {/* 下一页 */}
+        <span className="px-1 text-xs text-[var(--text-muted)] sm:hidden" aria-hidden="true">
+          {_page} / {totalPages}
+        </span>
+
         <button
+          type="button"
           onClick={() => onPageChange(_page + 1)}
           disabled={_page >= totalPages}
-          className={cn(
-            'inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm transition-all duration-150',
-            'border border-neutral-200 dark:border-neutral-700',
-            'hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-600',
-            'disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent',
-          )}
-          aria-label="下一页"
+          className={navButton}
+          aria-label={t('common.paginationNext', { defaultValue: 'Next' })}
         >
           <ChevronRight size={16} />
         </button>

@@ -2108,7 +2108,13 @@ section[id] {
    移动端救援再叠 !important，以压过 mobile.css 的 (0,0,2)+!important。
    仅作用于 zh —— en/de 的拉丁负字距与 600 字重保持不变。
    ═══════════════════════════════════════════════════════════════════════════════ */
-html[lang^="zh"] .lp-root :is(h1, h2, h3, h4) {
+/* ⚠️ 作用域是 `.lp-root main`，不是 `.lp-root` —— 共享页脚 SiteFooter 渲染在
+   `.lp-root` 之内但在 `<main>` 之外（实测：.lp-root 下 15 个标题，12 个在 main 内，
+   3 个是页脚的 .sf-heading）。原写法 `.lp-root :is(h1,h2,h3,h4)` 会把页脚列标题的
+   font-weight 从 600 一并压成 400，实测深色 /landing 的列标题变成
+   12.8px/400/#cbd5e1，与法务小字 12px/400/#cbd5e1 同色同重、只差 0.8px，层级塌陷。
+   页脚不是落地页内容，不该吃落地页的 CJK 归零。 */
+html[lang^="zh"] .lp-root main :is(h1, h2, h3, h4) {
   letter-spacing: 0;
   font-weight: 400;
   font-synthesis-weight: none;
@@ -2116,10 +2122,11 @@ html[lang^="zh"] .lp-root :is(h1, h2, h3, h4) {
 
 /* 移动端：把被 mobile.css 压平的标题还回九档刻度。
    --fs-h1 在此视口自动降到 clamp 下限 1.8rem(28.8px)、--fs-h2 到 1.5rem(24px)，
-   相对正文 16px 仍有 1.8× / 1.5×，首屏层级恢复。 */
+   相对正文 16px 仍有 1.8× / 1.5×，首屏层级恢复。
+   `.main` 限定同上：否则页脚列标题（若为 h2）会被 !important 拉到 24px。 */
 @media (max-width: 767px) {
-  .lp-root h1 { font-size: var(--fs-h1, 1.8rem) !important; }
-  .lp-root h2 { font-size: var(--fs-h2, 1.5rem) !important; }
+  .lp-root main h1 { font-size: var(--fs-h1, 1.8rem) !important; }
+  .lp-root main h2 { font-size: var(--fs-h2, 1.5rem) !important; }
 }
 
 /* ── CJK 孤字治理 ─────────────────────────────────────────────────────────────   实测 /landing 首屏导语（.lp-body, 512px / 16px ≈ 32 字/行）104 字断 3 行，
@@ -2128,7 +2135,10 @@ html[lang^="zh"] .lp-root :is(h1, h2, h3, h4) {
    没有空格，pretty 在纯 CJK 上等于 no-op（HomePage.css 里已有同样的结论记录）。
    balance 在 Chrome 中对 ≤6 行的块生效，更长的段落自动回退到正常断行，
    故对长文无害。仅 zh —— 拉丁文保留默认断行（避免把英文改成"逐行等长"）。 */
-html[lang^="zh"] .lp-root :is(p, li) {
+/* `.main` 限定同理：页脚的联系方式 `li` 与品牌陈述 `p` 若吃到 balance，
+   实测陈述从 34/17 字、544px 被压成 26/25 字、416px —— balance 靠收窄行盒
+   来平衡行宽，用在正文段落上等于把行宽改小。页脚不受落地页排版影响。 */
+html[lang^="zh"] .lp-root main :is(p, li) {
   text-wrap: balance;
 }
 

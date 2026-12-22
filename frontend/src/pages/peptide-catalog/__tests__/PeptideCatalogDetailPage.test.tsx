@@ -110,11 +110,11 @@ describe('PeptideCatalogDetailPage', () => {
     expect(identity.querySelector('.catalog-dict__lead')?.textContent).toBe(
       '明胶酶解多肽混合物，约 300–3000 Da；含羟脯氨酸二肽 Pro-Hyp、Hyp-Gly 可经 PEPT1 吸收；证据集中于皮肤水分与弹性',
     );
-    // 四行身份要素：原料来源 / 代表序列 / 分子量 / 中国类别
+    // 四行身份要素：原料来源 / 序列 / 分子量 / 中国类别
     const labels = within(identity)
       .getAllByRole('term')
       .map((cell) => cell.textContent);
-    expect(labels).toEqual(['原料来源', '代表序列 / 组成', '分子量', '中国类别']);
+    expect(labels).toEqual(['原料来源', '序列 / 组成', '分子量（Da）', '中国类别']);
 
     // productLine 只在 2/24 有值，且带工艺参数，已移出简介、也不再渲染成表格
     expect(screen.queryByRole('table', { name: '产品线事实' })).not.toBeInTheDocument();
@@ -418,5 +418,41 @@ describe('PeptideCatalogDetailPage 词典式区块', () => {
     for (const dt of safetySection.querySelectorAll('dt')) {
       expect(dt.textContent ?? '').not.toMatch(/[\u4e00-\u9fff]/);
     }
+  });
+});
+
+/**
+ * hero 图位（标本位方案）。
+ *
+ * 只有拿到「产品名 ↔ 辞条名」一一对应的条目才出图；其余条目不出图也不留空容器，
+ * 否则 60 条里 53 条会出现空白方框。
+ */
+describe('PeptideCatalogDetailPage hero 图位', () => {
+  it('有产品图的条目渲染 4:3 标本位图，且不带文本', async () => {
+    renderDetail('LP-22');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
+
+    const img = document.querySelector('.catalog-hero__image--plate') as HTMLImageElement | null;
+    expect(img).not.toBeNull();
+    expect(img!.getAttribute('src')).toMatch(/^\/peptides\/[^/]+_4x3\.webp$/);
+    // 装饰图：alt 必须为空，否则会把未翻译的中文漏进 en/de 页面
+    expect(img!.getAttribute('alt')).toBe('');
+    // 固定尺寸，避免图片加载时把下方正文顶下去
+    expect(img!.getAttribute('width')).toBe('320');
+    expect(img!.getAttribute('height')).toBe('240');
+    expect(img!.getAttribute('loading')).toBe('eager');
+  });
+
+  it('没有产品图的条目不出图位，也不留空容器', async () => {
+    renderDetail('LP-13');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
+
+    expect(document.querySelector('.catalog-hero__image--plate')).toBeNull();
+    // 双栏容器整体不渲染，标题回落到 header 的直接子节点（原单栏版式）
+    expect(document.querySelector('.catalog-hero__head')).toBeNull();
+    expect(document.querySelector('.catalog-hero__main')).toBeNull();
+    const header = document.querySelector('header.catalog-hero')!;
+    expect(header.querySelector(':scope > h1.catalog-hero__title')).not.toBeNull();
+    expect(header.querySelector(':scope > p.catalog-hero__eyebrow')).not.toBeNull();
   });
 });

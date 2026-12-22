@@ -4,7 +4,9 @@
  * 根据药材名称显示对应图片
  */
 import { useState, useEffect } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { databaseApi } from '@/api/database';
+import { resolveMediaUrl } from '@/utils/mediaUrl';
 
 interface HerbImageProps {
   herbName: string;
@@ -54,7 +56,7 @@ export function HerbImage({ herbName, className = '', fallbackIcon = DEFAULT_HER
   if (isLoading) {
     return (
       <div className={`flex items-center justify-center bg-neutral-100 dark:bg-neutral-800 rounded-lg ${className}`}>
-        <div className="w-4 h-4 border-2 border-primary-400 border-t-transparent rounded-full animate-spin" />
+        <RhineLoader size="xs" decorative />
       </div>
     );
   }
@@ -69,7 +71,7 @@ export function HerbImage({ herbName, className = '', fallbackIcon = DEFAULT_HER
 
   return (
     <img
-      src={imageUrl}
+      src={resolveMediaUrl(imageUrl)}
       alt={herbName}
       className={`${className} object-cover rounded-lg`}
       onError={() => setError(true)}

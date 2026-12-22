@@ -1,5 +1,6 @@
 """FieldMapper 单元测试"""
 import pytest
+
 from app.services.import_engine.adapters.base import FieldMapper
 
 
@@ -10,7 +11,7 @@ class TestFieldMapper:
         """测试添加映射关系"""
         mapper = FieldMapper()
         mapper.add(source="name", target="product_name", required=False, default=None, transform=None)
-        
+
         # 内部应该有映射记录
         assert len(mapper.mappings) == 1
         assert mapper.mappings[0].source == "name"
@@ -21,10 +22,10 @@ class TestFieldMapper:
         mapper = FieldMapper()
         mapper.add(source="name", target="product_name")
         mapper.add(source="price", target="price")
-        
+
         row = {"name": "Test Product", "price": "99.99"}
         mapped, errors = mapper.map(row)
-        
+
         assert len(errors) == 0
         assert mapped["product_name"] == "Test Product"
         assert mapped["price"] == "99.99"
@@ -33,10 +34,10 @@ class TestFieldMapper:
         """测试必填字段缺失的情况"""
         mapper = FieldMapper()
         mapper.add(source="name", target="product_name", required=True)
-        
+
         row = {"price": "99.99"}  # name 缺失
         mapped, errors = mapper.map(row)
-        
+
         assert len(errors) > 0
         # mapped 应该是 None 或空字典（因为没有必要字段）
         assert mapped is None or len(mapped) == 0
@@ -45,10 +46,10 @@ class TestFieldMapper:
         """测试转换函数"""
         mapper = FieldMapper()
         mapper.add(source="name", target="product_name", transform="upper")
-        
+
         row = {"name": "test product"}
         mapped, errors = mapper.map(row)
-        
+
         assert len(errors) == 0
         assert mapped["product_name"] == "TEST PRODUCT"  # 应该已转为大写
 
@@ -56,10 +57,10 @@ class TestFieldMapper:
         """测试默认值填充"""
         mapper = FieldMapper()
         mapper.add(source="name", target="product_name", default="Default Name")
-        
+
         row = {}  # 空行，使用默认值
         mapped, errors = mapper.map(row)
-        
+
         assert len(errors) == 0
         assert mapped["product_name"] == "Default Name"
 
@@ -69,8 +70,8 @@ class TestFieldMapper:
         mapper.add(source="code", target="external_id")
         mapper.add(source="product_name", target="product_name")
         mapper.add(source="brand", target="brand")
-        mapper.add(source("category", target="category"))
-        
+        mapper.add(source="category", target="category")
+
         row = {
             "code": "SKU001",
             "product_name": "Super Widget",
@@ -78,7 +79,7 @@ class TestFieldMapper:
             "category": "Electronics"
         }
         mapped, errors = mapper.map(row)
-        
+
         assert len(errors) == 0
         assert mapped["external_id"] == "SKU001"
         assert mapped["product_name"] == "Super Widget"
@@ -90,14 +91,14 @@ class TestFieldMapper:
         mapper = FieldMapper()
         mapper.add(source="name", target="product_name")
         mapper.add(source="price", target="price")
-        
+
         row = {
             "name": "Test",
             "price": "100",
             "extra_field": "ignored"  # 这个字段应该被忽略
         }
         mapped, errors = mapper.map(row)
-        
+
         assert len(errors) == 0
         assert mapped["product_name"] == "Test"
         assert mapped["price"] == "100"

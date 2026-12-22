@@ -214,6 +214,28 @@ interface HighContrastColors {
 
 ---
 
+### 2.4 品牌标识色（独立色层）
+
+> ⚠️ **命名冲突提示**：第 2.3 节出现的 `--color-brand-primary / secondary / tertiary`
+> 是 **Apple HIG 风格的功能绿**，**不是**品牌标识色。运行时真正生效的标识色令牌是
+> `frontend/src/styles/tokens/base.css` 中的 `--color-brand-*`（标识蓝 `#3D3E99`）。
+
+| 层 | 令牌 | 值 | 用途 | 参与暗色反转 |
+|:---|:-----|:---|:-----|:-------------|
+| 功能主色 | `--color-primary-*` | `#26604C`（青瓷） | 按钮、选中态、焦点环、链接 | 是 |
+| 品牌标识色 | `--color-brand-*` | `#3D3E99`（标识蓝） | 标识资产、品牌面板、OG 图 | **否** |
+
+- 标识色是**资产**，不参与主题色阶：暗色下**换资产**（白底镂空），不得把蓝色提亮。
+- `--color-brand` **禁止**用作按钮 / 链接 / 选中态的交互实底；交互色统一走 `--color-primary-surface`。
+- 所有标识位统一经 `@/components/brand/BrandLogo` 渲染，禁止直写 `<img src="/brand/…">`。
+- 品牌面板内的次要文字与图标取 `--color-brand-200` 族，不得使用功能主色。
+
+完整的标识规范（资产清单、变体选择、表面规则、对比度、禁止项、资产流水线、
+检查清单）见 [docs/design/DESIGN.md · Brand Identity](./docs/design/DESIGN.md#brand-identity)，
+决策记录见 [ADR-048](./docs/adr/ADR-048-品牌标识资产系统与统一渲染入口.md)。
+
+---
+
 ## 3. 字体系统
 
 ### 3.1 字体栈定义

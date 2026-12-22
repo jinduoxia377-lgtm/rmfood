@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useRef } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { ChevronUp } from 'lucide-react'
 
 interface PullToRefreshProps {
@@ -81,7 +82,7 @@ export default function PullToRefresh({
         <div className="flex items-center gap-2 text-sm text-secondary-600 dark:text-secondary-700">
           {isRefreshing ? (
             <>
-              <div className="w-4 h-4 border-2 border-secondary-600 border-t-transparent rounded-full animate-spin" />
+              <RhineLoader size="xs" decorative />
               {refreshingText}
             </>
           ) : (

@@ -28,6 +28,7 @@ import { useNewsView } from './hooks/useNewsView';
 import { NewsBreadcrumb } from './components/NewsBreadcrumb';
 import { NewsCover } from './components/NewsCover';
 import { NewsArticleBody } from './components/NewsArticleBody';
+import { NewsFaq, NewsGeoSummary, NewsSources } from './components/NewsGeoBlocks';
 import { NewsRelated } from './components/NewsRelated';
 import { NewsShareBar } from './components/NewsShareBar';
 import { NewsState } from './components/NewsState';
@@ -134,6 +135,7 @@ export default function NewsDetailPage() {
   const published = formatNewsDate(article.publishedAt, locale);
   const updated = formatNewsDate(article.updatedAt, locale);
   const contentLocale = normalizeLocale(article.contentLocale);
+  const contentLanguage = article.contentLocale?.trim() || undefined;
   const hasCurrentTranslation = article.availableLocales.includes(requestedLang);
   const showNoTranslation = contentLocale !== requestedLang && !hasCurrentTranslation;
 
@@ -163,10 +165,16 @@ export default function NewsDetailPage() {
 
       <NewsBreadcrumb items={breadcrumbItems} />
 
-      <article className="news-detail">
+      <article
+        className="news-detail"
+        aria-labelledby="news-title"
+        lang={contentLanguage}
+      >
         <header className="news-detail__head">
           {categoryLabel && <p className="news-eyebrow">{categoryLabel}</p>}
-          <h1 className="news-title">{article.title}</h1>
+          <h1 id="news-title" className="news-title">
+            {article.title}
+          </h1>
           {article.summary && <p className="news-detail__lead">{article.summary}</p>}
 
           <div className="news-byline">
@@ -208,12 +216,14 @@ export default function NewsDetailPage() {
                 通用文案对读屏用户等于零信息（04-design §5.4）。 */}
             <NewsCover
               src={article.coverImage}
-              alt={article.title || t('pages.news.detail.coverAlt')}
+              alt={article.coverImageAlt || article.title || t('pages.news.detail.coverAlt')}
               className="news-cover"
               loading="eager"
             />
           </figure>
         )}
+
+        <NewsGeoSummary geo={article.geo} />
 
         {/* key 必须绑 slug：目标文章命中 React Query 缓存时详情不走 loading 分支，
             组件不会重挂，useNewsToc 的 effect（依赖 [containerRef, enabled]）就不会重跑，
@@ -228,6 +238,9 @@ export default function NewsDetailPage() {
             ) : undefined
           }
         />
+
+        <NewsFaq faq={article.geo?.faq} />
+        <NewsSources citations={article.geo?.citations} />
 
         <footer className="news-detail__footer">
           {article.tags.length > 0 && (

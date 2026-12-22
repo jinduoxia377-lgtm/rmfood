@@ -7,20 +7,40 @@ SynergyEngine 协同机制计算模块 (第 1 部分)
 3. 结构稳定性协同 (Gibbs 自由能模型)
 """
 
+import importlib.util
 import logging
 import math
+import threading
 from typing import List, Optional
-
-try:
-    from scipy.special import expit
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
 
 from .synergy_models import (
     MechanismType,
     SynergyScore,
 )
+
+# scipy.special.expit 导入约 1s，而启动链只需要 SynergyEngine 的类定义。
+# HAS_SCIPY 保留「是否安装」语义（find_spec 不触发导入），
+# 真正的 scipy 模块在首次计算 Gibbs 稳定性评分时才加载。
+HAS_SCIPY = importlib.util.find_spec("scipy") is not None
+
+_scipy_expit = None  # 缓存 scipy.special.expit；False 表示导入失败
+_scipy_expit_lock = threading.Lock()
+
+
+def _get_scipy_expit():
+    """惰性导入 scipy.special.expit；不可用时返回 None（回退纯 Python 实现）。"""
+    global _scipy_expit
+    if _scipy_expit is None:
+        with _scipy_expit_lock:
+            if _scipy_expit is None:
+                try:
+                    from scipy.special import expit as _expit
+                except ImportError:
+                    _scipy_expit = False
+                else:
+                    _scipy_expit = _expit
+    return _scipy_expit or None
+
 
 logger = logging.getLogger(__name__)
 
@@ -346,7 +366,8 @@ class SynergyCalculatorMixin1:
         # 4. 稳定性评分 (sigmoid 函数映射到 [0, 1])
         rt = self.config.R * temp / 1000  # 转换为 kJ/mol
         if rt > 0:
-            if HAS_SCIPY:
+            expit = _get_scipy_expit()
+            if expit is not None:
                 stability_score = expit(-delta_g_final / rt)
             else:
                 stability_score = 1.0 / (1.0 + math.exp(delta_g_final / rt))

@@ -95,7 +95,13 @@ def _json_with_cache(
 
 
 def _xml_response(
-    request: Request, xml: str, *, etag: str, cache_control: str, extra_headers: dict[str, str] | None = None
+    request: Request,
+    xml: str,
+    *,
+    etag: str,
+    cache_control: str,
+    extra_headers: dict[str, str] | None = None,
+    media_type: str = "application/xml; charset=utf-8",
 ) -> Response:
     headers: dict[str, str] = {"ETag": etag, "Cache-Control": cache_control}
     if extra_headers:
@@ -104,7 +110,7 @@ def _xml_response(
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     return Response(
         content=xml,
-        media_type="application/xml; charset=utf-8",
+        media_type=media_type,
         headers=headers,
     )
 
@@ -464,6 +470,7 @@ async def news_rss(
         xml,
         etag=etag,
         cache_control="public, max-age=300, s-maxage=300",
+        media_type="application/rss+xml; charset=utf-8",
     )
 
 
@@ -549,8 +556,14 @@ async def get_news_detail(
         payload = await news_service.public_detail(db, slug=slug, locale=locale_code)
         news_service.cache_set(cache_key, payload, news_service.CACHE_TTL_DETAIL)
     etag = news_service.make_etag(version, "detail", locale_code, slug)
+    # 详情必须能被「下线」立刻影响：浏览器每次重验证（命中 ETag 仍是 304，几乎零成本），
+    # CDN 只缓存 60s。原先 max-age=600 会让已下线稿件在读者浏览器里继续显示 10 分钟。
     return _json_with_cache(
-        request, response, payload, etag=etag, cache_control="public, max-age=600, s-maxage=600"
+        request,
+        response,
+        payload,
+        etag=etag,
+        cache_control="public, max-age=0, s-maxage=60, must-revalidate",
     )
 
 

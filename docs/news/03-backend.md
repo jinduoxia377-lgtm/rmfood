@@ -802,3 +802,122 @@ cd D:\RMFOODFP\backend
 **关键风险**：①生产全局限流 30 rpm/IP 会卡死公开新闻（P0，上线前必须放行 `/api/v1/public/` 或提额）；②4 worker + Redis L2 默认关，靠 `max(updated_at)` 进缓存 key + 短 TTL；③阅读上报 POST 会被审计中间件落库，须加 `exclude_paths`；④无 HTML 清洗依赖，正文锁 Markdown-only；⑤DB 迁移落后一个 revision；⑥与 01/02 存在状态集（offline 410）、分类 URL、admin 类型等契约冲突，联调前需裁决。
 
 **工作量**：后端约 9.6 人日。
+
+---
+
+## 变更记录 · 第三轮（2026-12-20，封面图专项）
+
+### 1. 乐观锁误判（P0，影响全部保存）
+
+`_check_optimistic_lock` 依赖 `_same_instant`，原本按**微秒**比较 `updated_at`。但对外线格式 `iso_utc()` 只序列化到秒，而 DB 的 `TIMESTAMPTZ` 带微秒——前端把刚 `GET` 到的 `updated_at` 原样回传也必然不等，于是**每一次 `PUT` 都返回 409 `EDIT_CONFLICT`**（编辑器自动保存、手动保存、换封面全部失败）。
+
+修复：`_same_instant` 统一截到秒再比较（两侧都先 `as_naive_utc`）。新增回归用例 `test_update_with_returned_updated_at_succeeds`：用 GET 拿到的 `updated_at` 连续保存两次都必须 200。
+
+### 2. 公开详情新增 `ogImage`
+
+`_build_detail` 增加 `ogImage: article.og_image_url`（管理端可单独指定社交分享图，未填由前端回退封面图）。列表接口仍只给 `coverImage` / `coverImageAlt`，避免列表多传无用字段。
+
+新增用例 `test_detail_cover_and_og_image_fields`：断言三个字段存在、种子稿件 `ogImage` 为空，写入后原样返回。
+
+### 3. 图片上传接口行为（复核，未改代码）
+
+`POST /api/v1/admin/news/uploads`（权限 `news:update`）实测返回：
+
+| 场景 | 状态码 | error_code |
+|:---|:---|:---|
+| 正常 PNG/JPEG | 200 + `{url,width,height,mime,size}` | — |
+| 非图片（伪造扩展名） | 415 | `UNSUPPORTED_IMAGE_TYPE` |
+| 超过 8MB | 413 | `IMAGE_TOO_LARGE` |
+
+上传后的文件由 `app.mount("/uploads", StaticFiles(...))` 提供，实测 `200 image/webp`。**注意**：上传失败的前端根因是请求头（见 02-frontend.md §17），接口本身没问题。
+
+## 变更记录 · 第四轮（2026-12-20 晚，收尾）
+
+### 1. en/de 分类与标签接口 500（P0，真实线上缺陷）
+
+`GET /api/v1/public/news/categories?locale=en-US` 与 `.../tags?locale=de-DE` 直接 **500**：
+
+```
+TypeError: Boolean value of this clause is not defined
+  news_service.py:1155 in public_tags
+  .where(*([public_list_condition()] + ([localized] if localized else [])))
+```
+
+`localized_condition()` 对 en/de 返回 SQLAlchemy 表达式、对 zh-CN 返回 `None`；而 `if <表达式>` 会触发 `ClauseElement.__bool__` 抛异常。**只有中文站是好的，英德两站一进新闻页就有三个 500**（分类、标签、以及依赖它们的侧栏）。
+
+修复：`conditions = [public_list_condition()]; if localized is not None: conditions.append(localized)`（`public_categories` / `public_tags` 各一处）。
+
+新增回归用例 `test_categories_and_tags_localized_locale`（en-US / de-DE 参数化）。
+
+### 2. 下线 / 归档 / 审核接口要求必填 body
+
+`payload: ReasonIn` 声明为必填请求体，任何直接 `POST` 不带 body 的调用方都会得到 `422 body: Field required`。前端 axios 恰好会发 `{}` 所以没暴露，但脚本/其它服务会踩。
+
+修复：三处签名改为 `request: Request, payload: ReasonIn | None = None`，取用时 `payload.reason if payload else None`。新增用例 `test_unpublish_accepts_empty_body`。
+
+### 3. 详情缓存策略（下线要立刻生效）
+
+`Cache-Control` 从 `public, max-age=600, s-maxage=600` 改为：
+
+```
+public, max-age=0, s-maxage=60, must-revalidate
+```
+
+原因：稿件下线后，读者浏览器仍会在 10 分钟内命中本地缓存继续看到全文（撤稿场景不可接受）。现在浏览器每次重验证（ETag 命中仍是 304，成本极低），CDN 侧 60 秒。列表/分类/标签/XML 维持原值。
+
+### 4. 第四轮验证
+
+| 检查项 | 结果 |
+|:---|:---|
+| `pytest tests/test_news_public_api.py` | 22 通过 |
+| `pytest tests/test_news_admin_api.py` | 19 通过 |
+| 三语 `categories` / `tags` 实测 | zh-CN / en-US / de-DE 全部 200 |
+
+
+## 变更记录 · 第五轮（2026-12-21 夜，v1.2 GEO / 译文实时化）
+
+### 1. 数据模型：`geo_*` 六个字段
+
+迁移 `backend/alembic/versions/20261221_000002_add_news_geo_fields.py`（`down_revision = "20261221_000001"`，已 apply，head 现为 `20261221_000002`），用 `op.batch_alter_table` 同时给两张表加列：
+
+| 列 | 类型 | 公开 | 说明 |
+|:---|:---|:---|:---|
+| `geo_answer` | `Text NULL` | 是 | AI 摘要（答案先行，1–3 句） |
+| `geo_takeaways` | `JSONB` 默认 `[]` | 是 | 关键要点，≤8 条 |
+| `geo_faq` | `JSONB` 默认 `[]` | 是 | `[{question, answer}]`，≤10 组 |
+| `geo_citations` | `JSONB` 默认 `[]` | 是 | `[{title, url, publisher}]`，≤20 条 |
+| `geo_entities` | `JSONB` 默认 `[]` | 是 | 核心实体/术语，≤20 个 |
+| `geo_target_queries` | `JSONB` 默认 `[]` | **否** | 目标问题，仅内部编辑参考 |
+
+`news_articles`（中文稿）与 `news_article_translations` 各一套——译文可以有自己的 GEO，不必等中文稿。
+
+### 2. 写契约
+
+- `ArticleIn` 与译文 payload 都接受这 6 个字段；`seo_keywords` / `geo_*` 采用**显式存在才覆盖**（`"key" in payload`），因此部分更新不会把未提交的 GEO 字段清空。
+- 译文 payload 新增可选 `base_updated_at`：客户端把「读到的最新 `updated_at`」带回来做乐观锁。
+- `upsert_translation`（A29）与 `publish_translation`（A31）现在都返回**完整译文投影**（此前只回 id/locale），前端可直接用返回值回写缓存，不必二次拉取。
+- 冲突判定用 `_same_instant()` 把微秒截到秒再比较：Postgres 存微秒、JSON 序列化会丢精度，不截断会把自己刚存的值判成过期（实测踩过）。
+
+### 3. 读契约
+
+- 公开详情新增 `geo: {answer, takeaways, faq, citations, entities}`，由 `_geo_view(article, translation)` 生成：**逐字段「译文优先，缺则回落中文稿」**。所以只翻了正文、没填 GEO 的译文不会把中文 GEO 抹掉。
+- `geo_target_queries` 永不进公开响应。
+- 公开详情同时返回 `canonicalSlug`（该语言真实存在的 slug），供前端拼 hreflang。
+
+### 4. 已知缺口（本轮未修，记录在案）
+
+`MUTABLE_WHILE_PUBLISHED` 目前只是文档常量，真正的发布态拦截只针对 `CONTENT_FIELDS = {title, subtitle, summary, content_markdown}`。因此：
+
+- `geo_*` 在已发布稿件上**可以直接改**（与 `seo_*` 一致，符合预期）；
+- 但同样意味着任何不在 `CONTENT_FIELDS` 里的未来字段默认都可改。若要收紧，应把拦截改成白名单判定，而不是继续往黑名单里加字段。
+- 前端对已发布/定时稿件**关闭自动保存**（正文受内容锁），所以改 GEO 必须手动点「保存」——这是既有设计，本轮 e2e 据此调整用例。
+
+### 5. 本轮验证
+
+| 检查项 | 结果 |
+|:---|:---|
+| `alembic upgrade head` | 已 apply，head = `20261221_000002` |
+| `pytest tests/test_news_geo_api.py` | 6 通过（新增） |
+| `pytest tests/test_news_public_api.py + test_news_admin_api.py + test_news_geo_api.py` | **47 通过** |
+| 公开详情实测 | `geo` 五字段齐备、`canonicalSlug` 正确、`geo_target_queries` 未泄漏 |
+| 管理端实测 | A29/A31 返回完整译文投影；`base_updated_at` 过期 → 409 `EDIT_CONFLICT` |

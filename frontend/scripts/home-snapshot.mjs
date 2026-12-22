@@ -516,7 +516,10 @@ ${footerHtml(brand)}
 /** 组装 #root 内的首屏可见静态快照（覆盖爬虫可读的关键正文）。根节点标记随语言。 */
 function buildBodySnapshot(home, code = 'zh-CN') {
   const brand = home.brand.name;
-  const { hero, about, pillars, dataAssets } = home;
+  const { hero, about, pillars, dataAssets, news } = home;
+  // v1.1：首页「最新动态」在静态快照里只写真实存在的标题/导语/「查看全部」链接。
+  // 卡片是运行时由 useLatestNews 拉取的，快照**不写任何卡片**（绝不编造新闻）。
+  const newsHref = `${code === 'zh-CN' ? '' : `/${code.slice(0, 2)}`}/news`;
 
   const pillarItems = pillars.items
     .map((p) => `        <div class="hp-card"><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p></div>`)
@@ -554,6 +557,12 @@ ${pillarItems}
         <h2 id="hp-data-title" class="hp-h2">${esc(dataAssets.title)}</h2>
         <p class="hp-lead">${esc(dataAssets.lead)}</p>
 ${dataItems}
+      </section>
+      <section id="news" class="hp-section" aria-labelledby="hp-news-title">
+        <span class="hp-eyebrow">${esc(news.eyebrow)}</span>
+        <h2 id="hp-news-title" class="hp-h2">${esc(news.title)}</h2>
+        <p class="hp-lead">${esc(news.lead)}</p>
+        <p class="hp-news-more"><a href="${newsHref}">${esc(news.viewAll)}</a></p>
       </section>
       <footer class="hp-footer"><span>${esc(brand)}</span> · ${esc(home.brand.slogan)}</footer>
     </div>`;

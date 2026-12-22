@@ -1,0 +1,177 @@
+/*
+ * news-teaser.css — 首页「最新动态」节（v1.1）
+ *
+ * 选择器统一以 `#hp-main.hp-home` 打头：本页 Tailwind 工具类优先级高于组件类，
+ * 历史上靠 `!important` 打补丁（守卫③锁死了计数）。提高特异性才是正解。
+ *
+ * 字号只用 --fs-* 九档令牌（守卫①②：字面值要在白名单、--text-* 计数只能降）。
+ * 骨架卡与真实卡同高：数据到达时布局不跳动。
+ */
+
+#hp-main.hp-home .hp-nw-head {
+  max-width: 44rem;
+  margin-bottom: var(--space-apple-xl);
+}
+
+#hp-main.hp-home .hp-nw-title {
+  margin: var(--space-apple-sm) 0 0;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-nw-lead {
+  margin: var(--space-apple-sm) 0 0;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead, 1.7);
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-home .hp-news-grid {
+  display: grid;
+  /* auto-fit：真实条数可能只有 2 条（置顶 + 1 篇），固定 3 列会留下一个空洞 */
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-apple-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* 骨架与真实卡片同高，避免数据到达时整段上移 */
+  min-height: 340px;
+}
+
+#hp-main.hp-home .hp-news-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-lg);
+  background: var(--bg-surface);
+  text-decoration: none;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+#hp-main.hp-home .hp-news-card:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+#hp-main.hp-home .hp-news-cover {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}
+
+/* 无封面的卡用同高色带占位，保证网格对齐（不编造任何图片/文案） */
+#hp-main.hp-home .hp-news-cover--empty {
+  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-canvas) 100%);
+  border-bottom: 1px solid var(--border-default);
+}
+
+#hp-main.hp-home .hp-news-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-apple-sm);
+  padding: var(--space-apple-lg);
+}
+
+#hp-main.hp-home .hp-news-cat {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-primary-text);
+}
+
+#hp-main.hp-home .hp-news-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--text-primary);
+  /* 三卡并排时标题最长两行，超出截断，保证卡片等高 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+#hp-main.hp-home .hp-news-summary {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+#hp-main.hp-home .hp-news-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: auto 0 0;
+  padding-top: var(--space-apple-sm);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-home .hp-news-skeleton {
+  min-height: 340px;
+  border-style: dashed;
+  background: var(--bg-surface);
+  opacity: 0.55;
+}
+
+#hp-main.hp-home .hp-news-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-apple-sm);
+  min-height: 180px;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-Apple-lg);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+#hp-main.hp-home .hp-news-empty p {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+
+#hp-main.hp-home .hp-news-more {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-apple-lg);
+}
+
+#hp-main.hp-home .hp-news-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-body);
+  color: var(--color-primary-text);
+  text-decoration: none;
+}
+
+#hp-main.hp-home .hp-news-more-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-news-grid {
+    grid-template-columns: minmax(0, 1fr);
+    /* 单列时三张卡纵向堆叠，骨架高度按一张卡预留即可（后续卡片是「新增内容」） */
+    min-height: 0;
+  }
+
+  #hp-main.hp-home .hp-news-skeleton {
+    min-height: 220px;
+  }
+}

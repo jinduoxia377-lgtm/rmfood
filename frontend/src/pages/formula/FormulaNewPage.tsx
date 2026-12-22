@@ -1,8 +1,10 @@
-﻿/**
+/**
  * 新建配方页 — Phase 6 专业增强版
  * 成分用量管理 + 上下按钮排序 + 配方实时预览 + 表单验证增强 + 实时分析
  */
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -135,6 +137,7 @@ function FieldErrorText({ field, errors }: { field: string; errors: FieldValidat
 
 export default function FormulaNewPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const toast = useToast();
 
   // 表单状态
@@ -775,13 +778,13 @@ export default function FormulaNewPage() {
                   </h3>
                   {recLoading ? (
                     <div className="flex items-center gap-2 text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                      <div className="w-4 h-4 border-2 border-[var(--color-primary-border)] border-t-primary-600 rounded-[var(--radius-pill)] animate-spin" />
+                      <RhineLoader size="xs" decorative />
                       正在分析推荐...
                     </div>
                   ) : recData && Array.isArray(recData) && recData.length > 0 ? (
                     <div className="grid gap-2">
                       {(Array.isArray(recData) ? recData : []).map((rec) => {
-                        const recId = typeof rec.id === 'number' ? rec.id : generateUniqueId();
+                        const recId = typeof rec.ingredient_id === 'number' ? rec.ingredient_id : generateUniqueId();
                         const isAdded = ingredients.some((ing) => ing.id === recId || ing.name === rec.name);
                         return (
                         <div
@@ -797,15 +800,15 @@ export default function FormulaNewPage() {
                               addHerbToIngredients({
                                 id: recId,
                                 name: rec.name,
-                                category: (rec as Record<string, unknown>).category as string || '',
-                                is_food_homology: (rec as Record<string, unknown>).is_food_homology as boolean || false,
+                                category: rec.category || '',
+                                is_food_homology: rec.is_food_homology || false,
                               });
                             }
                           }}
                         >
                           <div>
                             <p className="text-sm font-medium text-[var(--text-primary)]">{rec.name}</p>
-                            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{((rec as Record<string, unknown>).match_reasons as string[] | undefined)?.join(' · ') || ''}</p>
+                            <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{rec.match_reasons?.join(' · ') || ''}</p>
                           </div>
                           <span className="text-xs font-medium text-[var(--color-primary-text)]">
                             {rec.score}分
@@ -1051,7 +1054,7 @@ export default function FormulaNewPage() {
                           )}
                         </div>
                       ) : previewAnalysis.isRunning ? (
-                        <p className="text-xs text-[color:var(--text-muted)]">加载中...</p>
+                        <p className="text-xs text-[color:var(--text-muted)]">{t('common.loading')}</p>
                       ) : (
                         <p className="text-xs text-[color:var(--text-muted)]">暂无数据</p>
                       )}
@@ -1079,7 +1082,7 @@ export default function FormulaNewPage() {
                           )}
                         </div>
                       ) : previewAnalysis.isRunning ? (
-                        <p className="text-xs text-[color:var(--text-muted)]">加载中...</p>
+                        <p className="text-xs text-[color:var(--text-muted)]">{t('common.loading')}</p>
                       ) : (
                         <p className="text-xs text-[color:var(--text-muted)]">暂无数据</p>
                       )}
@@ -1107,7 +1110,7 @@ export default function FormulaNewPage() {
                           )}
                         </div>
                       ) : previewAnalysis.isRunning ? (
-                        <p className="text-xs text-[color:var(--text-muted)]">加载中...</p>
+                        <p className="text-xs text-[color:var(--text-muted)]">{t('common.loading')}</p>
                       ) : (
                         <p className="text-xs text-[color:var(--text-muted)]">暂无数据</p>
                       )}
@@ -1138,7 +1141,7 @@ export default function FormulaNewPage() {
                           )}
                         </div>
                       ) : previewAnalysis.isRunning ? (
-                        <p className="text-xs text-[color:var(--text-muted)]">加载中...</p>
+                        <p className="text-xs text-[color:var(--text-muted)]">{t('common.loading')}</p>
                       ) : (
                         <p className="text-xs text-[color:var(--text-muted)]">暂无数据</p>
                       )}
@@ -1508,7 +1511,7 @@ function HerbSearchDropdown({
     return (
       <div className="absolute z-20 mt-1 w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[var(--radius-Apple-md)] shadow-xl overflow-hidden">
         <div className="p-[var(--space-apple-sm)] text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-          <div className="w-4 h-4 border-2 border-[var(--color-primary-border)] border-t-primary-600 rounded-[var(--radius-pill)] animate-spin mx-auto" />
+          <RhineLoader size="xs" decorative className="mx-auto" />
         </div>
       </div>
     );

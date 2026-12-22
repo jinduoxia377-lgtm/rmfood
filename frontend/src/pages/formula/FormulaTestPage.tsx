@@ -3,6 +3,7 @@
  * 深度完善版：使用真实公式数据，对接实际 API
  */
 import { useState, useEffect } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useNavigate } from 'react-router-dom'
 import {
   Share2, Star, Calculator,
@@ -50,7 +51,7 @@ function TestPanel({
       </div>
       <p className="text-xs text-neutral-500 dark:text-neutral-400">{desc}</p>
       <Button variant="primary" size="sm" disabled={loading} onClick={handleRun}>
-        {loading ? <span className="flex items-center gap-2"><span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />运行中...</span> : runLabel}
+        {loading ? <span className="flex items-center gap-2"><RhineLoader size={12} tone="current" decorative />运行中...</span> : runLabel}
       </Button>
       {error && (
         <div className="p-3 rounded-lg bg-danger-50 dark:bg-danger-300/20 border border-danger-200 dark:border-danger-800 text-xs text-danger-600 dark:text-danger-700">

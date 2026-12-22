@@ -66,7 +66,10 @@ describe('FormulaNewPage', () => {
       </MemoryRouter>
     )
 
-    const createButton = screen.getByText('创建配方')
+    // 「创建配方」现在渲染两次：表单内提交按钮 + 移动端 sticky 提交栏。
+    // jsdom 不应用 CSS 媒体查询，md:hidden 不生效，故两个按钮都在 DOM 里。
+    // 取 [0] = 表单内按钮（DOM 顺序在前），两者同属一个 <form>，提交行为一致。
+    const createButton = screen.getAllByText('创建配方')[0]
     fireEvent.click(createButton)
 
     expect(await screen.findByText('配方名称不能为空')).toBeInTheDocument()
@@ -125,12 +128,12 @@ describe('FormulaNewPage', () => {
     fireEvent.change(effectInput, { target: { value: '增强免疫' } })
     fireEvent.keyDown(effectInput, { key: 'Enter' })
 
-    // 点击创建按钮
-    const createButton = screen.getByText('创建配方')
+    // 点击创建按钮（同上：桌面按钮 + 移动端 sticky 按钮各一个）
+    const createButton = screen.getAllByText('创建配方')[0]
     fireEvent.click(createButton)
 
     await waitFor(() => {
-      expect(screen.getByText('创建配方')).toBeInTheDocument()
+      expect(screen.getAllByText('创建配方').length).toBeGreaterThan(0)
     })
   })
 })

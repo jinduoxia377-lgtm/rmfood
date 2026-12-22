@@ -3,6 +3,7 @@
  * 提供虚拟滚动、数据分页、内存管理、懒加载等性能优化功能
  */
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronLeft, ChevronRight, Loader2, MemoryStick } from 'lucide-react'
 
@@ -33,6 +34,7 @@ export function VirtualizedList<T>({
   renderItem,
   className = '',
 }: VirtualScrollProps<T>) {
+  const { t } = useTranslation()
   const parentRef = useRef<HTMLDivElement>(null)
 
   const virtualizer = useVirtualizer({
@@ -74,7 +76,7 @@ export function VirtualizedList<T>({
               {isLoaderRow ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin text-primary-500" />
-                  <span className="ml-2 text-sm text-text-muted">加载更多数据...</span>
+                  <span className="ml-2 text-sm text-text-muted">{t('common.loadingMore')}</span>
                 </div>
               ) : (
                 renderItem(items[virtualItem.index], virtualItem.index)

@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useCallback, useEffect } from "react";
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useTranslation } from "react-i18next";
 import { databaseApi } from "@/api/database";
 import { activityLevel, ACTIVITY_LEVEL_TEXT_CLASS } from "@/services/activityMetrics";
@@ -435,7 +436,7 @@ export default function CrossSearchPanel({ initialHerbName = "", onHerbSelect }:
       {/* 加载状态 */}
       {loading && !result && (
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin w-8 h-8 border-3 border-[var(--color-secondary-border)] border-t-blue-600 rounded-[var(--radius-pill)] mr-3" />
+          <RhineLoader size="lg" decorative className="mr-3" />
           <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">{t("pages.database.crossSearch.executing")}</span>
         </div>
       )}

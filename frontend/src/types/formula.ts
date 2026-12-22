@@ -470,6 +470,7 @@ export interface OperationLogQueryParams {
   operator_id?: string;
   action?: OperationAction;
   target_type?: string;
+  target_id?: string;
   result?: 'success' | 'failure' | 'partial';
   sort_field?: 'created_at' | 'action' | 'operator_name';
   sort_order?: 'asc' | 'desc';

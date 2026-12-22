@@ -14,16 +14,17 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
   BookOpen,
+  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Landmark,
   Layers,
   Loader2,
   RefreshCw,
@@ -65,18 +66,13 @@ const SORT_LABEL_KEYS: Record<KnowledgeSourceSort, string> = {
 }
 
 /**
- * 列表网格列宽（表头与数据行共用，保证纵向对齐）：
- * 书名 / 朝代·作者 / 块数 / 字符数 / 导入日期 / 展开箭头
+ * 分页按钮基础样式。
+ * 触达目标：`min-h-9`（36px）—— 紧凑列表行操作的下限，Apple HIG 44px 的紧凑档。
  */
-const ROW_GRID_STYLE: CSSProperties = {
-  gridTemplateColumns:
-    'minmax(0, 2.4fr) minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 1.5rem',
-}
-
-/** 分页按钮基础样式 */
 const PAGER_BUTTON_CLASS =
-  'flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border border-[var(--border-color)] ' +
+  'inline-flex items-center justify-center gap-1 px-2.5 min-h-9 text-xs rounded-md border border-[var(--border-color)] ' +
   'text-[var(--text-secondary)] transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ' +
   'disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent'
 
 // ═══════════════════════════════════════════
@@ -178,7 +174,7 @@ function BooksStatCards({
                 <div className="h-6 w-20 mx-auto rounded bg-neutral-200 dark:bg-neutral-700 animate-pulse" />
               ) : (
                 <div
-                  className={clsx('text-base font-bold tabular-nums', card.accent)}
+                  className={clsx('text-base font-semibold tabular-nums', card.accent)}
                   title={isError ? t('ai.knowledge.booksLoadError') : formatNumber(card.value, language)}
                 >
                   {isError ? '—' : formatNumber(card.value, language, card.compact)}
@@ -214,10 +210,11 @@ function DynastyChips({
 
   const chipClass = (isActive: boolean) =>
     clsx(
-      'px-2.5 py-1 rounded-full text-xs border transition-colors',
+      'px-2.5 min-h-9 inline-flex items-center rounded-full text-xs border transition-colors',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
       isActive
         ? 'surface-primary border-primary-700 dark:border-primary-600'
-        : 'bg-white dark:bg-neutral-900 border-[var(--border-color)] text-[var(--text-secondary)] hover:border-primary-400 dark:hover:border-primary-600',
+        : 'bg-card border-[var(--border-color)] text-[var(--text-secondary)] hover:border-primary-400 dark:hover:border-primary-600',
     )
 
   return (
@@ -276,7 +273,7 @@ function BookDetail({ book }: { book: KnowledgeSource }) {
 
   return (
     <div className="px-3 pb-3 pt-1 bg-neutral-50/70 dark:bg-neutral-900/40">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
         {t('ai.knowledge.bookDetail')}
       </p>
       <dl className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
@@ -389,7 +386,7 @@ export function AncientBooksPanel() {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t('ai.knowledge.searchBooksPlaceholder')}
               aria-label={t('ai.knowledge.searchBooksPlaceholder')}
-              className="w-full pl-8 pr-8 py-1.5 text-sm border border-[var(--border-color)] rounded-lg bg-white dark:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full pl-8 pr-8 py-1.5 min-h-9 text-sm border border-[var(--border-color)] rounded-lg bg-card text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             />
             {listQuery.isFetching && (
               <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 animate-spin text-[var(--text-muted)]" />
@@ -406,7 +403,7 @@ export function AncientBooksPanel() {
               id="ancient-books-sort"
               value={sort}
               onChange={(e) => handleSortChange(e.target.value as KnowledgeSourceSort)}
-              className="px-2 py-1.5 text-xs border border-[var(--border-color)] rounded-lg bg-white dark:bg-neutral-900 text-[var(--text-secondary)] focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="px-2 py-1.5 min-h-9 text-xs border border-[var(--border-color)] rounded-lg bg-card text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -419,7 +416,7 @@ export function AncientBooksPanel() {
               onClick={() => void listQuery.refetch()}
               title={t('ai.knowledge.refresh')}
               aria-label={t('ai.knowledge.refresh')}
-              className="p-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               <RefreshCw
                 className={clsx(
@@ -433,7 +430,7 @@ export function AncientBooksPanel() {
 
         {/* 错误态 */}
         {listQuery.isError ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center px-4">
+          <div role="alert" className="flex flex-col items-center justify-center gap-2 py-12 text-center px-4">
             <AlertCircle className="w-6 h-6 text-error-500" />
             <p className="text-sm text-error-600 dark:text-error-400">
               {t('ai.knowledge.booksLoadError')}
@@ -444,103 +441,120 @@ export function AncientBooksPanel() {
                 void listQuery.refetch()
                 if (statsQuery.isError) void statsQuery.refetch()
               }}
-              className="mt-1 px-3 py-1.5 text-xs rounded-lg surface-primary transition-colors"
+              className="mt-1 inline-flex items-center px-3 py-1.5 min-h-9 text-xs rounded-lg surface-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               {t('ai.knowledge.retry')}
             </button>
           </div>
         ) : listQuery.isLoading ? (
-          /* 加载骨架 */
-          <div className="p-4 space-y-2" aria-busy="true">
+          /* 加载骨架 —— 与最终卡片列表同构：每行「标题条 + 一行元信息」，不用表格骨架 */
+          <ul className="divide-y divide-[var(--border-color)]" aria-busy="true">
             {Array.from({ length: SKELETON_ROWS }).map((_, index) => (
-              <div
-                key={index}
-                className="h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 animate-pulse"
-              />
+              <li key={index} className="px-3 py-2.5 space-y-2">
+                <div className="h-4 w-2/5 max-w-[16rem] rounded bg-neutral-200 dark:bg-neutral-700 animate-pulse" />
+                <div className="flex flex-wrap gap-3">
+                  <div className="h-3 w-24 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" />
+                  <div className="h-3 w-16 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" />
+                  <div className="h-3 w-16 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" />
+                  <div className="h-3 w-20 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" />
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : !hasItems ? (
           /* 空态 */
-          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center px-4">
+          <div role="status" className="flex flex-col items-center justify-center gap-2 py-12 text-center px-4">
             <BookOpen className="w-6 h-6 text-[var(--text-muted)]" />
             <p className="text-sm text-[var(--text-muted)]">{t('ai.knowledge.noBooks')}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <div className="min-w-[680px]">
-              {/* 表头 */}
-              <div
-                className="grid gap-3 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] bg-neutral-50 dark:bg-neutral-800/50"
-                style={ROW_GRID_STYLE}
-              >
-                <span className="truncate">{t('ai.knowledge.bookTitle')}</span>
-                <span className="truncate">{t('ai.knowledge.dynasty')}</span>
-                <span className="truncate">{t('ai.knowledge.chunksLabel')}</span>
-                <span className="truncate">{t('ai.knowledge.charsLabel')}</span>
-                <span className="truncate">{t('ai.knowledge.importedAt')}</span>
-                <span aria-hidden="true" />
-              </div>
-
-              {/* 数据行（点击展开详情） */}
-              {items.map((book) => {
-                const isExpanded = expandedId === book.id
-                const meta = [book.dynasty, book.author].filter(Boolean).join(' · ')
-                return (
-                  <div
-                    key={book.id}
-                    className="border-t border-[var(--border-color)] first:border-t-0"
+          /*
+           * 弹性卡片列表（替代原 `min-w-[680px]` 表格）：
+           * 不再强制最小宽度、不再 `overflow-x-auto` —— 375px 下元信息自动折行，
+           * 全程无横向滚动；宽屏下元信息仍排成一行，信息密度与原表格一致。
+           */
+          <ul className="divide-y divide-[var(--border-color)]">
+            {items.map((book) => {
+              const isExpanded = expandedId === book.id
+              const meta = [book.dynasty, book.author].filter(Boolean).join(' · ')
+              const detailId = `ancient-book-detail-${book.id}`
+              return (
+                <li key={book.id}>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : book.id)}
+                    aria-expanded={isExpanded}
+                    aria-controls={isExpanded ? detailId : undefined}
+                    className="w-full flex items-start gap-2 px-3 py-2.5 min-h-11 text-left transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setExpandedId(isExpanded ? null : book.id)}
-                      aria-expanded={isExpanded}
-                      className="w-full grid gap-3 px-3 py-2.5 text-left items-center hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors"
-                      style={ROW_GRID_STYLE}
-                    >
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        <BookOpen className="w-3.5 h-3.5 flex-shrink-0 text-primary-600 dark:text-primary-500" />
+                    <BookOpen className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-primary-600 dark:text-primary-500" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-start justify-between gap-2">
                         <span
                           className="truncate text-sm font-medium text-[var(--text-primary)] dark:text-white"
                           title={book.display_name || book.title}
                         >
                           {book.display_name || book.title}
                         </span>
-                      </span>
-                      <span
-                        className="truncate text-xs text-[var(--text-secondary)]"
-                        title={meta || undefined}
-                      >
-                        {meta || '—'}
-                      </span>
-                      <span className="text-xs tabular-nums text-[var(--text-secondary)]">
-                        {formatNumber(book.chunk_count, language)}
-                      </span>
-                      <span className="text-xs tabular-nums text-[var(--text-secondary)]">
-                        {formatNumber(book.char_count, language)}
-                      </span>
-                      <span className="truncate text-xs text-[var(--text-muted)]">
-                        {formatDate(book.imported_at, language)}
-                      </span>
-                      <span className="flex items-center justify-end">
                         {isExpanded ? (
-                          <ChevronUp className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                          <ChevronUp className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[var(--text-muted)]" />
                         ) : (
-                          <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                          <ChevronDown className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[var(--text-muted)]" />
                         )}
                       </span>
-                    </button>
-                    {isExpanded && <BookDetail book={book} />}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+                      {/* 元信息：朝代·作者 / 块数 / 字符数 / 导入日期，弹性换行 */}
+                      <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
+                        <span className="inline-flex items-center gap-1 min-w-0">
+                          <Landmark
+                            className="w-3 h-3 flex-shrink-0 text-[var(--text-muted)]"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate" title={meta || undefined}>
+                            {meta || '—'}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Layers
+                            className="w-3 h-3 flex-shrink-0 text-[var(--text-muted)]"
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">{t('ai.knowledge.chunksLabel')}</span>
+                          {formatNumber(book.chunk_count, language)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Type
+                            className="w-3 h-3 flex-shrink-0 text-[var(--text-muted)]"
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">{t('ai.knowledge.charsLabel')}</span>
+                          {formatNumber(book.char_count, language)}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar
+                            className="w-3 h-3 flex-shrink-0 text-[var(--text-muted)]"
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">{t('ai.knowledge.importedAt')}</span>
+                          {formatDate(book.imported_at, language)}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                  {isExpanded && (
+                    <div id={detailId}>
+                      <BookDetail book={book} />
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         )}
 
         {/* 分页 */}
         {showPager && (
           <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-t border-[var(--border-color)]">
-            <span className="text-xs text-[var(--text-muted)] tabular-nums">
+            <span className="text-xs text-[var(--text-muted)] tabular-nums" aria-live="polite">
               {t('ai.knowledge.pageInfo', { current: currentPage, total: totalPages })}
             </span>
             <div className="flex items-center gap-1.5">

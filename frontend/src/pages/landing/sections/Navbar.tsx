@@ -10,10 +10,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Beaker, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/shadcn';
 import { useAuthStore } from '@/stores/auth';
-import { navLinks, navbarCTA, navbarAriaKeys, logoPath, logoSize, isImageLogo } from '../data/navbar';
+import { BrandLogo } from '@/components/brand/BrandLogo';
+import { navLinks, navbarCTA, navbarAriaKeys, logoHeight } from '../data/navbar';
 import { cn } from '@/lib/utils';
 
 export default function Navbar() {
@@ -95,30 +96,26 @@ export default function Navbar() {
     >
       <div className="max-w-6xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 h-full flex items-center justify-between">
 
-        {/* Logo */}
+        {/* Logo —— 真实品牌锁合（2026-12）
+            ≥sm：横版锁合（图形 + PEPTIDE + RHEIN MOLEKÜL），30px 高 ≈ 140px 宽；
+            <sm：仅图形，避免 140px 在 360px 视口挤掉菜单按钮。
+            不再拼接「RMFOOD」文字：字标已在资产内，重复即双标识。 */}
         <Link to="/" className="flex items-center gap-2.5 group min-h-[44px]" aria-label={t(navbarAriaKeys.brand)} style={{ color: 'var(--text-primary)' }}>
-          {isImageLogo ? (
-            <div className="shrink-0 rounded-[var(--radius-Apple-sm)] overflow-hidden" style={{ width: logoSize.image, height: logoSize.image }}>
-                <img
-                  src={logoPath}
-                  alt={t(navbarAriaKeys.logoAlt)}
-                  className="w-full h-full object-contain"
-                  fetchPriority="high"
-                />
-            </div>
-          ) : (
-            <div
-              className="shrink-0 rounded-[var(--radius-Apple-sm)] flex items-center justify-center transition-transform duration-200 group-hover:rotate-[-5deg]"
-              style={{ width: logoSize.image, height: logoSize.image, background: 'var(--color-primary-700, #047857)' }}
-            >
-              <Beaker size={logoSize.icon} color="white" strokeWidth={2.2} />
-            </div>
-          )}
-          <span
-            className="lp-brand-name font-bold text-[16px] tracking-tight leading-none"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {t('pages.home.brand.name')}
+          <span className="hidden sm:inline-flex transition-transform duration-200 group-hover:scale-[1.02]">
+            <BrandLogo
+              variant="full"
+              height={logoHeight}
+              priority
+              alt={t(navbarAriaKeys.logoAlt)}
+            />
+          </span>
+          <span className="sm:hidden transition-transform duration-200 group-hover:scale-[1.02]">
+            <BrandLogo
+              variant="mark"
+              height={30}
+              priority
+              alt={t(navbarAriaKeys.logoAlt)}
+            />
           </span>
         </Link>
 

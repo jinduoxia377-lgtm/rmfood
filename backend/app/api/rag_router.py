@@ -343,9 +343,24 @@ async def list_documents(
     return {"documents": filtered, "summary": summary}
 
 
-@router.get("/documents/{filename}/versions", summary="获取文档版本历史")
-async def get_document_versions(filename: str, current_user=Depends(get_current_active_user)):
-    """查询指定文档的版本历史（需认证，按当前租户过滤）"""
+@router.get("/documents/versions", summary="获取文档版本历史（filename 走查询参数，支持含 / 的古籍路径）")
+async def get_document_versions_by_query(
+    filename: str = Query(..., description="文档文件名，可含 /（如 ancient/本草纲目-明-李时珍.md）"),
+    current_user=Depends(get_current_active_user),
+):
+    """查询指定文档的版本历史（需认证，按当前租户过滤）。
+
+    为什么单独提供查询参数版本：路径参数版本 ``/documents/{filename}/versions``
+    使用默认 str 转换器，只能匹配单个路径段。古籍文件名形如
+    ``ancient/本草纲目-明-李时珍.md``，即使前端 ``encodeURIComponent`` 编码为
+    ``%2F``，ASGI 层也会先解码再路由，导致匹配失败（404）。
+    删除端点早已改用 ``{filename:path}``，但 ``:path`` 只能出现在路径末尾，
+    无法再追加 ``/versions`` 后缀，故此处改用查询参数。
+    """
+    return _document_versions_payload(filename, current_user)
+
+
+def _document_versions_payload(filename: str, current_user):
     user_id = str(current_user.id) if hasattr(current_user, 'id') else "system"
     versions = _version_mgr.get_all_versions(filename, user_id=user_id)
     if not versions:
@@ -363,6 +378,12 @@ async def get_document_versions(filename: str, current_user=Depends(get_current_
             for v in versions
         ],
     }
+
+
+@router.get("/documents/{filename}/versions", summary="获取文档版本历史（兼容旧路径，仅支持不含 / 的文件名）")
+async def get_document_versions(filename: str, current_user=Depends(get_current_active_user)):
+    """查询指定文档的版本历史（需认证，按当前租户过滤）"""
+    return _document_versions_payload(filename, current_user)
 
 
 @router.delete("/documents/{filename:path}", summary="从知识库删除文档")

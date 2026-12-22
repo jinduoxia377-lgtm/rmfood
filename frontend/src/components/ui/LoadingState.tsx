@@ -6,8 +6,10 @@
  */
 
 import React from'react'
-import { Loader2 } from'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Button, Progress } from'@/components/ui'
+import { RhineLoader } from'./RhineLoader'
+import { ProgressSpinner } from'./LoadingSpinner'
 
 interface LoadingStateProps {
  type?:'spinner' |'progress' |'skeleton'
@@ -26,6 +28,9 @@ export function LoadingState({
  remainingTime,
  onCancel,
 }: LoadingStateProps) {
+ const { t } = useTranslation()
+ const loadingText = message || t('common.loading')
+
  if (type ==='skeleton') {
  return <LoadingSkeleton />
  }
@@ -33,21 +38,10 @@ export function LoadingState({
  if (type ==='progress' && progress !== undefined) {
  return (
  <div className="flex flex-col items-center justify-center py-12 px-4">
- <div className="relative w-24 h-24 mb-6">
- <div className="absolute inset-0 rounded-full border-4 border-primary-200 dark:border-primary-800" />
- <div
- className="absolute inset-0 rounded-full border-4 border-primary-500 border-t-transparent animate-spin"
- style={{ animationDuration:'1s' }}
- />
- <div className="absolute inset-0 flex items-center justify-center">
- <span className="text-h2 font-semibold text-primary-700">
- {progress}%
- </span>
- </div>
- </div>
+ <ProgressSpinner progress={progress} size="lg" className="mb-6" />
 
  <h3 className="text-h2 font-semibold text-text-primary mb-2">
- {message ||'正在加载...'}
+ {loadingText}
  </h3>
 
  {subMessage && (
@@ -58,7 +52,7 @@ export function LoadingState({
 
  {remainingTime && (
  <p className="text-xs text-text-disabled mb-4">
- 预计还需 {remainingTime}
+ {t('common.remainingTime', { time: remainingTime })}
  </p>
  )}
 
@@ -66,7 +60,7 @@ export function LoadingState({
 
  {onCancel && (
  <Button variant="ghost" size="sm" onClick={onCancel}>
- 取消
+ {t('common.cancel')}
  </Button>
  )}
  </div>
@@ -75,10 +69,10 @@ export function LoadingState({
 
  return (
  <div className="flex flex-col items-center justify-center py-12 px-4">
- <Loader2 className="w-12 h-12 text-primary-500 animate-spin mb-4" />
+ <RhineLoader size="xl" className="mb-4" label={loadingText} />
 
  <h3 className="text-h2 font-semibold text-text-primary mb-2">
- {message ||'加载中...'}
+ {loadingText}
  </h3>
 
  {subMessage && (
@@ -89,7 +83,7 @@ export function LoadingState({
 
  {onCancel && (
  <Button variant="ghost" size="sm" onClick={onCancel} className="mt-2">
- 取消
+ {t('common.cancel')}
  </Button>
  )}
  </div>
@@ -126,11 +120,13 @@ export function GeneratingState({
  remainingTime,
  onCancel,
 }: GeneratingStateProps) {
+ const { t } = useTranslation()
+
  return (
  <LoadingState
  type="progress"
- message={message ||'正在生成配方...'}
- subMessage="请稍候，这可能需要几秒钟"
+ message={message || t('common.generatingFormula')}
+ subMessage={t('common.generatingHint')}
  progress={progress}
  remainingTime={remainingTime}
  onCancel={onCancel}
@@ -144,6 +140,7 @@ interface ExportingStateProps {
 }
 
 export function ExportingState({ format ='csv', onCancel }: ExportingStateProps) {
+ const { t } = useTranslation()
  const formatLabels = {
  json:'JSON',
  csv:'CSV',
@@ -153,8 +150,8 @@ export function ExportingState({ format ='csv', onCancel }: ExportingStateProps)
  return (
  <LoadingState
  type="spinner"
- message={`正在导出 ${formatLabels[format]} 文件...`}
- subMessage="请稍候"
+ message={t('common.exportingFile', { format: formatLabels[format] })}
+ subMessage={t('common.pleaseWait')}
  onCancel={onCancel}
  />
  )

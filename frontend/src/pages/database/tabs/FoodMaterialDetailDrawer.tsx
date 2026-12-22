@@ -21,6 +21,7 @@ import {
 import { cn } from '@/lib/utils';
 import { getFoodMaterial, type FoodMaterialDetail, type BioactivePeptide } from '../../../api/searchNew';
 import { useAuthStore } from '@/stores/auth';
+import { resolveMediaUrl } from '@/utils/mediaUrl';
 import FoodMaterialReviewPanel from './FoodMaterialReviewPanel';
 
 interface FoodMaterialDetailDrawerProps {
@@ -219,7 +220,7 @@ const MaterialImage: React.FC<{ src?: string | null; alt: string }> = ({ src, al
   }
   return (
     <img
-      src={src}
+      src={resolveMediaUrl(src)}
       alt={alt}
       loading="lazy"
       onError={() => setError(true)}

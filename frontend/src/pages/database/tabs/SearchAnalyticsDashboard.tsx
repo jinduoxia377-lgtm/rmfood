@@ -5,6 +5,7 @@
  * 展示搜索热词、趋势、行为统计、转化率等数据。
  */
 import React, { useState, useEffect, useCallback } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useTranslation } from 'react-i18next';
 import {
   Card, CardHeader, CardContent,
@@ -368,7 +369,7 @@ const SearchAnalyticsDashboard: React.FC = () => {
     <div className="p-[var(--space-apple-lg)]">
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 gap-[var(--space-apple-sm)]">
-          <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-[var(--radius-pill)]" />
+          <RhineLoader size="lg" decorative />
           <span className="text-sm text-muted-foreground">{t(`${SA_I18N_PREFIX}loading`)}</span>
         </div>
       ) : (

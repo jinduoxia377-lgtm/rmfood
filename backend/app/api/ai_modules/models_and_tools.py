@@ -1,7 +1,4 @@
 """Models and tools module - /taste-predict, /stability, /peptide-score, /models/status, /models/config, /models/list, /stats/summary"""
-import ipaddress
-import socket
-import urllib.parse
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -21,6 +18,7 @@ from . import (
     logger,
     require_role,
 )
+from .outbound_guard import validate_outbound_base_url
 
 sub_router = APIRouter(tags=["生成"])
 
@@ -43,99 +41,16 @@ class LLMModelsListRequest(BaseModel):
 
 
 # ════════════════════════════════════════════════════════════════
-# 认证 SSRF 防护（P2 安全修复）
+# 出站 SSRF 防护
 #
 # 用户提交的 base_url 会被后端代理请求（GET {base_url}/models、
-# POST {base_url}/chat/completions）。若不校验，认证用户可将其指向
-# 内网/云元数据地址进行 SSRF 探测。校验策略：
-# - 协议白名单：仅 http/https，拒绝 file://、gopher:// 等；
-# - 解析主机名，解析失败或任一解析结果落入内网/保留网段则拒绝
-#   （127.0.0.0/8、10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、
-#    169.254.169.254 云元数据、0.0.0.0、::1、localhost 等）。
-# 仅校验用户提交的 base_url；服务端配置/提供商默认值属于可信配置，
-# 不校验，避免破坏自建网关等合法部署。
+# POST {base_url}/chat/completions）。统一校验逻辑见
+# `.outbound_guard.validate_outbound_base_url`：协议白名单 + 禁止 userinfo +
+# 先解析再校验（私有/保留地址）+ 域名白名单（provider 预设域名 +
+# 环境变量 AI_ALLOWED_OUTBOUND_HOSTS）。
+# 仅校验用户提交的 base_url；服务端运行时配置属可信配置，不走白名单，
+# 避免破坏自建网关等合法部署。
 # ════════════════════════════════════════════════════════════════
-_ALLOWED_URL_SCHEMES = ("http", "https")
-
-
-def _is_forbidden_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    """判断 IP 是否属于内网/回环/链路本地/未指定/保留/组播地址"""
-    return bool(
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_unspecified
-        or ip.is_reserved
-        or ip.is_multicast
-    )
-
-
-def _validate_base_url(base_url: str) -> str:
-    """
-    校验用户提交的 base_url，防止认证 SSRF。
-
-    返回规范化后的 base_url（去除首尾空白）。校验失败抛出 400。
-    """
-    base_url = (base_url or "").strip()
-    parsed = urllib.parse.urlparse(base_url)
-
-    # 1. 协议白名单
-    if parsed.scheme not in _ALLOWED_URL_SCHEMES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="base_url 仅支持 http/https 协议",
-        )
-
-    hostname = parsed.hostname
-    if not hostname:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="base_url 缺少有效主机名",
-        )
-
-    # 2. 显式拒绝 localhost（避免依赖 DNS 解析结果）
-    if hostname == "localhost" or hostname.endswith(".localhost"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="base_url 不允许指向 localhost",
-        )
-
-    # 3. 端口合法性（urlparse.port 对非法端口抛 ValueError）
-    try:
-        port = parsed.port
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="base_url 端口无效",
-        )
-
-    # 4. DNS 解析并检查所有结果（多 IP 含内网则拒绝）
-    try:
-        infos = socket.getaddrinfo(hostname, port or None, type=socket.SOCK_STREAM)
-    except socket.gaierror:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"base_url 主机解析失败: {hostname}",
-        )
-    if not infos:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"base_url 主机无法解析: {hostname}",
-        )
-
-    for info in infos:
-        ip_str = info[4][0]
-        try:
-            ip = ipaddress.ip_address(ip_str)
-        except ValueError:
-            continue
-        if _is_forbidden_ip(ip):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"base_url 指向不允许访问的地址: {ip_str}",
-            )
-
-    return base_url
 
 
 # 独立限流器：仅用于 /models/list 与 /models/config/test 两个代理端点，
@@ -175,15 +90,16 @@ async def list_llm_models(
       导致 CORS 拦截与 API 密钥暴露
     - 前端配置管理的「获取模型」按钮依赖此端点；此前该端点不存在，
       前端调用 /models/models/list 得到 404 后降级直连失败，表现为「获取不到模型」
-    - 已做 SSRF 防护：用户提交的 base_url 仅允许 http/https，且解析结果
-      不得落入内网/保留网段；并施加独立限流。
+    - 已做 SSRF 防护：用户提交的 base_url 仅允许 http/https，解析结果不得
+      落入内网/保留网段，且主机必须在白名单内（provider 预设域名 +
+      AI_ALLOWED_OUTBOUND_HOSTS）；并施加独立限流。
     """
     # ── 独立限流（per-user + 全局） ──
     await _check_models_proxy_rate_limit(current_user.id)
 
     import httpx
 
-    from ...services.llm_service import PROVIDER_DEFAULTS, llm_service
+    from ...services.llm_service import llm_service
 
     provider = (req.provider or "").strip() or "openai"
     api_key = (req.api_key or "").strip()
@@ -195,23 +111,22 @@ async def list_llm_models(
         except Exception:
             api_key = ""
     base_url = (req.base_url or "").strip()
-    if not base_url:
+    if base_url:
+        # 🔒 SSRF 防护：用户提交的 base_url 必须过统一出站校验
+        # （协议白名单 / 禁止 userinfo / 私有地址 / 域名白名单），失败直接 400。
+        base_url = validate_outbound_base_url(base_url, provider)
+    else:
         # P0 修复：优先回退到后端已配置的运行时 base_url（如 agnes-ai 网关），
         # 而非提供商默认 URL。原实现回退到 PROVIDER_DEFAULTS 默认值（如
         # https://api.openai.com/v1），导致用 agnes-ai 的 key 调 OpenAI → 401 → 502。
+        # 运行时配置属服务端可信配置，不走域名白名单；仍经 guard 取预设默认值，
+        # 未知 provider 且无默认值时由 guard 抛 400（不放行空值）。
         try:
             base_url = getattr(llm_service.config, "base_url", "") or ""
         except Exception:
             base_url = ""
-    if not base_url:
-        base_url = PROVIDER_DEFAULTS.get(provider, {}).get("base_url") or ""
-
-    if not base_url:
-        raise HTTPException(status_code=400, detail="base_url 为空且无提供商默认值，请填写 API 地址")
-
-    # 🔒 SSRF 防护：仅校验用户提交的 base_url（服务端回退值属可信配置）
-    if (req.base_url or "").strip():
-        base_url = _validate_base_url(base_url)
+        if not base_url:
+            base_url = validate_outbound_base_url("", provider)
 
     timeout_s = max(min(req.timeout_ms / 1000.0, 20.0), 2.0)
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
@@ -267,8 +182,9 @@ async def test_llm_config(
       model    — 成功时实际响应的模型名
       provider / base_url — 回显本次使用的提供商与地址
 
-    已做 SSRF 防护：用户提交的 base_url 仅允许 http/https，且解析结果
-    不得落入内网/保留网段；并施加独立限流。
+    已做 SSRF 防护：用户提交的 base_url 仅允许 http/https，解析结果不得
+    落入内网/保留网段，且主机必须在白名单内（provider 预设域名 +
+    AI_ALLOWED_OUTBOUND_HOSTS）；并施加独立限流。
     """
     # ── 独立限流（per-user + 全局） ──
     await _check_models_proxy_rate_limit(current_user.id)
@@ -278,21 +194,23 @@ async def test_llm_config(
     from ...services.llm_service import PROVIDER_DEFAULTS
 
     provider = (req.provider or "").strip() or "deepseek"
-    base_url = (req.base_url or "").strip()
-    if not base_url:
-        base_url = PROVIDER_DEFAULTS.get(provider, {}).get("base_url") or (
-            "https://api.deepseek.com/v1" if provider in ("deepseek", "") else ""
-        )
     model = (req.model or "").strip()
     if not model:
         model = PROVIDER_DEFAULTS.get(provider, {}).get("model") or "deepseek-chat"
 
-    if not base_url:
-        return {"success": False, "detail": "无法确定 Base URL：未知提供商且未填写地址", "provider": provider, "base_url": "", "model": model}
-
-    # 🔒 SSRF 防护：仅校验用户提交的 base_url（服务端回退值属可信配置）
-    if (req.base_url or "").strip():
-        base_url = _validate_base_url(base_url)
+    # 🔒 SSRF 防护：用户提交的 base_url 必须过统一出站校验；为空时回退
+    # provider 预设默认地址。本端点历史契约是用 dict 返回失败而非 4xx，
+    # 故把校验失败（400）转成同样的 dict 结构，避免破坏调用方。
+    try:
+        base_url = validate_outbound_base_url(req.base_url, provider)
+    except HTTPException as exc:
+        return {
+            "success": False,
+            "detail": str(exc.detail),
+            "provider": provider,
+            "base_url": (req.base_url or "").strip(),
+            "model": model,
+        }
 
     url = f"{base_url.rstrip('/')}/chat/completions"
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {req.api_key}"}
@@ -1026,11 +944,11 @@ async def test_user_llm_key(
     from ...services.llm_service import PROVIDER_DEFAULTS
 
     provider = req.provider or "deepseek"
-    base_url = req.base_url or PROVIDER_DEFAULTS.get(provider, {}).get("base_url", "")
+    # 🔒 SSRF 防护：用户提交的 base_url 必须过统一出站校验（协议白名单 /
+    # 禁止 userinfo / 私有地址 / 域名白名单）。为空时回退 provider 预设默认
+    # 地址；未知 provider 且无默认值 → 400（不放行空值）。
+    base_url = validate_outbound_base_url(req.base_url, provider)
     model = req.model or PROVIDER_DEFAULTS.get(provider, {}).get("model", "deepseek-chat")
-
-    if not base_url:
-        return {"success": False, "detail": f"提供商 {provider} 未配置默认 Base URL，请填写 base_url"}
 
     url = f"{base_url.rstrip('/')}/chat/completions"
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {req.api_key}"}

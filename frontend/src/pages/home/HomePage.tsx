@@ -195,6 +195,9 @@ function Hero() {
    collaborate/CollaborateForm.tsx。这里只留 section 编排。 */
 import { CollaborateForm } from './collaborate/CollaborateForm';
 import { useAuthStore } from '@/stores/auth';
+/* v1.1：首页「最新动态」。静态快照只写标题/导语/「查看全部」链接，
+   卡片由 useLatestNews 运行时拉取（拿不到就空状态，绝不编造）。 */
+import { NewsTeaserSection } from './sections/NewsTeaserSection';
 
 function Collaborate() {
   const { t } = useTranslation();
@@ -333,6 +336,7 @@ export default function HomePage() {
         <div className="hp-act">
           <ActMark act="together" />
           <Collaborate />
+          <NewsTeaserSection />
         </div>
       </main>
       <SiteFooter variant="marketing" tone="light" />

@@ -26,7 +26,12 @@ export function NewsCard({ item, locale }: { item: NewsListItem; locale: string 
 
   return (
     <article className="news-card">
-      <NewsCover src={item.coverImage} alt="" className="news-card__cover" />
+      {/* 卡片图与标题相邻：有编辑填的替代文字就用，没有则按装饰图处理（alt=""） */}
+      <NewsCover
+        src={item.coverImage}
+        alt={item.coverImageAlt ?? ''}
+        className="news-card__cover"
+      />
       <div className="news-card__body">
         {categoryLabel && <span className="news-card__category">{categoryLabel}</span>}
         <h2 className="news-card__title">

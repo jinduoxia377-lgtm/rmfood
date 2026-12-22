@@ -105,6 +105,12 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: 安装前端依赖
+        # 阶段 3-9：原为仓库根 `npm ci` + `npm run lint --workspace=frontend`。
+        # 但根 package.json **没有** workspaces 字段（只有一个孤立的 scripts 块），
+        # 所以 `--workspace=frontend` 必然报「No workspaces found」，
+        # 而根 `npm ci` 装的是根依赖，frontend/node_modules 根本没被创建。
+        # 三个 job 因此全部不可执行。改为在 frontend/ 下直接安装与执行。
+        working-directory: frontend
         run: npm ci
 
       - name: ESLint 检查
@@ -112,10 +118,12 @@ jobs:
         # KnowledgeGraph 数据库区域已由专项团队清零（2026-10-18），不再需要隔离。
         # 待全项目 lint 债务清理后，应移除 continue-on-error。
         continue-on-error: true
-        run: npm run lint --workspace=frontend
+        working-directory: frontend
+        run: npm run lint
 
       - name: 类型检查
-        run: npm run typecheck --workspace=frontend
+        working-directory: frontend
+        run: npm run typecheck
 
   # ═══════════════════════════════════════════════════════════════
   # 🔒 安全扫描
@@ -281,6 +289,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: 安装依赖
+        # 阶段 3-9：同上，根目录没有 workspaces，依赖必须装在 frontend/ 下，
+        # 否则下面的 `working-directory: frontend` 找不到 node_modules。
+        working-directory: frontend
         run: npm ci
 
       - name: 前端测试
@@ -318,6 +329,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: 安装依赖
+        # 阶段 3-9：同上，依赖装在 frontend/ 下。
+        working-directory: frontend
         run: npm ci
 
       - name: 安装 Playwright 浏览器

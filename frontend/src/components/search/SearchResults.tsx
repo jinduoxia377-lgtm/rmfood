@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useCallback } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { FileText, FlaskConical, Leaf, Dna, Lightbulb, Clock, Tag, Check, Copy, ExternalLink } from 'lucide-react';
 import type { SearchResultItem, SearchResultType } from '@/types/search.types';
 import { clsx } from 'clsx';
@@ -115,7 +116,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-secondary-500 border-t-transparent" />
+        <RhineLoader size={40} decorative />
       </div>
     );
   }

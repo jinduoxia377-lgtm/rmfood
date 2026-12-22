@@ -19,6 +19,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
+// 语言前缀与语言清单统一来自 i18n/localePrefixes（三种语言的唯一权威）
+import { LOCALE_CODES, localePrefix } from '@/i18n/localePrefixes';
 
 const BASE = 'http://rmfood.cn';
 
@@ -29,12 +31,8 @@ const OG_LOCALE: Record<string, string> = {
   'de-DE': 'de_DE',
 };
 
-// 语言前缀：zh 无前缀，en/de 各自独立语言 URL（hreflang 语义）
-const LANG_PREFIX: Record<string, string> = {
-  'zh-CN': '',
-  'en-US': '/en',
-  'de-DE': '/de',
-};
+// 语言前缀：zh 无前缀，en/de 各自独立语言 URL（hreflang 语义）。
+// 取值来自 i18n/localePrefixes，此处不再维护本地映射表。
 
 // section 页的 title/description 兜底 key：全部复用现有 i18n key，不新增。
 // 首页（seoPath 为空/未传）不走此表，用 pages.home.seo.*。
@@ -70,14 +68,13 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
     const siteName = t('pages.home.seo.siteName');
 
     // canonical 按「页×语言」自指；og:url 同步。首页 seoPath='' 回到 /、/en、/de。
-    const prefix = LANG_PREFIX[i18n.language] ?? '';
+    const prefix = localePrefix(i18n.language);
     const canonical = `${BASE}${prefix}${seoPath}`;
 
-    // hreflang：每页一组互指（x-default 指向中文页）
+    // hreflang：每页一组互指（x-default 指向中文页）。
+    // 三种语言的 URL 由 LOCALE_CODES + localePrefix 生成，新增语言时不必再改这里。
     const hreflang = [
-      { lang: 'zh-CN', href: `${BASE}${seoPath}` },
-      { lang: 'en-US', href: `${BASE}/en${seoPath}` },
-      { lang: 'de-DE', href: `${BASE}/de${seoPath}` },
+      ...LOCALE_CODES.map((code) => ({ lang: code, href: `${BASE}${localePrefix(code)}${seoPath}` })),
       { lang: 'x-default', href: `${BASE}${seoPath}` },
     ];
 

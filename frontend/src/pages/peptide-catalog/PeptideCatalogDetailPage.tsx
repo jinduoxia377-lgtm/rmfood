@@ -21,7 +21,7 @@
  * - 每个区块只渲染白名单内的键，不靠数据顺序，避免新增字段时自动落进某个区块；
  * - 摘要只出现一次（hero），originNote 与它 24/24 同文，永不渲染。
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -60,6 +60,7 @@ import type {
   CatalogField,
   CatalogFieldGroup as FieldGroup,
 } from '@/types/catalog';
+import { resolveMediaUrl } from '@/utils/mediaUrl';
 
 const NS = 'pages.peptideCatalog';
 const ROUTE = '/peptide-dictionary';
@@ -119,7 +120,7 @@ const ITEM_HIDDEN_KEYS: Record<string, string[]> = {
   ],
   'LP-14': ['compliance.trade', 'processOverview'],
   'LP-16': ['processOverview'],
-  'LP-17': ['compliance.legality', 'layerDefinition'],
+  'LP-17': ['layerDefinition'],
   'LP-18': ['processOverview'],
   'LP-19': ['processOverview'],
   'LP-20': ['processConstraintNote'],
@@ -141,6 +142,7 @@ const BLOCK_IDS = {
   identity: 'block-identity',
   actions: 'block-actions',
   evidence: 'block-evidence',
+  sequences: 'block-sequences',
   claims: 'block-claims',
   process: 'block-process',
   testing: 'block-testing',
@@ -173,6 +175,19 @@ export default function PeptideCatalogDetailPage() {
     () => (data && item ? getCatalogCategoryOfItem(data, item.catalogItemId) : null),
     [data, item],
   );
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showBackTop, setShowBackTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0);
+      setShowBackTop(window.scrollY > 480);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const related = useMemo(
     () => (data && item ? getRelatedCatalogItems(data, item, 5) : []),
     [data, item],
@@ -280,6 +295,8 @@ export default function PeptideCatalogDetailPage() {
       ? [confidentialityField]
       : [];
   const qualityFields = pickFields(group('quality'), ['releaseMarker', 'qualityAttributes', 'releaseSpec']);
+  /** 文献级条目的「工艺与质量口径参照…」说明：从披露说明里取，不塞进字段值，避免破坏 spec 表解析 */
+  const qualityRefNote = (confidentialityField?.catalogFieldValue ?? '').match(/工艺与质量[^。]*。/)?.[0];
   const regulatoryFields = [
     ...pickFields(group('compliance'), [
       'chinaFoodUse',
@@ -320,6 +337,12 @@ export default function PeptideCatalogDetailPage() {
   const hasProcessChapter = processRows.length > 0 || hasValue(testingFields);
   const orphanDisclosure =
     !hasProcessChapter && confidentialityField ? confidentialityField.catalogFieldValue : undefined;
+  /** 文献确证序列表：页面上有独立区块，目录里也要列出（此前漏了） */
+  const sequenceTableField = pickFields(group('evidence'), ['sequenceTable'])[0];
+  const hasSequenceTable = Boolean(
+    sequenceTableField &&
+      (sequenceTableField.catalogFieldTable?.catalogFieldTableRows.length ?? 0) > 0,
+  );
   const tocItems = [
     {
       id: CHAPTER_IDS.overview,
@@ -333,6 +356,12 @@ export default function PeptideCatalogDetailPage() {
         ...(dictionary.actions?.length ? [{ id: BLOCK_IDS.actions, title: t(`${NS}.dictActionsTitle`) }] : []),
         ...(hasValue(pickFields(group('evidence'), ['evidenceDesign'])) || dictionary.evidenceQuality
           ? [{ id: BLOCK_IDS.evidence, title: t(`${NS}.dictEvidenceTitle`) }]
+          : []),
+        ...(hasSequenceTable
+          ? [{
+              id: BLOCK_IDS.sequences,
+              title: sequenceTableField?.catalogFieldLabel ?? t(`${NS}.seqTableTitle`),
+            }]
           : []),
       ],
     },
@@ -390,6 +419,14 @@ export default function PeptideCatalogDetailPage() {
   const copyLabel = t(`${NS}.copyLabel`);
   const copiedLabel = t(`${NS}.copiedLabel`);
 
+  /**
+   * hero 图位：只认 4:3 的 `catalogItemHeroImageUrl`。
+   *
+   * 不回退 `catalogItemImageUrl`（1:1 列表卡图）：hero 是 320×240，
+   * 1:1 素材套 `object-fit: cover` 会把皿沿裁掉，违反"不裁皿沿"的出图规则。
+   */
+  const heroImage = item.catalogItemHeroImageUrl;
+
   /** 表头：优先页面语言包，缺翻译时回退数据层兜底表头 */
   const resolveTableHead = (field: CatalogField): string[] | undefined =>
     readTableHead(
@@ -408,8 +445,9 @@ export default function PeptideCatalogDetailPage() {
     </>
   );
 
-  const hero = (
-    <header className="catalog-hero">
+  // hero 正文：有无图位都一致，只是外层容器不同（有图时才是双栏）
+  const heroContent = (
+    <>
       <p className="catalog-hero__eyebrow">
         {item.catalogItemCode}
         {category ? (
@@ -459,6 +497,32 @@ export default function PeptideCatalogDetailPage() {
           <span lang="zh-CN">{verdictDefinition.catalogFieldValue}</span>
         </p>
       ) : null}
+    </>
+  );
+
+  const hero = (
+    <header className="catalog-hero">
+      {heroImage ? (
+        <div className="catalog-hero__head catalog-hero__head--plate">
+          <div className="catalog-hero__main">{heroContent}</div>
+          {/* 产品图是装饰性视觉锚点：名称已由 H1 给出，alt 留空避免读屏重复念一遍 */}
+          <img
+            className="catalog-hero__image catalog-hero__image--plate"
+            src={resolveMediaUrl(heroImage)}
+            alt=""
+            width={320}
+            height={240}
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+      ) : (
+        /*
+         * 没产品图的条目（60 条里 53 条）保持原单栏版式：正文直接落在 header 里。
+         * 不能套 `catalog-hero__head` —— 它是 `display:flex` 的行容器，正文会被摊成一横排。
+         */
+        heroContent
+      )}
     </header>
   );
 
@@ -491,7 +555,11 @@ export default function PeptideCatalogDetailPage() {
   );
 
   return (
-    <CatalogDetailShell
+    <>
+      <div className="catalog-progress" aria-hidden="true">
+        <div className="catalog-progress__bar" style={{ width: `${scrollProgress}%` }} />
+      </div>
+      <CatalogDetailShell
       breadcrumbLabel={t(`${NS}.breadcrumbLabel`)}
       breadcrumb={breadcrumb}
       hero={hero}
@@ -508,7 +576,7 @@ export default function PeptideCatalogDetailPage() {
 
       <PeptideChapter id={CHAPTER_IDS.evidence} index={2} title={t(`${NS}.sectionEvidence`)}>
         <PeptideBlockActions dictionary={dictionary} code={item.catalogItemCode} />
-        <PeptideBlockEvidence dictionary={dictionary} fields={group('evidence')} />
+        <PeptideBlockEvidence dictionary={dictionary} fields={group('evidence')} tier={item.catalogItemTags[0]?.catalogTagLabel} />
         <PeptideBlockSequences fields={group('evidence')} />
       </PeptideChapter>
 
@@ -519,6 +587,7 @@ export default function PeptideCatalogDetailPage() {
           <CatalogFieldGroup
             title={t(`${NS}.groupQuality`)}
             fields={qualityFields}
+            note={qualityRefNote}
             resolveLabel={(field) => mixedLabel(t, field)}
             copyLabel={copyLabel}
             copiedLabel={copiedLabel}
@@ -601,5 +670,16 @@ export default function PeptideCatalogDetailPage() {
         />
       </PeptideChapter>
     </CatalogDetailShell>
+      {showBackTop ? (
+        <button
+          type="button"
+          className="catalog-backtop"
+          aria-label={t(`${NS}.backToTop`)}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          ↑
+        </button>
+      ) : null}
+    </>
   );
 }

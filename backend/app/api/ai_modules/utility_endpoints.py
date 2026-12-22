@@ -625,3 +625,29 @@ async def set_default_model(
     except Exception as e:
         logger.error(f"[models/default] 保存失败: {e}")
         raise HTTPException(status_code=500, detail="默认模型保存失败")
+
+
+@sub_router.get("/models/default", summary="读取默认模型")
+async def get_default_model(
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User | None = Depends(get_current_user),
+):
+    """读取当前用户持久化的默认模型选择。
+
+    此前只有 PUT 没有 GET —— 设置写进 SystemConfig 后无人读取，
+    换设备/清缓存后前端只能退回硬编码的 formula_gpt，形成「写了没人读」的死功能。
+    """
+    from sqlalchemy import select
+
+    from ...models.system import SystemConfig
+
+    user_key = f"default_model_{current_user.id if current_user else 'anon'}"
+    try:
+        result = await db.execute(select(SystemConfig).where(SystemConfig.config_key == user_key))
+        row = result.scalar_one_or_none()
+        value = (row.config_value or {}) if row else {}
+        model_type = value.get("model_type") if isinstance(value, dict) else None
+        return {"success": True, "model_type": model_type, "configured": bool(model_type)}
+    except Exception as e:
+        logger.error(f"[models/default] 读取失败: {e}")
+        raise HTTPException(status_code=500, detail="默认模型读取失败")

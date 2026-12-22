@@ -19,20 +19,15 @@ import { pipelineSteps } from './data/pipeline';
 import { buildPeptideItemList } from './data/peptideItemList';
 // 共享 head 助手（与 HomeSEO 共用，见 components/seo/head.ts）
 import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
+import { LOCALE_CODES, localePrefix } from '@/i18n/localePrefixes';
 
 // ── 基础元信息 ──────────────────────────────────────────────────
 // ⚠️ 协议必须是 http：实测 https 443 完全不可达(status=000)，只有 http 可访问。
 //    首页（/）持有站点级 canonical http://rmfood.cn/；本促销落地页已移至 /landing，
 //    故 canonical / og:url 统一改为 http://rmfood.cn/landing，避免与首页争抢根 canonical。
 const LANDING_URL = 'http://rmfood.cn/landing';
-const SITE_NAME = '莱茵分子';
-const SITE_DESCRIPTION =
-  '莱茵分子是药食同源AI配方研发平台，整合TCMSP、DFBP、Neo4j知识图谱等权威数据源，' +
-  '提供从原料筛选、配伍禁忌检测、合规审查到配方校验的完整工作流。内置7种优化算法、' +
-  '5种协同机制与统一调度器，帮助研发机构实现个性化配方设计与机理阐释。';
-const SITE_KEYWORDS =
-  '药食同源,AI配方研发,中医食疗,TCMSP,活性肽,知识图谱,配方优化,合规检测,莱茵分子,药食同源平台,' +
-  '食源性多肽,食源肽原料,大豆肽,胶原蛋白肽,牛骨胶原蛋白肽,豌豆肽,乳清肽';
+// 站点名/描述/关键词已全部改由 i18n（pages.landing.seo.*）提供，此处不再保留中文常量，
+// 否则三语页会出现「英文页 meta 来自中文常量」的回退路径。
 const SITE_AUTHOR = '莱茵分子研发团队';
 
 // ── JSON-LD 结构化数据 ─────────────────────────────────────────
@@ -153,12 +148,7 @@ const JSON_LD = {
 // setMeta / setMetaProperty / setCanonical / setSetJsonLd / setHreflang
 // 均来自 components/seo/head.ts 共享实现。
 
-/** 语言 → URL 前缀（zh 无前缀，en/de 各自独立语言 URL，与 HomeSEO 的约定一致）。 */
-const LANG_PREFIX: Record<string, string> = {
-  'zh-CN': '',
-  'en-US': '/en',
-  'de-DE': '/de',
-};
+/** 语言前缀与语言清单统一来自 i18n/localePrefixes（三种语言的唯一权威，与 HomeSEO 同源）。 */
 
 /** 语言 → OG locale（Open Graph 用下划线写法）。 */
 const OG_LOCALE: Record<string, string> = {
@@ -172,7 +162,7 @@ export default function SEO() {
   const lang = i18n.language;
 
   useEffect(() => {
-    const prefix = LANG_PREFIX[lang] ?? '';
+    const prefix = localePrefix(lang);
     const landingUrl = `http://rmfood.cn${prefix}/landing`;
     const ogLocale = OG_LOCALE[lang] ?? 'zh_CN';
 
@@ -208,10 +198,12 @@ export default function SEO() {
     setCanonical(landingUrl);
 
     // hreflang 互指（x-default 指向中文页），与 HomeSEO 同一组语义。
+    // URL 由 LOCALE_CODES + localePrefix 生成，新增语言时不必再改这里。
     setHreflang([
-      { lang: 'zh-CN', href: 'http://rmfood.cn/landing' },
-      { lang: 'en-US', href: 'http://rmfood.cn/en/landing' },
-      { lang: 'de-DE', href: 'http://rmfood.cn/de/landing' },
+      ...LOCALE_CODES.map((code) => ({
+        lang: code,
+        href: `http://rmfood.cn${localePrefix(code)}/landing`,
+      })),
       { lang: 'x-default', href: 'http://rmfood.cn/landing' },
     ]);
 

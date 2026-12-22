@@ -42,7 +42,7 @@ const EXPECTED_SECTIONS = [
   'regulatory',
 ];
 
-const CODES = ['LP-06', 'LP-13', 'LP-18', 'LP-24'];
+const CODES = ['LP-06', 'LP-13', 'LP-18', 'LP-22', 'LP-24'];
 
 /** 全部 24 条：内部口吻扫描要全量，不能只抽查四条 */
 const ALL_CODES = Array.from({ length: 24 }, (_, index) => `LP-${String(index + 1).padStart(2, '0')}`);

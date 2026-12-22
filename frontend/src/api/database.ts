@@ -165,9 +165,13 @@ export const databaseApi = {
   /**
    * 按当前筛选导出全库 CSV（GET /databases/peptides/export，无分页）。
    *
+   * P0 收口（2026-12）：
+   *   - **必须登录**：后端改用严格依赖 `require_user`，匿名请求返回 401（不再是 200）；
+   *     本页虽在受保护路由内，仍要保证走本 axios 实例，否则裸 <a href> 直链会丢 Cookie → 401。
+   *   - **列数 22 → 21**：已移除「水解酶」列（酶种属企业机密，任何身份都不导出）。
+   *
    * 后端返回 text/csv（UTF-8 BOM + Content-Disposition attachment）。
-   * 必须走本 axios 实例（withCredentials + HttpOnly Cookie 自动带 token），
-   * 不能用裸 <a href> 直链 —— 否则丢认证 Cookie 会 401。
+   * 必须走本 axios 实例（withCredentials + HttpOnly Cookie 自动带 token）。
    * 故用 responseType:'blob' 拿二进制，再由调用方 URL.createObjectURL 触发下载。
    *
    * 参数与 searchPeptides 的筛选子集一致（去掉 page/page_size，加 sort/order）。
@@ -436,6 +440,17 @@ export const databaseApi = {
   /** RMCHM 药材详情（含化合物/靶点/疾病） */
   getRmchmHerb: (id: number) => api.get<{ success: boolean; data: RMCHMHerbDetail }>(`/databases/rmchm/herbs/${id}`).then((r) => r.data),
 
+  /**
+   * RMCHM 药材明细（成分 / 靶点 / 疾病），来自 rmchm_herb_* 明细表。
+   *
+   * 为什么要单独一个接口：rmchm_herbs.compounds_count 等三列与实际明细不符
+   * （阿胶写 20 实为 0；targets/diseases 封顶 50），详情页计数必须以本接口的
+   * counts（SELECT COUNT(*) 实算）为准，不能读列表接口里的那三列。
+   * 药材存在但无明细 → 200 + 空数组 + 全 0 计数；药材不存在才 404。
+   */
+  getRmchmHerbRelations: (id: number, limit = 20) =>
+    api.get<{ success: boolean; data: RMCHMHerbRelations }>(`/databases/rmchm/herbs/${id}/relations`, { params: { limit } }).then((r) => r.data),
+
   /** RMCHM 统计 */
   getRmchmStats: () => api.get<RMCHMStats>('/databases/rmchm/stats').then((r) => r.data),
 
@@ -560,6 +575,50 @@ export interface RMCHMHerbDetail extends RMCHMHerb {
   compounds?: unknown[]
   targets?: unknown[]
   diseases?: unknown[]
+}
+
+/** 药材明细里的单条成分（数值缺失为 null，不是 0，前端不得用 0 兜底） */
+export interface RMCHMHerbRelationCompound {
+  name: string
+  mol_id?: string
+  ob?: number | null
+  dl?: number | null
+  mw?: number | null
+}
+
+/** 药材明细里的单条靶点 */
+export interface RMCHMHerbRelationTarget {
+  name: string
+  /** 后端实测恒为空串，不渲染 */
+  tar_id?: string
+  /** 后端实测恒为空串，不渲染 */
+  kegg?: string
+}
+
+/** 药材明细里的单条相关疾病 */
+export interface RMCHMHerbRelationDisease {
+  name: string
+  /** 后端实测恒为空串，不渲染 */
+  icd10?: string
+}
+
+/** GET /databases/rmchm/herbs/{id}/relations 的 data 体 */
+export interface RMCHMHerbRelations {
+  /** RMCHM 展示编号，如 B2684A0E */
+  rmchm_id: string
+  compounds: RMCHMHerbRelationCompound[]
+  targets: RMCHMHerbRelationTarget[]
+  diseases: RMCHMHerbRelationDisease[]
+  /**
+   * SELECT COUNT(*) 实算，可信。
+   * 与 rmchm_herbs.compounds_count / targets_count / diseases_count 是两套口径，
+   * 后者已知失真（阿胶写 20 实为 0、targets/diseases 封顶 50），不得混用。
+   */
+  counts: {
+    compounds: number
+    targets: number
+    diseases: number
+  }
 }
 
 export interface RMCHMStats {

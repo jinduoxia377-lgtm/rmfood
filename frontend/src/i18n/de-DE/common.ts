@@ -88,6 +88,8 @@ export default {
     paginationLast: 'Letzte',
     paginationPrev: 'Vorherige',
     paginationNext: 'Nächste',
+    paginationLabel: 'Seitennavigation',
+    paginationTotal: '{{count}} gesamt',
 
     // Geschäftsstatus-Labels (entspricht STATUS_CONFIG.labels)
     statusLabels: {

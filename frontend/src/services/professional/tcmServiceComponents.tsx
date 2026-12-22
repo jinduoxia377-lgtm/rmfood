@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import tcmService from './tcmService';
 import type { TCMHerb, TCMChemistryVisualization } from './tcmService';
 import { sanitizeHTML } from '@/utils/sanitize';
@@ -16,6 +17,7 @@ const TCMViewer: React.FC<TCMViewerProps> = ({
   herbId,
   showVisualization = false,
 }) => {
+  const { t } = useTranslation();
   const [herb, setHerb] = useState<TCMHerb | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ const TCMViewer: React.FC<TCMViewerProps> = ({
     return (
       <div className="tcm-viewer loading">
         <div className="spinner"></div>
-        <p>正在加载中药数据…</p>
+        <p>{t('common.loadingTcmData')}</p>
       </div>
     );
   }

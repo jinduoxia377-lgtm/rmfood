@@ -24,8 +24,8 @@ function Probe() {
 describe('IngredientsTab keyPrefix=pages 真实钩子解析', () => {
   afterAll(async () => { await i18n.changeLanguage('zh-CN') })
 
-  it('zh-CN resolves ingredient keys via keyPrefix', () => {
-    i18n.changeLanguage('zh-CN')
+  it('zh-CN resolves ingredient keys via keyPrefix', async () => {
+    await i18n.changeLanguage('zh-CN')
     render(<Probe />)
     expect(screen.getByTestId('title').textContent).toBe('成分库')
     expect(screen.getByTestId('loading').textContent).toBe('加载中...')
@@ -36,8 +36,8 @@ describe('IngredientsTab keyPrefix=pages 真实钩子解析', () => {
     expect(screen.getByTestId('catUnknown').textContent).toBe('不存在的分类') // raw fallback, no leaked key
   })
 
-  it('en-US resolves ingredient keys via keyPrefix', () => {
-    i18n.changeLanguage('en-US')
+  it('en-US resolves ingredient keys via keyPrefix', async () => {
+    await i18n.changeLanguage('en-US')
     render(<Probe />)
     expect(screen.getByTestId('title').textContent).toBe('Ingredient Library')
     expect(screen.getByTestId('loading').textContent).toBe('Loading...')
@@ -46,8 +46,8 @@ describe('IngredientsTab keyPrefix=pages 真实钩子解析', () => {
     expect(screen.getByTestId('meridian').textContent).toBe('Liver')
   })
 
-  it('de-DE resolves ingredient keys via keyPrefix', () => {
-    i18n.changeLanguage('de-DE')
+  it('de-DE resolves ingredient keys via keyPrefix', async () => {
+    await i18n.changeLanguage('de-DE')
     render(<Probe />)
     expect(screen.getByTestId('title').textContent).toBe('Inhaltsstoffbibliothek')
     expect(screen.getByTestId('loading').textContent).toBe('Wird geladen...')

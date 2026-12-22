@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { ChevronRight, ChevronDown, Search, X, FolderOpen, Folder } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { categoryApi } from '@/api/category'
@@ -242,7 +243,7 @@ export function CategoryTree({
           >
             {loading ? (
               <div className="p-4 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                <div className="w-4 h-4 border-2 border-primary-300 border-t-primary-600 rounded-full animate-spin mx-auto" />
+                <RhineLoader size="xs" decorative className="mx-auto" />
               </div>
             ) : flatData.length === 0 ? (
               <div className="p-4 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">

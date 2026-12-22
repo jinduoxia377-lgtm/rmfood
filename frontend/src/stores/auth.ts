@@ -64,6 +64,19 @@ function readAuthCache(): Record<string, unknown> | null {
   }
 }
 
+/**
+ * 是否存在未过期的本地会话档案。
+ *
+ * 历史用途：首页（RootRoute）在 `isLoading` 期间判断"是否值得等 /auth/me"，
+ * 以便把已登录用户重定向到 /dashboard 前不闪一下首页。
+ * 2026-12 起 RootRoute 对任何身份都渲染 HomePage、不再重定向，也不再有这个
+ * loading 闸门，因此本函数当前**没有调用方**；保留是为了不破坏既有导出契约。
+ * 注意：档案来自 sessionStorage（按标签页），不含 token，不是鉴权依据。
+ */
+export function hasCachedSession(): boolean {
+  return readAuthCache() !== null
+}
+
 function writeAuthCache(user: Record<string, unknown>): void {
   try {
     sessionStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ user, ts: Date.now() }))

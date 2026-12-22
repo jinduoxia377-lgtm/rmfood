@@ -144,7 +144,38 @@ class ChineseFont:
                 return "SimSun", "SimSun"
 
 
-chinese_font = ChineseFont()
+_chinese_font_instance = None
+_chinese_font_lock = threading.Lock()
+
+
+def get_chinese_font() -> ChineseFont:
+    """获取中文字体单例（首次调用才探测路径并注册 Windows 字体）。
+
+    ChineseFont.__init__ 会读取 msyh.ttc / simsun.ttc 等字体文件并调用
+    reportlab 注册，导入期执行会白白消耗约 0.5s；改为首次真正导出时执行。
+    """
+    global _chinese_font_instance
+    if _chinese_font_instance is None:
+        with _chinese_font_lock:
+            if _chinese_font_instance is None:
+                _chinese_font_instance = ChineseFont()
+    return _chinese_font_instance
+
+
+class _LazyChineseFont:
+    """``chinese_font`` 的惰性代理：属性访问时才构造真实单例。
+
+    模块内既有的 ``chinese_font.get_font_name(...)`` 等用法无需改动；
+    导入本模块不再触发字体探测/注册。
+    """
+
+    __slots__ = ()
+
+    def __getattr__(self, name):
+        return getattr(get_chinese_font(), name)
+
+
+chinese_font = _LazyChineseFont()
 
 
 class TaskInfo:

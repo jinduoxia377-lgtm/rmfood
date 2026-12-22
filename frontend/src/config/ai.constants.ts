@@ -129,7 +129,6 @@ export const DEFAULTS = {
   // UI
   PLACEHOLDER_TEXTS: {
     // 通用
-    LOADING_TEXT: '加载中...',
     CLOSE_NOTICE_BUTTON: '关闭提示',
     UNKNOWN_FORMULA: '未知配方',
     UNKNOWN_INGREDIENT: '未知药材',

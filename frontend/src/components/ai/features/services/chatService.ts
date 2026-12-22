@@ -9,6 +9,7 @@ import { ErrorType } from '../components/ErrorRecoveryDialog';
 import { contextManager } from './contextManager';
 import api from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
+import { readLlmRequestParams } from '../utils/llmParams';
 
 // ── P0-3b: 场景模式前后端值域映射 ──
 // 前端 ScenarioMode: academician/safety_off/process_eng/concise_adv
@@ -340,6 +341,10 @@ export class ChatService implements IChatService {
       if (options?.clientSessionId) {
         bodyData.client_session_id = options.clientSessionId;
       }
+      // 推理参数透传：读取「模型设置」中 5 个滑块持久化的 localStorage['rmfood_llm_params']。
+      // 唯一读取点在本 Service 内（readLlmRequestParams），组件层不再重复实现；
+      // 用户未调节时返回空对象，请求体保持不变（后端沿用原有默认行为）。
+      Object.assign(bodyData, readLlmRequestParams());
       // ── Task 3: 注入用户画像上下文（跨会话个性化）──
       try {
         const { userProfileManager } = await import('./userProfileService')
@@ -662,6 +667,8 @@ export class ChatService implements IChatService {
     if (options?.ragContext && options.ragContext.length > 0) requestBody.rag_context = options.ragContext;
     // P2 统一会话 ID：透传前端本地会话标识，后端按 (user_id, client_session_id) 隔离会话记录
     if (options?.clientSessionId) requestBody.client_session_id = options.clientSessionId;
+    // 推理参数透传（非流式降级路径与流式共用同一读取点，保证降级时参数不丢）
+    Object.assign(requestBody, readLlmRequestParams());
     // ── Task 3: 注入用户画像上下文 ──
     try {
       const { userProfileManager } = await import('./userProfileService')

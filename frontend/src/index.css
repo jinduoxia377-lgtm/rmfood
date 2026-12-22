@@ -36,6 +36,9 @@
 /* ═══════════════════════════════════════════════════════════════
    2. 排版系统 — 字体、字号、标题、链接
    ═══════════════════════════════════════════════════════════════ */
+/* 双语字体栈必须在 typography.css 之前：typography.css 消费 --font-* 时，
+   font-stacks.css 里的 7 条 local() @font-face 必须已登记，否则首次解析落空。 */
+@import './styles/tokens/font-stacks.css';
 @import './styles/tokens/typography.css';
 
 /* ═══════════════════════════════════════════════════════════════
@@ -49,6 +52,13 @@
 @import './styles/components/nutrition-label.css';
 @import './styles/components/tooltips.css';
 @import './styles/components/semantic-utils.css';
+/* 原料目录（食源活性多肽 / 中药材库）公开页样式 —— 阶段 1-7：已移出全局入口。
+   24.4 KB 的目录样式只被 pages/peptide-catalog、pages/herb-catalog 与
+   components/catalog 使用（全仓 275 处引用无一例外），而这 6 条路由全部渲染在
+   CatalogRouteShell 之下。改由该外壳自行 import，样式随路由 chunk 加载，
+   首页不再为一个不会访问的页面付这份字节。 */
+/* 莱茵分子专属环形加载指示器（Material 3 基线 + 品牌四色序列） */
+@import './styles/components/rhine-loader.css';
 
 /* ═══════════════════════════════════════════════════════════════
    4. 实用工具 — 微交互、图标、焦点、滚动条
@@ -65,7 +75,15 @@
 
 /* ============================================================================== */
 
-@import './components/ai/features/styles/chatTheme.css';
+/* 阶段 1-7（第 7 轮落地）：chatTheme.css（77.1 KB / 2695 行）原本在这里被入口引入，
+   于是**每一个匿名访客**（首页 / 关于平台 / 落地页 / 登录）都要下载 77 KB 的 AI 对话样式。
+   实测九个公开路由里 `.chat-*` / `.animate-fade-in` / `skeleton-*` 等类的命中数**全为 0**；
+   文件里 72 个 CSS 变量中只有 2 个（--chat-text-secondary / --chat-border）被外部消费，
+   且消费方 chat-core.css 同样只在 AI 组件里用。
+   现在改为由认证外壳 MainLayout.tsx 引入 —— 公开页不再加载它，
+   已登录页（含 AI 助手）照旧拿到，且与 JS chunk 并行下载，不额外串行等待。
+   注：`.animate-fade-in` / `.animate-slide-up` 在 semantic-utils / micro-interactions /
+   tooltips / animations 等 6 个入口样式里都有定义，chatTheme 那份是冗余，移走不丢样式。 */
 
 /* ============================================================================== */
 @theme {
@@ -81,6 +99,26 @@
   --color-primary-800: var(--color-primary-800);
   --color-primary-900: var(--color-primary-900);
   --color-primary-950: var(--color-primary-950);
+
+  /* ── 品牌标识蓝（莱茵分子，母版实测 #3D3E99）──
+     与功能主色 primary 分离：标识色是品牌资产、不可改；交互实底仍走 primary。
+     登记后 bg-brand-* / text-brand / border-brand 等工具类才会生成。
+     无层声明在 base.css，优先级高于本层，故此处只作命名登记。 */
+  --color-brand-50: var(--color-brand-50);
+  --color-brand-100: var(--color-brand-100);
+  --color-brand-200: var(--color-brand-200);
+  --color-brand-300: var(--color-brand-300);
+  --color-brand-400: var(--color-brand-400);
+  --color-brand-500: var(--color-brand-500);
+  --color-brand-600: var(--color-brand-600);
+  --color-brand-700: var(--color-brand-700);
+  --color-brand-800: var(--color-brand-800);
+  --color-brand-900: var(--color-brand-900);
+  --color-brand-950: var(--color-brand-950);
+  --color-brand: var(--color-brand);
+  --color-brand-surface: var(--color-brand-surface);
+  --color-brand-surface-hover: var(--color-brand-surface-hover);
+  --color-on-brand-surface: var(--color-on-brand-surface);
 
   /* ── D-55 修复：secondary 族整族缺失桥接 ──
      原状：base.css/dark.css 定义了 --color-secondary-50..950，但本 @theme 块

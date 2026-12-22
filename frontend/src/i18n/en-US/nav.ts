@@ -1,4 +1,4 @@
-﻿/**
+/**
  * English navigation strings (mapped to navConfig.ts keys)
  */
 export default {
@@ -46,6 +46,7 @@ export default {
       newsManage: 'News',
       users: 'Users',
       auditLogs: 'Audit Logs',
+      collaborationInquiries: 'Collaboration Inquiries',
       settings: 'Settings',
       home: 'Official Site',
     },

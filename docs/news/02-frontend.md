@@ -321,15 +321,15 @@ NewsLayout                         // SectionLayout + Outlet + news.css + 可选
 - **SEO**：见 §7；`og:type=article`、`article:published_time`、`article:modified_time`、`article:tag`。
 - **404**：`NewsApiError.status===404` → `EmptyState`「文章不存在或已下线」+ 返回列表；同时 `NewsSEO` 写 `robots: noindex`。
 
-### 4.5 首页露出模块（可选，建议 v1.1）
+### 4.5 首页露出模块（v1.1 已落地）
 
-- 位置：`HomePage.tsx:333-336` 的 `together` 幕内、`<Collaborate />` 之前，作为 `NewsTeaserSection`。
-- 数据：`useQuery` + `fetch` 3 条（`staleTime 5min`），**无数据不渲染**（`return null`），绝不回退假卡片 —— 与 `StoriesSection.tsx:159-167` 的中性空态纪律一致。
-- 为什么 v1 不做：
-  1. 首页有构建期静态快照（`home-snapshot.mjs`），异步区块在快照里只能是空态，等于给爬虫一段空 HTML；
-  2. 首页 bundle 已经很大（`App.tsx:44-64` 的注释），新闻卡 + 查询 hook 会再进首屏；
-  3. 导航已经有 `/news` 入口，露出模块的边际收益低。
-- v1.1 若做：给 `NewsTeaserSection` 加 `min-height` 防 CLS，并在 `home-snapshot.mjs` 里加一个「静态 3 卡」兜底（读构建期 JSON，不读 API）。
+- 位置：`HomePage.tsx` 的 `together` 幕内、`<Collaborate />` 之后（`NewsTeaserSection`，见 §19.1）。
+- 数据：`useLatestNews` → `GET /api/v1/public/news?page_size=3`，3s 超时，**拿不到就渲染中性空状态**，绝不回退假卡片 —— 与 `StoriesSection.tsx:159-167` 的中性空态纪律一致。
+- v1 不做的三条理由与 v1.1 的解法：
+  1. **静态快照只能是空态** → 快照脚本只写「标题 / 导语 / 查看全部」三件真实文案（不含卡片），卡片运行时填充；
+  2. **首屏 bundle 变大** → 卡片复用公开列表的 `NewsCover`，没有引入新依赖；
+  3. **导航已有 `/news` 入口** → 露出模块改成「内容级」入口，仍保留「查看全部」。
+- CLS：骨架卡与真实卡同高（`min-height: 340px`），数据到达时布局不跳动。
 
 ### 4.6 后台组件树
 
@@ -578,7 +578,7 @@ function ContentGuard({ children }: { children: ReactNode }) {
 
 - `GET /admin/news/{id}/revisions` → `[{id, createdAt, author, title, wordCount}]`。
 - 抽屉列表：时间 + 作者 + 字数 + 「恢复」；恢复前 `Modal` 确认；恢复成功后写新版本（不覆盖历史），`Toast`「已恢复到 14:32 的版本」。
-- v1 不做 diff 视图（引入 diff 库或自写 LCS 都超预算），只做「恢复整版」；diff 列 v1.1。
+- v1 不做 diff 视图（引入 diff 库或自写 LCS 都超预算），只做「恢复整版」；**v1.1 已补**：自写逐行 LCS（`diffLines.ts`），抽屉内「与当前稿对比」，见 §19.3。
 
 ### 6.6 `MarkdownRenderer` 的复用改造（最小 diff）
 
@@ -625,7 +625,7 @@ export default function MarkdownRenderer({ content, showToc, className }: Markdo
 |---|---|---|---|
 | <640 | 1 列，chips 横滚，分页「上一页/下一页 + 页码」 | 单列，目录折叠为 `<details>`，封面全宽 | 卡片列表，操作收进 `DropdownMenu` |
 | 640–1023 | 2 列 | 单列 + 目录折叠 | 卡片列表 |
-| ≥1024 | 3 列，左侧可选分类侧栏（v1.1） | `grid-cols-[minmax(0,1fr)_240px]`，目录 sticky `top:88px` | 表格 |
+| ≥1024 | 3 列，左侧分类侧栏（v1.1 已落地：`220px` 侧栏 + 主列，横向 tabs 同时隐藏） | `grid-cols-[minmax(0,1fr)_240px]`，目录 sticky `top:88px` | 表格 |
 | ≥1280 | 内容 `max-width:1120px` 居中 | 正文 `42rem` 居中 | 表格 + 右侧发布面板 sticky |
 
 ### 7.3 可访问性清单（WCAG 2.1 AA）
@@ -884,3 +884,375 @@ deploy/scripts/sync_robots_sitemap.sh    // 同步（可选）
 风险：① 第 6 项在 lg(1024) 溢出（实测 884px 基线 + 88px），建议桌面断点 lg→xl；② 漏白名单会丢语言前缀；③ active 精确匹配导致详情页不高亮；④ 新闻不进 `home-snapshot.mjs`，不执行 JS 的 AI 爬虫读空壳，需产品决策（建议 v1.1 给列表页加构建期快照）；⑤ sitemap 静态，新文章需脚本或手工补。
 
 估算：MVP 约 11.5 人日，完整版约 17.5 人日（含 buffer 20）。建议 v1 先上「列表 + 详情 + 编辑器 + 发布/下线 + 三语 + 基础 SEO」，定时/历史/首页露出/sitemap 脚本放 v1.1。
+
+---
+
+## 15. 实施记录（2026-12-19，已落地）
+
+### 15.1 实际文件
+
+| 层 | 文件 | 说明 |
+|:---|:---|:---|
+| 数据层 | `frontend/src/api/newsAdmin.ts` | 管理端 snake_case 契约；列表/详情/增删改/提交/审核/发布/下线/定时/归档/恢复/置顶/排序/上传/分类/标签/修订/预览令牌/统计 |
+| 路由 | `frontend/src/App.tsx` | `/content/news`（列表）、`/new`、`:id/edit`，外层 `ContentGuard` + `NewsAdminLayout` |
+| 守卫 | `frontend/src/components/content/ContentGuard.tsx` | EDITOR / REVIEWER / ADMIN 放行，其余渲染 403 说明（后端 `require_permissions` 仍是最终裁决） |
+| 页面 | `frontend/src/pages/content/news/NewsAdminListPage.tsx` | 状态分页签 + 搜索 + 排序 + 角色化行内动作（提交/审核/发布/下线/归档/恢复/删除） |
+| 页面 | `frontend/src/pages/content/news/NewsEditorPage.tsx` | Markdown 分屏预览、2s 防抖自动保存、`base_updated_at` 乐观锁冲突提示、封面上传、SEO/来源/定时、修订历史抽屉、预览令牌 |
+| 外壳 | `frontend/src/pages/content/news/NewsAdminLayout.tsx` | 按路由懒加载 `type-scale.css` 与 `news-admin.css` |
+| 样式 | `frontend/src/styles/components/news-admin.css` | 全部使用既有语义令牌（含 `--destructive` / `--warning` / `--color-info`），深色模式随令牌翻转，无新增颜色字面量 |
+| 导航 | `frontend/src/components/layout/navConfig.ts` | `NavItem.roles` 白名单（ADMIN 始终可见）；「新闻管理」放 `core` 组（system 组在「更多功能」折叠区内） |
+| i18n | `frontend/src/i18n/{zh-CN,en-US,de-DE}/pages/newsAdmin.ts` + `nav.ts` | 三语键同步（`i18n-key-guard` 通过） |
+
+### 15.2 验证证据（本地）
+
+- 撰写→提交→审核→发布全链路 Playwright 实测：EDITOR 建稿 201 → 提交后 `pending_review` → REVIEWER `通过并发布` → 公开详情 `/news/{slug}` 200。
+- 前端 `tsc -b --noEmit` 通过；`vitest` 新闻页 12 用例通过；`npm run build` 通过；`i18n:guard` 通过。
+- 主题守卫 `theme:gate`：17 通过 / 3 失败（GATE-08 未声明令牌、GATE-13、GATE-15），均为本次改动之前既有问题，新闻侧 CSS 的 `var()` 已静态核验无未声明引用。
+
+### 15.3 本地演示账号（仅开发库，勿用于生产）
+
+| 用户名 | 密码 | 角色 |
+|:---|:---|:---|
+| `news_editor` | `TestPassword123!` | EDITOR（写稿/提交） |
+| `news_reviewer` | `TestPassword123!` | REVIEWER（审核/发布/下线） |
+
+> 注意：邮箱必须使用可公开解析的域名（`@rmfood.com`）。`@*.local` 会被后端 `EmailStr` 拒绝，`GET /auth/me` 返回 422，表现为「登录失败：Cookie 未被接受」。
+
+---
+
+## 16. 深度补全（2026-12-19，第二轮）
+
+骨架上线后按 `01-product.md` 的验收清单（AC-02/04/06/07/08/12/13/20）补齐了后台缺失的管理能力与公开侧细节。
+
+### 16.1 新增/改动清单
+
+| 层 | 文件 | 说明 |
+|:---|:---|:---|
+| 页面 | `frontend/src/pages/content/news/NewsTaxonomyPage.tsx` | **新增**：分类 / 标签维护（内联新建、行内编辑、删除、启用态、稿件数 / 引用数），路由 `/content/news/taxonomy` |
+| 外壳 | `frontend/src/pages/content/news/NewsAdminLayout.tsx` | **新增二级导航**（稿件列表 / 分类与标签），编辑器全屏态自动隐藏，避免误离开正在自动保存的稿件 |
+| 页面 | `frontend/src/pages/content/news/NewsAdminListPage.tsx` | 顶部 **概览统计卡**（草稿/待审核/定时/已发布/已下线/已归档/累计阅读，来自 A32）、分类标签入口、行内**置顶开关** |
+| 页面 | `frontend/src/pages/content/news/NewsEditorPage.tsx` | 侧栏新增 **多语言译文抽屉**（en/de 列表、新建/编辑/发布/删除、slug 锁定提示）与 **修订历史抽屉**（版本列表、查看某版本 Markdown、恢复为新版本） |
+| 数据层 | `frontend/src/api/newsAdmin.ts` | 补齐分类 / 标签 CRUD、`listTranslations / upsertTranslation / publishTranslation / deleteTranslation`、`reorderNews` 的类型化封装 |
+| SEO | `frontend/src/pages/news/NewsSEO.tsx` + `NewsListContent.tsx` | 新增 `noindex` 开关：列表带 `?q=` 时输出 `noindex, follow`（AC-13） |
+| 样式 | `frontend/src/styles/components/news-admin.css` | 新增二级导航、统计卡、内联表单、右侧面板（译文/修订）、紧凑表格样式，全部走语义令牌 |
+| i18n | `frontend/src/i18n/{zh-CN,en-US,de-DE}/pages/newsAdmin.ts` | 新增 `nav.*`、`stats.*`、`taxonomy.*`、`translations.*`、`revisions.*` 三语键 |
+| 端到端 | `frontend/e2e/news/news-admin.spec.ts` + `frontend/playwright.news.config.ts` | **新增**独立 e2e 配置与冒烟用例（公开三语标题 + 后台列表/分类标签页），与 AI e2e 隔离 |
+
+> 注意：dev 环境 Vite HMR 长连接会让 Playwright 的 `networkidle` 永不触发，e2e 统一用 `domcontentloaded` + 显式断言等待。
+
+### 16.2 验证证据（本地，2026-12-19）
+
+| 检查项 | 结果 |
+|:---|:---|
+| 前端 `tsc -b --noEmit` | 通过（exit 0） |
+| `npm run i18n:guard` | 通过（三语键同步） |
+| `npx vitest run src/pages/news` | 12 用例通过 |
+| `npm run build` | 通过（18 静态页） |
+| `npx playwright test -c playwright.news.config.ts` | 4 用例通过 |
+| 后端 `pytest tests/test_news_admin_api.py tests/test_news_public_api.py` | **36 通过**（管理端 17 + 公开 19） |
+| `theme:gate` | 20 通过 / 0 失败（GATE-14 为既有告警） |
+
+> GATE-15 依赖真实登录（`/login` → `/settings?tab=theme`）。后端未就绪时会表现为「找不到配色方案 radiogroup」，属环境问题而非代码缺陷——跑门禁前先确认 `http://localhost:8000/health` 返回 200。
+
+
+### 16.3 测试数据隔离（重要）
+
+`pytest` 与开发库共用同一个 PostgreSQL 库，第一轮跑完会在后台列表留下「测试管理端稿件」等脏数据，并**覆盖演示账号密码**。已修复（`backend/tests/test_news_admin_api.py`）：
+
+1. **标题前缀**：稿件 slug 由后端按标题自动生成，中文标题生成的 slug 不落在 `test-news-admin-` 前缀下，清理语句抓不到。现统一用 ASCII 标题 `test-news-admin …`。
+2. **teardown 清理**：`actors` fixture 改为 `yield`，用例结束后执行清理（原来只在开始前清理）。
+3. **双条件删除**：`_cleanup` 同时按 `slug LIKE 'test-news-admin-%'` 与 `title LIKE 'test-news-admin%'` 删除。
+4. **账号隔离**：测试账号改为 `news_editor_it` / `news_reviewer_it` / `news_admin_it`，不再覆盖开发库演示账号 `news_editor` / `news_reviewer` 的密码与邮箱。
+
+**约定**：新增管理端测试必须使用 `test-news-admin` 前缀的标题与 `_it` 后缀的账号名。
+
+### 16.4 两个实现细节（踩坑记录）
+
+- **右侧抽屉被应用壳头部压住**：`.news-admin-panel` 是 `position: fixed; z-index` 提升无效——因为它渲染在应用壳的层叠上下文内，头部 `z-[100]` 始终在上。最终用 `createPortal(..., document.body)` 把抽屉挂到 `body`，并把 `z-index` 提到 `120`。截图验证标题栏可见。
+- **抽屉无障碍**：两个抽屉均为 `role="dialog" aria-modal="true"` + `aria-label`，新增 `Esc` 关闭（与原生 dialog 一致）。
+
+### 16.5 GATE-05 对比度回归（顺手修掉）
+
+跑完整 `theme:gate` 时 GATE-05 报 3 处暗色白字对比度不足：
+
+```
+[/dashboard dark-default] 3.76:1（需 4.5）bg=rgb(239, 68, 68)
+[/organizations dark-default] 同左
+[/notifications dark-default] 同左
+```
+
+定位到顶栏通知铃的未读数角标：`bg-error-500 text-white`（暗色下 `--color-error-500 = #ef4444`，白字仅 3.76:1）。修复为 `bg-error-500 dark:bg-error-400`（暗色 `#dc2626` → 4.53:1），改动仅 2 行，位于 `frontend/src/components/notification/NotificationCenter.tsx`。
+
+> 教训：此前 GATE-05 之所以"通过"，是因为后端不稳定时页面没渲染完整、采样元素变少；门禁必须**在后端健康（`/health` 200）时**跑，否则结论不可信。
+
+## 17. 封面图专项修复（2026-12-20，第三轮）
+
+上一轮把封面图当成"能传上去"就算完成，实际整条链路是断的。本轮逐个复现并修掉 6 个真实故障。
+
+### 17.1 故障与根因
+
+| # | 现象 | 根因 | 修复位置 |
+|:--|:---|:---|:---|
+| 1 | 上传永远失败，提示却是"仅支持 JPEG / PNG / WebP" | 共享 axios 实例默认 `Content-Type: application/json`，FormData 被当 JSON 发送 → 后端 422 `body.file: Field required` | `src/api/newsAdmin.ts` 显式声明 `multipart/form-data` |
+| 2 | 所有保存都 409「文章已被他人修改」 | 乐观锁按**微秒**比较 `updated_at`，而对外线格式只到秒 → 刚拿到的值回传也判冲突 | `news_admin_service._same_instant` 改为按秒比较 |
+| 3 | 上传后封面 URL 被清空 | 移除封面触发自动保存，响应回来 `applyDetail` 用旧快照覆盖表单，把刚上传的 URL 抹掉 | 编辑器加 `editVersionRef`，保存期间有编辑就不回写 form |
+| 4 | 编辑器打开时是空表单，交互会被详情覆盖 | 详情未到就渲染空表单，用户输入/文件事件丢失 | 未加载完先渲染 loading 占位 |
+| 5 | 键盘用户无法上传封面 | `.news-admin-upload input { display: none }` 把 file input 移出无障碍树 | 改 sr-only + `:focus-within` 焦点环 |
+| 6 | 一篇图挂掉后，换文章封面永久不显示 | `NewsCover` 用一个布尔 `failed` 记住失败，换 `src` 不重置 | 失败状态按 `src` 记录 + 失败重试一次 |
+
+### 17.2 顺带补齐的能力
+
+- **封面替代文字（AC-11）**：编辑器新增 `#news-cover-alt`，上传时若为空自动用标题兜底；公开侧详情/卡片/置顶都优先用它，`og:image:alt` 同步。
+- **社交分享图 `og_image_url`**：编辑器新增 `#news-og-image` + 「与封面相同」一键复用；公开详情 API 返回 `ogImage`，`NewsSEO` 的 `og:image` / `twitter:image` / JSON-LD `image` 优先用它，未填回退封面。
+- **逐类错误提示**：上传失败按 401/403、413、415/422、网络异常分别给文案，不再一律"仅支持 JPEG/PNG/WebP"。
+- **已发布稿件换封面立即落库**：已发布/已定时稿件没有自动保存，上传后主动保存一次（内容锁只锁正文类字段，封面在白名单内）。
+
+### 17.3 验证
+
+| 检查项 | 结果 |
+|:---|:---|
+| `tsc -b --noEmit` | exit 0 |
+| `vitest run src/pages/news` | 16 通过（原 12 + NewsCover 4） |
+| `playwright test -c playwright.news.config.ts` | **5 通过**（新增封面全链路用例） |
+| `pytest test_news_admin_api + test_news_public_api` | **38 通过**（新增分享图字段用例） |
+| `npm run i18n:guard` | 三语键同步 OK |
+| `npm run build` | 通过（18 静态页） |
+| `theme:gate` | 20 通过 / 0 失败 |
+
+E2E 用例覆盖：上传成功 → URL 形如 `/uploads/news/yyyy/mm/<32hex>.webp` → alt 自动兜底 → 静态资源 `200 image/webp` → 保存无冲突 → 分享图一键复用 → 刷新后仍在（真的落库）。
+
+### 17.4 写 E2E 时踩的坑
+
+- 原生 file input 被 CSS 隐藏，只能用 `toBeAttached()` 判断挂载，**不能用 `toBeVisible()`**。
+- 详情加载前表单就以空值渲染，直接 `setInputFiles` 会把文件塞进即将被替换的输入框（change 事件丢失）。本轮已用 loading 占位修掉根因，测试仍保留"保存按钮可用"作为加载完成的信号。
+- 断言"图片能显示"不要用 `naturalWidth`（解码时序不稳），改为直接请求静态资源断言 `200` + `image/webp`。
+
+### 17.5 顺手修掉的构建阻塞
+
+`src/pages/admin/CollaborationInquiriesPage.tsx` 里有人把 JSX 注释写在了**标签属性之间**（`aria-live` 与 `className` 之间），整份代码 `tsc` 直接语法报错。已把注释移到元素上方，文案原样保留。该文件不属于新闻模块，属其他在途改动。
+
+## 18. 收尾轮（2026-12-20 晚）：编辑器校验、全流程 E2E、环境可靠性
+
+### 18.1 编辑器表单校验（与后端契约对齐）
+
+后端「提交审核」要求 `title/summary/content_markdown/category_id/tag_ids` 齐全，且标签 **≥1 且 ≤5**（01-product.md）。此前前端一条都不校验，用户填完点保存只拿到 `400 INVALID_TAG 至少需要 1 个标签`，点提交只拿到 `400 ARTICLE_INCOMPLETE 提交审核前需补齐: content_markdown, category_id`。
+
+现在：
+
+| 位置 | 行为 |
+|:---|:---|
+| 标签字段 | 显示「已选 n / 5」，超过 5 个时其余复选框禁用；未选时字段旁红色提示 |
+| 保存按钮 | 标题为空 / 标签为空或超 5 → 禁用，并在按钮左侧写明原因 |
+| 提交审核按钮 | 缺正文/分类/标签 → 禁用，并列出「提交审核前还需补充：正文 / 分类」 |
+| 自动保存 | 校验不通过时不触发（否则每 2 秒一次 400） |
+| 服务端兜底 | `ARTICLE_INCOMPLETE` 的字段名（`content_markdown`…）被翻译成中文标签再展示 |
+
+### 18.2 写操作禁止重试（真 bug）
+
+`src/utils/queryClient.ts` 的 `defaultOptions.mutations` 是 `retry: 1`，导致**任何失败的写请求都会发两遍**。实测点一次「提交审核」后台收到两个 `POST .../submit`；创建稿件失败时也是两个 `POST /admin/news`。对非幂等写操作（创建/发布/恢复修订）重试可能产生重复数据。
+
+修复：新闻编辑器内的 `saveMutation` / `actionMutation` 显式 `retry: 0`（不动全局默认值，避免影响其它模块）。
+
+### 18.3 全流程 E2E（新增）
+
+`frontend/e2e/news/news-workflow.spec.ts` —— 文档里此前只做过「手工验收」的链路，现在有自动化：
+
+```
+EDITOR 撰写（标题/摘要/正文/标签/分类/封面上传）→ 保存 → 提交审核
+→ REVIEWER 通过并发布 → 公开页可见（封面 + robots=index）→ 列表搜索命中
+→ 下线 → 全新上下文访问得到「该内容已下线」→ 清理删除
+```
+
+约定：标题带 `test-news-workflow` 前缀且每次唯一；`afterAll` 必删（先下线再删）；按 `test.step` 分段，失败时能直接看出是第几步。
+
+配套改动：
+
+- `playwright.news.config.ts`：`baseURL` 改 `127.0.0.1:3000`（Vite 只监听 IPv4，Windows 上 `localhost` 可能先解析到 `::1` 导致 `ECONNREFUSED`）；`retries: 1`。
+- `e2e/news/login-helper.ts`：共享登录助手，等表单可见 → 等按钮可用（登录页有失败冷却）→ 提交 → 失败重试一次并带出页面提示。
+- 编辑器补 `id="news-title" / #news-content / #news-category`，便于稳定定位（顺带改善可访问性）。
+
+### 18.4 开发环境可靠性
+
+| 现象 | 根因 | 处理 |
+|:---|:---|:---|
+| e2e/门禁偶发 502 | Vite 代理指向 `localhost:8000`，被 `::1` 上的转发进程接走 | `vite.config.ts` 代理上游改 `127.0.0.1:8000`（`VITE_API_TARGET` 可覆盖） |
+| GATE-15 偶发 30s 超时 | 门禁脚本固定 `waitForTimeout(3000)` 后取密码框，首屏慢时取不到 | 改为 `waitForSelector` + 登录重试，失败时给出「停在 /login」的明确原因 |
+| 编辑器打开是空表单、文件事件丢失 | 详情未到就渲染空表单 | 未加载完先渲染 loading 占位（§17 第 4 条） |
+
+### 18.5 收尾验证
+
+| 检查项 | 结果 |
+|:---|:---|
+| `tsc -b --noEmit` | exit 0 |
+| `i18n:guard` | 三语键同步 OK |
+| `vitest src/pages/news` | 16 通过 |
+| `npm run build` | 通过（18 静态页） |
+| `playwright -c playwright.news.config.ts` | **6 通过**（新增全流程用例） |
+| `pytest test_news_public_api.py` | 22 通过 |
+| `pytest test_news_admin_api.py` | 19 通过 |
+| `theme:gate` | 20 通过 / 0 失败（GATE-14 既有告警） |
+| 开发库 | 3 稿件 / 5 分类 / 15 标签，无测试污染 |
+
+
+
+
+
+
+## 19. v1.1 三项功能落地（2026-12-21）
+
+本轮把文档里三处「v1.1 再说」补完：首页露出、桌面分类侧栏、修订 diff。
+
+### 19.1 首页「最新动态」（`NewsTeaserSection`）
+
+| 文件 | 作用 |
+|:---|:---|
+| `src/pages/home/useLatestNews.ts` | 拉 3 条公开新闻；3s 超时；`status: loading/live/idle`；失败一律落到 `idle` |
+| `src/pages/home/sections/NewsTeaserSection.tsx` | 卡片 / 骨架 / 空状态三态；「查看全部」按语言前缀跳 `/news` |
+| `src/pages/home/sections/news-teaser.css` | `auto-fit minmax(300px,1fr)`；骨架与真实卡同高防 CLS |
+| `scripts/home-snapshot.mjs` | 快照追加 `#news` 节：只写 eyebrow/标题/导语/「查看全部」链接 |
+
+三个容易踩的点：
+
+1. **置顶文章不在 `items` 里**。公开列表把置顶单独放在 `pinned`，`items` 与 `total` 都不含它 ——
+   只读 `items` 会少一条（实测首页只显示 1 张卡）。已改为 `[...pinned, ...items]` 按 id 去重。
+2. **无封面的卡片会把网格拉歪**：一张有图、一张没图时，两列高度对不齐。
+   现在无封面渲染同高色带占位（`.hp-news-cover--empty`），不编造任何图片或文案。
+3. **`i18n.language` 初始化期间会抖动一次**（`undefined` → `zh-CN`），直接当依赖会多发一次请求，
+   控制台留下 `ERR_ABORTED` 噪音。hook 内部先 `toNewsLocale()` 归一化再进依赖数组。
+
+### 19.2 桌面分类侧栏（`NewsSidebar`）
+
+`≥1024` 列表页变成「220px 侧栏 + 主列」，侧栏含分类（带篇数）与热门标签（按篇数降序取前 12，
+过滤 0 篇的标签）。**与横向 tabs 互斥**：桌面隐藏 `.news-tabs`，否则同一组分类在一屏出现两次，
+读屏用户要听两遍。
+
+- 侧栏 sticky `top: 88px`，与详情页目录同一基准。
+- `aria-current="page"` 标当前分类；`aside` 有独立 `aria-label`（与 `.news-tabs` 的 nav 标签区分）。
+- 主列在 1024 宽下约 724px，两列卡片每张 ~346px，比旧 3 列方案的 297px 更宽，可读性不降。
+
+> 坑：`.news-side__title` 一度被渲染成 32px 大标题。原因是全局
+> `#hp-main.hp-subpage h2 { font-size: var(--fs-h2) }`（特异性 1,1,1）压过纯类名选择器（0,1,0）。
+> 修复是把选择器改成 `#hp-main.news-page .news-side__title`（1,2,0）。
+
+### 19.3 修订历史逐行对比（`diffLines.ts`）
+
+抽屉里「查看」某个版本后，可切到「与当前稿对比」：
+
+- 自写**按行 LCS**，不引入 diff 依赖：先剥公共前后缀，再对中段建 DP 表；
+  中段格子数 > 16 万时退化为「整段替换」——结果依然诚实（不丢增删），只是不细分到行。
+- 单栏线性列表而非左右双栏：抽屉 720px 宽，双栏每栏不足 340px，中文正文会被挤成 8 字/行。
+- 语义不只靠颜色：增删行同时给 `+` / `−` 记号与 `sr-only`「新稿第 N 行 / 旧稿第 N 行」。
+- 打开对比后自动滚到**第一处改动**（长文改动常在末尾，否则用户看到的是「和原文一模一样」的前 20 行）。
+
+### 19.4 环境级修复（重要）
+
+跑 e2e / 门禁时反复出现两类**非代码**故障，本轮定位并修掉：
+
+| 现象 | 根因 | 处理 |
+|:---|:---|:---|
+| `page.goto: net::ERR_ADDRESS_IN_USE` | 本机动态端口范围只有 `10000–10999`（1000 个），e2e 反复建连把端口耗尽 | `netsh int ipv4 set dynamicport tcp start=49152 num=16384`（改回 Windows 默认）。改完后同一条用例套件从 7 分钟降到 1.5 分钟 |
+| GATE-15 偶发 30s 超时 | 门禁脚本固定 `waitForTimeout(2500)` 后取 radiogroup，`/settings` 编译慢时抢跑 | 改 `waitForSelector` + 整页重载一次；仍失败时给出「三组选项未渲染」的明确原因 |
+
+### 19.5 本轮验证
+
+| 检查项 | 结果 |
+|:---|:---|
+| `tsc -b --noEmit` | exit 0 |
+| `i18n:guard` | 三语键同步 OK |
+| `vitest src/pages/news src/pages/content/news` | **27 通过**（新增 `newsSidebar` 4 + `diffLines` 7） |
+| `npm run build` | 通过（18 静态页，首页快照含 `#news` 节） |
+| `playwright -c playwright.news.config.ts` | **8 通过**（新增首页露出、桌面侧栏两条） |
+| `pytest test_news_admin_api + test_news_public_api` | **41 通过** |
+| `theme:gate` | 20 通过 / 0 失败（GATE-14 既有告警） |
+
+## 20. v1.2 三项升级落地（2026-12-21 夜）
+
+以 `/content/news/5/edit` 为样板，把编辑器从「够用」推到「专业」：实时多语言译文、SEO → GEO、正文 Markdown 编辑器专业化。
+
+### 20.1 正文 Markdown 编辑器（`NewsMarkdownEditor`）
+
+原先是一个裸 `<textarea>` + 一个「隐藏预览」开关：工具栏没有、快捷键没有、插图要手写 Markdown、切预览会丢光标。现在换成独立组件：
+
+| 能力 | 实现要点 |
+|:---|:---|
+| 工具栏 20 个按钮 | `role="toolbar"`；按钮用 `onMouseDown → preventDefault()`，否则点击时 textarea 失焦、选区丢失，变成「只加粗了最后两个字」 |
+| 包裹 / 行前缀 / 插入 | 全部落在纯函数 `markdownTools.ts`（`wrapSelection` / `prefixLines` / `insertBlock` / `indentLines`），组件只负责写回 + 恢复选区，因此可脱离 DOM 单测 |
+| 快捷键 | Ctrl/⌘ + B / I / K / S、Tab / Shift+Tab 缩进、Ctrl/⌘ + Shift + . 引用；`disabled` 时不响应 |
+| 三种模式 | 编辑 / 双栏 / 预览；双栏在 <900px 自动退单栏，**不产生横向溢出** |
+| 实时预览 | 复用站内 `MarkdownRenderer`，与公开详情页同源渲染（所见即所得，不是第二套解析器） |
+| 插图 | URL 面板 + 本地文件 + 拖拽 + 粘贴，走 `uploadNewsImage`；上传中禁用重复提交，失败显示 `uploadFailed`。**与换封面刻意分开**（`uploadInlineImage`），插图不该改掉文章封面 |
+| 统计 | 字符数 / 词数（CJK 逐字 + 拉丁按词）/ 预计阅读分钟（中文 300 字、西文 200 词每分钟） |
+| 目录 | 解析 h2/h3，**跳过围栏代码块里的 `#`**；点击定位光标并把该行滚到可视区中部 |
+| 全屏 | 覆盖层 z-index 1300，Esc 退出，退出后焦点回到正文 |
+| 无障碍 | 每个按钮 `aria-label` + `:focus-visible`；textarea `aria-label`/`aria-multiline`；预览区 `role="region"` |
+
+保留 `id="news-content"`：既有 e2e（`news-workflow.spec.ts` 的 `fill('#news-content', …)`）与编辑器集成契约都不用改。
+
+### 20.2 SEO → GEO（生成式引擎优化）
+
+SEO 只管「被搜索引擎收录」，GEO 管「被生成式引擎摘录与引用」。落地分三层：
+
+**① 编辑端（`NewsGeoPanel` + `newsGeo.ts`）**
+
+- 6 个字段：AI 摘要（答案先行）、关键要点、FAQ、事实来源与引用、核心实体、目标问题（仅内部）。
+- 就绪度评分 `geoScore()` 固定权重合计 100：摘要 30 / 要点 ≥3 条 25 / FAQ ≥2 组 15 / 来源 ≥1 条 15 / 实体 ≥3 个 10 / 关键词 ≥3 个 5；分档 ≥80 优秀、≥50 良好。
+- 清单「打勾」只看满分阈值，**部分完成按半分给分但不打勾**——避免 1 条要点被标成已完成。
+- 「从正文提取草稿」是确定性规则（无网络、无 LLM）：摘要取 summary 或首段、要点取列表项或标题、实体取加粗/反引号词；`mergeGeoDraft` **只填空位、不覆盖已有内容**。
+- 提交前归一化：空串→null、数组去空白、FAQ 只留问答齐全项、来源必须 `http(s)`。
+
+**② 公开渲染（`NewsGeoBlocks.tsx`）**
+
+- AI 摘要 + 关键要点 → `<aside class="news-geo">`，摘要段落带 `data-speakable`；
+- FAQ → 原生 `<details>`（答案在 DOM 里，爬虫可读，人默认折叠）；
+- 来源 → 仅接受 `http(s)` 的绝对 URL（拒绝 `javascript:`）。
+- 老文章没有 GEO 或字段全空 → 三个块都返回 `null`，不渲染空壳。
+- 关键要点用 `display: grid` 时 `<li>` 会变成 grid item，**原生 `::marker` 失效** → 改为自绘圆点（实测截图发现的）。
+
+**③ 结构化数据（`NewsSEO.tsx`）**
+
+- robots：`index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1`。
+- `NewsArticle` 增加 `abstract`（= AI 摘要）、`about`/`mentions`（实体 → `Thing`）、`citation`、`speakable`（`.news-geo__answer`, `.news-faq`）、`isAccessibleForFree`。
+- 有有效 FAQ 时追加 `FAQPage`；列表页追加 `ItemList`；`BreadcrumbList` 末项**修正为文章 canonical URL**（原先指向首页）。
+- hreflang 修正：只输出 `availableLocales` 里真实存在的语言，中文条目用 `canonicalSlug`，`x-default` 指中文。原先无条件把当前请求语言当可用语言，会给不存在的译文发 `hreflang`。
+- 新增 `frontend/public/llms.txt`（站点定位 + 三语新闻入口 + 编辑方针 + 引用规范），`robots.txt` 注释区指向它。
+
+### 20.3 实时多语言译文（`NewsTranslationPanel`）
+
+原实现是「打开面板 → 选语言 → 手动点保存」，切语言/关面板会丢内容。重写为：
+
+| 能力 | 实现要点 |
+|:---|:---|
+| 逐语言独立草稿 | en / de 各持一份 `{form, dirty, saving, savedAt, error, conflict}`，切语言不丢内容 |
+| 自动保存 | 必填齐全时 1.2s 防抖 PUT；用 `editVersionRef` 判「保存期间是否又有输入」，有则保持 dirty 继续存，**绝不用服务端快照覆盖本地** |
+| 乐观锁 | 回传 `base_updated_at`；409 `EDIT_CONFLICT` → 停止自动保存 + 显示「已被他人修改」+「重新加载」，不静默覆盖同事的稿子 |
+| 完成度 | slug 25 + 标题 25 + 正文 50；缺哪项直接点名 |
+| 发布前置 | 必填齐全 + 无冲突 + 稿件本身已发布/归档才允许发布；**文案与按钮状态一致**（字段齐但稿件是草稿 → 显示「尚未满足发布条件」，不再出现「可以发布」配禁用按钮） |
+| 从中文稿同步 | `copySourceIntoDraft` 只填空位，slug 缺省 `${slug}-${locale}` |
+| 焦点管理 | 打开聚焦关闭按钮、Tab 在面板内循环、卸载归还焦点；Esc 由父层统一处理避免双重 confirm |
+| 服务端刷新 | `props.translations` 变化时只在不 dirty 时刷新草稿 |
+| 实时预览 | 头部「编辑 / 预览」切换；预览用**公开详情页同一套** `MarkdownRenderer` + `NewsGeoBlocks` + `news.css`，标题/副标题/摘要/正文/GEO 块所见即读者所见 |
+| 预览的语言 | GEO 块文案来自站点语言包，若沿用后台界面语言，英文预览里会冒出「AI 摘要」——用 `i18n.cloneInstance({ lng })` 包一层 `I18nextProvider`，并 `ensureLanguage(locale)` 预取语言包；clone 按语言缓存（最多 2 个），避免重复实例 |
+
+面板不自渲染 portal（父层 `createPortal` 到 body），因此可复用于其他抽屉场景。
+
+### 20.4 集成与坑
+
+- `NewsEditorPage` 只保留「打开/关闭 + 服务端最新列表」；保存/发布后由面板回调 `mergeTranslation` 回写缓存，并 `invalidateQueries(['news'])` 让公开页拿到新的缓存版本。
+- **已发布/定时稿件没有自动保存**（正文受内容锁）→ 已发布文章改 GEO 必须手动点「保存」。这是既有设计，本轮 e2e 里踩到并据此改写用例。
+- 译文入口在新建稿（无 id）时隐藏：没有可译对象。
+- 预览面板里 import 了 `news.css`：它原本只被公开侧 `NewsLayout` 引入，后台不加载；不引入的话预览会是一坨无样式文本。已确认后台所有类名都是 `news-admin-*`，不会与 `.news-*` 冲突。
+- **改 i18n 文件时不要用「按 key 名全局删行」的批处理**：`preview` / `previewEmpty` 这类短名字在 `actions` / `editor` / `editor.markdown` / `geo` / `translations` 五个块里都存在，一次误删就掉了 5 个在用 key（界面会直接显示 key 字符串）。本轮踩过一次，已用「列出所有 `t('pages.newsAdmin.*')` 引用 → 与 zh-CN 键集合求差」的脚本核查，325 个键全部可解析。
+
+### 20.5 本轮验证
+
+| 检查项 | 结果 |
+|:---|:---|
+| `tsc -b --noEmit` | exit 0 |
+| `i18n:guard` | 三语键同步 OK（新增 `translations.subtitle` + GEO/Markdown 全量键） |
+| `vitest src/pages/news src/pages/content/news` | **100 通过**（新增 `newsGeo` 23 + `markdownTools` 22 + `newsTranslation` 21） |
+| `npm run build` | 通过（18 静态页） |
+| `playwright -c playwright.news.config.ts` | **16 通过**（新增 `news-geo.spec.ts` 8 条，含译文实时预览） |
+| i18n 引用核查 | `t('pages.newsAdmin.*')` 全部可解析（325 个键，三语一致） |
+| `theme:gate` | 20 通过 / 0 失败（GATE-14 既有告警） |
+| 公开详情 JSON-LD 实测 | `BreadcrumbList`（末项=canonical）+ `NewsArticle`（abstract/about/mentions/citation/speakable）+ `FAQPage` |
+| robots / hreflang 实测 | `index, follow, max-image-preview:large, …`；仅输出 `zh-CN` + `x-default`（无已发布译文） |

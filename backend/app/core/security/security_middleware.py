@@ -1008,7 +1008,12 @@ class CsrfProtectMiddleware(BaseHTTPMiddleware):
         # 研究合作询价端点豁免 CSRF（企业首页公开访客表单，未登录提交 + 跨端口代理下
         # CSRF cookie 不可靠，与 pre-register 对称）。安全性由 IP 限流 + 邮箱冷却 + 幂等
         # 唯一索引保障，且仅入库联系方式、无副作用、无医学解读。
-        if request.url.path.startswith("/api/v1/collaboration/inquiries"):
+        # 仅豁免公开 POST 本身：同前缀下的管理员 PATCH /inquiries/{id} 是 Cookie 认证的
+        # 状态变更端点，必须走双提交校验（旧实现用 startswith 把 PATCH 一并豁免了）。
+        if (
+            request.method == "POST"
+            and request.url.path.rstrip("/") == "/api/v1/collaboration/inquiries"
+        ):
             return await call_next(request)
         # 莱茵新闻公开读端点豁免 CSRF（03-backend.md §6.4）：
         # P6 阅读上报是**匿名 POST**，访客没有 CSRF cookie → 双提交必然 403。

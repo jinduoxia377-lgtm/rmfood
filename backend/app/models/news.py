@@ -204,6 +204,17 @@ class NewsArticle(SoftDeleteMixin, BaseModel):
     seo_title: Mapped[Optional[str]] = mapped_column(String(200))
     seo_description: Mapped[Optional[str]] = mapped_column(String(500))
     seo_keywords: Mapped[Optional[list]] = mapped_column(JSON, comment="seo.keywords: string[]")
+    # ── GEO（生成式引擎优化）字段；geo_target_queries 仅内部使用，不公开 ──
+    geo_answer: Mapped[Optional[str]] = mapped_column(Text, comment="GEO 直接答案（≤2000）")
+    geo_takeaways: Mapped[Optional[list]] = mapped_column(JSON, comment="GEO 要点: string[]")
+    geo_faq: Mapped[Optional[list]] = mapped_column(JSON, comment="GEO FAQ: [{question, answer}]")
+    geo_citations: Mapped[Optional[list]] = mapped_column(
+        JSON, comment="GEO 引用: [{title, url, publisher?}]"
+    )
+    geo_entities: Mapped[Optional[list]] = mapped_column(JSON, comment="GEO 实体: string[]")
+    geo_target_queries: Mapped[Optional[list]] = mapped_column(
+        JSON, comment="GEO 目标查询: string[]（仅内部，不公开）"
+    )
     canonical_url: Mapped[Optional[str]] = mapped_column(String(500))
     og_image_url: Mapped[Optional[str]] = mapped_column(String(500))
     source_type: Mapped[str] = mapped_column(
@@ -279,6 +290,17 @@ class NewsArticleTranslation(BaseModel):
     seo_title: Mapped[Optional[str]] = mapped_column(String(200))
     seo_description: Mapped[Optional[str]] = mapped_column(String(500))
     seo_keywords: Mapped[Optional[list]] = mapped_column(JSON)
+    # ── GEO（生成式引擎优化）字段；geo_target_queries 仅内部使用，不公开 ──
+    geo_answer: Mapped[Optional[str]] = mapped_column(Text, comment="GEO 直接答案（≤2000）")
+    geo_takeaways: Mapped[Optional[list]] = mapped_column(JSON, comment="GEO 要点: string[]")
+    geo_faq: Mapped[Optional[list]] = mapped_column(JSON, comment="GEO FAQ: [{question, answer}]")
+    geo_citations: Mapped[Optional[list]] = mapped_column(
+        JSON, comment="GEO 引用: [{title, url, publisher?}]"
+    )
+    geo_entities: Mapped[Optional[list]] = mapped_column(JSON, comment="GEO 实体: string[]")
+    geo_target_queries: Mapped[Optional[list]] = mapped_column(
+        JSON, comment="GEO 目标查询: string[]（仅内部，不公开）"
+    )
     is_published: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
@@ -288,9 +310,35 @@ class NewsArticleTranslation(BaseModel):
     )
     published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
+    # ── 机器翻译（MT）元数据：机器稿必须人工校订后才能发布 ──
+    mt_provider: Mapped[Optional[str]] = mapped_column(
+        String(40), comment="机器翻译提供方"
+    )
+    mt_model: Mapped[Optional[str]] = mapped_column(String(120), comment="机器翻译模型名")
+    mt_generated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), comment="机器翻译生成时间；NULL=纯人工撰写"
+    )
+    mt_reviewed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), comment="人工校订时间；NULL 且已生成=待审"
+    )
+    mt_reviewed_by: Mapped[Optional[int]] = mapped_column(
+        BigInteger, comment="人工校订人 users.id（不建外键）"
+    )
+
     article: Mapped["NewsArticle"] = relationship(
         "NewsArticle", back_populates="translations", foreign_keys=[article_id]
     )
+
+    @property
+    def mt_status(self) -> Optional[str]:
+        """机器翻译状态：``None`` 人工撰写 / ``pending_review`` 待审 / ``reviewed`` 已校订。"""
+        if self.mt_generated_at is None:
+            return None
+        return "reviewed" if self.mt_reviewed_at is not None else "pending_review"
+
+    @property
+    def is_machine_translated(self) -> bool:
+        return self.mt_generated_at is not None
 
     __table_args__ = (
         UniqueConstraint("article_id", "locale", name="uq_news_tr_article_locale"),

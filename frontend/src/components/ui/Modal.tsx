@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 const Dialog = DialogPrimitive.Root
@@ -209,6 +210,9 @@ const DialogContent = React.forwardRef<
   }
 >(({ className, children, size = 'md', maxWidth, maxHeight, style, ...props }, ref) => {
   const isMobile = useDialogFullscreen()
+  /* 关闭按钮的无障碍名称要走 i18n：这个组件是全站弹层原语，
+     英文/德文界面上「关闭」是唯一一句中文，屏幕阅读器会读错语言。 */
+  const { t } = useTranslation()
   const sizing = resolveDialogSizing(size, maxWidth, maxHeight, isMobile)
   return (
     <DialogPortal>
@@ -236,12 +240,17 @@ const DialogContent = React.forwardRef<
         {...props}
       >
         {children}
-        {/* 统一右上角关闭按钮（DialogContent 原语级补齐，避免弹层缺失关闭入口） */}
+        {/* 统一右上角关闭按钮（DialogContent 原语级补齐，避免弹层缺失关闭入口）
+            A-11 触控目标：32×32 → 44×44（WCAG 2.5.5）。定位改 right-2/top-2 是
+            刻意的：原 h-8 w-8 + right-4 的**水平占用**是 right-52px，改成
+            44×44 + right-2 后左缘仍是 right-52px —— 标题可用宽度一分不变，
+            不会让已有弹层标题撞到按钮；视觉上只是贴近角 8px。
+            无障碍名称改走 i18n（原来硬编码中文「关闭」，英文/德文界面念中文）。 */}
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-          aria-label="关闭"
+          className="absolute right-2 top-2 z-20 flex h-11 w-11 items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+          aria-label={t('common.close')}
         >
-          <X className="h-4 w-4" />
+          <X className="h-[18px] w-[18px]" aria-hidden="true" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>
@@ -290,6 +299,7 @@ export interface ModalProps {
 export function Modal({ open, onClose, title, description, children, className, size = 'md', maxWidth, maxHeight }: ModalProps) {
   const previousActiveElement = useRef<HTMLElement | null>(null)
   const [mounted, setMounted] = useState(false)
+  const { t } = useTranslation()
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -308,13 +318,11 @@ export function Modal({ open, onClose, title, description, children, className, 
     <Dialog open={open} onOpenChange={(isOpen: boolean) => !isOpen && onClose()}>
       <DialogContent ref={undefined} size={size} maxWidth={maxWidth} maxHeight={maxHeight} className={className}
         onOpenAutoFocus={(e: Event) => e.preventDefault()} onInteractOutside={(e: Event) => e.preventDefault()}>
-        <button
-          onClick={onClose}
-          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-lg bg-white/90 dark:bg-neutral-800/90 backdrop-blur-sm opacity-70 hover:opacity-100 transition-opacity focus:outline-none"
-          aria-label="关闭"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        {/* 这里原本还有一个自绘的 32×32 关闭按钮，与 DialogContent 内置的那个
+            完全同坐标、同尺寸，只是它带不透明底色。两者叠在一起时看不出来，
+            但内置按钮按 A-11 抬到 44×44 后，外层那块不透明的 32×32 白底就会
+            露在 44 命中区里、出现「一大一小两个圆角块」。内置按钮点击同样走
+            Radix Close → onOpenChange(false) → onClose()，删掉不丢功能。 */}
         {(title || description) && (
           <DialogHeader>
             {title && <DialogTitle>{title}</DialogTitle>}
@@ -328,9 +336,9 @@ export function Modal({ open, onClose, title, description, children, className, 
           <DialogFooter>
             <button
               onClick={onClose}
-              className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
             >
-              关闭
+              {t('common.close')}
             </button>
           </DialogFooter>
         )}

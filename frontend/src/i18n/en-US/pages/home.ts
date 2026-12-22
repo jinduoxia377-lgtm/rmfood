@@ -250,6 +250,14 @@ export default {
         },
       ],
     },
+    news: {
+      eyebrow: 'Updates',
+      title: 'Latest news',
+      lead: 'Company milestones, product releases, regulation notes and research collaborations — every item is an article published by our newsroom.',
+      viewAll: 'All news',
+      empty: 'Our editors are preparing the first stories — please check back soon.',
+      readingMinutes: '{{count}} min read',
+    },
     stories: {
       eyebrow: 'Highlights',
       title: 'Explore Core Platform Capabilities',

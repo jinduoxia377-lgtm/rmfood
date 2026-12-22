@@ -12,6 +12,7 @@
  * 8. 深色模式下的内容可读性优化
  */
 import React, { useState, useRef, useEffect, useMemo } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -970,7 +971,7 @@ export function FormulaCaseDetailPage() {
                         <p className="text-xs text-[var(--text-muted)]">{sub}</p>
                       </div>
                       {pending && (
-                        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] animate-spin text-[var(--text-muted)]" />
+                        <RhineLoader size="xs" tone="current" decorative className="text-[var(--text-muted)]" />
                       )}
                     </button>
                   ))}

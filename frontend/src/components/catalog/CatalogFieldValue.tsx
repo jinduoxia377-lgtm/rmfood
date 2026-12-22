@@ -204,6 +204,20 @@ export default function CatalogFieldValue({
     );
   }
 
+  if (kind === 'list') {
+    const items = (value.includes('；') || value.includes(';'))
+      ? value.split(/[；;]/)
+      : value.split('。').map((item) => `${item.trim()}。`);
+    const cleaned = items.map((item) => item.trim()).filter((item) => item && item !== '。');
+    return (
+      <ul className="catalog-value catalog-value--list" lang="zh-CN">
+        {cleaned.map((item, index) => (
+          <li key={`${index}-${item.slice(0, 10)}`}>{item}</li>
+        ))}
+      </ul>
+    );
+  }
+
   const text = (
     <p className="catalog-value catalog-value--text" lang="zh-CN">
       {value}

@@ -4,10 +4,16 @@ SynergyEngine 数据管理模块
 提供研究数据导入、Schema 验证、版本管理和统计功能。
 """
 
+import importlib.util
 import json
 import logging
 from datetime import datetime
 from typing import Any, Dict, List
+
+from .synergy_models import (
+    SynergyCoefficient,
+    VersionRecord,
+)
 
 try:
     import jsonschema
@@ -17,16 +23,8 @@ except ImportError:
 
 # A-27：301 行会读 HAS_SCIPY，但全文件从未定义过它（只定义了 HAS_JSONSCHEMA），
 #       一调用 get_stats() 就是 NameError。
-try:
-    import scipy  # noqa: F401
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
-
-from .synergy_models import (
-    SynergyCoefficient,
-    VersionRecord,
-)
+# 这里只用 find_spec 探测是否安装，导入期不真正加载 scipy（约 1s）。
+HAS_SCIPY = importlib.util.find_spec("scipy") is not None
 
 logger = logging.getLogger(__name__)
 

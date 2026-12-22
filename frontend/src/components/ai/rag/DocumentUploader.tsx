@@ -100,17 +100,22 @@ export function DocumentUploader({ onUploadSuccess, maxSizeMB = DEFAULT_MAX_SIZE
 
   return (
     <div className="space-y-3">
-      {/* Drop zone */}
-      <div
+      {/* Drop zone —— 用真实 <button> 承载，保证键盘可达（Tab 聚焦 + Enter/Space 触发） */}
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        onClick={() => !isUploading && inputRef.current?.click()}
+        disabled={isUploading}
+        aria-label={t('ai.knowledge.selectFileLabel')}
+        aria-describedby="document-uploader-hint"
         className={clsx(
-          'relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all duration-200',
+          'relative w-full min-h-[44px] cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-colors duration-200',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
           isDragging
-            ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/30'
-            : 'border-neutral-300 dark:border-neutral-600 hover:border-primary-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50',
+            ? 'border-primary-500 bg-[var(--color-primary-container)]'
+            : 'border-[var(--border-color)] bg-card hover:border-primary-400 hover:bg-neutral-50 dark:hover:bg-neutral-800/50',
           isUploading && 'pointer-events-none opacity-60',
         )}
       >
@@ -119,50 +124,67 @@ export function DocumentUploader({ onUploadSuccess, maxSizeMB = DEFAULT_MAX_SIZE
           type="file"
           accept={ACCEPTED_TYPES}
           onChange={handleChange}
-          className="hidden"
+          className="sr-only"
+          tabIndex={-1}
           aria-label={t('ai.knowledge.selectFileLabel')}
         />
 
         {isUploading ? (
           <div className="space-y-2">
-            <Loader2 className="w-8 h-8 mx-auto text-primary-500 animate-spin" />
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary-500" aria-hidden="true" />
             <p className="text-sm text-[var(--text-secondary)]">{t('ai.knowledge.uploading')}</p>
-            <div className="w-full max-w-xs mx-auto bg-neutral-200 dark:bg-neutral-700 rounded-full h-1.5">
+            <div
+              role="progressbar"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={t('ai.knowledge.uploading')}
+              className="mx-auto h-1.5 w-full max-w-xs rounded-full bg-neutral-200 dark:bg-neutral-700"
+            >
               <div
-                className="bg-primary-500 h-1.5 rounded-full transition-all duration-300"
+                className="h-1.5 rounded-full bg-primary-500 transition-[width] duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="text-xs text-[var(--text-muted)]">{progress}%</p>
+            <p className="text-xs tabular-nums text-[var(--text-muted)]">{progress}%</p>
           </div>
         ) : (
           <div className="space-y-2">
-            <Upload className="w-8 h-8 mx-auto text-[var(--text-muted)]" />
+            <Upload className="mx-auto h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
             <p className="text-sm text-[var(--text-secondary)]">
-              {t('ai.knowledge.dropHint')} <span className="text-primary-500">{t('ai.knowledge.clickSelect')}</span>
+              {t('ai.knowledge.dropHint')} <span className="font-semibold text-primary-700 dark:text-primary-600">{t('ai.knowledge.clickSelect')}</span>
             </p>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p id="document-uploader-hint" className="text-xs text-[var(--text-muted)]">
               {t('ai.knowledge.formatHint', { types: ACCEPTED_TYPES_LABEL, maxSize: maxSizeMB })}
             </p>
           </div>
         )}
-      </div>
+      </button>
 
       {/* Result message */}
       {uploadResult && (
-        <div className={clsx(
-          'flex items-start gap-2 p-3 rounded-lg text-sm',
-          uploadResult.type === 'success'
-            ? 'bg-success-50 dark:bg-success-950/30 text-success-700 dark:text-success-600'
-            : 'bg-error-50 dark:bg-error-950/30 text-error-700 dark:text-error-600',
-        )}>
+        <div
+          role={uploadResult.type === 'success' ? 'status' : 'alert'}
+          aria-live={uploadResult.type === 'success' ? 'polite' : 'assertive'}
+          className={clsx(
+            'flex items-start gap-2 rounded-lg p-3 text-sm',
+            uploadResult.type === 'success'
+              ? 'bg-[var(--color-success-bg)] text-[var(--text-primary)]'
+              : 'bg-[var(--color-error-bg)] text-[var(--text-primary)]',
+          )}
+        >
           {uploadResult.type === 'success'
-            ? <CheckCircle className="w-4 h-4 mt-0.5 shrink-0" />
-            : <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            ? <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+            : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-error)]" aria-hidden="true" />
           }
           <p className="flex-1">{uploadResult.message}</p>
-          <button onClick={() => setUploadResult(null)} className="shrink-0 hover:opacity-70">
-            <X className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={() => setUploadResult(null)}
+            aria-label={t('ai.knowledge.close')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-white/10"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}

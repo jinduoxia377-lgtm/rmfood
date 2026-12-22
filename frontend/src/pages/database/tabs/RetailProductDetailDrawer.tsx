@@ -12,6 +12,7 @@
  * - 诚实渲染：所有数据补全字段经 hasValue 守卫，空值不渲染、不臆造。
  */
 import React, { useCallback, useEffect, useId, useState } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button } from '@/components/ui';
@@ -1091,7 +1092,7 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
                 'rounded-[var(--radius-Apple-sm)] border border-border bg-muted px-[var(--space-apple-sm)] py-2',
               )}
             >
-              <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" aria-hidden="true" />
+              <RhineLoader size={14} tone="current" decorative className="shrink-0" />
               <span className="text-xs text-muted-foreground">{rp('detailEnriching')}</span>
             </div>
           )}

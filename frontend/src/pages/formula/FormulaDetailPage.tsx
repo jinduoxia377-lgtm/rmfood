@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 配方详情页 - Phase 5 深度增强版（Tab 重构）
  * 配方信息、AI分析、评论区、导出、版本历史、审核、活动时间线、成分可视化
  * 新增: 5个Tab布局、内联编辑、版本对比/回滚、相关推荐、增强删除确认
@@ -96,6 +96,7 @@ import { VersionDiffViewer } from './components/VersionDiffViewer';
 import { ShareFormula } from './components/ShareFormula';
 import { usePermission, FormulaPermission } from '@/utils/permissions';
 import { FormulaDetailSkeleton } from './components/FormulaDetailSkeleton';
+import OperationLogPanel from './components/OperationLogPanel';
 import { ReportExportPanel } from '@/components/report/ReportExportPanel';
 import { renderSynergyResult, renderStabilityResult, renderTasteResult, renderEffectResult, renderCompatResult, renderSafetyResult, ComplianceCheckSection, ExplainabilityReportSection, AnalysisCard } from './FormulaDetailSubComponents'
 
@@ -207,13 +208,16 @@ export default function FormulaDetailPage() {
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [deleteInputValue, setDeleteInputValue] = useState('');
 
-  // 推荐数据（Tab 5）
+  // 推荐数据（Tab 5）—— 后端返回成分类推荐，卡片带 kind 标记路由语义
   const [recommendations, setRecommendations] = useState<
     {
       id: string;
+      kind: 'ingredient';
       name: string;
+      /** 归一化到 0~1 的展示分 */
       score: number;
       ingredients: { name: string; dosage: string }[];
+      /** 标签（由后端 match_reasons 映射） */
       effects: string[];
     }[]
   >([]);
@@ -228,6 +232,10 @@ export default function FormulaDetailPage() {
   const [analysisSafety, setAnalysisSafety] = useState<FormulaSafetyResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
+  // 操作日志面板（复用列表页 OperationLogPanel，传 targetId 做配方级过滤）
+  const [showLogPanel, setShowLogPanel] = useState(false);
+  // 分析历史读回一次性守卫（避免 StrictMode/依赖变化重复请求 history）
+  const analysisHistoryLoaded = useRef(false);
   const [optimizationResult, setOptimizationResult] = useState<MILPSolution | null>(null);
   // LP 配比优化的用户约束：总剂量(g，默认100) + 可选成本上限(元，空=不限制)。
   // 后端 /optimize/lp 端点本就支持这两参数(formulas.py:814-815)，前端此前硬编码 100、不传 max_cost，
@@ -968,8 +976,21 @@ export default function FormulaDetailPage() {
 
     setLoadingRecommendations(true);
     try {
-      const data = await import('@/api/formula').then((m) => m.formulaApi.recommendations(effects));
-      setRecommendations(data);
+      const raw = await import('@/api/formula').then((m) => m.formulaApi.recommendations(effects));
+      // 后端返回成分类推荐（AIIngredientRecommendation）。映射成卡片形状：
+      // name_cn 优先展示；score 归一化到 0~1（后端为 0~70+ 加权值）；match_reasons → effects 标签。
+      // 成分类推荐无子成分列表，ingredients 置空；渲染层据此不显示"关键成分"区块、不伪造配方跳转。
+      const SCORE_CEIL = 70;
+      setRecommendations(
+        raw.map((r) => ({
+          id: String(r.ingredient_id),
+          kind: 'ingredient' as const,
+          name: r.name_cn || r.name,
+          score: Math.min(r.score / SCORE_CEIL, 1),
+          ingredients: [],
+          effects: r.match_reasons ?? [],
+        })),
+      );
     } catch (error: unknown) {
       addToast({ type: 'error', message: getErrorMessage(error) === t('pages.formula.detail.toasts.unknownError') ? t('pages.formula.detail.toasts.loadRecommendFailed') : getErrorMessage(error) });
     } finally {
@@ -1168,6 +1189,33 @@ export default function FormulaDetailPage() {
     }
   }, [formulaId, addToast, t]);
 
+  // ── 深度分析：结果应用 + 持久化 ──
+  // applyAnalysisResult 把某类分析结果写入对应 state（runAnalysis 算完 & history 回显共用）。
+  const applyAnalysisResult = useCallback(
+    (type: 'synergy' | 'stability' | 'taste' | 'effect' | 'compat' | 'safety', r: unknown) => {
+      switch (type) {
+        case 'synergy': setAnalysisSynergy(r as FormulaSynergyResult); break;
+        case 'stability': setAnalysisStability(r as FormulaStabilityResult); break;
+        case 'taste': setAnalysisTaste(r as FormulaTasteResult); break;
+        case 'effect': setAnalysisEffect(r as EffectPredictionResponse); break;
+        case 'compat': setAnalysisCompat(r as FormulaCompatibilityResult); break;
+        case 'safety': setAnalysisSafety(r as FormulaSafetyResult); break;
+      }
+    },
+    [],
+  );
+
+  // 前端分析 key → 后端 analysis/save|history 的 type 字符串。
+  // 注意 compat→compatibility（后端 column_map 用全称），其余同名。
+  const ANALYSIS_BACKEND_TYPE: Record<string, string> = {
+    synergy: 'synergy',
+    stability: 'stability',
+    taste: 'taste',
+    effect: 'effect',
+    compat: 'compatibility',
+    safety: 'safety',
+  };
+
   const runAnalysis = useCallback(async (type: 'synergy' | 'stability' | 'taste' | 'effect' | 'compat' | 'safety') => {
     try {
       const {
@@ -1178,44 +1226,65 @@ export default function FormulaDetailPage() {
         checkFormulaCompatibility,
         checkFormulaSafety,
       } = await import('@/api/formula');
+      let result: unknown = null;
       switch (type) {
-        case 'synergy': {
-          const r = await analyzeFormulaSynergy(formulaId);
-          setAnalysisSynergy(r);
+        case 'synergy':
+          result = await analyzeFormulaSynergy(formulaId);
           break;
-        }
-        case 'stability': {
-          const r = await predictFormulaStability(formulaId);
-          setAnalysisStability(r);
+        case 'stability':
+          result = await predictFormulaStability(formulaId);
           break;
-        }
-        case 'taste': {
-          const r = await predictFormulaTaste(formulaId);
-          setAnalysisTaste(r);
+        case 'taste':
+          result = await predictFormulaTaste(formulaId);
           break;
-        }
-        case 'effect': {
-          const r = await predictFormulaEffect(formulaId);
-          setAnalysisEffect(r);
+        case 'effect':
+          result = await predictFormulaEffect(formulaId);
           break;
-        }
-        case 'compat': {
-          const r = await checkFormulaCompatibility(formulaId);
-          setAnalysisCompat(r);
+        case 'compat':
+          result = await checkFormulaCompatibility(formulaId);
           break;
-        }
-        case 'safety': {
-          const r = await checkFormulaSafety(formulaId, { daily_dosage_g: 10, target_group: 'adult' });
-          setAnalysisSafety(r);
+        case 'safety':
+          result = await checkFormulaSafety(formulaId, { daily_dosage_g: 10, target_group: 'adult' });
           break;
-        }
       }
+      // 算完立即应用 + 持久化：此前只 setState，刷新即丢、history 恒空。
+      // 现在算完落库，刷新后由 loadAnalysisHistory 读回回显。
+      applyAnalysisResult(type, result);
+      void runSaveAnalysis(ANALYSIS_BACKEND_TYPE[type], result);
       addToast({ type: 'success', message: t('pages.formula.detail.toasts.analysisDone', { type }) });
     } catch (err) {
       console.error(`分析失败 [${type}]:`, err);
       addToast({ type: 'error', message: t('pages.formula.detail.toasts.typeAnalysisFailed', { type }) });
     }
-  }, [formulaId, addToast, t]);
+  }, [formulaId, addToast, t, applyAnalysisResult, runSaveAnalysis]);
+
+  // 挂载读回已持久化的分析结果：打开页面即回显上次保存的 6 类分析（无则保持空态）。
+  // 诚实红线：读回的是**平台算法预测值**（非实验实测），渲染层标签已注明「预测」。
+  const loadAnalysisHistory = useCallback(async () => {
+    try {
+      const { getAnalysisHistory } = await import('@/api/formula');
+      const data = await getAnalysisHistory(formulaId);
+      const hist = (data?.history ?? {}) as Record<string, unknown>;
+      for (const key of Object.keys(ANALYSIS_BACKEND_TYPE)) {
+        const backendType = ANALYSIS_BACKEND_TYPE[key];
+        const saved = hist[backendType];
+        // 只回显非空结果；NULL 列保持空态，不臆造数据
+        if (saved !== null && saved !== undefined) {
+          applyAnalysisResult(key as 'synergy' | 'stability' | 'taste' | 'effect' | 'compat' | 'safety', saved);
+        }
+      }
+    } catch (err) {
+      // history 读回失败不阻断页面（保持空态），仅记录
+      console.error('读回分析历史失败:', err);
+    }
+  }, [formulaId, applyAnalysisResult]);
+
+  // 一次性读回：配方就绪后拉取已持久化的 6 类分析并回显（ref 守卫防重复请求）
+  useEffect(() => {
+    if (analysisHistoryLoaded.current) return;
+    analysisHistoryLoaded.current = true;
+    void loadAnalysisHistory();
+  }, [loadAnalysisHistory]);
 
   const toggleReplies = (commentId: number) => {
     setExpandedReplies((prev) => {
@@ -1594,6 +1663,16 @@ export default function FormulaDetailPage() {
               {t('pages.formula.detail.actions.export')}
             </Button>
           )}
+          {/* 操作日志：复用 OperationLogPanel，传 targetId 做配方级过滤（后端 /formulas/logs?target_id=）。
+              让研发人员在详情页直接追溯单个配方的审计轨迹（谁在何时编辑/审核/导出），无需去列表页翻全局日志。 */}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<History size={14} aria-hidden="true" />}
+            onClick={() => setShowLogPanel(true)}
+          >
+            {t('pages.formula.detail.actions.operationLog')}
+          </Button>
           {/* 删除按钮 */}
           {has(FormulaPermission.DELETE) && (
             <Button
@@ -2890,10 +2969,13 @@ export default function FormulaDetailPage() {
                     {recommendations.length > 0 ? (
                       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
                         {recommendations.map((rec) => (
-                          <Link
+                          // 后端 /formulas/recommendations 返回的是"成分类"推荐（kind==='ingredient'），
+                          // rec.id 是 ingredient_id，不是配方 id。若仍用 Link to /formulas/{id} 会指向
+                          // 错误配方。故成分类渲染为不可点击卡片（展示成分名+匹配度+匹配理由），
+                          // 不伪造配方跳转。
+                          <div
                             key={rec.id}
-                            to={`/formulas/${rec.id}`}
-                            className="block rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] bg-[var(--bg-secondary)] p-[var(--space-apple-md)] hover:shadow-lg hover:border-[var(--color-primary-border)] transition-all"
+                            className="block rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] bg-[var(--bg-secondary)] p-[var(--space-apple-md)] transition-all"
                           >
                             {/* 推荐头部 */}
                             <div className="flex items-start justify-between mb-[var(--space-apple-sm)]">
@@ -2903,32 +2985,36 @@ export default function FormulaDetailPage() {
                               </div>
                             </div>
 
-                            {/* 匹配点标签 */}
-                            <div className="flex flex-wrap gap-1 mb-[var(--space-apple-sm)]">
-                              {rec.effects.slice(0, 3).map((effect) => (
-                                <Badge key={effect} variant="info" size="sm">
-                                  {effect}
-                                </Badge>
-                              ))}
-                              {rec.effects.length > 3 && (
-                                <Badge variant="neutral" size="sm">
-                                  +{rec.effects.length - 3}
-                                </Badge>
-                              )}
-                            </div>
-
-                            {/* 关键成分预览 */}
-                            <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] space-y-1">
-                              <p className="font-medium text-[var(--text-secondary)]">{t('pages.formula.detail.recommend.keyIngredients')}</p>
-                              <div className="flex flex-wrap gap-1">
-                                {rec.ingredients.slice(0, 4).map((ing) => (
-                                  <span key={ing.name} className="px-1.5 py-0.5 rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)]">
-                                    {ing.name}
-                                  </span>
+                            {/* 匹配点标签（成分类=match_reasons：药食同源/分类等） */}
+                            {rec.effects.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mb-[var(--space-apple-sm)]">
+                                {rec.effects.slice(0, 3).map((effect) => (
+                                  <Badge key={effect} variant="info" size="sm">
+                                    {effect}
+                                  </Badge>
                                 ))}
+                                {rec.effects.length > 3 && (
+                                  <Badge variant="neutral" size="sm">
+                                    +{rec.effects.length - 3}
+                                  </Badge>
+                                )}
                               </div>
-                            </div>
-                          </Link>
+                            )}
+
+                            {/* 关键成分预览：仅当推荐项自带子成分列表时渲染（成分类推荐为空，跳过） */}
+                            {rec.ingredients.length > 0 && (
+                              <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] space-y-1">
+                                <p className="font-medium text-[var(--text-secondary)]">{t('pages.formula.detail.recommend.keyIngredients')}</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {rec.ingredients.slice(0, 4).map((ing) => (
+                                    <span key={ing.name} className="px-1.5 py-0.5 rounded-[var(--radius-Apple-sm)] bg-[var(--bg-tertiary)]">
+                                      {ing.name}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         ))}
                       </div>
                     ) : (
@@ -3035,7 +3121,7 @@ export default function FormulaDetailPage() {
                       提交字段名 total_dosage_g 为后端 API 契约保持不变；label/aria-label 做 unit 感知，
                       重量份配方不误标「克」，并加提示「重量份配比，非每日克重」。 */}
                   <div className="mt-[var(--space-apple-sm)] flex flex-wrap items-center gap-[var(--space-apple-sm)]">
-                    <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">
+                    <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
                       {t('pages.formula.detail.deepAnalysis.totalDosage')}{isWeightParts ? t('pages.formula.detail.deepAnalysis.dosageWeightParts') : t('pages.formula.detail.deepAnalysis.dosageGrams')}
                       <input
                         type="number"
@@ -3043,12 +3129,12 @@ export default function FormulaDetailPage() {
                         step="1"
                         value={lpDosage}
                         onChange={(e) => setLpDosage(e.target.value)}
-                        className="w-20 px-2 py-1 text-xs rounded-[var(--radius-Apple-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)]"
+                        className="w-20 px-2 py-1 text-xs rounded-[var(--radius-Apple-sm)] border border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--text-primary)]"
                         aria-label={t('pages.formula.detail.deepAnalysis.totalDosage') + (isWeightParts ? t('pages.formula.detail.deepAnalysis.dosageWeightParts') : t('pages.formula.detail.deepAnalysis.dosageGrams'))}
                         placeholder="100"
                       />
                     </label>
-                    <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">
+                    <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
                       {t('pages.formula.detail.deepAnalysis.maxCost')}
                       <input
                         type="number"
@@ -3056,7 +3142,7 @@ export default function FormulaDetailPage() {
                         step="0.1"
                         value={lpMaxCost}
                         onChange={(e) => setLpMaxCost(e.target.value)}
-                        className="w-24 px-2 py-1 text-xs rounded-[var(--radius-Apple-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)]"
+                        className="w-24 px-2 py-1 text-xs rounded-[var(--radius-Apple-sm)] border border-[var(--hairline)] bg-[var(--surface-card)] text-[var(--text-primary)]"
                         aria-label={t('pages.formula.detail.deepAnalysis.maxCost')}
                         placeholder={t('pages.formula.detail.deepAnalysis.unlimited')}
                       />
@@ -3064,7 +3150,7 @@ export default function FormulaDetailPage() {
                   </div>
                   {/* unit 感知提示：重量份配比不是每日克重，避免把 263.5 份误当克送入优化器 */}
                   {isWeightParts && (
-                    <p className="mt-[var(--space-apple-sm)] text-xs text-[var(--color-text-muted)]">
+                    <p className="mt-[var(--space-apple-sm)] text-xs text-[var(--text-muted)]">
                       {t('pages.formula.detail.deepAnalysis.weightPartsHint')}
                     </p>
                   )}
@@ -3149,7 +3235,7 @@ export default function FormulaDetailPage() {
                       真循证——展示当初生成时真实计算的评分与知识库引用，非详情页重算。
                       仅在配方确有此快照时展示（旧配方/手动配方无此数据则不渲染，诚实缺省）。 */}
                   {aiRecParsed && (
-                    <div className="mt-[var(--space-apple-md)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] bg-[var(--color-surface)] border border-[var(--color-border)]">
+                    <div className="mt-[var(--space-apple-md)] p-[var(--space-apple-md)] rounded-[var(--radius-Apple-md)] bg-[var(--surface-card)] border border-[var(--hairline)]">
                       <h3 className="text-sm font-medium text-[var(--text-primary)] mb-[var(--space-apple-sm)] flex items-center gap-1">
                         <Sparkles size={14} aria-hidden="true" />
                         {t('pages.formula.detail.evidenceSnapshot.heading')}
@@ -3181,7 +3267,7 @@ export default function FormulaDetailPage() {
                       {aiRecParsed.rag && (
                         <div className="mt-[var(--space-apple-sm)] text-xs text-[var(--text-secondary)]">
                           <p className="font-medium text-[var(--text-primary)] mb-1">{t('pages.formula.detail.evidenceSnapshot.ragRef')}</p>
-                          <pre className="whitespace-pre-wrap break-words max-h-40 overflow-y-auto p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--color-surface-secondary,transparent)] border border-[var(--color-border)]">
+                          <pre className="whitespace-pre-wrap break-words max-h-40 overflow-y-auto p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--surface-band)] border border-[var(--hairline)]">
                             {JSON.stringify(aiRecParsed.rag, null, 2)}
                           </pre>
                         </div>
@@ -3535,6 +3621,14 @@ export default function FormulaDetailPage() {
         formulaName={formula?.name || ''}
         open={showShare}
         onClose={() => setShowShare(false)}
+      />
+
+      {/* 操作日志面板：配方级审计轨迹（targetId 过滤到当前配方） */}
+      <OperationLogPanel
+        open={showLogPanel}
+        onClose={() => setShowLogPanel(false)}
+        targetId={String(formulaId)}
+        targetType="formula"
       />
 
       {/* 版本对比 Modal */}

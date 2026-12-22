@@ -4,6 +4,7 @@
  * 接收 activities prop，渲染活动列表为表格。
  */
 import React, { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 
 interface Props {
@@ -23,6 +24,7 @@ export const TableWidget: React.FC<Props> = ({
 }) => {
   const [sortCol, setSortCol] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<SortDirection>(null)
+  const { t } = useTranslation()
 
   // 将 activities 转为表格行
   const rows = useMemo(() => {
@@ -59,7 +61,7 @@ export const TableWidget: React.FC<Props> = ({
   if (rows.length === 0) {
     return (
       <div className="rounded-xl bg-surface border border-border p-5 flex items-center justify-center min-h-[160px]">
-        <span className="text-text-muted text-sm">加载中…</span>
+        <span className="text-text-muted text-sm">{t('common.loading')}</span>
       </div>
     )
   }

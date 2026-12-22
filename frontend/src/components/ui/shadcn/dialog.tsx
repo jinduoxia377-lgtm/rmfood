@@ -3,6 +3,7 @@
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 const Dialog = DialogPrimitive.Root
@@ -157,6 +158,7 @@ const DialogContent = React.forwardRef<
   }
 >(({ className, children, size = 'md', maxWidth, style, ...props }, ref) => {
   const isMobile = useDialogFullscreen()
+  const { t } = useTranslation()
   const width = resolveDialogWidth(size, maxWidth, isMobile)
   return (
     <DialogPortal>
@@ -183,9 +185,15 @@ const DialogContent = React.forwardRef<
         {/* 合并为单个子元素，避免 Radix Slot 报错 */}
         <div className="relative">
           {children}
-          <DialogPrimitive.Close className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-            <X className="h-4 w-4" />
-            <span className="sr-only">Close</span>
+          {/* A-11 触控目标：36×36 → 44×44（WCAG 2.5.5）。定位改 right-2/top-2：
+              原 h-9 w-9 + right-4 的水平占用是 right-52px，44×44 + right-2 后
+              左缘仍是 right-52px，标题可用宽度不变。无障碍名称走 i18n
+              （原来 sr-only 硬编码英文 Close，中文界面会读英文）。 */}
+          <DialogPrimitive.Close
+            className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
+            aria-label={t('common.close')}
+          >
+            <X className="h-[18px] w-[18px]" aria-hidden="true" />
           </DialogPrimitive.Close>
         </div>
       </DialogPrimitive.Content>

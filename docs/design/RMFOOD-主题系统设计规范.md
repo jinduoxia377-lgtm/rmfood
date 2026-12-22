@@ -4,7 +4,7 @@
 |:-----|:-----|
 | **文档编号** | RMFOOD-DS-THEME-001 |
 | **标题** | RMFOOD 配方研发平台 — 主题系统设计规范 |
-| **版本** | **v1.1.11** |
+| **版本** | **v1.1.12** |
 | **状态** | 正式发布（Normative） |
 | **适用平台** | Web 前端（`frontend/`，React 19 + Vite 8 + Tailwind CSS v4） |
 | **不适用范围** | 微信小程序（`miniprogram/`，另见 `docs/theme-system-spec.md`） |
@@ -63,7 +63,19 @@
 > 非代码回归；重编译完成后连跑 **3/3 通过**。做二分判定时须先等 HMR 沉降，否则会误判自己引入回归。
 > 终态：主题五套件 **130/130**、`theme:validate` **0 error / 4 warn**（基线不变）、**theme-gate 16/0/0**、E1/E2 探针 16/16、E3 探针 35/35。
 >
+> **v1.1.12 相对 v1.1.11 的关键变化（新增标识色层裁决）**：
+> 品牌标识正式接入设计系统，新增 **§13.1 标识色层（Logo Layer）**：标识蓝 `#3D3E99` 独立成层、
+> **不参与暗色反转**、**禁止**用作按钮/链接/选中态的交互实底（交互色仍走 `--color-primary-surface`）；
+> 暗色适配通过**换资产**（`rhine-*-light` 白底镂空）完成，**禁止**把标识蓝提亮。
+> 同时裁决一处**命名冲突**：根目录 `DESIGN.md` §2.3 的 `--color-brand-primary / secondary / tertiary`
+> 是 Apple HIG 功能绿，与本规范的 `--color-brand-*`（标识蓝）**不同义**，以后者与
+> `styles/tokens/base.css` 为准。完整标识规范（资产清单 / 变体选择 / 表面规则 / 对比度 /
+> 禁止项 / 资产流水线 / 检查清单）见 [DESIGN.md · Brand Identity](./DESIGN.md#brand-identity)，
+> 决策记录见 [ADR-048](../adr/ADR-048-品牌标识资产系统与统一渲染入口.md)。
+> **本节为纯增补：未改动任何既有 L0 令牌取值、反转语义与门禁断言，故无需复跑门禁。**
+
 > **历史版本摘要**
+> - **v1.1.12**（2026-12-18）：新增 §13.1 标识色层 —— 标识蓝独立成层、不反转、禁止作交互实底；裁决与根 `DESIGN.md` 的 `--color-brand-*` 命名冲突。
 > - **v1.1.11**（2026-10-13）：D-66 `@theme` 语义令牌登记盲区 —— L0 已定义的 9 类语义令牌从未进 `@theme`，致 `bg-primary-main` 与全部透明度修饰符零 CSS 产物（ThemeSwitcher 状态圆点不可见），`base.css` 补 12 枚别名 + `@theme` 登记 22 条；附两条方法记注（幻影令牌须扫全仓手写类、HMR 沉降前勿做二分判定）。
 > - **v1.1.10**（2026-10-12）：E 阶段能力补齐（E1 导出/导入、E2 圆角、E3 次色/强调色、E4 导入通道收口）、U-8 推广为三族、门禁接入 CI（G-4 关闭）、推翻 3 项原方案错误前提。
 > - **v1.1.9**：C1 / C1.5 双作用域色阶（U-8 新增）、GATE-15~18、设置面板产品化与 R1 根因修复。
@@ -1465,6 +1477,35 @@ export function applyThemeToDOM(theme: ThemeConfig, a11yMode?: AccessibilityMode
 | `#AF52DE` | `design-tokens.ts:182`、`theme.types.ts:559` | 作废 → `#8B5CF6` |
 | `#4ADE80` | `theme.presets.ts:101` | 作废。运行时注入为暗色 `--color-primary-main` |
 
+### 13.1 标识色层（Logo Layer）— 2026-12 新增裁决
+
+品牌标识色**不是**品牌主色，也不是可被主题覆盖的色阶。它是一层独立的**固定色**：
+
+| 角色 | 权威值 | 令牌 | 反转 |
+|:-----|:-------|:-----|:-----|
+| 标识蓝 | **`#3D3E99`** | `--color-brand-700` / `--color-brand` | 否 |
+| 标识实底（+ 白字 8.95:1 ✅ AAA） | `#3D3E99` | `--color-brand-surface` | 否 |
+| 品牌面板渐变（亮） | `#2C2D74 → #14143A` | `--color-brand-panel-from / to` | — |
+| 品牌面板渐变（暗） | `#23235E → #0C0C24` | 同上（`.dark`） | — |
+| 面板内次要文字 / 图标 | `#C9C9E9`（7.50:1 ✅ AA） | `--color-brand-200` | 否 |
+
+**裁决：**
+
+1. `--color-brand` **不得**用作按钮、链接、选中态的交互实底；交互色仍走
+   `--color-primary-surface`。违反即判定为**跨层混用**。
+2. 标识色**不参与**暗色反转。暗色适配通过**换资产**完成
+   （`rhine-*-light`：白底镂空），**禁止**把 `#3D3E99` 提亮成浅蓝。
+3. **命名冲突**：根目录 `DESIGN.md` §2.3 的 `--color-brand-primary / secondary /
+   tertiary` 是 Apple HIG 功能绿，与本节的 `--color-brand-*` **不同义**；
+   以本节与 `styles/tokens/base.css` 为准。
+4. 品牌面板内的文字与图标必须取 `--color-brand-*` 族，**不得**使用
+   `--color-primary-*`（青瓷）——同表面不同色系即为缺陷。
+5. 所有标识位统一经 `@/components/brand/BrandLogo` 渲染，禁止直写
+   `<img src="/brand/…">`。
+
+完整规范见 [DESIGN.md · Brand Identity](./DESIGN.md#brand-identity)，决策记录见
+[ADR-048](../adr/ADR-048-品牌标识资产系统与统一渲染入口.md)。
+
 ---
 
 ## 14. 附录 B — 与既有文档的冲突裁决
@@ -1907,6 +1948,7 @@ node scripts/theme-audit/theme-audit-isolation.mjs   # 纯 CSS 隔离矩阵，�
 
 | 版本 | 日期 | 变更 |
 |:-----|:-----|:-----|
+| **v1.1.12** | 2026-12-18 | **新增 §13.1 标识色层（Logo Layer）**。标识蓝 `#3D3E99` 独立成层、**不参与暗色反转**、禁止作交互实底；暗色适配改为**换资产**（`rhine-*-light` 白底镂空），禁止提亮标识蓝。裁决命名冲突：根 `DESIGN.md` §2.3 的 `--color-brand-primary/secondary/tertiary`（Apple HIG 功能绿）与本规范 `--color-brand-*`（标识蓝）**不同义**。补：面板内文字/图标取 `--color-brand-200`（7.50:1）。**未改动任何既有 L0 取值、反转语义与门禁断言，门禁无需复跑**。关联 ADR-048。 |
 | **v1.1.9** | 2026-10-02 | **新增 §17.11 M2/M3 修复后复测 + §17 目录指针更新 + M3 T-G1/T-G3 收口登记**。① **§17.11** 以 dev server 渲染级重新采集：门禁 **11/0/0**、T-B2b/D-53 注入形态（内置纯净 `<html>` 内联 **0**，color-blind 内联 **93** 含 Okabe-Ito 色板 `#009E73`/`#D55E00`/`#E69F00`/`#0072B2` + `--z-modal-backdrop=50` + `--color-primary-contrast-text=#052e16`）、M3 死代码清理（T-G1 24 文件 / T-G3 版本历史删除 + 僵尸键一次性清理 + 全局 reduced-motion 块 14→1）、`verify-g1.mjs` 26/26 与 `verify-g3.mjs` 21/21 全过。② **采集口径勘误（重要）**：采集脚本误算「`--color-primary` vs body 背景」得出 2.42:1，**不可作为对比度验收结论**——设计目标的对比度验收是「primary 表面 vs `on-<surface>` 文字色」，L0 的 `--color-primary` 是静态令牌（暗色不反转，须用 `-contrast-text` 配）；**真正的对比度验收由 GATE-04/05 渲染级门禁覆盖**（本次通过）。③ §17 目录指针更新指向 §17.11。版本头升至 v1.1.9。 |
 | **v1.1.8** | 2026-10-02 | **收口 M2 后的两项修正 + 门禁脆弱性修复 + D-53 修复**。① **T-B2b**（M2 最后一项，8/8）：`COLOR_MAIN_TO_L0` 补全 success/error/warning/info 四语义角色（main→L0 主色、background→-container、text→-text，12 条）；新增 `isCleanBuiltinPreset()` —— 内置纯净预设（`light-default`/`dark-default` 且 `colors` 未被无障碍变体修改）时 `applyThemeToDOM` **跳过内联注入**（`<html>` 内联自定义属性 **86 → 0**），无障碍变体 / 自定义主题 / 导入主题仍注入（color-blind 态 `--color-success=#009E73` Okabe-Ito 生效）；`clearInlineCustomProps()` 清旧防残留。② **D-53**：`generateCSSVariables` 引入 `toKebab`，10 个 camelCase 令牌名（`--color-primary-contrastText`、`--z-modalBackdrop`、`--ease-easeIn` 等）kebab 化后通过 `SAFE_TOKEN_NAME` 白名单，解锁该 10 维度自定义；`--z-modal-backdrop` 首次匹配 L0 既有定义。静态断言 37（B2b）+ 16（D-53）全过。③ **GATE-04/05 脆弱性修复**：`g0405` 中单路由导航异常原会 `return { error }` 提前退出并让 GATE-04/05 双双 fail（"单路由拖垮整组"）；改为单路由异常跳过并记录、仅**全部**路由失败才报错。门禁稳定 **11/0/0**。新增验证脚本 `verify-b2b.mjs` / `verify-b2b-step1.mjs` / `verify-d53.mjs` / `measure-b2b.mjs` / `measure-d53.mjs` / `repro-gate0405.mjs`。**残余**：变体态全量注入 86 个（部分对 L0 冗余，精确差异注入记 M3/M4 优化项）；M3 死代码清理（`useLegacyTheme`/`useThemedComponent` 待删）未启动。 |
 | v1.0.0 | 2026-10-01 | 首次发布。确立五层模型、令牌命名规范、消费契约、无障碍要求、治理流程；登记 49 项缺陷；裁决品牌色与两套命名体系；废止 6 份旧规范文档。**验证等级 L2（静态）。** |

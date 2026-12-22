@@ -1,5 +1,6 @@
 ﻿import { GraphNode } from '../types'
 import type { AIInsight } from './types'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 
 export interface AIInsightsPanelProps {
   showAIPanel: boolean
@@ -53,7 +54,7 @@ export default function AIInsightsPanel({
       <div className="overflow-y-auto custom-scrollbar p-3 space-y-2 max-h-[calc(65vh-56px)]">
         {isGeneratingInsight ? (
           <div className="flex flex-col items-center py-8 gap-3">
-            <div className="w-8 h-8 border-2 border-accent-200 border-t-accent-500 rounded-full animate-spin" />
+            <RhineLoader size="lg" decorative />
             <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">正在分析图谱拓扑结构...</p>
           </div>
         ) : aiInsights.length === 0 ? (

@@ -89,6 +89,8 @@ export default {
     paginationLast: '末页',
     paginationPrev: '上一页',
     paginationNext: '下一页',
+    paginationLabel: '分页',
+    paginationTotal: '共 {{count}} 条',
 
     // 业务状态标签（全站通用，对应 STATUS_CONFIG.labels）
     statusLabels: {

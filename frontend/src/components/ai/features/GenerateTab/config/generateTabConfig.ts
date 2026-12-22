@@ -117,7 +117,6 @@ export const DEFAULTS = {
     successLoadVersion: '版本加载成功',
     successRollbackVersion: '已回滚到',
     infoVersionCompare: '版本对比',
-    loadingText: '加载中...',
     errorNoticeTitle: '错误提示',
     closeNoticeButton: '关闭',
     categoryCustom: '自定义',

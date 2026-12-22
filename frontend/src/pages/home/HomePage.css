@@ -76,6 +76,25 @@
 @media (hover: hover) and (pointer: fine) {
   .hp-nav-link:hover { color: var(--color-primary); }
 }
+
+/* 1024-1279: tighten the top nav so all 6 items stay on one line.
+   Measured (Chromium, 2026-12): at 1024 the nav column has ~620px, while the
+   German labels ("Uber uns / Funktionen / F&E-Innovation / Datenressourcen /
+   Highlights / Aktuelles") need 672px -> a 52px deficit, so 3 links wrapped to
+   two lines (67px tall) after the 6th item "Aktuelles" was added. Reducing the
+   per-link horizontal padding 12px -> 8px (-48px) plus the row padding
+   32px -> 24px (-16px) recovers 64px. >=1280 is untouched (it already fits).
+   Labels and the lg breakpoint are decided assets, so the fix is spacing-only. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hp-nav .hp-nav-link {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  .hp-nav > div:first-child {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
 .hp-cta-primary {
   display: inline-flex;
   align-items: center;

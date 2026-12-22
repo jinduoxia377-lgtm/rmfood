@@ -1,14 +1,19 @@
-# RMFOOD One-Click Startup Script
+﻿# RMFOOD One-Click Startup Script
 # Usage: .\start.ps1
 
 $ProjectRoot = $PSScriptRoot
 $BackendDir = Join-Path $ProjectRoot "backend"
 $FrontendDir = Join-Path $ProjectRoot "frontend"
 $PythonExe = Join-Path $BackendDir "venv\Scripts\python.exe"
+$BackendLog = Join-Path $ProjectRoot "logs\backend-start.log"
+$BackendErr = Join-Path $ProjectRoot "logs\backend-start.err.log"
 
 # 开发环境固定密钥（避免后端每次启动提示 SECRET_KEY 缺失；生产环境请通过系统环境变量覆盖）
 $env:SECRET_KEY = "rmfood-development-secret-key-change-in-production-with-random-32-char-string"
 $env:ENV = "development"
+# 关键：Start-Process 重定向 stdout 后 Python 默认块缓冲，日志会长期 0 字节；
+# 这里强制无缓冲，并在启动参数中加 -u，确保 logs\backend-start.log 实时可见 uvicorn 启动进度。
+$env:PYTHONUNBUFFERED = "1"
 
 function Get-PortPids {
     param([int]$Port)
@@ -81,21 +86,180 @@ function Kill-ByPort {
     }
 }
 
-# 打印后端启动错误日志末尾，用于超时/启动失败时快速定位（路径基于项目根目录）
-function Show-BackendErrTail {
-    param([int]$Tail = 25)
-    $logFile = Join-Path $ProjectRoot "logs\backend-start.err.log"
-    if (-not (Test-Path $logFile)) {
-        Write-Host ("  Log not found: " + $logFile) -ForegroundColor DarkYellow
-        return
+# 容错读取日志尾部：服务进程写日志时 Get-Content 可能因共享冲突失败，
+# 此时回退到 FileShare.ReadWrite 只读打开，保证诊断本身不会因为读日志而失败。
+function Read-LogTail {
+    param([string]$Path, [int]$Tail = 40)
+    $result = [pscustomobject]@{
+        Path = $Path
+        Exists = $false
+        Size = 0
+        Lines = @()
+        Note = ""
     }
-    if ((Get-Item $logFile).Length -eq 0) {
-        Write-Host "  backend-start.err.log is empty — 进程可能未真正启动或已被清理" -ForegroundColor DarkYellow
-        return
+    if (-not (Test-Path -LiteralPath $Path)) {
+        $result.Note = "文件不存在"
+        return $result
     }
-    Write-Host ("  --- last " + $Tail + " lines of logs\backend-start.err.log ---") -ForegroundColor Yellow
-    Get-Content $logFile -Tail $Tail | ForEach-Object { Write-Host ("    " + $_) -ForegroundColor Yellow }
-    Write-Host ("  Full log: " + $logFile) -ForegroundColor DarkYellow
+    $result.Exists = $true
+    try { $result.Size = (Get-Item -LiteralPath $Path -ErrorAction Stop).Length } catch { $result.Size = 0 }
+
+    $readOk = $false
+    $lines = @()
+    try {
+        $lines = @(Get-Content -LiteralPath $Path -Tail $Tail -ErrorAction Stop)
+        $readOk = $true
+    } catch {
+        # 共享冲突兜底：允许其他进程同时读写，只读打开
+        try {
+            $fs = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+            try {
+                $reader = New-Object System.IO.StreamReader($fs)
+                try {
+                    $text = $reader.ReadToEnd()
+                } finally {
+                    $reader.Dispose()
+                }
+                if ($null -ne $text -and $text.Length -gt 0) {
+                    $all = @($text -split "`r?`n")
+                    if ($all.Count -gt $Tail) {
+                        $lines = @($all[($all.Count - $Tail)..($all.Count - 1)])
+                    } else {
+                        $lines = $all
+                    }
+                }
+                $readOk = $true
+            } finally {
+                $fs.Dispose()
+            }
+        } catch {
+            $result.Note = "读取失败（可能被独占）: " + $_.Exception.Message
+        }
+    }
+    if ($readOk) {
+        $result.Lines = @($lines)
+        if ($result.Size -eq 0 -and $result.Lines.Count -eq 0) {
+            $result.Note = "文件为 0 字节（进程尚未输出）"
+        }
+    }
+    return $result
+}
+
+# 启动失败/超时时输出完整诊断：stdout+stderr 日志、launcher/子进程状态、8000 端口监听状态。
+# 替代原先只看 stderr 尾部 25 行的 Show-BackendErrTail，避免"看不到任何原因"。
+function Show-BackendLogs {
+    param([int]$Tail = 40, [int]$ElapsedSec = -1, [System.Diagnostics.Process]$Proc = $null)
+
+    Write-Host ""
+    Write-Host "  ===== 后端启动诊断 =====" -ForegroundColor Yellow
+    if ($ElapsedSec -ge 0) {
+        Write-Host ("  已等待: " + $ElapsedSec + " 秒") -ForegroundColor Yellow
+    }
+
+    # 1) stdout / stderr 两份日志分别打印尾部（stdout 才是 uvicorn 启动进度的主要来源）
+    foreach ($logPath in @($BackendLog, $BackendErr)) {
+        $tailInfo = Read-LogTail -Path $logPath -Tail $Tail
+        Write-Host ("  --- " + $logPath + " (最后 " + $Tail + " 行) ---") -ForegroundColor Yellow
+        if (-not $tailInfo.Exists) {
+            Write-Host "    文件不存在（服务可能从未启动或被清理）" -ForegroundColor DarkYellow
+            continue
+        }
+        if ($tailInfo.Lines.Count -eq 0) {
+            if ([string]::IsNullOrEmpty($tailInfo.Note)) {
+                Write-Host "    无输出" -ForegroundColor DarkYellow
+            } else {
+                Write-Host ("    " + $tailInfo.Note) -ForegroundColor DarkYellow
+            }
+            continue
+        }
+        foreach ($line in $tailInfo.Lines) {
+            Write-Host ("    " + $line) -ForegroundColor Yellow
+        }
+        if (-not [string]::IsNullOrEmpty($tailInfo.Note)) {
+            Write-Host ("    [读取提示] " + $tailInfo.Note) -ForegroundColor DarkYellow
+        }
+    }
+
+    # 2) launcher 与真实解释器子进程状态
+    #    本机 backend\venv\Scripts\python.exe 是 uv trampoline，真正解释器是它的 python.exe 子进程；
+    #    launcher 存活 ≠ 服务存活，所以两者都要打印。
+    $launcherAlive = $false
+    $pyChildSeen = $false
+    $pyChildAlive = $false
+    if ($null -eq $Proc) {
+        Write-Host "  launcher 进程: 未提供进程对象" -ForegroundColor DarkYellow
+    } else {
+        $launcherId = $Proc.Id
+        $exitCode = $null
+        try {
+            $Proc.Refresh()
+            $launcherAlive = -not $Proc.HasExited
+            if (-not $launcherAlive) { $exitCode = $Proc.ExitCode }
+        } catch {
+            $launcherAlive = $false
+        }
+        if ($launcherAlive) {
+            $cpu = "n/a"
+            $ws = "n/a"
+            try { $cpu = [math]::Round($Proc.CPU, 2) } catch {}
+            try { $ws = [math]::Round($Proc.WorkingSet64 / 1MB, 1) } catch {}
+            Write-Host ("  launcher PID " + $launcherId + ": 存活 (CPU " + $cpu + "s, WorkingSet " + $ws + " MB)") -ForegroundColor Gray
+        } else {
+            if ($null -ne $exitCode) {
+                Write-Host ("  launcher PID " + $launcherId + ": 已退出 (ExitCode " + $exitCode + ")") -ForegroundColor Red
+            } else {
+                Write-Host ("  launcher PID " + $launcherId + ": 已退出") -ForegroundColor Red
+            }
+        }
+
+        $children = @()
+        try {
+            $children = @(Get-CimInstance Win32_Process -Filter ("ParentProcessId = " + $launcherId) -ErrorAction SilentlyContinue)
+        } catch {}
+        # 只统计 python 解释器子进程（排除 conhost.exe 等辅助进程）
+        $pyChildren = @($children | Where-Object { $_.Name -match '^pythonw?\.exe$' })
+        $pyChildSeen = ($pyChildren.Count -gt 0)
+        if ($pyChildren.Count -eq 0) {
+            Write-Host "  子进程: 无 python 解释器子进程" -ForegroundColor DarkYellow
+        } else {
+            foreach ($child in $pyChildren) {
+                $childId = [int]$child.ProcessId
+                $childProc = Get-Process -Id $childId -ErrorAction SilentlyContinue
+                if ($null -eq $childProc) {
+                    Write-Host ("  子进程 PID " + $childId + " (" + $child.Name + "): 已退出") -ForegroundColor Red
+                } else {
+                    $pyChildAlive = $true
+                    $ccpu = "n/a"
+                    $cws = "n/a"
+                    try { $ccpu = [math]::Round($childProc.CPU, 2) } catch {}
+                    try { $cws = [math]::Round($childProc.WorkingSet64 / 1MB, 1) } catch {}
+                    Write-Host ("  子进程 PID " + $childId + " (" + $child.Name + "): 存活 (CPU " + $ccpu + "s, WorkingSet " + $cws + " MB)") -ForegroundColor Gray
+                }
+            }
+        }
+    }
+
+    # 3) 8000 端口监听状态 —— 未监听时直接给出卡点结论
+    $portPids = @(Get-PortPids -Port 8000)
+    if ($portPids.Count -gt 0) {
+        Write-Host ("  端口 8000: 已监听 (PID: " + ($portPids -join ", ") + ")") -ForegroundColor Green
+    } else {
+        Write-Host "  端口 8000: 未监听" -ForegroundColor Red
+        if ($launcherAlive -and $pyChildSeen -and -not $pyChildAlive) {
+            Write-Host "  结论: launcher 活着但 python 解释器子进程已全部退出 → 服务进程已死（trampoline 未回收）" -ForegroundColor Yellow
+        } elseif ($launcherAlive -and $pyChildAlive) {
+            Write-Host "  结论: 进程活着但端口未绑定 → 卡在 app 导入 / lifespan 启动阶段" -ForegroundColor Yellow
+            Write-Host "        重点看 stderr 中最后一个 import / lifespan 日志行及 traceback" -ForegroundColor DarkYellow
+        } elseif ($launcherAlive) {
+            Write-Host "  结论: launcher 活着但未拉起 python 解释器子进程 → trampoline 启动失败" -ForegroundColor Yellow
+        } else {
+            Write-Host "  结论: 进程已退出 → 看上面日志中的 traceback（通常是 import 期异常）" -ForegroundColor Yellow
+        }
+    }
+
+    Write-Host ("  完整日志: " + $BackendLog) -ForegroundColor DarkYellow
+    Write-Host ("            " + $BackendErr) -ForegroundColor DarkYellow
+    Write-Host ""
 }
 
 function Wait-ForService {
@@ -103,14 +267,56 @@ function Wait-ForService {
     Write-Host ("  Waiting for " + $Name + "...") -NoNewline
     $start = Get-Date
     $attempt = 0
+    $seenChild = $false
     while ((Get-Date) -lt $start.AddSeconds($TimeoutSec)) {
         $attempt++
-        # 进程已退出 → 启动即失败（如 app 导入期抛异常），无需空等超时，快速失败并直接看日志
-        if ($null -ne $Proc -and $Proc.HasExited) {
-            Write-Host (" FAILED (process exited, code " + $Proc.ExitCode + ")") -ForegroundColor Red
-            if ($Name -eq "Backend") { Show-BackendErrTail }
-            return $false
+        $elapsed = [int]((Get-Date) - $start).TotalSeconds
+
+        if ($null -ne $Proc) {
+            # 进程已退出 → 启动即失败（如 app 导入期抛异常），无需空等超时，快速失败并直接看日志
+            $launcherAlive = $true
+            try {
+                $Proc.Refresh()
+                $launcherAlive = -not $Proc.HasExited
+            } catch {
+                $launcherAlive = $false
+            }
+            if (-not $launcherAlive) {
+                $codeText = ""
+                try { $codeText = ", exit code " + $Proc.ExitCode } catch {}
+                Write-Host (" FAILED (process exited" + $codeText + ", waited " + $elapsed + "s)") -ForegroundColor Red
+                if ($Name -eq "Backend") {
+                    Show-BackendLogs -Tail 40 -ElapsedSec $elapsed -Proc $Proc
+                }
+                return $false
+            }
+
+            # venv 的 python.exe 是 uv trampoline：launcher 存活 ≠ 服务存活。
+            # 若曾观察到服务子进程、现在子进程全部消失 → 立即判定失败，不再空等超时。
+            $childrenKnown = $false
+            $children = @()
+            try {
+                $children = @(Get-CimInstance Win32_Process -Filter ("ParentProcessId = " + $Proc.Id) -ErrorAction SilentlyContinue)
+                $childrenKnown = $true
+            } catch {
+                $childrenKnown = $false
+            }
+            if ($childrenKnown) {
+                $serviceChildren = @($children | Where-Object { $_.Name -match '^(pythonw?|node)\.exe$' })
+                if ($serviceChildren.Count -gt 0) {
+                    $seenChild = $true
+                } elseif ($seenChild) {
+                    Write-Host (" FAILED (launcher alive but service child exited, waited " + $elapsed + "s)") -ForegroundColor Red
+                    if ($Name -eq "Backend") {
+                        Show-BackendLogs -Tail 40 -ElapsedSec $elapsed -Proc $Proc
+                    } else {
+                        Write-Host "  Frontend 子进程已退出，检查 npx/vite 的终端输出" -ForegroundColor Yellow
+                    }
+                    return $false
+                }
+            }
         }
+
         Start-Sleep -Seconds 1
         $ok = $false
         $info = ""
@@ -147,8 +353,13 @@ function Wait-ForService {
             Write-Host "." -NoNewline
         }
     }
-    Write-Host " TIMEOUT" -ForegroundColor Red
-    if ($Name -eq "Backend") { Show-BackendErrTail }
+    $elapsed = [int]((Get-Date) - $start).TotalSeconds
+    Write-Host (" TIMEOUT (waited " + $elapsed + "s)") -ForegroundColor Red
+    if ($Name -eq "Backend") {
+        Show-BackendLogs -Tail 40 -ElapsedSec $elapsed -Proc $Proc
+    } else {
+        Write-Host "  Frontend 未在超时内响应，检查 npx/vite 的终端输出" -ForegroundColor Yellow
+    }
     return $false
 }
 
@@ -180,19 +391,18 @@ Write-Host "  Done." -ForegroundColor Green
 
 # Step 3: Start services
 Write-Host "[3/4] Starting services..." -ForegroundColor Yellow
-$backendLog = Join-Path $ProjectRoot "logs\backend-start.log"
-$backendErr = Join-Path $ProjectRoot "logs\backend-start.err.log"
-New-Item -ItemType Directory -Force -Path (Split-Path $backendLog) | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path $BackendLog) | Out-Null
 # ⚠ 不要加 --reload（2026-11-29 实测结论）：
 # 1) backend/venv 未安装 watchfiles，uvicorn --reload 会退化为 StatReload（每 250ms 全量 stat）。
 #    未给 --reload-dir 时递归 stat backend/ 整棵树（含 venv 数万文件）→ reloader 常年烧 ~54% 单核；
 #    即使收敛到 --reload-dir app，本机实测重启后仍出现整机不可用（/docs 超时、PG 连接全部 ClientRead）。
 # 2) 本机为 4 逻辑核、系统常年高负载，热重载收益远小于其 CPU/稳定性代价。
 # 如需热重载，先 `pip install watchfiles`，再手动加 `--reload --reload-dir app`，并单独评估稳定性。
+# -u 必须放在 -m 之前：python -u -m uvicorn ...（关闭 stdout/stderr 缓冲，日志实时落盘）
 $bproc = Start-Process -FilePath $PythonExe `
-    -ArgumentList "-m","uvicorn","app.main:app","--host","0.0.0.0","--port","8000" `
+    -ArgumentList "-u","-m","uvicorn","app.main:app","--host","0.0.0.0","--port","8000" `
     -WorkingDirectory $BackendDir -WindowStyle Hidden -PassThru `
-    -RedirectStandardOutput $backendLog -RedirectStandardError $backendErr
+    -RedirectStandardOutput $BackendLog -RedirectStandardError $BackendErr
 $fproc = Start-Process -FilePath "npx.cmd" `
     -ArgumentList "vite","--port","3000","--host","0.0.0.0","--mode","development" `
     -WorkingDirectory $FrontendDir -WindowStyle Hidden -PassThru

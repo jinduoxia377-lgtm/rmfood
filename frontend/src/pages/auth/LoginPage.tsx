@@ -21,24 +21,28 @@ import {
   type FC, type FormEvent, type ChangeEvent,
   type FocusEvent, type MouseEvent as RMouseEvent,
   type KeyboardEvent as RKeyboardEvent,
-  type CSSProperties,
 } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Eye, EyeOff, User, Lock, AlertCircle, CheckCircle2,
-  Shield, Mail, Dna, BoxSelect, BrainCircuit,
-  ArrowRight, type LucideIcon,
+  Shield, Mail,
+  ArrowRight,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
-import { RHINE_BRAND_CONFIG, RHINE_LOGIN_CONFIG, ICP_CONFIG } from '@/config'
+import { RHINE_LOGIN_CONFIG } from '@/config'
+import { useAuthMessages } from '@/i18n/useAuthMessages'
+import { AuthBrandPanel } from '@/components/auth/AuthBrandPanel'
+import { BrandLogo } from '@/components/brand/BrandLogo'
 import './LoginPage.css'
 
 /* ═══════════════════════════════════════════════════════════════
    Types
    ═══════════════════════════════════════════════════════════════ */
+/* 2026-12 i18n 迁移：`label` 已从 RHINE_LOGIN_CONFIG.socialLogin 移除（文案迁 i18n，
+   见 msg.socialLabel），此处仅保留 OAuth 跳转所需的结构字段。 */
 interface SocialProvider {
-  enabled: boolean; label: string; color: string; oauthUrl: string
+  enabled: boolean; color: string; oauthUrl: string
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -46,6 +50,9 @@ interface SocialProvider {
    ═══════════════════════════════════════════════════════════════ */
 const SocialLoginSection: FC = () => {
   const socials = RHINE_LOGIN_CONFIG.socialLogin
+  /* 2026-12：按钮文案与进行中 aria-label 改由 i18n 提供
+     （旧实现取 socials[*].label 的硬编码中文 + JSX 内联字符串）。 */
+  const msg = useAuthMessages('login')
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null)
 
   /* ── 通用 OAuth 跳转 ── */
@@ -116,13 +123,13 @@ const SocialLoginSection: FC = () => {
             className={`rhine-social-btn wechat ${loadingProvider === 'wechat' ? 'loading' : ''}`}
             onClick={() => handleOAuthLogin('wechat', socials.wechat)}
             disabled={loadingProvider !== null}
-            aria-label={loadingProvider === 'wechat' ? '微信登录中，请稍候' : '微信登录'}
+            aria-label={loadingProvider === 'wechat' ? msg.socialAriaLoading('wechat') : msg.socialLabel('wechat')}
           >
             <span className="rhine-social-icon-wrap">
               {/* eslint-disable-next-line react-hooks/static-components */}
               {loadingProvider === 'wechat' ? <span className="rhine-social-spinner" /> : <WechatIcon />}
             </span>
-            <span className="rhine-social-label">{socials.wechat.label}</span>
+            <span className="rhine-social-label">{msg.socialLabel('wechat')}</span>
           </button>
         )}
 
@@ -133,13 +140,13 @@ const SocialLoginSection: FC = () => {
             className={`rhine-social-btn qq ${loadingProvider === 'qq' ? 'loading' : ''}`}
             onClick={() => handleOAuthLogin('qq', socials.qq)}
             disabled={loadingProvider !== null}
-            aria-label={loadingProvider === 'qq' ? 'QQ登录中，请稍候' : 'QQ登录'}
+            aria-label={loadingProvider === 'qq' ? msg.socialAriaLoading('qq') : msg.socialLabel('qq')}
           >
             <span className="rhine-social-icon-wrap">
               {/* eslint-disable-next-line react-hooks/static-components */}
               {loadingProvider === 'qq' ? <span className="rhine-social-spinner" /> : <QQIcon />}
             </span>
-            <span className="rhine-social-label">{socials.qq.label}</span>
+            <span className="rhine-social-label">{msg.socialLabel('qq')}</span>
           </button>
         )}
 
@@ -150,13 +157,13 @@ const SocialLoginSection: FC = () => {
             className={`rhine-social-btn github ${loadingProvider === 'github' ? 'loading' : ''}`}
             onClick={() => handleOAuthLogin('github', socials.github)}
             disabled={loadingProvider !== null}
-            aria-label={loadingProvider === 'github' ? 'GitHub登录中，请稍候' : 'GitHub登录'}
+            aria-label={loadingProvider === 'github' ? msg.socialAriaLoading('github') : msg.socialLabel('github')}
           >
             <span className="rhine-social-icon-wrap">
               {/* eslint-disable-next-line react-hooks/static-components */}
               {loadingProvider === 'github' ? <span className="rhine-social-spinner" /> : <GitHubIcon />}
             </span>
-            <span className="rhine-social-label">{socials.github.label}</span>
+            <span className="rhine-social-label">{msg.socialLabel('github')}</span>
           </button>
         )}
       </div>
@@ -183,79 +190,6 @@ const WhitelistEntryButton: FC = () => {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Brand Panel — 桌面端左侧品牌叙事区 (≥1024px)
-   Logo + 主张 + 三大支柱 (基因组学 / 蛋白质组学 / 人工智能)
-   ═══════════════════════════════════════════════════════════════ */
-const PILLAR_ICON_MAP: Record<string, LucideIcon> = {
-  Dna: Dna,
-  BoxSelect: BoxSelect,
-  BrainCircuit: BrainCircuit,
-  Leaf: Dna,
-  Cpu: BrainCircuit,
-  Shield: Shield,
-}
-
-const BrandPanel: FC = () => {
-  const pillars = RHINE_BRAND_CONFIG.pillars
-
-  return (
-    <aside className="rhine-brand-panel" aria-label="品牌介绍">
-      {/* 背景纹理层 — 点阵网格 + 径向光晕, 与 Dashboard bg-grid 同规格 */}
-      <div className="rhine-brand-panel-bg" aria-hidden="true" />
-
-      <div className="rhine-brand-panel-inner">
-        {/* ── 品牌标识 ── */}
-        <div className="rhine-brand-id">
-          <div className="rhine-brand-logo">
-            <div className="rhine-brand-logo-mark" aria-hidden="true">
-              <Shield size={20} />
-            </div>
-            <div className="rhine-brand-logo-text">
-              <span className="rhine-brand-name">{RHINE_BRAND_CONFIG.name}</span>
-              <span className="rhine-brand-name-en">{RHINE_BRAND_CONFIG.nameEn}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── 主张 ── */}
-        <div className="rhine-brand-claim">
-          <p className="rhine-brand-tagline">{RHINE_BRAND_CONFIG.tagline}</p>
-          <h1 className="rhine-brand-headline">{RHINE_BRAND_CONFIG.description}</h1>
-        </div>
-
-        {/* ── 三大支柱 ── */}
-        <ul className="rhine-brand-pillars">
-          {pillars.map((p, i) => {
-            const Icon = PILLAR_ICON_MAP[p.icon] ?? Shield
-            return (
-              <li key={p.title} className="rhine-pillar"
-                style={{ '--pillar-delay': `${i * 90}ms` } as CSSProperties}>
-                <span className="rhine-pillar-icon" aria-hidden="true">
-                  <Icon size={18} />
-                </span>
-                <span className="rhine-pillar-body">
-                  <span className="rhine-pillar-title">
-                    {p.title}
-                    <span className="rhine-pillar-subtitle">{p.subtitle}</span>
-                  </span>
-                  <span className="rhine-pillar-desc">{p.description}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-
-        {/* ── 底部版权（备案号紧跟版权文案之后，单一数据源 ICP_CONFIG） ── */}
-        <p className="rhine-brand-copyright">
-          {RHINE_BRAND_CONFIG.copyright}
-          <span className="rhine-footer-icp">{ICP_CONFIG.icp}</span>
-        </p>
-      </div>
-    </aside>
-  )
-}
-
-/* ═══════════════════════════════════════════════════════════════
    Main Component
    ═══════════════════════════════════════════════════════════════ */
 export default function RhineLoginPage() {
@@ -264,7 +198,9 @@ export default function RhineLoginPage() {
   const requiresTwoFactor = useAuthStore((s) => s.requiresTwoFactor)
   const twoFactorUsername = useAuthStore((s) => s.twoFactorUsername)
   const clearTwoFactor = useAuthStore((s) => s.clearTwoFactor)
-  const msg = RHINE_LOGIN_CONFIG.messages
+  /* 2026-12：文案改由 i18n 提供（pages.auth.login.*），键名与旧
+     RHINE_LOGIN_CONFIG.messages 同形，故下方渲染树无需改动。 */
+  const msg = useAuthMessages('login')
 
   const userRef = useRef<HTMLInputElement>(null)
   const passRef = useRef<HTMLInputElement>(null)
@@ -298,15 +234,15 @@ export default function RhineLoginPage() {
 
   /* ── Validation ── */
   const validateUser = useCallback((v: string) => {
-    if (!v.trim()) return '请输入用户名'
-    if (v.trim().length < 3) return '用户名至少需要 3 个字符'
+    if (!v.trim()) return msg.errorUsernameEmpty
+    if (v.trim().length < 3) return msg.errorUsernameShort
     return ''
-  }, [])
+  }, [msg])
   const validatePass = useCallback((v: string) => {
-    if (!v) return '请输入密码'
-    if (v.length < 6) return '密码至少需要 6 个字符'
+    if (!v) return msg.errorPasswordEmpty
+    if (v.length < 6) return msg.errorPasswordShort
     return ''
-  }, [])
+  }, [msg])
 
   /* ── 记住用户名自动填充 — useLayoutEffect 确保 DOM 已挂载 ── */
   useLayoutEffect(() => {
@@ -356,7 +292,7 @@ export default function RhineLoginPage() {
     try {
       // 2FA 二次验证：要求输入 6 位动态码
       if (requiresTwoFactor && twoFactorCode.trim().length !== 6) {
-        setError('请输入 6 位动态验证码')
+        setError(msg.twoFactorEmpty)
         codeRef.current?.focus()
         setLoading(false)
         return
@@ -365,7 +301,7 @@ export default function RhineLoginPage() {
       // 2FA 二次验证：登录未完成，等待用户输入动态码
       if (result === '2fa') return
       if (requiresTwoFactor) {
-        setSuccess('验证成功，正在登录...')
+        setSuccess(msg.twoFactorSuccess)
         setTimeout(() => navigate('/dashboard'), 1200)
         return
       }
@@ -391,9 +327,9 @@ export default function RhineLoginPage() {
         const retryAfter = parseInt((resp?.headers?.['retry-after'] as string | undefined) ?? '60', 10)
         const secs = isNaN(retryAfter) ? 60 : retryAfter
         setRateCountdown(secs)
-        setError('验证请求过于频繁，请稍后再试')
+        setError(msg.errorRateLimit)
       } else if (s === 400) {
-        setError('2FA 验证码错误，请重新输入')
+        setError(msg.twoFactorInvalid)
         setTwoFactorCode('')
         codeRef.current?.focus()
       } else {
@@ -420,22 +356,22 @@ export default function RhineLoginPage() {
 
   return (
     <div className="rhine-page-root">
-      <a href="#rhine-login-form" className="rhine-skip-link">跳转到登录表单</a>
+      <a href="#rhine-login-form" className="rhine-skip-link">{msg.skipLink}</a>
 
-      <div className="login-page" role="main" aria-label="莱茵分子登录页面">
+      <div className="login-page" role="main" aria-label={msg.mainAriaLabel}>
         {/* 背景层 — Dashboard 基准：bg-grid 点阵 + var(--bg-canvas) */}
         <div className="rhine-bg-layer" aria-hidden="true" />
 
         {/* 品牌叙事面板 (桌面端) — 移动端收起, 由下方品牌条承接 */}
-        <BrandPanel />
+        <AuthBrandPanel withIcp />
 
         {/* 移动端品牌条
             F2-7修复: <1024px 时桌面品牌面板(h1 所在)被隐藏, 页面原本没有 h1。
             此品牌名改由 <h1> 承载 (视觉不变), 保证移动端标题层级完整。 */}
         <div className="rhine-mobile-brand">
           <div className="rhine-mobile-logo">
-            <div className="rhine-mobile-logo-icon" aria-hidden="true"><Shield size={17} /></div>
-            <h1 className="rhine-mobile-logo-text">{RHINE_BRAND_CONFIG.name}</h1>
+            <BrandLogo variant="mark" height={30} alt="" />
+            <h1 className="rhine-mobile-logo-text">{msg.brandName}</h1>
           </div>
         </div>
 
@@ -460,7 +396,9 @@ export default function RhineLoginPage() {
                       屏幕阅读器每秒打断播报。现仅视觉可见; 冷却语义由按钮禁用态承载。 */}
                   <span>
                     {error}
-                    {rateCountdown > 0 && <span aria-hidden="true">（{rateCountdown}s）</span>}
+                    {rateCountdown > 0 && (
+                      <span aria-hidden="true">{msg.retrySuffix(rateCountdown)}</span>
+                    )}
                   </span>
                 </div>
               )}
@@ -474,7 +412,7 @@ export default function RhineLoginPage() {
               )}
 
               {/* 表单 */}
-              <form onSubmit={handleSubmit} noValidate aria-label="登录表单">
+              <form onSubmit={handleSubmit} noValidate aria-label={msg.formAriaLabel}>
                 {/* 用户名 */}
                 <div className="rhine-form-group">
                   <label htmlFor="rhine-username" className="rhine-label">{msg.usernameLabel}</label>
@@ -507,14 +445,14 @@ export default function RhineLoginPage() {
                       aria-describedby={passErr ? 'rhine-pass-err' : undefined} />
                     <button type="button" className="rhine-password-toggle"
                       onClick={() => setShowPw(!showPw)}
-                      aria-label={showPw ? '隐藏密码' : '显示密码'}>
+                      aria-label={showPw ? msg.hidePassword : msg.showPassword}>
                       {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
                   {passErr && <p id="rhine-pass-err" className="rhine-error-text" role="alert">{passErr}</p>}
                   {/* F3-3: 大写锁定提示 — 与校验错误互斥, 避免同一行堆叠两条提示 */}
                   {!passErr && capsOn && (
-                    <p className="rhine-caps-hint" role="status">大写锁定已开启，可能导致密码输入错误</p>
+                    <p className="rhine-caps-hint" role="status">{msg.capsLock}</p>
                   )}
                 </div>
 
@@ -522,7 +460,9 @@ export default function RhineLoginPage() {
                 {requiresTwoFactor && (
                   <div className="rhine-form-group">
                     <label htmlFor="rhine-2fa-code" className="rhine-label">
-                      {twoFactorUsername ? `${twoFactorUsername} 的两步验证` : '两步验证'}
+                      {twoFactorUsername
+                        ? msg.twoFactorTitleWithUser(twoFactorUsername)
+                        : msg.twoFactorTitle}
                     </label>
                     <div className="rhine-input-wrap">
                       <Shield size={18} className="rhine-input-icon" aria-hidden="true" />
@@ -536,7 +476,7 @@ export default function RhineLoginPage() {
                         className="rhine-input"
                         value={twoFactorCode}
                         onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, ''))}
-                        placeholder="6 位动态验证码"
+                        placeholder={msg.twoFactorPlaceholder}
                         aria-required="true"
                       />
                     </div>
@@ -549,7 +489,7 @@ export default function RhineLoginPage() {
                       onClick={() => { clearTwoFactor(); setTwoFactorCode(''); setError('') }}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}
                     >
-                      返回重新输入密码
+                      {msg.backToPassword}
                     </button>
                   </div>
                 )}
@@ -565,7 +505,7 @@ export default function RhineLoginPage() {
                       className="rhine-remember-check"
                       checked={remember}
                       onChange={(e) => setRemember(e.target.checked)}
-                      aria-label={remember ? '取消保持登录' : '保持登录'}
+                      aria-label={remember ? msg.rememberAriaOn : msg.rememberAriaOff}
                     />
                     <span>{msg.rememberMe}</span>
                   </label>
@@ -575,7 +515,7 @@ export default function RhineLoginPage() {
                 {/* 主提交按钮 — 限频冷却期内禁用 */}
                 <button type="submit" className="rhine-submit-btn"
                   disabled={loading || rateCountdown > 0} onClick={handleBtnClick}
-                  aria-label={loading ? msg.loggingIn : (rateCountdown > 0 ? `请 ${rateCountdown} 秒后重试` : msg.loginButton)}
+                  aria-label={loading ? msg.loggingIn : (rateCountdown > 0 ? msg.retryAria(rateCountdown) : msg.loginButton)}
                   aria-busy={loading}>
                   {loading ? (
                     <span className="rhine-btn-content">
@@ -585,7 +525,7 @@ export default function RhineLoginPage() {
                   ) : rateCountdown > 0 ? (
                     /* F2-8: 冷却期按钮文案与禁用态一致, 视觉上直接说明剩余时间 */
                     <span className="rhine-btn-content">
-                      <span>请 {rateCountdown}s 后重试</span>
+                      <span>{msg.retryIn(rateCountdown)}</span>
                     </span>
                   ) : (
                     <span className="rhine-btn-content">
@@ -600,7 +540,7 @@ export default function RhineLoginPage() {
               {hasSocialLogin && (
                 <div className="rhine-social-divider-section">
                   <div className="rhine-divider" aria-hidden="true">
-                    <span className="rhine-divider-text">{RHINE_LOGIN_CONFIG.messages.orContinueWith}</span>
+                    <span className="rhine-divider-text">{msg.orContinueWith}</span>
                   </div>
                   <SocialLoginSection />
                 </div>

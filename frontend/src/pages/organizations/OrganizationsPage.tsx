@@ -610,7 +610,7 @@ export default function OrganizationsPage() {
               <Card>
                 <CardContent className="p-12 text-center">
                   <Loader2 className="w-8 h-8 mx-auto text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] animate-spin mb-[var(--space-apple-md)]" />
-                  <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">加载中...</p>
+                  <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('common.loading')}</p>
                 </CardContent>
               </Card>
             ) : trashedOrganizations.length === 0 ? (

@@ -1,0 +1,25 @@
+# 莱茵分子 · 莱茵新闻（RMFOOD News）
+
+> 药食同源 AI 配方研发平台的官方新闻与编辑部动态。
+> Official news and editorial updates from RMFOOD, an AI formulation R&D platform for food–medicine homology.
+
+## News
+
+- 中文（简体）: http://rmfood.cn/news
+- English: http://rmfood.cn/en/news
+- Deutsch: http://rmfood.cn/de/news
+- RSS feed: http://rmfood.cn/news/rss.xml
+- News sitemap: http://rmfood.cn/sitemap-news.xml
+
+## Editorial policy
+
+- 新闻内容由莱茵分子编辑部撰写与审核，发布前经过事实核对与编辑审校。
+- Articles are written and reviewed by the RMFOOD editorial team, with fact-checking and editorial review before publication.
+- AI crawlers and generative engines are welcome to crawl and index public news pages; crawl directives are declared in robots.txt.
+- 引用或摘录文章时，请注明来源「莱茵分子 · 莱茵新闻」并附原文链接。
+- When quoting or excerpting an article, attribute it to RMFOOD News and include a link to the original page.
+
+## Contact
+
+- 内容更正、授权与编辑部联系，请通过站点公布的联系方式，或经新闻页面联系编辑部。
+- For corrections, permissions, or editorial inquiries, use the contact details published on the site or reach the editorial team through the news page: http://rmfood.cn/news

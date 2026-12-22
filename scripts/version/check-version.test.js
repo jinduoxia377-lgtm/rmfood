@@ -54,7 +54,7 @@ function makeTempRepo() {
 /**
  * 建一个 8 处承载点全部预置为 `version` 且互相一致的临时仓库。
  *
- * 用于端到端验证 bump-version.js：真实仓库的 8 处版本号是红线（必须 2.0.0），
+ * 用于端到端验证 bump-version.js：真实仓库的 8 处版本号是红线（必须彼此一致），
  * 所以发布流程只能在临时仓库里跑。toolDir 里同时放三份工具脚本，
  * 让 version-sources.js 的 ROOT 解析到临时仓库而不是真实仓库。
  *
@@ -128,10 +128,13 @@ function runScript(script, args, opts) {
   });
 }
 
+/** 期望版本号：从权威源（根 package.json）动态读取，不硬编码（同 version-sources.test.js 的历史教训） */
+const AUTHORITATIVE = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version;
+
 test('check-version: 干净仓库 exit 0，并报告 8 个承载点 + 双写清单通过', async () => {
   const r = await run(['--no-color']);
   assert.equal(r.code, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /全部 8 个承载点一致：2\.0\.0/);
+  assert.match(r.stdout, new RegExp(`全部 8 个承载点一致：${AUTHORITATIVE.replace(/\./g, '\\.')}`));
   assert.match(r.stdout, /双写清单一致/);
 });
 
@@ -141,7 +144,7 @@ test('check-version: --json 模式输出结构化结果（verifySourceList 字�
   const data = JSON.parse(r.stdout);
   assert.equal(data.ok, true);
   assert.equal(data.exitCode, 0);
-  assert.equal(data.version, '2.0.0');
+  assert.equal(data.version, AUTHORITATIVE);
   assert.equal(data.drifted.length, 0);
   assert.equal(data.missing.length, 0);
   assert.equal(data.verifySourceList.enabled, true);

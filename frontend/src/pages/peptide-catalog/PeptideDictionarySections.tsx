@@ -13,6 +13,7 @@
  * 每个区块写 data-section（稳定英文名）与 data-key（单键单归属），
  * 供 detailSectionOwnership 门禁断言「同一键不得在两个区块出现」。
  */
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import CatalogFieldGroup from '@/components/catalog/CatalogFieldGroup';
@@ -56,8 +57,44 @@ interface TocItem {
 }
 
 /** 页内目录：桌面在右栏，移动端排在关键事实卡之后、正文之前 */
+const STAGE_TONE: Record<string, string> = {
+  '仅临床前研究': 'preclinical',
+  '临床证据有限': 'limited',
+  '有临床试验支持': 'rct',
+  '临床已证实': 'verified',
+};
+
+const CIRCLED_INDEX = /^\s*[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]\s*/;
+const stripCircled = (text: string) => text.replace(CIRCLED_INDEX, '');
+
+const CHAPTER_INDEX: Record<string, string> = {
+  'chapter-overview': '01',
+  'chapter-evidence': '02',
+  'chapter-claims': '03',
+  'chapter-process': '04',
+  'chapter-safety': '05',
+};
+
 export function PeptideToc({ items }: { items: TocItem[] }) {
   const { t } = useTranslation();
+  const [activeId, setActiveId] = useState('');
+  const idsKey = items
+    .flatMap((item) => [item.id, ...(item.children ?? []).map((child) => child.id)])
+    .join('|');
+  useEffect(() => {
+    const ids = idsKey ? idsKey.split('|') : [];
+    const onScroll = () => {
+      let current = ids[0] ?? '';
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 120) current = id;
+      }
+      setActiveId(current);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [idsKey]);
   if (items.length === 0) return null;
   return (
     <nav className="catalog-toc" aria-labelledby="catalog-toc-title">
@@ -66,15 +103,26 @@ export function PeptideToc({ items }: { items: TocItem[] }) {
       </h2>
       <ol className="catalog-toc__list">
         {items.map((item) => (
-          <li key={item.id}>
-            <a className="catalog-toc__link" href={`#${item.id}`}>
-              {item.title}
+          <li key={item.id} className="catalog-toc__item">
+            <a
+              className="catalog-toc__link catalog-toc__link--chapter"
+              href={`#${item.id}`}
+              aria-current={activeId === item.id ? 'location' : undefined}
+            >
+              <span className="catalog-toc__index" aria-hidden="true">
+                {CHAPTER_INDEX[item.id] ?? ''}
+              </span>
+              <span className="catalog-toc__label">{item.title}</span>
             </a>
             {item.children && item.children.length > 0 ? (
               <ol className="catalog-toc__sublist">
                 {item.children.map((child) => (
                   <li key={child.id}>
-                    <a className="catalog-toc__link catalog-toc__link--sub" href={`#${child.id}`}>
+                    <a
+                      className="catalog-toc__link catalog-toc__link--sub"
+                      href={`#${child.id}`}
+                      aria-current={activeId === child.id ? 'location' : undefined}
+                    >
                       {child.title}
                     </a>
                   </li>
@@ -187,7 +235,19 @@ export function PeptideBlockActions({ dictionary, code }: OverviewProps & { code
                     {row.action}
                   </th>
                   <td lang="zh-CN">{row.detail}</td>
-                  <td>{row.stage ? <span className="catalog-dict__stage" lang="zh-CN">{row.stage}</span> : '—'}</td>
+                  <td>
+                    {row.stage ? (
+                      <span
+                        className="catalog-dict__stage"
+                        data-tone={STAGE_TONE[row.stage] ?? 'preclinical'}
+                        lang="zh-CN"
+                      >
+                        {row.stage}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                 </tr>
               );
             })}
@@ -202,13 +262,34 @@ export function PeptideBlockActions({ dictionary, code }: OverviewProps & { code
 }
 
 /** 区块 3：人体证据评述（试验与效应量 + 证据质量判断） */
-export function PeptideBlockEvidence({ dictionary, fields }: OverviewProps & { fields: CatalogField[] }) {
+export function PeptideBlockEvidence({
+  dictionary,
+  fields,
+  tier,
+}: OverviewProps & { fields: CatalogField[]; tier?: string }) {
   const { t } = useTranslation();
   const design = pickFields(fields, ['evidenceDesign']);
   if (!dictionary.evidenceQuality && design.length === 0) return null;
+  const designText = design[0]?.catalogFieldValue ?? '';
+  const qualitySentences = (dictionary.evidenceQuality ?? '')
+    .match(/[^。]+。?/g)
+    ?.map((sentence) => sentence.trim().replace(/^[；;]\s*/, ''))
+    .filter(Boolean) ?? [];
+  const zeroTrials = /无人体试验|没有找到.{0,12}人体|未检索到.{0,20}人体/.test(designText);
   return (
     <PeptideBlock id="block-evidence" section="evidence" title={t(`${NS}.dictEvidenceTitle`)}>
+      {tier || zeroTrials ? (
+        <div className="catalog-evidence__status">
+          {tier ? <span className="catalog-evidence__chip catalog-evidence__chip--tier">{tier}</span> : null}
+          {zeroTrials ? (
+            <span className="catalog-evidence__chip catalog-evidence__chip--zero">
+              {t(`${NS}.evidenceZeroTrials`)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {design.length > 0 ? (
+        <div className="catalog-evidence__design">
         <CatalogFieldGroup
           fields={design}
           resolveLabel={(field) => fieldLabel(t, field)}
@@ -218,11 +299,18 @@ export function PeptideBlockEvidence({ dictionary, fields }: OverviewProps & { f
           valueLang="zh-CN"
           bare
         />
+        </div>
       ) : null}
       {dictionary.evidenceQuality ? (
-        <p className="catalog-dict__body" lang="zh-CN" data-key={`${DICT_PREFIX}evidenceQuality`}>
-          {dictionary.evidenceQuality}
-        </p>
+        <div className="catalog-evidence__quality">
+          <div className="catalog-evidence__quality-body" data-key={`${DICT_PREFIX}evidenceQuality`}>
+            {qualitySentences.map((sentence, index) => (
+              <p key={index} className="catalog-dict__body" lang="zh-CN">
+                {sentence}
+              </p>
+            ))}
+          </div>
+        </div>
       ) : null}
     </PeptideBlock>
   );
@@ -238,6 +326,7 @@ export function PeptideBlockSequences({ fields }: { fields: CatalogField[] }) {
   const title = tables[0].catalogFieldLabel ?? t(`${NS}.seqTableTitle`);
   return (
     <PeptideBlock id="block-sequences" section="evidence" title={title}>
+      <div className="catalog-seqtable">
       <CatalogFieldGroup
         fields={tables}
         resolveLabel={(field) => fieldLabel(t, field)}
@@ -247,6 +336,7 @@ export function PeptideBlockSequences({ fields }: { fields: CatalogField[] }) {
         valueLang="zh-CN"
         bare
       />
+      </div>
     </PeptideBlock>
   );
 }
@@ -260,32 +350,32 @@ export function PeptideBlockClaims({ dictionary }: OverviewProps) {
   return (
     <PeptideBlock id="block-claims" section="claims" title={t(`${NS}.dictClaimTitle`)}>
       {writable.length > 0 ? (
-        <>
+        <div className="catalog-claim-panel catalog-claim-panel--ok">
           <p className="catalog-dict__label catalog-dict__label--ok">
             {t(`${NS}.dictClaimWritable`)}
           </p>
-          <ul className="catalog-dict__list" data-key={`${DICT_PREFIX}claimWritable`}>
+          <ol className="catalog-dict__list" data-key={`${DICT_PREFIX}claimWritable`}>
             {writable.map((text, index) => (
               <li key={`w-${index}`} lang="zh-CN">
-                {text}
+                {stripCircled(text)}
               </li>
             ))}
-          </ul>
-        </>
+          </ol>
+        </div>
       ) : null}
       {forbidden.length > 0 ? (
-        <>
+        <div className="catalog-claim-panel catalog-claim-panel--warn">
           <p className="catalog-dict__label catalog-dict__label--warn">
             {t(`${NS}.dictClaimForbidden`)}
           </p>
-          <ul className="catalog-dict__list catalog-dict__list--warn" data-key={`${DICT_PREFIX}claimForbidden`}>
+          <ol className="catalog-dict__list" data-key={`${DICT_PREFIX}claimForbidden`}>
             {forbidden.map((text, index) => (
               <li key={`f-${index}`} lang="zh-CN">
-                {text}
+                {stripCircled(text)}
               </li>
             ))}
-          </ul>
-        </>
+          </ol>
+        </div>
       ) : null}
     </PeptideBlock>
   );

@@ -177,7 +177,6 @@ export const TabSkeleton = memo<TabSkeletonProps>(({
     <div
       className={`p-4 animate-pulse ${className}`}
       aria-hidden="true"
-      aria-label="加载中"
     >
       {layout}
     </div>

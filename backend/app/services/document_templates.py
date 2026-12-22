@@ -5,6 +5,7 @@
 import logging
 import os
 import re
+import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -120,7 +121,38 @@ class ChineseFontManager:
                 return "SimSun", "SimSun"
 
 
-chinese_font_manager = ChineseFontManager()
+_chinese_font_manager_instance = None
+_chinese_font_manager_lock = threading.Lock()
+
+
+def get_chinese_font_manager() -> ChineseFontManager:
+    """获取中文字体管理器单例（首次调用才探测路径并注册 Windows 字体）。
+
+    ChineseFontManager.__init__ 会读取 msyh.ttc / simsun.ttc 等字体文件并调用
+    reportlab 注册，导入期执行会白白消耗约 1s；改为首次真正导出时执行。
+    """
+    global _chinese_font_manager_instance
+    if _chinese_font_manager_instance is None:
+        with _chinese_font_manager_lock:
+            if _chinese_font_manager_instance is None:
+                _chinese_font_manager_instance = ChineseFontManager()
+    return _chinese_font_manager_instance
+
+
+class _LazyChineseFontManager:
+    """``chinese_font_manager`` 的惰性代理：属性访问时才构造真实单例。
+
+    模块内既有的 ``chinese_font_manager.get_pdf_font(...)`` 等用法无需改动；
+    导入本模块不再触发字体探测/注册。
+    """
+
+    __slots__ = ()
+
+    def __getattr__(self, name):
+        return getattr(get_chinese_font_manager(), name)
+
+
+chinese_font_manager = _LazyChineseFontManager()
 
 
 class MarkdownParser:

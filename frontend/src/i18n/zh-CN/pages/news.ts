@@ -33,6 +33,14 @@ export default {
     /* 面包屑地标的可访问名（与 news.nav.ariaNav 区分，避免同名 landmark） */
     breadcrumb: '面包屑导航',
 
+    /* ≥1024 桌面侧栏：分类 + 热门标签（移动端仍用横向 tabs） */
+    sidebar: {
+      ariaLabel: '新闻导航',
+      categories: '分类',
+      tags: '热门标签',
+      count: '{{count}} 篇',
+    },
+
     list: {
       eyebrow: '莱茵新闻 · NEWSROOM',
       title: '莱茵新闻',
@@ -102,6 +110,13 @@ export default {
       notFoundSeoTitle: '页面不存在',
       loading: '正在加载文章…',
       tocLabel: '本文目录',
+      aiSummary: 'AI 摘要',
+      keyTakeaways: '关键要点',
+      faqTitle: '常见问题',
+      faqAria: '常见问题',
+      sourcesTitle: '来源与引用',
+      sourcesAria: '来源与引用',
+      machineSummary: '结构化摘要',
     },
 
     category: {

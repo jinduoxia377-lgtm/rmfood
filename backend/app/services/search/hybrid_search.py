@@ -211,7 +211,22 @@ class RRFFusion:
         # 诚实空态：滤掉低于分数地板的弱命中。乱码/无意义词只有单条弱向量命中
         # （final_score ≈0.00492 < 0.008），被拦 → 返回 []，前端显空态。
         # 真词多路一致命中（≥0.0111）不受影响。标定见 MIN_FUSED_SCORE 注释。
-        results = [r for r in results if r.score >= MIN_FUSED_SCORE]
+        #
+        # 但地板只对**没有 BM25 贡献**的项生效：
+        # MIN_FUSED_SCORE=0.008 是按「BM25 + 向量双路都命中」标定的
+        # （0.4×1/61 + 0.3×1/61 ≈ 0.0115）。只由 BM25 命中的项上限是
+        # bm25_weight×1/(K_RRF+1) = 0.4/61 ≈ 0.0066 < 0.008，所以只要向量路
+        # 没能召回同一条（缺 pgvector、该行无 embedding、或语义不接近），
+        # 整批 BM25 命中会被地板静默滤光——表现为「搜产品全名搜不到」。
+        # 实测：默认权重下 11 个食源多肽产品行全部不可达；仅 BM25 权重时全部可达。
+        #
+        # BM25 命中说明 tsquery 真的匹配上了 search_vector，不是弱命中，不该拦；
+        # 而乱码/无意义词产不出 tsquery（extract_keywords 为空 → FTS 直接返回 []），
+        # 只有一条弱向量命中，仍被地板拦住，「诚实空态」初衷不变。
+        results = [
+            r for r in results
+            if r.bm25_score > 0 or r.score >= MIN_FUSED_SCORE
+        ]
         return [self._item_to_dict(r) for r in results]
 
     def _item_to_dict(self, item: SearchResultItem) -> Dict[str, Any]:

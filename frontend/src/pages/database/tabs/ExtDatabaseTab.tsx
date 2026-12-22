@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { databaseApi, RMCHMHerb, CFAMHerb, RMCHMStats, CFAMStats } from '@/api/database'
 import { Button, Input, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
 import { Search, Leaf, BookOpen, RefreshCw, Loader2, LayoutList, LayoutGrid, X, CheckCircle2 } from 'lucide-react'
+import { resolveMediaUrl } from '@/utils/mediaUrl'
 
 type Panel = 'rmchm' | 'cfam'
 type ViewMode = 'table' | 'card'
@@ -31,7 +32,7 @@ function HerbImage({ src, alt, className }: { src?: string | null; alt: string; 
     )
   }
 
-  return <img src={src} alt={alt} loading="lazy" className={cls} onError={() => setError(true)} />
+  return <img src={resolveMediaUrl(src)} alt={alt} loading="lazy" className={cls} onError={() => setError(true)} />
 }
 
 /** 图片放大预览弹窗 */
@@ -57,7 +58,7 @@ function Lightbox({ src, name, onClose }: { src: string; name: string; onClose: 
         >
           <X className="w-4 h-4" />
         </button>
-        <img src={src} alt={name} className="w-full max-h-[80dvh] object-contain rounded-lg" />
+        <img src={resolveMediaUrl(src)} alt={name} className="w-full max-h-[80dvh] object-contain rounded-lg" />
         <p className="mt-3 text-center font-medium text-[var(--text-primary)]">{name}</p>
       </div>
     </div>
@@ -90,7 +91,7 @@ function HerbCard({
         title={t('pages.database.extDb.cardImageTitle', { name })}
       >
         {imageUrl ? (
-          <img src={imageUrl} alt={name} loading="lazy" className="w-full h-full object-cover transition-transform hover:scale-105" />
+          <img src={resolveMediaUrl(imageUrl)} alt={name} loading="lazy" className="w-full h-full object-cover transition-transform hover:scale-105" />
         ) : (
           <Leaf className="w-10 h-10 text-[var(--text-muted,#94a3b8)]" />
         )}

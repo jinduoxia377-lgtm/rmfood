@@ -1,11 +1,15 @@
 # RMFOOD (莱茵分子) — 药食同源 AI 配方研发平台
+# 生成式引擎可读索引：http://rmfood.cn/llms.txt
 # 站点地图
 Sitemap: http://rmfood.cn/sitemap.xml
+# 莱茵新闻动态 sitemap（nginx alias → /api/v1/public/news/sitemap.xml）
+Sitemap: http://rmfood.cn/sitemap-news.xml
 
 # ── 默认：对所有爬虫开放 ─────────────────────────────
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /content/
 Disallow: /api/
 
 # ── 显式欢迎 AI / 生成式引擎爬虫（GEO）────────────────

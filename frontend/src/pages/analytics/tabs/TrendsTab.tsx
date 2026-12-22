@@ -3,6 +3,7 @@
  * 使用 Card+CardHeader+CardContent 统一卡片样式
  */
 import React, { useState, useMemo, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   LineChart, TrendingUp, BarChart3,
   RefreshCw, Download,
@@ -32,6 +33,7 @@ const TREND_VIEWS: { key: TrendView; label: string; icon: LucideIcon }[] = [
 ]
 
 export default function TrendsTab({ filters }: Props) {
+  const { t } = useTranslation()
   const [activeView, setActiveView] = useState<TrendView>('time_series')
   const [loading, setLoading] = useState(false)
 
@@ -231,7 +233,7 @@ export default function TrendsTab({ filters }: Props) {
                 />
               ) : (
                 <div className="flex items-center justify-center h-[300px] text-[var(--text-muted)] text-sm">
-                  {formulasTrend.loading ? '加载中…' : '暂无趋势数据'}
+                  {formulasTrend.loading ? t('pages.analytics.loading') : t('pages.analytics.noTrendData')}
                 </div>
               )}
             </CardContent>

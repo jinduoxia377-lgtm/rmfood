@@ -44,6 +44,11 @@ import HomeSEO from './home/HomeSEO';
 // hp-* 基础类兜底：HomePage.css 仅被 HomePage.tsx import，直链 /about-platform 刷新时
 // 若不引入，hp-section/hp-card/hp-cta-* 等全部失效。Vite 对同一 CSS 去重，不重复注入。
 import './home/HomePage.css';
+/* 设计方向 v1.0 修复：此前本页只引入 HomePage.css，**漏了 type-scale.css**。
+   后果：/ 与 /about-platform 各自取到一套 --fs-* —— 首页走 type-scale.css（权威），
+   about 页走 about.css 里那份旧阶梯的同值副本，两页排版从此分叉（且改一处不会同步）。
+   现在补上引入，about.css 的同名声明同步退役（见该文件 TYPE SCALE 注释）。 */
+import '@/styles/tokens/type-scale.css';
 // 微交互/动效工艺层（轨道 C）：reveal spring、stagger、按压、focus 光晕、链路连通描线。
 // 独立于 about.css（静态美学层），只加动效与视觉反馈。
 import './home/about-motion.css';

@@ -3,6 +3,7 @@
  * 统计卡片 · 横幅 · 紧凑筛选 · 行列表（divide-y）
  */
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -354,7 +355,7 @@ export default function AcademicReportPage() {
       {isLoading ? (
         <Card className="border-[var(--border-color)]">
           <CardContent className="p-4 sm:p-16 text-center">
-            <div className="inline-block animate-spin w-8 h-8 border-4 border-[var(--color-primary-border)] dark:border-[var(--color-primary)] border-t-primary-600 dark:border-t-primary-400 rounded-[var(--radius-pill)] mb-[var(--space-apple-md)]" />
+            <RhineLoader size="lg" decorative className="mb-[var(--space-apple-md)]" />
             <p className="text-[var(--text-muted)] font-medium">{t('pages.academic.loading')}</p>
           </CardContent>
         </Card>

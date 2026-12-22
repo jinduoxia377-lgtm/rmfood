@@ -1,4 +1,5 @@
 import { ReportConfig } from './types'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 
 export interface ReportDialogProps {
   showReportDialog: boolean
@@ -68,7 +69,7 @@ export default function ReportDialog({
           </div>
           <button onClick={onGenerateReport} disabled={reportGenerating}
             className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[var(--color-accent-surface)] to-[var(--color-accent-surface-deep)] text-white text-sm font-bold hover:from-[var(--color-accent-surface-deep)] hover:to-[var(--color-accent-surface-deep)] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
-            {reportGenerating ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />生成中...</> : '📄 生成并下载报告'}
+            {reportGenerating ? <><RhineLoader size="xs" tone="current" decorative />生成中...</> : '📄 生成并下载报告'}
           </button>
         </div>
       </div>

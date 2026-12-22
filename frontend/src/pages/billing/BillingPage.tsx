@@ -7,6 +7,7 @@
  * 仅组织 owner/admin 可访问（非管理员显示无权限提示）
  */
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Building2, HardDrive, Users, FlaskConical, Zap, Sparkles,
@@ -75,6 +76,7 @@ function formatMoney(cents: number, currency: string): string {
 }
 
 export default function BillingPage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
@@ -172,7 +174,7 @@ export default function BillingPage() {
   if (!selectedOrgId) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <p className="text-sm text-[var(--text-muted)]">正在加载组织...</p>
+        <p className="text-sm text-[var(--text-muted)]">{t('common.loading')}</p>
       </div>
     );
   }

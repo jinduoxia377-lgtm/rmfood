@@ -91,6 +91,7 @@ function makeItem(overrides: Partial<NewsListItem> = {}): NewsListItem {
     title: '莱茵分子发布食源肽平台 2.1',
     summary: '本次更新聚焦配方稳定性与批次一致性。',
     coverImage: null,
+    coverImageAlt: null,
     category: { code: 'company', name: '公司动态' },
     tags: ['peptide'],
     author: { id: 1, name: '编辑部', avatar: null },

@@ -140,6 +140,11 @@ class FieldMapper:
     def field_count(self) -> int:
         return len(self._mappings)
 
+    @property
+    def mappings(self) -> List["FieldMapping"]:
+        """已注册映射的只读视图（诊断 / 测试用；内部存储仍是 _mappings）。"""
+        return list(self._mappings)
+
 
 # ── BaseAdapter ─────────────────────────────────────────────
 

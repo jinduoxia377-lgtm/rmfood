@@ -5,9 +5,13 @@
 实现本地持久化存储。
 """
 
+import importlib.util
 import logging
 import os
+import threading
 from typing import Optional
+
+from .models import ChunkResult, DocumentChunk
 
 logger = logging.getLogger(__name__)
 
@@ -19,20 +23,39 @@ logger = logging.getLogger(__name__)
 # backend/scripts/backfill_rag_knowledge_sources.py 同一处理），不影响 ChromaDB 功能。
 logging.getLogger("chromadb.telemetry").setLevel(logging.CRITICAL)
 
-try:
-    import chromadb
-    from chromadb.config import Settings
-    _HAS_CHROMADB = True
-    # 必须在任何 client / collection 操作之前打补丁，
-    # 否则 SQLite >= 3.50 会触发 _decode_seq_id 的 TypeError 并中断后端启动。
-    from ._chroma_compat import apply_chroma_compat
-    apply_chroma_compat()
-except ImportError:
-    _HAS_CHROMADB = False
-    chromadb = None
-    Settings = None  # type: ignore[assignment]
+# chromadb 导入约 1s（连带 onnxruntime 等重依赖），而启动链上的 rag_service
+# 只需要 VectorStore 类定义、并不构造实例，因此这里只探测「是否安装」；
+# 真正的 import 与兼容补丁下沉到首次构造 VectorStore / 首次访问 collection 时。
+_HAS_CHROMADB = importlib.util.find_spec("chromadb") is not None
 
-from .models import ChunkResult, DocumentChunk
+_chroma_module = None  # 缓存 chromadb 模块；False 表示导入失败（未安装/损坏）
+_chroma_settings = None
+_chroma_lock = threading.Lock()
+
+
+def _get_chroma():
+    """惰性导入 chromadb 并应用兼容补丁，不可用时返回 None。
+
+    必须在任何 client / collection 操作之前调用：SQLite >= 3.50 会触发
+    _decode_seq_id 的 TypeError，补丁缺失会中断后端启动。
+    """
+    global _chroma_module, _chroma_settings
+    if _chroma_module is None:
+        with _chroma_lock:
+            if _chroma_module is None:
+                try:
+                    import chromadb as _chromadb
+                    from chromadb.config import Settings as _Settings
+
+                    from ._chroma_compat import apply_chroma_compat
+
+                    apply_chroma_compat()
+                except ImportError:
+                    _chroma_module = False
+                else:
+                    _chroma_module = _chromadb
+                    _chroma_settings = _Settings
+    return _chroma_module or None
 
 
 class VectorStore:
@@ -57,13 +80,15 @@ class VectorStore:
         # collection 名可配置（CHROMA_COLLECTION）：默认 rag_documents。
         self._collection_name = os.getenv("CHROMA_COLLECTION", "rag_documents")
         self._collection_ref = None
-        if not _HAS_CHROMADB:
+        # 首次构造时才真正 import chromadb 并应用 SQLite 兼容补丁。
+        chroma = _get_chroma() if _HAS_CHROMADB else None
+        if chroma is None:
             return
         try:
             os.makedirs(self.persist_dir, exist_ok=True)
-            self._client = chromadb.PersistentClient(
+            self._client = chroma.PersistentClient(
                 path=self.persist_dir,
-                settings=Settings(anonymized_telemetry=False),
+                settings=_chroma_settings(anonymized_telemetry=False),
             )
         except Exception as e:
             logger.warning("ChromaDB initialization failed, RAG features will be unavailable: %s", e)
@@ -76,6 +101,8 @@ class VectorStore:
         if self._collection_ref is None:
             if not _HAS_CHROMADB or self._client is None:
                 return None
+            # 幂等兜底：保证兼容补丁已在任何 collection 操作之前应用。
+            _get_chroma()
             self._collection_ref = self._client.get_or_create_collection(
                 name=self._collection_name,
                 metadata={"hnsw:space": "cosine"},

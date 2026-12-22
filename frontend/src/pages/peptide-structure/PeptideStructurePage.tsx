@@ -4,6 +4,7 @@
  * 每个快捷功能卡片点击后，通过 useNavigate 跳转到对应 tab
  */
 import { useState, useEffect } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { lazy, Suspense } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -252,7 +253,7 @@ export default function PeptideStructurePage() {
           <Suspense fallback={
             <div className="flex items-center justify-center py-20 rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] bg-[var(--bg-secondary)]">
               <div className="text-center space-y-[var(--space-apple-sm)]">
-                <div className="inline-block animate-spin rounded-[var(--radius-pill)] h-8 w-8 border-2 border-[var(--color-primary)] border-t-transparent" />
+                <RhineLoader size="lg" decorative />
                 <p className="text-sm text-[var(--text-muted,#6B7280)] dark:text-[var(--text-muted-dark,#9CA3AF)]">{t('pages.peptide.loadingTool')}</p>
               </div>
             </div>

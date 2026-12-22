@@ -1,13 +1,14 @@
 {
   "name": "rmfood-frontend",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/home-snapshot.mjs",
     "build:prerender": "vite build && node scripts/home-snapshot.mjs",
     "lint": "eslint .",
+    "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

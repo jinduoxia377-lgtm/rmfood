@@ -15,6 +15,7 @@ import React, { useState, useEffect, useCallback } from'react';
 import { CheckCircle, AlertCircle, AlertTriangle, Info, RefreshCw, X } from'lucide-react';
 import { getUserMessage, getSolution } from'@/constants/errorCodes';
 import { useTranslation } from'react-i18next';
+import { RhineLoader } from'./RhineLoader';
 
 export type FeedbackType ='success' |'error' |'warning' |'info';
 
@@ -250,7 +251,7 @@ export function OperationStatus({ status, size ='md', showText = true }: Operati
  },
  loading: {
  icon: (
- <div className="w-4 h-4 border-2 border-neutral-300 border-t-slate-500 dark:border-t-slate-400 rounded-full animate-spin" />
+ <RhineLoader size="xs" tone="current" decorative />
  ),
  text:'澶勭悊涓?..',
  className:'text-text-muted',

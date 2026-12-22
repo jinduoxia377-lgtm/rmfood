@@ -317,8 +317,15 @@
 
 @media (max-width: 1023px) {
   .sf-root--bare {
+    /* 2026-12 壳层修复（实测 gap 只有 1.19–1.5px）：
+       原让位量**恰好等于**导航高度 → 页脚内容盒底边与导航顶边 0px 贴合，
+       那 1px 余量只是 line-height 的半行距，不是设计出来的间距；
+       字号/字体/语言/缩放任意一项变化都会让最后一行被导航压住或贴死。
+       这里补一个 --space-2（8px）呼吸：默认余量升到 9.2–9.5px，
+       iOS 安全区（+34px）下同步放大，两处仍然同源同一个令牌。 */
     padding-bottom: calc(
-      var(--bottom-nav-height, 64px) + var(--safe-area-inset-bottom, 0px)
+      var(--bottom-nav-height, 64px) + var(--safe-area-inset-bottom, 0px) +
+        var(--space-2, 0.5rem)
     );
   }
 }

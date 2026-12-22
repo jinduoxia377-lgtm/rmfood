@@ -8,6 +8,7 @@
  * - 药食同源占比
  */
 import React, { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   FlaskConical, Users, Zap, Leaf,
   Loader2, AlertCircle,
@@ -58,6 +59,7 @@ interface Props {
 }
 
 export default function BusinessInsightsTab({ filters }: Props) {
+  const { t } = useTranslation()
   const _filters = filters ?? { timeRange: '30d' as const, categories: [], status: [], users: [] }
   const [data, setData] = useState<BusinessOverview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -97,7 +99,7 @@ export default function BusinessInsightsTab({ filters }: Props) {
       <div className="flex items-center justify-center py-16">
         <div className="flex flex-col items-center gap-[var(--space-apple-sm)]">
           <Loader2 className="w-8 h-8 text-[var(--color-primary-text)] animate-spin" />
-          <span className="text-sm text-[var(--text-muted)]">正在加载业务洞察…</span>
+          <span className="text-sm text-[var(--text-muted)]">{t('pages.analytics.loading')}</span>
         </div>
       </div>
     )

@@ -4,6 +4,7 @@
  * 图表、KPI、活动均对接数据库查询结果。
  */
 import React, { useState, useMemo, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   TrendingUp, BarChart3, PieChart, LineChart as LineChartIcon,
   Activity, Users, FlaskConical, Zap, RefreshCw,
@@ -48,6 +49,7 @@ const ICON_MAP: Record<string, React.ComponentType<any>> = {
 }
 
 export default function OverviewTab({ filters, dashboard, refresh }: Props) {
+  const { t } = useTranslation()
   const [viewMode, setViewMode] = useState<ViewMode>('dashboard')
   const [zoomLevel, setZoomLevel] = useState(1)
   const [selectedDataPoint, setSelectedDataPoint] = useState<{ x: string; y: number; series: string } | null>(null)
@@ -161,7 +163,7 @@ export default function OverviewTab({ filters, dashboard, refresh }: Props) {
       <div className="flex items-center justify-center py-20">
         <div className="flex flex-col items-center gap-4">
           <RefreshCw className="w-8 h-8 text-[var(--color-primary-text)] animate-spin" />
-          <span className="text-sm text-[var(--text-muted)]">正在加载数据分析...</span>
+          <span className="text-sm text-[var(--text-muted)]">{t('pages.analytics.loading')}</span>
         </div>
       </div>
     )

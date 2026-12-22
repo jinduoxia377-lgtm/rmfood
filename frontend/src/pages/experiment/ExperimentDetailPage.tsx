@@ -4,6 +4,7 @@
  * 全面使用公共组件：Card/CardHeader/CardTitle/CardContent + Button/Input/Badge
  */
 import { useState, useMemo } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useTranslation } from 'react-i18next'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
@@ -731,7 +732,7 @@ function DataParseModal({ experimentId, onClose }: { experimentId: number; onClo
             </Button>
           )}
           <Button size="sm" onClick={handleParse} disabled={parsing || !file}>
-            {parsing ? <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] mr-2" /> : <Upload size={14} />}
+            {parsing ? <RhineLoader size="xs" tone="current" decorative className="mr-2" /> : <Upload size={14} />}
             {parsing ? t('pages.experimentDetail.parsing') : t('pages.experimentDetail.startParse')}
           </Button>
         </div>

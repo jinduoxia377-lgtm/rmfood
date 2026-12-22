@@ -1,5 +1,7 @@
 """OpenFoodFacts 配置类单元测试"""
 
+import pytest
+
 from app.services.data_sources.openfoodfacts.config import OFFConfig
 
 

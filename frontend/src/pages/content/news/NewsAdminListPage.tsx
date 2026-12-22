@@ -16,17 +16,21 @@ import {
   Eye,
   FilePlus2,
   Pin,
+  PinOff,
   RotateCcw,
   Search,
   Send,
+  Tag,
   Trash2,
 } from 'lucide-react';
 import {
   STATUS_LABELS,
   archiveNews,
   deleteNews,
+  getStats,
   listCategories,
   listNews,
+  pinNews,
   publishNews,
   restoreNews,
   submitNews,
@@ -44,6 +48,26 @@ const STATUS_FILTERS: { value: '' | NewsStatus; labelKey: string }[] = [
   { value: 'published', labelKey: 'pages.newsAdmin.status.published' },
   { value: 'offline', labelKey: 'pages.newsAdmin.status.offline' },
   { value: 'archived', labelKey: 'pages.newsAdmin.status.archived' },
+];
+
+/** 统计卡顺序与 i18n 键；`views` 走 NewsStats.total_views，其余走 counts。 */
+const STAT_ITEMS: { key: NewsStatus | 'views'; labelKey: string }[] = [
+  { key: 'draft', labelKey: 'pages.newsAdmin.stats.draft' },
+  { key: 'pending_review', labelKey: 'pages.newsAdmin.stats.pending_review' },
+  { key: 'scheduled', labelKey: 'pages.newsAdmin.stats.scheduled' },
+  { key: 'published', labelKey: 'pages.newsAdmin.stats.published' },
+  { key: 'offline', labelKey: 'pages.newsAdmin.stats.offline' },
+  { key: 'archived', labelKey: 'pages.newsAdmin.stats.archived' },
+  { key: 'views', labelKey: 'pages.newsAdmin.stats.views' },
+];
+
+/** 仅这些状态允许置顶切换（归档稿件不参与首页置顶）。 */
+const PINNABLE_STATUSES: NewsStatus[] = [
+  'published',
+  'draft',
+  'pending_review',
+  'scheduled',
+  'offline',
 ];
 
 function formatDate(value: string | null, locale: string): string {
@@ -93,6 +117,15 @@ export default function NewsAdminListPage() {
     return map;
   }, [categoriesQuery.data]);
 
+  const statsQuery = useQuery({
+    queryKey: ['admin-news-stats'],
+    queryFn: getStats,
+    staleTime: 30_000,
+  });
+  const stats = statsQuery.data;
+  const statValue = (key: NewsStatus | 'views') =>
+    key === 'views' ? (stats?.total_views ?? 0) : (stats?.counts[key] ?? 0);
+
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['admin-news'] });
     void queryClient.invalidateQueries({ queryKey: ['news'] });
@@ -111,6 +144,8 @@ export default function NewsAdminListPage() {
           return archiveNews(item.id);
         case 'restore':
           return restoreNews(item.id);
+        case 'pin':
+          return pinNews(item.id, !item.is_pinned);
         case 'delete':
           return deleteNews(item.id);
         default:
@@ -130,6 +165,24 @@ export default function NewsAdminListPage() {
         <Link to={`/content/news/${item.id}/edit`} className="news-admin-btn news-admin-btn--ghost">
           {t('pages.newsAdmin.actions.edit')}
         </Link>
+        {PINNABLE_STATUSES.includes(item.status) && (
+          <button
+            type="button"
+            className="news-admin-btn news-admin-btn--ghost"
+            disabled={busy}
+            aria-pressed={item.is_pinned}
+            aria-label={t('pages.newsAdmin.pinned')}
+            title={t('pages.newsAdmin.pinned')}
+            onClick={() => actionMutation.mutate({ kind: 'pin', item })}
+          >
+            {item.is_pinned ? (
+              <PinOff size={14} aria-hidden="true" />
+            ) : (
+              <Pin size={14} aria-hidden="true" />
+            )}
+            {t('pages.newsAdmin.pinned')}
+          </button>
+        )}
         {item.status === 'draft' && (
           <button
             type="button"
@@ -218,11 +271,41 @@ export default function NewsAdminListPage() {
           <h1>{t('pages.newsAdmin.title')}</h1>
           <p className="news-admin-lede">{t('pages.newsAdmin.lede')}</p>
         </div>
-        <Link to="/content/news/new" className="news-admin-btn news-admin-btn--primary">
-          <FilePlus2 size={16} aria-hidden="true" />
-          {t('pages.newsAdmin.newArticle')}
-        </Link>
+        <div className="news-admin-row-actions">
+          <Link to="/content/news/taxonomy" className="news-admin-btn news-admin-btn--ghost">
+            <Tag size={16} aria-hidden="true" />
+            {t('pages.newsAdmin.taxonomy.title')}
+          </Link>
+          <Link to="/content/news/new" className="news-admin-btn news-admin-btn--primary">
+            <FilePlus2 size={16} aria-hidden="true" />
+            {t('pages.newsAdmin.newArticle')}
+          </Link>
+        </div>
       </header>
+
+      <section aria-label={t('pages.newsAdmin.stats.title')}>
+        <div className="news-admin-section-head">
+          <h2>{t('pages.newsAdmin.stats.title')}</h2>
+        </div>
+        {statsQuery.isLoading && (
+          <p className="news-admin-muted">{t('pages.newsAdmin.loading')}</p>
+        )}
+        {statsQuery.isError && (
+          <p className="news-admin-error" role="alert">
+            {t('pages.newsAdmin.loadError')}
+          </p>
+        )}
+        {stats && (
+          <div className="news-admin-stats">
+            {STAT_ITEMS.map((entry) => (
+              <div key={entry.key} className="news-admin-stat">
+                <span className="news-admin-stat-value">{statValue(entry.key)}</span>
+                <span className="news-admin-stat-label">{t(entry.labelKey)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div className="news-admin-filters">
         <div className="news-admin-status-tabs" role="tablist" aria-label={t('pages.newsAdmin.filters.status')}>

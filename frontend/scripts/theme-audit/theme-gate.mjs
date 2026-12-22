@@ -39,7 +39,8 @@ const OPT = {
   milestone: (() => { const i = ARGS.indexOf('--milestone'); return i >= 0 ? ARGS[i + 1] : null; })(),
   baseUrl: (() => { const i = ARGS.indexOf('--base'); return i >= 0 ? ARGS[i + 1] : 'http://127.0.0.1:3000'; })(),
   user: process.env.THEME_GATE_USER || 'admin',
-  pass: process.env.THEME_GATE_PASS || 'admin123',
+  // 开发库管理员密码来自 backend/.env 的 DEV_TEST_PASSWORD（init_db 启动时同步到 admin）。
+  pass: process.env.THEME_GATE_PASS || process.env.DEV_TEST_PASSWORD || 'smoke_test_2026',
 };
 
 const results = [];

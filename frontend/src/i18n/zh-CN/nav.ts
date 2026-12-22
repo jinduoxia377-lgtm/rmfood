@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 中文导航文案（与 navConfig.ts 的 key 一一对应）
  */
 export default {
@@ -47,6 +47,7 @@ export default {
       newsManage: '新闻管理',
       users: '用户管理',
       auditLogs: '审计日志',
+      collaborationInquiries: '合作意向',
       settings: '系统设置',
       home: '官网首页',
     },

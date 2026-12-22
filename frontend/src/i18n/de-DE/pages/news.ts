@@ -33,6 +33,14 @@ export default {
     /* Barrierefreier Name des Brotkrumen-Landmarks (muss sich von news.nav.ariaNav unterscheiden) */
     breadcrumb: 'Brotkrümelnavigation',
 
+    /* ≥1024 Desktop-Seitenleiste: Kategorien + beliebte Tags (mobil bleiben die Tabs) */
+    sidebar: {
+      ariaLabel: 'News-Navigation',
+      categories: 'Kategorien',
+      tags: 'Beliebte Tags',
+      count: '{{count}} Beiträge',
+    },
+
     list: {
       eyebrow: 'RHEIN NEWS · NEWSROOM',
       title: 'Aktuelles',
@@ -102,6 +110,13 @@ export default {
       notFoundSeoTitle: 'Seite nicht gefunden',
       loading: 'Beitrag wird geladen…',
       tocLabel: 'Auf dieser Seite',
+      aiSummary: 'KI-Zusammenfassung',
+      keyTakeaways: 'Kernaussagen',
+      faqTitle: 'Häufige Fragen',
+      faqAria: 'Häufige Fragen',
+      sourcesTitle: 'Quellen & Zitate',
+      sourcesAria: 'Quellen & Zitate',
+      machineSummary: 'Strukturierte Zusammenfassung',
     },
 
     category: {

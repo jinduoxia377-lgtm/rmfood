@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.models.enums import NewsStatus
 from app.models.news import (
@@ -244,6 +244,35 @@ async def test_detail_full_shape(async_client, seeded):
     assert all(item["slug"] != f"{SLUG_PREFIX}plain" for item in body["related"])
 
 
+async def test_detail_cover_and_og_image_fields(async_client, db_session, seeded):
+    """封面与分享图字段：coverImageAlt 供读屏，ogImage 优先于封面用于社交卡片。"""
+    news_service.clear_public_cache()
+    body = (await async_client.get(f"{BASE}/{SLUG_PREFIX}plain")).json()
+    assert "coverImage" in body
+    assert "coverImageAlt" in body
+    assert "ogImage" in body
+    # 种子稿件未设置分享图 → 为空，前端回退到封面图
+    assert body["ogImage"] is None
+
+    # 写入分享图后，详情必须原样返回（前端据此覆盖 og:image）
+    await db_session.execute(
+        update(NewsArticle)
+        .where(NewsArticle.slug == f"{SLUG_PREFIX}plain")
+        .values(
+            cover_image_url="/uploads/news/2026/12/cover.webp",
+            cover_image_alt="封面说明",
+            og_image_url="/uploads/news/2026/12/og.webp",
+        )
+    )
+    await db_session.commit()
+    news_service.clear_public_cache()
+
+    updated = (await async_client.get(f"{BASE}/{SLUG_PREFIX}plain")).json()
+    assert updated["coverImage"] == "/uploads/news/2026/12/cover.webp"
+    assert updated["coverImageAlt"] == "封面说明"
+    assert updated["ogImage"] == "/uploads/news/2026/12/og.webp"
+
+
 async def test_detail_english_locale(async_client, seeded):
     body = (await async_client.get(f"{BASE}/{SLUG_PREFIX}plain-en?locale=en-US")).json()
     assert body["slug"] == f"{SLUG_PREFIX}plain-en"
@@ -297,6 +326,24 @@ async def test_categories_and_tags(async_client, db_session, seeded):
 
 
 # ── P5 sitemap / P8 RSS ───────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("locale", ["en-US", "de-DE"])
+async def test_categories_and_tags_localized_locale(async_client, seeded, locale):
+    """回归：en/de 的分类/标签曾因「SQLAlchemy 子句布尔求值」直接 500。
+
+    `localized_condition()` 对 en/de 返回表达式子句、对 zh-CN 返回 None；
+    旧代码写 `([clause] if clause else [])`，SQLAlchemy 的 `__bool__` 会抛
+    TypeError，于是 /en/news、/de/news 的分类/标签接口全部 500。
+    """
+    news_service.clear_public_cache()
+    categories = await async_client.get(f"{BASE}/categories?locale={locale}")
+    assert categories.status_code == 200, categories.text
+    assert isinstance(categories.json(), list)
+
+    tags = await async_client.get(f"{BASE}/tags?locale={locale}")
+    assert tags.status_code == 200, tags.text
+    assert isinstance(tags.json(), list)
 
 
 async def test_sitemap_xml(async_client, seeded):
@@ -386,7 +433,8 @@ async def test_cache_headers_and_etag_304(async_client, seeded):
     assert not_modified.status_code == 304
 
     detail = await async_client.get(f"{BASE}/{SLUG_PREFIX}plain")
-    assert detail.headers["cache-control"] == "public, max-age=600, s-maxage=600"
+    # 详情必须能被「下线」立刻影响：浏览器每次重验证（命中 ETag 仍 304），CDN 只缓存 60s
+    assert detail.headers["cache-control"] == "public, max-age=0, s-maxage=60, must-revalidate"
 
     categories = await async_client.get(f"{BASE}/categories")
     assert categories.headers["cache-control"] == "public, max-age=1800, s-maxage=1800"

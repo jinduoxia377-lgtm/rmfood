@@ -118,7 +118,7 @@ export function RAGSourcesBanner({
                       {getSourceDisplayName(chunk.source, chunk.display_name)}
                     </span>
                     <span className="flex items-center gap-1.5 shrink-0">
-                      <span className="px-1 py-0.5 text-[10px] font-semibold leading-none bg-primary-100 dark:bg-primary-300/20 text-primary-700 dark:text-primary-700 rounded">
+                      <span className="px-1 py-0.5 text-xs font-semibold leading-none bg-primary-100 dark:bg-primary-300/20 text-primary-700 dark:text-primary-700 rounded">
                         {getRankBadge(idx)}
                       </span>
                       <span className="text-primary-500 dark:text-primary-700 text-xs">
@@ -167,7 +167,7 @@ export function RAGSourcesBanner({
                       {getSourceDisplayName(chunk.source, chunk.display_name)}
                     </span>
                     <span className="flex items-center gap-1.5 shrink-0">
-                      <span className="px-1 py-0.5 text-[10px] font-semibold leading-none bg-primary-100 dark:bg-primary-300/20 text-primary-700 dark:text-primary-700 rounded">
+                      <span className="px-1 py-0.5 text-xs font-semibold leading-none bg-primary-100 dark:bg-primary-300/20 text-primary-700 dark:text-primary-700 rounded">
                         {getRankBadge(idx)}
                       </span>
                       <span className="text-primary-600 dark:text-primary-700 text-xs font-medium">

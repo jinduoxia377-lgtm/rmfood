@@ -42,6 +42,13 @@ const decrypt = (text: string): string => {
   }
 };
 
+// 检测存储值是否已是 base64 编码（仅用于 rmfood_api_keys 导入幂等；
+// 模型配置的 apiKey 已不再落盘，见 migrateLegacyLocalSecrets）
+const isLikelyBase64 = (value: string): boolean => {
+  if (!value || value.length < 4) return false;
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(value);
+};
+
 export interface SyncToBackendResult {
   success: boolean
   /** 后端运行时 LLM 服务是否已激活（密钥真正生效的标志） */
@@ -53,12 +60,6 @@ export interface SyncToBackendResult {
   /** 401 未认证 / token 过期 */
   unauthorized?: boolean
 }
-
-// 检测存储值是否已是 base64 编码（用于区分加密数据与旧版明文数据）
-const isLikelyBase64 = (value: string): boolean => {
-  if (!value || value.length < 4) return false;
-  return /^[A-Za-z0-9+/]+={0,2}$/.test(value);
-};
 
 export interface ModelConfig {
   apiKey: string;
@@ -90,134 +91,111 @@ const STORAGE_KEYS = {
 };
 
 // ─────────────────────────────────────────────────────────────
-// P1 密钥本地存储升级：WebCrypto AES-GCM（RMF:2: 前缀）
-//   - 写入值形如 RMF:2:<salt_b64>:<iv_b64>:<cipher_b64>
-//   - 读取时识别 RMF:2: 前缀走 WebCrypto 解密；解不开返回空串 + legacyUnencrypted=true
-//   - WebCrypto 不可用（非安全上下文）时降级到 base64 路径，保持数据可读
-// D-6：DPAPI 密钥由账号 ID / token 派生（HKDF-SHA256 → AES-256-GCM），
-//   同账号跨会话/换标签页得到相同密钥，实现跨会话免重输。
+// 安全修复 R-1：前端不再持久化 API Key
+//   - 历史版本曾把 LLM 密钥（可逆 Base64 / RMF:2: AES 值 / 明文）写入 localStorage；
+//     本模块初始化时执行一次幂等清理：删除 apiKey 字段，仅保留非机密配置。
+//   - 读取路径一律返回空字符串，绝不回显旧值。
+//   - 密钥只允许存在于组件 state（本次会话）或后端 user-key 通道。
 // ─────────────────────────────────────────────────────────────
-const FORMAT_V2_PREFIX = 'RMF:2:';
-const DPAPI_KEY_STORAGE = 'rmfood_dpapi_key';
-const RMF_HKDF_INFO = 'rmfood-llm-key';
-const RMF_HKDF_SALT = 'rmfood-rmf-v3';
 
-/** 模块级 AES 派生输入：由面板层注入（保持 configManager 无 auth store 依赖） */
-let _aesDerivationInput: { userId?: number | string; token?: string } = {};
-/** 注入 AES 密钥派生输入（面板层在挂载/保存前调用，传入当前用户 id 与 token） */
-export function setAesKeyDerivationInput(userId?: number | string, token?: string) {
-  _aesDerivationInput = { userId, token };
+/** 删除记录中的指定机密字段，返回浅拷贝（不修改调用方对象） */
+function stripSecretField<T extends Record<string, unknown>>(record: T, field: 'apiKey' | 'key'): T {
+  const copy: Record<string, unknown> = { ...record };
+  delete copy[field];
+  return copy as T;
 }
 
-/** 派生输入自动兜底：模块级为空时从 localStorage 读持久化账号 ID，消除注入时序依赖 */
-function getEffectiveDerivationInput(): { userId?: number | string; token?: string } {
-  if (_aesDerivationInput.userId !== undefined || _aesDerivationInput.token) return _aesDerivationInput;
-  try {
-    const storedId = localStorage.getItem('rmfood_current_user_id');
-    if (storedId) return { ..._aesDerivationInput, userId: storedId };
-  } catch { /* localStorage 不可用时忽略 */ }
-  return _aesDerivationInput;
+/** 剥离模型配置中的 apiKey（含历史 RMF:2: 加密值），仅保留非机密字段 */
+function stripApiKey<T extends Record<string, unknown>>(config: T): Omit<T, 'apiKey'> {
+  return stripSecretField(config, 'apiKey') as unknown as Omit<T, 'apiKey'>;
 }
 
-async function deriveAesKey(cryptoObj: Crypto, input: { userId?: number | string; token?: string }): Promise<CryptoKey | null> {
+let _legacySecretsMigrationDone = false;
+
+/**
+ * 一次性清理 localStorage 中的历史密钥残留（幂等）。
+ * - rmfood_model_configs：删除每个模型配置的 apiKey（Base64 / RMF:2: / 明文一并清除）
+ * - rmfood_config_versions：删除版本快照中的 apiKey 与 apiKeys[].key
+ * 重复执行不会报错；仅在确实清除了内容时写一条日志，避免日志刷屏。
+ */
+export function migrateLegacyLocalSecrets(): void {
+  if (_legacySecretsMigrationDone) return;
+  _legacySecretsMigrationDone = true;
+  let configsScrubbed = 0;
+  let versionsScrubbed = 0;
+
   try {
-    if (!cryptoObj?.subtle) return null;
-    // 优先：账号 ID 派生（稳定，不随 token 换发变化）
-    if (input.userId !== undefined && input.userId !== null && input.userId !== '') {
-      const baseKey = await cryptoObj.subtle.importKey('raw', new TextEncoder().encode(`rmfood-user-${input.userId}`), { name: 'HKDF' }, false, ['deriveKey']);
-      return await cryptoObj.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode(RMF_HKDF_SALT), info: new TextEncoder().encode(RMF_HKDF_INFO) },
-        baseKey,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['encrypt', 'decrypt'],
-      );
+    const stored = localStorage.getItem(STORAGE_KEYS.MODEL_CONFIGS);
+    if (stored) {
+      const parsed = JSON.parse(stored) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object') {
+        const cleaned: Record<string, unknown> = {};
+        Object.entries(parsed).forEach(([type, cfg]) => {
+          if (cfg && typeof cfg === 'object' && Object.prototype.hasOwnProperty.call(cfg, 'apiKey')) {
+            cleaned[type] = stripApiKey(cfg as Record<string, unknown>);
+            configsScrubbed += 1;
+          } else {
+            cleaned[type] = cfg;
+          }
+        });
+        if (configsScrubbed > 0) {
+          localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, JSON.stringify(cleaned));
+        }
+      }
     }
-    // 次选：token 派生（兼容旧值；项目已迁 HttpOnly Cookie，localStorage token 仅遗留场景）
-    let token = input.token || '';
-    try {
-      token = token || localStorage.getItem('rmfood_access_token') || localStorage.getItem('access_token') || '';
-    } catch { /* localStorage 不可用时忽略 */ }
-    if (token) {
-      const baseKey = await cryptoObj.subtle.importKey('raw', new TextEncoder().encode(token), { name: 'HKDF' }, false, ['deriveKey']);
-      return await cryptoObj.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode(RMF_HKDF_SALT), info: new TextEncoder().encode(RMF_HKDF_INFO) },
-        baseKey,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['encrypt', 'decrypt'],
-      );
+  } catch (error) {
+    logger.error('[ConfigManager] 清理本地模型密钥失败:', error);
+  }
+
+  try {
+    const storedVersions = localStorage.getItem(STORAGE_KEYS.CONFIG_VERSIONS);
+    if (storedVersions) {
+      const versions = JSON.parse(storedVersions) as Array<Record<string, any>>;
+      if (Array.isArray(versions)) {
+        versions.forEach((version) => {
+          const cfg = version?.config;
+          if (!cfg || typeof cfg !== 'object') return;
+          if (Array.isArray(cfg.apiKeys)) {
+            cfg.apiKeys = cfg.apiKeys.map((item: Record<string, unknown>) => {
+              if (item && typeof item === 'object' && 'key' in item) {
+                versionsScrubbed += 1;
+                return stripSecretField(item, 'key');
+              }
+              return item;
+            });
+          }
+          if (cfg.modelConfigs && typeof cfg.modelConfigs === 'object') {
+            const cleanedConfigs: Record<string, unknown> = {};
+            Object.entries(cfg.modelConfigs as Record<string, unknown>).forEach(([type, modelCfg]) => {
+              if (modelCfg && typeof modelCfg === 'object' && Object.prototype.hasOwnProperty.call(modelCfg, 'apiKey')) {
+                cleanedConfigs[type] = stripApiKey(modelCfg as Record<string, unknown>);
+                versionsScrubbed += 1;
+              } else {
+                cleanedConfigs[type] = modelCfg;
+              }
+            });
+            cfg.modelConfigs = cleanedConfigs;
+          }
+        });
+        if (versionsScrubbed > 0) {
+          localStorage.setItem(STORAGE_KEYS.CONFIG_VERSIONS, JSON.stringify(versions));
+        }
+      }
     }
-    return null;
-  } catch {
-    return null;
+  } catch (error) {
+    logger.error('[ConfigManager] 清理历史配置版本中的密钥失败:', error);
+  }
+
+  if (configsScrubbed > 0 || versionsScrubbed > 0) {
+    logger.info('[ConfigManager] 已从 localStorage 清除历史 API Key 残留（密钥仅保存在服务端）', {
+      modelConfigs: configsScrubbed,
+      configVersions: versionsScrubbed,
+    });
   }
 }
 
-async function getOrCreateDpapiKey(): Promise<CryptoKey | null> {
-  try {
-    const cryptoObj = (globalThis.crypto || (self as unknown as { crypto: Crypto }).crypto);
-    if (!cryptoObj?.subtle) return null;
-    const derived = await deriveAesKey(cryptoObj, getEffectiveDerivationInput());
-    if (derived) return derived;
-    // 未注入派生输入且无账号 ID/token：sessionStorage 随机 256-bit 密钥兜底
-    let raw: string | null = null;
-    try { raw = sessionStorage.getItem(DPAPI_KEY_STORAGE); } catch { /* sessionStorage 不可用时忽略 */ }
-    if (!raw) {
-      const bytes = cryptoObj.getRandomValues(new Uint8Array(32));
-      raw = btoa(String.fromCharCode(...bytes));
-      try { sessionStorage.setItem(DPAPI_KEY_STORAGE, raw); } catch { /* sessionStorage 不可用时忽略 */ }
-    }
-    const keyBytes = Uint8Array.from(atob(raw), c => c.charCodeAt(0));
-    return cryptoObj.subtle.importKey('raw', keyBytes.buffer as ArrayBuffer, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
-  } catch {
-    return null;
-  }
-}
-
-/** 异步加密（优先 AES-GCM RMF:2:，WebCrypto 不可用时降级 base64） */
-export async function encryptKeyAsync(raw: string): Promise<string> {
-  if (!raw) return '';
-  const key = await getOrCreateDpapiKey();
-  if (!key) return encrypt(raw);
-  try {
-    const cryptoObj = (globalThis.crypto || (self as unknown as { crypto: Crypto }).crypto);
-    const salt = cryptoObj.getRandomValues(new Uint8Array(16));
-    const iv = cryptoObj.getRandomValues(new Uint8Array(12));
-    const data = new TextEncoder().encode(raw);
-    const cipher = await cryptoObj.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
-    const enc = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)));
-    return `${FORMAT_V2_PREFIX}${enc(salt.buffer)}:${enc(iv.buffer)}:${enc(cipher)}`;
-  } catch {
-    return encrypt(raw);
-  }
-}
-
-/** 异步解密 RMF:2: 值；非 RMF:2: 或解密失败返回 legacyUnencrypted 标记 */
-export async function decryptKeyAsync(stored: string): Promise<{ raw: string; legacyUnencrypted: boolean }> {
-  if (!stored) return { raw: '', legacyUnencrypted: false };
-  if (stored.startsWith(FORMAT_V2_PREFIX)) {
-    try {
-      const key = await getOrCreateDpapiKey();
-      if (!key) return { raw: '', legacyUnencrypted: true };
-      const cryptoObj = (globalThis.crypto || (self as unknown as { crypto: Crypto }).crypto);
-      const [, ivB64, cipherB64] = stored.slice(FORMAT_V2_PREFIX.length).split(':');
-      const dec = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-      const iv = dec(ivB64);
-      const cipherU8 = dec(cipherB64);
-      const plain = await cryptoObj.subtle.decrypt(
-        { name: 'AES-GCM', iv },
-        key,
-        cipherU8.buffer as ArrayBuffer,
-      );
-      return { raw: new TextDecoder().decode(plain), legacyUnencrypted: false };
-    } catch {
-      // 解不开（跨会话密钥变化）：标记需重输，不泄露残留明文
-      return { raw: '', legacyUnencrypted: true };
-    }
-  }
-  return { raw: decrypt(stored), legacyUnencrypted: false };
-}
+// 模块初始化即执行一次，避免在 React 渲染期反复触发
+migrateLegacyLocalSecrets();
 
 // ─────────────────────────────────────────────────────────────
 // P1 配置广播事件（跨组件/跨标签页同步，带 token 签名防护）
@@ -319,21 +297,18 @@ export class ConfigManager {
   }
 
   // 获取模型配置
-  // 返回 ModelConfig & { legacyUnencrypted?: boolean }；
-  // legacyUnencrypted=true 表示该 key 是历史遗留的明文（未经 base64 加密入库），
-  // UI 层应据此强制要求用户重新输入，避免把"疑似明文"当作有效密钥写回。
-  static getModelConfig(modelType: ModelType): ModelConfig & { legacyUnencrypted?: boolean } {
+  // 安全修复 R-1：apiKey 一律返回空字符串，绝不回显 localStorage 中的历史值
+  // （Base64 / RMF:2: / 明文均不再读取）。密钥只能来自本次会话 state 或后端。
+  static getModelConfig(modelType: ModelType): ModelConfig {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.MODEL_CONFIGS);
       if (!stored) return this.getDefaultModelConfig();
-      const configs = JSON.parse(stored);
-      const config = configs[modelType] || this.getDefaultModelConfig();
-      const rawKey = (config as { apiKey?: string }).apiKey || '';
-      const legacyUnencrypted = !!rawKey && !isLikelyBase64(rawKey);
+      const configs = JSON.parse(stored) as Record<string, Record<string, unknown> | undefined>;
+      const config = configs?.[modelType];
+      if (!config || typeof config !== 'object') return this.getDefaultModelConfig();
       return {
-        ...config,
-        apiKey: legacyUnencrypted ? rawKey : decrypt(rawKey),
-        legacyUnencrypted,
+        ...(stripApiKey(config) as unknown as ModelConfig),
+        apiKey: '',
       };
     } catch (error) {
       logger.error(`Failed to get model config for ${modelType}:`, error);
@@ -342,69 +317,52 @@ export class ConfigManager {
   }
 
   // 获取所有模型配置
+  // 安全修复 R-1：apiKey 一律为空字符串；仅返回非机密字段。
   static getModelConfigs(): Record<ModelType, ModelConfig> {
+    const configs = this.getDefaultConfigs();
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.MODEL_CONFIGS);
-      const defaultConfig = this.getDefaultModelConfig();
-      const decryptedConfigs: Record<ModelType, ModelConfig> = {
-        formula_gpt: defaultConfig,
-        synergy_net: defaultConfig,
-        safety_checker: defaultConfig,
-        taste_predictor: defaultConfig,
-        stability_model: defaultConfig,
-        llm: defaultConfig,
-        peptide_scorer: defaultConfig,
-      };
-      if (stored) {
-        try {
-          const configs = JSON.parse(stored);
-          Object.entries(configs).forEach(([key, config]) => {
-            if (Object.keys(decryptedConfigs).includes(key)) {
-              try {
-                const encryptedApiKey = (config as Record<string, unknown>).apiKey as string || '';
-                const decrypted = decrypt(encryptedApiKey);
-                decryptedConfigs[key as ModelType] = {
-                  ...(config as object),
-                  apiKey: decrypted,
-                  baseUrl: ((config as Record<string, unknown>).baseUrl as string) || '',
-                  timeout: (config as Record<string, unknown>).timeout as number || 30000,
-                  maxRetries: (config as Record<string, unknown>).maxRetries as number || 3,
-                  concurrencyLimit: (config as Record<string, unknown>).concurrencyLimit as number || 5,
-                };
-              } catch (error) {
-                logger.error(`Failed to decrypt config for ${key}:`, error);
-              }
-            }
-          });
-        } catch (error) {
-          logger.error('Failed to parse stored configs:', error);
-        }
-      }
-      return decryptedConfigs;
+      if (!stored) return configs;
+      const parsed = JSON.parse(stored) as Record<string, unknown>;
+      Object.entries(parsed).forEach(([key, config]) => {
+        if (!(key in configs) || !config || typeof config !== 'object') return;
+        const clean = stripApiKey(config as Record<string, unknown>);
+        configs[key as ModelType] = {
+          ...(clean as unknown as ModelConfig),
+          apiKey: '',
+          baseUrl: (clean.baseUrl as string) || '',
+          timeout: (clean.timeout as number) || 30000,
+          maxRetries: (clean.maxRetries as number) || 3,
+          concurrencyLimit: (clean.concurrencyLimit as number) || 5,
+        };
+      });
+      return configs;
     } catch (error) {
       logger.error('Failed to get model configs:', error);
-      const defaultConfig = this.getDefaultModelConfig();
-      return {
-        formula_gpt: defaultConfig,
-        synergy_net: defaultConfig,
-        safety_checker: defaultConfig,
-        taste_predictor: defaultConfig,
-        stability_model: defaultConfig,
-        llm: defaultConfig,
-        peptide_scorer: defaultConfig,
-      };
+      return this.getDefaultConfigs();
     }
   }
 
+  /** 序列化前统一剥离所有模型配置的 apiKey（含历史 RMF:2: 值），确保不落盘 */
+  private static sanitizeModelConfigs(configs: Record<ModelType, ModelConfig>): Record<string, unknown> {
+    const sanitized: Record<string, unknown> = {};
+    Object.entries(configs).forEach(([type, config]) => {
+      sanitized[type] = stripApiKey(config as unknown as Record<string, unknown>);
+    });
+    return sanitized;
+  }
+
   // 保存模型配置
+  // 安全修复 R-1：apiKey 不写 localStorage，只保留 provider / model / baseUrl /
+  // timeout / maxRetries / concurrencyLimit 等非机密字段。
   static setModelConfig(modelType: ModelType, config: ModelConfig): void {
     try {
       const configs = this.getModelConfigs();
       configs[modelType] = {
-        ...config,
-        apiKey: encrypt(config.apiKey),
+        ...(stripApiKey(config as unknown as Record<string, unknown>) as unknown as ModelConfig),
+        apiKey: '',
       };
-      const serialized = JSON.stringify(configs);
+      const serialized = JSON.stringify(this.sanitizeModelConfigs(configs));
       localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, serialized);
       this.createConfigVersion(`Updated ${modelType} config`);
     } catch (error) {
@@ -416,12 +374,8 @@ export class ConfigManager {
   static resetModelConfig(modelType: ModelType): void {
     try {
       const configs = this.getModelConfigs();
-      const defaultConfig = this.getDefaultModelConfig();
-      configs[modelType] = {
-        ...defaultConfig,
-        apiKey: encrypt(defaultConfig.apiKey),
-      };
-      localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, JSON.stringify(configs));
+      configs[modelType] = this.getDefaultModelConfig();
+      localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, JSON.stringify(this.sanitizeModelConfigs(configs)));
       this.createConfigVersion(`Reset ${modelType} config`);
     } catch (error) {
       logger.error(`Failed to reset model config for ${modelType}:`, error);
@@ -448,8 +402,10 @@ export class ConfigManager {
         timestamp: new Date().toISOString(),
         changes,
         config: {
-          apiKeys: this.getApiKeys(),
-          modelConfigs: this.getModelConfigs(),
+          // 安全修复 R-1：版本快照同样不落密钥，仅保留非机密元数据
+          apiKeys: this.getApiKeys().map((item) =>
+            stripSecretField(item as unknown as Record<string, unknown>, 'key')),
+          modelConfigs: this.sanitizeModelConfigs(this.getModelConfigs()),
         },
       };
       versions.push(newVersion);
@@ -478,21 +434,22 @@ export class ConfigManager {
       const targetVersion = versions.find(v => v.version === version);
       if (targetVersion) {
         if (targetVersion.config.apiKeys) {
-          const encryptedKeys = targetVersion.config.apiKeys.map((key: any) => ({
+          const restoredKeys = targetVersion.config.apiKeys.map((key: any) => ({
             ...key,
-            key: encrypt(key.key),
+            // 旧版本可能已不含密钥（迁移已清除），避免 encrypt(undefined) 产生脏值
+            key: typeof key?.key === 'string' && key.key ? encrypt(key.key) : '',
           }));
-          localStorage.setItem(STORAGE_KEYS.API_KEYS, JSON.stringify(encryptedKeys));
+          localStorage.setItem(STORAGE_KEYS.API_KEYS, JSON.stringify(restoredKeys));
         }
         if (targetVersion.config.modelConfigs) {
-          const encryptedConfigs: Record<ModelType, any> = {} as Record<ModelType, any>;
-          Object.entries(targetVersion.config.modelConfigs).forEach(([key, modelConfig]) => {
-            encryptedConfigs[key as ModelType] = {
-              ...(modelConfig as object),
-              apiKey: encrypt((modelConfig as Record<string, unknown>).apiKey as string),
-            };
+          // 安全修复 R-1：恢复模型配置时剥离 apiKey，不把历史密钥写回浏览器
+          const sanitizedConfigs: Record<string, unknown> = {};
+          Object.entries(targetVersion.config.modelConfigs as Record<string, unknown>).forEach(([key, modelConfig]) => {
+            if (modelConfig && typeof modelConfig === 'object') {
+              sanitizedConfigs[key] = stripApiKey(modelConfig as Record<string, unknown>);
+            }
           });
-          localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, JSON.stringify(encryptedConfigs));
+          localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, JSON.stringify(sanitizedConfigs));
         }
         this.createConfigVersion(`Restored to version ${version}`);
       }
@@ -519,9 +476,8 @@ export class ConfigManager {
   }
 
   // 导入配置
-  // 幂等加密：导入 JSON 可能来自本系统 exportConfig()（值已 base64 编码），
-  // 直接再次 encrypt() 会产生双重编码，读取时 decrypt() 一次只能解回"半解码串"。
-  // 处理：先用 isLikelyBase64 检测，已编码则跳过加密，避免导出→导入循环损坏密钥。
+  // 安全修复 R-1：模型配置只导入非机密字段，apiKey 一律丢弃（不写回 localStorage）。
+  // rmfood_api_keys 仍按原逻辑加密导入（该通道不在本次修复范围）。
   static importConfig(configStr: string): boolean {
     try {
       const config = JSON.parse(configStr);
@@ -537,14 +493,13 @@ export class ConfigManager {
         localStorage.setItem(STORAGE_KEYS.API_KEYS, JSON.stringify(encryptedKeys));
       }
       if (config.modelConfigs) {
-        const encryptedConfigs: Record<ModelType, any> = {} as Record<ModelType, any>;
-        Object.entries(config.modelConfigs).forEach(([key, modelConfig]) => {
-          encryptedConfigs[key as ModelType] = {
-            ...(modelConfig as object),
-            apiKey: safeEncrypt((modelConfig as Record<string, unknown>).apiKey),
-          };
+        const sanitizedConfigs: Record<string, unknown> = {};
+        Object.entries(config.modelConfigs as Record<string, unknown>).forEach(([key, modelConfig]) => {
+          if (modelConfig && typeof modelConfig === 'object') {
+            sanitizedConfigs[key] = stripApiKey(modelConfig as Record<string, unknown>);
+          }
         });
-        localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, JSON.stringify(encryptedConfigs));
+        localStorage.setItem(STORAGE_KEYS.MODEL_CONFIGS, JSON.stringify(sanitizedConfigs));
       }
       if (config.versions) {
         localStorage.setItem(STORAGE_KEYS.CONFIG_VERSIONS, JSON.stringify(config.versions));
@@ -832,39 +787,4 @@ export class ConfigManager {
     }
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // 异步读取：识别 RMF:2: AES 加密值并解密，供需要完整明文的场景使用
-  // ─────────────────────────────────────────────────────────────
-  static async getModelConfigsAsync(): Promise<Record<ModelType, ModelConfig & { legacyUnencrypted?: boolean }>> {
-    const out: Record<ModelType, ModelConfig & { legacyUnencrypted?: boolean }> = {
-      formula_gpt: { ...this.getDefaultModelConfig(), legacyUnencrypted: false },
-      synergy_net: { ...this.getDefaultModelConfig(), legacyUnencrypted: false },
-      safety_checker: { ...this.getDefaultModelConfig(), legacyUnencrypted: false },
-      taste_predictor: { ...this.getDefaultModelConfig(), legacyUnencrypted: false },
-      stability_model: { ...this.getDefaultModelConfig(), legacyUnencrypted: false },
-      llm: { ...this.getDefaultModelConfig(), legacyUnencrypted: false },
-      peptide_scorer: { ...this.getDefaultModelConfig(), legacyUnencrypted: false },
-    };
-    try {
-      const stored = localStorage.getItem(STORAGE_KEYS.MODEL_CONFIGS);
-      if (!stored) return out;
-      const raw = JSON.parse(stored);
-      await Promise.all(Object.entries(raw).map(async ([key, cfg]) => {
-        if (!Object.prototype.hasOwnProperty.call(out, key)) return;
-        const mt = key as ModelType;
-        const c = cfg as Record<string, unknown>;
-        const encKey = (c.apiKey as string) || '';
-        const { raw: decrypted, legacyUnencrypted } = await decryptKeyAsync(encKey);
-        out[mt] = {
-          ...(this.getModelConfig(mt) as ModelConfig),
-          ...(c as object),
-          apiKey: decrypted,
-          legacyUnencrypted,
-        } as ModelConfig & { legacyUnencrypted?: boolean };
-      }));
-    } catch (error) {
-      logger.error('[ConfigManager] getModelConfigsAsync failed:', error);
-    }
-    return out;
-  }
 }

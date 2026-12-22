@@ -133,7 +133,7 @@ async def _seed_mmid_herbs(session) -> int:
 async def _seed_dfbp_peptides(session) -> int:
     """将内存中的DFBP活性肽数据导入PostgreSQL，返回导入条数"""
     from app.models.external_data import BioactivePeptide
-    from app.services.data_sources.dfbp_client import DFBP_PEPTIDE_DATABASE
+    from app.services.data_sources.dfbp_client import DFBP_PEPTIDE_DATABASE, _as_text
 
     result = await session.execute(select(BioactivePeptide).limit(1))
     if result.scalar_one_or_none() is not None:
@@ -147,7 +147,9 @@ async def _seed_dfbp_peptides(session) -> int:
             source_protein=pep_data.get("source_protein"),
             source_organism=pep_data.get("source_organism"),
             activity_type=pep_data.get("activity_type"),
-            activity_value=pep_data.get("activity_value"),
+            # 知识库里是 float，DB 列是自由文本 String(100)：直接赋 float 会
+            # asyncpg.DataError（见 dfbp_client._as_text）。这里复用同一转换。
+            activity_value=_as_text(pep_data.get("activity_value")),
             activity_unit=pep_data.get("activity_unit"),
             molecular_weight=pep_data.get("molecular_weight"),
             hydrolysis_enzyme=pep_data.get("hydrolysis_enzyme"),

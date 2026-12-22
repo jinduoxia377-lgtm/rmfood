@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useReferenceStore } from '@/stores/referenceStore';
 import { Search, FileSearch, BookOpen } from 'lucide-react';
 
 export function ReferenceSearch() {
+  const { t } = useTranslation();
   const { fetchByDOI, fetchByISBN, isLoading, error } = useReferenceStore();
   const [searchType, setSearchType] = useState<'doi' | 'isbn' | 'search'>('search');
   const [query, setQuery] = useState('');
@@ -90,7 +92,7 @@ export function ReferenceSearch() {
           disabled={isLoading}
           className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50"
         >
-          {isLoading ? '检索中...' : '检索'}
+          {isLoading ? t('common.searching') : t('common.search')}
         </button>
       </div>
 

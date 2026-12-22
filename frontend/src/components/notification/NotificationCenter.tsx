@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useNavigate } from 'react-router-dom'
 import {
   Bell,
@@ -106,6 +108,7 @@ function isTimeoutError(error: unknown): boolean {
 }
 
 export function NotificationCenter() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { addToast } = useToast()
   const user = useAuthStore((s) => s.user)
@@ -406,7 +409,7 @@ export function NotificationCenter() {
       >
         <Bell className="w-5 h-5 text-neutral-600 dark:text-neutral-300" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 bg-error-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium">
+          <span className="absolute -top-0.5 -right-0.5 bg-error-500 dark:bg-error-400 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -569,7 +572,7 @@ export function NotificationCenter() {
               >
                 未读
                 {unreadCount > 0 && (
-                  <span className="ml-1 bg-error-500 text-white text-xs rounded-full px-1.5 min-w-[18px] text-center">
+                  <span className="ml-1 bg-error-500 dark:bg-error-400 text-white text-xs rounded-full px-1.5 min-w-[18px] text-center">
                     {unreadCount}
                   </span>
                 )}
@@ -624,8 +627,8 @@ export function NotificationCenter() {
           <div className="max-h-[480px] overflow-y-auto">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-12 space-y-3">
-                <div className="w-8 h-8 border-2 border-secondary-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">加载中...</span>
+                <RhineLoader size="lg" decorative />
+                <span className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">{t('common.loading')}</span>
               </div>
             ) : visibleNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">

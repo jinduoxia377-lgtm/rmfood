@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { Search, X, Plus, Tag as TagIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { tagApi } from '@/api/tag'
@@ -230,7 +231,7 @@ export function TagMultiSelect({
           >
             {loading ? (
               <div className="p-4 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
-                <div className="w-4 h-4 border-2 border-primary-300 border-t-primary-600 rounded-full animate-spin mx-auto" />
+                <RhineLoader size="xs" decorative className="mx-auto" />
               </div>
             ) : tags.length === 0 ? (
               <div className="p-4 text-center text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">

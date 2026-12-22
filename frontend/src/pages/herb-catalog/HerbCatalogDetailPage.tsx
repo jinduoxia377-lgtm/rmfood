@@ -40,6 +40,7 @@ import type {
   CatalogFieldGroup as FieldGroup,
   CatalogTag,
 } from '@/types/catalog';
+import { resolveMediaUrl } from '@/utils/mediaUrl';
 
 const NS = 'pages.herbCatalog';
 const ROUTE = '/herb-dictionary';
@@ -308,7 +309,7 @@ export default function HerbCatalogDetailPage() {
         {imageUrl ? (
           <img
             className="catalog-hero__image"
-            src={imageUrl}
+            src={resolveMediaUrl(imageUrl)}
             // 图片是数据源采集的药材图，alt 用中文正名（与页面标题语言无关）
             alt={item.catalogItemName}
             loading="lazy"

@@ -6,21 +6,41 @@ SynergyEngine 协同机制计算模块 (第 2 部分)
 5. 感官品质协同 (味觉矩阵模型)
 """
 
+import importlib.util
 import logging
 import math
+import threading
 from typing import Any, Dict, List, Optional, Tuple
-
-try:
-    from scipy import stats
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
 
 from .synergy_models import (
     MechanismType,
     SynergyScore,
     TasteType,
 )
+
+# scipy.stats 导入约 1s，而启动链只需要 SynergyEngine 的类定义。
+# HAS_SCIPY 保留「是否安装」语义（find_spec 不触发导入），
+# 真正的 scipy 模块在首次需要超几何检验时才加载。
+HAS_SCIPY = importlib.util.find_spec("scipy") is not None
+
+_scipy_stats = None  # 缓存 scipy.stats；False 表示导入失败
+_scipy_stats_lock = threading.Lock()
+
+
+def _get_scipy_stats():
+    """惰性导入 scipy.stats；不可用时返回 None（回退纯 Python 近似）。"""
+    global _scipy_stats
+    if _scipy_stats is None:
+        with _scipy_stats_lock:
+            if _scipy_stats is None:
+                try:
+                    from scipy import stats as _stats
+                except ImportError:
+                    _scipy_stats = False
+                else:
+                    _scipy_stats = _stats
+    return _scipy_stats or None
+
 
 logger = logging.getLogger(__name__)
 
@@ -108,9 +128,10 @@ class SynergyCalculatorMixin2:
                     n = len(union_targets)
                     k = len(pathway_intersection)
 
-                    if HAS_SCIPY:
+                    scipy_stats = _get_scipy_stats()
+                    if scipy_stats is not None:
                         try:
-                            pvalue = stats.hypergeom.sf(k - 1, n_total, k_path, n)
+                            pvalue = scipy_stats.hypergeom.sf(k - 1, n_total, k_path, n)
                         except Exception as e:
                             logger.debug("超几何检验失败，返回默认 p-value: %s", e)
                             pvalue = 1.0

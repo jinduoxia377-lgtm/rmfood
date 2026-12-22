@@ -10,6 +10,7 @@
  * - 详细的诊断报告生成
  */
 import { useState, useEffect } from 'react'
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useTranslation } from 'react-i18next'
 import {
   Card,
@@ -300,7 +301,7 @@ export default function ApiKeyDiagnosticTool() {
     return (
       <Card className="w-full">
         <CardContent className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          <RhineLoader size="lg" decorative />
           <span className="ml-3 text-neutral-600">{t('ai.config.analyzingKey')}</span>
         </CardContent>
       </Card>

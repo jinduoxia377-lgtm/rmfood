@@ -3,8 +3,10 @@
  * 统一处理 loading / empty / error / success 四种页面状态
  */
 import { forwardRef, type ReactNode } from'react';
-import { Loader2, Inbox, AlertCircle, CheckCircle2 } from'lucide-react';
+import { useTranslation } from'react-i18next';
+import { Inbox, AlertCircle, CheckCircle2 } from'lucide-react';
 import { Button } from'./Button';
+import { RhineLoader } from'./RhineLoader';
 import { cn } from'@/lib/utils';
 
 interface PageStateProps {
@@ -33,19 +35,22 @@ export const PageState = forwardRef<HTMLDivElement, PageStateProps>(
  emptyTitle ='暂无数据',
  emptyDescription ='当前列表为空，添加新项开始吧',
  emptyAction,
- loadingText ='加载中...',
+ loadingText,
  errorTitle ='加载失败',
  children,
  className,
  },
  ref,
  ) => {
+ const { t } = useTranslation();
+ const resolvedLoadingText = loadingText ?? t('common.loading');
+
  // Loading 状态
  if (isLoading) {
  return (
  <div ref={ref} className={cn('flex flex-col items-center justify-center py-20', className)}>
- <Loader2 className="w-8 h-8 text-primary-500 animate-spin mb-4" />
- <p className="text-sm text-text-muted">{loadingText}</p>
+ <RhineLoader size="lg" className="mb-4" label={resolvedLoadingText} />
+ <p className="text-sm text-text-muted">{resolvedLoadingText}</p>
  </div>
  );
  }

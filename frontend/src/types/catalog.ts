@@ -26,7 +26,7 @@ export type CatalogTagTone = 'success' | 'warning' | 'danger' | 'info' | 'neutra
  * - table   结构化多列数据（表头 + 行矩阵），用于成分、靶点、疾病这类天然是表格的数据；
  *           数据放在 catalogFieldTable，catalogFieldValue 允许为空串
  */
-export type CatalogFieldKind = 'text' | 'sequence' | 'spec' | 'chips' | 'table';
+export type CatalogFieldKind = 'text' | 'sequence' | 'spec' | 'chips' | 'table' | 'list';
 
 /**
  * 详情字段分组，决定详情页的版面位置：
@@ -143,6 +143,11 @@ export interface CatalogItem {
   catalogItemSource: string;
   /** 中药材缩略图；多肽无图 */
   catalogItemImageUrl?: string;
+  /**
+   * 辞条页 hero 图位（4:3）。与 catalogItemImageUrl 分开是因为两处画幅不同：
+   * 列表卡是 56×56 的 cover 裁切，hero 是 320×240 的整幅展示，同一张图不能两处通用。
+   */
+  catalogItemHeroImageUrl?: string;
   catalogItemTags: CatalogTag[];
   catalogItemDetailFields: CatalogField[];
   /** 词典式区块（仅多肽公开版有） */

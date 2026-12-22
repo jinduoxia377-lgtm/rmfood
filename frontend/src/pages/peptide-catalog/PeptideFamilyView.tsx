@@ -59,6 +59,7 @@ function FamilySequences({ family, lang }: { family: PublicPeptideCategory; lang
 
   const items = query.data?.items ?? [];
   const total = query.data?.total ?? family.countConfirmed;
+  const caption = t(`${NS}.familySequencesCaption`, { family: family.nameCn });
 
   return (
     <div className="catalog-family__sequences">
@@ -68,11 +69,15 @@ function FamilySequences({ family, lang }: { family: PublicPeptideCategory; lang
         <p className="catalog-family__empty">{t(`${NS}.familySequencesError`)}</p>
       ) : (
         <>
-          <div className="catalog-dict__scroll">
+          <div
+            className="catalog-dict__scroll"
+            role="region"
+            aria-label={caption}
+            // 窄屏下序列表横向溢出：容器可聚焦，键盘用户才能读到右侧列
+            tabIndex={0}
+          >
             <table className="catalog-dict__table catalog-family__table">
-              <caption className="sr-only">
-                {t(`${NS}.familySequencesCaption`, { family: family.nameCn })}
-              </caption>
+              <caption className="sr-only">{caption}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t(`${NS}.familySeqColSeq`)}</th>
@@ -148,17 +153,33 @@ export default function PeptideFamilyView({ families, categories, lang }: Family
 
   return (
     <>
-      {foodFamilies.map((family) => {
+      {foodFamilies.map((family, index) => {
         const codes = entryCodesForFamily(family.code);
         const entries = codes
           .map((code) => itemsById.get(code))
           .filter((item): item is CatalogItem => Boolean(item));
         return (
-          <section key={family.code} className="catalog-section catalog-family">
-            <h2 className="catalog-section__title" lang="zh-CN">
-              {family.nameCn}
-              <span className="catalog-section__count">{family.countConfirmed}</span>
-            </h2>
+          <section
+            key={family.code}
+            id={`family-${family.code}`}
+            aria-labelledby={`family-${family.code}-title`}
+            className="catalog-section catalog-family"
+          >
+            <div className="catalog-section__head">
+              <span className="catalog-section__index" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <h2
+                id={`family-${family.code}-title`}
+                className="catalog-section__title"
+                lang="zh-CN"
+              >
+                {family.nameCn}
+              </h2>
+              <span className="catalog-section__count">
+                {t(`${NS}.sectionCount`, { count: entries.length })}
+              </span>
+            </div>
             <p className="catalog-section__desc" lang="zh-CN">
               {family.definition}
             </p>
@@ -166,17 +187,22 @@ export default function PeptideFamilyView({ families, categories, lang }: Family
             {entries.length > 0 ? (
               <>
                 <p className="catalog-family__badge">{t(`${NS}.familyLinkNote`)}</p>
-                <div className="catalog-grid">
-                  {entries.map((item) => (
-                    <CatalogCard
-                      key={item.catalogItemId}
-                      item={item}
-                      to={localePath(`${ROUTE}/${item.catalogItemId}`, lang)}
-                      lang={lang}
-                      openLabel={t(`${NS}.title`)}
-                      showAlias={false}
-                    />
-                  ))}
+                <div className="catalog-plate">
+                  <ul className="catalog-grid catalog-grid--list">
+                    {entries.map((item) => (
+                      <li key={item.catalogItemId}>
+                        <CatalogCard
+                          variant="index"
+                          item={item}
+                          to={localePath(`${ROUTE}/${item.catalogItemId}`, lang)}
+                          lang={lang}
+                          openLabel={t(`${NS}.openEntry`)}
+                          sourceLabel={t(`${NS}.sourcePrefix`)}
+                          showAlias={false}
+                        />
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </>
             ) : null}
@@ -187,25 +213,39 @@ export default function PeptideFamilyView({ families, categories, lang }: Family
       })}
 
       {unmapped.length > 0 ? (
-        <section className="catalog-section catalog-family">
-          <h2 className="catalog-section__title" lang="zh-CN">
-            {t(`${NS}.familyUnmappedTitle`)}
-            <span className="catalog-section__count">{unmapped.length}</span>
-          </h2>
-          <p className="catalog-section__desc" lang="zh-CN">
-            {t(`${NS}.familyUnmappedDesc`)}
-          </p>
-          <div className="catalog-grid">
-            {unmapped.map((item) => (
-              <CatalogCard
-                key={item.catalogItemId}
-                item={item}
-                to={localePath(`${ROUTE}/${item.catalogItemId}`, lang)}
-                lang={lang}
-                openLabel={t(`${NS}.title`)}
-                showAlias={false}
-              />
-            ))}
+        <section
+          id="family-unmapped"
+          aria-labelledby="family-unmapped-title"
+          className="catalog-section catalog-family"
+        >
+          <div className="catalog-section__head">
+            <span className="catalog-section__index" aria-hidden="true">
+              {String(foodFamilies.length + 1).padStart(2, '0')}
+            </span>
+            <h2 id="family-unmapped-title" className="catalog-section__title">
+              {t(`${NS}.familyUnmappedTitle`)}
+            </h2>
+            <span className="catalog-section__count">
+              {t(`${NS}.sectionCount`, { count: unmapped.length })}
+            </span>
+          </div>
+          <p className="catalog-section__desc">{t(`${NS}.familyUnmappedDesc`)}</p>
+          <div className="catalog-plate">
+            <ul className="catalog-grid catalog-grid--list">
+              {unmapped.map((item) => (
+                <li key={item.catalogItemId}>
+                  <CatalogCard
+                    variant="index"
+                    item={item}
+                    to={localePath(`${ROUTE}/${item.catalogItemId}`, lang)}
+                    lang={lang}
+                    openLabel={t(`${NS}.openEntry`)}
+                    sourceLabel={t(`${NS}.sourcePrefix`)}
+                    showAlias={false}
+                  />
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       ) : null}

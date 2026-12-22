@@ -11,6 +11,7 @@ import { Search, FlaskConical, TestTubes, Leaf, Dna, ArrowRight, Command, Plus, 
 import { useQuery } from '@tanstack/react-query'
 import { searchApi, type SearchResult, type SearchSuggestion } from '@/api/search'
 import { cn } from '@/lib/utils'
+import { RhineLoader } from './RhineLoader'
 
 const TYPE_CONFIG: Record<string, { icon: typeof FlaskConical; color: string }> = {
   formula: { icon: FlaskConical, color: 'text-primary-700 dark:text-primary-700' },
@@ -363,7 +364,7 @@ export default function CommandPalette() {
             </div>
           ) : searching ? (
             <div className="px-4 py-6 text-center">
-              <div className="inline-block w-5 h-5 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+              <RhineLoader size="sm" decorative />
               <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-2">{t('common.commandPalette.searching')}</p>
             </div>
           ) : allResults.length > 0 ? (

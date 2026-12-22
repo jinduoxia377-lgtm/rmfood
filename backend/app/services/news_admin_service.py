@@ -117,12 +117,26 @@ def as_naive_utc(value: datetime | None) -> datetime | None:
 
 
 def _same_instant(left: datetime | None, right: datetime | None) -> bool:
-    """两个时间是否代表同一时刻（None 视为相等，用于「未提供」场景）。"""
+    """两个时间是否代表同一时刻（None 视为相等，用于「未提供」场景）。
+
+    按**秒**比较：对外线格式 ``iso_utc`` 只序列化到秒，而 DB 的 ``TIMESTAMPTZ``
+    带微秒。若按微秒比较，前端把刚拿到的 ``updated_at`` 原样回传也会被判成冲突，
+    导致每次 PUT 都 409 EDIT_CONFLICT（乐观锁变成「永远锁死」，实测复现）。
+    """
     if left is None and right is None:
         return True
     if left is None or right is None:
         return False
-    return as_naive_utc(left) == as_naive_utc(right)
+    left_naive = as_naive_utc(left)
+    right_naive = as_naive_utc(right)
+    if left_naive is None or right_naive is None:
+        return False
+    return left_naive.replace(microsecond=0) == right_naive.replace(microsecond=0)
+
+
+def _json_list_or_none(value: Any) -> list[Any] | None:
+    """JSON 列表字段归一：缺省/空列表统一存 NULL，读出投影再兜底为 []。"""
+    return list(value or []) or None
 
 
 def validate_markdown(content_markdown: str | None) -> str:
@@ -389,6 +403,13 @@ async def project_admin_detail(db: AsyncSession, article: NewsArticle) -> dict[s
             "seo_title": article.seo_title,
             "seo_description": article.seo_description,
             "seo_keywords": list(article.seo_keywords or []),
+            # GEO（管理端详情返回全部 6 个字段，含内部字段 geo_target_queries）
+            "geo_answer": article.geo_answer,
+            "geo_takeaways": list(article.geo_takeaways or []),
+            "geo_faq": list(article.geo_faq or []),
+            "geo_citations": list(article.geo_citations or []),
+            "geo_entities": list(article.geo_entities or []),
+            "geo_target_queries": list(article.geo_target_queries or []),
             "canonical_url": article.canonical_url,
             "og_image_url": article.og_image_url,
             "source_type": article.source_type,
@@ -624,6 +645,12 @@ async def create_article(
         seo_title=data.get("seo_title"),
         seo_description=data.get("seo_description"),
         seo_keywords=list(data.get("seo_keywords") or []) or None,
+        geo_answer=data.get("geo_answer") or None,
+        geo_takeaways=_json_list_or_none(data.get("geo_takeaways")),
+        geo_faq=_json_list_or_none(data.get("geo_faq")),
+        geo_citations=_json_list_or_none(data.get("geo_citations")),
+        geo_entities=_json_list_or_none(data.get("geo_entities")),
+        geo_target_queries=_json_list_or_none(data.get("geo_target_queries")),
         canonical_url=data.get("canonical_url"),
         og_image_url=data.get("og_image_url"),
         source_type=source_type,
@@ -1463,9 +1490,15 @@ async def upsert_translation(
     article_id: int,
     locale: str,
     data: dict[str, Any],
+    base_updated_at: datetime | None = None,
     commit: bool = True,
 ) -> NewsArticleTranslation:
-    """A29 译文 upsert（``UNIQUE(locale, slug)``；发布后 slug 锁定）。"""
+    """A29 译文 upsert（``UNIQUE(locale, slug)``；发布后 slug 锁定）。
+
+    乐观锁：该 locale 已有译文行时，用 ``_same_instant`` 比对
+    ``row.updated_at`` 与 ``base_updated_at``，不一致 → 409 ``EDIT_CONFLICT``；
+    新建行时忽略。``seo_keywords`` 与 ``geo_*`` 仅在请求显式带 key 时覆盖。
+    """
     normalized = _validate_translation_locale(locale)
     await get_article_or_404(db, article_id)
     slug = (data.get("slug") or "").strip()
@@ -1485,6 +1518,13 @@ async def upsert_translation(
             )
         )
     ).scalar_one_or_none()
+    if row is not None and base_updated_at is not None:
+        if not _same_instant(row.updated_at, base_updated_at):
+            raise api_error(
+                "EDIT_CONFLICT",
+                "译文已被他人修改，请刷新后重试",
+                status.HTTP_409_CONFLICT,
+            )
     if row is not None and row.is_published and row.slug != slug:
         raise api_error(
             "SLUG_LOCKED_WHILE_PUBLISHED",
@@ -1507,7 +1547,13 @@ async def upsert_translation(
             plain_text=plain_text,
             seo_title=data.get("seo_title"),
             seo_description=data.get("seo_description"),
-            seo_keywords=list(data.get("seo_keywords") or []) or None,
+            seo_keywords=_json_list_or_none(data.get("seo_keywords")),
+            geo_answer=data.get("geo_answer") or None,
+            geo_takeaways=_json_list_or_none(data.get("geo_takeaways")),
+            geo_faq=_json_list_or_none(data.get("geo_faq")),
+            geo_citations=_json_list_or_none(data.get("geo_citations")),
+            geo_entities=_json_list_or_none(data.get("geo_entities")),
+            geo_target_queries=_json_list_or_none(data.get("geo_target_queries")),
             is_published=False,
         )
         db.add(row)
@@ -1520,9 +1566,31 @@ async def upsert_translation(
         row.plain_text = plain_text
         row.seo_title = data.get("seo_title")
         row.seo_description = data.get("seo_description")
-        row.seo_keywords = list(data.get("seo_keywords") or []) or None
+        # 部分更新：只有显式带 key 才覆盖，否则保留原值
+        if "seo_keywords" in data:
+            row.seo_keywords = _json_list_or_none(data.get("seo_keywords"))
+        if "geo_answer" in data:
+            row.geo_answer = data.get("geo_answer") or None
+        if "geo_takeaways" in data:
+            row.geo_takeaways = _json_list_or_none(data.get("geo_takeaways"))
+        if "geo_faq" in data:
+            row.geo_faq = _json_list_or_none(data.get("geo_faq"))
+        if "geo_citations" in data:
+            row.geo_citations = _json_list_or_none(data.get("geo_citations"))
+        if "geo_entities" in data:
+            row.geo_entities = _json_list_or_none(data.get("geo_entities"))
+        if "geo_target_queries" in data:
+            row.geo_target_queries = _json_list_or_none(data.get("geo_target_queries"))
+    was_published = bool(row.is_published)
     try:
         await db.flush()
+        if was_published:
+            # 已发布译文被实时保存 → touch 所属文章，公开缓存版本（max(updated_at)）随之变化
+            await db.execute(
+                update(NewsArticle)
+                .where(NewsArticle.id == article_id)
+                .values(updated_at=now_utc_mapped())
+            )
         if commit:
             await db.commit()
     except IntegrityError as exc:
@@ -1534,6 +1602,8 @@ async def upsert_translation(
             status.HTTP_409_CONFLICT,
         )
     if commit:
+        if was_published:
+            news_service.clear_public_cache()
         fresh = (
             await db.execute(
                 select(NewsArticleTranslation).where(
@@ -1544,6 +1614,47 @@ async def upsert_translation(
         ).scalar_one()
         return fresh
     return row
+
+
+def project_translation_full(row: NewsArticleTranslation) -> dict[str, Any]:
+    """译文完整投影（管理端编辑用；公开侧仍走 ``news_service`` 白名单投影）。"""
+    return {
+        "id": int(row.id),
+        "article_id": int(row.article_id),
+        "locale": row.locale,
+        "slug": row.slug,
+        "title": row.title,
+        "subtitle": row.subtitle,
+        "summary": row.summary,
+        "content_markdown": row.content_markdown,
+        "seo_title": row.seo_title,
+        "seo_description": row.seo_description,
+        "seo_keywords": list(row.seo_keywords or []),
+        # GEO（管理端完整投影，含内部字段 geo_target_queries）
+        "geo_answer": row.geo_answer,
+        "geo_takeaways": list(row.geo_takeaways or []),
+        "geo_faq": list(row.geo_faq or []),
+        "geo_citations": list(row.geo_citations or []),
+        "geo_entities": list(row.geo_entities or []),
+        "geo_target_queries": list(row.geo_target_queries or []),
+        "is_published": bool(row.is_published),
+        "published_at": news_service.iso_utc(row.published_at),
+        "updated_at": news_service.iso_utc(row.updated_at),
+        "created_at": news_service.iso_utc(row.created_at),
+    }
+
+
+async def list_translations(db: AsyncSession, *, article_id: int) -> list[dict[str, Any]]:
+    """A29 译文列表（含正文，供编辑器加载现有译文）。"""
+    await get_article_or_404(db, article_id)
+    rows = (
+        await db.execute(
+            select(NewsArticleTranslation)
+            .where(NewsArticleTranslation.article_id == article_id)
+            .order_by(NewsArticleTranslation.locale)
+        )
+    ).scalars().all()
+    return [project_translation_full(row) for row in rows]
 
 
 async def delete_translation(db: AsyncSession, *, article_id: int, locale: str) -> None:
@@ -1623,12 +1734,8 @@ async def publish_translation(
         ip_address=ip_address,
         user_agent=user_agent,
     )
-    return {
-        "locale": normalized,
-        "slug": fresh.slug,
-        "is_published": True,
-        "published_at": news_service.iso_utc(fresh.published_at),
-    }
+    # 返回完整译文投影（与 A29 upsert / GET 列表项同结构）
+    return project_translation_full(fresh)
 
 
 # ══════════════════════════════════════════════════════════════════════════

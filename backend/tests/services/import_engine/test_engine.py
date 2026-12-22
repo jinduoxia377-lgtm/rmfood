@@ -14,6 +14,8 @@ def mock_db():
     """创建一个模拟的数据库会话"""
     db = MagicMock(spec=AsyncSession)
     db.execute = AsyncMock()
+    # _write_batch 会用 execute(...).fetchall() 判断哪些 ID 已存在
+    db.execute.return_value.fetchall = MagicMock(return_value=[])
     db.commit = AsyncMock()
     return db
 
@@ -24,7 +26,14 @@ def mock_adapter():
     adapter = MagicMock(spec=BaseAdapter)
     adapter.validate = AsyncMock(return_value=(True, "Valid"))
     adapter.count = AsyncMock(return_value=100)
-    adapter.iterate = AsyncMock(return_value=iter([{"id": 1, "value": "test"}]))
+
+    async def _iterate():
+        yield {"id": 1, "value": "test"}
+
+    # BaseAdapter.iterate() 是异步生成器（AsyncIterator）。这里必须返回异步迭代器：
+    # 原来的 AsyncMock(return_value=iter([...])) 返回的是 coroutine，
+    # `async for` 会 TypeError: 'coroutine' object is not iterable。
+    adapter.iterate = MagicMock(side_effect=lambda: _iterate())
     from app.services.import_engine.models import ImportStats as ModelImportStats
     adapter.stats = ModelImportStats(total_rows=100, valid_rows=95, invalid_rows=5, inserted=80, updated=15, skipped=0, errors=[])
     adapter.record_error = MagicMock()
@@ -37,7 +46,8 @@ def mock_adapter():
 def mock_mapper():
     """创建模拟的字段映射器"""
     mapper = MagicMock(spec=FieldMapper)
-    mapper.map = AsyncMock(return_value=({"id": 1, "value": "mapped"}, []))
+    # FieldMapper.map() 是同步方法（engine 里 `mapped, errors = mapper.map(row)`）
+    mapper.map = MagicMock(return_value=({"id": 1, "value": "mapped"}, []))
     mapper.add = MagicMock()
     return mapper
 
@@ -89,8 +99,15 @@ class TestImportEngine:
 
     async def test_row_processing_with_errors(self, mock_db, mock_adapter, mock_mapper):
         """测试带有错误的行处理流程"""
-        # Arrange - 让一些行返回错误
-        mock_adapter.map.side_effect = [
+        # Arrange - 三行：1 无错、2 映射失败（mapped 为空）、3 无错
+        async def _rows():
+            yield {"id": 1}
+            yield {}
+            yield {"id": 3}
+
+        mock_adapter.iterate = MagicMock(side_effect=lambda: _rows())
+        # side_effect 要挂在 mapper 上（原来错写成 mock_adapter.map，adapter 没有 map）
+        mock_mapper.map.side_effect = [
             ({"id": 1}, []),  # 第一行：无错误
             ({}, [{"field": "missing"}]),  # 第二行：有映射错误但 mapped 为空
             ({"id": 3}, []),  # 第三行：无错误
@@ -130,7 +147,8 @@ async def test_batch_write_correct_sql_structure(mock_text, mock_db):
 
     # Mock text to just return a mock object with execute method
     mock_text.return_value = MagicMock()
-    mock_db.execute = AsyncMock(return_value=MagicMock(rowcount=2))
+    # execute 会被调用两次：先查已存在 ID（fetchall），再执行 UPSERT
+    mock_db.execute = AsyncMock(return_value=MagicMock(rowcount=2, fetchall=MagicMock(return_value=[])))
     mock_db.commit = AsyncMock()
 
     # Act
@@ -139,7 +157,11 @@ async def test_batch_write_correct_sql_structure(mock_text, mock_db):
 
     # Assert
     assert result["inserted"] > 0 or result["updated"] > 0
-    mock_db.execute.assert_called_once()
+    # 2 次 execute：存在性检查 + UPSERT（原来断言 once，是引擎加了存在性检查之前的旧预期）
+    assert mock_db.execute.await_count == 2
+    upsert_sql = str(mock_text.call_args_list[-1].args[0])
+    assert "INSERT INTO test_table" in upsert_sql
+    assert "ON CONFLICT" in upsert_sql
     mock_db.commit.assert_called_once()
 
 

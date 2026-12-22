@@ -19,6 +19,7 @@
  */
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   GitBranch, Plus, Trash2, Save,
   ChevronRight,
@@ -146,6 +147,7 @@ export function WorkflowVisualEditor({
   readOnly = false,
   className,
 }: WorkflowVisualEditorProps) {
+  const { t } = useTranslation()
   const { addToast } = useToast()
   const [nodes, setNodes] = useState<WorkflowNode[]>([])
   const [edges, setEdges] = useState<WorkflowEdge[]>([])
@@ -186,7 +188,7 @@ export function WorkflowVisualEditor({
   const applyTemplate = useCallback(async (template: APITemplate) => {
     const templateId = template.template_id || String(template.id)
     setShowTemplateModal(false)
-    addToast({ type: 'info', message: `正在加载模板: ${template.name}...` })
+    addToast({ type: 'info', message: t('common.loadingTemplate', { name: template.name }) })
     try {
       const detail = await workflowApi.getTemplate(templateId)
       const nodes = (detail?.nodes as unknown as WorkflowNode[]) || []
@@ -209,7 +211,7 @@ export function WorkflowVisualEditor({
       setWorkflowDesc(template.description || '')
       addToast({ type: 'warning', message: '加载模板详情失败，已使用列表项基础数据' })
     }
-  }, [addToast])
+  }, [addToast, t])
 
   // 添加节点
   const addNode = useCallback((type: WorkflowNode['type'], position?: { x: number; y: number }) => {
@@ -721,7 +723,7 @@ export function WorkflowVisualEditor({
         >
           <div className="space-y-3 mt-4">
             {templatesLoading ? (
-              <div className="text-center py-8 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">加载中...</div>
+              <div className="text-center py-8 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">{t('common.loading')}</div>
             ) : templates.length > 0 ? (
               templates.map((template) => (
                 <Card

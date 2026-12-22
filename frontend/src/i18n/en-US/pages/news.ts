@@ -33,6 +33,14 @@ export default {
     /* Accessible name of the breadcrumb landmark (must differ from news.nav.ariaNav) */
     breadcrumb: 'Breadcrumb',
 
+    /* ≥1024 desktop sidebar: categories + popular tags (mobile keeps the horizontal tabs) */
+    sidebar: {
+      ariaLabel: 'News navigation',
+      categories: 'Categories',
+      tags: 'Popular tags',
+      count: '{{count}} articles',
+    },
+
     list: {
       eyebrow: 'RHEIN NEWS · NEWSROOM',
       title: 'News',
@@ -102,6 +110,13 @@ export default {
       notFoundSeoTitle: 'Page not found',
       loading: 'Loading article…',
       tocLabel: 'On this page',
+      aiSummary: 'AI summary',
+      keyTakeaways: 'Key takeaways',
+      faqTitle: 'Frequently asked questions',
+      faqAria: 'Frequently asked questions',
+      sourcesTitle: 'Sources & citations',
+      sourcesAria: 'Sources & citations',
+      machineSummary: 'Structured summary',
     },
 
     category: {

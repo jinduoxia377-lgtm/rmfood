@@ -27,7 +27,10 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 // i18n 国际化配置 - 必须在App导入之前
-import './i18n'
+// 阶段 1-1：英/德语言包已改为动态导入。中文（默认语言）仍是同步初始化，
+// 所以这一行对绝大多数访客不引入任何延迟；只有 /en、/de 需要先等各自的 chunk
+// 到位再渲染，否则首帧会先闪一遍 key 字符串。
+import { i18nReady } from './i18n'
 
 // NLP配置外部化初始化 - 在应用启动时预加载关键配置
 import { initializeNLPConfigs } from './config/nlp'
@@ -61,8 +64,16 @@ if (typeof window !== 'undefined') {
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const mount = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+
+// 等语言包就位再挂载；万一 chunk 拉取失败也照常挂载 ——
+// 渲染出一个缺译文的页面，好过渲染一个白屏。
+i18nReady.then(mount, (err) => {
+  console.error('[Main] i18n 初始化失败，降级渲染', err)
+  mount()
+})

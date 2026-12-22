@@ -19,17 +19,19 @@
  */
 import {
   useState, useCallback, useRef,
-  type FC, type FormEvent, type ChangeEvent,
+  type FormEvent, type ChangeEvent,
   type FocusEvent, type MouseEvent as RMouseEvent,
-  type CSSProperties,
 } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Eye, EyeOff, Lock, AlertCircle, CheckCircle2,
-  Shield, Dna, BoxSelect, BrainCircuit,
-  ArrowLeft, type LucideIcon,
+  Shield,
+  ArrowLeft,
 } from 'lucide-react'
-import { RHINE_BRAND_CONFIG, RHINE_LOGIN_CONFIG, RHINE_RESET_CONFIG } from '@/config'
+import { RHINE_LOGIN_CONFIG } from '@/config'
+import { useAuthMessages } from '@/i18n/useAuthMessages'
+import { AuthBrandPanel } from '@/components/auth/AuthBrandPanel'
+import { BrandLogo } from '@/components/brand/BrandLogo'
 import { authApi } from '@/api/auth'
 import './ResetPasswordPage.css'
 
@@ -51,76 +53,15 @@ function getPasswordScore(pw: string): number {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Brand Panel — 桌面端左侧品牌叙事区 (≥1024px)
-   与找回密码/登录页完全一致的品牌叙事面板
-   ═══════════════════════════════════════════════════════════════ */
-const PILLAR_ICON_MAP: Record<string, LucideIcon> = {
-  Dna: Dna,
-  BoxSelect: BoxSelect,
-  BrainCircuit: BrainCircuit,
-  Leaf: Dna,
-  Cpu: BrainCircuit,
-  Shield: Shield,
-}
-
-const BrandPanel: FC = () => {
-  const pillars = RHINE_BRAND_CONFIG.pillars
-
-  return (
-    <aside className="rhine-brand-panel" aria-label="品牌介绍">
-      <div className="rhine-brand-panel-bg" aria-hidden="true" />
-
-      <div className="rhine-brand-panel-inner">
-        <div className="rhine-brand-id">
-          <div className="rhine-brand-logo">
-            <div className="rhine-brand-logo-mark" aria-hidden="true">
-              <Shield size={20} />
-            </div>
-            <div className="rhine-brand-logo-text">
-              <span className="rhine-brand-name">{RHINE_BRAND_CONFIG.name}</span>
-              <span className="rhine-brand-name-en">{RHINE_BRAND_CONFIG.nameEn}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="rhine-brand-claim">
-          <p className="rhine-brand-tagline">{RHINE_BRAND_CONFIG.tagline}</p>
-          <h1 className="rhine-brand-headline">{RHINE_BRAND_CONFIG.description}</h1>
-        </div>
-
-        <ul className="rhine-brand-pillars">
-          {pillars.map((p, i) => {
-            const Icon = PILLAR_ICON_MAP[p.icon] ?? Shield
-            return (
-              <li key={p.title} className="rhine-pillar"
-                style={{ '--pillar-delay': `${i * 90}ms` } as CSSProperties}>
-                <span className="rhine-pillar-icon" aria-hidden="true">
-                  <Icon size={18} />
-                </span>
-                <span className="rhine-pillar-body">
-                  <span className="rhine-pillar-title">
-                    {p.title}
-                    <span className="rhine-pillar-subtitle">{p.subtitle}</span>
-                  </span>
-                  <span className="rhine-pillar-desc">{p.description}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-
-        <p className="rhine-brand-copyright">{RHINE_BRAND_CONFIG.copyright}</p>
-      </div>
-    </aside>
-  )
-}
-
-/* ═══════════════════════════════════════════════════════════════
    Main Component
    ═══════════════════════════════════════════════════════════════ */
 export default function ResetPasswordPage() {
-  const msg = RHINE_RESET_CONFIG.messages
-  const strengthLevels = RHINE_LOGIN_CONFIG.passwordStrength.levels
+  /* 2026-12：文案改由 i18n 提供（pages.auth.reset.*），键名与旧
+     RHINE_RESET_CONFIG.messages（该常量已整体删除）同形；密码强度 5 档文案
+     原取自 RHINE_LOGIN_CONFIG.passwordStrength.levels，一并迁入
+     pages.auth.strength.levels。 */
+  const msg = useAuthMessages('reset')
+  const strengthLevels = msg.strengthLevels
   const strengthColors = RHINE_LOGIN_CONFIG.passwordStrength.colors
 
   /* ── token 读取 (邮件重置链接携带) ── */
@@ -235,17 +176,17 @@ export default function ResetPasswordPage() {
      ═════════════════════════════════════════════════════════════ */
   return (
     <div className="rhine-page-root">
-      <a href="#rhine-reset-form" className="rhine-skip-link">跳转到重置密码表单</a>
+      <a href="#rhine-reset-form" className="rhine-skip-link">{msg.skipLink}</a>
 
-      <div className="reset-page" role="main" aria-label="莱茵分子重置密码页面">
+      <div className="reset-page" role="main" aria-label={msg.mainAriaLabel}>
         <div className="rhine-bg-layer" aria-hidden="true" />
 
-        <BrandPanel />
+        <AuthBrandPanel />
 
         <div className="rhine-mobile-brand">
           <div className="rhine-mobile-logo">
-            <div className="rhine-mobile-logo-icon" aria-hidden="true"><Shield size={17} /></div>
-            <h1 className="rhine-mobile-logo-text">{RHINE_BRAND_CONFIG.name}</h1>
+            <BrandLogo variant="mark" height={30} alt="" />
+            <h1 className="rhine-mobile-logo-text">{msg.brandName}</h1>
           </div>
         </div>
 
@@ -297,7 +238,7 @@ export default function ResetPasswordPage() {
                 </div>
               ) : (
                 /* ── 表单 ── */
-                <form onSubmit={handleSubmit} noValidate aria-label="重置密码表单">
+                <form onSubmit={handleSubmit} noValidate aria-label={msg.formAriaLabel}>
                   {/* 新密码 */}
                   <div className="rhine-form-group">
                     <label htmlFor="rhine-new-password" className="rhine-label">{msg.passwordLabel}</label>
@@ -322,7 +263,7 @@ export default function ResetPasswordPage() {
                         type="button"
                         className="rhine-password-toggle"
                         onClick={() => setShowPw(!showPw)}
-                        aria-label={showPw ? '隐藏密码' : '显示密码'}
+                        aria-label={showPw ? msg.hidePassword : msg.showPassword}
                       >
                         {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
                       </button>
@@ -370,7 +311,7 @@ export default function ResetPasswordPage() {
                         type="button"
                         className="rhine-password-toggle"
                         onClick={() => setShowConfirm(!showConfirm)}
-                        aria-label={showConfirm ? '隐藏确认密码' : '显示确认密码'}
+                        aria-label={showConfirm ? msg.hideConfirmPassword : msg.showConfirmPassword}
                       >
                         {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
                       </button>

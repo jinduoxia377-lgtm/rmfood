@@ -50,6 +50,10 @@ _SUBMIT_COOLDOWN_SECONDS = 120
 _RATE_LIMIT_BUCKET = "collab-inquiry"
 _RATE_LIMIT_MAX_REQUESTS = 5
 _RATE_LIMIT_WINDOW_SECONDS = 600
+# CSV 导出的单次行数硬上限：导出在内存里拼字符串，不能无上限拉全表。
+_EXPORT_MAX_ROWS = 50_000
+# 以这些字符开头的单元格会被 Excel/Sheets 当公式执行（CSV 注入）。
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 # CSV 导出与站内通知用的中文标签：导出表是给商务/科研内部跟进用的，
 # 刻意不走 i18n（表头固定中文，Excel 打开即是可读的中文列）。
@@ -241,7 +245,19 @@ async def create_collaboration_inquiry(
         ip_address=ip,
     )
     db.add(inquiry)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # 并发提交时应用层判重会同时通过，正确性由部分唯一索引兜底：
+        # 撞索引 → 409（与串行路径一致），而不是未捕获异常 500。
+        await db.rollback()
+        logger.info(
+            "[AUDIT] collaboration duplicate(race) email=%s ip=%s", email_norm, ip
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="duplicate",
+        )
     await db.refresh(inquiry)
     # 先取值：下面的通知失败会 rollback，届时 ORM 对象属性已失效
     inquiry_id = inquiry.id
@@ -327,13 +343,27 @@ async def list_collaboration_inquiries(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     # 用别名：参数名 status 会遮蔽 fastapi.status 模块（POST 端点还在用它）
-    status_filter: str | None = Query(None, alias="status", description="状态: new/contacted/closed"),
-    inquiry_type: str | None = Query(None, description="合作类型: research/partnership/data/other"),
+    status_filter: Literal["new", "contacted", "closed"] | None = Query(
+        None, alias="status", description="状态: new/contacted/closed"
+    ),
+    inquiry_type: Literal["research", "partnership", "data", "other"] | None = Query(
+        None, description="合作类型: research/partnership/data/other"
+    ),
     search: str | None = Query(None, description="搜索姓名/邮箱/机构/意向说明"),
+    sort: Literal["newest", "oldest"] = Query(
+        "newest", description="排序: newest（最新提交优先）/ oldest（等待最久优先）"
+    ),
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_role(UserRole.ADMIN)),
 ):
-    """分页查看合作意向队列，按创建时间倒序，返回 status_counts 供前端 Tab 角标。"""
+    """分页查看合作意向队列，返回 status_counts 供前端状态卡/角标。
+
+    status_counts 的口径（重要，2026-12 修复）：
+    - 计数应用 search / inquiry_type，但**忽略 status** —— 否则一旦选中某个状态，
+      另外两个状态的角标会变成 0，前端无法再用它做筛选导航。
+    - 未选 status 时 total 恒等于 sum(status_counts)，四个数字同源；
+      选中 status 时 total 等于该状态的计数，也自洽。
+    """
     perm_checker = PermissionChecker(current_user)
     perm_checker.require_permission(Permission.USER_READ)
 
@@ -345,12 +375,14 @@ async def list_collaboration_inquiries(
         await db.execute(select(func.count()).select_from(stmt.subquery()))
     ).scalar_one()
 
+    if sort == "oldest":
+        order_by = (CollaborationInquiry.created_at.asc(), CollaborationInquiry.id.asc())
+    else:
+        order_by = (CollaborationInquiry.created_at.desc(), CollaborationInquiry.id.desc())
+
     rows = (
         await db.execute(
-            stmt.order_by(
-                CollaborationInquiry.created_at.desc(),
-                CollaborationInquiry.id.desc(),
-            )
+            stmt.order_by(*order_by)
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -361,11 +393,15 @@ async def list_collaboration_inquiries(
         CollaborationInquiryStatus.CONTACTED: 0,
         CollaborationInquiryStatus.CLOSED: 0,
     }
+    # 计数与列表共用筛选函数（只去掉 status 条件），避免两套口径漂移。
+    counts_stmt = _filtered_inquiries_stmt(
+        status_filter=None, inquiry_type=inquiry_type, search=search
+    )
     for row_status, row_count in (
         await db.execute(
-            select(CollaborationInquiry.status, func.count()).group_by(
-                CollaborationInquiry.status
-            )
+            select(CollaborationInquiry.status, func.count())
+            .where(CollaborationInquiry.id.in_(select(counts_stmt.subquery().c.id)))
+            .group_by(CollaborationInquiry.status)
         )
     ).all():
         counts[row_status] = row_count
@@ -392,16 +428,35 @@ def _filtered_inquiries_stmt(
     if inquiry_type:
         stmt = stmt.where(CollaborationInquiry.inquiry_type == inquiry_type)
     if search and search.strip():
-        like = f"%{search.strip()}%"
+        # 转义 LIKE 通配符：用户搜 "%" 或 "_" 时应按字面量匹配，而不是命中全表。
+        escaped = (
+            search.strip()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        like = f"%{escaped}%"
         stmt = stmt.where(
             or_(
-                CollaborationInquiry.name.ilike(like),
-                CollaborationInquiry.email.ilike(like),
-                CollaborationInquiry.organization.ilike(like),
-                CollaborationInquiry.message.ilike(like),
+                CollaborationInquiry.name.ilike(like, escape="\\"),
+                CollaborationInquiry.email.ilike(like, escape="\\"),
+                CollaborationInquiry.organization.ilike(like, escape="\\"),
+                CollaborationInquiry.message.ilike(like, escape="\\"),
             )
         )
     return stmt
+
+
+def _csv_safe(value: object) -> str:
+    """防止 CSV 公式注入：以 = + - @ / Tab / CR 开头的单元格加前导单引号。
+
+    公开表单不做内容过滤，商务用 Excel 打开导出文件时，未转义的
+    ``=HYPERLINK(...)`` 会被当作公式执行（可外连、可钓鱼）。
+    """
+    text = "" if value is None else str(value)
+    if text.startswith(_CSV_FORMULA_PREFIXES):
+        return "'" + text
+    return text
 
 
 @router.get(
@@ -410,8 +465,12 @@ def _filtered_inquiries_stmt(
     response_class=Response,
 )
 async def export_collaboration_inquiries(
-    status_filter: str | None = Query(None, alias="status", description="状态: new/contacted/closed"),
-    inquiry_type: str | None = Query(None, description="合作类型: research/partnership/data/other"),
+    status_filter: Literal["new", "contacted", "closed"] | None = Query(
+        None, alias="status", description="状态: new/contacted/closed"
+    ),
+    inquiry_type: Literal["research", "partnership", "data", "other"] | None = Query(
+        None, description="合作类型: research/partnership/data/other"
+    ),
     search: str | None = Query(None, description="搜索姓名/邮箱/机构/意向说明"),
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_role(UserRole.ADMIN)),
@@ -427,34 +486,41 @@ async def export_collaboration_inquiries(
     stmt = _filtered_inquiries_stmt(
         status_filter=status_filter, inquiry_type=inquiry_type, search=search
     )
+    # 多取一条用于判断是否超限：CSV 在内存里拼装，不能无上限地把整表拉进来。
     rows = (
         await db.execute(
             stmt.order_by(
                 CollaborationInquiry.created_at.desc(),
                 CollaborationInquiry.id.desc(),
-            )
+            ).limit(_EXPORT_MAX_ROWS + 1)
         )
     ).scalars().all()
+    if len(rows) > _EXPORT_MAX_ROWS:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="too_many_rows",
+        )
 
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(
-        ["ID", "提交时间(UTC)", "姓名", "邮箱", "机构", "电话", "合作类型", "状态", "同意联系", "意向说明", "IP"]
+        ["ID", "提交时间(UTC)", "更新时间(UTC)", "姓名", "邮箱", "机构", "电话", "合作类型", "状态", "同意联系", "意向说明", "IP"]
     )
     for row in rows:
         writer.writerow(
             [
                 row.id,
                 row.created_at.astimezone(timezone.utc).isoformat() if row.created_at else "",
-                row.name,
-                row.email,
-                row.organization or "",
-                row.phone or "",
+                row.updated_at.astimezone(timezone.utc).isoformat() if row.updated_at else "",
+                _csv_safe(row.name),
+                _csv_safe(row.email),
+                _csv_safe(row.organization),
+                _csv_safe(row.phone),
                 _INQUIRY_TYPE_LABELS.get(row.inquiry_type, row.inquiry_type),
                 _INQUIRY_STATUS_LABELS.get(row.status, row.status),
                 "是" if row.consent else "否",
-                row.message,
-                row.ip_address or "",
+                _csv_safe(row.message),
+                _csv_safe(row.ip_address),
             ]
         )
 
@@ -469,6 +535,29 @@ async def export_collaboration_inquiries(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.get(
+    "/inquiries/{inquiry_id}",
+    response_model=CollaborationInquiryOut,
+    summary="合作意向详情（管理员）",
+)
+async def get_collaboration_inquiry(
+    inquiry_id: int,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """单条详情：供站内通知深链 ``?id=`` 定位不在当前页/当前筛选里的记录。
+
+    列表行本身已含全部字段，这里只是深链兜底，不额外暴露任何新字段。
+    """
+    perm_checker = PermissionChecker(current_user)
+    perm_checker.require_permission(Permission.USER_READ)
+
+    inquiry = await db.get(CollaborationInquiry, inquiry_id)
+    if inquiry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
+    return CollaborationInquiryOut.model_validate(inquiry)
 
 
 @router.patch(
@@ -491,7 +580,15 @@ async def update_collaboration_inquiry_status(
     perm_checker = PermissionChecker(current_user)
     perm_checker.require_permission(Permission.USER_UPDATE)
 
-    inquiry = await db.get(CollaborationInquiry, inquiry_id)
+    # 行锁：两个管理员同时改同一行时，后到者等待前者提交后再读状态，
+    # 避免「读到旧状态 → 覆盖对方结果」的 lost update。
+    inquiry = (
+        await db.execute(
+            select(CollaborationInquiry)
+            .where(CollaborationInquiry.id == inquiry_id)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
     if inquiry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
 

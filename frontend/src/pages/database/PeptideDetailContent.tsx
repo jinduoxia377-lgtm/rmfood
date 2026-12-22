@@ -325,7 +325,8 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
             bg: 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/40',
           },
           { label: '分子量 (Da)', value: (peptide as { molecular_weight?: number }).molecular_weight?.toFixed(2) || '-', bg: 'bg-info-50 dark:bg-info-950/40' },
-          { label: '水解酶', value: (peptide as { hydrolysis_enzyme?: string }).hydrolysis_enzyme || '-', bg: 'bg-danger-50 dark:bg-danger-950/40' },
+          // P0 泄漏收口：水解酶（酶种）属企业机密，后端任何身份都不再下发，
+          // 故此卡片整体移除；残留的 `-` 占位会误导用户以为「数据缺失」。
           {
             label: '肽链长度分级',
             value: peptide.chain_length_class ? (CHAIN_LEN_LABEL[peptide.chain_length_class] || peptide.chain_length_class) : '-',

@@ -35,6 +35,9 @@ import {
   Barcode,
   Dna,
   Bot,
+  Microscope,
+  Leaf,
+  Newspaper,
   Globe,
 } from 'lucide-react';
 
@@ -47,6 +50,8 @@ export interface NavItem {
   label: string;
   icon: ComponentType<any>;
   adminOnly?: boolean;
+  /** 额外角色白名单（大写，如 ['EDITOR','REVIEWER','ADMIN']）；ADMIN 始终可见 */
+  roles?: string[];
   badge?: number;
 }
 
@@ -74,6 +79,9 @@ export const NAV_GROUPS: NavGroup[] = [
       // 这一项让「从工作台回官网」成为一次点击。
       // 放在 core 组而非 system 组：system 组在侧栏「更多功能」折叠区内，默认不可见。
       { to: '/',                key: 'home',            label: '官网首页', icon: Globe },
+      // 莱茵新闻撰写端：EDITOR 写稿、REVIEWER 审核发布、ADMIN 兜底。
+      // 放在 core 组而非 system 组：system 组在「更多功能」折叠区内，默认不可见。
+      { to: '/content/news',    key: 'newsManage',      label: '新闻管理', icon: Newspaper, roles: ['EDITOR', 'REVIEWER'] },
     ],
   },
   {
@@ -107,6 +115,9 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/peptide-structure', key: 'peptideStructure', label: '肽链结构', icon: Dna },
       { to: '/regulations',     key: 'regulations',     label: '法规标准',   icon: ShieldCheck },
       { to: '/terminology',     key: 'terminology',     label: '术语辞典',   icon: BookOpen },
+      // 公开原料目录页（无需登录）：登录用户从侧边栏进入后仍留在应用壳内
+      { to: '/peptide-dictionary', key: 'peptideDictionary', label: '食源多肽', icon: Microscope },
+      { to: '/herb-dictionary',    key: 'herbDictionary',    label: '中药材库', icon: Leaf },
       { to: '/workflows',       key: 'workflows',       label: '流程管理',   icon: Workflow },
     ],
   },
@@ -172,9 +183,12 @@ export function filterNavByRole(
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        (item) => !item.adminOnly || userRole?.toUpperCase() === 'ADMIN',
-      ),
+      items: group.items.filter((item) => {
+        const role = userRole?.toUpperCase();
+        if (item.adminOnly && role !== 'ADMIN') return false;
+        if (item.roles && role !== 'ADMIN' && !(role && item.roles.includes(role))) return false;
+        return true;
+      }),
     }))
     .filter((group) => group.items.length > 0);
 }

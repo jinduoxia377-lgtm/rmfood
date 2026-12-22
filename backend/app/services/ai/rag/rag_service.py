@@ -14,6 +14,7 @@ import math
 import os
 import re
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -37,6 +38,16 @@ from .source_display import get_display_name
 from .vector_store import VectorStore
 
 logger = logging.getLogger(__name__)
+
+# BM25 全量构建的默认时限与分页大小（2026-12 检索性能调优）。
+# 真实库 data/chromadb_v2（16,087 块）实测全量约 100–110s；改前默认 60s 只能
+# 建到 1 万块，剩余块永远没有关键词检索（构建超时后仍标记就绪，不会重试）。
+# 代价：首次构建会在后台线程占用约 2 分钟 CPU（jieba 分词）；期间查询走纯向量
+# 检索（安全降级），构建完成后自动生效。若机器更慢，可用环境变量
+# RAG_BM25_BUILD_TIMEOUT 调大（如 300）；RAG_BM25_BUILD_PAGE_SIZE 控制单页
+# 拉取条数（默认 2000，越小超时检查越细但 SQLite 往返更多）。
+_DEFAULT_BM25_BUILD_TIMEOUT = 180
+_DEFAULT_BM25_BUILD_PAGE_SIZE = 2000
 
 # TCM 同义词映射（用于查询扩展，支持中英双语）
 TCM_SYNONYMS = {
@@ -136,8 +147,59 @@ class RAGService:
         self.processor = DocumentProcessor()
         self.vector_store = VectorStore()
         self.embedding_service = EmbeddingService()
-        # 构建 BM25 倒排索引
-        self._build_bm25_index()
+        # BM25 索引惰性构建：构造期不再扫描 ChromaDB。2026-12 启动事故：
+        # 模块导入阶段构造 RAGService 时全量 get 230MB 向量库（1.6 万块）并做
+        # jieba 分词，import 永不返回，uvicorn 始终绑定不到 8000 端口。
+        # 现在由 _ensure_bm25_index() 在首次检索/预热时（限时）构建。
+        self._reset_bm25_index()
+        self._bm25_ready = False
+        self._bm25_lock = threading.Lock()
+
+    def _ensure_bm25_index(self) -> None:
+        """确保 BM25 索引已构建（幂等 + 线程安全，双检锁）。
+
+        首次检索或启动预热时触发。未构建前查询路径对空索引安全（纯向量检索）。
+        """
+        if self._bm25_ready:
+            return
+        with self._bm25_lock:
+            if self._bm25_ready:
+                return
+            self._build_bm25_index()
+
+    def _kick_bm25_build(self) -> None:
+        """非阻塞触发 BM25 后台构建。
+
+        请求路径使用：若索引未就绪且当前没有构建在跑，则起一个 daemon 线程去建，
+        本次请求立即走向量检索（BM25 为空时查询路径安全）；若构建已在进行中则直接返回，
+        避免首个请求被预热线程持有的锁阻塞最长一个构建周期。
+        """
+        if self._bm25_ready or self._bm25_lock.locked():
+            return
+        threading.Thread(
+            target=self._ensure_bm25_index,
+            name="rag-bm25-build",
+            daemon=True,
+        ).start()
+
+    def warmup(self) -> None:
+        """预热同步重活（供启动预热线程调用，避免阻塞事件循环）。
+
+        目前仅确保 BM25 索引构建；embedding 模型由 EmbeddingService 自行惰性加载。
+        """
+        self._ensure_bm25_index()
+
+    @staticmethod
+    def _bm25_build_timeout() -> float:
+        """BM25 全量构建的总时限（秒），RAG_BM25_BUILD_TIMEOUT 可覆盖。
+
+        默认 180s（_DEFAULT_BM25_BUILD_TIMEOUT）：真实库 16,087 块全量约
+        100–110s，需留出余量。下限 1s 防止误配成 0 导致永远建不完。
+        """
+        return max(
+            1.0,
+            float(os.getenv("RAG_BM25_BUILD_TIMEOUT", str(_DEFAULT_BM25_BUILD_TIMEOUT))),
+        )
 
     def _build_bm25_index(self):
         """构建 BM25 倒排索引（用于关键词检索）
@@ -145,37 +207,84 @@ class RAGService:
         BM25 只是关键词检索的可选增强项，属于"锦上添花"：构建失败时降级为
         纯向量检索（查询路径对空索引安全），**绝不能**让底层存储问题阻断
         后端启动 —— 否则整个 API 会因为一个可选项而拒绝服务。
+
+        性能（2026-12 调优）：
+        - 分页拉取 + 总时限（RAG_BM25_BUILD_TIMEOUT，默认 180s），超时保留
+          已建部分并告警降级，避免单次全量 get 长时间占用 SQLite。
+        - ``include`` 只要 ``documents``：构建路径只读正文（长度 + 分词），
+          metadata 从未参与。实测去掉 metadatas 可显著减少 SQLite 元数据
+          读取与 Python 侧对象分配（Chroma 的 metadatas 是每个块一份 dict）。
+        - 本方法由 _ensure_bm25_index() 在后台线程调用，不阻塞请求线程。
         """
         self._reset_bm25_index()
 
+        timeout_s = self._bm25_build_timeout()
+        page_size = max(
+            100,
+            int(os.getenv("RAG_BM25_BUILD_PAGE_SIZE", str(_DEFAULT_BM25_BUILD_PAGE_SIZE))),
+        )
+        deadline = time.monotonic() + timeout_s
+        timed_out = False
+
         try:
-            # 从向量库获取所有文档
+            # 从向量库分页获取文档
             collection = self.vector_store._collection
             if collection is None:
                 return
-            all_data = collection.get(include=["documents", "metadatas"])
-            if not all_data.get("ids"):
-                return
+            offset = 0
+            while True:
+                if time.monotonic() >= deadline:
+                    timed_out = True
+                    break
+                page = collection.get(
+                    # 只要 documents：构建路径不使用 metadatas（Chroma 始终返回 ids）
+                    include=["documents"],
+                    limit=page_size,
+                    offset=offset,
+                )
+                ids = (page or {}).get("ids") or []
+                if not ids:
+                    break
+                documents = (page or {}).get("documents") or []
 
-            for i, doc_id in enumerate(all_data["ids"]):
-                doc_content = all_data["documents"][i] if all_data.get("documents") else ""
-                self._doc_lengths[doc_id] = len(doc_content)
-                self._total_docs += 1
+                for i, doc_id in enumerate(ids):
+                    doc_content = documents[i] if i < len(documents) and documents[i] else ""
+                    self._doc_lengths[doc_id] = len(doc_content)
+                    self._total_docs += 1
 
-                # 分词（中文按字符，英文按单词）
-                terms = self._tokenize(doc_content)
-                for term in terms:
-                    if term not in self._bm25_index:
-                        self._bm25_index[term] = {}
-                    self._bm25_index[term][doc_id] = self._bm25_index[term].get(doc_id, 0) + 1
+                    # 分词（中文按词，英文按单词）
+                    terms = self._tokenize(doc_content)
+                    for term in terms:
+                        if term not in self._bm25_index:
+                            self._bm25_index[term] = {}
+                        self._bm25_index[term][doc_id] = self._bm25_index[term].get(doc_id, 0) + 1
 
-            logger.info(f"BM25 索引构建完成: {self._total_docs} 个文档, {len(self._bm25_index)} 个术语")
+                if len(ids) < page_size:
+                    break
+                offset += page_size
+
+            if timed_out:
+                logger.warning(
+                    "BM25 索引构建超时（%.0fs），保留已建 %d 个文档；"
+                    "关键词检索仅覆盖已建部分，其余降级为纯向量检索",
+                    timeout_s,
+                    self._total_docs,
+                )
+            else:
+                logger.info(
+                    "BM25 索引构建完成: %d 个文档, %d 个术语",
+                    self._total_docs,
+                    len(self._bm25_index),
+                )
         except Exception as exc:
             # 降级：清空半成品索引，保持查询路径一致
             self._reset_bm25_index()
             logger.warning(
                 "BM25 索引构建失败，关键词检索降级为纯向量检索（服务继续启动）: %s", exc
             )
+        finally:
+            # 成功/失败/超时都标记就绪：避免每次查询都重试全量构建（可能每次 180s）。
+            self._bm25_ready = True
 
     def _reset_bm25_index(self) -> None:
         """初始化/清空 BM25 索引结构"""
@@ -185,6 +294,13 @@ class RAGService:
 
     def _add_to_bm25_index(self, chunks: list) -> None:
         """增量添加文档块到 BM25 索引"""
+        if not self._bm25_ready:
+            # 索引尚未构建：跳过增量，首次 _ensure_bm25_index() 会从向量库
+            # 全量拉取（已包含这些新块），避免在文档导入路径上触发大构建。
+            logger.debug(
+                "BM25 索引尚未构建，跳过增量更新（%d 块），留待首次检索时全量构建", len(chunks)
+            )
+            return
         for chunk in chunks:
             doc_id = chunk.id
             doc_content = chunk.content
@@ -382,6 +498,12 @@ class RAGService:
         Returns:
             增强后的查询结果（含原始块和增强 Prompt）
         """
+        # 0. 惰性 BM25：未就绪时后台触发构建（限时 180s），本次请求立即走向量检索。
+        #    不能 await 构建锁 —— 构建线程持有锁最长一个构建周期（~100–110s），
+        #    首个请求会被卡住；BM25 为空时查询路径已安全降级。
+        if not self._bm25_ready:
+            self._kick_bm25_build()
+
         # 1. 查询扩展
         expanded_question = self._expand_query(question)
 
@@ -456,7 +578,10 @@ class RAGService:
                 from .reranker import get_reranker
                 reranker = get_reranker()
                 documents = [c.chunk.content for c in ranked_chunks]
-                reranked = reranker.rerank(expanded_question, documents, top_n=top_k)
+                # Reranker 首次调用会同步加载 ~278MB 模型，放线程池避免阻塞事件循环。
+                reranked = await asyncio.to_thread(
+                    reranker.rerank, expanded_question, documents, top_k
+                )
                 # 按 reranker 分数重排
                 reranked_chunks = [ranked_chunks[idx] for idx, _ in reranked[:top_k]]
                 if reranked_chunks:
@@ -597,12 +722,30 @@ class RAGService:
         return self.vector_store.list_sources(user_id=user_id)
 
     def delete_document(self, filename: str, user_id: str = None):
-        """从知识库中删除指定文档"""
+        """从知识库中删除指定文档（BM25 后台重建，请求线程不阻塞）
+
+        2026-12：原先在请求线程里同步调用 _build_bm25_index() 全量重建，
+        真实库 16k 块最坏阻塞 async 端点 60s+（rag_router.delete_document 是
+        async def，同步重活直接卡住事件循环）。
+
+        现在：删完向量后置 _bm25_ready = False 并 kick 一个 daemon 线程在后台
+        重建，立即返回。ChromaDB 的 delete 不返回被删 ID，无法精确增量移除，
+        只能全量重建兜底。
+
+        已删块的安全性：旧索引在后台重建完成前仍可能含已删 doc_id，但这些 ID
+        只可能经两条路径进入结果集——
+        1. ``vector_store.get_chunks_by_ids``：按 ID 回查 Chroma，不存在的 ID
+           直接查不到（已被物理删除），天然被过滤；
+        2. ``_rrf_rerank``：只从 ``vector_chunks`` 取块，而它来自向量检索 /
+           get_chunks_by_ids，同样不含已删块。
+        因此查询不会返回已删内容（``_bm25_score`` 对未在 _doc_lengths 的 ID
+        也已返回 0）。重建完成后索引中不再有这些 ID，仅浪费少量内存。
+        """
         logger.info("删除文档: %s (user_id=%s)", filename, user_id)
         self.vector_store.delete_by_source(filename, user_id=user_id)
-        # 增量移除 BM25 索引（需要获取删除的 doc_ids）
-        # 由于 ChromaDB 不返回删除的 ID，采用全量重建作为兜底
-        self._build_bm25_index()
+        # 索引已过期：置未就绪，交给后台线程重建（未就绪且无构建在跑才起线程）。
+        self._bm25_ready = False
+        self._kick_bm25_build()
 
     def get_stats(self, user_id: str = None) -> dict:
         """获取知识库统计信息
@@ -623,5 +766,52 @@ class RAGService:
         }
 
 
-# 全局单例
-rag_service = RAGService()
+# 全局单例（惰性）：RAGService 构造会打开 ChromaDB collection，**绝不能**在
+# 模块导入阶段执行 —— 15+ 处 `from ...rag_service import rag_service` 会在
+# app.main 的导入链上被触发，构造一旦变慢/卡住，uvicorn 就永远绑定不到 8000 端口。
+_rag_service_instance: "RAGService | None" = None
+_rag_service_lock = threading.Lock()
+
+
+def get_rag_service() -> RAGService:
+    """获取 RAGService 全局单例（线程安全惰性构造，双检锁）。
+
+    首次调用才构造 RAGService（打开 ChromaDB collection）；BM25 索引仍保持
+    惰性，由 _ensure_bm25_index() 在首次检索/预热时（限时）构建。
+    """
+    global _rag_service_instance
+    if _rag_service_instance is None:
+        with _rag_service_lock:
+            if _rag_service_instance is None:
+                _rag_service_instance = RAGService()
+    return _rag_service_instance
+
+
+class _LazyRAGServiceProxy:
+    """模块级惰性代理 —— 供既有 `from ...rag_service import rag_service` 调用点使用。
+
+    为了不改动 15+ 处既有导入与调用，模块级名字 `rag_service` 仍然保留，
+    但导入时只绑定本代理，绝不构造真实 RAGService。所有属性访问在首次
+    使用时才通过 get_rag_service() 构造真实实例并委托。
+    """
+
+    __slots__ = ()
+
+    def __getattr__(self, name: str):
+        # 本类无实例字典，常规属性查找必然失败 → 全部委托给真实单例。
+        return getattr(get_rag_service(), name)
+
+    def __repr__(self) -> str:
+        # 调试输出不触发构造，避免日志/断点意外加载 230MB 向量库。
+        if _rag_service_instance is None:
+            return "<LazyRAGServiceProxy (未构造)>"
+        return f"<LazyRAGServiceProxy -> {_rag_service_instance!r}>"
+
+    def __dir__(self):
+        if _rag_service_instance is None:
+            return sorted(set(dir(type(self))) | set(RAGService.__dict__))
+        return dir(_rag_service_instance)
+
+
+# 惰性代理：导入时不构造 RAGService（真正的构造由 get_rag_service() 完成）。
+rag_service = _LazyRAGServiceProxy()

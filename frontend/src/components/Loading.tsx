@@ -1,9 +1,8 @@
 /**
  * Loading 全局加载指示器
- * 路由级页面加载时显示骨架屏 / 旋转加载
+ * 路由级页面加载时显示骨架屏 / 莱茵环形加载
  */
-import { cn } from '@/lib/utils'
-import { Loader2 } from 'lucide-react'
+import { RhineLoader } from '@/components/ui/RhineLoader'
 
 interface LoadingSpinnerProps {
   size?: 'sm' | 'md' | 'lg'
@@ -12,25 +11,33 @@ interface LoadingSpinnerProps {
   fullScreen?: boolean
 }
 
+/**
+ * 全局加载指示器 — 统一使用莱茵品牌环形（Material 3 基线）。
+ * 旧实现为 lucide Loader2；现由 RhineLoader 承担四色序列与品牌几何。
+ */
 export function LoadingSpinner({ size = 'md', text, className, fullScreen = false }: LoadingSpinnerProps) {
-  const sizeMap = { sm: 'w-4 h-4', md: 'w-6 h-6', lg: 'w-8 h-8' }
-
-  const content = (
-    <div className={cn('flex flex-col items-center justify-center gap-3', className)}>
-      <Loader2 className={cn(sizeMap[size], 'animate-spin text-primary-500')} />
-      {text && <p className="text-sm text-neutral-400 dark:text-neutral-400">{text}</p>}
-    </div>
-  )
+  const sizeMap = { sm: 'xs', md: 'md', lg: 'lg' } as const
 
   if (fullScreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-sm flex items-center justify-center">
-        {content}
-      </div>
+      <RhineLoader
+        size="xl"
+        text={text}
+        label={text}
+        fullscreen
+        className={className}
+      />
     )
   }
 
-  return content
+  return (
+    <RhineLoader
+      size={sizeMap[size]}
+      text={text}
+      label={text}
+      className={className}
+    />
+  )
 }
 
 /**

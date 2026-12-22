@@ -139,8 +139,13 @@ export default function MobileBottomNav() {
              = 63px，标签被挤压。抬到 64px（仍在 iOS 底部栏 56~64 的常规范畴），
              图标容器同步 40→44 以满足 WCAG 2.5.5。
              2026-12：改取 --bottom-nav-height 令牌（值仍为 64px），
-             与 SiteFooter 的让位量同源 —— 此前两处各自硬编码 64px。 */
-          height: 'var(--bottom-nav-height, 64px)',
+             与 SiteFooter 的让位量同源 —— 此前两处各自硬编码 64px。
+             2026-12 壳层修复：height 必须把安全区**加在高度上**。原来
+             height:64px + paddingBottom:env(safe-area) 在 border-box 下会把
+             34px 安全区从 64px 里扣掉，iOS 上内容盒只剩 30px（44px 图标直接溢出）。
+             现在盒子 = 64 + 安全区，内容盒恒为 64，与页脚让位量一致。 */
+          height:
+            'calc(var(--bottom-nav-height, 64px) + var(--safe-area-inset-bottom, 0px))',
           background: 'var(--bg-surface, #ffffff)',
           borderTop: '1px solid var(--border-color, #e2e8f0)',
           backdropFilter: 'blur(16px) saturate(180%)',

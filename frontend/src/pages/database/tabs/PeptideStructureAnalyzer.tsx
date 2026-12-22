@@ -4,6 +4,7 @@
  * 功能：完整分析、结构转换、数据库查询、对比分析、历史记录、可视化图表
  */
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -1586,7 +1587,7 @@ setLoading(true);
           onClick={() => doExternalSearch(query)}
           disabled={extLoading || !query}
         >
-          {extLoading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}db.searching`)}</> : <><Database className="w-4 h-4 mr-1" />{t(`${PEPTIDE_I18N_PREFIX}db.externalSearch`)}</>}
+          {extLoading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}db.searching`)}</> : <><Database className="w-4 h-4 mr-1" />{t(`${PEPTIDE_I18N_PREFIX}db.externalSearch`)}</>}
         </Button>
         <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted,#9A9A9F)] cursor-pointer select-none">
           <input type="checkbox" checked={useOnline} onChange={e => setUseOnline(e.target.checked)} className="accent-[var(--color-primary)]" />
@@ -2022,7 +2023,7 @@ function BatchAnalysisView() {
         />
         <div className="flex gap-2">
           <Button onClick={handleBatch} disabled={loading || !input.trim()} className="flex-1">
-            {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><FlaskConical className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}batch.button`)}</>}
+            {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><FlaskConical className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}batch.button`)}</>}
           </Button>
         </div>
       </Card>
@@ -2107,7 +2108,7 @@ function DeepAnalysisView() {
         <label className="text-xs text-[var(--text-secondary)] block">{t(`${PEPTIDE_I18N_PREFIX}label.sequence`)}</label>
         <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={50} />
         <Button onClick={handleDeepAnalyze} disabled={loading || !sequence} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><Bot className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}deep.button`)}</>}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><Bot className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}deep.button`)}</>}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0"/>{error}</div>}
@@ -2329,7 +2330,7 @@ function OptimizeView() {
           </div>
         </div>
         <Button onClick={handleOptimize} disabled={loading} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.calculating`)}</> : <><Target className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}optimize.button`)}</>}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.calculating`)}</> : <><Target className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}optimize.button`)}</>}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0"/>{error}</div>}
@@ -2438,7 +2439,7 @@ function SynergyView() {
           ))}
         </div>
         <Button onClick={handleSynergy} disabled={loading || !peptideSeq.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><Zap className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}synergy.button`)}</>}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}</> : <><Zap className="w-4 h-4 mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}synergy.button`)}</>}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0"/>{error}</div>}
@@ -2636,7 +2637,7 @@ function HydrolysisSimulator() {
           <Input value={enzymes} onChange={e => setEnzymes(e.target.value)} placeholder="Pepsin,Trypsin" />
         </div>
         <Button onClick={handleSimulate} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.simulating`)}</> : t(`${PEPTIDE_I18N_PREFIX}hydrolysis.button`)}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.simulating`)}</> : t(`${PEPTIDE_I18N_PREFIX}hydrolysis.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -2703,7 +2704,7 @@ function SequenceAligner() {
           <Input value={seq2} onChange={e => setSeq2(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleRPYPIP`)} className="font-mono" maxLength={100} />
         </div>
         <Button onClick={handleAlign} disabled={loading || !seq1.trim() || !seq2.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.aligning`)}</> : t(`${PEPTIDE_I18N_PREFIX}align.button`)}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.aligning`)}</> : t(`${PEPTIDE_I18N_PREFIX}align.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -2787,7 +2788,7 @@ function SolubilityPredictorView() {
           </div>
         </div>
         <Button onClick={handlePredict} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.predicting`)}</> : t(`${PEPTIDE_I18N_PREFIX}solubility.button`)}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.predicting`)}</> : t(`${PEPTIDE_I18N_PREFIX}solubility.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -2885,7 +2886,7 @@ function VariantGeneratorView() {
           </div>
         </div>
         <Button onClick={handleGenerate} disabled={loading || !template.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.generating`)}</> : t(`${PEPTIDE_I18N_PREFIX}variants.button`)}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.generating`)}</> : t(`${PEPTIDE_I18N_PREFIX}variants.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -2981,7 +2982,7 @@ function CustomOptimizerView() {
           </div>
         </div>
         <Button onClick={handleOptimize} disabled={loading || !seed.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.optimizing`)}</> : t(`${PEPTIDE_I18N_PREFIX}customOpt.button`)}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.optimizing`)}</> : t(`${PEPTIDE_I18N_PREFIX}customOpt.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -3061,7 +3062,7 @@ function QuantitativePredictorView() {
           <Input value={sequence} onChange={e => setSequence(e.target.value.toUpperCase())} placeholder={t(`${PEPTIDE_I18N_PREFIX}placeholder.exampleVLGYT`)} className="font-mono" maxLength={100} />
         </div>
         <Button onClick={handlePredict} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}common.predicting`)}</> : t(`${PEPTIDE_I18N_PREFIX}quant.button`)}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}common.predicting`)}</> : t(`${PEPTIDE_I18N_PREFIX}quant.button`)}
         </Button>
       </Card>
       {error && <div className="p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)] text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)] flex items-center gap-2"><AlertCircle className="w-4 h-4 flex-shrink-0" />{error}</div>}
@@ -3276,7 +3277,7 @@ function ExternalSourceView() {
           {t(`${PEPTIDE_I18N_PREFIX}ext.useOnline`)}
         </label>
         <Button onClick={handleLookup} disabled={loading || !sequence.trim()} className="w-full">
-          {loading ? <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)] inline-block mr-1"/>{t(`${PEPTIDE_I18N_PREFIX}realSource.searching`)}</> : t(`${PEPTIDE_I18N_PREFIX}ext.button`)}
+          {loading ? <><RhineLoader size={12} tone="current" decorative className="mr-1" />{t(`${PEPTIDE_I18N_PREFIX}realSource.searching`)}</> : t(`${PEPTIDE_I18N_PREFIX}ext.button`)}
         </Button>
         <div className="text-xs text-[var(--text-muted)]">{t(`${PEPTIDE_I18N_PREFIX}ext.sourceNote`)}</div>
       </Card>
@@ -3833,7 +3834,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
-                    <span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-[var(--radius-pill)]" />
+                    <RhineLoader size={12} tone="current" decorative />
                     {t(`${PEPTIDE_I18N_PREFIX}common.analyzing`)}
                   </span>
                 ) : (
@@ -3972,7 +3973,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                               {loading3D && (
                                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[var(--radius-Apple-md)] bg-black/40">
                                   <span className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-pill)] bg-black/70 text-xs text-white">
-                                    <span className="animate-spin w-3 h-3 border-2 border-white/70 border-t-transparent rounded-[var(--radius-pill)]" />
+                                    <RhineLoader size={12} tone="current" decorative />
                                     {t(`${PEPTIDE_I18N_PREFIX}loading.generating3d`)}
                                   </span>
                                   <Button variant="outline" size="sm" onClick={cancel3D} className="bg-transparent border-white/60 text-white hover:bg-white/10 hover:text-white">
@@ -3991,7 +3992,7 @@ export default function PeptideStructureAnalyzer({ initialTab = 'analyze' }: Pep
                         ) : loading3D ? (
                           <div className="mb-[var(--space-apple-sm)] p-8 bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-sm)] border border-[var(--border-color)] flex flex-col items-center justify-center gap-2">
                             <div className="text-center text-[var(--text-muted,#9A9A9F)]">
-                              <div className="animate-spin w-5 h-5 border-2 border-[var(--color-success)] border-t-transparent rounded-[var(--radius-pill)] mx-auto mb-2"></div>
+                              <RhineLoader size="sm" decorative className="mx-auto mb-2" />
                               <p className="text-xs">{t(`${PEPTIDE_I18N_PREFIX}loading.generating3d`)}</p>
                             </div>
                             <Button variant="outline" size="sm" onClick={cancel3D}>

@@ -1,0 +1,412 @@
+/**
+ * news-geo-panel.css — GEO 编辑面板（.ngp-*）
+ *
+ * 全部颜色来自语义令牌；分数条按 level 用令牌派生色，深/浅色都成立。
+ */
+
+.ngp {
+  /* 作为 grid/flex 子项时不拉伸，避免面板被拉高留出大片空白 */
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in srgb, var(--color-primary) 3%, var(--surface-card));
+}
+
+.ngp--compact {
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px);
+}
+
+/* ── 头部与评分 ───────────────────────────────────────────── */
+
+.ngp__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4, 16px);
+}
+
+.ngp__intro {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.ngp__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: var(--fs-h5, 1rem);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ngp__lede {
+  margin: 0;
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.ngp__score {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 140px;
+}
+
+.ngp__score-value {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ngp__score-value strong {
+  font-size: var(--fs-h4, 1.25rem);
+  color: var(--text-primary);
+}
+
+.ngp__score-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-tertiary) 24%, transparent);
+  overflow: hidden;
+}
+
+.ngp__score-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--duration-slow, 400ms) var(--ease-rise, ease);
+  background: var(--text-tertiary);
+}
+
+.ngp__score-fill--weak {
+  background: color-mix(in srgb, var(--color-primary) 40%, var(--text-tertiary));
+}
+
+.ngp__score-fill--good {
+  background: color-mix(in srgb, var(--color-primary) 70%, var(--text-tertiary));
+}
+
+.ngp__score-fill--excellent {
+  background: var(--color-primary);
+}
+
+.ngp__score-level {
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-secondary);
+}
+
+/* ── 检查清单 ─────────────────────────────────────────────── */
+
+.ngp__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ngp__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-tertiary);
+  background: var(--surface-card);
+}
+
+.ngp__check--ok {
+  border-color: color-mix(in srgb, var(--color-primary) 40%, var(--hairline));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--surface-card));
+  color: var(--color-primary-text);
+}
+
+.ngp__check-points {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+/* ── 提取草稿 ─────────────────────────────────────────────── */
+
+.ngp__extract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: var(--radius-md, 8px);
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+}
+
+.ngp__extracted {
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--color-primary-text);
+}
+
+/* ── 字段网格 ─────────────────────────────────────────────── */
+
+.ngp__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3, 12px) var(--space-4, 16px);
+}
+
+@media (max-width: 860px) {
+  .ngp__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ngp--compact .ngp__grid {
+  grid-template-columns: 1fr;
+}
+
+.ngp__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--fs-caption, 0.8125rem);
+}
+
+.ngp__field--wide {
+  grid-column: 1 / -1;
+}
+
+.ngp__field > label,
+.ngp__label {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.ngp__field input[type='text'],
+.ngp__field input[type='url'],
+.ngp__field textarea {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--fs-body-sm, 0.875rem);
+}
+
+.ngp__field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.ngp__field input:focus-visible,
+.ngp__field textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.ngp__field input:disabled,
+.ngp__field textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ngp__hint {
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+
+.ngp__limit {
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-tertiary);
+}
+
+/* ── 行（要点 / FAQ / 来源） ───────────────────────────────── */
+
+.ngp__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ngp__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ngp__faq,
+.ngp__citation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2, 8px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-card);
+}
+
+.ngp__faq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ngp__index {
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ngp__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.ngp__icon-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--text-primary);
+}
+
+.ngp__icon-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.ngp__icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 按钮 ─────────────────────────────────────────────────── */
+
+.ngp__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: var(--fs-caption, 0.8125rem);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--duration-quick, 200ms) var(--ease-rise, ease);
+}
+
+.ngp__btn--ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--text-primary);
+}
+
+.ngp__btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.ngp__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 预览 ─────────────────────────────────────────────────── */
+
+.ngp__preview {
+  padding: var(--space-3, 12px);
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-card);
+}
+
+.ngp__preview-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-caption, 0.8125rem);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ngp__preview-answer {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-size: var(--fs-body-sm, 0.875rem);
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.ngp__preview-list {
+  margin: 0 0 8px;
+  padding-left: 1.2em;
+  color: var(--text-secondary);
+  font-size: var(--fs-body-sm, 0.875rem);
+  line-height: 1.7;
+}
+
+.ngp__preview-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: var(--fs-body-sm, 0.875rem);
+}
+
+.ngp__preview-faq dt {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ngp__preview-faq dd {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.ngp__preview-sources {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-secondary);
+}
+
+.ngp__preview-sources li {
+  line-height: 1.7;
+}
+
+.ngp__preview-publisher {
+  margin-left: 6px;
+  color: var(--text-tertiary);
+}
+
+.ngp__preview-empty {
+  margin: 0;
+  font-size: var(--fs-body-sm, 0.875rem);
+  color: var(--text-tertiary);
+}

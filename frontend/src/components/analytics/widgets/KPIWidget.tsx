@@ -4,6 +4,7 @@
  * 接收 kpiMap prop，展示数值、单位、环比变化及迷你趋势图。
  */
 import React, { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 
 interface Props {
@@ -25,6 +26,7 @@ const VALUE_SIZES = {
 }
 
 export const KPIWidget: React.FC<Props> = ({ metricId, size = 'medium', kpiMap }) => {
+  const { t } = useTranslation()
   const kpi = kpiMap?.[metricId]
 
   const changePct = kpi?.change_percent
@@ -45,7 +47,7 @@ export const KPIWidget: React.FC<Props> = ({ metricId, size = 'medium', kpiMap }
   if (!kpi) {
     return (
       <div className={`rounded-xl bg-surface border border-border ${SIZE_CLASSES[size]} flex items-center justify-center`}>
-        <span className="text-text-muted text-sm">加载中…</span>
+        <span className="text-text-muted text-sm">{t('common.loading')}</span>
       </div>
     )
   }

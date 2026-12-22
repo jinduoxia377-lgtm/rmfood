@@ -20,6 +20,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { RhineLoader } from '@/components/ui/RhineLoader';
 import {
   Cell,
   BarChart,
@@ -1499,7 +1500,7 @@ ${(qualityData.recommendations || []).map((r, i) => `${i + 1}. ${r}`).join('\n')
       return (
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="animate-spin w-10 h-10 border-4 border-[var(--color-secondary-border)] border-t-[var(--color-primary)] rounded-[var(--radius-pill)] mx-auto mb-[var(--space-apple-sm)]" />
+            <RhineLoader size={40} decorative className="mx-auto mb-[var(--space-apple-sm)]" />
             <p className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] text-sm">{t('pages.database.loadingData')}</p>
           </div>
         </div>
