@@ -25,6 +25,7 @@ import { usePublicPeptideCategories } from '@/api/publicPeptideCatalog';
 import {
   countCatalogItems,
   filterCatalogCategories,
+  loadPeptideCatalogI18n,
   loadPeptideCatalogMeta,
   searchCatalogItems,
 } from '@/knowledge/peptideCatalog';
@@ -143,13 +144,33 @@ export default function PeptideCatalogPage() {
     staleTime: Infinity,
   });
 
-  const categories = useMemo(
-    () =>
-      data
-        ? filterCatalogCategories(data, categoryId, searchCatalogItems(data, debouncedKeyword))
-        : [],
-    [data, categoryId, debouncedKeyword],
-  );
+  /** 数据层翻译（en/de 卡片摘要、来源、证据标签、数据说明）；缺失时回退中文。 */
+  const { data: translation } = useQuery({
+    queryKey: ['catalog', 'peptide', 'i18n', i18n.language],
+    queryFn: () => loadPeptideCatalogI18n(i18n.language),
+    staleTime: Infinity,
+  });
+
+  const categories = useMemo(() => {
+    if (!data) return [];
+    const base = filterCatalogCategories(data, categoryId, searchCatalogItems(data, debouncedKeyword));
+    if (!translation) return base;
+    return base.map((category) => ({
+      ...category,
+      catalogCategoryItems: category.catalogCategoryItems.map((item) => {
+        const tr = translation.items[item.catalogItemCode];
+        return {
+          ...item,
+          catalogItemSummary: tr?.summary ?? item.catalogItemSummary,
+          catalogItemSource: tr?.source ?? item.catalogItemSource,
+          catalogItemTags: (item.catalogItemTags ?? []).map((tag) => ({
+            ...tag,
+            catalogTagLabel: translation.tags[tag.catalogTagLabel] ?? tag.catalogTagLabel,
+          })),
+        };
+      }),
+    }));
+  }, [data, categoryId, debouncedKeyword, translation]);
 
   const railOptions = useMemo(
     () =>
@@ -163,6 +184,8 @@ export default function PeptideCatalogPage() {
         : [],
     [data, isZh, t],
   );
+
+  const metaLang = translation ? i18n.language : 'zh-CN';
 
   const matchedCount = categories.reduce((sum, category) => sum + category.catalogCategoryItems.length, 0);
 
@@ -182,17 +205,53 @@ export default function PeptideCatalogPage() {
     { key: 'preclinical', text: t(`${NS}.evidencePreclinical`) },
   ];
 
-  const annotationLegend = meta?.catalogAnnotationLegend ?? [];
-  const evidenceLegend = meta?.catalogEvidenceLegend ?? [];
-  const dataGaps = meta?.catalogDataGaps ?? [];
-  const ingredientAxis = meta?.catalogIngredientAxis ?? [];
-  const ingredientAxisNote = meta?.catalogIngredientAxisNote ?? '';
-  const datasetScope = meta?.catalogDatasetScope ?? '';
-  const datasetNote = meta?.catalogDatasetNote ?? '';
-  const snapshotDate = meta?.catalogSnapshotDate ?? '';
-  const sanitizationVersion = meta?.catalogSanitizationVersion ?? '';
-  const sanitizedAt = meta?.catalogSanitizedAt ?? '';
-  const disclosureNotice = meta?.catalogDisclosureNotice ?? '';
+  const localizedMeta = useMemo(() => {
+    if (!meta || !translation) return meta;
+    const m = translation.meta;
+    return {
+      ...meta,
+      catalogDatasetScope: m.datasetScope || meta.catalogDatasetScope,
+      catalogDatasetNote: m.datasetNote || meta.catalogDatasetNote,
+      catalogDisclosureNotice: m.disclosureNotice || meta.catalogDisclosureNotice,
+      catalogAnnotationLegend: (meta.catalogAnnotationLegend ?? []).map((entry) => ({
+        ...entry,
+        catalogLegendKey: translation.markers?.[entry.catalogLegendKey] ?? entry.catalogLegendKey,
+        catalogLegendMeaning:
+          m.annotationLegend[entry.catalogLegendKey]?.meaning || entry.catalogLegendMeaning,
+        catalogLegendUsage:
+          m.annotationLegend[entry.catalogLegendKey]?.usage || entry.catalogLegendUsage,
+      })),
+      catalogEvidenceLegend: (meta.catalogEvidenceLegend ?? []).map((entry) => ({
+        ...entry,
+        catalogEvidenceMeaning:
+          m.evidenceLegend[entry.catalogEvidenceGrade]?.meaning || entry.catalogEvidenceMeaning,
+        catalogEvidenceChinaClaimable:
+          m.evidenceLegend[entry.catalogEvidenceGrade]?.chinaClaimable ||
+          entry.catalogEvidenceChinaClaimable,
+        catalogEvidenceHandling:
+          m.evidenceLegend[entry.catalogEvidenceGrade]?.handling || entry.catalogEvidenceHandling,
+      })),
+      catalogDataGaps: (meta.catalogDataGaps ?? []).map((gap) => ({
+        ...gap,
+        catalogGapItem: m.dataGaps[gap.catalogGapId]?.item || gap.catalogGapItem,
+        catalogGapStatus: m.dataGaps[gap.catalogGapId]?.status || gap.catalogGapStatus,
+        catalogGapImpact: m.dataGaps[gap.catalogGapId]?.impact || gap.catalogGapImpact,
+        catalogGapAction: m.dataGaps[gap.catalogGapId]?.action || gap.catalogGapAction,
+      })),
+    };
+  }, [meta, translation]);
+
+  const annotationLegend = localizedMeta?.catalogAnnotationLegend ?? [];
+  const evidenceLegend = localizedMeta?.catalogEvidenceLegend ?? [];
+  const dataGaps = localizedMeta?.catalogDataGaps ?? [];
+  const ingredientAxis = localizedMeta?.catalogIngredientAxis ?? [];
+  const ingredientAxisNote = localizedMeta?.catalogIngredientAxisNote ?? '';
+  const datasetScope = localizedMeta?.catalogDatasetScope ?? '';
+  const datasetNote = localizedMeta?.catalogDatasetNote ?? '';
+  const snapshotDate = localizedMeta?.catalogSnapshotDate ?? '';
+  const sanitizationVersion = localizedMeta?.catalogSanitizationVersion ?? '';
+  const sanitizedAt = localizedMeta?.catalogSanitizedAt ?? '';
+  const disclosureNotice = localizedMeta?.catalogDisclosureNotice ?? '';
 
   const activeCategoryName = categoryId
     ? railOptions.find((option) => option.id === categoryId)?.name ?? ''
@@ -209,8 +268,8 @@ export default function PeptideCatalogPage() {
         subtitle={t(`${NS}.subtitle`)}
         stats={stats}
         sourceLabel={t(`${NS}.sourceLabel`)}
-        sourceValue={data?.catalogDatasetSource ?? '—'}
-        sourceLang="zh-CN"
+        sourceValue={translation?.meta.datasetSource || data?.catalogDatasetSource || '—'}
+        sourceLang={translation?.meta.datasetSource ? i18n.language : 'zh-CN'}
       >
         <div className="catalog-legend">
           <h2 className="catalog-legend__title">{t(`${NS}.evidenceLegendTitle`)}</h2>
@@ -371,6 +430,7 @@ export default function PeptideCatalogPage() {
                     <li key={item.catalogItemId}>
                       <CatalogCard
                         variant="index"
+                        contentLang={metaLang}
                         item={item}
                         to={localePath(`${ROUTE}/${item.catalogItemId}`, i18n.language)}
                         lang={i18n.language}
@@ -404,7 +464,7 @@ export default function PeptideCatalogPage() {
           {datasetScope ? (
             <div className="catalog-notes__block">
               <h3 className="catalog-notes__block-title">{t(`${NS}.dataNotesScopeTitle`)}</h3>
-              <p className="catalog-notes__scope" lang="zh-CN">
+              <p className="catalog-notes__scope" lang={metaLang}>
                 {datasetScope}
               </p>
             </div>
@@ -418,7 +478,7 @@ export default function PeptideCatalogPage() {
               <summary className="catalog-notes__details-summary">
                 {t(`${NS}.datasetNoteTitle`)}
               </summary>
-              <p className="catalog-notes__details-body" lang="zh-CN">
+              <p className="catalog-notes__details-body" lang={metaLang}>
                 {datasetNote}
               </p>
             </details>
@@ -446,7 +506,7 @@ export default function PeptideCatalogPage() {
               ) : null}
               {disclosureNotice ? (
                 // 数据层固定披露文案（中文原文），与上方界面文案并列展示
-                <p className="catalog-notes__scope" lang="zh-CN">
+                <p className="catalog-notes__scope" lang={metaLang}>
                   {disclosureNotice}
                 </p>
               ) : null}
@@ -467,9 +527,9 @@ export default function PeptideCatalogPage() {
                 <tbody>
                   {annotationLegend.map((entry, index) => (
                     <tr key={`${entry.catalogLegendKey}-${index}`}>
-                      <td lang="zh-CN">{entry.catalogLegendKey}</td>
-                      <td lang="zh-CN">{entry.catalogLegendMeaning}</td>
-                      <td lang="zh-CN">{entry.catalogLegendUsage}</td>
+                      <td lang={metaLang}>{entry.catalogLegendKey}</td>
+                      <td lang={metaLang}>{entry.catalogLegendMeaning}</td>
+                      <td lang={metaLang}>{entry.catalogLegendUsage}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -492,10 +552,10 @@ export default function PeptideCatalogPage() {
                 <tbody>
                   {evidenceLegend.map((entry, index) => (
                     <tr key={`${entry.catalogEvidenceGrade}-${index}`}>
-                      <td lang="zh-CN">{entry.catalogEvidenceGrade}</td>
-                      <td lang="zh-CN">{entry.catalogEvidenceMeaning}</td>
-                      <td lang="zh-CN">{entry.catalogEvidenceChinaClaimable}</td>
-                      <td lang="zh-CN">{entry.catalogEvidenceHandling}</td>
+                      <td lang={metaLang}>{translation?.tags[entry.catalogEvidenceGrade] ?? entry.catalogEvidenceGrade}</td>
+                      <td lang={metaLang}>{entry.catalogEvidenceMeaning}</td>
+                      <td lang={metaLang}>{entry.catalogEvidenceChinaClaimable}</td>
+                      <td lang={metaLang}>{entry.catalogEvidenceHandling}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -527,17 +587,17 @@ export default function PeptideCatalogPage() {
                         className={isP0 ? 'catalog-notes__row--p0' : undefined}
                       >
                         <td lang="zh-CN">{entry.catalogGapId}</td>
-                        <td lang="zh-CN">{entry.catalogGapItem}</td>
-                        <td lang="zh-CN">{entry.catalogGapStatus}</td>
-                        <td lang="zh-CN">{entry.catalogGapImpact}</td>
-                        <td lang="zh-CN">{entry.catalogGapAction}</td>
+                        <td lang={metaLang}>{entry.catalogGapItem}</td>
+                        <td lang={metaLang}>{entry.catalogGapStatus}</td>
+                        <td lang={metaLang}>{entry.catalogGapImpact}</td>
+                        <td lang={metaLang}>{entry.catalogGapAction}</td>
                         <td>
                           <span
                             className={`catalog-notes__priority${
                               isP0 ? ' catalog-notes__priority--p0' : ''
                             }`}
                           >
-                            {entry.catalogGapPriority}
+                            {translation?.priorities[entry.catalogGapPriority] ?? entry.catalogGapPriority}
                           </span>
                         </td>
                       </tr>
@@ -575,7 +635,7 @@ export default function PeptideCatalogPage() {
                 </tbody>
               </NotesTable>
               {ingredientAxisNote ? (
-                <p className="catalog-notes__scope" lang="zh-CN">
+                <p className="catalog-notes__scope" lang={metaLang}>
                   {ingredientAxisNote}
                 </p>
               ) : null}

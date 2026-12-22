@@ -107,6 +107,16 @@ export interface NewsDetail extends NewsListItem {
   geo?: NewsGeo | null;
   /** 中文（canonical）slug；任何语言页都返回，用于生成 hreflang 的中文条目 */
   canonicalSlug?: string | null;
+  /** 机器翻译披露：当前语言版本由 MT 生成时非空（发布前必须人工校订） */
+  machineTranslated?: MachineTranslated | null;
+}
+
+/** 机器翻译披露信息（公开页据此显示「机器翻译 + 人工校订」说明） */
+export interface MachineTranslated {
+  /** 机器翻译生成时间（ISO UTC） */
+  generatedAt: string | null;
+  /** 人工校订时间（ISO UTC）；发布前置条件，故已上线内容必有值 */
+  reviewedAt: string | null;
 }
 
 export interface NewsPage<T> {

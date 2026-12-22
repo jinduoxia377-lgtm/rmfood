@@ -921,3 +921,219 @@ public, max-age=0, s-maxage=60, must-revalidate
 | `pytest tests/test_news_public_api.py + test_news_admin_api.py + test_news_geo_api.py` | **47 通过** |
 | 公开详情实测 | `geo` 五字段齐备、`canonicalSlug` 正确、`geo_target_queries` 未泄漏 |
 | 管理端实测 | A29/A31 返回完整译文投影；`base_updated_at` 过期 → 409 `EDIT_CONFLICT` |
+
+## 变更记录 · 第六轮（2026-12-22，v1.3 自动机器翻译）
+
+### 1. 数据模型：译文新增 5 个 MT 元数据列
+
+迁移 `backend/alembic/versions/20261222_000003_add_translation_mt_meta.py`，给 `news_article_translations` 新增五个**全部可空**的列（人工撰写的译文这五列保持 `NULL`，行为与 v1.2 完全一致）：
+
+| 列 | 说明 |
+|:---|:---|
+| `mt_provider` | 生成方 |
+| `mt_model` | 模型标识 |
+| `mt_generated_at` | 生成时间 |
+| `mt_reviewed_at` | 人工校订通过时间 |
+| `mt_reviewed_by` | 校订人 `users.id`（不建外键，与审计日志保持解耦） |
+
+派生状态 `mt_status` **不落库**，由模型属性按时间戳计算：
+
+| `mt_status` | 条件 | 含义 |
+|:---|:---|:---|
+| `None` | `mt_generated_at IS NULL` | 人工撰写，不受 MT 闸门约束 |
+| `pending_review` | 有 `mt_generated_at`、无 `mt_reviewed_at` | 机器生成，待人工校订 |
+| `reviewed` | 两者都有 | 已校订，可发布 |
+
+不落库的理由：状态是几个时间戳的函数，一旦落库，每次写 `mt_*` 都得同步维护一列，迟早出现「状态列说已校订、时间戳说没校订」的不一致。
+
+### 2. 新服务 `app/services/news_mt_service.py`
+
+**职责：只产出 payload，不写库。** 落库仍走既有的 A29 upsert 链路——生成与保存分离，「生成失败」不会留下半条脏数据，也便于把上游故障与写库故障分开定位。
+
+**提示词规则**（写死在服务里，不交给调用方）：
+
+- 保结构：Markdown 的标题层级、列表、表格、代码块结构保持不变；
+- 保链接：源文中的 URL 原样保留；
+- 保数字：剂量、日期、百分比、法规编号一律不改写；
+- **禁止编造源文没有的字段**：源文没有 FAQ / 要点 / 实体，就不要「顺手补全」。
+
+**`_normalize(raw, source_keys=...)` 硬过滤**：模型输出先过一道白名单，`source_keys` 里没有的字段一律丢弃。模型很乐意「帮我把空字段补上」，这是最危险的一类幻觉——把编造的内容翻成外文，读者完全看不出来。
+
+**`_lost_urls` 链接保全校验**：源文 URL 集合与译文 URL 集合求差；有丢失 → **重试一次** → 仍丢失则 422 `MT_LINK_LOST`。丢链接是最容易被忽略的翻译劣化。
+
+**错误码**：
+
+| 码 | HTTP | 场景 |
+|:---|:---|:---|
+| `MT_UNAVAILABLE` | 503 | 未配置 MT 通道 |
+| `MT_UPSTREAM_ERROR` | 502 | 上游超时 / 5xx |
+| `MT_INVALID_OUTPUT` | 422 | 归一化后仍不可用 |
+| `MT_SOURCE_EMPTY` | 400 | 中文稿没有可译内容 |
+| `MT_LOCALE_UNSUPPORTED` | 400 | 非 en / de |
+| `MT_STALE_SOURCE` | 409 | 生成期间该译文被他人修改 / 创建 / 删除（见 §9） |
+| `MT_CREDENTIAL_INVALID` | 503 | 上游拒绝当前凭证（401/403），重试无效，必须换 Key（见 §10） |
+
+### 3. A33 / A34
+
+**A33 `POST /api/v1/admin/news/{id}/translations/{locale}/machine-translate`**
+
+- 权限 `news:update`；body `{overwrite}`。
+- 闸门：译文**已发布** → 409 `TRANSLATION_PUBLISHED`（不能覆盖线上译文，要重译先下线）；已有译文且**已人工校订**、`overwrite=false` → 409 `MT_OVERWRITE_FORBIDDEN`（重译会丢弃校订结果，必须显式确认）。待审或人工草稿可直接覆盖，不需要 `overwrite`。前端已做确认弹窗，这里是双保险——API 必须自己守得住。
+- slug 规则：**已有译文沿用原 slug**（保住线上 URL 与外部链接）；新译文用文章 slug；冲突时依次追加 `-2` … `-20`。
+
+**A34 `POST …/translations/{locale}/review`**（前缀同 A33）
+
+- 权限 `news:review`；body `{notes}`。
+- **幂等**：重复调用不报错；第二次起**保留首次校订时间与校订人**（谁第一个签字就记谁，不被后到的确认覆盖）。
+- 人工撰写的译文（`mt_status` 为 `None`）→ 409 `NOT_MACHINE_TRANSLATED`：这个端点只用于校订机器稿，不该成为「给任意译文盖个已校订章」的通道。
+
+### 4. 发布闸门
+
+`publish_translation` 在 `mt_status == pending_review` 时返回 409 `TRANSLATION_NEEDS_REVIEW`。
+
+前端禁用按钮是**体验**，这里才是**闸门**：直接打 API、脚本批量发布、前端漏判，都必须被这一层挡住。
+
+### 4.1 本轮未做（记录在案）
+
+- **机翻频率限制**：A33 每次调用都是一次真实 LLM 请求（含费用），目前只靠 `news:update` 权限与前端按钮防重复点击，没有按用户 / 文章的冷却窗口或配额。批量重译多篇文章时要注意成本。
+- **提示词注入**：中文稿正文是用户输入，会进入提示词。当前防线是输出侧的硬约束（`_normalize` 白名单 + 链接保全 + 长度截断）与人工校订闸门，而不是试图在输入侧过滤。
+- **未做 MT 译文与中文稿的漂移检测**：中文稿改版后，已校订的外文稿不会自动回到待审。若中文侧改的是事实性内容，需要人工重新机翻。
+
+### 5. 投影与公开披露
+
+- `project_translation_full` 新增 6 个字段：`mt_provider` / `mt_model` / `mt_generated_at` / `mt_reviewed_at` / `mt_reviewed_by` / 派生 `mt_status`。
+- `news_service._build_detail` 新增 `machineTranslated: {generatedAt, reviewedAt} | null`：机器稿给时间，人工稿给 `null`，公开页据此决定是否渲染披露行（见 `02-frontend.md` §21.5）。
+
+### 6. 审计
+
+| 动作 | 审计 action | 级别 |
+|:---|:---|:---|
+| 自动翻译生成 | `translation_machine_translate` | UPDATE |
+| 人工校订通过 | `translation_review` | APPROVE |
+
+两者都要能回答「这段外文是谁、用哪个模型、什么时候生成的，又是谁批准上线的」——机器翻译的合规追溯不能只靠时间戳。
+
+### 7. 本轮验证
+
+| 检查项 | 结果 |
+|:---|:---|
+| `alembic upgrade head` | 已应用 `20261222_000003`（`alembic current` = head，5 列均存在） |
+| `pytest`（news 六件套） | **88 passed**，其中 `test_news_mt_api.py` **15 项** |
+| A33 错误码矩阵 | 503 `MT_UNAVAILABLE` / 422 `MT_INVALID_OUTPUT` / 422 `MT_LINK_LOST` 各 1 项通过 |
+| 发布闸门（待审 → 409） | 通过：`TRANSLATION_NEEDS_REVIEW` |
+| A34 幂等与 `NOT_MACHINE_TRANSLATED` | 通过（重复确认保留首次校订时间/人） |
+| 保真过滤 | 通过：源文没有的 `seo_keywords` / `geo_*` 即使模型编造也不落库 |
+| 真实上游联调 | 09:06（de）/ 09:12（en）两次真实机翻成功；11:20 起上游 401，凭证问题 |
+
+新增测试文件 `backend/tests/test_news_mt_api.py` 用打桩 LLM（`monkeypatch` 替换
+`news_mt_service.llm_service`）覆盖：机翻→待审→校订→发布全链路、覆盖闸门、上游异常、
+保真过滤、权限矩阵、公开披露。**打桩点必须在 `news_mt_service` 模块上**——它按名字绑定了
+单例，patch `app.services.llm_service.llm_service` 不会生效。
+
+顺带修掉一个 v1.2 遗留：`test_news_models.py` 的 `EXPECTED_COLUMNS` 没跟上 GEO 六列，
+导致 `test_columns_match_documented_spec` 对 `news_articles` / `news_article_translations`
+长期失败；本轮把 GEO 与 MT 两批列一起补齐。
+
+### 8. 错误信息可诊断性
+
+`MT_UPSTREAM_ERROR` 的 message 现在**带上上游原文**（截断 300 字符）：
+
+```
+机器翻译服务调用失败：API 认证失败 (401 Unauthorized): This token status is unavailable (request id: ...)
+```
+
+「凭证失效」和「我们写错了」在运维层面是完全不同的两件事，只回一个
+`RuntimeError` 会让人先去翻代码。
+
+## 变更记录 · 第七轮（2026-12-22，v1.3 复审修复）
+
+独立复审（只读）在第六轮代码里找出 6 个真实缺陷，逐个修掉并补了用例。
+
+### 1. A33 生成期间被改写 → 静默覆盖他人成果（严重）
+
+一次机翻要几十秒。原实现只在**生成前**判闸门，生成完直接 upsert：
+期间别人保存的人工修改、点的校订、甚至发布的线上译文，都会被机器稿覆盖，
+`mt_reviewed_at` 被清空、`is_published` 仍为 True → **未校订的机翻稿直接上线**。
+
+修法两层：
+
+- 生成前记下 `row.updated_at`，生成后用**只取列**的查询复检
+  （`select(id, updated_at, is_published)`——ORM 身份映射会直接返回旧对象，读不到别人的提交）：
+  行被创建 / 删除 / `updated_at` 变化 / 已发布 → 409 `MT_STALE_SOURCE` 或 `TRANSLATION_PUBLISHED`。
+- `upsert_translation` 的 `mt_meta` 分支再兜一层：写入已发布译文直接 409（纵深防御）。
+
+用例：`test_machine_translate_rejects_stale_edit`（并发人工修改不被覆盖）、
+`test_machine_translate_rejects_publish_during_generation`。
+
+### 2. 引用 URL 可被模型改写（数据可信度）
+
+`_lost_urls` 只校验正文链接，`geo_citations` 的 URL 只要形如 `http(s)://` 就放行。
+模型「顺手修正」来源链接（去 utm、换域名、翻译路径）会让读者点到不存在的来源——
+比丢链接更隐蔽。
+
+修法：`_clean_citations(value, allowed_urls)` 与源文引用 URL 集合比对，不匹配**整条丢弃**并记 warning。
+
+### 3. 死常量 `MT_DEADLINE_SECONDS` → 真兜底
+
+原常量定义了却没使用，注释却声称「整体兜底」。现在用
+`asyncio.wait_for(chat(...), timeout=MT_DEADLINE_SECONDS)` 真正兜住
+「连上了但一直不吐字」；超时 → 502 `MT_UPSTREAM_ERROR`（文案写明超时秒数）。
+
+### 4. 重试原因不再误报
+
+第一轮丢链接、第二轮返回非法 JSON 时，原实现沿用上一轮的 `lost` → 报成
+`MT_LINK_LOST`，运维会去查链接而不是查模型输出。现在每轮重置 `lost` 与
+`invalid_output` 标记，按最后一轮的真实原因报错。
+
+### 5. 审计补足可追责字段
+
+`translation_machine_translate` 的 details 增加 `overwrite` 与 `previous_mt_status`：
+能回答「这次机翻是不是覆盖了某人的校订结论」，而不只是「谁点了机翻」。
+
+### 6. 已知缺口（记录在案，本轮不修）
+
+**删除重建可绕过「待审」闸门**：A30 允许删除待审机翻稿，随后 A29 用同样的正文
+重建该语言版本 → 新行 `mt_*` 全空 → `mt_status=None` → 可直接发布。
+现实约束是 RBAC：EDITOR 能删不能发，REVIEWER 能发不能删，同时具备两者只有 ADMIN
+（ADMIN 本来就能审批一切）。因此这是**管理员权限内的操作**，不是越权；
+但「编辑删掉机翻稿、人工粘贴后由审核人发布」这条洗稿路径无法从技术上区分。
+若要堵死，需要给译文加修订快照并禁止无痕迹重建——超出本轮范围。
+
+## 变更记录 · 第八轮（2026-12-22，v1.3.2 凭证失效可诊断）
+
+### 事故：LLM 凭证被服务商停用，报错却指向错的控制台
+
+现象：点「自动翻译」返回 502，文案写「API 认证失败 (401 Unauthorized): This token status is
+unavailable」，接着提示「Key 应在 **https://platform.deepseek.com/** 获取」。
+
+排查结论（逐层验证，不是猜）：
+
+| 环节 | 结论 |
+|:--|:--|
+| 数据库存的 Key | 解密成功，`sk-JNt5…`（51 位，纯 ASCII），与 `.env` 里的 `OPENAI_API_KEY` **完全一致** |
+| 存储/解密链路 | 无截断、无掩码写回、无 `*` 污染——「前端配置面板没保存完整」的假设不成立 |
+| 上游 `/models` 与 `/chat/completions` | 两者都 401 `AgnesAI_error: This token status is unavailable` |
+| 另一份配置 `llm_user_key_1` | 同一枚 Key，同样 401 |
+| 结论 | **服务商侧把该 token 停用了**；本机没有任何可用替代 Key（无 DeepSeek/Ollama 等），因此代码无法自行恢复机翻 |
+
+真正属于我们的缺陷是**诊断信息**：401 的排查提示把「去 DeepSeek 控制台换 Key」写死在代码里，
+而运行时配的是 Agnes AI 网关，等于把人指向错的地方。
+
+### 修法
+
+1. `llm_service._auth_hint_text(base_url)`：按**实际配置的 base_url** 推导服务商控制台
+   （deepseek / agnes / zhipu / dashscope / openai），认不出就退回主机名。
+2. `news_mt_service._upstream_failure(detail)`：把上游异常分成两类——
+   - 401/403（`invalid api key`、`token status is unavailable` 等特征）→
+     **503 `MT_CREDENTIAL_INVALID`**，文案写明「`<主机>` 拒绝了当前凭证，重试无效，请更新 LLM Key」；
+   - 其它 → 502 `MT_UPSTREAM_ERROR`（保留上游原文）。
+   两者对使用者的含义不同：前者再点一万次也没用，后者值得重试。
+3. `_upstream_host()` 全程 `getattr` 防御：这段代码只在**报错路径**上跑，
+   它自己抛异常会把 503 变成 500，把最关键的运维信息弄丢（本轮就踩到一次，
+   用打桩 LLM 复现出 500，已由 `test_credential_failure_is_reported_as_unavailable` 钉住）。
+
+### 运维动作（非代码）
+
+要让机翻恢复，必须换一枚可用 Key：在 LLM 配置面板（或 `backend/.env` 的
+`OPENAI_API_KEY` + `OPENAI_BASE_URL`）填入有效 Key 后，点一次「自动翻译」验证；
+面板会把凭证类失败常驻标红并禁用入口，换 Key 后刷新页面即可解除。

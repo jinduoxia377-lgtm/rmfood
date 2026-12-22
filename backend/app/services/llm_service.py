@@ -13,6 +13,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, AsyncIterator
+from urllib.parse import urlparse
 
 import httpx
 
@@ -329,6 +330,27 @@ class LLMConfig:
     key_from_db: bool = False
     # 用户级密钥隔离：该实例属于哪个用户（None = 全局实例）
     user_id: int | None = None
+
+
+def _auth_hint_text(base_url: str | None) -> str:
+    """401 的排查提示要指向**当前配置的服务商**。
+
+    原实现写死 ``https://platform.deepseek.com/``，但运行时可能配的是别家网关
+    （例如 Agnes AI 的 apihub）——把运维指向错的控制台，比不给提示更浪费时间。
+    """
+    url = (base_url or "").strip()
+    host = urlparse(url).netloc or url or "未配置的服务地址"
+    consoles = (
+        ("deepseek", "https://platform.deepseek.com/"),
+        ("agnes", "https://apihub.agnes-ai.com/"),
+        ("zhipu", "https://open.bigmodel.cn/"),
+        ("dashscope", "https://dashscope.console.aliyun.com/"),
+        ("qwen", "https://dashscope.console.aliyun.com/"),
+        ("openai", "https://platform.openai.com/api-keys"),
+    )
+    lower = url.lower()
+    console = next((console for key, console in consoles if key in lower), host)
+    return f"当前服务商 {host}，Key 请到 {console} 获取或续期"
 
 
 @dataclass
@@ -752,7 +774,7 @@ class LLMService:
                 raise RuntimeError(
                     f"API 认证失败 (401 Unauthorized): {error_detail}。"
                     f"\n请检查：\n"
-                    f"1. API Key 是否正确（应在 https://platform.deepseek.com/ 获取有效 Key）\n"
+                    f"1. API Key 是否正确（{_auth_hint_text(self.config.base_url)}）\n"
                     f"2. 是否已充值账户余额\n"
                     f"3. 前端配置面板中的 Key 是否完整保存"
                 ) from e

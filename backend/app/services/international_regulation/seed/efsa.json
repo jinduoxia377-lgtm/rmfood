@@ -1,0 +1,7 @@
+{
+  "retrieved_at": "2026-12-22T00:00:00+08:00",
+  "source_url": "https://www.efsa.europa.eu/en/efsajournal",
+  "license_note": "EFSA public scientific output; reuse is subject to EFSA's copyright and reuse policy.",
+  "note": "No records were ingested because the live source was unreachable or did not return a parseable JSON list from the build environment. Records must only be added from official EFSA publications, with a citation and retrieval date.",
+  "records": []
+}

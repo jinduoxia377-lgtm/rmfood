@@ -22,6 +22,7 @@ function StatusDot({ status }: { status: DataSource['status'] }) {
     online:  { color: 'var(--color-primary-700, #047857)', label: '在线' },
     syncing: { color: 'var(--color-secondary-700, #1d4ed8)', label: '同步中' },
     update:  { color: 'var(--color-warning-700, #b45309)', label: '已更新' },
+    reference: { color: 'var(--text-secondary)', label: '只读参考' },
   };
   const c = cfg[status];
   return (

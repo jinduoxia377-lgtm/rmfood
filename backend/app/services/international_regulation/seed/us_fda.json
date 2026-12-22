@@ -1,0 +1,82 @@
+{
+  "retrieved_at": "2026-12-22T18:41:00+08:00",
+  "source_url": "https://www.ecfr.gov/",
+  "license_note": "U.S. Code of Federal Regulations (public domain); cited for reference only, not legal advice.",
+  "records": [
+    {
+      "external_id": "US-21CFR184",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "21 CFR Part 184 — Direct food substances affirmed as GRAS",
+      "status": "in force",
+      "decision_date": null,
+      "summary": "美国直接食品物质 GRAS  affirmation 法规；多肽/蛋白水解物若属于已确认 GRAS 的物质，可按 21 CFR 184 使用，否则需走 GRAS 通知或食品添加剂申请路径。",
+      "details": {
+        "jurisdiction": "United States",
+        "instrument_number": "21 CFR 184",
+        "official_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-184",
+        "applies_to": ["食源活性多肽（GRAS 物质）"],
+        "key_requirements": [
+          "物质须列入 21 CFR 184 或经 GRAS 认定",
+          "使用条件不得超出法规规定的用途与用量",
+          "新用途可能触发 GRAS 通知或食品添加剂申请"
+        ],
+        "verified_from": "eCFR 官方页面（页面可达）"
+      },
+      "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-184",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "U.S. Code of Federal Regulations (public domain); cited for reference only."
+    },
+    {
+      "external_id": "US-21CFR170",
+      "record_type": "regulation_instrument",
+      "topic": "general",
+      "title": "21 CFR Part 170 — Food additives",
+      "status": "in force",
+      "decision_date": null,
+      "summary": "美国食品添加剂的一般法规框架，规定食品添加剂的定义、安全评估与申请程序；不在 GRAS 范围内的多肽或植物提取物通常按食品添加剂管理。",
+      "details": {
+        "jurisdiction": "United States",
+        "instrument_number": "21 CFR 170",
+        "official_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-170",
+        "applies_to": ["食源活性多肽", "药食同源"],
+        "key_requirements": [
+          "食品添加剂须经 FDA 批准或符合豁免条件",
+          "须证明在预期使用条件下安全",
+          "使用须符合 21 CFR 172/173 等具体规定"
+        ],
+        "verified_from": "eCFR 官方页面（页面可达）"
+      },
+      "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-170",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "U.S. Code of Federal Regulations (public domain); cited for reference only."
+    },
+    {
+      "external_id": "US-21CFR190-6",
+      "record_type": "regulation_instrument",
+      "topic": "homology",
+      "title": "21 CFR 190.6 — Notification of a new dietary ingredient (NDI)",
+      "status": "in force",
+      "decision_date": null,
+      "summary": "美国膳食补充剂新膳食成分（NDI）通知程序；药食同源植物原料若未在 1994 年 10 月 15 日前作为膳食补充剂上市，通常须在上市前 75 日提交 NDI 通知。",
+      "details": {
+        "jurisdiction": "United States",
+        "instrument_number": "21 CFR 190.6",
+        "official_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-190/subpart-B/section-190.6",
+        "applies_to": ["药食同源（膳食补充剂）"],
+        "key_requirements": [
+          "新膳食成分须在上市前 75 日通知 FDA",
+          "须提交安全性证据",
+          "1994 年前已上市的膳食成分可豁免"
+        ],
+        "verified_from": "eCFR 官方页面（页面可达）"
+      },
+      "source_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-190/subpart-B/section-190.6",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "U.S. Code of Federal Regulations (public domain); cited for reference only."
+    }
+  ]
+}

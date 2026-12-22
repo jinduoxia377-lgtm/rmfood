@@ -1,0 +1,7 @@
+{
+  "retrieved_at": "2026-12-22T00:00:00+08:00",
+  "source_url": "https://www.fda.gov/food/generally-recognized-safe-gras/gras-notice-inventory",
+  "license_note": "U.S. FDA public GRAS notice inventory; U.S. Government work, not subject to copyright in the United States.",
+  "note": "No records were ingested because the live source was unreachable or did not return a parseable JSON list from the build environment. Records must only be added from official FDA publications, with a citation and retrieval date.",
+  "records": []
+}

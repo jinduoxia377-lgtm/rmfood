@@ -114,17 +114,14 @@ describe('公开版脱敏门禁', () => {
     expect(findConfidentialHits('120 ℃').length).toBeGreaterThan(0);
   });
 
-  it('脱敏元信息齐全：版本 / 时间 / 规则引用 / 披露声明 / 条目哈希', () => {
+  it('脱敏元信息齐全：版本 / 时间 / 披露声明（内部对账字段已移出公开 JSON）', () => {
     const meta = catalog._meta as Record<string, unknown>;
-    expect(meta.catalogSanitizationVersion).toBe('SAN-V1.1');
+    expect(meta.catalogSanitizationVersion).toBe('SAN-V1.2');
     expect(typeof meta.catalogSanitizedAt).toBe('string');
     expect(String(meta.catalogSanitizedAt)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
-    expect(meta.catalogSanitizationRulesRef).toBe('docs/security/peptide-catalog-sanitization-rules.md');
     expect(String(meta.catalogDisclosureNotice)).toContain('企业机密');
-
-    const hashes = meta.catalogSourceHashes as Record<string, string>;
-    expect(Object.keys(hashes)).toHaveLength(24);
-    for (const value of Object.values(hashes)) expect(value).toMatch(/^[0-9a-f]{12}$/);
+    expect(meta.catalogSanitizationRulesRef).toBeUndefined();
+    expect(meta.catalogSourceHashes).toBeUndefined();
   });
 
   it('已删除键与原工艺字段不再出现', () => {
@@ -142,18 +139,22 @@ describe('公开版脱敏门禁', () => {
     expect(keys.has('confidentialityNote')).toBe(true);
   });
 
-  it('内部 24 条均有合规的 processOverview 与固定 confidentialityNote', () => {
+  it('内部 24 条均有固定 confidentialityNote；processOverview 按停渲染键公开 16 条', () => {
     const items = catalog.catalogCategories
       .flatMap((category) => category.catalogCategoryItems)
       .filter((item) => Number(item.catalogItemCode.slice(3)) <= 24);
     expect(items).toHaveLength(24);
+    const withoutOverview = ['LP-01', 'LP-05', 'LP-10', 'LP-14', 'LP-16', 'LP-18', 'LP-19', 'LP-23'];
     for (const item of items) {
-      const overview = item.catalogItemDetailFields.find((field) => field.catalogFieldKey === 'processOverview')!;
-      expect(overview).toBeTruthy();
-      expect(overview.catalogFieldValue.startsWith('工艺类型：')).toBe(true);
-      expect(overview.catalogFieldValue.length).toBeGreaterThan(0);
-      expect(overview.catalogFieldValue.length).toBeLessThanOrEqual(120);
-      expect(overview.catalogFieldValue).not.toContain('Alcalase');
+      const overview = item.catalogItemDetailFields.find((field) => field.catalogFieldKey === 'processOverview');
+      if (withoutOverview.includes(item.catalogItemCode)) {
+        expect(overview, item.catalogItemCode).toBeUndefined();
+      } else {
+        expect(overview, item.catalogItemCode).toBeTruthy();
+        expect(overview!.catalogFieldValue.startsWith('工艺类型：')).toBe(true);
+        expect(overview!.catalogFieldValue.length).toBeLessThanOrEqual(120);
+        expect(overview!.catalogFieldValue).not.toContain('Alcalase');
+      }
 
       const note = item.catalogItemDetailFields.find((field) => field.catalogFieldKey === 'confidentialityNote')!;
       expect(note.catalogFieldValue).toBe(
@@ -166,12 +167,17 @@ describe('公开版脱敏门禁', () => {
     const items = catalog.catalogCategories
       .flatMap((category) => category.catalogCategoryItems)
       .filter((item) => Number(item.catalogItemCode.slice(3)) <= 24);
+    let withQuality = 0;
     for (const item of items) {
-      const quality = item.catalogItemDetailFields.find((field) => field.catalogFieldKey === 'qualityAttributes')!;
-      expect(quality.catalogFieldValue.length).toBeGreaterThan(0);
-      expect(quality.catalogFieldValue).not.toMatch(/m\/z\s*\d/);
+      const quality = item.catalogItemDetailFields.find((field) => field.catalogFieldKey === 'qualityAttributes');
+      if (quality) {
+        withQuality += 1;
+        expect(quality.catalogFieldValue.length).toBeGreaterThan(0);
+        expect(quality.catalogFieldValue).not.toMatch(/m\/z\s*\d/);
+      }
       const release = item.catalogItemDetailFields.find((field) => field.catalogFieldKey === 'releaseSpec')!;
       expect(release.catalogFieldValue.length).toBeGreaterThan(0);
     }
+    expect(withQuality).toBe(23);
   });
 });

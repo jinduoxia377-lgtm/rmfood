@@ -302,6 +302,8 @@ export default function NewsEditorPage() {
   const role = String(user?.role ?? '').toLowerCase();
   const canReview = role === 'reviewer' || role === 'admin';
   const canPublish = role === 'reviewer' || role === 'admin';
+  // 机器翻译只要求 news:update（EDITOR / REVIEWER / ADMIN 都有），审核另需 news:review
+  const canTranslate = role === 'editor' || canReview;
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [detail, setDetail] = useState<AdminNewsDetail | null>(null);
@@ -1234,8 +1236,11 @@ export default function NewsEditorPage() {
           <NewsTranslationPanel
             articleId={articleId}
             articleStatus={detail?.status ?? 'draft'}
+            loading={translationsLoading}
             canPublish={canPublish}
             canDelete={role === 'admin'}
+            canTranslate={canTranslate}
+            canReview={canReview}
             source={translationSource}
             translations={translations ?? []}
             onSaved={mergeTranslation}

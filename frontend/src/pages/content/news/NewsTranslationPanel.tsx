@@ -8,6 +8,8 @@
  *  - **乐观锁**：回传 `base_updated_at`，收到 409 EDIT_CONFLICT 就停止自动保存并提示重新加载，
  *    避免两个编辑互相把对方内容静默覆盖。
  *  - **不渲染 portal**：由父层 createPortal 到 body，这里只负责面板内容与焦点管理。
+ *  - **机器翻译（v1.3）**：一键 LLM 生成 en/de 草稿，落库即标记「机器翻译待审」；
+ *    待审稿发布按钮禁用，审核人点「标记为已校订」后才可发布（与后端 409 对齐）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
@@ -19,6 +21,9 @@ import {
   Pencil,
   RefreshCw,
   Send,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,7 +32,9 @@ import type { i18n as I18nInstance } from 'i18next';
 import {
   deleteTranslation,
   listTranslations,
+  machineTranslateTranslation,
   publishTranslation,
+  reviewTranslation,
   upsertTranslation,
   type ArticleTranslation,
 } from '@/api/newsAdmin';
@@ -41,14 +48,24 @@ import { NewsFaq, NewsGeoSummary, NewsSources } from '@/pages/news/components/Ne
 import NewsGeoPanel from './NewsGeoPanel';
 import NewsMarkdownEditor from './NewsMarkdownEditor';
 import {
+  EMPTY_MT_INFO,
   TRANSLATION_LOCALES,
   copySourceIntoDraft,
   emptyTranslationForm,
+  formatMtTime,
+  isMtInfoEqual,
+  isMtPending,
+  isMtUnavailableCode,
+  mtReplacesHumanDraft,
   isTranslationFormEqual,
+  mtBlocksPublish,
+  mtInfoFrom,
+  mtNeedsOverwriteConfirm,
   toTranslationPayload,
   translationCompleteness,
   translationMissingFields,
   translationToForm,
+  type MtInfo,
   type TranslationFormState,
   type TranslationLocale,
   type TranslationSource,
@@ -57,8 +74,14 @@ import {
 export interface NewsTranslationPanelProps {
   articleId: number;
   articleStatus: string;
+  /** 父层译文列表仍在加载：此时面板里的 MT / 草稿状态都是空值，不能据此发起操作 */
+  loading: boolean;
   canPublish: boolean;
   canDelete: boolean;
+  /** 可触发机器翻译（需要 news:update） */
+  canTranslate: boolean;
+  /** 可确认人工校订（需要 news:review） */
+  canReview: boolean;
   source: TranslationSource;
   translations: ArticleTranslation[];
   onSaved: (saved: ArticleTranslation) => void;
@@ -125,8 +148,11 @@ function errorMessageOf(error: unknown, fallback: string): string {
 export default function NewsTranslationPanel({
   articleId,
   articleStatus,
+  loading,
   canPublish,
   canDelete,
+  canTranslate,
+  canReview,
   source,
   translations,
   onSaved,
@@ -160,6 +186,19 @@ export default function NewsTranslationPanel({
   const [showPreview, setShowPreview] = useState(false);
   const [previewI18n, setPreviewI18n] = useState<I18nInstance | null>(null);
   const [busy, setBusy] = useState<'publish' | 'delete' | 'reload' | null>(null);
+  /**
+   * 机器翻译状态按语言各存一份：服务端是唯一真相，但面板不能等父层刷新才更新，
+   * 否则「点完自动翻译 → 徽章不变 → 还能点发布」的错觉会被做出来。
+   */
+  const [mtInfo, setMtInfo] = useState<Record<TranslationLocale, MtInfo>>(() => ({
+    en: mtInfoFrom(translations.find((item) => item.locale === 'en')),
+    de: mtInfoFrom(translations.find((item) => item.locale === 'de')),
+  }));
+  const [mtBusy, setMtBusy] = useState(false);
+  /** 机器翻译结果提示（含模型与耗时），一次性展示 */
+  const [mtNotice, setMtNotice] = useState<string | null>(null);
+  /** 机器翻译能力不可用（凭证失效 / 未配置）：不是本稿的问题，重试没用，直接挡住入口 */
+  const [mtBlocked, setMtBlocked] = useState<{ code: string; message: string } | null>(null);
 
   useEffect(() => {
     if (!showPreview) return;
@@ -231,6 +270,19 @@ export default function NewsTranslationPanel({
         }
       }
       return changed ? next : previous;
+    });
+    // MT 状态是纯服务端派生值：面板打开时 translations 往往还没到（父层先开面板再拉列表），
+    // 只在挂载时 seed 会读到空数组 —— 结果是「已校订」的稿被当成新稿，点自动翻译被后端 409 打回。
+    setMtInfo((previous) => {
+      const next: Record<TranslationLocale, MtInfo> = {
+        en: mtInfoFrom(translations.find((item) => item.locale === 'en')),
+        de: mtInfoFrom(translations.find((item) => item.locale === 'de')),
+      };
+      // 父层在 translations 为 null 时传的是新建的 []，依赖每次渲染都变；
+      // 返回 previous 才能避免「setState → 重渲染 → 再 setState」的死循环
+      return isMtInfoEqual(previous.en, next.en) && isMtInfoEqual(previous.de, next.de)
+        ? previous
+        : next;
     });
   }, [translations, source.slug]);
 
@@ -374,11 +426,115 @@ export default function NewsTranslationPanel({
     window.setTimeout(() => setCopied(false), 2000);
   };
 
+  /** 当前语言的机器翻译状态 */
+  const activeMt = mtInfo[locale];
+  /** 该语言已有落库的人工译文内容（机翻会把它顶掉，而译文没有版本历史） */
+  const existingRow = translations.find((item) => item.locale === locale);
+  const humanDraftAtRisk =
+    Boolean(existingRow) &&
+    Boolean((existingRow?.title ?? '').trim() || (existingRow?.content_markdown ?? '').trim());
+  const mtPending = mtBlocksPublish(activeMt);
+
   const canPublishNow =
     canPublish &&
+    !loading &&
     !draft.conflict &&
+    // 机器稿未经人工校订不得发布（后端同样 409，这里先挡住，别让用户白点）
+    !mtPending &&
     activeMissing.length === 0 &&
     (articleStatus === 'published' || articleStatus === 'archived');
+
+  /** 一键机器翻译：生成 → 落库（待审）→ 覆盖当前草稿 */
+  const handleMachineTranslate = async () => {
+    // 列表没到就点：本地 mtInfo 还是空值，会把「已校订」的稿当成新稿（后端 409）
+    if (loading || mtBusy || busy !== null) return;
+    // 覆盖已校订的稿，或丢弃用户未保存的本地修改 —— 都要先问一句
+    const overwrite = mtNeedsOverwriteConfirm(activeMt);
+    if (overwrite && !window.confirm(t('pages.newsAdmin.translations.mtOverwriteConfirm'))) {
+      return;
+    }
+    if (
+      mtReplacesHumanDraft(activeMt, humanDraftAtRisk) &&
+      !window.confirm(t('pages.newsAdmin.translations.mtReplaceConfirm'))
+    ) {
+      return;
+    }
+    if (draft.dirty && !window.confirm(t('pages.newsAdmin.translations.mtDirtyConfirm'))) {
+      return;
+    }
+    setMtBusy(true);
+    setMtNotice(null);
+    try {
+      const { translation, meta } = await machineTranslateTranslation(articleId, locale, overwrite);
+      setMtBlocked(null);
+      onSaved(translation);
+      setMtInfo((previous) => ({ ...previous, [locale]: mtInfoFrom(translation) }));
+      setDrafts((previous) => ({
+        ...previous,
+        [locale]: {
+          form: { ...translationToForm(translation), locale },
+          dirty: false,
+          saving: false,
+          savedAt: nowLabel(),
+          error: null,
+          conflict: false,
+        },
+      }));
+      editVersionRef.current += 1;
+      setMtNotice(
+        t('pages.newsAdmin.translations.mtDone', {
+          model: meta.mt_model || 'LLM',
+          ms: meta.elapsed_ms,
+        }),
+      );
+    } catch (error) {
+      const code = errorCodeOf(error);
+      const message = errorMessageOf(error, t('pages.newsAdmin.translations.mtError'));
+      // 凭证失效 / 未配置模型：重试一万次也没用，必须让用户知道该找谁改 Key。
+      // 这种情况由常驻横幅统一说明，行内错误就不再重复一遍（两段同样的长文案很吵）。
+      const blocked = isMtUnavailableCode(code);
+      if (blocked) {
+        setMtBlocked({ code: code ?? 'MT_UNAVAILABLE', message });
+      }
+      setDrafts((previous) => ({
+        ...previous,
+        [locale]: {
+          ...previous[locale],
+          error: blocked ? null : message,
+        },
+      }));
+    } finally {
+      setMtBusy(false);
+    }
+  };
+
+  /** 人工校订确认：通过后机器稿才允许发布 */
+  const handleReview = async () => {
+    if (!canReview || busy !== null) return;
+    try {
+      const reviewed = await reviewTranslation(articleId, locale);
+      onSaved(reviewed);
+      setMtInfo((previous) => ({ ...previous, [locale]: mtInfoFrom(reviewed) }));
+      setDrafts((previous) => ({
+        ...previous,
+        [locale]: {
+          ...previous[locale],
+          // 校订会 commit 一次 → 后端 updated_at 变了。不刷新乐观锁基准的话，
+          // 校订后第一次自动保存会带着旧时间戳提交，必然 409 EDIT_CONFLICT。
+          form: { ...previous[locale].form, base_updated_at: reviewed.updated_at },
+        },
+      }));
+      setMtNotice(t('pages.newsAdmin.translations.mtReviewed'));
+    } catch (error) {
+      setDrafts((previous) => ({
+        ...previous,
+        [locale]: {
+          ...previous[locale],
+          error: errorMessageOf(error, t('pages.newsAdmin.translations.mtError')),
+        },
+      }));
+    }
+  };
 
   const handlePublish = async () => {
     if (!canPublishNow || busy) return;
@@ -423,6 +579,7 @@ export default function NewsTranslationPanel({
     try {
       await deleteTranslation(articleId, locale);
       onDeleted(locale);
+      setMtInfo((previous) => ({ ...previous, [locale]: EMPTY_MT_INFO }));
       setDrafts((previous) => ({
         ...previous,
         [locale]: {
@@ -463,6 +620,7 @@ export default function NewsTranslationPanel({
           conflict: false,
         },
       }));
+      setMtInfo((previous) => ({ ...previous, [locale]: mtInfoFrom(existing) }));
       editVersionRef.current += 1;
     } catch (error) {
       setDrafts((previous) => ({
@@ -607,6 +765,16 @@ export default function NewsTranslationPanel({
                     {t('pages.newsAdmin.translations.conflict')}
                   </span>
                 )}
+                {mtInfo[code].status === 'pending_review' && (
+                  <span className="ntp-badge ntp-badge--mt">
+                    {t('pages.newsAdmin.translations.mtBadgePending')}
+                  </span>
+                )}
+                {mtInfo[code].status === 'reviewed' && (
+                  <span className="ntp-badge ntp-badge--mt-done">
+                    {t('pages.newsAdmin.translations.mtBadgeReviewed')}
+                  </span>
+                )}
               </span>
             </button>
           );
@@ -647,7 +815,73 @@ export default function NewsTranslationPanel({
         </span>
       </div>
 
-      {missingLabels ? (
+      {mtBlocked && (
+        <div className="ntp-mt-blocked" role="alert">
+          <TriangleAlert size={14} className="ntp-mt-blocked__icon" aria-hidden="true" />
+          <div className="ntp-mt-blocked__body">
+            <strong className="ntp-mt-blocked__title">
+              {t('pages.newsAdmin.translations.mtUnavailableTitle')}
+            </strong>
+            <span className="ntp-mt-blocked__detail">{mtBlocked.message}</span>
+            <span className="ntp-mt-blocked__hint">
+              {t('pages.newsAdmin.translations.mtUnavailableHint')}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {activeMt.status && (
+        <div
+          className={`ntp-mt ntp-mt--${activeMt.status}`}
+          role="note"
+          aria-label={t(
+            activeMt.status === 'pending_review'
+              ? 'pages.newsAdmin.translations.mtBadgePending'
+              : 'pages.newsAdmin.translations.mtBadgeReviewed',
+          )}
+        >
+          <Sparkles size={14} className="ntp-mt__icon" aria-hidden="true" />
+          <div className="ntp-mt__body">
+            <strong className="ntp-mt__title">
+              {activeMt.status === 'pending_review'
+                ? t('pages.newsAdmin.translations.mtNoticeTitlePending')
+                : t('pages.newsAdmin.translations.mtNoticeTitleReviewed')}
+            </strong>
+            <span className="ntp-mt__meta">
+              {t('pages.newsAdmin.translations.mtNoticeBody', {
+                model: activeMt.model ?? 'LLM',
+                time: formatMtTime(activeMt.generatedAt),
+              })}
+              {activeMt.reviewedAt
+                ? ` · ${t('pages.newsAdmin.translations.mtReviewedAt', {
+                    time: formatMtTime(activeMt.reviewedAt),
+                  })}`
+                : ''}
+            </span>
+          </div>
+          {isMtPending(activeMt) &&
+            (canReview ? (
+              <button
+                type="button"
+                className="ntp-btn ntp-btn--ghost ntp-mt__action"
+                onClick={() => void handleReview()}
+                disabled={busy !== null || mtBusy}
+              >
+                <ShieldCheck size={13} aria-hidden="true" />
+                {t('pages.newsAdmin.translations.mtReview')}
+              </button>
+            ) : (
+              <span className="ntp-mt__hint">
+                {t('pages.newsAdmin.translations.mtReviewHint')}
+              </span>
+            ))}
+        </div>
+      )}
+
+      {mtPending && !missingLabels ? (
+        // 字段齐全但机器稿未校订：这条原因必须比「可以发布」优先出现
+        <p className="ntp-missing">{t('pages.newsAdmin.translations.mtNeedsReview')}</p>
+      ) : missingLabels ? (
         <p className="ntp-missing">
           {t('pages.newsAdmin.translations.missingFields', { fields: missingLabels })}
         </p>
@@ -872,9 +1106,32 @@ export default function NewsTranslationPanel({
             <Copy size={14} aria-hidden="true" />
             {t('pages.newsAdmin.translations.copySource')}
           </button>
+          {canTranslate && (
+            <button
+              type="button"
+              className="ntp-btn ntp-btn--ghost ntp-btn--mt"
+              onClick={() => void handleMachineTranslate()}
+              disabled={loading || mtBusy || busy !== null || draft.conflict || Boolean(mtBlocked)}
+              title={t('pages.newsAdmin.translations.mtTranslateHint')}
+            >
+              {mtBusy ? (
+                <Loader2 size={14} className="ntp-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles size={14} aria-hidden="true" />
+              )}
+              {mtBusy
+                ? t('pages.newsAdmin.translations.mtRunning')
+                : t('pages.newsAdmin.translations.mtTranslate')}
+            </button>
+          )}
           {copied && (
             <span className="ntp-copied" role="status">
               {t('pages.newsAdmin.translations.copied')}
+            </span>
+          )}
+          {mtNotice && (
+            <span className="ntp-copied ntp-mt-notice" role="status">
+              {mtNotice}
             </span>
           )}
           <span className="ntp-hint">{t('pages.newsAdmin.translations.publishHint')}</span>
@@ -912,7 +1169,9 @@ export default function NewsTranslationPanel({
             title={
               canPublishNow
                 ? t('pages.newsAdmin.translations.publish')
-                : t('pages.newsAdmin.translations.notReady')
+                : mtPending
+                  ? t('pages.newsAdmin.translations.mtNeedsReview')
+                  : t('pages.newsAdmin.translations.notReady')
             }
           >
             {busy === 'publish' ? (

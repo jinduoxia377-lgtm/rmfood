@@ -96,6 +96,7 @@ export default {
       publishedAt: 'Published {{date}}',
       updatedAt: 'Updated {{date}}',
       noTranslation: 'This article has no version in the current language; the original Chinese text is shown below.',
+      machineTranslated: 'This article was produced with machine translation and reviewed by an editor.',
       archivedNotice: 'This article has been archived and is no longer updated.',
       coverAlt: 'Article cover',
       notFoundTitle: 'Article not found',

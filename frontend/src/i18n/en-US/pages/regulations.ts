@@ -23,6 +23,7 @@ export default {
     tabHomology: 'Food-Homology Catalog',
     tabGb: 'GB 2760/14880',
     tabProhibited: 'Prohibitions',
+    tabInternational: 'Intl. References',
     tabCheck: 'Compliance Check',
     standardsIntro: 'National Food Safety Standard Catalog (continuously updated)',
     standardsIntroDesc: 'Covers GB 2760 (food additives), GB 2763 (pesticide residues), GB 2762 (contaminants), and other P0 core standards, plus dairy, beverage, condiment and other category standards. Source: National Health Commission / FoodTalks.',

@@ -23,6 +23,7 @@ export default {
     tabHomology: '药食同源目录',
     tabGb: 'GB 2760/14880',
     tabProhibited: '禁忌禁用品',
+    tabInternational: '国际监管资料',
     tabCheck: '合规检查',
     standardsIntro: '食品安全国家标准目录（持续更新）',
     standardsIntroDesc: '涵盖 GB 2760（食品添加剂）、GB 2763（农药残留）、GB 2762（污染物）等 P0 核心标准，以及乳制品、饮料、调味品等品类标准。数据来源：国家卫生健康委员会 / FoodTalks。',

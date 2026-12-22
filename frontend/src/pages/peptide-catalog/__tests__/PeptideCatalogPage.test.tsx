@@ -2,7 +2,7 @@
  * 食源活性多肽目录页测试
  *
  * 锁四件事：24 条全部渲染（分类分组不漏）、检索能收敛到命中项、空结果走空态并可一键清除、
- * 底部「数据说明」区把数据集级要素（标注图例 7 / 证据等级 4 / 数据缺口 33 / 范围 / 快照日期）上屏。
+ * 底部「数据说明」区把数据集级要素（标注图例 12 / 证据等级 4 / 数据边界 8 / 范围 / 快照日期）上屏。
  *
  * 注意：`src/tests/setup.ts` 全局把 react-router 的 Link 替换为「只渲染 children」，
  * 因此这里按 `.catalog-card__body` 计数，而不是 role="link" 或 `.catalog-card`。
@@ -94,12 +94,12 @@ describe('PeptideCatalogPage', () => {
     await waitFor(() => expect(cardCount(container)).toBe(60));
   });
 
-  it('数据说明区：四张表的行数为 7 / 4 / 8 / 15，高优先级行可见', async () => {
+  it('数据说明区：三张表的行数为 12 / 4 / 8，高优先级行可见', async () => {
     renderPage();
     await waitFor(() => expect(screen.getByText('乳三肽')).toBeInTheDocument());
 
     const annotation = screen.getByRole('table', { name: '标注图例' });
-    expect(annotation.querySelectorAll('tbody tr')).toHaveLength(7);
+    expect(annotation.querySelectorAll('tbody tr')).toHaveLength(12);
 
     const evidence = screen.getByRole('table', { name: '证据等级' });
     expect(evidence.querySelectorAll('tbody tr')).toHaveLength(4);
@@ -111,11 +111,6 @@ describe('PeptideCatalogPage', () => {
     expect(gaps.querySelectorAll('.catalog-notes__row--p0').length).toBeGreaterThan(0);
     expect(within(gaps).getAllByText('高').length).toBeGreaterThan(0);
 
-    // 原料轴：15 类食源肽原料各自给出对应辞条与数据库实查计数
-    const axis = screen.getByRole('table', { name: '食源肽原料与辞条对照' });
-    expect(axis.querySelectorAll('tbody tr')).toHaveLength(15);
-    expect(within(axis).getByText('扁豆肽')).toBeInTheDocument();
-    expect(within(axis).getByText('LP-39')).toBeInTheDocument();
   });
 
   it('数据说明区：数据集范围、快照日期与分类描述都上屏', async () => {
@@ -123,7 +118,7 @@ describe('PeptideCatalogPage', () => {
     await waitFor(() => expect(screen.getByText('乳三肽')).toBeInTheDocument());
 
     // 范围说明是数据值原文（中文），说明哪些纳入/不纳入
-    expect(screen.getByText(/仅收录实验测定数据，不含计算生成与分子对接内容/)).toBeInTheDocument();
+    expect(screen.getByText(/本目录以实验测定数据为准/)).toBeInTheDocument();
     expect(screen.getByText('2026-12-16')).toBeInTheDocument();
     // 分类描述（此前从未上屏的数据要素）
     expect(screen.getByText('牛乳来源的酪蛋白/乳清水解物与乳源活性肽。')).toBeInTheDocument();
@@ -206,7 +201,7 @@ describe('PeptideCatalogPage', () => {
     }
   });
 
-  it('数据说明区：脱敏版本小节显示 SAN-V1.1、生成时间与披露声明', async () => {
+  it('数据说明区：脱敏版本小节显示 SAN-V1.2、生成时间与披露声明', async () => {
     const meta = await loadPeptideCatalogMeta();
     const { container } = renderPage();
     await waitFor(() => expect(screen.getByText('乳三肽')).toBeInTheDocument());
@@ -246,7 +241,7 @@ describe('PeptideCatalogPage', () => {
       expect(screen.getByRole('heading', { name: 'Food-Derived Bioactive Peptides' })).toBeInTheDocument(),
     );
 
-    for (const name of ['Annotation legend', 'Evidence grades', 'Data gap register']) {
+    for (const name of ['Annotation legend', 'Evidence grades', 'Data boundaries and updates']) {
       // 页头先于数据渲染，等表真正挂载后再检查表头
       await waitFor(() => expect(screen.getByRole('table', { name })).toBeInTheDocument());
       const table = screen.getByRole('table', { name });
@@ -269,6 +264,6 @@ describe('PeptideCatalogPage', () => {
       await screen.findByRole('heading', { name: 'Legende der Annotationen' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Evidenzstufen' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Liste der Datenlücken' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Datengrenzen und Aktualisierungen' })).toBeInTheDocument();
   });
 });

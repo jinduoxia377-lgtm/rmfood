@@ -2,7 +2,7 @@
  * 食源活性多肽目录加载器
  *
  * 数据源：`src/knowledge/peptide-catalog.json`
- *   —— 由附件《莱茵_食源活性多肽专用数据_24种_V1.0.docx》/《…_V1.0.xlsx》
+ *   —— 由附件《莱茵_食源活性多肽专用数据_V1.0》（文档版与表格版）
  *   （文件编号 LY-PEP-2026-03，2026-12）逐表转录，24 条 × 35～39 个详情字段。
  *   转录铁律：只搬原文，不补写不推断，【待核】【建议值】原样保留。
  *
@@ -84,14 +84,6 @@ export interface CatalogMeta {
   catalogSnapshotDate: string;
   /** 条目总数（与分类计数之和一致） */
   catalogItemCount: number;
-  /** 文献级条目数（LP-25 起、标签为「仅临床前研究」） */
-  catalogLiteratureEntryCount?: number;
-  /** 计算生成层条目数（标签为「计算生成（未验证）」） */
-  catalogSyntheticEntryCount?: number;
-  /** 待补数据层条目数（标签为「待补数据」，数据库尚无活性肽记录） */
-  catalogPendingEntryCount?: number;
-  /** 仅计算预测（分子对接，无体外实测）条目数 */
-  catalogInSilicoEntryCount?: number;
   /** 纳入范围声明（哪些 sheet/表进了目录页） */
   catalogDatasetScope: string;
   /** 7 类标注图例（xlsx S9「类别=标注」） */
@@ -100,20 +92,16 @@ export interface CatalogMeta {
   catalogEvidenceLegend: CatalogEvidenceLegendEntry[];
   /** 24 条数据缺口（xlsx S7 全表 + 本轮扩容与数据盘点新增） */
   catalogDataGaps: CatalogDataGapEntry[];
-  /** 食源肽原料轴：15 类原料 ↔ 辞条编号 */
+  /** 食源肽原料轴：15 类原料 ↔ 辞条编号（公开 JSON 已不再携带，保留可选以兼容旧数据） */
   catalogIngredientAxis?: CatalogIngredientAxisEntry[];
-  /** 原料轴口径说明 */
+  /** 原料轴口径说明（同上，可选） */
   catalogIngredientAxisNote?: string;
-  /** 脱敏规则版本（SAN-V1.1）：公开版数据由生成器按该版规则脱敏后写入 */
+  /** 脱敏规则版本（SAN-V1.2）：公开版数据由生成器按该版规则脱敏后写入 */
   catalogSanitizationVersion: string;
   /** 脱敏生成时刻（ISO 8601，带时区） */
   catalogSanitizedAt: string;
-  /** 脱敏规则文档路径（仓库内相对路径，供内部对账） */
-  catalogSanitizationRulesRef: string;
   /** 面向访客的一句话披露声明：哪些工艺信息属企业机密未披露 */
   catalogDisclosureNotice: string;
-  /** 条目级原文哈希（sha256 前 12 位，不含原文），用于内部对账 */
-  catalogSourceHashes: Record<string, string>;
 }
 
 /** JSON 结构：CatalogDataset + 转录说明元数据 */
@@ -257,3 +245,77 @@ export function getRelatedCatalogItems(
 }
 
 export default loadPeptideCatalog;
+
+
+/** 数据层翻译（en-US / de-DE）。所有字段可选，缺失时回退中文原文。 */
+export interface PeptideCatalogTranslation {
+  /** 表格单元格的通用取值译文（如序列表的活性方向列） */
+  values?: Record<string, string>;
+  /** 方括号记号的译文（【待核】→【to be verified】等），用于图例键展示 */
+  markers?: Record<string, string>;
+  items: Record<
+    string,
+    {
+      summary?: string;
+      source?: string;
+      fields?: Record<string, string>;
+      dict?: {
+        actions?: { action?: string; detail?: string; stage?: string }[];
+        claimWritable?: string[];
+        claimForbidden?: string[];
+        evidenceQuality?: string;
+        compliance?: { key: string; value?: string }[];
+        processNotes?: { key: string; value?: string }[];
+        definition?: string;
+      };
+    }
+  >;
+  tags: Record<string, string>;
+  priorities: Record<string, string>;
+  meta: {
+    datasetScope: string;
+    datasetNote: string;
+    disclosureNotice: string;
+    datasetSource: string;
+    annotationLegend: Record<string, { meaning?: string; usage?: string }>;
+    evidenceLegend: Record<string, { meaning?: string; chinaClaimable?: string; handling?: string }>;
+    dataGaps: Record<string, { item?: string; status?: string; impact?: string; action?: string }>;
+  };
+}
+
+/**
+ * 读取数据层翻译。zh 直接返回 null（中文是源语言，不需要翻译层）。
+ * 文件缺失或语言无译文时返回 null，调用方回退中文原文。
+ */
+export async function loadPeptideCatalogI18n(
+  language: string,
+): Promise<PeptideCatalogTranslation | null> {
+  if (!language || language.toLowerCase().startsWith('zh')) return null;
+  try {
+    const mod = (await import('@/knowledge/peptide-i18n.json')) as unknown as {
+      default: Record<string, PeptideCatalogTranslation>;
+    };
+    return mod.default[language] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+
+/**
+ * 非中文页显示用：纯西文/数字串里的中文标点换成西文标点
+ * （如 "VPP、IPP" → "VPP, IPP"、"（CPP）" → " (CPP)"）。
+ * 含汉字的字符串保持原样，避免改动中文原文。
+ */
+export function normalizeLatinPunctuation(value: string): string {
+  if (/[\u4e00-\u9fff]/.test(value)) return value;
+  return value
+    .replace(/、/g, ', ')
+    .replace(/；/g, '; ')
+    .replace(/（/g, ' (')
+    .replace(/）/g, ')')
+    .replace(/／/g, '/')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+\)/g, ')')
+    .trim();
+}

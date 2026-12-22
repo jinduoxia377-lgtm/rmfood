@@ -118,6 +118,9 @@ from .ga_optimization import GACandidateRecord, GARunRecord
 from .herb_pharmaco_params import StabilityData, TCMHerbPD, TCMHerbPK
 from .ingredient_lot import IngredientLot
 
+# 国际监管资料只读参考模块（表必须注册进 Base.metadata，alembic autogenerate 依赖）
+from .international_regulation import InternationalRegulatoryRecord
+
 # 知识图谱模块
 from .knowledge_graph import KGEdge, KGNode
 from .material_field_review import MaterialFieldReview
@@ -145,6 +148,7 @@ from .peptide_analysis import PeptideAnalysis, PeptideAnalysisDetail
 # 多肽批次COA 模块（Peptide.batch_coas 关系按字符串引用 PeptideBatchCOA，
 # 必须在此注册，否则 mapper 初始化时无法定位该类 → InvalidRequestError）
 from .peptide_batch_coa import COATestItem, PeptideBatchCOA
+from .peptide_catalog_image import PeptideCatalogImage
 from .peptide_design import PeptideDesign, PeptideDesignCandidate, PeptideDesignStatus
 
 # 账号申请（预注册）模块
@@ -292,6 +296,8 @@ __all__ = [
     # 多肽批次COA 模块
     "PeptideBatchCOA",
     "COATestItem",
+    # 食源多肽目录图片映射
+    "PeptideCatalogImage",
     # 深度集成模块
     "SynergyRecord",
     "OptimizationResultRecord",
@@ -364,4 +370,6 @@ __all__ = [
     "RagKnowledgeSource",
     # 字段级审校审计（food_materials 专家审校工作流）
     "MaterialFieldReview",
+    # 国际监管资料只读参考模块
+    "InternationalRegulatoryRecord",
 ]

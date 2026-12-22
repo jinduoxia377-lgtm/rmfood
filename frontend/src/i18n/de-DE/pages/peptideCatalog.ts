@@ -10,10 +10,10 @@ export default {
     subtitle:
       'Ein gemeinsamer Katalog aus Rhein-eigenen Daten und literaturbasierten Einträgen. Suche nach Name, englischem Namen, Sequenz oder Abkürzung.',
     eyebrow: 'RMFOOD · PEPTIDINDEX',
-    composition: 'LP-01–LP-24 Rhein-Daten · ab LP-25 literaturbasiert',
+    composition: 'Rhein-Daten (LP-01–LP-60)',
     statCategories: 'Quellgruppen',
     statItems: 'Einträge',
-    statVersion: 'Datenversion',
+    statVersion: 'Versionsname',
     sourceLabel: 'Datenquelle',
     searchPlaceholder: 'Nach Name, Sequenz oder Abkürzung suchen',
     searchLabel: 'Bioaktive Peptide durchsuchen',
@@ -51,13 +51,13 @@ export default {
   familySeqColActivity: 'Aktivität',
     evidenceLegendTitle: 'Die vier Evidenzstufen',
     evidenceLegendBody:
-      'Die Stufen folgen der ursprünglichen vierstufigen Definition der Wörterbucheinträge (japanische Systematik). Sie entsprechen nicht ohne Weiteres einer in China zulässigen Gesundheitsaussage: auf Etiketten normaler Lebensmittel dürfen keine gesundheitsbezogenen Funktionsaussagen stehen.',
+      'Die Stufen folgen Rheins vierstufigem Bewertungsrahmen und beschreiben, wie gut eine Wirkung durch die vorliegende Forschung belegt ist – von „klinisch belegt“ bis „nur präklinische Studien“. Eine Stufe ist keine Feststellung des regulatorischen Status oder des zulässigen Aussageumfangs eines Rohstoffs oder Produkts in China; nach geltendem chinesischem Recht dürfen Etiketten normaler Lebensmittel keine gesundheitsbezogenen Funktions- oder Krankheitsaussagen verwenden.',
     evidenceCaveat:
-      'Die Stufen folgen der ursprünglichen Definition; sie sind keine in China zulässige Gesundheitsaussage.',
+      'Die Stufe gibt nur die Stärke der Forschungsevidenz wieder; sie ist keine in China zulässige Gesundheitsaussage. Normale Lebensmittel dürfen keine Gesundheitsaussagen verwenden.',
     evidenceClinical: 'Klinisch belegt: Arzneimittelzulassung oder Aufnahme in Leitlinien',
     evidenceRct: 'Durch klinische Studien gestützt: mehrere humane RCTs mit gleichgerichteten gepoolten Ergebnissen',
     evidenceLimited: 'Begrenzte klinische Evidenz: wenige Humanstudien oder uneinheitliche Ergebnisse',
-    evidencePreclinical: 'Nur präklinisch: ausschließlich Zell- oder Tierdaten',
+    evidencePreclinical: 'Nur präklinische Studien: ausschließlich Zell- oder Tierdaten',
     emptyTitle: 'Keine passenden Einträge',
     emptyDesc: 'Versuchen Sie ein anderes Stichwort oder löschen Sie die Suche, um alle Einträge zu sehen.',
     clearSearchAction: 'Suche zurücksetzen',
@@ -127,13 +127,13 @@ export default {
     notFoundDesc: 'Diese Kennung existiert nicht; sie wurde möglicherweise geändert oder falsch eingegeben.',
     disclaimerTitle: 'Quelle und Haftungsausschluss',
     disclaimerBody:
-      'Transkribiert aus Rhein (Xiamen) Molecular Biotechnology, F&E, „Rhein-Datensatz lebensmittelbasierter bioaktiver Peptide (24 Einträge) V1.0“ (Dokument LY-PEP-2026-03, Dez. 2026). Prozesswerte sind Design- oder Zielwerte und nicht im Pilotmaßstab verifiziert; mit 【zu prüfen】【vorgeschlagener Wert】 markierte Angaben sind unverändert übernommen. Diese Seite dient ausschließlich Recherche und Nachschlagezwecken und ist keine rechtliche, regulatorische oder Anlageberatung und keine Aussage zur Wirksamkeit eines Produkts.',
+      'Transkribiert aus Rhein (Xiamen) Molecular Biotechnology, F&E, „Rhein-Datensatz lebensmittelbasierter bioaktiver Peptide V1.0“ (Dokument LY-PEP-2026-03, Dez. 2026). Prozesswerte sind Design- oder Zielwerte und nicht im Pilotmaßstab verifiziert; mit 【zu prüfen】【vorgeschlagener Wert】 markierte Angaben sind unverändert übernommen. Diese Seite dient ausschließlich Recherche und Nachschlagezwecken und ist keine rechtliche, regulatorische oder Anlageberatung und keine Aussage zur Wirksamkeit eines Produkts.',
     sourceTitle: 'Datenquelle',
     sameAsAboveNote:
       '„Wie oben“ bezieht sich auf die vorherige Zeile der S5-Tabelle (LP-01: Milchrohstoff-Importe bedürfen der Quarantänezulassung).',
     processConfidentialityFootnote:
       'Die Prozessangaben auf dieser Seite sind zusammengefasst: Enzymtypen, Dosierung, Temperatur/pH/Zeit, Membran-Trennschärfen sowie Investitions-/Beschaffungskonditionen sind Geschäftsgeheimnisse und werden nicht offengelegt. Der genaue öffentliche Umfang steht unter „Hinweise zum Datensatz“.',
-    zhOriginalNote: 'Einige Felder liegen nur im chinesischen Original vor und sind nicht übersetzt.',
+    zhOriginalNote: 'Die englischen und deutschen Fassungen sind Übersetzungen zu Referenzzwecken; bei Abweichungen gelten das chinesische Original und die Quelldokumente.',
     // ── Hinweise zum Datensatz am Ende der Listenseite ──
     dataNotesTitle: 'Hinweise zum Datensatz',
   dataNotesToggle: 'Umfang und Quellen anzeigen',
@@ -142,7 +142,7 @@ export default {
     dataNotesSnapshotLabel: 'Stand des Datensatzes',
     dataNotesSanitizationTitle: 'Sanitisierungsversion',
     dataNotesSanitizationBody:
-      'Prozessangaben sind zusammengefasst; Enzymtypen, Dosierung, Temperatur/pH/Zeit, Membran-Trennschärfen und kommerzielle Bedingungen sind nicht offengelegt. Sanitisierungsversion: {{version}}, erzeugt am {{at}}.',
+      'Sanitisierungsversion: {{version}}, erzeugt am {{at}}.',
     annotationLegendTitle: 'Legende der Annotationen',
     evidenceGradeTableTitle: 'Evidenzstufen',
     dataGapsTitle: 'Datengrenzen und Aktualisierungen',
@@ -323,6 +323,7 @@ export default {
     // productLine-Tabelle: Position / Definition / Kennzeichnung (entspricht der S3-Quelltabelle)
     tableHeads: {
       productLine: ['Position', 'Definition', 'Kennzeichnung'],
+      sequenceTable: ['Sequenz', 'Länge', 'Molekulargewicht (Da)', 'Wirkungsrichtung', 'DOI'],
     },
   },
 };

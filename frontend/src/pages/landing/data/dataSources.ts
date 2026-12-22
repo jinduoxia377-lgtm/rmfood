@@ -13,7 +13,7 @@ export interface DataSource {
   colorText?: string;
   colorLight: string;
   colorBorder: string;
-  status: 'online' | 'syncing' | 'update';
+  status: 'online' | 'syncing' | 'update' | 'reference';
   features: string[];
   icon: string;
   links?: { label: string; url: string }[];
@@ -111,17 +111,19 @@ export const dataSources: DataSource[] = [
   },
   {
     id: 'intl',
-    name: '国际法规标准',
+    name: '国际监管资料',
     subtitle: 'FDA / EFSA / JFSA',
-    desc: '对接 FDA GRAS / EFSA / JECFA 等国际权威来源（开发中），支持多国法规交叉比对',
-    stat: '3',
-    statLabel: '国际权威来源',
+    // 合规口径：只读参考资料索引，当前库内 0 条（未同步），不参与配方合规判定。
+    // 不得写成「已认证 / 已注册」或把未接入写成量化资产。
+    desc: 'FDA GRAS / EFSA / JFSA 只读资料索引；当前未同步，不参与配方合规判定',
+    stat: '0',
+    statLabel: '条已接入',
     color: 'var(--color-info-600, var(--color-info-600))',
     colorText: 'var(--color-info-700, #0e7490)',
     colorLight: '#ecfeff',
     colorBorder: '#a5f3fc',
-    status: 'online',
-    features: ['FDA GRAS 查询', 'EFSA 认证检索', 'JFSA 标准对照', '多国合规对比'],
+    status: 'reference',
+    features: ['FDA GRAS 索引', 'EFSA 意见索引', 'JFSA 评估索引', '研发参考'],
     icon: 'globe',
     links: [
       { label: 'FDA GRAS 列表 (21 CFR)', url: 'https://www.accessdata.fda.gov/scripts/fdcc/index.cfm?set=GrasNotices' },

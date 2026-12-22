@@ -96,6 +96,7 @@ export default {
       publishedAt: '发布于 {{date}}',
       updatedAt: '更新于 {{date}}',
       noTranslation: '该文章暂无本语言版本，以下为中文原文。',
+      machineTranslated: '本文由机器翻译生成，并经人工校订。',
       archivedNotice: '本文已归档，内容不再更新。',
       coverAlt: '文章封面',
       notFoundTitle: '文章不存在',

@@ -30,6 +30,8 @@ interface CatalogCardProps {
   variant?: 'default' | 'index';
   /** index 变体的来源标签（UI 文案，如「来源 / Source」） */
   sourceLabel?: string;
+  /** 内容语言：数据翻译后为当前界面语言，未翻译时仍 zh-CN */
+  contentLang?: string;
 }
 
 function pickName(item: CatalogItem, lang: string): string {
@@ -50,6 +52,7 @@ export default function CatalogCard({
   showAlias = true,
   variant = 'default',
   sourceLabel,
+  contentLang = 'zh-CN',
 }: CatalogCardProps) {
   const name = pickName(item, lang);
   // 标题语言必须显式标注：en/de 界面取英文名时是 en，回落中文数据值时是 zh-CN
@@ -71,7 +74,7 @@ export default function CatalogCard({
             {tier ? (
               <span className={`catalog-card__tier catalog-card__tier--${tier.catalogTagTone}`}>
                 <span className="catalog-card__tier-dot" aria-hidden="true" />
-                <span lang="zh-CN">{tier.catalogTagLabel}</span>
+                <span lang={contentLang}>{tier.catalogTagLabel}</span>
               </span>
             ) : null}
           </div>
@@ -93,7 +96,7 @@ export default function CatalogCard({
           ) : null}
 
           {item.catalogItemSummary ? (
-            <p className="catalog-card__summary" lang="zh-CN" title={item.catalogItemSummary}>
+            <p className="catalog-card__summary" lang={contentLang} title={item.catalogItemSummary}>
               {item.catalogItemSummary}
             </p>
           ) : null}
@@ -102,7 +105,7 @@ export default function CatalogCard({
             <div className="catalog-card__foot">
               <p className="catalog-card__source" title={item.catalogItemSource}>
                 {sourceLabel ? <span className="catalog-card__source-label">{sourceLabel}</span> : null}
-                <span className="catalog-card__source-value" lang="zh-CN">
+                <span className="catalog-card__source-value" lang={contentLang}>
                   {item.catalogItemSource}
                 </span>
               </p>
@@ -157,7 +160,7 @@ export default function CatalogCard({
 
         {item.catalogItemSummary ? (
           // 摘要按两行截断，title 让悬停能读到完整摘要（与别名行一致）
-          <p className="catalog-card__summary" lang="zh-CN" title={item.catalogItemSummary}>
+          <p className="catalog-card__summary" lang={contentLang} title={item.catalogItemSummary}>
             {item.catalogItemSummary}
           </p>
         ) : null}
@@ -173,7 +176,7 @@ export default function CatalogCard({
         ) : null}
 
         {item.catalogItemSource ? (
-          <p className="catalog-card__source" lang="zh-CN">
+          <p className="catalog-card__source" lang={contentLang}>
             {item.catalogItemSource}
           </p>
         ) : null}

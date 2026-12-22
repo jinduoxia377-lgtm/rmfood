@@ -1,0 +1,132 @@
+{
+  "retrieved_at": "2026-12-22T18:41:00+08:00",
+  "source_url": "https://eur-lex.europa.eu/",
+  "license_note": "Official EU legal text on EUR-Lex; cited for reference only, not legal advice.",
+  "records": [
+    {
+      "external_id": "EU-2015-2283",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "Regulation (EU) 2015/2283 on novel foods",
+      "status": "in force",
+      "decision_date": "2015-11-25",
+      "summary": "欧盟新型食品上市前须经授权；蛋白水解物/肽类若在 1997 年 5 月 15 日前未在欧盟有显著食用历史，通常按新型食品管理；第三国传统食品另有通知程序。",
+      "details": {
+        "jurisdiction": "EU",
+        "instrument_number": "2015/2283",
+        "official_url": "https://eur-lex.europa.eu/eli/reg/2015/2283/oj",
+        "applies_to": ["食源活性多肽（蛋白水解物）", "药食同源（第三国传统食品）"],
+        "key_requirements": [
+          "新型食品须经欧盟委员会授权后方可上市",
+          "申请由成员国主管机构转交 EFSA 进行安全评估",
+          "第三国传统食品可走简化通知程序"
+        ],
+        "verified_from": "EUR-Lex Cellar CELEX 32015R2283（date_document 2015-11-25）"
+      },
+      "source_url": "https://eur-lex.europa.eu/eli/reg/2015/2283/oj",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official EU legal text on EUR-Lex; cited for reference only."
+    },
+    {
+      "external_id": "EU-2006-1924",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "Regulation (EC) No 1924/2006 on nutrition and health claims made on foods",
+      "status": "in force",
+      "decision_date": "2006-12-20",
+      "summary": "食品营养与健康声称须有科学证据支持；除已列入允许清单的声称外，须经 EFSA 评估并由欧盟委员会授权，肽类功能声称通常落入该授权程序。",
+      "details": {
+        "jurisdiction": "EU",
+        "instrument_number": "1924/2006",
+        "official_url": "https://eur-lex.europa.eu/eli/reg/2006/1924/oj",
+        "applies_to": ["食源活性多肽功能声称", "药食同源植物成分声称"],
+        "key_requirements": [
+          "声称不得虚假、不得误导消费者",
+          "健康声称须以公认的科学证据为基础",
+          "未列入允许清单且未获授权的声称不得使用"
+        ],
+        "verified_from": "EUR-Lex Cellar CELEX 32006R1924（date_document 2006-12-20）"
+      },
+      "source_url": "https://eur-lex.europa.eu/eli/reg/2006/1924/oj",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official EU legal text on EUR-Lex; cited for reference only."
+    },
+    {
+      "external_id": "EU-2012-432",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "Commission Regulation (EU) No 432/2012 establishing a list of permitted health claims",
+      "status": "in force",
+      "decision_date": "2012-05-16",
+      "summary": "建立除降低疾病风险与儿童发育声称之外的允许健康声称清单；未列入清单且未获授权的肽类/植物成分声称不得用于食品标签与广告。",
+      "details": {
+        "jurisdiction": "EU",
+        "instrument_number": "432/2012",
+        "official_url": "https://eur-lex.europa.eu/eli/reg/2012/432/oj",
+        "applies_to": ["食源活性多肽", "药食同源植物成分"],
+        "key_requirements": [
+          "允许声称须列入附件清单",
+          "声称使用条件与措辞受清单约束",
+          "清单外声称须走第 1924/2006 号条例授权程序"
+        ],
+        "verified_from": "EUR-Lex Cellar CELEX 32012R0432（date_document 2012-05-16）"
+      },
+      "source_url": "https://eur-lex.europa.eu/eli/reg/2012/432/oj",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official EU legal text on EUR-Lex; cited for reference only."
+    },
+    {
+      "external_id": "EU-2002-46",
+      "record_type": "regulation_instrument",
+      "topic": "homology",
+      "title": "Directive 2002/46/EC on food supplements",
+      "status": "in force",
+      "decision_date": "2002-06-10",
+      "summary": "欧盟食品补充剂框架指令；药食同源原料以补充剂形式销售时，须符合成员国实施规则、成分限制与标签要求，植物提取物部分由各成员国自行管理。",
+      "details": {
+        "jurisdiction": "EU",
+        "instrument_number": "2002/46/EC",
+        "official_url": "https://eur-lex.europa.eu/eli/dir/2002/46/oj",
+        "applies_to": ["药食同源（植物提取物补充剂）"],
+        "key_requirements": [
+          "补充剂须以剂量形式（胶囊、片剂等）销售",
+          "维生素与矿物质须来自允许清单",
+          "标签须标示每日建议摄入量与警示语"
+        ],
+        "verified_from": "EUR-Lex Cellar CELEX 32002L0046（date_document 2002-06-10）"
+      },
+      "source_url": "https://eur-lex.europa.eu/eli/dir/2002/46/oj",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official EU legal text on EUR-Lex; cited for reference only."
+    },
+    {
+      "external_id": "EU-2001-83",
+      "record_type": "regulation_instrument",
+      "topic": "homology",
+      "title": "Directive 2001/83/EC on medicinal products for human use (Art. 16a traditional herbal medicinal products)",
+      "status": "in force",
+      "decision_date": "2001-11-06",
+      "summary": "传统草药药品的简化注册路径；药食同源物质若以药品声称或药品用途销售，可能落入药品法规而非食品法规，需按传统使用证据申请简化注册。",
+      "details": {
+        "jurisdiction": "EU",
+        "instrument_number": "2001/83/EC",
+        "official_url": "https://eur-lex.europa.eu/eli/dir/2001/83/oj",
+        "applies_to": ["药食同源（传统草药）"],
+        "key_requirements": [
+          "须证明至少 30 年药用使用（其中 15 年在欧盟）",
+          "须符合传统草药药品的质量与安全要求",
+          "声称不得超出传统用途范围"
+        ],
+        "verified_from": "EUR-Lex Cellar CELEX 32001L0083（date_document 2001-11-06）"
+      },
+      "source_url": "https://eur-lex.europa.eu/eli/dir/2001/83/oj",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official EU legal text on EUR-Lex; cited for reference only."
+    }
+  ]
+}

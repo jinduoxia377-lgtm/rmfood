@@ -175,13 +175,13 @@ interface IdentityProps {
  * 简介只回答四个问题：从哪来、由什么组成、多大、在中国算什么。
  * 导语段用辞条摘要原文，身份要素用 fact 组字段原文，一个字不改。
  */
-export function PeptideBlockIdentity({ summary, fields }: IdentityProps) {
+export function PeptideBlockIdentity({ summary, fields, contentLang = 'zh-CN' }: IdentityProps & { contentLang?: string }) {
   const { t } = useTranslation();
   if (!summary && fields.length === 0) return null;
   return (
     <PeptideBlock id="block-identity" section="identity" title={t(`${NS}.blockIdentityTitle`)}>
       {summary ? (
-        <p className="catalog-dict__lead" lang="zh-CN" data-key="summary">
+        <p className="catalog-dict__lead" lang={contentLang} data-key="summary">
           {summary}
         </p>
       ) : null}
@@ -192,7 +192,7 @@ export function PeptideBlockIdentity({ summary, fields }: IdentityProps) {
           copyLabel={t(`${NS}.copyLabel`)}
           copiedLabel={t(`${NS}.copiedLabel`)}
           keyPrefix={FIELD_PREFIX}
-          valueLang="zh-CN"
+          valueLang={contentLang}
           bare
         />
       ) : null}
@@ -318,12 +318,23 @@ export function PeptideBlockEvidence({
 
 /** 区块 3b：文献确证序列表（仅文献级条目有此字段） */
 export function PeptideBlockSequences({ fields }: { fields: CatalogField[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tables = pickFields(fields, ['sequenceTable']);
   if (tables.length === 0) return null;
   // 标题取字段自带标签（文献级为「文献确证序列（N 条）」、计算生成层为「计算生成序列（N 条）」），
   // 避免把未验证数据套上「文献确证」的说法。
-  const title = tables[0].catalogFieldLabel ?? t(`${NS}.seqTableTitle`);
+  const rawLabel = tables[0].catalogFieldLabel ?? '';
+  const isZhTable = i18n.language.toLowerCase().startsWith('zh');
+  const countMatch = rawLabel.match(/（(\d+)\s*条）/);
+  const title = isZhTable
+    ? rawLabel || t(`${NS}.seqTableTitle`)
+    : `${t(`${NS}.seqTableTitle`)}${countMatch ? ` (${countMatch[1]})` : ''}`;
+  const resolveTableHead = (field: CatalogField): string[] | undefined => {
+    const heads = t(`${NS}.tableHeads.${field.catalogFieldKey}`, { returnObjects: true });
+    return Array.isArray(heads) && heads.every((head) => typeof head === 'string')
+      ? (heads as string[])
+      : undefined;
+  };
   return (
     <PeptideBlock id="block-sequences" section="evidence" title={title}>
       <div className="catalog-seqtable">
@@ -335,6 +346,7 @@ export function PeptideBlockSequences({ fields }: { fields: CatalogField[] }) {
         keyPrefix={FIELD_PREFIX}
         valueLang="zh-CN"
         bare
+        resolveTableHead={resolveTableHead}
       />
       </div>
     </PeptideBlock>

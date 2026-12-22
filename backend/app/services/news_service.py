@@ -1094,6 +1094,15 @@ async def _build_detail(
             "canonicalSlug": article.slug,
             # GEO 结构化内容（当前 locale 已发布译文优先，译文空字段回退中文）
             "geo": _geo_view(article, translation),
+            # 机器翻译披露：当前 locale 由 MT 生成时非空（发布前必须人工校订，故 reviewedAt 必有值）
+            "machineTranslated": (
+                {
+                    "generatedAt": iso_utc(translation.mt_generated_at),
+                    "reviewedAt": iso_utc(translation.mt_reviewed_at),
+                }
+                if translation is not None and translation.mt_generated_at is not None
+                else None
+            ),
             # 后台可单独指定社交分享图；前端优先用它，未填时回退到封面图
             "ogImage": article.og_image_url,
             "seo": {

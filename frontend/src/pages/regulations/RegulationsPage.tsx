@@ -1,20 +1,20 @@
 /**
  * 合规标准页面 — 独立页面版（仪表盘框架升级）
- * 展示国家标准（GB 2760/GB 14880/药食同源）、禁忌搭配、合规检查
+ * 展示国家标准（GB 2760/GB 14880/药食同源）、禁忌搭配、国际监管资料（只读参考）、合规检查
  *
  * 原为 DatabasePage 的 regulations Tab，现独立为 /regulations 路由
  * 参照 DashboardPage 框架升级：顶部欢迎横幅 + KPI 统计卡片行 + 内容区
  */
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import {
   ShieldCheck, ShieldAlert, FileText, BookOpen,
   Beaker, TestTube, CheckCircle2, AlertTriangle,
   XCircle, Search, RefreshCw, Download,
-  Pill, Scale, X, ExternalLink, Info,
+  Pill, Scale, X, ExternalLink, Info, Globe,
 } from 'lucide-react'
 import {
   Card, CardHeader, CardTitle, CardContent,
@@ -22,6 +22,9 @@ import {
 } from '@/components/ui'
 import { complianceApi } from '@/api/compliance'
 import type { ComplianceResult } from '@/api/compliance'
+import { InternationalRegulationPanel } from '@/pages/international-regulation/InternationalRegulationPanel'
+
+type SectionKey = 'standards' | 'homology' | 'gb' | 'prohibited' | 'international' | 'check'
 
 // ─── 居中详情弹窗 ───
 function DetailModal({
@@ -237,7 +240,29 @@ function exportCSV(rows: Record<string, any>[], columns: string[], filename: str
 // ─── 主组件 ───
 export default function RegulationsPage() {
   const { t } = useTranslation()
-  const [activeSection, setActiveSection] = useState<'standards' | 'homology' | 'gb' | 'prohibited' | 'check'>('standards')
+  const [searchParams, setSearchParams] = useSearchParams()
+  // 「国际监管资料」Tab 的唯一事实源是 URL（?tab=intl），其余 Tab 用本地 state。
+  // 这样旧路由 /international-regulations 的 <Navigate> 重定向可直接落到该 Tab，
+  // 也避免在 effect 里同步 state（react-hooks/set-state-in-effect）。
+  const [sectionState, setSectionState] = useState<
+    Exclude<SectionKey, 'international'>
+  >('standards')
+  const activeSection: SectionKey =
+    searchParams.get('tab') === 'intl' ? 'international' : sectionState
+
+  const selectSection = (key: SectionKey) => {
+    if (key === 'international') {
+      setSearchParams({ tab: 'intl' }, { replace: true })
+      return
+    }
+    setSectionState(key)
+    // 只移除 tab 参数，保留其它 query（若未来页面引入筛选参数）
+    if (searchParams.has('tab')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('tab')
+      setSearchParams(next, { replace: true })
+    }
+  }
   const [population, setPopulation] = useState<'adults' | 'children' | 'elderly'>('adults')
   const [ingredients, setIngredients] = useState<{ name: string; dosage_mg: string }[]>([{ name: '', dosage_mg: '' }])
   const [checkResult, setCheckResult] = useState<ComplianceResult | null>(null)
@@ -490,11 +515,12 @@ export default function RegulationsPage() {
             { key: 'homology', label: t('pages.regulations.tabHomology'), icon: BookOpen, count: homologyCount },
             { key: 'gb', label: t('pages.regulations.tabGb'), icon: Beaker, count: gb2760Additives.length + gb14880Enrichers.length },
             { key: 'prohibited', label: t('pages.regulations.tabProhibited'), icon: ShieldAlert, count: prohibitedPairs.length + gbProhibitedItems.length },
+            { key: 'international', label: t('pages.regulations.tabInternational'), icon: Globe },
             { key: 'check', label: t('pages.regulations.tabCheck'), icon: ShieldCheck },
           ].map(({ key, label, icon: Icon, count }) => (
             <button
               key={key}
-              onClick={() => setActiveSection(key as typeof activeSection)}
+              onClick={() => selectSection(key as typeof activeSection)}
               className={`flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-[var(--radius-Apple-sm)] text-sm font-semibold transition-all ${
                 activeSection === key
                   ? 'bg-[var(--bg-secondary)] dark:bg-[var(--bg-secondary)] text-[var(--color-primary-text)] shadow-sm'
@@ -1152,6 +1178,11 @@ export default function RegulationsPage() {
             </Card>
           </div>
         )}
+
+        {/* ══════════════════════════════════════════════════ */}
+        {/*  国际监管资料（只读参考，不参与合规判定）           */}
+        {/* ══════════════════════════════════════════════════ */}
+        {activeSection === 'international' && <InternationalRegulationPanel />}
 
         {/* ══════════════════════════════════════════════════ */}
         {/*  合规检查                                           */}

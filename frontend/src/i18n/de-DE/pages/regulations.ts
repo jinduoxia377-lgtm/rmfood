@@ -23,6 +23,7 @@ export default {
     tabHomology: 'Lebensmittel-Homologie-Katalog',
     tabGb: 'GB 2760/14880',
     tabProhibited: 'Verbote',
+    tabInternational: 'Intl. Referenzen',
     tabCheck: 'Compliance-Prüfung',
     standardsIntro: 'Katalog nationaler Lebensmittelsicherheitsstandards (ständig aktualisiert)',
     standardsIntroDesc: 'Umfasst GB 2760 (Zusatzstoffe), GB 2763 (Pestizidrückstände), GB 2762 (Kontaminanten) und weitere P0-Kernstandards sowie Kategorien für Milchprodukte, Getränke und Gewürze. Quelle: Nationale Gesundheitskommission / FoodTalks.',

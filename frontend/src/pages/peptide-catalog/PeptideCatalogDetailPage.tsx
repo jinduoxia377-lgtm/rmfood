@@ -30,6 +30,8 @@ import {
   getCatalogCategoryOfItem,
   getCatalogItem,
   getRelatedCatalogItems,
+  loadPeptideCatalogI18n,
+  normalizeLatinPunctuation,
 } from '@/knowledge/peptideCatalog';
 import { localePath } from '@/i18n/localePath';
 import { Button, DetailSkeleton, EmptyState } from '@/components/ui';
@@ -59,6 +61,7 @@ import type {
   CatalogDictionaryEntry,
   CatalogField,
   CatalogFieldGroup as FieldGroup,
+  CatalogItem,
 } from '@/types/catalog';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 
@@ -160,6 +163,62 @@ const CHAPTER_IDS = {
   safety: 'chapter-safety',
 } as const;
 
+
+/** 词典式区块的数据译文：只替换已翻译的字段，其余保持中文原文。 */
+function localizeDictionary(
+  dic: CatalogItem['catalogItemDictionary'],
+  tr:
+    | {
+        actions?: { action?: string; detail?: string; stage?: string }[];
+        claimWritable?: string[];
+        claimForbidden?: string[];
+        evidenceQuality?: string;
+        compliance?: { key: string; value?: string }[];
+        processNotes?: { key: string; value?: string }[];
+        definition?: string;
+      }
+    | undefined,
+): CatalogItem['catalogItemDictionary'] {
+  if (!dic || !tr) return dic;
+  return {
+    ...dic,
+    actions: tr.actions
+      ? dic.actions?.map((action, index) => ({ ...action, ...(tr.actions?.[index] ?? {}) }))
+      : dic.actions,
+    claimWritable: tr.claimWritable ?? dic.claimWritable,
+    claimForbidden: tr.claimForbidden ?? dic.claimForbidden,
+    evidenceQuality: tr.evidenceQuality ?? dic.evidenceQuality,
+    definition: tr.definition ?? dic.definition,
+    compliance:
+      dic.compliance && tr.compliance
+        ? dic.compliance.map((entry) => ({
+            ...entry,
+            value: tr.compliance?.find((x) => x.key === entry.key)?.value ?? entry.value,
+          }))
+        : dic.compliance,
+    processNotes:
+      dic.processNotes && tr.processNotes
+        ? dic.processNotes.map((entry) => ({
+            ...entry,
+            value: tr.processNotes?.find((x) => x.key === entry.key)?.value ?? entry.value,
+          }))
+        : dic.processNotes,
+  };
+}
+
+
+/** 非中文页：递归把无汉字字符串中的中文标点换成西文标点。 */
+function normalizePunctuationDeep<T>(value: T): T {
+  if (typeof value === 'string') return normalizeLatinPunctuation(value) as unknown as T;
+  if (Array.isArray(value)) return value.map((v) => normalizePunctuationDeep(v)) as unknown as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, normalizePunctuationDeep(v)]),
+    ) as T;
+  }
+  return value;
+}
+
 export default function PeptideCatalogDetailPage() {
   const { code } = useParams<{ code: string }>();
   const { t, i18n } = useTranslation();
@@ -170,7 +229,46 @@ export default function PeptideCatalogDetailPage() {
     staleTime: Infinity,
   });
 
-  const item = useMemo(() => (data && code ? getCatalogItem(data, code) : null), [data, code]);
+  const { data: translation } = useQuery({
+    queryKey: ['catalog', 'peptide', 'i18n', i18n.language],
+    queryFn: () => loadPeptideCatalogI18n(i18n.language),
+    staleTime: Infinity,
+  });
+
+  const item = useMemo(() => {
+    const base = data && code ? getCatalogItem(data, code) : null;
+    if (!base) return base;
+    const nonZh = !i18n.language.toLowerCase().startsWith('zh');
+    const tr = translation?.items?.[base.catalogItemCode];
+    if (!tr) return nonZh ? normalizePunctuationDeep(base) : base;
+    const localized = {
+      ...base,
+      catalogItemSummary: tr.summary ?? base.catalogItemSummary,
+      catalogItemTags: (base.catalogItemTags ?? []).map((tag) => ({
+        ...tag,
+        catalogTagLabel: translation.tags?.[tag.catalogTagLabel] ?? tag.catalogTagLabel,
+      })),
+      catalogItemDetailFields: base.catalogItemDetailFields.map((field) => {
+        const translated = tr.fields?.[field.catalogFieldKey];
+        let next = translated ? { ...field, catalogFieldValue: translated } : field;
+        if (field.catalogFieldKey === 'sequenceTable' && translation.values && next.catalogFieldTable) {
+          const table = next.catalogFieldTable;
+          next = {
+            ...next,
+            catalogFieldTable: {
+              ...table,
+              catalogFieldTableRows: table.catalogFieldTableRows.map((row) =>
+                row.map((cell) => translation.values?.[cell] ?? cell),
+              ),
+            },
+          };
+        }
+        return next;
+      }),
+      catalogItemDictionary: localizeDictionary(base.catalogItemDictionary, tr.dict),
+    };
+    return nonZh ? normalizePunctuationDeep(localized) : localized;
+  }, [data, code, translation, i18n.language]);
   const category = useMemo(
     () => (data && item ? getCatalogCategoryOfItem(data, item.catalogItemId) : null),
     [data, item],
@@ -196,6 +294,7 @@ export default function PeptideCatalogDetailPage() {
   const isZh = i18n.language.toLowerCase().startsWith('zh');
   const displayName = !isZh && item?.catalogItemNameEn ? item.catalogItemNameEn : item?.catalogItemName ?? '';
   const displayNameLang = !isZh && item?.catalogItemNameEn ? undefined : 'zh-CN';
+  const dataLang = isZh ? 'zh-CN' : i18n.language;
 
   const backToList = localePath(ROUTE, i18n.language);
 
@@ -360,7 +459,12 @@ export default function PeptideCatalogDetailPage() {
         ...(hasSequenceTable
           ? [{
               id: BLOCK_IDS.sequences,
-              title: sequenceTableField?.catalogFieldLabel ?? t(`${NS}.seqTableTitle`),
+              title: (() => {
+                const rawLabel = sequenceTableField?.catalogFieldLabel ?? '';
+                if (isZh) return rawLabel || t(`${NS}.seqTableTitle`);
+                const count = rawLabel.match(/（(\d+)\s*条）/);
+                return `${t(`${NS}.seqTableTitle`)}${count ? ` (${count[1]})` : ''}`;
+              })(),
             }]
           : []),
       ],
@@ -441,7 +545,7 @@ export default function PeptideCatalogDetailPage() {
       {/* 分类名与条目名都是数据值（条目名恒为中文原文），标语言让读屏用中文发音 */}
       <span lang={categoryNameLang}>{categoryName}</span>
       <span aria-hidden="true">/</span>
-      <span lang="zh-CN">{item.catalogItemName}</span>
+      <span lang={displayNameLang}>{displayName}</span>
     </>
   );
 
@@ -467,7 +571,7 @@ export default function PeptideCatalogDetailPage() {
           <span className="catalog-hero__verdict">
             <span className="catalog-hero__verdict-label">{t(`${NS}.heroEvidenceLabel`)}</span>
             {item.catalogItemTags.map((tag) => (
-              <Badge key={`${tag.catalogTagLabel}-${tag.catalogTagTone}`} variant={tag.catalogTagTone} lang="zh-CN">
+              <Badge key={`${tag.catalogTagLabel}-${tag.catalogTagTone}`} variant={tag.catalogTagTone} lang={dataLang}>
                 {tag.catalogTagLabel}
               </Badge>
             ))}
@@ -476,7 +580,7 @@ export default function PeptideCatalogDetailPage() {
         {verdict ? (
           <span className="catalog-hero__verdict" data-key={`${FIELD_PREFIX}layerVerdict`}>
             <span className="catalog-hero__verdict-label">{t(`${NS}.heroVerdictLabel`)}</span>
-            <Badge variant="neutral" lang="zh-CN">
+            <Badge variant="neutral" lang={dataLang}>
               {verdict.catalogFieldValue}
             </Badge>
           </span>
@@ -484,7 +588,7 @@ export default function PeptideCatalogDetailPage() {
         {claimable ? (
           <span className="catalog-hero__verdict" data-key={`${FIELD_PREFIX}chinaClaimable`}>
             <span className="catalog-hero__verdict-label">{t(`${NS}.heroClaimLabel`)}</span>
-            <Badge variant="neutral" lang="zh-CN">
+            <Badge variant="neutral" lang={dataLang}>
               {claimable.catalogFieldValue}
             </Badge>
           </span>
@@ -494,7 +598,7 @@ export default function PeptideCatalogDetailPage() {
         <p className="catalog-hero__verdict-note" data-key={`${FIELD_PREFIX}layerDefinition`}>
           {/* 该值是分层判定图例（11/24 同文），加标签以免被读成本条工艺链 */}
           <span className="catalog-hero__verdict-label">{t(`${NS}.heroLayerNoteLabel`)}</span>
-          <span lang="zh-CN">{verdictDefinition.catalogFieldValue}</span>
+          <span lang={dataLang}>{verdictDefinition.catalogFieldValue}</span>
         </p>
       ) : null}
     </>
@@ -538,7 +642,7 @@ export default function PeptideCatalogDetailPage() {
           {related.map((entry) => (
             <li key={entry.catalogItemId}>
               <Link className="catalog-related__link" to={localePath(`${ROUTE}/${entry.catalogItemId}`, i18n.language)}>
-                <span lang="zh-CN">{entry.catalogItemName}</span>
+                <span lang={!isZh && entry.catalogItemNameEn ? undefined : 'zh-CN'}>{!isZh && entry.catalogItemNameEn ? entry.catalogItemNameEn : entry.catalogItemName}</span>
                 <span className="catalog-related__code">{entry.catalogItemCode}</span>
               </Link>
             </li>
@@ -568,7 +672,7 @@ export default function PeptideCatalogDetailPage() {
       footer={footer}
     >
       <PeptideChapter id={CHAPTER_IDS.overview} index={1} title={t(`${NS}.sectionOverview`)}>
-        <PeptideBlockIdentity summary={item.catalogItemSummary ?? ''} fields={identityFields} />
+        <PeptideBlockIdentity summary={item.catalogItemSummary ?? ''} fields={identityFields} contentLang={translation ? i18n.language : 'zh-CN'} />
         {orphanDisclosure ? (
           <p className="catalog-group__footnote">{orphanDisclosure}</p>
         ) : null}

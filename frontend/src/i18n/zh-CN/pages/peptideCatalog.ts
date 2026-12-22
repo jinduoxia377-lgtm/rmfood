@@ -10,10 +10,10 @@ export default {
     subtitle:
       '莱茵食源活性多肽专用数据与文献级条目的合并目录。可按名称、英文名、代表序列或缩写检索。',
     eyebrow: 'RMFOOD · 食源肽索引',
-    composition: 'LP-01～LP-24 莱茵专用数据 · LP-25 起文献级条目',
+    composition: '莱茵专用数据（LP-01～LP-60）',
     statCategories: '来源分类',
     statItems: '原料条目',
-    statVersion: '数据版本',
+    statVersion: '版本名',
     sourceLabel: '数据来源',
     searchPlaceholder: '按名称、序列或缩写检索',
     searchLabel: '检索食源活性多肽',
@@ -49,8 +49,8 @@ export default {
   familySeqColActivity: '活性',
     evidenceLegendTitle: '证据四档说明',
     evidenceLegendBody:
-      '证据档位沿用辞条原始四级定义（日本口径），不等于中国可标功效；普通食品标签上均不得直接使用保健功能表述。',
-    evidenceCaveat: '证据档位沿用辞条原始定义，不等于中国可标功效。',
+      '证据档位沿用莱茵四级评估口径，用于描述某一作用在现有研究中被证实的程度，由高到低依次为临床已证实、有临床试验支持、临床证据有限、仅临床前研究。档位不构成对原料或产品在中国的注册身份与可标范围的认定；依中国现行法规，普通食品标签不得使用保健功能或疾病预防、治疗表述。',
+    evidenceCaveat: '档位表示研究证实程度，不等于中国可标功效；普通食品不得使用保健功能表述。',
     evidenceClinical: '临床已证实：药品获批或写入诊疗指南',
     evidenceRct: '有临床试验支持：多项人体随机对照试验且汇总分析同向',
     evidenceLimited: '临床证据有限：人体报告少或结果不一致',
@@ -84,7 +84,7 @@ export default {
     blockIdentityTitle: '身份概览',
     // 首屏三个结论的标签
     heroEvidenceLabel: '证据档',
-    heroVerdictLabel: '本汇编判定',
+    heroVerdictLabel: '本目录判定',
     heroClaimLabel: '可写范围',
   heroLayerNoteLabel: '工艺判定',
     dictOverviewTitle: '本篇要点',
@@ -124,12 +124,12 @@ export default {
     notFoundDesc: '该编号不存在，可能已变更或输入有误。',
     disclaimerTitle: '数据来源与免责声明',
     disclaimerBody:
-      '本页数据转录自莱茵（厦门）分子生物科技有限公司研发部《莱茵_食源活性多肽专用数据（24 种）V1.0》（文件编号 LY-PEP-2026-03，2026-12）。工艺数值为设计值或目标值，未经中试实测；附件中标注【待核】【建议值】的条目原样保留。本页仅供研究与查询，不构成法律、注册或投资意见，也不表示任何特定商品的功效。',
+      '本页数据转录自莱茵（厦门）分子生物科技有限公司研发部《莱茵_食源活性多肽专用数据_V1.0》（文件编号 LY-PEP-2026-03，2026-12）。工艺数值为设计值或目标值，未经中试实测；附件中标注【待核】【建议值】的条目原样保留。本页仅供研究与查询，不构成法律、注册或专业意见，也不表示任何特定商品的功效。',
     sourceTitle: '数据来源',
     sameAsAboveNote: '「同上」指 S5 表中上一条（LP-01：乳源进口需检疫准入）。',
     processConfidentialityFootnote:
       '本页工艺信息为概括表述：酶种、加酶量、温度/pH/时间、膜截留分子量与投资/采购口径属企业机密，未予披露。公开范围与完整度见“数据说明”。',
-    zhOriginalNote: '部分字段仅有中文原文，未提供译文。',
+    zhOriginalNote: '英文与德文内容为译本，供阅读参考；如与中文原文不一致，以中文原文与数据源文件为准。',
     // ── 列表页底部「数据说明」区 ──
     dataNotesTitle: '数据说明',
   dataNotesToggle: '展开口径与来源',
@@ -138,7 +138,7 @@ export default {
     dataNotesSnapshotLabel: '数据快照日期',
     dataNotesSanitizationTitle: '脱敏版本',
     dataNotesSanitizationBody:
-      '工艺信息为概括表述，酶种/加酶量/温度-pH-时间/膜截留分子量/商业条款未公开；脱敏版本：{{version}}，生成于 {{at}}',
+      '脱敏版本：{{version}}，生成于 {{at}}',
     annotationLegendTitle: '标注图例',
     evidenceGradeTableTitle: '证据等级',
     dataGapsTitle: '数据边界与更新',
@@ -231,7 +231,7 @@ export default {
     sequenceDetailFamilyTitle: '家族定义',
     sequenceDetailDisclaimerTitle: '数据来源与免责声明',
     sequenceDetailDisclaimerBody:
-      '本页序列来自公开文献确证记录，仅用于研究与查询，不构成法律、注册或投资意见，也不表示任何特定商品的功效。',
+      '本页序列来自公开文献确证记录，仅用于研究与查询，不构成法律、注册或专业意见，也不表示任何特定商品的功效。',
     sequenceDetailErrorTitle: '序列详情加载失败',
     sequenceDetailErrorDesc: '未能读取该序列条目，请重试。',
     sequenceDetailNotFoundTitle: '未找到该序列条目',
@@ -291,7 +291,7 @@ export default {
       allergenLabel: '过敏原与标签强制项',
       claimBoundary: '宣称禁区与注册建议',
       originNote: '原辞条要点',
-      layerVerdict: '本汇编判定',
+      layerVerdict: '本目录判定',
       layerDefinition: '分层定义',
       regulatoryFeasibility: '法规可行性',
       processFit: '工艺匹配',
@@ -310,6 +310,7 @@ export default {
     // productLine 表格三列：项目 / 定义 / 标注（与数据层 S3 源表一致）
     tableHeads: {
       productLine: ['项目', '定义', '标注'],
+      sequenceTable: ['序列', '长度', '分子量 (Da)', '活性方向', 'DOI'],
     },
   },
 };

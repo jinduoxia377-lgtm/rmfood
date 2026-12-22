@@ -1,0 +1,122 @@
+"""EFSA journal / opinion adapter.
+
+A live JSON endpoint can be supplied via ``RMFOOD_EFSA_URL``.  Only a top-level
+JSON list is accepted; the public EFSA journal page is HTML and therefore falls
+back to the bundled snapshot instead of being guessed at.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+from ..domain import RecordType, RegulatoryRecord, SourceId
+from .base import (
+    BaseHttpAdapter,
+    _as_synonyms,
+    _as_text,
+    _first_text,
+    _parse_date,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class EfsaAdapter(BaseHttpAdapter):
+    source = SourceId.EFSA
+    env_var = "RMFOOD_EFSA_URL"
+    default_url = "https://www.efsa.europa.eu/en/efsajournal"
+    license_note = (
+        "EFSA public scientific output; reuse is subject to EFSA's copyright "
+        "and reuse policy."
+    )
+
+    async def fetch(
+        self,
+        *,
+        query: str | None = None,
+        limit: int | None = None,
+    ) -> list[RegulatoryRecord]:
+        live: list[RegulatoryRecord] = []
+        try:
+            text = await self._get_text(self.live_url)
+            live = self._parse_live_json(text)
+        except Exception as exc:  # noqa: BLE001 - snapshot fallback is intentional
+            logger.warning("EFSA live fetch failed: %s", exc)
+
+        if live:
+            return self._limit(live, limit)
+        return self._limit(self._load_snapshot(), limit)
+
+    def _parse_live_json(self, text: str) -> list[RegulatoryRecord]:
+        try:
+            payload = json.loads(text)
+        except (TypeError, ValueError):
+            return []
+        if not isinstance(payload, list):
+            return []
+
+        records: list[RegulatoryRecord] = []
+        for item in payload:
+            if not isinstance(item, dict):
+                continue
+            record = self._record_from_mapping(item)
+            if record is None:
+                continue
+            try:
+                record.validate()
+            except ValueError:
+                continue
+            records.append(record)
+        return records
+
+    def _record_from_mapping(self, item: dict[str, Any]) -> RegulatoryRecord | None:
+        external_id = _first_text(
+            item,
+            (
+                "external_id",
+                "efsa_opinion_id",
+                "opinion_id",
+                "doi",
+                "id",
+            ),
+        )
+        title = _first_text(item, ("title", "substance", "name"))
+        if not external_id or not title:
+            return None
+
+        substance = _first_text(item, ("substance", "substance_name", "name"))
+        source_url = _first_text(item, ("source_url", "url", "link")) or self.live_url
+        status = _first_text(item, ("status", "adoption_status")) or ""
+        summary = _first_text(
+            item,
+            ("summary", "conclusion", "abstract", "description"),
+        ) or ""
+        decision_date = _parse_date(
+            item.get("decision_date")
+            or item.get("adoption_date")
+            or item.get("publication_date")
+            or item.get("date")
+        )
+
+        return RegulatoryRecord(
+            source=self.source,
+            external_id=external_id,
+            record_type=RecordType.EFSA_OPINION,
+            title=title,
+            substance=substance,
+            substance_synonyms=_as_synonyms(
+                item.get("substance_synonyms") or item.get("synonyms")
+            ),
+            cas_number=_as_text(item.get("cas_number") or item.get("cas")),
+            status=status,
+            decision_date=decision_date,
+            summary=summary,
+            details=dict(item),
+            source_url=source_url,
+            provenance=self._live_provenance(self.live_url),
+        )
+
+
+__all__ = ["EfsaAdapter"]

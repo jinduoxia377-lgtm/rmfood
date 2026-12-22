@@ -628,9 +628,10 @@
 /* 证据档标签：色点 + 12px 文字 + 1px 边框，透明底，不再用实底药丸 */
 .catalog-page--peptide .catalog-card__tier {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
-  max-width: 62%;
+  max-width: none;
+  min-width: 0;
   min-height: 24px;
   padding: 2px 8px 2px 6px;
   border: 1px solid var(--border-color);
@@ -644,8 +645,10 @@
 }
 
 .catalog-page--peptide .catalog-card__tier > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.35;
+  text-align: left;
 }
 
 .catalog-page--peptide .catalog-card__tier-dot {

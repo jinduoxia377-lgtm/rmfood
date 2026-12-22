@@ -204,10 +204,10 @@ export default {
           desc: 'GB 2760 / 14880 / 28050 u. a.',
         },
         {
-          label: 'Internationale Regulierungsunterlagen (geplant, nicht angebunden)',
-          value: '0',
-          unit: 'Quellen',
-          desc: 'Geplanter Index: FDA-GRAS-Liste · EFSA-Stellungnahmen · JFSA Japan; derzeit nicht für die Compliance-Bewertung genutzt',
+          label: 'Internationale Regulierungsunterlagen (nur Referenz)',
+          value: '—',
+          unit: '',
+          desc: 'Schreibgeschützter Referenzindex: bioaktive Peptide aus Lebensmitteln · Lebensmittel-Arzneimittel-Homologie · FDA-GRAS-Liste · EFSA-Stellungnahmen · JFSA Japan, einsehbar unter „Vorschriften → Intl. Referenzen“; nicht für die Compliance-Bewertung genutzt',
         },
       ],
       /* Bildtafel des Datenfundaments (strukturell, kodiert nie eine Größe).
@@ -218,7 +218,7 @@ export default {
         caption:
           'Sechs Bestände in vier Ebenen. Eine Marke ist ein Bestand — Marken kodieren keine Größe.',
         aria:
-          'Strukturdiagramm: sechs Datenbestände in vier Ebenen, davon einer geplant und noch nicht angebunden ' +
+          'Strukturdiagramm: sechs Datenbestände in vier Ebenen, davon einer eine schreibgeschützte Referenz ' +
           '(gestrichelte Marke). Marken zählen nur Bestände und kodieren keine Größe; alle Zahlen stehen in der Tabelle darunter.',
         lanes: [
           'Datenbankbestände',

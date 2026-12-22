@@ -115,7 +115,10 @@ export const envConfig: EnvConfig = {
 
   app: {
     name: import.meta.env?.VITE_APP_NAME || 'RMFOOD',
-    version: import.meta.env?.VITE_APP_VERSION || '1.0.0',
+    // 版本号由 vite.config.ts 从根 package.json 注入（define 字面量替换）。
+    // 这里刻意不用可选链：`import.meta.env?.X` 不会命中 define 的替换目标，
+    // 会静默回落到下面的默认值——正是页脚长期显示旧版本的成因。
+    version: import.meta.env.VITE_APP_VERSION || '1.0.0',
     // 🔒 P0 安全修复: 已移除 defaultUsername/defaultPassword
     // 如需开发环境填充登录表单，仅在严格控制的开发配置中启用
   },

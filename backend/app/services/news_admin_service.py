@@ -56,7 +56,7 @@ from ..utils.news_safety import (
     is_valid_slug,
     slugify_title,
 )
-from . import news_service
+from . import news_mt_service, news_service
 
 logger = logging.getLogger(__name__)
 
@@ -1491,6 +1491,7 @@ async def upsert_translation(
     locale: str,
     data: dict[str, Any],
     base_updated_at: datetime | None = None,
+    mt_meta: dict[str, Any] | None = None,
     commit: bool = True,
 ) -> NewsArticleTranslation:
     """A29 译文 upsert（``UNIQUE(locale, slug)``；发布后 slug 锁定）。
@@ -1581,6 +1582,20 @@ async def upsert_translation(
             row.geo_entities = _json_list_or_none(data.get("geo_entities"))
         if "geo_target_queries" in data:
             row.geo_target_queries = _json_list_or_none(data.get("geo_target_queries"))
+    if mt_meta:
+        # 纵深防御：机翻写入绝不能落到已发布译文上（A33 已复检一次，这里再兜一层）
+        if row.is_published:
+            raise api_error(
+                "TRANSLATION_PUBLISHED",
+                "该语言版本已发布，不能写入机器翻译稿；如需重译请先下线",
+                status.HTTP_409_CONFLICT,
+            )
+        # 机器翻译写入：记留痕，并把「已校订」结论清空 —— 旧结论对新机器稿不成立
+        row.mt_provider = mt_meta.get("mt_provider") or None
+        row.mt_model = mt_meta.get("mt_model") or None
+        row.mt_generated_at = now_utc_mapped()
+        row.mt_reviewed_at = None
+        row.mt_reviewed_by = None
     was_published = bool(row.is_published)
     try:
         await db.flush()
@@ -1639,6 +1654,13 @@ def project_translation_full(row: NewsArticleTranslation) -> dict[str, Any]:
         "geo_target_queries": list(row.geo_target_queries or []),
         "is_published": bool(row.is_published),
         "published_at": news_service.iso_utc(row.published_at),
+        # 机器翻译状态：None=人工撰写 / pending_review=待人工校订（禁止发布）/ reviewed=已校订
+        "mt_status": row.mt_status,
+        "mt_provider": row.mt_provider,
+        "mt_model": row.mt_model,
+        "mt_generated_at": news_service.iso_utc(row.mt_generated_at),
+        "mt_reviewed_at": news_service.iso_utc(row.mt_reviewed_at),
+        "mt_reviewed_by": int(row.mt_reviewed_by) if row.mt_reviewed_by else None,
         "updated_at": news_service.iso_utc(row.updated_at),
         "created_at": news_service.iso_utc(row.created_at),
     }
@@ -1706,6 +1728,12 @@ async def publish_translation(
     ).scalar_one_or_none()
     if row is None:
         raise api_error("TRANSLATION_NOT_FOUND", "译文不存在", status.HTTP_404_NOT_FOUND)
+    if row.mt_status == "pending_review":
+        raise api_error(
+            "TRANSLATION_NEEDS_REVIEW",
+            "该译文由机器翻译生成，尚未人工校订，不能发布",
+            status.HTTP_409_CONFLICT,
+        )
     if not row.is_published:
         row.is_published = True
         row.published_at = now_utc_mapped()
@@ -1735,6 +1763,230 @@ async def publish_translation(
         user_agent=user_agent,
     )
     # 返回完整译文投影（与 A29 upsert / GET 列表项同结构）
+    return project_translation_full(fresh)
+
+
+
+#: 译文 slug 冲突时尝试的后缀上限
+_MT_SLUG_ATTEMPTS = 20
+
+
+async def _unique_translation_slug(
+    db: AsyncSession, *, locale: str, base: str, article_id: int
+) -> str:
+    """给机器翻译选一个未被占用的 slug（同一篇文章的同一语言不算占用）。"""
+    stem = (base or "").strip() or "article"
+    if not is_valid_slug(stem):
+        stem = slugify_title(stem) or "article"
+    stem = stem[:70]
+    for index in range(0, _MT_SLUG_ATTEMPTS):
+        candidate = stem if index == 0 else f"{stem}-{index + 1}"
+        taken = (
+            await db.execute(
+                select(NewsArticleTranslation.id).where(
+                    NewsArticleTranslation.locale == locale,
+                    NewsArticleTranslation.slug == candidate,
+                    NewsArticleTranslation.article_id != article_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if taken is None:
+            return candidate
+    raise api_error(
+        "TRANSLATION_SLUG_CONFLICT",
+        "自动生成的译文 slug 已被占用，请手动填写本地化 slug",
+        status.HTTP_409_CONFLICT,
+    )
+
+
+async def machine_translate_translation(
+    db: AsyncSession,
+    *,
+    article_id: int,
+    locale: str,
+    actor: User,
+    overwrite: bool = False,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> dict[str, Any]:
+    """A33 机器翻译：把中文稿翻成 en/de 草稿并落库，状态标记为「机器翻译待审」。
+
+    闸门（按优先级）：
+
+    1. 该语言版本已发布 → 409 ``TRANSLATION_PUBLISHED``（不覆盖已上线内容）
+    2. 已人工校订 → 默认 409 ``MT_OVERWRITE_FORBIDDEN``，需 ``overwrite=True``
+       （重新机翻会丢掉校订结果，不能静默发生）
+    3. 生成失败 → 503 / 502 / 422（见 ``news_mt_service``）
+
+    生成成功后 ``mt_status = "pending_review"``，``publish_translation`` 会拒绝发布。
+    """
+    normalized = _validate_translation_locale(locale)
+    article = await get_article_or_404(db, article_id)
+    row = (
+        await db.execute(
+            select(NewsArticleTranslation).where(
+                NewsArticleTranslation.article_id == article_id,
+                NewsArticleTranslation.locale == normalized,
+            )
+        )
+    ).scalar_one_or_none()
+
+    if row is not None:
+        if row.is_published:
+            raise api_error(
+                "TRANSLATION_PUBLISHED",
+                "该语言版本已发布，不能机器翻译覆盖；如需重译请先下线",
+                status.HTTP_409_CONFLICT,
+            )
+        if row.mt_status == "reviewed" and not overwrite:
+            raise api_error(
+                "MT_OVERWRITE_FORBIDDEN",
+                "该译文已人工校订，重新机器翻译会丢弃校订结果；确认覆盖请传 overwrite=true",
+                status.HTTP_409_CONFLICT,
+            )
+
+    previous_status = row.mt_status if row is not None else None
+    expected_updated_at = row.updated_at if row is not None else None
+    payload, meta = await news_mt_service.generate_translation(article, normalized)
+
+    # 一次机翻要几十秒。这期间别人可能保存了人工修改、点了校订、甚至发布了这份译文。
+    # 不复检就直接写库 = 静默覆盖他人成果，最坏情况下把「未校订的机翻稿」顶上线。
+    # 注意用「只取列」的查询：ORM 身份映射会直接返回旧对象，读不到别人的提交。
+    current = (
+        await db.execute(
+            select(
+                NewsArticleTranslation.id,
+                NewsArticleTranslation.updated_at,
+                NewsArticleTranslation.is_published,
+            ).where(
+                NewsArticleTranslation.article_id == article_id,
+                NewsArticleTranslation.locale == normalized,
+            )
+        )
+    ).first()
+    if current is not None and current.is_published:
+        raise api_error(
+            "TRANSLATION_PUBLISHED",
+            "该语言版本在生成期间已被发布，本次机器翻译已放弃写入；如需重译请先下线",
+            status.HTTP_409_CONFLICT,
+        )
+    if row is None and current is not None:
+        raise api_error(
+            "MT_STALE_SOURCE",
+            "该语言版本在生成期间已被创建，请重新确认后再机器翻译",
+            status.HTTP_409_CONFLICT,
+        )
+    if row is not None and current is None:
+        raise api_error(
+            "MT_STALE_SOURCE",
+            "该语言版本在生成期间已被删除，本次机器翻译已放弃写入",
+            status.HTTP_409_CONFLICT,
+        )
+    if row is not None and current is not None and current.updated_at != expected_updated_at:
+        raise api_error(
+            "MT_STALE_SOURCE",
+            "该语言版本在生成期间被修改（人工编辑或校订），本次机器翻译已放弃覆盖；请重新点击自动翻译",
+            status.HTTP_409_CONFLICT,
+        )
+
+    # 已有译文沿用原 slug：重译不应改变草稿地址，更不能悄悄换掉别人记住的链接
+    if row is not None:
+        payload["slug"] = row.slug
+    else:
+        payload["slug"] = await _unique_translation_slug(
+            db,
+            locale=normalized,
+            base=article.slug or article.title or "article",
+            article_id=article_id,
+        )
+
+    fresh = await upsert_translation(
+        db, article_id=article_id, locale=normalized, data=payload, mt_meta=meta
+    )
+    await audit_news(
+        db,
+        action=AuditAction.UPDATE,
+        actor=actor,
+        article_id=article_id,
+        details={
+            "event": "translation_machine_translate",
+            "locale": normalized,
+            "provider": meta.get("mt_provider"),
+            "model": meta.get("mt_model"),
+            "elapsed_ms": meta.get("elapsed_ms"),
+            "attempts": meta.get("attempts"),
+            "slug": payload["slug"],
+            # 覆盖了谁的校订结论，审计里要能回答
+            "overwrite": overwrite,
+            "previous_mt_status": previous_status,
+        },
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    return {"translation": project_translation_full(fresh), "meta": meta}
+
+
+async def review_translation(
+    db: AsyncSession,
+    *,
+    article_id: int,
+    locale: str,
+    actor: User,
+    notes: str | None = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> dict[str, Any]:
+    """A34 人工校订确认：把机器翻译草稿标记为「已校订」，之后才允许发布。
+
+    幂等：已校订过的再次确认不报错、不覆盖首次校订时间（保留首次责任人与时间）。
+    人工撰写的译文（无 ``mt_generated_at``）返回 409 ``NOT_MACHINE_TRANSLATED``。
+    """
+    normalized = _validate_translation_locale(locale)
+    await get_article_or_404(db, article_id)
+    row = (
+        await db.execute(
+            select(NewsArticleTranslation).where(
+                NewsArticleTranslation.article_id == article_id,
+                NewsArticleTranslation.locale == normalized,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise api_error("TRANSLATION_NOT_FOUND", "译文不存在", status.HTTP_404_NOT_FOUND)
+    if row.mt_generated_at is None:
+        raise api_error(
+            "NOT_MACHINE_TRANSLATED",
+            "该译文是人工撰写的，无需校订确认",
+            status.HTTP_409_CONFLICT,
+        )
+
+    if row.mt_reviewed_at is None:
+        row.mt_reviewed_at = now_utc_mapped()
+        row.mt_reviewed_by = int(actor.id)
+        await db.commit()
+        await audit_news(
+            db,
+            action=AuditAction.APPROVE,
+            actor=actor,
+            article_id=article_id,
+            details={
+                "event": "translation_review",
+                "locale": normalized,
+                "slug": row.slug,
+                "notes": notes,
+            },
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+
+    fresh = (
+        await db.execute(
+            select(NewsArticleTranslation).where(
+                NewsArticleTranslation.article_id == article_id,
+                NewsArticleTranslation.locale == normalized,
+            )
+        )
+    ).scalar_one()
     return project_translation_full(fresh)
 
 

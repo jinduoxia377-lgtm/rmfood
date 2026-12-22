@@ -171,3 +171,94 @@ function isGeoEqual(a: NewsGeoForm, b: NewsGeoForm): boolean {
     )
   );
 }
+
+// ──────────────────────────────────────────────────────────────────────────
+// 机器翻译（MT）状态
+//
+// 后端是唯一真相：``mt_status`` 由 ``mt_generated_at`` / ``mt_reviewed_at`` 派生。
+// 这里只做「投影 + 三个判定」，让面板与单测共享同一套规则。
+// ──────────────────────────────────────────────────────────────────────────
+
+/** 译文机器翻译状态（后端 ``ArticleTranslation.mt_status``） */
+export type MachineTranslationStatus = 'pending_review' | 'reviewed' | null;
+
+/** 面板需要的 MT 元信息（逐语言一份） */
+export interface MtInfo {
+  status: MachineTranslationStatus;
+  provider: string | null;
+  model: string | null;
+  generatedAt: string | null;
+  reviewedAt: string | null;
+}
+
+export const EMPTY_MT_INFO: MtInfo = {
+  status: null,
+  provider: null,
+  model: null,
+  generatedAt: null,
+  reviewedAt: null,
+};
+
+/** 从服务端译文行投影出 MT 信息；未生成过机器翻译的一律视为空 */
+export function mtInfoFrom(translation: ArticleTranslation | null | undefined): MtInfo {
+  if (!translation || !translation.mt_generated_at) return EMPTY_MT_INFO;
+  return {
+    status: translation.mt_status,
+    provider: translation.mt_provider,
+    model: translation.mt_model,
+    generatedAt: translation.mt_generated_at,
+    reviewedAt: translation.mt_reviewed_at,
+  };
+}
+
+/** 机器翻译能力本身不可用（凭证失效 / 未配置模型）：重试不会变好，要挡住按钮 */
+export function isMtUnavailableCode(code: string | null): boolean {
+  return code === 'MT_CREDENTIAL_INVALID' || code === 'MT_UNAVAILABLE';
+}
+
+/** 目标语言已有人工撰写的译文内容：机翻会直接覆盖它，必须显式确认 */
+export function mtReplacesHumanDraft(info: MtInfo, hasSavedContent: boolean): boolean {
+  return hasSavedContent && info.status === null;
+}
+
+/** 两份 MT 元数据是否等价（同步时用来避免无意义 setState） */
+export function isMtInfoEqual(left: MtInfo, right: MtInfo): boolean {
+  return (
+    left.status === right.status &&
+    left.provider === right.provider &&
+    left.model === right.model &&
+    left.generatedAt === right.generatedAt &&
+    left.reviewedAt === right.reviewedAt
+  );
+}
+
+/** 机器稿尚未人工校订 */
+export function isMtPending(info: MtInfo): boolean {
+  return info.status === 'pending_review';
+}
+
+/** 机器稿已人工校订（重新机翻会覆盖校订结果，需要二次确认） */
+export function isMtReviewed(info: MtInfo): boolean {
+  return info.status === 'reviewed';
+}
+
+/** 发布闸门：待审的机器稿不能发布（与后端 409 TRANSLATION_NEEDS_REVIEW 对齐） */
+export function mtBlocksPublish(info: MtInfo): boolean {
+  return isMtPending(info);
+}
+
+/** 重新机翻是否需要二次确认（已校订 → 会丢人工校订） */
+export function mtNeedsOverwriteConfirm(info: MtInfo): boolean {
+  return isMtReviewed(info);
+}
+
+/** 机器翻译生成时间的短展示（yyyy-MM-dd HH:mm，本地时区）；无法解析时返回原串 */
+export function formatMtTime(iso: string | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}

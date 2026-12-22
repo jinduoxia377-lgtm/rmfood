@@ -45,44 +45,62 @@ const literatureItems = <T extends Tagged>(items: T[]) =>
 const syntheticItems = <T extends Tagged>(items: T[]) =>
   items.filter((item) => hasTag(item, '计算生成（未验证）'));
 
-/** 每个条目都必须有的 15 个新字段（其余条件字段按源表有无数据产出） */
-const CORE_NEW_KEYS = [
-  'materialCategory',
-  'chinaFoodUse',
-  'confidenceLevel',
-  'targetStandard',
-  'regulatoryFeasibility',
-  'processFit',
-  'economics',
-  'layerVerdict',
-  'layerDefinition',
-  'releaseMarker',
-  'chinaClaimable',
-  'registrationFeasibility',
-  'claimDetail',
-  'processOverview',
-  'confidentialityNote',
-];
-
-/** 首版既有字段（SAN-V1.0：去掉 4 个工艺原字段、scaleConstraint 与 conclusion/basis 等内部口径） */
-const LEGACY_KEYS = [
-  'nameEn',
+/** 公开版去内部化后，内部条目出现过的字段 key 全集（20 个；逐条按停渲染键裁剪） */
+const INTERNAL_PUBLIC_KEYS = [
   'source',
   'sequence',
   'molecularWeight',
-  'marker',
   'categoryCn',
+  'processOverview',
+  'processConstraintNote',
+  'processFit',
+  'confidentialityNote',
+  'releaseMarker',
   'qualityAttributes',
   'releaseSpec',
-  'evidenceRaw',
   'evidenceDesign',
-  'allergenLabel',
-  'claimBoundary',
-  'originNote',
+  'layerVerdict',
+  'layerDefinition',
+  'economics',
+  'chinaClaimable',
+  'chinaFoodUse',
+  'confidenceLevel',
+  'targetStandard',
+  'importExportGate',
 ];
 
-/** 条件性字段：进出口门槛 / 产品线表格 / 放大合规约束（无内容则不产出） */
-const OPTIONAL_KEYS = ['importExportGate', 'productLine', 'processConstraintNote'];
+/** 文献级条目公开字段（14 个，固定顺序，含序列表） */
+const LITERATURE_KEYS = [
+  'source',
+  'sequence',
+  'molecularWeight',
+  'categoryCn',
+  'confidentialityNote',
+  'evidenceDesign',
+  'sequenceTable',
+  'chinaFoodUse',
+  'confidenceLevel',
+  'chinaClaimable',
+  'qualityAttributes',
+  'releaseSpec',
+  'processOverview',
+  'targetStandard',
+];
+
+/** 已从公开 JSON 移除的内部键（去内部化；原值归档于 temp_files/internal/peptide-catalog-hidden-archive.json） */
+const REMOVED_KEYS = [
+  'nameEn',
+  'marker',
+  'evidenceRaw',
+  'originNote',
+  'allergenLabel',
+  'claimDetail',
+  'claimBoundary',
+  'materialCategory',
+  'regulatoryFeasibility',
+  'registrationFeasibility',
+  'productLine',
+];
 
 describe('食源活性多肽数据（附件转录）', () => {
   it('共 60 条，来源分类 5 类且计数为 5/23/19/8/5', async () => {
@@ -99,38 +117,35 @@ describe('食源活性多肽数据（附件转录）', () => {
     expect(counts).toEqual({ milk: 5, plant: 23, animal: 19, aquatic: 8, other: 5 });
   });
 
-  it('内部条目每个 28～30 个详情字段（28 个必出 + 最多 2 个条件性），且 id 唯一', async () => {
+  it('内部条目每个 16～20 个公开详情字段（按停渲染键裁剪），且 id 唯一', async () => {
     const dataset = await loadPeptideCatalog();
     const items = flattenCatalogItems(dataset);
     expect(new Set(items.map((item) => item.catalogItemId)).size).toBe(items.length);
     for (const item of internalItems(items)) {
-      // 13 个既有字段 + 15 个必备新字段 = 28；条件性字段最多再 +2（进出口门槛 / 放大合规约束）
-      expect(item.catalogItemDetailFields.length).toBeGreaterThanOrEqual(28);
-      expect(item.catalogItemDetailFields.length).toBeLessThanOrEqual(30);
+      expect(item.catalogItemDetailFields.length).toBeGreaterThanOrEqual(16);
+      expect(item.catalogItemDetailFields.length).toBeLessThanOrEqual(20);
       expect(item.catalogItemCode).toBe(item.catalogItemId);
       expect(item.catalogItemName.length).toBeGreaterThan(0);
       expect(item.catalogItemSummary.length).toBeGreaterThan(0);
-      for (const key of [...LEGACY_KEYS, ...CORE_NEW_KEYS]) {
-        expect(item.catalogItemDetailFields.map((field) => field.catalogFieldKey)).toContain(key);
+      const keySet = item.catalogItemDetailFields.map((field) => field.catalogFieldKey);
+      for (const key of INTERNAL_PUBLIC_KEYS) {
+        if (['processOverview', 'processConstraintNote', 'importExportGate', 'source', 'qualityAttributes', 'layerDefinition'].includes(key)) continue;
+        expect(keySet, item.catalogItemCode).toContain(key);
       }
+      for (const key of REMOVED_KEYS) expect(keySet, item.catalogItemCode).not.toContain(key);
     }
   });
 
-  it('字段 key 与中文标签：既有字段必须在语言包里，新字段走数据自带中文兜底', async () => {
+  it('字段 key 与中文标签：公开字段必须在语言包里，已移除的内部键不再出现', async () => {
     const dataset = await loadPeptideCatalog();
     const fields = internalItems(flattenCatalogItems(dataset)).flatMap(
       (item) => item.catalogItemDetailFields,
     );
     const keys = new Set(fields.map((field) => field.catalogFieldKey));
-    // SAN-V1.0：39 − 6 个删除键（3 内部裁决 + conclusion/basis/basisSource）
-    // − 5 个工艺原字段 + 2 个新字段（processOverview / confidentialityNote）
-    // + 1 个条件字段（processConstraintNote）= 31
-    expect(keys.size).toBe(31);
-    expect([...keys].sort()).toEqual(
-      [...LEGACY_KEYS, ...CORE_NEW_KEYS, ...OPTIONAL_KEYS].sort(),
-    );
+    expect(keys.size).toBe(20);
+    expect([...keys].sort()).toEqual(INTERNAL_PUBLIC_KEYS.filter((key) => keys.has(key)).sort());
 
-    // 已删除键与工艺原字段不得再出现
+    // 已删除键、工艺原字段与去内部化移出的键都不得再出现
     for (const key of [
       'priorityRank',
       'layerRuling',
@@ -143,28 +158,36 @@ describe('食源活性多肽数据（附件转录）', () => {
       'separationRefining',
       'processRoute',
       'scaleConstraint',
+      ...REMOVED_KEYS,
     ]) {
       expect(keys.has(key)).toBe(false);
     }
 
-    for (const key of LEGACY_KEYS) expect(Object.keys(zhFields)).toContain(key);
-    // 新字段的中文标签目前只存在于数据层（catalogFieldLabel），
-    // 页面未补 i18n 时必须靠它兜底，否则详情页会露出原始 key。
+    for (const key of INTERNAL_PUBLIC_KEYS.filter((k) => keys.has(k))) {
+      expect(Object.keys(zhFields)).toContain(key);
+    }
+    // 字段标签走数据自带中文兜底。
     for (const field of fields) {
       expect(field.catalogFieldLabel?.length ?? 0).toBeGreaterThan(0);
     }
   });
 
-  it('内部 24 条均有 processOverview（非空 ≤120 字）与固定 confidentialityNote', async () => {
+  it('内部条目 processOverview 按停渲染键保留 16 条，confidentialityNote 24 条固定', async () => {
     const dataset = await loadPeptideCatalog();
     const items = internalItems(flattenCatalogItems(dataset));
+    const withoutOverview = ['LP-01', 'LP-05', 'LP-10', 'LP-14', 'LP-16', 'LP-18', 'LP-19', 'LP-23'];
+    let withOverview = 0;
     for (const item of items) {
       const overview = item.catalogItemDetailFields.find(
         (field) => field.catalogFieldKey === 'processOverview',
-      )!;
-      expect(overview.catalogFieldValue.startsWith('工艺类型：')).toBe(true);
-      expect(overview.catalogFieldValue.length).toBeGreaterThan(0);
-      expect(overview.catalogFieldValue.length).toBeLessThanOrEqual(120);
+      );
+      if (withoutOverview.includes(item.catalogItemCode)) {
+        expect(overview, item.catalogItemCode).toBeUndefined();
+      } else {
+        withOverview += 1;
+        expect(overview!.catalogFieldValue.startsWith('工艺类型：')).toBe(true);
+        expect(overview!.catalogFieldValue.length).toBeLessThanOrEqual(120);
+      }
 
       const note = item.catalogItemDetailFields.find(
         (field) => field.catalogFieldKey === 'confidentialityNote',
@@ -173,14 +196,15 @@ describe('食源活性多肽数据（附件转录）', () => {
         '本页工艺信息为概括表述：酶种、加酶量、温度/pH/时间、膜截留分子量与商业条款属企业机密，未予披露。',
       );
     }
+    expect(withOverview).toBe(16);
   });
 
-  it('processConstraintNote 只在有合规/安全约束的条目产出（当前 14 条）', async () => {
+  it('processConstraintNote 只在有合规/安全约束的条目产出（当前 13 条）', async () => {
     const dataset = await loadPeptideCatalog();
     const withNote = flattenCatalogItems(dataset).filter((item) =>
       item.catalogItemDetailFields.some((field) => field.catalogFieldKey === 'processConstraintNote'),
     );
-    expect(withNote).toHaveLength(14);
+    expect(withNote).toHaveLength(13);
     for (const item of withNote) {
       const value = item.catalogItemDetailFields.find(
         (field) => field.catalogFieldKey === 'processConstraintNote',
@@ -344,53 +368,10 @@ describe('本轮补入的合规 / 分层字段', () => {
     ).toBe('禁止进口作食品');
   });
 
-  it('claimDetail 合并「可写：…；禁写：…」两段原文，24/24 全覆盖', async () => {
-    const dataset = await loadPeptideCatalog();
-    const items = flattenCatalogItems(dataset);
-    for (const item of internalItems(items)) {
-      const value = item.catalogItemDetailFields.find((field) => field.catalogFieldKey === 'claimDetail')!
-        .catalogFieldValue;
-      expect(value).toContain('禁写');
-      expect(value.length).toBeGreaterThan(20);
-    }
-    // 抽查 LP-01：可写段在前、禁写段在后，用「；」连接，标注原样
-    const lp01 = items
-      .find((item) => item.catalogItemId === 'LP-01')!
-      .catalogItemDetailFields.find((field) => field.catalogFieldKey === 'claimDetail')!.catalogFieldValue;
-    expect(lp01.startsWith('可写（原料与成分事实）：')).toBe(true);
-    expect(lp01).toContain('；禁写：');
-    expect(lp01).toContain('【待核原文】');
-  });
-
-  it('productLine 为 3 列表格，仅 LP-13 / LP-24 有，标注列原样', async () => {
-    const dataset = await loadPeptideCatalog();
-    const items = flattenCatalogItems(dataset);
-    const withProductLine = items.filter((item) =>
-      item.catalogItemDetailFields.some((field) => field.catalogFieldKey === 'productLine'),
-    );
-    expect(withProductLine.map((item) => item.catalogItemId).sort()).toEqual(['LP-13', 'LP-24']);
-
-    const table = getCatalogItem(dataset, 'LP-13')!.catalogItemDetailFields.find(
-      (field) => field.catalogFieldKey === 'productLine',
-    )!;
-    expect(table.catalogFieldKind).toBe('table');
-    expect(table.catalogFieldTable!.catalogFieldTableHead).toEqual(['项目', '定义', '标注']);
-    // S3 里 LP-13 共 8 行、LP-24 共 5 行
-    expect(table.catalogFieldTable!.catalogFieldTableRows).toHaveLength(8);
-    expect(table.catalogFieldTable!.catalogFieldTableRows[0]).toEqual([
-      '原料',
-      '冷冻牛股骨/脊骨；检疫＋牛/猪/羊 DNA 实证',
-      '【莱茵文件】GAP-11',
-    ]);
-    const lp24 = getCatalogItem(dataset, 'LP-24')!.catalogItemDetailFields.find(
-      (field) => field.catalogFieldKey === 'productLine',
-    )!;
-    expect(lp24.catalogFieldTable!.catalogFieldTableRows).toHaveLength(5);
-  });
 });
 
 describe('_meta 全局数据说明', () => {
-  it('标注图例 7 条（含【】原样）、证据图例 4 条、数据边界 8 条', async () => {
+  it('标注图例 12 条（含【】原样）、证据图例 4 条、数据边界 8 条', async () => {
     const meta = await loadPeptideCatalogMeta();
     expect(meta.catalogItemCount).toBe(60);
     expect(meta.catalogSnapshotDate).toBe('2026-12-16');
@@ -401,20 +382,26 @@ describe('_meta 全局数据说明', () => {
       expect(meta.catalogDatasetNote).toContain(token);
     }
     expect(meta.catalogDatasetScope).toContain('实验测定数据');
-    expect(meta.catalogDatasetScope).toContain('不含计算生成与分子对接');
+    expect(meta.catalogDatasetScope).toContain('不收录计算生成的序列');
+    expect(meta.catalogDatasetScope).toContain('分子对接结果');
     expect(meta.catalogDatasetScope).toContain('LP-25～LP-60');
 
-    expect(meta.catalogAnnotationLegend).toHaveLength(7);
+    expect(meta.catalogAnnotationLegend).toHaveLength(12);
     expect(meta.catalogAnnotationLegend.map((entry) => entry.catalogLegendKey)).toEqual([
       '【莱茵实测】',
       '【莱茵文件】',
+      '【参照莱茵工艺通则】',
+      '【参照莱茵同类产品口径】',
       '【计算】',
       '【建议值】',
       '【文献】',
       '【待核】',
+      '【待核原文】',
       '【待实测】',
+      '【待定】',
+      '【研究用，非放行】',
     ]);
-    expect(meta.catalogAnnotationLegend[3].catalogLegendMeaning).toBe('本汇编提出的参数，非既成事实');
+    expect(meta.catalogAnnotationLegend.find((entry) => entry.catalogLegendKey === '【建议值】')!.catalogLegendMeaning).toBe('本目录给出的建议参数，非既成事实');
 
     expect(meta.catalogEvidenceLegend).toHaveLength(4);
     expect(meta.catalogEvidenceLegend.map((entry) => entry.catalogEvidenceGrade)).toEqual([
@@ -436,21 +423,12 @@ describe('_meta 全局数据说明', () => {
     );
   });
 
-  it('SAN-V1.1 脱敏元信息：版本 / 时间 / 规则引用 / 披露声明 / 24 条哈希', async () => {
+  it('SAN-V1.2 脱敏元信息：版本 / 时间 / 披露声明', async () => {
     const meta = await loadPeptideCatalogMeta();
-    expect(meta.catalogSanitizationVersion).toBe('SAN-V1.1');
+    expect(meta.catalogSanitizationVersion).toBe('SAN-V1.2');
     expect(meta.catalogSanitizedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
-    expect(meta.catalogSanitizationRulesRef).toBe(
-      'docs/security/peptide-catalog-sanitization-rules.md',
-    );
     expect(meta.catalogDisclosureNotice).toContain('企业机密');
     expect(meta.catalogDisclosureNotice).toContain('膜截留分子量');
-    const hashCodes = Object.keys(meta.catalogSourceHashes);
-    expect(hashCodes).toHaveLength(24);
-    expect(hashCodes).toContain('LP-01');
-    for (const value of Object.values(meta.catalogSourceHashes)) {
-      expect(value).toMatch(/^[0-9a-f]{12}$/);
-    }
   });
 
   it('loadPeptideCatalog 仍剔除 _meta，既有数据集形状不变', async () => {
@@ -470,7 +448,7 @@ describe('_meta 全局数据说明', () => {
  * 脱敏（检测细节与方法参数不得回流到公开数据）。
  */
 describe('catalogItemDictionary 词典式区块', () => {
-  it('内部条目 24/24 都有定义导读与作用表，作用行三个阶段字段齐全', async () => {
+  it('内部条目 24/24 都有作用表与证据评述，作用行三个阶段字段齐全', async () => {
     const dataset = await loadPeptideCatalog();
     const items = flattenCatalogItems(dataset);
     expect(internalItems(items)).toHaveLength(24);
@@ -478,7 +456,7 @@ describe('catalogItemDictionary 词典式区块', () => {
     for (const item of internalItems(items)) {
       const dict = item.catalogItemDictionary;
       expect(dict, item.catalogItemCode).toBeDefined();
-      expect(dict?.definition?.trim().length ?? 0).toBeGreaterThan(0);
+      expect(dict?.definition).toBeUndefined();
       expect(dict?.actions?.length ?? 0).toBeGreaterThanOrEqual(4);
       expect(dict?.evidenceQuality?.trim().length ?? 0).toBeGreaterThan(0);
       for (const action of dict?.actions ?? []) {
@@ -489,19 +467,35 @@ describe('catalogItemDictionary 词典式区块', () => {
     }
   });
 
-  it('法规卡恒为 6 键、工艺卡恒为 3 键，键名固定供 i18n 取标签', async () => {
+  it('法规卡 / 工艺卡公开键按停渲染逐条裁剪，键名仍在固定集合内', async () => {
     const dataset = await loadPeptideCatalog();
-    const complianceKeys = ['legality', 'naming', 'allergen', 'additives', 'claimRedline', 'trade'];
-    const processKeys = ['marker', 'mwDistribution', 'stability'];
+    const allCompliance = ['legality', 'naming', 'allergen', 'additives', 'claimRedline', 'trade'];
+    const allProcess = ['marker', 'mwDistribution', 'stability'];
 
     for (const item of internalItems(flattenCatalogItems(dataset))) {
       const dict = item.catalogItemDictionary;
-      expect(dict?.compliance?.map((entry) => entry.key), item.catalogItemCode).toEqual(complianceKeys);
-      expect(dict?.processNotes?.map((entry) => entry.key), item.catalogItemCode).toEqual(processKeys);
+      const compliance = dict?.compliance?.map((entry) => entry.key) ?? [];
+      const processNotes = dict?.processNotes?.map((entry) => entry.key) ?? [];
+      expect(compliance.length, item.catalogItemCode).toBeGreaterThan(0);
+      expect(processNotes.length, item.catalogItemCode).toBeGreaterThan(0);
+      for (const key of compliance) expect(allCompliance, item.catalogItemCode).toContain(key);
+      for (const key of processNotes) expect(allProcess, item.catalogItemCode).toContain(key);
       for (const entry of [...(dict?.compliance ?? []), ...(dict?.processNotes ?? [])]) {
         expect(entry.value.trim().length, `${item.catalogItemCode}.${entry.key}`).toBeGreaterThan(0);
       }
     }
+    // 抽查：停渲染键确实已从公开 JSON 移出
+    const byCode = (code: string) => internalItems(flattenCatalogItems(dataset)).find((i) => i.catalogItemCode === code)!;
+    const complianceKeysOf = (code: string) => byCode(code).catalogItemDictionary?.compliance?.map((e) => e.key) ?? [];
+    const processKeysOf = (code: string) => byCode(code).catalogItemDictionary?.processNotes?.map((e) => e.key) ?? [];
+    expect(complianceKeysOf('LP-02')).not.toContain('legality');
+    expect(complianceKeysOf('LP-02')).not.toContain('naming');
+    expect(complianceKeysOf('LP-24')).not.toContain('additives');
+    expect(complianceKeysOf('LP-24')).not.toContain('legality');
+    expect(processKeysOf('LP-13')).toEqual(['marker']);
+    expect(processKeysOf('LP-24')).toEqual(['marker']);
+    expect(complianceKeysOf('LP-01')).toEqual(allCompliance);
+    expect(processKeysOf('LP-01')).toEqual(allProcess);
   });
 
   it('不可标条目只有禁写清单与边界说明，检测细节不回流公开数据', async () => {
@@ -510,10 +504,10 @@ describe('catalogItemDictionary 词典式区块', () => {
     const forbiddenInChina = internalItems(items).filter(
       (item) => !item.catalogItemDictionary?.claimWritable?.length,
     );
-    expect(forbiddenInChina.map((item) => item.catalogItemCode)).toEqual(['LP-18', 'LP-23']);
+    expect(forbiddenInChina.map((item) => item.catalogItemCode)).toEqual(['LP-18', 'LP-23', 'LP-24']);
     for (const item of forbiddenInChina) {
       expect(item.catalogItemDictionary?.claimForbidden?.length ?? 0).toBeGreaterThan(0);
-      expect(item.catalogItemDictionary?.claimNote?.trim().length ?? 0).toBeGreaterThan(0);
+      expect(item.catalogItemDictionary?.claimNote).toBeUndefined();
     }
 
     // S4：只留方法名，色谱条件、离子对 m/z、内标、梯度与柱信息一律不进公开数据
@@ -533,27 +527,6 @@ describe('catalogItemDictionary 词典式区块', () => {
  * 证据档位按人体证据核定（有临床试验支持 / 临床证据有限 / 仅临床前研究）。
  */
 describe('文献级条目（LP-25～LP-60 中的 36 条）', () => {
-  const LITERATURE_KEYS = [
-    'nameEn',
-    'source',
-    'sequence',
-    'molecularWeight',
-    'categoryCn',
-    'confidentialityNote',
-    'evidenceRaw',
-    'evidenceDesign',
-    'sequenceTable',
-    'allergenLabel',
-    'materialCategory',
-    'chinaFoodUse',
-    'confidenceLevel',
-    'regulatoryFeasibility',
-    'chinaClaimable',
-    'qualityAttributes',
-    'releaseSpec',
-    'processOverview',
-    'targetStandard',
-  ];
 
   it('共 36 条：原有文献级 16 条 + 升级 11 条 + 补入 3 条 + 新增 2 条 + 全文本补入 4 条', async () => {
     const dataset = await loadPeptideCatalog();
@@ -598,7 +571,7 @@ describe('文献级条目（LP-25～LP-60 中的 36 条）', () => {
     ]);
   });
 
-  it('字段集固定 19 个（含序列表、文献级工艺/规格占位与目标标准），内部专属字段一律不出现', async () => {
+  it('字段集固定 14 个（含序列表、文献级工艺/规格占位与目标标准），内部专属字段一律不出现', async () => {
     const dataset = await loadPeptideCatalog();
     const forbidden = [
       'marker',
@@ -641,7 +614,7 @@ describe('文献级条目（LP-25～LP-60 中的 36 条）', () => {
         item.catalogItemDetailFields.find((entry) => entry.catalogFieldKey === key)?.catalogFieldValue ?? '';
       expect(field('confidentialityNote'), item.catalogItemCode).toContain('文献级');
       expect(field('chinaClaimable'), item.catalogItemCode).toContain('不可说');
-      expect(field('evidenceRaw'), item.catalogItemCode).toBe(item.catalogItemTags[0].catalogTagLabel);
+      expect(item.catalogItemDetailFields.some((f) => f.catalogFieldKey === 'evidenceRaw')).toBe(false);
       // 不得复用内部条目的固定脱敏声明（那句话的前提是有工艺数据）
       expect(field('confidentialityNote')).not.toContain('本页工艺信息为概括表述');
       expect(field('sequence').length).toBeGreaterThan(0);
@@ -697,14 +670,6 @@ describe('文献级条目（LP-25～LP-60 中的 36 条）', () => {
     for (const row of triRows) expect(Number(row[1])).toBeLessThanOrEqual(3);
   });
 
-  it('_meta 记录文献级条目数与公开序列库来源', async () => {
-    const meta = await loadPeptideCatalogMeta();
-    expect(meta.catalogItemCount).toBe(60);
-    expect((meta as unknown as Record<string, unknown>).catalogLiteratureEntryCount).toBe(36);
-    expect(String((meta as unknown as Record<string, unknown>).catalogLiteratureSourceRef)).toContain(
-      '291 条文献确证记录',
-    );
-  });
 });
 /**
  * 计算生成与分子对接内容已全部下线（2026-12-19）。
@@ -736,13 +701,6 @@ describe('计算数据已下线', () => {
     }
   });
 
-  it('_meta 中计算生成与仅计算预测条数归零', async () => {
-    const record = (await loadPeptideCatalogMeta()) as unknown as Record<string, unknown>;
-    expect(record.catalogSyntheticEntryCount).toBe(0);
-    expect(record.catalogInSilicoEntryCount).toBe(0);
-    expect(record.catalogItemCount).toBe(60);
-    expect(record.catalogLiteratureEntryCount).toBe(36);
-  });
 });
 
 describe('待补数据层（已清零）', () => {
@@ -758,15 +716,6 @@ describe('待补数据层（已清零）', () => {
     }
   });
 
-  it('_meta 记录待补数据条数，且与文献级/计算生成互不混计', async () => {
-    const meta = await loadPeptideCatalogMeta();
-    const record = meta as unknown as Record<string, unknown>;
-    expect(record.catalogPendingEntryCount).toBe(0);
-    expect(record.catalogLiteratureEntryCount).toBe(36);
-    expect(record.catalogSyntheticEntryCount).toBe(0);
-    expect(record.catalogInSilicoEntryCount).toBe(0);
-    expect(record.catalogItemCount).toBe(60);
-  });
 });
 
 describe('文献级条目完整性', () => {
@@ -811,18 +760,70 @@ describe('hero 图位映射', () => {
     }
   });
 
-  it('映射只落在有对应产品的辞条上，且不与源图重名', async () => {
+  it('60 条均有 hero 图位，且文件名带 _4x3 后缀、不与源图重名', async () => {
     const items = flattenCatalogItems(await loadPeptideCatalog());
     const mapped = items.filter((i) => i.catalogItemHeroImageUrl).map((i) => i.catalogItemCode);
 
-    // 11 张产品图里只有 7 张能一一对应到辞条，多一条都说明被硬塞了别的产品
-    expect(mapped.sort()).toEqual([
-      'LP-22', 'LP-28', 'LP-30', 'LP-37', 'LP-45', 'LP-49', 'LP-51',
-    ]);
+    // 2026-12-22：并行会话为全部 60 条补齐 4:3 产品图，图位覆盖全部辞条
+    expect(mapped).toHaveLength(60);
+    expect(mapped.sort()).toEqual(items.map((i) => i.catalogItemCode).sort());
     for (const code of mapped) {
       const item = items.find((i) => i.catalogItemCode === code)!;
       // 源图是 <产品名称>.png，页面图必须带 _4x3 后缀，不得覆盖源文件
       expect(item.catalogItemHeroImageUrl!).not.toMatch(/^\/peptides\/[^_]+\.png$/);
+      expect(item.catalogItemHeroImageUrl!, code).toMatch(/^\/peptides\/[^/]+_4x3\.webp$/);
     }
+  });
+});
+
+/**
+ * 公开 JSON 去内部化（第 54 轮）：隐藏字段、内部词典键与内部 _meta 键不得回流。
+ * 生成器若重跑且未加 PUBLIC_DROP，本测试会立即失败。
+ */
+describe('公开 JSON 去内部化', () => {
+  it('详情字段与词典里不再存在隐藏键', async () => {
+    const items = flattenCatalogItems(await loadPeptideCatalog());
+    for (const item of items) {
+      const keys = item.catalogItemDetailFields.map((field) => field.catalogFieldKey);
+      for (const key of REMOVED_KEYS) {
+        expect(keys, item.catalogItemCode).not.toContain(key);
+      }
+      const dict = item.catalogItemDictionary ?? {};
+      for (const key of ['definition', 'registration', 'claimNote']) {
+        expect(dict, item.catalogItemCode).not.toHaveProperty(key);
+      }
+      for (const key of Object.keys(dict)) {
+        expect(
+          ['actions', 'evidenceQuality', 'claimWritable', 'claimForbidden', 'compliance', 'processNotes'],
+          `${item.catalogItemCode}.${key}`,
+        ).toContain(key);
+      }
+    }
+    // 抽查逐条停渲染键：已按公开契约裁剪
+    const byCode = (code: string) => items.find((item) => item.catalogItemCode === code)!;
+    const keysOf = (code: string) => byCode(code).catalogItemDetailFields.map((f) => f.catalogFieldKey);
+    expect(keysOf('LP-01')).not.toContain('processOverview');
+    expect(keysOf('LP-24')).not.toContain('source');
+    expect(keysOf('LP-13')).not.toContain('qualityAttributes');
+    expect(keysOf('LP-20')).not.toContain('processConstraintNote');
+    expect(keysOf('LP-13')).not.toContain('layerDefinition');
+  });
+
+  it('_meta 只保留公开键', async () => {
+    const meta = (await loadPeptideCatalogMeta()) as unknown as Record<string, unknown>;
+    expect(Object.keys(meta).sort()).toEqual(
+      [
+        'catalogDatasetNote',
+        'catalogSnapshotDate',
+        'catalogItemCount',
+        'catalogDatasetScope',
+        'catalogAnnotationLegend',
+        'catalogEvidenceLegend',
+        'catalogDataGaps',
+        'catalogSanitizationVersion',
+        'catalogSanitizedAt',
+        'catalogDisclosureNotice',
+      ].sort(),
+    );
   });
 });

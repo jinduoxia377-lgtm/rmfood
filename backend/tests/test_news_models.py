@@ -45,11 +45,19 @@ EXPECTED_COLUMNS = {
         "published_revision_id", "seo_title", "seo_description", "seo_keywords",
         "canonical_url", "og_image_url", "source_type", "source_name", "source_url",
         "authorization_note", "disclaimer", "locale", "deleted_at", "created_at", "updated_at",
+        # GEO（v1.2，迁移 20261221_000002）
+        "geo_answer", "geo_takeaways", "geo_faq", "geo_citations", "geo_entities",
+        "geo_target_queries",
     },
     "news_article_translations": {
         "id", "article_id", "locale", "slug", "title", "subtitle", "summary",
         "content_markdown", "plain_text", "seo_title", "seo_description", "seo_keywords",
         "is_published", "published_at", "created_at", "updated_at",
+        # GEO（v1.2，迁移 20261221_000002）
+        "geo_answer", "geo_takeaways", "geo_faq", "geo_citations", "geo_entities",
+        "geo_target_queries",
+        # 机器翻译元数据（v1.3，迁移 20261222_000003）
+        "mt_provider", "mt_model", "mt_generated_at", "mt_reviewed_at", "mt_reviewed_by",
     },
     "news_article_revisions": {
         "id", "article_id", "version_no", "status_snapshot", "snapshot", "editor_id",

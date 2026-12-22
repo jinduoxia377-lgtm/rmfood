@@ -969,6 +969,11 @@ const router = createBrowserRouter([
         ),
       },
       {
+        // 国际监管资料已并入 /regulations 的「国际监管资料」Tab，仅保留旧链接重定向
+        path: 'international-regulations',
+        element: <Navigate to="/regulations?tab=intl" replace />,
+      },
+      {
         path: 'terminology',
         element: (
           <Suspense fallback={<LoadingComponent />}>

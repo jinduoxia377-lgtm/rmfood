@@ -37,6 +37,8 @@
     DELETE /api/v1/admin/news/{id}/translations/{locale}    A30 删除译文
     POST   /api/v1/admin/news/{id}/translations/{locale}/publish  A31 发布译文
     GET    /api/v1/admin/news/stats                  A32 概览统计
+    POST   /api/v1/admin/news/{id}/translations/{locale}/machine-translate  A33 机器翻译（待审）
+    POST   /api/v1/admin/news/{id}/translations/{locale}/review  A34 人工校订确认
 
 权限（00-方案总览 Q3）：EDITOR 写稿/提交/撤回；REVIEWER 审核+发布+下线；
 ADMIN 兜底全权（``require_permissions`` 视 ADMIN 为通配）。
@@ -775,6 +777,66 @@ async def publish_translation(
         article_id=article_id,
         locale=locale,
         actor=user,
+        ip_address=_ip(request),
+        user_agent=_ua(request),
+    )
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# A33–A34 —— 机器翻译与人工校订
+# ══════════════════════════════════════════════════════════════════════════
+
+
+class MachineTranslateIn(BaseModel):
+    """A33 机器翻译请求体。"""
+
+    #: 已人工校订的译文默认拒绝覆盖，避免静默丢弃校订结果
+    overwrite: bool = False
+
+
+class TranslationReviewIn(BaseModel):
+    """A34 人工校订确认请求体。"""
+
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+@router.post("/{article_id}/translations/{locale}/machine-translate")
+async def machine_translate_translation(
+    article_id: int,
+    locale: str,
+    request: Request,
+    payload: MachineTranslateIn | None = None,
+    user: User = Depends(require_permissions(["news:update"])),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict[str, Any]:
+    """A33 机器翻译：生成 en/de 草稿并标记「机器翻译待审」（未校订不可发布）。"""
+    return await svc.machine_translate_translation(
+        db,
+        article_id=article_id,
+        locale=locale,
+        actor=user,
+        overwrite=bool(payload.overwrite) if payload else False,
+        ip_address=_ip(request),
+        user_agent=_ua(request),
+    )
+
+
+@router.post("/{article_id}/translations/{locale}/review")
+async def review_translation(
+    article_id: int,
+    locale: str,
+    request: Request,
+    payload: TranslationReviewIn | None = None,
+    user: User = Depends(require_permissions(["news:review"])),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict[str, Any]:
+    """A34 人工校订确认：通过后才允许发布机器翻译稿。"""
+    return await svc.review_translation(
+        db,
+        article_id=article_id,
+        locale=locale,
+        actor=user,
+        notes=payload.notes if payload else None,
         ip_address=_ip(request),
         user_agent=_ua(request),
     )

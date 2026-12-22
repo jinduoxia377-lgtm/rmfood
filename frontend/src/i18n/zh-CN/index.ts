@@ -22,6 +22,7 @@ import peptide from './pages/peptide'
 import academic from './pages/academic'
 import workflow from './pages/workflow'
 import regulations from './pages/regulations'
+import internationalRegulation from './pages/internationalRegulation'
 import terminology from './pages/terminology'
 import database from './pages/database'
 import analytics from './pages/analytics'
@@ -51,6 +52,6 @@ export default {
     { ai },
     common,
     nav,
-    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, auth, peptideCatalog, herbCatalog, collaborationInquiries, news, newsAdmin) },
+    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, internationalRegulation, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, auth, peptideCatalog, herbCatalog, collaborationInquiries, news, newsAdmin) },
   ),
 }

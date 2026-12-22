@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticleTranslation } from '@/api/newsAdmin';
 import {
+  EMPTY_MT_INFO,
   copySourceIntoDraft,
   emptyTranslationForm,
+  formatMtTime,
+  EMPTY_MT_INFO,
+  isMtInfoEqual,
+  isMtUnavailableCode,
+  mtReplacesHumanDraft,
+  isMtPending,
+  isMtReviewed,
+  mtBlocksPublish,
+  mtInfoFrom,
+  mtNeedsOverwriteConfirm,
   isTranslationFormEqual,
   toTranslationPayload,
   translationCompleteness,
@@ -38,6 +49,12 @@ function fullTranslation(): ArticleTranslation {
     geo_target_queries: ['query'],
     is_published: false,
     published_at: null,
+    mt_status: null,
+    mt_provider: null,
+    mt_model: null,
+    mt_generated_at: null,
+    mt_reviewed_at: null,
+    mt_reviewed_by: null,
     updated_at: '2026-12-21T10:00:00',
     created_at: '2026-12-20T10:00:00',
   };
@@ -183,5 +200,139 @@ describe('isTranslationFormEqual', () => {
     expect(
       isTranslationFormEqual(a, { ...a, geo: { ...a.geo, geo_faq: [] } }),
     ).toBe(false);
+  });
+});
+
+describe('mtInfoFrom', () => {
+  it('未生成机器翻译的译文一律视为空', () => {
+    expect(mtInfoFrom(null)).toEqual(EMPTY_MT_INFO);
+    expect(mtInfoFrom(undefined)).toEqual(EMPTY_MT_INFO);
+    expect(mtInfoFrom(fullTranslation())).toEqual(EMPTY_MT_INFO);
+  });
+
+  it('机器稿投影出 provider / model / 时间，状态为待审', () => {
+    const info = mtInfoFrom({
+      ...fullTranslation(),
+      mt_status: 'pending_review',
+      mt_provider: 'openai',
+      mt_model: 'agnes-3.0-flash',
+      mt_generated_at: '2026-12-22T00:53:24Z',
+      mt_reviewed_at: null,
+    });
+    expect(info.status).toBe('pending_review');
+    expect(info.provider).toBe('openai');
+    expect(info.model).toBe('agnes-3.0-flash');
+    expect(info.generatedAt).toBe('2026-12-22T00:53:24Z');
+    expect(info.reviewedAt).toBeNull();
+  });
+
+  it('已校订的机器稿带上校订时间', () => {
+    const info = mtInfoFrom({
+      ...fullTranslation(),
+      mt_status: 'reviewed',
+      mt_generated_at: '2026-12-22T00:53:24Z',
+      mt_reviewed_at: '2026-12-22T01:10:00Z',
+    });
+    expect(info.status).toBe('reviewed');
+    expect(info.reviewedAt).toBe('2026-12-22T01:10:00Z');
+  });
+});
+
+describe('机器翻译发布闸门', () => {
+  const pending = mtInfoFrom({
+    ...fullTranslation(),
+    mt_status: 'pending_review',
+    mt_generated_at: '2026-12-22T00:53:24Z',
+  });
+  const reviewed = mtInfoFrom({
+    ...fullTranslation(),
+    mt_status: 'reviewed',
+    mt_generated_at: '2026-12-22T00:53:24Z',
+    mt_reviewed_at: '2026-12-22T01:10:00Z',
+  });
+
+  it('只有待审会挡住发布（与后端 409 TRANSLATION_NEEDS_REVIEW 对齐）', () => {
+    expect(mtBlocksPublish(pending)).toBe(true);
+    expect(mtBlocksPublish(reviewed)).toBe(false);
+    expect(mtBlocksPublish(EMPTY_MT_INFO)).toBe(false);
+  });
+
+  it('只有已校订的稿重新机翻才需要二次确认', () => {
+    expect(mtNeedsOverwriteConfirm(reviewed)).toBe(true);
+    expect(mtNeedsOverwriteConfirm(pending)).toBe(false);
+    expect(mtNeedsOverwriteConfirm(EMPTY_MT_INFO)).toBe(false);
+  });
+
+  it('isMtPending / isMtReviewed 互斥', () => {
+    expect(isMtPending(pending)).toBe(true);
+    expect(isMtReviewed(pending)).toBe(false);
+    expect(isMtReviewed(reviewed)).toBe(true);
+    expect(isMtPending(reviewed)).toBe(false);
+    expect(isMtPending(EMPTY_MT_INFO)).toBe(false);
+  });
+});
+
+describe('formatMtTime', () => {
+  it('ISO 串格式化为本地 yyyy-MM-dd HH:mm', () => {
+    const out = formatMtTime('2026-12-22T00:53:24Z');
+    expect(out).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+  });
+
+  it('空值返回空串，非法值原样返回', () => {
+    expect(formatMtTime(null)).toBe('');
+    expect(formatMtTime('not-a-date')).toBe('not-a-date');
+  });
+});
+
+describe('isMtInfoEqual', () => {
+  const base = {
+    status: 'pending_review' as const,
+    provider: 'openai',
+    model: 'agnes-3.0-flash',
+    generatedAt: '2026-12-22T01:12:42Z',
+    reviewedAt: null,
+  };
+
+  it('五个字段全等时相等（同步 props 时不触发无意义重渲染）', () => {
+    expect(isMtInfoEqual(base, { ...base })).toBe(true);
+    expect(isMtInfoEqual(EMPTY_MT_INFO, { ...EMPTY_MT_INFO })).toBe(true);
+  });
+
+  it('任一字段不同即不等', () => {
+    expect(isMtInfoEqual(base, { ...base, status: 'reviewed' })).toBe(false);
+    expect(isMtInfoEqual(base, { ...base, reviewedAt: '2026-12-22T01:12:43Z' })).toBe(false);
+    expect(isMtInfoEqual(base, { ...base, model: 'gpt-4o-mini' })).toBe(false);
+    expect(isMtInfoEqual(base, { ...base, generatedAt: null })).toBe(false);
+  });
+});
+
+describe('mtReplacesHumanDraft', () => {
+  it('人工稿（mt_status 为空）且已有内容 → 需要确认', () => {
+    expect(mtReplacesHumanDraft(EMPTY_MT_INFO, true)).toBe(true);
+  });
+
+  it('机器稿（待审 / 已校订）→ 由机翻覆盖确认负责，这里不再重复拦截', () => {
+    expect(mtReplacesHumanDraft({ ...EMPTY_MT_INFO, status: 'pending_review' }, true)).toBe(false);
+    expect(
+      mtReplacesHumanDraft({ ...EMPTY_MT_INFO, status: 'reviewed', reviewedAt: '2026-12-22T01:12:43Z' }, true),
+    ).toBe(false);
+  });
+
+  it('没有落库内容 → 首次机翻不该弹确认', () => {
+    expect(mtReplacesHumanDraft(EMPTY_MT_INFO, false)).toBe(false);
+  });
+});
+
+describe('isMtUnavailableCode', () => {
+  it('凭证失效 / 未配置模型 → 重试无用，要挡住入口', () => {
+    expect(isMtUnavailableCode('MT_CREDENTIAL_INVALID')).toBe(true);
+    expect(isMtUnavailableCode('MT_UNAVAILABLE')).toBe(true);
+  });
+
+  it('偶发上游错误 / 内容问题 → 不挡，用户该重试或改内容', () => {
+    expect(isMtUnavailableCode('MT_UPSTREAM_ERROR')).toBe(false);
+    expect(isMtUnavailableCode('MT_INVALID_OUTPUT')).toBe(false);
+    expect(isMtUnavailableCode('MT_LINK_LOST')).toBe(false);
+    expect(isMtUnavailableCode(null)).toBe(false);
   });
 });

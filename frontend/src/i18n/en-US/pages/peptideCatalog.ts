@@ -10,10 +10,10 @@ export default {
     subtitle:
       'A combined catalogue of Rhein proprietary data and literature-level entries. Search by name, English name, sequence or abbreviation.',
     eyebrow: 'RMFOOD · PEPTIDE INDEX',
-    composition: 'LP-01–LP-24 Rhein data · LP-25+ literature-level',
+    composition: 'Rhein data (LP-01–LP-60)',
     statCategories: 'Source groups',
     statItems: 'Entries',
-    statVersion: 'Data version',
+    statVersion: 'Version name',
     sourceLabel: 'Source',
     searchPlaceholder: 'Search by name, sequence or abbreviation',
     searchLabel: 'Search food-derived bioactive peptides',
@@ -50,10 +50,10 @@ export default {
   familySeqColActivity: 'Activity',
     evidenceLegendTitle: 'The four evidence tiers',
     evidenceLegendBody:
-      'Tiers follow the original four-level definition used in the dictionary entries (Japanese framing). They do not equal a claimable health function in China: ordinary-food labels may not use health-function wording.',
+      'Tiers follow Rhein\'s four-level assessment framework and describe how well an effect is supported by current research, from "clinically established" down to "preclinical only". A tier is not a determination of a raw material\'s or product\'s regulatory status or claimable scope in China; under current Chinese law, ordinary-food labels may not use health-function or disease prevention/treatment wording.',
     evidenceCaveat:
-      'Tiers follow the original entry definitions; they are not a claimable health function in China.',
-    evidenceClinical: 'Clinically established: drug approval or clinical-guideline listing',
+      'A tier reflects the strength of research evidence only; it is not a claimable health function in China. Ordinary foods may not use health-function wording.',
+    evidenceClinical: 'Clinically proven: drug approval or clinical-guideline listing',
     evidenceRct: 'Supported by clinical trials: several human RCTs with concordant pooled results',
     evidenceLimited: 'Limited clinical evidence: few human reports or inconsistent results',
     evidencePreclinical: 'Preclinical only: cell or animal data only',
@@ -126,13 +126,13 @@ export default {
     notFoundDesc: 'This code does not exist; it may have changed or been mistyped.',
     disclaimerTitle: 'Source and disclaimer',
     disclaimerBody:
-      'Transcribed from Rhein (Xiamen) Molecular Biotechnology R&D, "Rhein food-derived bioactive peptide dataset (24 entries) V1.0" (document LY-PEP-2026-03, Dec 2026). Process figures are design or target values and have not been validated at pilot scale; items marked 【to verify】【suggested value】 are kept verbatim. This page is for research and lookup only and is not legal, regulatory or investment advice, nor a statement of efficacy for any product.',
+      'Transcribed from Rhein (Xiamen) Molecular Biotechnology R&D, "Rhein food-derived bioactive peptide dataset V1.0" (document LY-PEP-2026-03, Dec 2026). Process figures are design or target values and have not been validated at pilot scale; items marked 【to verify】【suggested value】 are kept verbatim. This page is for research and lookup only and is not legal, regulatory or investment advice, nor a statement of efficacy for any product.',
     sourceTitle: 'Source',
     sameAsAboveNote:
       '“Same as above” refers to the previous row of the S5 table (LP-01: dairy-source imports require quarantine access).',
     processConfidentialityFootnote:
       'Process information on this page is summarised: enzyme types, dosage, temperature/pH/time, membrane cut-offs and investment/procurement terms are trade secrets and are not disclosed. See “Data notes” for the exact public scope.',
-    zhOriginalNote: 'Some fields are only available in the original Chinese and are not translated.',
+    zhOriginalNote: 'English and German content is a translation for reference; in case of discrepancy, the Chinese original and the source files prevail.',
     // ── Data notes block at the bottom of the list page ──
     dataNotesTitle: 'Data notes',
   dataNotesToggle: 'Show scope and sources',
@@ -141,7 +141,7 @@ export default {
     dataNotesSnapshotLabel: 'Snapshot date',
     dataNotesSanitizationTitle: 'Sanitisation version',
     dataNotesSanitizationBody:
-      'Process information is summarised; enzyme types, dosage, temperature/pH/time, membrane cut-offs and commercial terms are not disclosed. Sanitisation version: {{version}}, generated {{at}}.',
+      'Sanitisation version: {{version}}, generated {{at}}.',
     annotationLegendTitle: 'Annotation legend',
     evidenceGradeTableTitle: 'Evidence grades',
     dataGapsTitle: 'Data boundaries and updates',
@@ -315,6 +315,7 @@ export default {
     // productLine table columns: item / definition / annotation (matches the S3 source table)
     tableHeads: {
       productLine: ['Item', 'Definition', 'Annotation'],
+      sequenceTable: ['Sequence', 'Length', 'Molecular weight (Da)', 'Activity direction', 'DOI'],
     },
   },
 };

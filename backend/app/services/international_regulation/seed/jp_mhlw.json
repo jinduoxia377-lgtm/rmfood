@@ -1,0 +1,82 @@
+{
+  "retrieved_at": "2026-12-22T18:41:00+08:00",
+  "source_url": "https://www.mhlw.go.jp/english/topics/foodsafety/index.html",
+  "license_note": "Official Japanese MHLW/CAA publication; cited for reference only, not legal advice.",
+  "records": [
+    {
+      "external_id": "JP-FOOD-SANITATION-ACT",
+      "record_type": "regulation_instrument",
+      "topic": "general",
+      "title": "Food Sanitation Act (Act No. 233 of 1947)",
+      "status": "in force",
+      "decision_date": "1947-12-31",
+      "summary": "日本食品与食品添加剂的基本法；添加剂须符合厚生劳动省规定的规格标准，新添加剂需经食品安全委员会评估后方可使用。",
+      "details": {
+        "jurisdiction": "Japan",
+        "instrument_number": "Act No. 233 of 1947",
+        "official_url": "https://www.mhlw.go.jp/english/topics/foodsafety/index.html",
+        "applies_to": ["食源活性多肽", "药食同源"],
+        "key_requirements": [
+          "食品添加剂须符合官方规格标准",
+          "新添加剂须经食品安全委员会风险评估",
+          "禁止销售含有毒有害物质的食品"
+        ],
+        "verified_from": "MHLW 官方食品安全英文门户（页面可达）"
+      },
+      "source_url": "https://www.mhlw.go.jp/english/topics/foodsafety/index.html",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official Japanese MHLW publication; cited for reference only."
+    },
+    {
+      "external_id": "JP-FUNCTIONAL-CLAIMS",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "Foods with Function Claims (機能性表示食品) notification system",
+      "status": "in force",
+      "decision_date": "2015-04-01",
+      "summary": "经营者基于科学依据自行标示功能，上市前 60 日向消费者厅备案；不同于特定保健用食品（FOSHU）的个别许可，肽类功能标示常走此路径。",
+      "details": {
+        "jurisdiction": "Japan",
+        "instrument_number": "Food Labeling Act notification system",
+        "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+        "applies_to": ["食源活性多肽功能标示", "药食同源植物成分功能标示"],
+        "key_requirements": [
+          "上市前 60 日向消费者厅备案",
+          "须提交功能性与安全性科学依据",
+          "标示内容不得超出备案范围"
+        ],
+        "verified_from": "消费者厅（CAA）官方页面（页面可达）"
+      },
+      "source_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official Japanese CAA publication; cited for reference only."
+    },
+    {
+      "external_id": "JP-SHOYAKU-KUBUN",
+      "record_type": "regulation_instrument",
+      "topic": "homology",
+      "title": "Medicinal/food classification of ingredients (食薬区分)",
+      "status": "in force",
+      "decision_date": null,
+      "summary": "厚生劳动省对原料按「医薬品」与「食品」用途进行区分；药食同源原料若含医薬品成分或用于医薬品用途，不得作为食品销售。",
+      "details": {
+        "jurisdiction": "Japan",
+        "instrument_number": "MHLW 食薬区分",
+        "official_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/shokuhin/syokuchu/index.html",
+        "applies_to": ["药食同源"],
+        "key_requirements": [
+          "原料须按用途区分为食品或医薬品",
+          "含医薬品成分的原料不得用于食品",
+          "边界案例须向厚生劳动省确认"
+        ],
+        "verified_from": "MHLW 食品/医薬品区分官方页面（页面可达）"
+      },
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/shokuhin/syokuchu/index.html",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Official Japanese MHLW publication; cited for reference only."
+    }
+  ]
+}

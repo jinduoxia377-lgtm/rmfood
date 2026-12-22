@@ -1351,6 +1351,10 @@
   margin: 8px 0 0;
 }
 
+.catalog-hero__verdict-note .catalog-hero__verdict-label {
+  margin-right: 8px;
+}
+
 /* 右栏三槽位：关键事实 / 目录 / 相似条目 */
 .catalog-detail__rail {
   position: sticky;

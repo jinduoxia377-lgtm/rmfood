@@ -319,6 +319,27 @@ export interface ArticleTranslation extends NewsGeoFields {
   published_at: string | null;
   updated_at: string | null;
   created_at: string | null;
+  /** 机器翻译状态：null=人工撰写 / pending_review=待人工校订（禁止发布）/ reviewed=已校订 */
+  mt_status: MachineTranslationStatus;
+  mt_provider: string | null;
+  mt_model: string | null;
+  mt_generated_at: string | null;
+  mt_reviewed_at: string | null;
+  mt_reviewed_by: number | null;
+}
+
+/** 机器翻译状态（后端 ``NewsArticleTranslation.mt_status`` 派生值） */
+export type MachineTranslationStatus = "pending_review" | "reviewed" | null;
+
+/** A33 机器翻译结果：草稿 + 生成元信息 */
+export interface MachineTranslateResult {
+  translation: ArticleTranslation;
+  meta: {
+    mt_provider: string;
+    mt_model: string;
+    elapsed_ms: number;
+    attempts: number;
+  };
 }
 
 export interface TranslationPayload {
@@ -412,6 +433,33 @@ export async function publishTranslation(
 ): Promise<ArticleTranslation> {
   const { data } = await api.post<ArticleTranslation>(
     `${BASE}/${articleId}/translations/${locale}/publish`,
+  );
+  return data;
+}
+
+/** A33 机器翻译：生成 en/de 草稿，状态为「机器翻译待审」（未校订不可发布） */
+export async function machineTranslateTranslation(
+  articleId: number,
+  locale: string,
+  overwrite = false,
+): Promise<MachineTranslateResult> {
+  const { data } = await api.post<MachineTranslateResult>(
+    `${BASE}/${articleId}/translations/${locale}/machine-translate`,
+    { overwrite },
+    { timeout: 180_000 }, // 上游 LLM 慢，前端要等得起
+  );
+  return data;
+}
+
+/** A34 人工校订确认：通过后机器翻译稿才允许发布 */
+export async function reviewTranslation(
+  articleId: number,
+  locale: string,
+  notes?: string | null,
+): Promise<ArticleTranslation> {
+  const { data } = await api.post<ArticleTranslation>(
+    `${BASE}/${articleId}/translations/${locale}/review`,
+    { notes: notes ?? null },
   );
   return data;
 }

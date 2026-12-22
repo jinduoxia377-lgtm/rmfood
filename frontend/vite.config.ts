@@ -2,6 +2,20 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
+import { readFileSync } from 'fs';
+
+/* 版本号唯一事实源：仓库根 package.json（ADR-038 的 bump-version.js 负责同步
+   其余 7 处承载点）。
+   历史缺陷：页脚读的是 frontend/.env 的 VITE_APP_VERSION，而该文件被
+   frontend/.gitignore 忽略、也不在 bump 的同步范围内，长期停在 2.1.0。
+   结果 /health 报 2.2.0、页脚却显示 v2.1.0，两者脱钩且无人察觉。
+   改为构建期从根 package.json 注入，bump 之后无需再手工改任何 .env。
+   注意 __dirname 是 frontend/，所以根 package.json 要写成 '../package.json'；
+   写成 './package.json' 会读到 frontend/package.json——两者虽同为 bump 的
+   同步目标，但那不是本注释声明的单一事实源，容易在只改一处时静默漂移。 */
+const PKG_VERSION: string = JSON.parse(
+  readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'),
+).version;
 
 /* 后端上游地址：默认 127.0.0.1 而不是 localhost。
    Node 17+ 默认按 DNS 返回顺序解析，`localhost` 常先命中 ::1；本机若还有
@@ -11,6 +25,10 @@ const API_TARGET = process.env.VITE_API_TARGET ?? 'http://127.0.0.1:8000';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    // 字面量替换，优先级高于 .env 文件，确保页脚版本恒等于 package.json。
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(PKG_VERSION),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

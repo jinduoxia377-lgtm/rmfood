@@ -201,10 +201,10 @@ export default {
           desc: 'GB 2760 / 14880 / 28050 and more',
         },
         {
-          label: 'International Regulatory Materials (planned, not connected)',
-          value: '0',
-          unit: 'sources',
-          desc: 'Planned index: FDA GRAS list · EFSA public assessments · JFSA Japan public materials; not currently used in compliance determination',
+          label: 'International Regulatory Materials (reference only)',
+          value: '—',
+          unit: '',
+          desc: 'Read-only reference index: food-derived bioactive peptides · medicinal–food homology · FDA GRAS list · EFSA public assessments · JFSA Japan public materials, viewable under Regulations → Intl. References; not used in compliance determination',
         },
       ],
       /* Data-foundation plate (structural, never encodes magnitude).
@@ -215,7 +215,7 @@ export default {
         caption:
           'Six holdings across four layers. One mark is one holding — marks never encode magnitude.',
         aria:
-          'Structural diagram: six data holdings across four layers, one of them planned and not yet connected ' +
+          'Structural diagram: six data holdings across four layers, one of them a read-only reference ' +
           '(dashed mark). Marks count holdings only and do not encode magnitude; all figures appear in the table below.',
         lanes: [
           'Database holdings',

@@ -2,7 +2,7 @@
  * DataFoundationSection — 首页「数据底座」区块（6 类权威数据源）
  *
  * 内容口径：全部复用 pages.home.dataAssets.*（三语已有文案，本区块不新增 key）。
- *   数值 612 / 11,660 / 1,215 / 106 / 1,724 / 3 均取自既有已合规审计文案。
+ *   数值 612 / 11,660 / 1,215 / 106 / 1,724 / 0 均取自既有已合规审计文案。
  *   其中 Neo4j 的 1,215 对应后端 GET /api/v1/databases/sync/stats 的
  *   knowledge_graph.graph_node_count（实测 1,215 节点 / 2,477 边），
  *   而不是 total_nodes（9,248，含肽/蛋白/食物全量计数）——两个口径不可混用。

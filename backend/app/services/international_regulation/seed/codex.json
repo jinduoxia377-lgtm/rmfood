@@ -1,0 +1,57 @@
+{
+  "retrieved_at": "2026-12-22T18:41:00+08:00",
+  "source_url": "https://www.fao.org/fao-who-codexalimentarius/",
+  "license_note": "Codex Alimentarius text; cited for reference only, not legal advice.",
+  "records": [
+    {
+      "external_id": "CXS-192-1995",
+      "record_type": "regulation_instrument",
+      "topic": "general",
+      "title": "General Standard for Food Additives (CXS 192-1995)",
+      "status": "in force",
+      "decision_date": null,
+      "summary": "国际食品添加剂通用标准，按食品类别规定允许使用的添加剂及最大使用量；食源活性多肽或药食同源原料作为添加剂/加工助剂使用时，可参照该标准与各国国内法衔接。",
+      "details": {
+        "jurisdiction": "Codex",
+        "instrument_number": "CXS 192-1995",
+        "official_url": "https://www.fao.org/gsfaonline/index.html",
+        "applies_to": ["食源活性多肽", "药食同源"],
+        "key_requirements": [
+          "添加剂须在对应食品类别的允许清单内",
+          "使用量不得超过规定的最大使用量",
+          "食品添加剂须符合 Codex 质量规格"
+        ],
+        "verified_from": "Codex Alimentarius 官方 GSFA 在线数据库入口"
+      },
+      "source_url": "https://www.fao.org/gsfaonline/index.html",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Codex Alimentarius text; cited for reference only."
+    },
+    {
+      "external_id": "CXG-23-1997",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "Guidelines for Use of Nutrition and Health Claims (CXG 23-1997)",
+      "status": "in force",
+      "decision_date": null,
+      "summary": "营养与健康声称的使用原则，要求声称有科学依据、不得误导；为各国肽类与植物成分功能声称的监管提供国际框架。",
+      "details": {
+        "jurisdiction": "Codex",
+        "instrument_number": "CXG 23-1997",
+        "official_url": "https://www.fao.org/fao-who-codexalimentarius/codex-texts/guidelines/en/",
+        "applies_to": ["食源活性多肽功能声称", "药食同源植物成分声称"],
+        "key_requirements": [
+          "声称须有充分科学证据支持",
+          "不得暗示食品具有药品功效",
+          "各国应建立声称使用与验证机制"
+        ],
+        "verified_from": "Codex Alimentarius 官方指南入口"
+      },
+      "source_url": "https://www.fao.org/fao-who-codexalimentarius/codex-texts/guidelines/en/",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-22",
+      "license_note": "Codex Alimentarius text; cited for reference only."
+    }
+  ]
+}

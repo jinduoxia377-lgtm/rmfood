@@ -96,6 +96,7 @@ export default {
       publishedAt: 'Veröffentlicht am {{date}}',
       updatedAt: 'Aktualisiert am {{date}}',
       noTranslation: 'Für diesen Beitrag gibt es noch keine deutschsprachige Fassung; unten steht der chinesische Originaltext.',
+      machineTranslated: 'Dieser Artikel wurde maschinell übersetzt und redaktionell geprüft.',
       archivedNotice: 'Dieser Beitrag ist archiviert und wird nicht mehr aktualisiert.',
       coverAlt: 'Titelbild des Beitrags',
       notFoundTitle: 'Beitrag nicht gefunden',

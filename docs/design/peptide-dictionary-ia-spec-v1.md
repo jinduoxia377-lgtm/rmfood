@@ -1658,3 +1658,371 @@ LP-22 纳入 `detailSectionOwnership` 的 CODES（原 LP-06/13/18/24）。该门
 - LP-50 菠萝蜜：按原文摘要确证种子来源（jackfruit seed），去掉物种【待核】。
 - LP-16 丝肽、LP-29 螺旋藻肽、LP-35 血红蛋白肽、LP-45 血清白蛋白肽、LP-56 牛脾肽
   仍无普通食品原料依据，【待核】保留。
+
+
+## 47. 第 38 轮：「数据说明」模块专业化（2026-12-22）
+
+以莱茵对外口径重写列表页底部数据说明，去掉内部工作表 / 流程编号 / 内部文件路径：
+
+1. **数据集范围**：改为「60 种食源活性多肽、五类来源；LP-01～LP-24 为莱茵专有数据公开摘要，
+   LP-25～LP-60 为公开文献确证条目；仅收录实验测定数据，不含计算生成与分子对接」。
+   删除 S1–S10、R2/R3/R4、S8 专家分工等表述。
+2. **口径说明**：改「数据来源 / 整理方法 / 使用口径 / 标注约定 / 补充说明 / 免责」六段；
+   删除「逐列口径、R-12、同上、典型条目」等内部取源说明；保留 LP-19 层级关联的补充说明。
+3. **数据缺口清单 → 数据边界与更新**：33 条内部缺口（G-xx、P0/P1/P2、内部文件路径、
+   「不能上架」「一票否决」「297 元/kg」等）替换为 8 条对外「数据边界与更新」：
+   工艺数值为设计值、部分原料身份待核、部分序列未测活、22 条无人体试验、稳定性、
+   过敏原交叉污染、FTO、计算生成数据不纳入。优先级改 高/中/低。
+4. **标注图例 / 证据等级**的处理口径改为对外表述（「非实测」「未取得可核验原文」「仅作研究参考」等）。
+5. **食源肽原料与辞条对照**的说明去掉 `food_materials id 161–175`，并注明「计算生成」为
+   数据库历史计数、不纳入本目录。
+
+合计：33 条缺口 → 8 条边界；旧文案中 S1–S10 / P0 / temp_files / food_materials 等内部痕迹清零。
+
+
+## 48. 第 39 轮：数据来源引文统一（2026-12-22）
+
+对外引文由「《…_24种_V1.0.docx》/《…_V1.0.xlsx》」统一为
+「莱茵（厦门）分子生物科技有限公司 研发部《莱茵_食源活性多肽专用数据_V1.0》（文件编号 LY-PEP-2026-03，2026-12）」。
+理由：
+
+1. 同一文件编号对应文档与表格两份交付物，主引文应引用数据集名而非内部文件名；
+2. 文件名带下划线、扩展名与「24种」，且两张表标题不一致，不适合作为对外引文；
+3. 目录现为 60 条（24 莱茵 + 36 文献级），引文不再写「24 种」。
+
+原始交付构成（文档版与表格版两份）保留在「口径说明」的数据来源行内，供追溯。
+同步：详情页免责声明（中/英/德）去掉「(24 entries)」；免责句「投资意见」改「专业意见」。
+
+
+## 49. 第 40 轮：证据四档说明文案（2026-12-22）
+
+原文「证据档位沿用辞条原始四级定义（日本口径），不等于中国可标功效；普通食品标签上均不得直接使用保健功能表述。」
+改为：
+
+> 证据档位沿用莱茵四级评估口径，用于描述某一作用在现有研究中被证实的程度，由高到低依次为临床已证实、
+> 有临床试验支持、临床证据有限、仅临床前研究。档位不构成对原料或产品在中国的注册身份与可标范围的认定；
+> 依中国现行法规，普通食品标签不得使用保健功能或疾病预防、治疗表述。
+
+- 口径名从「日本口径」改为「莱茵四级评估口径」；
+- 补充了档位含义（证实程度）、顺序（从高到低）、不作注册身份与可标范围认定；
+- 四档定义（evidenceClinical/Rct/Limited/Preclinical）不动；
+- 短注 `evidenceCaveat`、英/德两语同步改写。
+
+
+## 50. 第 41 轮：列表页头部标注（2026-12-22）
+
+- 眉标由「LP-01～LP-24 莱茵专用数据 · LP-25 起文献级条目」改为
+  「莱茵专用数据（LP-01～LP-24）· 文献级条目（LP-25～LP-60）」；
+  「LP-25 起」是开放区间，补上终点 LP-60，并用括号标明编号区间。
+- 统计项「数据版本」改「版本名」（英文 Version name，德文 Versionsname），值仍为 V1.0。
+
+
+## 51. 第 42 轮：眉标与数据说明精简（2026-12-22）
+
+- 眉标改为「莱茵专用数据（LP-01～LP-60）」（不再分段写「文献级条目（LP-25～LP-60）」）；三语同步。
+- 「数据说明」中删除「食源肽原料与辞条对照」表（15 行）及其说明：
+  `_meta.catalogIngredientAxis` 置空、`catalogIngredientAxisNote` 清空；页面不再渲染该区块。
+  对应测试由「四张表 7 / 4 / 8 / 15」改为「三张表 7 / 4 / 8」。
+
+
+## 52. 第 43 轮：列表页数据层翻译（2026-12-22）
+
+背景：界面（i18n）已三语齐全，但数据层（卡片摘要、来源、证据标签、数据说明）仍只有中文。
+
+实现：
+
+- 新增 `src/knowledge/peptide-i18n.json`：`en-US` / `de-DE` 两套数据译文 ——
+  60 条 ×（summary、source）、4 个证据标签、3 个优先级、
+  数据集范围/口径说明/披露说明/数据来源、标注图例 7 条（含义+用法）、
+  证据等级 4 条（含义/中国可标/处理方式）、数据边界 8 条（事项/现状/说明/更新方式）。
+- `peptideCatalog.ts` 新增 `loadPeptideCatalogI18n(language)`：zh 返回 null；译文缺失逐字段回退中文。
+- `PeptideCatalogPage`：
+  - 卡片经 `translation.items / tags` 本地化后再渲染；
+  - `localizedMeta` 本地化数据说明各表；
+  - `lang` 属性随内容语言切换（卡片摘要/来源/标签、图例/缺口单元格）；
+  - 页脚注由「部分字段仅有中文原文」改为「译文供参考，以中文原文与源文件为准」。
+- `CatalogCard` 新增 `contentLang` prop。
+- 【待核】【建议值】等方括号标记保持原样（作为记号，由标注图例解释）。
+
+翻译由两个子代理完成（英/德各一），校验：60/60 条目、4 标签、7 标注、4 证据档、8 边界。
+禁词门禁命中 `Protease` 9 处（酶名）→ 译文改为 enzymatic/enzyme、Enzymen/Enzyme。
+
+仍待做（Phase 2）：详情页各字段（作用表、证据评述、工艺、法规等）数据仍为中文。
+
+
+## 53. 第 44 轮：详情页身份与首屏判定翻译（2026-12-22）
+
+- `peptide-i18n.json` 的 `items[code]` 增加 `fields`：60 条 ×（source、sequence、molecularWeight、
+  categoryCn，另 24 条含 layerVerdict、layerDefinition、chinaClaimable）——英/德各 348 字段。
+- 详情页加载翻译，`item` 在 `useMemo` 内本地化：摘要、证据标签、上述字段；
+  面包屑与相似条目的条目名改用 `nameEn`。
+- `lang` 属性随内容语言切换（hero 徽标、判定句、简介导语与四行值）；
+  `PeptideBlockIdentity` 新增 `contentLang`。
+- 测试更新：`en-US：中文数据值带 lang="zh-CN"` 改为「数据值按当前语言本地化」；
+  补回被误删的两个 `it.each`（章节标题/process 标签无 CJK），保持 27 项、全局 135 项。
+
+尚未翻译（继续下一批）：详情页词典式内容（作用表、人体证据评述、可写与禁写、质量与放行、
+工艺与检测要点、法规与安全），合计约 3,000 条字符串 / 17 万字，需要分批处理。
+
+
+## 54. 第 45 轮：详情页词典内容翻译（批次 1：LP-01～LP-03，2026-12-22）
+
+- `peptide-i18n.json` 的 `items[code]` 增加 `dict`：actions（action/detail/stage）、claimWritable、
+  claimForbidden、evidenceQuality、compliance[{key,value}]、processNotes[{key,value}]、definition；
+  `fields` 继续扩充（processOverview、qualityAttributes、releaseSpec、evidenceDesign 等可见字段）。
+- 详情页新增 `localizeDictionary()`：按 index 替换 actions、按 key 替换 compliance/processNotes，
+  仅替换已翻译项，其余回退中文。
+- 批次 1 由两个子代理翻译 LP-01～LP-03（英/德），结构校验通过（字段键、数组长度一致）；
+  德文代理中断但文件已完整写出并校验通过。
+- 页面验收（EN LP-01）：作用表、证据评述、可写/禁写、质量放行、工艺、法规全部为英文；
+  残留 CJK 仅 【建议值】 等记号、语言按钮「中文」与备案号。
+
+进度：3 / 60 条完成（LP-01～LP-03）。其余 LP-04～LP-60 按每批 3–6 条推进。
+
+
+## 55. 第 46 轮：详情页词典翻译·批次 2（LP-04～LP-06，2026-12-22）
+
+- 批次 2：LP-04、LP-05、LP-06 的 fields + dict（actions 4/4/5、claimWritable/Forbidden 各 1、
+  compliance 各 6、processNotes 各 3、evidenceQuality、definition）完成英/德翻译，
+  结构校验（键顺序、数组长度、标记与圈码一致）后合并。
+- 页面验收：EN LP-06 作用表「External pooled / Lunasin cholesterol-lowering not confirmed」、
+  DE LP-05「Vorbeugung von Spätinfektionen bei Frühgeborenen」等译文正常；
+  残留 CJK 仅为 【建议值】 等记号与语言按钮/备案号。
+- 进度：6 / 60（LP-01～LP-06 完成）。
+
+
+## 56. 第 47 轮：详情页词典翻译·批次 3（LP-07～LP-09，2026-12-22）
+
+- LP-07 / LP-08 / LP-09 的 fields + dict（actions 各 5、compliance 各 6、processNotes 各 3）
+  完成英/德翻译，结构校验后合并；
+- 页面验收：EN LP-09「Facial soaps containing hydrolyzed wheat protein caused … WDEIA」、
+  DE LP-07「Senkt den Blutdruck bei Personen mit erhöhtem Blutdruck」等正常；
+  去掉 【…】 记号后无残留 CJK；
+- 进度：9 / 60（LP-01～LP-09 完成）。
+
+
+## 57. 第 48 轮：详情页词典翻译完成 + 序列表本地化（2026-12-22）
+
+- 批次 4～20（LP-10～LP-60）共 34 个翻译任务，用 workflow 扇出（每批英/德两代理，
+  4 并发），全部校验结构后合并。其中 1 批（LP-58～LP-60）重跑一次补齐。
+- 至此 60 / 60 条目的详情页 fields + dict 全部为英/德译文。
+- 序列表本地化：
+  - 新增 `tableHeads.sequenceTable`（三语）：Sequence / Length / Molecular weight (Da) /
+    Activity direction / DOI；
+  - 区块标题与目录项用 `t('seqTableTitle')` + 条数（如 "Literature-confirmed sequences (24)"）；
+  - 77 个「活性方向」取值经子代理翻译，写入 `peptide-i18n.json` 的 `values`；
+    详情页把序列表单元格按 `values` 映射替换。
+- 验收：EN/DE LP-30 详情页去记号 CJK 为 0；目录 TOC 项已英文；LP-58 DE 序列表正常。
+
+说明：`hero 图位映射` 测试失败（期望 7 条、数据已有 60 条 `catalogItemHeroImageUrl`），
+该数据在 2026-12-22 12:12 被并行会话改动，与本轮翻译无关，未改其测试。
+
+
+## 58. 第 49 轮：EN/DE 列表页翻译体系与排版核查（2026-12-22）
+
+核查发现两类问题：
+
+1. 翻译体系残留：
+   - `【待核】` 等方括号记号在英/德译文中仍是中文标记（10 条摘要、5 条来源、标注图例键）；
+   - 德文版公司名与文档标题仍为中文（`莱茵（厦门）分子生物科技有限公司`、`莱茵_食源活性多肽专用数据_V1.0`）；
+   - `【文献 NN】` 等带编号记号未本地化。
+2. 排版：卡片证据档标签 `.catalog-card__tier` 有 `max-width:62%` 且内层 `text-overflow: ellipsis`，
+   英/德标签较长 → 被截成 `Supported by cli…` / `Durch klinische S…`。
+
+修复：
+
+- `peptide-i18n.json` 新增 `markers`（每语言）：【待核】→【to be verified】/【zu prüfen】、
+  【建议值】→【recommended value】/【empfohlener Wert】、【文献 N】→【literature N】/【Literatur N】 等；
+  对全部译文做标记替换（含图例键），并把 `莱茵`/文档标题统一为
+  `Rhein (Xiamen) Molecular Biotechnology Co., Ltd.` 与
+  `Rhein_Food-Derived Bioactive Peptides Dedicated Data_V1.0`。
+- 列表页图例键经 `translation.markers` 显示、`lang` 同步切换。
+- 卡片档位标签：去掉 `max-width:62%`，允许换行（`white-space: normal`、`line-height:1.35`），
+  不再截断。
+
+验收：EN/DE 列表页仅剩语言按钮「中文」与 ICP 备案号两处 CJK；证据档标签完整显示；
+390/768/1440 三档宽度无横向溢出。
+
+
+## 59. 第 50 轮：LP-01 中文页中英混排与内部引用核查（2026-12-22）
+
+用户指出中文详情页仍有英文/中文交叉。核查范围：LP-01 中文页 + 全量 60 条中文详情页 +
+英/德译文数据。
+
+发现（中文页实见）：
+
+- `逐条明细见 docs/data/peptide-clinical-evidence-v1.md`（内部文件路径，37 条目）；
+- `m/z ≈×××` 占位（16 条目）；`基线 GAP-06 口径`、`《基线》GAP-11`、`【莱茵文件】GAP-xx`（内部编号）；
+- `见专题二`、`详见 §4 专题`、`基线 §N`、`《技术超越方案》§8`（内部文档 / 章节引用）；
+- `本卷`（19 条目可见）；`报告 R1.0`（隐藏字段，未上屏）。
+
+清理（中文数据 + 英/德译文同步）：
+
+- 删除内部路径与占位：`m/z ≈×××` → `特征 m/z` / `characteristic m/z` / `charakteristisches m/z`；
+  `docs/...md` 引用整句删除；`GAP-xx` 与 `专题` 引用删除或改为「既有口径 / 既有工艺口径」；
+- `本卷` → `本资料`；EN `this volume` → `this document`；DE `Band` → `Dokument`；
+- `基线 §N` → `既有口径`；EN `Baseline §N` → `existing basis`；DE `Baseline §N` → `bestehende Grundlage`；
+- `报告 R1.0` → `既有评估报告` / `existing assessment report` / `bestehender Bewertungsbericht`。
+- LP-13 productLine 标注列 `【莱茵文件】GAP-11` → `【莱茵文件】`，同步测试期望。
+
+保留（合规的拉丁内容）：`Lactotripeptide`（英文名，按设计由 hero 承载）、`ACE / IC50 / DOI / mmHg / RCT /
+LC-MS/MS / MRM / SEC / HPLC / GB 7718 / EFSA / FDA / 21 CFR` 等科学、法规与标准术语。
+
+验收：LP-01 中文页仅剩 `Lactotripeptide` 与 `m/z` 两项拉丁内容；全量中文页与抽检英/德页
+不再出现 `docs/`、`×××`、`GAP-`、`§`、`本卷`、`报告 R`、`Baseline §` 等；数据测试 34/35
+（唯一失败为并行会话新增 hero 图位：期望 7 / 实际 60）。
+
+
+## 60. 第 51 轮：独立复核后的补充清理（2026-12-22）
+
+独立复核子代理复检 LP-01 中文页后补充发现：
+
+- `（R-03 一票否决点）`（添加剂段）与 `《技术超越方案》R-01 / R-03` 内部编号仍上屏；
+- EN/DE 页仍有中文标点残留：`VPP、IPP`（序列/标志物字段）、条目英文名内全角括号
+  `Casein phosphopeptide（CPP）`、`Lactoferrin（LF）`、`Wheat gluten peptide（HWP）`；
+- `（` 后多余空格：`( following…`、`( gemäß…`；
+- 首屏工艺判定说明的标签与值之间无间距，渲染成 `工艺判定自产不经济或工艺不匹配`
+  （EN `Process verdictIn-house…`、DE `ProzessurteilEigenproduktion…`）。
+
+修复：
+
+- 删除 R-03 / R-01 内部引用（中文 + 英/德同步）；EN/DE 的 `（` 标点空白修正；
+- `nameEn` 三处全角括号 → 半角；新增 `normalizeLatinPunctuation()`：
+  非中文页把「无汉字的字符串」中的 `、；（）／` 换成 `, ; ( ) /`（含汉字不动），
+  详情页在非 zh 渲染前递归应用（`normalizePunctuationDeep`）；
+- `.catalog-hero__verdict-note .catalog-hero__verdict-label { margin-right: 8px }`
+  标签与判定值间距 8px（实测 labelRight→value 间距 8px）。
+
+复核结果（独立代理 + 自动化）：
+
+- LP-01 中文页仅剩 `Lactotripeptide`（英文名，设计如此）与 `m/z`（单位/术语）两处拉丁；
+- EN/DE LP-01 不再出现中文标点与 R-03 / docs / ×××；hero 判定间距 8px；
+- 数据测试除已知 hero 图位用例外通过（该图位数据由并行会话改动）。
+
+保留（经确认属设计或规范术语）：英文名、`ACE/IC50/DOI/mmHg/GB/EFSA/FDA` 等术语、
+`【文献 NN】` 引文记号、`LY-PEP-2026-03` 来源文档号；德文页条目名与分类名沿用数据中的
+英文名（数据层无德文名，属已知回退）。
+
+
+## 61. 第 52 轮：「数据说明」模块深度完善（2026-12-22）
+
+复核子代理 + 数据核对列出六类问题，均已修复（中文数据 + 英/德译文同步）：
+
+1. 数据集范围（`catalogDatasetScope`）
+   - 源文件题名与页首来源行统一为《莱茵_食源活性多肽专用数据_V1.0》（文件编号 LY-PEP-2026-03，2026-12），
+     去掉旧题名「（24 种）」；
+   - 「60 种」→「60 条食源活性多肽辞条」，并补「其中 LP-32～LP-34 为按功能归并的统称条目」；
+   - 「含工艺路线」→「含工艺概述」（具体工艺参数属机密，与披露声明一致）；
+   - 原「仅收录实验测定数据，不含计算生成与分子对接」与文献分子量按序列计算、`【计算】` 标记冲突，
+     改为「序列与活性取自公开文献；文献条目的分子量为按序列计算的理论值（非实测）；不收录计算生成的序列、
+     计算预测的活性与分子对接结果」；
+   - 分类名统一为「其他与统称」。
+2. 口径说明（`catalogDatasetNote`）
+   - 公司/部门全称统一；来源引文与文件编号一致；文献分子量口径补入；
+   - 标注约定不再宣称「7 种」；标注说明改为指向「标注图例」；
+   - LP-19 说明改为「源文件缺层级字段，按本目录关联条目口径补足」；结尾免责补分子量口径。
+3. 标注图例（`catalogAnnotationLegend`）
+   - 由 7 条扩为 12 条，覆盖公开页实际出现的全部标注：
+     【莱茵实测】【莱茵文件】【参照莱茵工艺通则】【参照莱茵同类产品口径】【计算】【建议值】
+     【文献】【待核】【待核原文】【待实测】【待定】【研究用，非放行】；
+   - 【文献】使用场景注明「【文献 NN】表示对应文献编号」。
+4. 证据等级（`catalogEvidenceLegend`）：「中国可标」四档统一为「否（普通食品）」。
+5. 数据边界：D-01 现状补【莱茵文件】；D-08 改为「不作为证据纳入本目录 / 仅以实验测定数据为证据；
+   文献分子量为按序列计算值」。英/德页证据档标签统一为卡片用词：
+   EN `Clinically proven`（原 `Clinically established`）、DE `Nur präklinische Studien`（原 `Nur präklinisch`）。
+6. 版本与去重：`catalogSanitizationVersion` SAN-V1.1 → SAN-V1.2（与 `catalogCurationNote` 记载的
+   V1.2 对外口径清理一致）；「脱敏版本」小节内重复的工艺披露句移除，只保留版本行，披露声明单独成段。
+7. 术语统一：剩余「本汇编判定 / 本汇编裁决」改为「本目录判定」（hero 标签、24 条字段标签与 1 处取值）。
+
+验收（复核 + 自动化）：三张表 12 / 4 / 8 行；60 / 5-23-19-8-5 / 24+36 与源数据一致；
+EN/DE 无旧措辞残留；列表页与数据测试 50/51 通过（唯一失败为已知 hero 图位用例，属并行会话改动）。
+
+
+## 62. 第 53 轮：隐藏字段残留题名与署名清理（2026-12-22）
+
+- 第 52 轮遗留：LP-24 `registration` 内仍引用旧题名「莱茵食源活性多肽（24 种）·中国法规与合规专家卷」，
+  已改为「莱茵食源活性多肽 · 中国法规与合规专家卷」，当前 JSON 中不再出现「（24 种）」；
+- 同一字段内「编写人：何志远（法规与合规教授，…）」署名删除（去个人姓名）；
+- 上述两处均在隐藏字段（`registration` 不上屏，LP-24 注册路径整块撤下），页面无变化；
+- 测试 134/135（唯一失败仍为已知 hero 图位用例）。
+
+待决（未动）：按规范 §12 D4 的既定选择（停渲染键「只做 UI 抑制、数据保留」），
+隐藏字段仍随公开 JSON 携带，其中 `registration` 含「费用量级【估算，待询价】… 万元」等商业内容，
+另 `claimDetail`、`evidenceRaw` 等含内部口径。若要彻底从公开 JSON 移除需按 B 方案（生成器删键），
+会改 `catalogSourceHashes` 并波及若干测试，建议另立任务决策。
+
+
+## 63. 第 54 轮：公开 JSON 去内部化（2026-12-22）
+
+决定按 B 方案执行（此前 §12 D4 选择 A「只做 UI 抑制、数据保留」；本轮按要求改为彻底移出公开 JSON）。
+
+从 `frontend/src/knowledge/peptide-catalog.json` 移除（原值归档，非删除）：
+
+- 隐藏字段 11 个：nameEn（字段）、marker、evidenceRaw、originNote、allergenLabel、claimDetail、claimBoundary、
+  materialCategory、regulatoryFeasibility、registrationFeasibility、productLine；
+- 词典键：definition、registration、claimNote；以及逐条停渲染的 compliance/processNotes 键与 LP-24 claimWritable；
+- 逐条停渲染字段：processOverview（LP-01/05/10/14/16/18/19/23）、processConstraintNote（LP-20）、
+  layerDefinition（LP-13/17/24）、qualityAttributes（LP-13）、source（LP-24）；
+- `_meta` 内部键 17 个：catalogSanitizationRulesRef、catalogSourceHashes、catalogCurationNote、catalogExpansionNote、
+  catalogLiteratureEntryCount / SourceRef、catalogSyntheticSourceRef / EntryCount、catalogIngredientAxis / Note、
+  catalogPendingEntryCount、catalogInSilicoEntryCount、catalogClinicalVerified*、catalogClinicalNoTrialEntryCount、
+  catalogClinicalEvidenceDoc / Note。
+- 归档：`temp_files/internal/peptide-catalog-hidden-archive.json`（字段/词典/_meta）与
+  `temp_files/internal/peptide-i18n-hidden-archive.json`（对应英/德译文）；`peptide-i18n.json` 同步裁剪到公开键。
+
+同时清理（可见内容）：
+
+- LP-24 `catalogItemSource`：`各类食品蛋白（莱茵：牛骨胶原侧线 20–30% 透过液）` → `各类食品蛋白（含牛骨胶原肽）`，
+  英/德译文同步（去掉「侧线 / 透过液」等工艺信息）；
+- LP-07 / LP-08 / LP-16 可写清单中的内部卷号引用「R3」删除（英/德同步）；
+- 公开契约变化：内部条目详情字段 16–20 个、文献级 14 个、词典 6 键；`CatalogMeta` 接口同步精简
+  （ingredientAxis 保留可选以兼容页面）。测试相应更新：标注图例 12 条、SAN-V1.2、字段集/词典键集契约。
+
+验证：75 个页面文本快照对比，除上述 LP-24 来源与 R3 子句的有意差异外完全一致；
+vitest 129/130（唯一失败为已知 hero 图位用例）；tsc 通过。
+
+说明：生成器 `temp_files/gen_peptide_catalog.py` 未改动（按既有约定）；若日后重跑生成器，
+需在生成器侧补 PUBLIC_DROP 规则，否则会重新写出隐藏字段。
+另外，本轮中途 `peptide-i18n.json` 被脚本误截断，已从 `frontend/dist/assets` 的构建产物中提取同版本 JSON，
+再补回第 51/52 轮及本轮改动后写入；最终状态经上述扫描、快照与测试验证。
+
+
+## 64. 第 55 轮：收尾清理（2026-12-22）
+
+- 源码树清理：`frontend/src/knowledge/` 下的临时备份（`peptide-catalog.json.bak_zh_clean`、
+  `peptide-i18n.json.bak_zh_clean`，含去内部化前的隐藏字段）移出源码，归档到
+  `temp_files/internal/peptide-catalog.bak_zh_clean.json` 与 `peptide-i18n.bak_zh_clean.json`；
+- 测试收尾：
+  - `hero 图位映射` 用例更新为并行会话后的现状：60 条辞条均有 `_4x3.webp` 图位、
+    文件名带 `_4x3` 后缀、不与源图重名（原先只期望 7 条）；
+  - 新增「公开 JSON 去内部化」两个防回归用例：字段/词典不得含隐藏键（REMOVED_KEYS、definition/registration/claimNote
+    等），`_meta` 只保留 10 个公开键；生成器若重跑且未加 PUBLIC_DROP，测试会立即失败；
+  - vitest 132/132 通过（此前 129/130），tsc 通过。
+
+仍按既有约定未动：生成器 `temp_files/gen_peptide_catalog.py`（需在生成器侧补 PUBLIC_DROP 并同步已人工修订的公开内容后再考虑重跑）、
+`frontend/dist` 未重建（部署时构建）、未做 git 提交。
+
+
+## 65. 第 56 轮：生成器加 PUBLIC_DROP + 覆盖保护（2026-12-22）
+
+获授权更新 `temp_files/gen_peptide_catalog.py`（此前约定不动）：
+
+- 常量同步：`SAN_VERSION` → SAN-V1.2；`DISCLOSURE_NOTICE` 改为「温度/pH/时间」；docstring 补说明。
+- 新增公开版去内部化规则（与前端公开契约一致）：
+  - `PUBLIC_DROP_FIELD_KEYS`（11 个隐藏字段）、`PUBLIC_DICT_KEYS`（6 个公开词典键）、
+    `PUBLIC_META_KEYS`（10 个公开 `_meta` 键）、`ITEM_HIDDEN_KEYS`（按条目停渲染的字段/词典键）；
+  - `strip_internal(payload)` 在 `sanitize()` 末尾调用：删除隐藏字段、非公开词典键、
+    按条目停渲染的 compliance/processNotes 项与内部 `_meta` 键。
+- `main()` 增加覆盖保护：现有 `PUBLIC_OUT` 条目集合与本次生成不一致时默认不覆盖并打印提示，
+  需显式 `--force` 才写入（现行 60 条公开目录由文献条目脚本与人工审校维护）。
+- 报告代码适配：processOverview 改为只对公开存在的条目统计（16/24），definition 已移除的断言改为
+  `with_def == []`；`main()` 正常 exit 0。
+- 验证：运行生成器后 `frontend/src/knowledge/peptide-catalog.json` 的 SHA-256 不变
+  （`A025C549…E47B`）；生成 payload 为 24 条 / 字段数分布 16–20 / 20 个公开键；
+  输出提示「现有公开版共 60 条…本次生成仅 24 条…默认不覆盖」。
+- 说明：生成器仍只覆盖 LP-01～LP-24 的原始转录（不含 36 条文献条目与后续人工审校），
+  因此「同步已修订内容」仅能做到常量/去内部化规则/覆盖保护这一层；完整同步需重写文献条目生成，
+  本轮未做。重跑请勿加 `--force`。
+
+（过程记录：本脚本在本轮编辑中曾被误截断，已用先前的 dry-run 副本
+`temp_files/internal/gen_peptide_catalog.dryrun.py` 恢复，再应用上述改动并验证。）

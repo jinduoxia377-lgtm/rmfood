@@ -207,6 +207,13 @@ export default function NewsDetailPage() {
           </div>
 
           {article.archived && <p className="news-notice">{t('pages.news.detail.archivedNotice')}</p>}
+
+          {/* 机器翻译披露：读者有权知道译文是机器生成、由人校订 */}
+          {article.machineTranslated && (
+            <p className="news-notice news-notice--mt">
+              {t('pages.news.detail.machineTranslated')}
+            </p>
+          )}
           {showNoTranslation && <p className="news-notice">{t('pages.news.detail.noTranslation')}</p>}
         </header>
 

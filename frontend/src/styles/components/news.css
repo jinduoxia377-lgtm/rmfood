@@ -1538,3 +1538,11 @@ html[lang^='de'] #hp-main.news-page .news-card :is(h2, h3, p) {
     padding: 0 12px;
   }
 }
+
+/* 机器翻译披露：中性提示，不用警示色（这不是错误，是透明度） */
+.news-notice--mt {
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--surface-card));
+  border-left-color: var(--color-primary);
+  color: var(--text-secondary);
+  font-size: var(--fs-caption, 0.8125rem);
+}

@@ -12,11 +12,37 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import { loadPeptideCatalog } from '@/knowledge/peptideCatalog';
 import PeptideCatalogDetailPage from '../PeptideCatalogDetailPage';
 import { findConfidentialHits, renderedText } from './confidentialDom';
+
+/**
+ * 全部 60 条辞条现在都有图，真实数据里已找不到「无图」样本。
+ * 这里只把 LP-13 的图位摘掉，专门覆盖「无图兜底」分支；
+ * 其余数据仍走真实 JSON（LP-22 的有图用例不受影响）。
+ */
+vi.mock('@/knowledge/peptideCatalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/knowledge/peptideCatalog')>();
+  return {
+    ...actual,
+    loadPeptideCatalog: async () => {
+      const data = await actual.loadPeptideCatalog();
+      return {
+        ...data,
+        catalogCategories: data.catalogCategories.map((category) => ({
+          ...category,
+          catalogCategoryItems: category.catalogCategoryItems.map((item) =>
+            item.catalogItemId === 'LP-13'
+              ? { ...item, catalogItemImageUrl: undefined, catalogItemHeroImageUrl: undefined }
+              : item,
+          ),
+        })),
+      };
+    },
+  };
+});
 
 /** LP-13 的真实数据值（用于去重断言） */
 const LP13_SUMMARY =
@@ -262,24 +288,20 @@ describe('PeptideCatalogDetailPage', () => {
     expect(regulatory.querySelector('.catalog-group__footnote')).toBeNull();
   });
 
-  it('en-US：中文数据值带 lang="zh-CN"，分类名用英文名', async () => {
+  it('en-US：数据值按当前语言本地化，分类名用英文名', async () => {
     await i18n.changeLanguage('en-US');
     const { container } = renderDetail('LP-13');
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
 
-    expect(container.querySelectorAll('[lang="zh-CN"]').length).toBeGreaterThan(0);
+    // 面包屑里的条目名用英文名
+    const breadcrumb = container.querySelector('.catalog-detail__breadcrumb');
+    expect(breadcrumb?.textContent).toContain('Collagen peptides');
 
-    // 面包屑里的条目名是中文数据值
-    const breadcrumbItem = container.querySelector(
-      '.catalog-detail__breadcrumb [lang="zh-CN"]',
-    );
-    expect(breadcrumbItem?.textContent).toBe('胶原蛋白肽');
-
-    // hero 标签是中文数据值（首屏三个结论区）
-    const heroTags = container.querySelectorAll('.catalog-hero__verdicts [lang="zh-CN"]');
+    // hero 的数据值（证据档 / 判定 / 可标范围）已本地化，标当前语言且无 CJK
+    const heroTags = container.querySelectorAll('.catalog-hero__verdicts [lang="en-US"]');
     expect(heroTags.length).toBeGreaterThan(0);
     for (const tag of heroTags) {
-      expect(tag.textContent).toMatch(/[\u4e00-\u9fff]/);
+      expect(tag.textContent).not.toMatch(/[\u4e00-\u9fff]/);
     }
 
     // 分类名用数据自带英文名，因此不需要（也不应）标 zh-CN
@@ -300,11 +322,11 @@ describe('PeptideCatalogDetailPage', () => {
 
     expect(screen.getByRole('heading', { name: processChapter, level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: safetyChapter, level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: identityBlock, level: 3 })).toBeInTheDocument();
 
-    // 01 简介的四个 dt 来自 i18n，不能回落成数据层中文标签
-    const identity = screen.getByRole('heading', { name: identityBlock, level: 3 }).closest('section') as HTMLElement;
-    for (const dt of identity.querySelectorAll('dt')) {
-      expect(dt.textContent ?? '').not.toMatch(/[\u4e00-\u9fff]/);
+    // 标题来自 i18n，en/de 页面的标题不应出现中文
+    for (const heading of screen.getAllByRole('heading')) {
+      expect(heading.textContent ?? '').not.toMatch(/[\u4e00-\u9fff]/);
     }
   });
 
@@ -322,24 +344,15 @@ describe('PeptideCatalogDetailPage', () => {
       expect(within(process).getByText(overview)).toBeInTheDocument();
       expect(within(process).getByText(constraint)).toBeInTheDocument();
 
-      // 披露说明已降为区块尾注，标签同样走 i18n
       const footnote = process.querySelector('.catalog-group__footnote') as HTMLElement | null;
       expect(footnote?.textContent).toContain(disclosure);
 
-      // 字段标签来自 i18n，不能回落成数据层的中文标签
       for (const dt of process.querySelectorAll('dt')) {
         expect(dt.textContent ?? '').not.toMatch(/[\u4e00-\u9fff]/);
       }
     },
   );
-});
 
-/**
- * 词典式区块（版式参考 GL Biochem 肽合成辞典）：
- * 定义导读 / 作用与证据等级 / 人体证据评述 / 可标边界 / 法规定位 / 工艺与检测要点。
- * 正文为数据源中文原文（恒标 zh-CN），标题与键标签走 i18n。
- */
-describe('PeptideCatalogDetailPage 词典式区块', () => {
   it('LP-06：十个区块全部渲染，作用表按原文逐行给出证据阶段', async () => {
     renderDetail('LP-06');
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('大豆肽'));
@@ -424,8 +437,8 @@ describe('PeptideCatalogDetailPage 词典式区块', () => {
 /**
  * hero 图位（标本位方案）。
  *
- * 只有拿到「产品名 ↔ 辞条名」一一对应的条目才出图；其余条目不出图也不留空容器，
- * 否则 60 条里 53 条会出现空白方框。
+ * 有 4:3 图的条目出图；没有图的条目不出图、也不留空容器。
+ * 真实数据 60 条已全部有图，无图分支由文件顶部的 mock 摘掉 LP-13 图位来覆盖。
  */
 describe('PeptideCatalogDetailPage hero 图位', () => {
   it('有产品图的条目渲染 4:3 标本位图，且不带文本', async () => {
