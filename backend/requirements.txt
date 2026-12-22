@@ -16,6 +16,9 @@ jsonschema==4.23.0
 
 # 鈹€鈹€ 璁よ瘉 + 瀹夊叏 鈹€鈹€
 python-jose[cryptography]==3.3.0
+# 莱茵新闻预览 token（services/news_service.py: `import jwt`）使用 PyJWT，
+# 与 python-jose（`import jose`）不是同一实现，二者需同时声明。
+PyJWT==2.15.0
 bcrypt==4.2.0
 python-multipart==0.0.9
 

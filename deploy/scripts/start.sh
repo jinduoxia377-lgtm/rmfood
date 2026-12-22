@@ -36,7 +36,12 @@ done
 echo "[启动] 运行 Alembic 数据库迁移..."
 cd /app
 export PYTHONPATH=/app:$PYTHONPATH
-alembic upgrade head 2>&1 || echo "[启动] 警告: Alembic 迁移失败（可能无需迁移）"
+# 迁移失败必须中止启动：否则后端会在旧 schema 上对外提供服务，
+# 新代码查询不存在的新列 → 相关功能 500 且 healthcheck 察觉不到（静默故障）。
+if ! alembic upgrade head 2>&1; then
+    echo "[启动] 错误: Alembic 迁移失败，容器退出以避免在旧 schema 上提供服务" >&2
+    exit 1
+fi
 
 echo "[启动] 启动 Uvicorn 服务..."
 # --proxy-headers + --forwarded-allow-ips: 信任来自本机 nginx(127.0.0.1)的
