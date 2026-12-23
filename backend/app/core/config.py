@@ -487,6 +487,15 @@ class Settings(BaseSettings):
     # 初始化后同步到 security.cookie_secure，供 create_secure_cookie_settings 使用。
     cookie_secure: Optional[bool] = Field(default=None, alias="COOKIE_SECURE")
 
+    # ─── LLM 出站代理（可选） ───
+    # 有的网络只有经本地代理才能访问模型服务商（例如 Clash 的 127.0.0.1:7897），
+    # 直连会 ConnectError。这里显式配置而不是全局 trust_env：避免把内网调用一起改道。
+    llm_http_proxy: Optional[str] = Field(
+        default=None,
+        alias="LLM_HTTP_PROXY",
+        description="访问 LLM 服务商使用的 HTTP(S) 代理，如 http://127.0.0.1:7897；留空则直连",
+    )
+
     # ─── 初始管理员账号 ───
     admin_username: str = Field(default="admin", alias="ADMIN_USERNAME", description="初始管理员用户名")
     admin_password: str = Field(default="", alias="ADMIN_PASSWORD", description="初始管理员密码（生产环境必须通过环境变量设置）")

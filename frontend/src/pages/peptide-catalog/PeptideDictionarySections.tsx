@@ -13,6 +13,8 @@
  * 每个区块写 data-section（稳定英文名）与 data-key（单键单归属），
  * 供 detailSectionOwnership 门禁断言「同一键不得在两个区块出现」。
  */
+import EvidenceTierGauge from '@/components/catalog/EvidenceTierGauge';
+import { evidenceTierRank } from '@/pages/peptide-catalog/evidenceTier';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -266,7 +268,9 @@ export function PeptideBlockEvidence({
   dictionary,
   fields,
   tier,
-}: OverviewProps & { fields: CatalogField[]; tier?: string }) {
+  tierTone,
+}: OverviewProps & { fields: CatalogField[]; tier?: string; tierTone?: string }) {
+  const tierRank = evidenceTierRank(tierTone);
   const { t } = useTranslation();
   const design = pickFields(fields, ['evidenceDesign']);
   if (!dictionary.evidenceQuality && design.length === 0) return null;
@@ -280,7 +284,15 @@ export function PeptideBlockEvidence({
     <PeptideBlock id="block-evidence" section="evidence" title={t(`${NS}.dictEvidenceTitle`)}>
       {tier || zeroTrials ? (
         <div className="catalog-evidence__status">
-          {tier ? <span className="catalog-evidence__chip catalog-evidence__chip--tier">{tier}</span> : null}
+          {tier ? (
+            <span
+              className="ev-tier catalog-evidence__chip catalog-evidence__chip--tier"
+              data-tier-rank={tierRank ?? undefined}
+            >
+              {tierRank ? <EvidenceTierGauge rank={tierRank} size="sm" /> : null}
+              <span className="ev-tier__name">{tier}</span>
+            </span>
+          ) : null}
           {zeroTrials ? (
             <span className="catalog-evidence__chip catalog-evidence__chip--zero">
               {t(`${NS}.evidenceZeroTrials`)}
@@ -348,6 +360,47 @@ export function PeptideBlockSequences({ fields }: { fields: CatalogField[] }) {
         bare
         resolveTableHead={resolveTableHead}
       />
+      </div>
+    </PeptideBlock>
+  );
+}
+
+/**
+ * 区块 3c：企业画册宣称表（仅画册级条目 LP-61～LP-74 有此字段）
+ *
+ * 画册只给了「产品功效 / 产品特点 / 功效研究 / 建议剂量」四项宣传语，
+ * 没有序列、分子量、文献出处与规格。这里逐字转录并保留脱敏标记，
+ * 标题沿用数据层标签（带「涉疾病表述已脱敏」提示），非中文页用 i18n 标签。
+ */
+export function PeptideBlockBrochureClaim({ fields }: { fields: CatalogField[] }) {
+  const { t, i18n } = useTranslation();
+  const tables = pickFields(fields, ['brochureClaim']);
+  if (tables.length === 0) return null;
+  const field = tables[0];
+  if ((field.catalogFieldTable?.catalogFieldTableRows.length ?? 0) === 0) return null;
+
+  const isZh = i18n.language.toLowerCase().startsWith('zh');
+  // 中文页用数据层标签原文（含「4 项；涉疾病表述已脱敏」），非中文页用语言包标签
+  const title = isZh ? (field.catalogFieldLabel ?? t(`${NS}.fields.brochureClaim`)) : t(`${NS}.fields.brochureClaim`);
+  const resolveTableHead = (target: CatalogField): string[] | undefined => {
+    const heads = t(`${NS}.tableHeads.${target.catalogFieldKey}`, { returnObjects: true });
+    return Array.isArray(heads) && heads.every((head) => typeof head === 'string')
+      ? (heads as string[])
+      : undefined;
+  };
+  return (
+    <PeptideBlock id="block-brochure" section="evidence" title={title}>
+      <div className="catalog-seqtable">
+        <CatalogFieldGroup
+          fields={tables}
+          resolveLabel={(target) => fieldLabel(t, target)}
+          copyLabel={t(`${NS}.copyLabel`)}
+          copiedLabel={t(`${NS}.copiedLabel`)}
+          keyPrefix={FIELD_PREFIX}
+          valueLang="zh-CN"
+          bare
+          resolveTableHead={resolveTableHead}
+        />
       </div>
     </PeptideBlock>
   );

@@ -77,8 +77,13 @@ cp "${DEPLOY_SRC}/Dockerfile.deploy"        "${PROJECT_ROOT}/deploy/Dockerfile.d
 mkdir -p "${PROJECT_ROOT}/deploy/nginx"
 mkdir -p "${PROJECT_ROOT}/deploy/scripts"
 mkdir -p "${PROJECT_ROOT}/deploy/temp_files"
+# TLS 证书落盘目录（acme.sh --install-cert 的目标；compose 以 ./certs:/etc/nginx/certs:ro 只读挂载）
+mkdir -p "${PROJECT_ROOT}/deploy/certs"
 cp "${DEPLOY_SRC}/nginx/nginx.conf"        "${PROJECT_ROOT}/deploy/nginx/nginx.conf"
-cp "${DEPLOY_SRC}/scripts/start.sh"       "${PROJECT_ROOT}/deploy/scripts/start.sh"
+# 运维脚本全量同步：此前只拷 start.sh，导致 issue_cert.sh / enable_https.sh / verify_geo.sh
+# 在服务器上不存在，HTTPS 启用时无处可跑。
+cp "${DEPLOY_SRC}/scripts/"*.sh            "${PROJECT_ROOT}/deploy/scripts/"
+chmod +x "${PROJECT_ROOT}/deploy/scripts/"*.sh
 
 # 确保 .env 文件权限安全
 chmod 600 "${PROJECT_ROOT}/deploy/.env"
@@ -126,6 +131,18 @@ $COMPOSE_CMD build --progress=plain 2>&1 | \
 success "镜像构建完成"
 
 # ===== 第 7 步：启动服务 =====
+# HTTPS 前置检查：nginx.conf 已监听 443 并引用 /etc/nginx/certs/{fullchain,privkey}.pem。
+# 证书缺失时 nginx 会启动失败，连带 80 一起下线；这里提前拦住并给出签发指引。
+if grep -q 'listen 443 ssl' "${PROJECT_ROOT}/deploy/nginx/nginx.conf" 2>/dev/null; then
+    if [ ! -s "${PROJECT_ROOT}/deploy/certs/fullchain.pem" ] || [ ! -s "${PROJECT_ROOT}/deploy/certs/privkey.pem" ]; then
+        error "nginx 已配置 443，但 deploy/certs/ 缺少证书，启动会失败（80 也会一起挂）。请先执行：
+  cd ${PROJECT_ROOT}
+  bash deploy/scripts/issue_cert.sh      # 需 deploy/.env 中有 Baidu_AK / Baidu_SK
+  bash deploy/scripts/enable_https.sh    # 预检 + 重建 + 验收
+然后再重跑部署。"
+    fi
+fi
+
 info "启动所有服务..."
 docker compose --env-file deploy/.env -f deploy/docker-compose.deploy.yml up -d
 

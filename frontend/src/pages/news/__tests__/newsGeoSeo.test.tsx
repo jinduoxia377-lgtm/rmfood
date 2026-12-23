@@ -61,7 +61,7 @@ function findNode(nodes: JsonLdNode[], type: string): JsonLdNode | undefined {
 /* ── buildArticleGraph ─────────────────────────────────────────── */
 
 describe('buildArticleGraph', () => {
-  const canonical = 'http://rmfood.cn/news/rhein-annual-summit-2027';
+  const canonical = 'https://rmfood.cn/news/rhein-annual-summit-2027';
   const article = makeDetail({
     tags: ['peptide', 'summit'],
     seo: { title: 'SEO 标题', description: 'SEO 描述', keywords: ['食源肽', '研发'] },
@@ -117,8 +117,8 @@ describe('buildArticleGraph', () => {
     const breadcrumb = findNode(nodes, 'BreadcrumbList');
     const items = breadcrumb?.itemListElement as JsonLdNode[];
     expect(items).toHaveLength(3);
-    expect(items[0].item).toBe('http://rmfood.cn/');
-    expect(items[1].item).toBe('http://rmfood.cn/news');
+    expect(items[0].item).toBe('https://rmfood.cn/');
+    expect(items[1].item).toBe('https://rmfood.cn/news');
     expect(items[items.length - 1].item).toBe(canonical);
   });
 
@@ -179,10 +179,10 @@ describe('buildHreflangEntries', () => {
     });
 
     expect(buildHreflangEntries({ ...base, article })).toEqual([
-      { lang: 'zh-CN', href: 'http://rmfood.cn/news/rhein-annual-summit-2027' },
-      { lang: 'en', href: 'http://rmfood.cn/en/news/rhein-annual-summit-2027-en' },
-      { lang: 'de', href: 'http://rmfood.cn/de/news/rhein-jahresgipfel-2027' },
-      { lang: 'x-default', href: 'http://rmfood.cn/news/rhein-annual-summit-2027' },
+      { lang: 'zh-CN', href: 'https://rmfood.cn/news/rhein-annual-summit-2027' },
+      { lang: 'en', href: 'https://rmfood.cn/en/news/rhein-annual-summit-2027-en' },
+      { lang: 'de', href: 'https://rmfood.cn/de/news/rhein-jahresgipfel-2027' },
+      { lang: 'x-default', href: 'https://rmfood.cn/news/rhein-annual-summit-2027' },
     ]);
   });
 
@@ -197,8 +197,8 @@ describe('buildHreflangEntries', () => {
     const entries = buildHreflangEntries({ ...base, article });
 
     expect(entries).toEqual([
-      { lang: 'en', href: 'http://rmfood.cn/en/news/rhein-annual-summit-2027-en' },
-      { lang: 'x-default', href: 'http://rmfood.cn/en/news/rhein-annual-summit-2027-en' },
+      { lang: 'en', href: 'https://rmfood.cn/en/news/rhein-annual-summit-2027-en' },
+      { lang: 'x-default', href: 'https://rmfood.cn/en/news/rhein-annual-summit-2027-en' },
     ]);
     expect(entries.some((entry) => entry.lang === 'zh-CN')).toBe(false);
     expect(entries.some((entry) => entry.lang === 'de')).toBe(false);
@@ -222,9 +222,9 @@ describe('buildHreflangEntries', () => {
         article,
       }),
     ).toEqual([
-      { lang: 'zh-CN', href: 'http://rmfood.cn/news/zh-current-slug' },
-      { lang: 'en', href: 'http://rmfood.cn/en/news/en-slug' },
-      { lang: 'x-default', href: 'http://rmfood.cn/news/zh-current-slug' },
+      { lang: 'zh-CN', href: 'https://rmfood.cn/news/zh-current-slug' },
+      { lang: 'en', href: 'https://rmfood.cn/en/news/en-slug' },
+      { lang: 'x-default', href: 'https://rmfood.cn/news/zh-current-slug' },
     ]);
   });
 

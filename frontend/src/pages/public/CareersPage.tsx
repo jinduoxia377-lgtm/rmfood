@@ -2,6 +2,7 @@
  * CareersPage — 加入我们
  */
 import PublicLayout from './PublicLayout';
+import PageSEO from '@/components/seo/PageSEO';
 import { MapPin } from 'lucide-react';
 
 const openings = [
@@ -42,6 +43,12 @@ const openings = [
 export default function CareersPage() {
   return (
     <PublicLayout>
+      <PageSEO
+        path="/careers"
+        title="加入我们 — 莱茵分子 RMFOOD"
+        description="莱茵分子招聘：高级 AI 工程师、中医药数据工程师、产品经理等岗位，工作地点厦门，共同推进药食同源 AI 配方研发。"
+        keywords="莱茵分子招聘, AI 工程师, 中医药数据工程师, 厦门"
+      />
       {/* Hero */}
       <section style={{ background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
         <div className="max-w-4xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-16">

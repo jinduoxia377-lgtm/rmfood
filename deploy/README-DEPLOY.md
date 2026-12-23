@@ -249,7 +249,68 @@ truncate -s 0 /var/lib/docker/containers/*/backend.log 2>/dev/null || true
 ## 八、安全建议
 
 1. **修改默认密码**: 部署后立即修改管理员密码
-2. **启用 HTTPS**: 生产环境建议配置 SSL 证书
+2. **启用 HTTPS**: 配置已内置（80 → 301、443 TLS、HSTS），首次需签发证书，见第九节
 3. **定期更新**: `apt update && apt upgrade -y`
 4. **监控日志**: 定期检查 `/var/log/nginx/` 和后端日志
 5. **备份数据**: 定期备份 PostgreSQL 数据库
+---
+
+## 九、HTTPS（已上线，2026-12-23）
+
+`deploy/nginx/nginx.conf` 监听 443 并把 80 收敛为 301；`docker-compose.deploy.yml` 映射 `443:443`，
+并只读挂载 `./certs:/etc/nginx/certs:ro` 与 `./acme-webroot:/var/www/acme:ro`。
+
+**生产现状**：证书为 Let's Encrypt（`rmfood.cn` + `www.rmfood.cn`），用 certbot HTTP-01 签发，
+`certbot.timer` 自动续期，续期钩子 `/etc/letsencrypt/renewal-hooks/deploy/rmfood-copy.sh` 同步证书并 reload。
+
+### 9.1 已部署环境的日常操作
+
+```bash
+# 手动续期一次（通常不需要，timer 每日自动检查）
+certbot renew --cert-name rmfood.cn
+# 查看到期时间
+openssl x509 -in /opt/rmfood/deploy/certs/fullchain.pem -noout -enddate
+# 证书异常时手工同步 + 热加载
+cp /etc/letsencrypt/live/rmfood.cn/fullchain.pem /opt/rmfood/deploy/certs/
+cp /etc/letsencrypt/live/rmfood.cn/privkey.pem   /opt/rmfood/deploy/certs/
+docker exec rmfood_web nginx -s reload
+```
+
+### 9.2 换新服务器 / 重建站点时
+
+**路径 A（推荐，无需云 API 凭据）：certbot + HTTP-01**
+
+```bash
+cd /opt/rmfood
+mkdir -p deploy/certs deploy/acme-webroot/.well-known/acme-challenge
+# 先放一张自签证书，保证 443 能启动（否则 nginx 起不来会连带 80 下线）
+openssl req -x509 -nodes -newkey rsa:2048 -days 2 \
+  -keyout deploy/certs/privkey.pem -out deploy/certs/fullchain.pem \
+  -subj "/CN=rmfood.cn" -addext "subjectAltName=DNS:rmfood.cn,DNS:www.rmfood.cn"
+docker compose --env-file deploy/.env -f deploy/docker-compose.deploy.yml up -d --no-deps web
+
+apt-get install -y certbot
+certbot certonly --webroot -w /opt/rmfood/deploy/acme-webroot \
+  -d rmfood.cn -d www.rmfood.cn --non-interactive --agree-tos --register-unsafely-without-email
+
+cp /etc/letsencrypt/live/rmfood.cn/fullchain.pem deploy/certs/
+cp /etc/letsencrypt/live/rmfood.cn/privkey.pem   deploy/certs/
+docker exec rmfood_web nginx -s reload
+```
+
+**路径 B（有百度云 DNS AccessKey 时）：acme.sh + DNS-01 泛域名**
+
+```bash
+cd /opt/rmfood
+printf 'Baidu_AK=你的AK\nBaidu_SK=你的SK\n' >> deploy/.env && chmod 600 deploy/.env
+bash deploy/scripts/issue_cert.sh --staging     # 先用 LE staging 验证 DNS 权限
+bash deploy/scripts/issue_cert.sh               # 正式签发 rmfood.cn + *.rmfood.cn
+bash deploy/scripts/enable_https.sh             # nginx -t 预检 → 重建 → 端到端验收
+```
+
+### 9.3 注意事项
+
+- `deploy/deploy.sh` 在证书缺失时会**拒绝启动**（否则 443 起不来会连带 80 一起下线）；
+- `--dry-run` 会用 staging 证书触发续期钩子，钩子里有守卫会跳过，**不要把守卫删掉**；
+- HSTS 目前 `max-age=300`，观察一周无混合内容后升到 `31536000; includeSubDomains`（preload 不做）；
+- 完整方案、验收清单、回滚步骤：`docs/https-tls-plan.md`。

@@ -164,7 +164,7 @@ export default {
         // 2026-12：contact.title / emailLabel / siteLabel 三个死键已删除 ——
         // 联系列已改为组件内常量 CONTACT_ITEMS（邮箱/官网走锚点，地址走 address 键），
         // 全仓 grep 确认零引用。仅保留 address。
-        address: '福建省厦门市思明区',
+        address: '福建省厦门市湖里区',
       },
       social: {
         // 2026-12：wechat 死键已删除（SOCIAL_LINKS 已只保留 GitHub，

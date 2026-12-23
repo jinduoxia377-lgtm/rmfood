@@ -166,7 +166,7 @@ export default {
         // 2026-12: tote Schlüssel contact.title / emailLabel / siteLabel entfernt —
         // die Kontaktspalte nutzt jetzt die Komponenten-Konstante CONTACT_ITEMS
         // (E-Mail/Website als Anker, Adresse über den address-Schlüssel); null Referenzen.
-        address: 'Siming-Bezirk, Xiamen, Fujian, China',
+        address: 'Huli-Bezirk, Xiamen, Fujian, China',
       },
       social: {
         // 2026-12: toter Schlüssel wechat entfernt (SOCIAL_LINKS enthält nur noch GitHub).

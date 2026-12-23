@@ -1,7 +1,7 @@
 /**
  * HomeSEO — 企业官网首页 / 各 section 独立路由页 元信息
  *
- * 首页（不传 seoPath）持有站点级身份：canonical = http://rmfood.cn/。
+ * 首页（不传 seoPath）持有站点级身份：canonical = https://rmfood.cn/。
  * section 页（传 seoPath，如 '/platform'）持有该页 canonical，与首页/落地页互不争抢。
  *
  * i18n：title / description / keywords / JSON-LD 文案均经 t() 路由。
@@ -9,20 +9,22 @@
  *   - section 页复用现有 section 标题/导语 key（不新增 i18n key），见 SECTION_SEO。
  *   og:locale 由 i18n.language 动态映射（zh-CN→zh_CN / en-US→en_US / de-DE→de_DE）。
  *
- * canonical / og:url 按「页×语言」推导（BASE = http://rmfood.cn，全程 http:// + apex）：
+ * canonical / og:url 按「页×语言」推导（BASE = SITE_ORIGIN，全程 https:// + apex）：
  *   zh → BASE + seoPath        en → BASE + /en + seoPath        de → BASE + /de + seoPath
  *   首页 seoPath=''：zh → /    en → /en    de → /de（回到既有自指）。
  * hreflang：每页一组互指（zh→{path}、en→/en{path}、de→/de{path}、x-default→zh）。
  *
- * 协议纪律：所有 URL 一律 http://（生产 https 不可达），严禁混入 https / www。
+ * 协议纪律：所有 URL 一律 https://（apex，无 www），源集中在 config/site.ts，严禁就地写死字面量。
  */
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
 // 语言前缀与语言清单统一来自 i18n/localePrefixes（三种语言的唯一权威）
 import { LOCALE_CODES, localePrefix } from '@/i18n/localePrefixes';
+// 站点对外源唯一来源（apex + https），见 config/site.ts
+import { SITE_ORIGIN } from '@/config/site';
 
-const BASE = 'http://rmfood.cn';
+const BASE = SITE_ORIGIN;
 
 // og:locale 需下划线格式（zh_CN），与 i18n.language（zh-CN）不同
 const OG_LOCALE: Record<string, string> = {
@@ -97,12 +99,12 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
     const graph: Array<Record<string, unknown>> = [
       {
         '@type': 'Organization',
-        '@id': 'http://rmfood.cn/#organization',
+        '@id': 'https://rmfood.cn/#organization',
         name: siteName,
-        url: 'http://rmfood.cn/',
+        url: 'https://rmfood.cn/',
         logo: {
           '@type': 'ImageObject',
-          url: 'http://rmfood.cn/logo.png',
+          url: 'https://rmfood.cn/logo.png',
           width: 512,
           height: 512,
         },
@@ -118,22 +120,22 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
       },
       {
         '@type': 'WebSite',
-        '@id': 'http://rmfood.cn/#website',
-        url: 'http://rmfood.cn/',
+        '@id': 'https://rmfood.cn/#website',
+        url: 'https://rmfood.cn/',
         name: siteName,
         description: t('pages.home.seo.websiteDescription'),
-        publisher: { '@id': 'http://rmfood.cn/#organization' },
+        publisher: { '@id': 'https://rmfood.cn/#organization' },
         inLanguage: i18n.language,
       },
       {
         '@type': 'SoftwareApplication',
-        '@id': 'http://rmfood.cn/#software',
+        '@id': 'https://rmfood.cn/#software',
         name: t('pages.home.seo.appName'),
         url: canonical,
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
         description: t('pages.home.seo.appDescription'),
-        publisher: { '@id': 'http://rmfood.cn/#organization' },
+        publisher: { '@id': 'https://rmfood.cn/#organization' },
         featureList: [0, 1, 2, 3, 4].map((i) => t(`pages.home.seo.featureList.${i}`)),
       },
     ];
@@ -148,8 +150,8 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
         description: t('pages.about.seo.description'),
         url: canonical,
         inLanguage: i18n.language,
-        publisher: { '@id': 'http://rmfood.cn/#organization' },
-        mainEntity: { '@id': 'http://rmfood.cn/#software' },
+        publisher: { '@id': 'https://rmfood.cn/#organization' },
+        mainEntity: { '@id': 'https://rmfood.cn/#software' },
       });
     }
 
@@ -175,7 +177,7 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
     setMetaProperty('og:url', canonical);
     setMetaProperty('og:locale', ogLocale);
     setMetaProperty('og:site_name', siteName);
-    setMetaProperty('og:image', 'http://rmfood.cn/og-cover.png');
+    setMetaProperty('og:image', 'https://rmfood.cn/og-cover.png');
     setMetaProperty('og:image:alt', t('pages.home.seo.ogImageAlt'));
     setMetaProperty('og:image:width', '1200');
     setMetaProperty('og:image:height', '630');
@@ -187,7 +189,7 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
     setMeta('twitter:title', title);
     setMeta('twitter:description', description);
     setMeta('twitter:creator', '@rmfood');
-    setMeta('twitter:image', 'http://rmfood.cn/og-cover.png');
+    setMeta('twitter:image', 'https://rmfood.cn/og-cover.png');
     setMeta('twitter:image:alt', t('pages.home.seo.ogImageAlt'));
 
     setJsonLd(jsonLd);

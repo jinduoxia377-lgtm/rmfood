@@ -105,6 +105,8 @@ interface DraftState {
   savedAt: string | null;
   error: string | null;
   conflict: boolean;
+  /** 值本身不合法（如 slug 超长）：重试多少次都一样，等用户改完再自动保存 */
+  retryBlocked: boolean;
 }
 
 const AUTOSAVE_DELAY = 1200;
@@ -130,6 +132,7 @@ function draftFrom(
     savedAt: null,
     error: null,
     conflict: false,
+    retryBlocked: false,
   };
 }
 
@@ -245,6 +248,7 @@ export default function NewsTranslationPanel({
             form: updater(current.form),
             dirty: true,
             error: null,
+            retryBlocked: false,
           },
         };
       });
@@ -320,18 +324,23 @@ export default function NewsTranslationPanel({
               savedAt: nowLabel(),
               error: null,
               conflict: false,
+              retryBlocked: false,
             },
           };
         });
       } catch (error) {
         if (!aliveRef.current) return;
-        const conflict = errorCodeOf(error) === 'EDIT_CONFLICT';
+        const errCode = errorCodeOf(error);
+        const conflict = errCode === 'EDIT_CONFLICT';
+        // INVALID_SLUG 是内容问题：继续每 1.2s 重试只会刷屏 400
+        const retryBlocked = errCode === 'INVALID_SLUG';
         setDrafts((previous) => ({
           ...previous,
           [code]: {
             ...previous[code],
             saving: false,
             conflict,
+            retryBlocked,
             error: conflict
               ? t('pages.newsAdmin.translations.conflict')
               : errorMessageOf(error, t('pages.newsAdmin.translations.autoSaveError')),
@@ -347,6 +356,7 @@ export default function NewsTranslationPanel({
 
   useEffect(() => {
     if (!activeDraft.dirty || activeDraft.saving || activeDraft.conflict) return;
+    if (activeDraft.retryBlocked) return;
     if (activeMissing.length > 0) return;
     const version = editVersionRef.current;
     const code = locale;

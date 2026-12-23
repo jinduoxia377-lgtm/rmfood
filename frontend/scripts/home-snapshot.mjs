@@ -7,7 +7,7 @@
  * 背景（GEO P0）：所有 GEO 信号原本锁在 HomeSEO.tsx 的 useEffect +
  *   head.ts 的 document.createElement 注入里，初始 HTML 是空 <div id="root">，
  *   不执行 JS 的 AI 爬虫（GPTBot / ClaudeBot / PerplexityBot / Google-Extended）
- *   抓 http://rmfood.cn/ 只能拿到空白壳，零结构化信号。
+ *   抓 https://rmfood.cn/ 只能拿到空白壳，零结构化信号。
  *
  * 本模块职责（Vite build 之后，由 `npm run build` 末尾的 post-build 步骤调用 main()）：
  *   1. 加载 src/i18n/{dir}/pages/home.ts 的真实文案对象
@@ -21,13 +21,13 @@
  *   首页    —— dist/index.html、dist/en/index.html、dist/de/index.html（保持既有产出不变）
  *   section —— dist/{platform|innovation|data|stories|about-platform}/index.html
  *              dist/en/{...}/index.html、dist/de/{...}/index.html
- *              canonical 自指 http://rmfood.cn[/{en|de}]/{page}，hreflang 每页一组互指。
+ *              canonical 自指 https://rmfood.cn[/{en|de}]/{page}，hreflang 每页一组互指。
  *
  * hydration 纪律：React 的 createRoot().render() 会**清空 #root 既有 children 再挂载**，
  *   因此静态快照在 JS 加载后被正常接管、不会触发 hydration mismatch 报错。
  *   快照根节点带 data-prerendered 标记，便于调试识别。
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -41,14 +41,14 @@ const FRONTEND = path.resolve(__dirname, '..');
 //   htmlLang  —— <html lang> 取值（en/de 用主语言标签，与 Google hreflang 区域格式一致）
 //   outDir    —— 相对 dist 的输出子目录（zh 为 '' → dist/index.html）
 const LANGS = [
-  { code: 'zh-CN', dir: 'zh-CN', outDir: '',   canonical: 'http://rmfood.cn/',   base: 'http://rmfood.cn',     htmlLang: 'zh-CN' },
-  { code: 'en-US', dir: 'en-US', outDir: 'en', canonical: 'http://rmfood.cn/en', base: 'http://rmfood.cn/en',  htmlLang: 'en' },
-  { code: 'de-DE', dir: 'de-DE', outDir: 'de', canonical: 'http://rmfood.cn/de', base: 'http://rmfood.cn/de',  htmlLang: 'de' },
+  { code: 'zh-CN', dir: 'zh-CN', outDir: '',   canonical: 'https://rmfood.cn/',   base: 'https://rmfood.cn',     htmlLang: 'zh-CN' },
+  { code: 'en-US', dir: 'en-US', outDir: 'en', canonical: 'https://rmfood.cn/en', base: 'https://rmfood.cn/en',  htmlLang: 'en' },
+  { code: 'de-DE', dir: 'de-DE', outDir: 'de', canonical: 'https://rmfood.cn/de', base: 'https://rmfood.cn/de',  htmlLang: 'de' },
 ];
 // x-default 指向中文（站点默认语言）
 const X_DEFAULT_CANONICAL = LANGS[0].canonical;
 
-const SITE_URL = 'http://rmfood.cn/';
+const SITE_URL = 'https://rmfood.cn/';
 
 /**
  * 5 个 section 子页配置（与 App.tsx 路由 + HomeSEO SECTION_SEO 对齐）。
@@ -213,13 +213,13 @@ function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL, appUrl = S
   const keywords = seo.keywords;
   const siteName = seo.siteName;
   const ogLocale = OG_LOCALE[language] ?? 'zh_CN';
-  const ogImage = 'http://rmfood.cn/og-cover.png';
-  const logoUrl = 'http://rmfood.cn/logo.png';
+  const ogImage = 'https://rmfood.cn/og-cover.png';
+  const logoUrl = 'https://rmfood.cn/logo.png';
 
   const graph = [
     {
       '@type': 'Organization',
-      '@id': 'http://rmfood.cn/#organization',
+      '@id': 'https://rmfood.cn/#organization',
       name: siteName,
       url: SITE_URL,
       logo: { '@type': 'ImageObject', url: logoUrl, width: 512, height: 512 },
@@ -235,22 +235,22 @@ function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL, appUrl = S
     },
     {
       '@type': 'WebSite',
-      '@id': 'http://rmfood.cn/#website',
+      '@id': 'https://rmfood.cn/#website',
       url: SITE_URL,
       name: siteName,
       description: seo.websiteDescription,
-      publisher: { '@id': 'http://rmfood.cn/#organization' },
+      publisher: { '@id': 'https://rmfood.cn/#organization' },
       inLanguage: language,
     },
     {
       '@type': 'SoftwareApplication',
-      '@id': 'http://rmfood.cn/#software',
+      '@id': 'https://rmfood.cn/#software',
       name: seo.appName,
       url: appUrl,
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
       description: seo.appDescription,
-      publisher: { '@id': 'http://rmfood.cn/#organization' },
+      publisher: { '@id': 'https://rmfood.cn/#organization' },
       featureList: seo.featureList,
     },
   ];
@@ -266,8 +266,8 @@ function buildHeadTags(seo, language = 'zh-CN', canonical = SITE_URL, appUrl = S
       description: seo.description,
       url: canonical,
       inLanguage: language,
-      publisher: { '@id': 'http://rmfood.cn/#organization' },
-      mainEntity: { '@id': 'http://rmfood.cn/#software' },
+      publisher: { '@id': 'https://rmfood.cn/#organization' },
+      mainEntity: { '@id': 'https://rmfood.cn/#software' },
     });
   }
 
@@ -603,8 +603,19 @@ function sectionSeo(home, section, aboutTree) {
  * 生产流程「vite build → 单次 snapshot」不受影响（vite emptyOutDir 给出干净模板），但要让
  * 脚本满足 f(f(x)) == f(x) 的幂等定义、可安全重复执行，必须先把任意残留注入块全部剥除。
  */
-function stripAllPrerender(html) {
+function stripAllPrerender(html, keepSiteJsonLd = false) {
   let next = html;
+  // 站点级 Schema.org 底座（index.html 内 data-site-jsonld）：预渲染页会用本脚本生成的
+  // 完整 @graph（含 Organization / WebSite / SoftwareApplication / AboutPage）替换它，
+  // 必须先整块剥除，否则同一 @id 实体会出现两份重复定义。
+  // keepSiteJsonLd=true 用于生成 SPA 回退外壳 dist/spa.html：外壳没有页面级 @graph，
+  // 必须保留站点级底座，否则回退页对爬虫没有任何结构化身份。
+  if (!keepSiteJsonLd) {
+    next = next.replace(
+      /\n[ \t]*<!--\s*站点级 Schema\.org 结构化数据[\s\S]*?<script type="application\/ld\+json" data-site-jsonld>[\s\S]*?<\/script>\n?[ \t]*/g,
+      '',
+    );
+  }
   // head 注入块：build-time prerender 注释 → 块末 JSON-LD </script>，整块移除（含包裹空白）。
   next = next.replace(
     /\n[ \t]*<!-- ⬇️ build-time prerender[\s\S]*?<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\n?[ \t]*/g,
@@ -630,6 +641,11 @@ export function injectSnapshot(html, ctx, seo, bodySnapshot, marker) {
   // 逐轮累积导致体积膨胀（内容不变、f(f(x)) != f(x)，破坏幂等）。
   const markerRe = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   let next = html;
+  // 站点级 Schema.org 底座：由本脚本的完整 @graph 取代（见 stripAllPrerender 同款说明）。
+  next = next.replace(
+    /\n[ \t]*<!--\s*站点级 Schema\.org 结构化数据[\s\S]*?<script type="application\/ld\+json" data-site-jsonld>[\s\S]*?<\/script>\n?[ \t]*/g,
+    '',
+  );
   // head 注入块：从 build-time prerender 注释起，到块末 JSON-LD 的 </script> 止，整块移除。
   // 块内含 meta / hreflang / canonical / ld+json；块内除 JSON-LD 外无其它 <script>，非贪婪即止于 ld+json。
   next = next.replace(
@@ -698,7 +714,28 @@ export async function main() {
   // dist/index.html 既是模板、也是本脚本首页循环的写回目标。先用 stripAllPrerender 把
   // 可能残留的注入块全部剥除，得到等价于 vite 干净产出的 baseHtml，再统一注入各页 ——
   // 这样无论 dist/index.html 是干净模板还是上一轮的注入产物，结果都一致（幂等）。
-  const baseHtml = stripAllPrerender(readFileSync(distIndex, 'utf8'));
+  const templateHtml = readFileSync(distIndex, 'utf8');
+  const baseHtml = stripAllPrerender(templateHtml);
+
+  // ── 0) SPA 回退外壳 dist/spa.html（GEO 2026-12-23）──
+  // 背景：dist/index.html 是「首页预渲染」，带首页 canonical 与首页 JSON-LD。nginx 的
+  //   location / 若把未预渲染路由（/docs、/news、/peptide-dictionary…）回退到 index.html，
+  //   不执行 JS 的爬虫会把这些页面当成首页副本（canonical 指向 /），产生重复内容信号。
+  // 因此额外产出一个「路由无关」的外壳：站点级 JSON-LD（Organization/WebSite/SoftwareApplication）
+  //   + rel="llms" 发现链接 + noscript 公开入口；不带任何页面级 canonical，回退到它不会污染收录。
+  // nginx 侧对应 try_files ... /spa.html。
+  // 注意：必须从「注入前的模板」生成并保留站点级 JSON-LD（keepSiteJsonLd=true）；
+  // 幂等重跑时 dist/index.html 已是首页预渲染（底座已被剥除），此时保留上一轮 spa.html。
+  const spaPath = path.join(FRONTEND, 'dist', 'spa.html');
+  const spaHtml = stripAllPrerender(templateHtml, true);
+  if (spaHtml.includes('data-site-jsonld')) {
+    writeFileSync(spaPath, spaHtml, 'utf8');
+    console.log('[home-snapshot] ✅ SPA 回退外壳 → dist/spa.html');
+  } else if (existsSync(spaPath)) {
+    console.log('[home-snapshot] ℹ️ dist/spa.html 已存在（幂等重跑），保留上一轮产物');
+  } else {
+    console.warn('[home-snapshot] ⚠️ 模板缺少 data-site-jsonld 且无既有 dist/spa.html，SPA 回退外壳未生成');
+  }
 
   // ── 1) 首页三语（保持既有产出不变）──
   for (const langEntry of LANGS) {

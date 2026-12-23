@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-12-22T18:41:00+08:00",
+  "retrieved_at": "2026-12-23T20:30:00+08:00",
   "source_url": "https://eur-lex.europa.eu/",
   "license_note": "Official EU legal text on EUR-Lex; cited for reference only, not legal advice.",
   "records": [
@@ -15,7 +15,10 @@
         "jurisdiction": "EU",
         "instrument_number": "2015/2283",
         "official_url": "https://eur-lex.europa.eu/eli/reg/2015/2283/oj",
-        "applies_to": ["食源活性多肽（蛋白水解物）", "药食同源（第三国传统食品）"],
+        "applies_to": [
+          "食源活性多肽（蛋白水解物）",
+          "药食同源（第三国传统食品）"
+        ],
         "key_requirements": [
           "新型食品须经欧盟委员会授权后方可上市",
           "申请由成员国主管机构转交 EFSA 进行安全评估",
@@ -40,7 +43,10 @@
         "jurisdiction": "EU",
         "instrument_number": "1924/2006",
         "official_url": "https://eur-lex.europa.eu/eli/reg/2006/1924/oj",
-        "applies_to": ["食源活性多肽功能声称", "药食同源植物成分声称"],
+        "applies_to": [
+          "食源活性多肽功能声称",
+          "药食同源植物成分声称"
+        ],
         "key_requirements": [
           "声称不得虚假、不得误导消费者",
           "健康声称须以公认的科学证据为基础",
@@ -65,7 +71,10 @@
         "jurisdiction": "EU",
         "instrument_number": "432/2012",
         "official_url": "https://eur-lex.europa.eu/eli/reg/2012/432/oj",
-        "applies_to": ["食源活性多肽", "药食同源植物成分"],
+        "applies_to": [
+          "食源活性多肽",
+          "药食同源植物成分"
+        ],
         "key_requirements": [
           "允许声称须列入附件清单",
           "声称使用条件与措辞受清单约束",
@@ -90,7 +99,9 @@
         "jurisdiction": "EU",
         "instrument_number": "2002/46/EC",
         "official_url": "https://eur-lex.europa.eu/eli/dir/2002/46/oj",
-        "applies_to": ["药食同源（植物提取物补充剂）"],
+        "applies_to": [
+          "药食同源（植物提取物补充剂）"
+        ],
         "key_requirements": [
           "补充剂须以剂量形式（胶囊、片剂等）销售",
           "维生素与矿物质须来自允许清单",
@@ -115,7 +126,9 @@
         "jurisdiction": "EU",
         "instrument_number": "2001/83/EC",
         "official_url": "https://eur-lex.europa.eu/eli/dir/2001/83/oj",
-        "applies_to": ["药食同源（传统草药）"],
+        "applies_to": [
+          "药食同源（传统草药）"
+        ],
         "key_requirements": [
           "须证明至少 30 年药用使用（其中 15 年在欧盟）",
           "须符合传统草药药品的质量与安全要求",
@@ -127,6 +140,80 @@
       "retrieval_method": "curated_citation",
       "source_version": "2026-12-22",
       "license_note": "Official EU legal text on EUR-Lex; cited for reference only."
+    },
+    {
+      "external_id": "EU-2012-379",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "Commission Regulation (EU) No 379/2012 — refusal of a health claim (Collagen hydrolysate joint health)",
+      "substance": "Collagen hydrolysate (characteristic collagen peptide mixture)",
+      "substance_synonyms": [
+        "collagen peptide",
+        "胶原蛋白肽",
+        "collagen hydrolysate",
+        "胶原蛋白水解物"
+      ],
+      "status": "in force",
+      "decision_date": null,
+      "summary": "欧盟健康声称登记册 POL-HC-6212 引用的未授权决定（CELEX 32012R0379）：对「特征性胶原肽混合物（胶原蛋白水解物，Collagen hydrolysate）对维持体力活动人群关节健康的益处」的第 13(5) 条健康声称，经 EFSA 科学意见 Q-2011-00201 后未获授权；该声称不得用于食品标签与广告。",
+      "details": {
+        "jurisdiction": "EU",
+        "instrument_number": "2012/379",
+        "applies_to": [
+          "胶原蛋白肽（Collagen hydrolysate / characteristice collagen peptide mixture）健康声称"
+        ],
+        "claim_register_code": "POL-HC-6212",
+        "claim_type": "HCLBT_13_5 (Art. 13(5))",
+        "claim_status": "HCCS_NON_AUTHORISED",
+        "claim": "Characteristic collagen peptide mixture (collagen hydrolysate) having a beneficial physiological effect on the maintenance of joint health in physically active people",
+        "non_authorisation_reasons": [
+          "HC_RR_28",
+          "HC_RR_29"
+        ],
+        "efsa_question": "Q-2011-00201",
+        "efsa_url": "http://www.efsa.europa.eu/en/efsajournal/doc/2291.pdf",
+        "eurlex_url": "http://eur-lex.europa.eu/LexUriServ/LexUriServ.do?uri=CELEX:32012R0379:EN:NOT",
+        "legislation_code": "748962",
+        "verified_from": "欧盟 FIP 健康声称登记册 POL-HC-6212（lastModificationDate 2023-06-29）；EUR-Lex 直连返回 202 反爬，条文正文未取得"
+      },
+      "source_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-6212",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-23",
+      "license_note": "EU public health-claims register data (FIP API); cited for reference only, not legal advice."
+    },
+    {
+      "external_id": "EU-2018-456",
+      "record_type": "regulation_instrument",
+      "topic": "peptide",
+      "title": "Commission Implementing Regulation (EU) 2018/456 — procedural steps of the consultation process for determination of novel food status",
+      "substance": null,
+      "substance_synonyms": [
+        "collagen peptide",
+        "胶原蛋白肽",
+        "新型食品状态咨询"
+      ],
+      "status": "in force",
+      "decision_date": null,
+      "summary": "欧盟新型食品状态咨询程序的操作性条例：成员国主管机关按该程序判断某食品在 1997-05-15 之前是否有显著食用历史；欧盟新型食品目录的 Collagen 条目（POL-NF-00266，动物来源水解胶原用于饮料）与大豆、豌豆等蛋白水解物条目同为成员国咨询结论，条目描述援引本条例。",
+      "details": {
+        "jurisdiction": "EU",
+        "instrument_number": "2018/456",
+        "applies_to": [
+          "食源活性多肽（蛋白水解物，含胶原蛋白肽）",
+          "新型食品状态咨询程序"
+        ],
+        "key_requirement": "Commission Implementing Regulation (EU) 2018/456 on the procedural steps of the consultation process for determination of novel food status",
+        "related_novel_food_entries": [
+          "POL-NF-00266",
+          "POL-NF-09001",
+          "POL-NF-00573"
+        ],
+        "verified_from": "欧盟新型食品目录条目描述原文（POL-NF-00573 等逐字写作 Commission Implementing Regulation (EU) 2018/456）；EUR-Lex 直连返回 202 反爬，条文正文未取得"
+      },
+      "source_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00573",
+      "retrieval_method": "curated_citation",
+      "source_version": "2026-12-23",
+      "license_note": "EU public novel-food catalogue data (FIP API); cited for reference only, not legal advice."
     }
   ]
 }

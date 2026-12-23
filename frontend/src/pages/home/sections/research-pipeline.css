@@ -126,3 +126,105 @@
     grid-template-columns: 44px minmax(0, 1fr);
   }
 }
+
+/* ── 2026-12 P1：研发链路交互步进器 ───────────────────────────────────────── */
+#hp-main.hp-home .hp-rp-step {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+}
+#hp-main.hp-home .hp-rp-step:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+#hp-main.hp-home .hp-rp-name,
+#hp-main.hp-home .hp-rp-desc {
+  display: block;
+}
+#hp-main.hp-home .hp-rp-step--active .hp-rp-marker {
+  background: var(--color-primary);
+  color: var(--color-on-primary-surface, #ffffff);
+  border-color: var(--color-primary);
+}
+#hp-main.hp-home .hp-rp-step--active .hp-rp-name {
+  color: var(--color-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  #hp-main.hp-home .hp-rp-step:hover .hp-rp-marker {
+    border-color: var(--color-primary);
+  }
+}
+
+#hp-main.hp-home .hp-rp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-apple-lg);
+  min-width: 0;
+}
+#hp-main.hp-home .hp-rp-artifact {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-lg);
+  background: var(--bg-surface);
+  padding: var(--space-apple-lg);
+}
+#hp-main.hp-home .hp-rp-artifact-eyebrow {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+#hp-main.hp-home .hp-rp-artifact-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-apple-sm);
+  margin-top: 6px;
+}
+#hp-main.hp-home .hp-rp-artifact-index {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  color: var(--text-tertiary);
+}
+#hp-main.hp-home .hp-rp-artifact-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--text-primary);
+}
+#hp-main.hp-home .hp-rp-artifact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-apple-md);
+  row-gap: var(--space-apple-sm);
+  margin: var(--space-apple-md) 0 0;
+}
+#hp-main.hp-home .hp-rp-artifact-grid dt {
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+#hp-main.hp-home .hp-rp-artifact-grid dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-rp-artifact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -32,16 +32,28 @@ const zhFields = zh.peptideCatalog.fields as Record<string, string>;
  * LP-25 起为文献级条目（仅公开文献确证序列，无工艺与规格字段），两套契约分开守。
  */
 const INTERNAL_MAX_CODE = 24;
-const isInternalEntry = (code: string) => Number(code.slice(3)) <= INTERNAL_MAX_CODE;
+/**
+ * 画册级条目 LP-61 起：只登记莱茵 2025 企业画册的公开宣传语，
+ * 画册未载序列、分子量、文献出处、质量规格与工艺参数 → 证据档位为「待补数据」。
+ * 与文献级是两套契约，必须分开守，不能互相顶替。
+ */
+const BROCHURE_MIN_CODE = 61;
+const codeNumber = (code: string) => Number(code.slice(3));
+const isInternalEntry = (code: string) => codeNumber(code) <= INTERNAL_MAX_CODE;
+const isBrochureEntry = (code: string) => codeNumber(code) >= BROCHURE_MIN_CODE;
+/** 文献级 = LP-25～LP-60（既非内部条目，也非画册级） */
+const isLiteratureEntry = (code: string) => !isInternalEntry(code) && !isBrochureEntry(code);
 const internalItems = <T extends { catalogItemCode: string }>(items: T[]) =>
   items.filter((item) => isInternalEntry(item.catalogItemCode));
 
-/** 文献级 = 非内部条目（LP-25 起）；其证据档位可随人体证据升级 */
+/** 文献级 = LP-25～LP-60；其证据档位可随人体证据升级 */
 type Tagged = { catalogItemCode: string; catalogItemTags: { catalogTagLabel: string }[] };
 const hasTag = (item: Tagged, label: string) =>
   item.catalogItemTags.some((tag) => tag.catalogTagLabel === label);
 const literatureItems = <T extends Tagged>(items: T[]) =>
-  items.filter((item) => !isInternalEntry(item.catalogItemCode));
+  items.filter((item) => isLiteratureEntry(item.catalogItemCode));
+const brochureItems = <T extends Tagged>(items: T[]) =>
+  items.filter((item) => isBrochureEntry(item.catalogItemCode));
 const syntheticItems = <T extends Tagged>(items: T[]) =>
   items.filter((item) => hasTag(item, '计算生成（未验证）'));
 
@@ -87,8 +99,30 @@ const LITERATURE_KEYS = [
   'targetStandard',
 ];
 
-/** 已从公开 JSON 移除的内部键（去内部化；原值归档于 temp_files/internal/peptide-catalog-hidden-archive.json） */
-const REMOVED_KEYS = [
+/**
+ * 画册级条目公开字段（14 个，固定顺序）。
+ *
+ * 与 LITERATURE_KEYS 的唯一差别：`sequenceTable` → `brochureClaim`。
+ * 画册没有序列、分子量与 DOI，任何序列表都是编造。
+ */
+const BROCHURE_KEYS = [
+  'source',
+  'sequence',
+  'molecularWeight',
+  'categoryCn',
+  'confidentialityNote',
+  'evidenceDesign',
+  'brochureClaim',
+  'chinaFoodUse',
+  'confidenceLevel',
+  'chinaClaimable',
+  'qualityAttributes',
+  'releaseSpec',
+  'processOverview',
+  'targetStandard',
+];
+
+/** 已从公开 JSON 移除的内部键（去内部化；原值归档于 temp_files/internal/peptide-catalog-hidden-archive.json） */const REMOVED_KEYS = [
   'nameEn',
   'marker',
   'evidenceRaw',
@@ -103,9 +137,9 @@ const REMOVED_KEYS = [
 ];
 
 describe('食源活性多肽数据（附件转录）', () => {
-  it('共 60 条，来源分类 5 类且计数为 5/23/19/8/5', async () => {
+  it('共 74 条，来源分类 5 类且计数为 7/28/23/10/6', async () => {
     const dataset = await loadPeptideCatalog();
-    expect(countCatalogItems(dataset)).toBe(60);
+    expect(countCatalogItems(dataset)).toBe(74);
     expect(dataset.catalogKind).toBe('peptide');
 
     const counts = Object.fromEntries(
@@ -114,7 +148,7 @@ describe('食源活性多肽数据（附件转录）', () => {
         category.catalogCategoryCount,
       ]),
     );
-    expect(counts).toEqual({ milk: 5, plant: 23, animal: 19, aquatic: 8, other: 5 });
+    expect(counts).toEqual({ milk: 7, plant: 28, animal: 23, aquatic: 10, other: 6 });
   });
 
   it('内部条目每个 16～20 个公开详情字段（按停渲染键裁剪），且 id 唯一', async () => {
@@ -244,7 +278,7 @@ describe('食源活性多肽数据（附件转录）', () => {
     expect(searchCatalogItems(dataset, '胶原').map((i) => i.catalogItemId)).toContain('LP-13');
     expect(searchCatalogItems(dataset, '不存在的关键词')).toHaveLength(0);
     // 空查询返回全部
-    expect(searchCatalogItems(dataset, '  ')).toHaveLength(60);
+    expect(searchCatalogItems(dataset, '  ')).toHaveLength(74);
   });
 
   it('详情与相似条目：命中分类，且相似条目不含自身', async () => {
@@ -373,7 +407,7 @@ describe('本轮补入的合规 / 分层字段', () => {
 describe('_meta 全局数据说明', () => {
   it('标注图例 12 条（含【】原样）、证据图例 4 条、数据边界 8 条', async () => {
     const meta = await loadPeptideCatalogMeta();
-    expect(meta.catalogItemCount).toBe(60);
+    expect(meta.catalogItemCount).toBe(74);
     expect(meta.catalogSnapshotDate).toBe('2026-12-16');
     expect(meta.catalogDatasetScope.length).toBeGreaterThan(0);
     expect(meta.catalogDatasetNote).toContain('实验测定');
@@ -588,9 +622,7 @@ describe('文献级条目（LP-25～LP-60 中的 36 条）', () => {
       'registrationFeasibility',
       'claimDetail',
     ];
-    for (const item of flattenCatalogItems(dataset).filter(
-      (entry) => !isInternalEntry(entry.catalogItemCode),
-    )) {
+    for (const item of literatureItems(flattenCatalogItems(dataset))) {
       const keys = item.catalogItemDetailFields.map((field) => field.catalogFieldKey);
       expect(keys, item.catalogItemCode).toEqual(LITERATURE_KEYS);
       for (const key of forbidden) expect(keys, item.catalogItemCode).not.toContain(key);
@@ -703,11 +735,18 @@ describe('计算数据已下线', () => {
 
 });
 
-describe('待补数据层（已清零）', () => {
-  it('60 条辞条全部有实验数据，待补数据为 0 条', async () => {
+describe('待补数据层（画册级 LP-61～LP-74）', () => {
+  it('待补数据恰为 14 条画册级条目，文献级与内部条目全部有实验数据', async () => {
     const items = flattenCatalogItems(await loadPeptideCatalog());
     const pending = items.filter((i) => i.catalogItemTags[0].catalogTagLabel === '待补数据');
-    expect(pending.map((i) => i.catalogItemCode)).toEqual([]);
+    expect(pending.map((i) => i.catalogItemCode).sort()).toEqual([
+      'LP-61', 'LP-62', 'LP-63', 'LP-64', 'LP-65', 'LP-66', 'LP-67',
+      'LP-68', 'LP-69', 'LP-70', 'LP-71', 'LP-72', 'LP-73', 'LP-74',
+    ]);
+    // 待补数据只允许出现在画册级，内部与文献级不得挂该档
+    for (const item of pending) {
+      expect(isBrochureEntry(item.catalogItemCode), item.catalogItemCode).toBe(true);
+    }
     // 文献级辞条都要有非空序列表（内部辞条结构不同，不在此列）
     for (const item of literatureItems(items)) {
       const table = item.catalogItemDetailFields.find((f) => f.catalogFieldKey === 'sequenceTable');
@@ -715,13 +754,12 @@ describe('待补数据层（已清零）', () => {
       expect(rows.length, item.catalogItemCode).toBeGreaterThan(0);
     }
   });
-
 });
 
 describe('文献级条目完整性', () => {
   it('文献级条目均带 DOI 列，且序列均可在核验清单中找到', async () => {
     const items = flattenCatalogItems(await loadPeptideCatalog());
-    const lit = items.filter((i) => Number(i.catalogItemCode.slice(3)) > 24);
+    const lit = literatureItems(items);
     expect(lit.map((i) => i.catalogItemCode).sort()).toEqual([
       'LP-25', 'LP-26', 'LP-27', 'LP-28', 'LP-29', 'LP-30', 'LP-31',
       'LP-32', 'LP-33', 'LP-34', 'LP-35', 'LP-36', 'LP-37', 'LP-38', 'LP-39',
@@ -729,6 +767,113 @@ describe('文献级条目完整性', () => {
       'LP-48', 'LP-49', 'LP-50', 'LP-51', 'LP-52', 'LP-53', 'LP-54', 'LP-55', 'LP-56', 'LP-57',
       'LP-58', 'LP-59', 'LP-60',
     ]);
+    // 每条文献级都必须有 DOI 列且每行 DOI 非空
+    for (const item of lit) {
+      const table = item.catalogItemDetailFields.find(
+        (f) => f.catalogFieldKey === 'sequenceTable',
+      )!.catalogFieldTable!;
+      expect(table.catalogFieldTableHead, item.catalogItemCode).toContain('DOI');
+      for (const row of table.catalogFieldTableRows) {
+        expect(row[4].length, item.catalogItemCode).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+/**
+ * 画册级条目（LP-61～LP-74）：只登记莱茵 2025 企业画册的公开宣传语。
+ *
+ * 与文献级的契约差异：画册未载序列、分子量、DOI、质量规格与工艺参数，
+ * 因此没有 sequenceTable，相应字段一律【待核】，证据档位为「待补数据」。
+ * 这里守的是「不得把画册宣传语说成实验数据」。
+ */
+describe('画册级条目（LP-61～LP-74，14 条）', () => {
+  it('恰为 14 条，且全部挂在「待补数据」档（danger 色调，不画证据刻度）', async () => {
+    const items = brochureItems(flattenCatalogItems(await loadPeptideCatalog()));
+    expect(items).toHaveLength(14);
+    for (const item of items) {
+      expect(item.catalogItemTags, item.catalogItemCode).toHaveLength(1);
+      expect(item.catalogItemTags[0].catalogTagLabel, item.catalogItemCode).toBe('待补数据');
+      expect(item.catalogItemTags[0].catalogTagTone, item.catalogItemCode).toBe('danger');
+    }
+  });
+
+  it('字段集固定 14 个：用画册宣称表替代序列表，绝不出现 sequenceTable', async () => {
+    const items = brochureItems(flattenCatalogItems(await loadPeptideCatalog()));
+    for (const item of items) {
+      const keys = item.catalogItemDetailFields.map((field) => field.catalogFieldKey);
+      expect(keys, item.catalogItemCode).toEqual(BROCHURE_KEYS);
+      // 画册没有序列与 DOI，任何「序列表」都是伪造
+      expect(keys, item.catalogItemCode).not.toContain('sequenceTable');
+      for (const key of ['sequenceTable', 'evidenceRaw', 'marker', 'economics', 'layerVerdict']) {
+        expect(keys, item.catalogItemCode).not.toContain(key);
+      }
+      // 除表格字段外，公开值不得为空
+      for (const field of item.catalogItemDetailFields) {
+        if (field.catalogFieldKind === 'table') continue;
+        expect(
+          field.catalogFieldValue.trim().length,
+          `${item.catalogItemCode}.${field.catalogFieldKey}`,
+        ).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('画册宣称表：表头 2 列、固定 4 行、逐字保留宣传语口径', async () => {
+    const items = brochureItems(flattenCatalogItems(await loadPeptideCatalog()));
+    for (const item of items) {
+      const field = item.catalogItemDetailFields.find(
+        (entry) => entry.catalogFieldKey === 'brochureClaim',
+      )!;
+      expect(field.catalogFieldKind, item.catalogItemCode).toBe('table');
+      const table = field.catalogFieldTable!;
+      expect(table.catalogFieldTableHead, item.catalogItemCode).toEqual([
+        '画册项目',
+        '画册原文（逐字转录）',
+      ]);
+      expect(table.catalogFieldTableRows, item.catalogItemCode).toHaveLength(4);
+      expect(table.catalogFieldTableRows.map((row) => row[0]), item.catalogItemCode).toEqual([
+        '产品功效',
+        '产品特点',
+        '功效研究',
+        '建议剂量',
+      ]);
+      for (const row of table.catalogFieldTableRows) {
+        expect(row, item.catalogItemCode).toHaveLength(2);
+        expect(row[1].trim().length, `${item.catalogItemCode}.${row[0]}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('未取得数据一律【待核】：序列/分子量/文献出处不得编造', async () => {
+    const items = brochureItems(flattenCatalogItems(await loadPeptideCatalog()));
+    for (const item of items) {
+      const valueOf = (key: string) =>
+        item.catalogItemDetailFields.find((field) => field.catalogFieldKey === key)
+          ?.catalogFieldValue ?? '';
+      // 画册只给宣传语，序列与分子量必须显式标待核
+      expect(valueOf('sequence'), item.catalogItemCode).toContain('【待核】');
+      expect(valueOf('molecularWeight'), item.catalogItemCode).toContain('【待核】');
+      // 画册级不得宣称任何可标功效
+      expect(valueOf('chinaClaimable'), item.catalogItemCode).toContain('不可说');
+      expect(valueOf('confidentialityNote'), item.catalogItemCode).toContain('画册');
+      // 证据档位文案必须说明「未取得实验数据」，不能借用文献级口径
+      expect(valueOf('evidenceDesign'), item.catalogItemCode).toContain('画册');
+    }
+  });
+
+  it('作用表只登记画册宣称，阶段不得冒充三档证据等级', async () => {
+    const items = brochureItems(flattenCatalogItems(await loadPeptideCatalog()));
+    const evidenceStages = ['仅临床前研究', '临床证据有限', '有临床试验支持'];
+    for (const item of items) {
+      const dict = item.catalogItemDictionary!;
+      expect(dict.actions.length, item.catalogItemCode).toBeGreaterThanOrEqual(1);
+      for (const action of dict.actions) {
+        expect(action.stage, item.catalogItemCode).toBe('待补数据');
+        expect(evidenceStages, item.catalogItemCode).not.toContain(action.stage);
+      }
+      expect(dict.claimForbidden.join('').length, item.catalogItemCode).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -760,12 +905,13 @@ describe('hero 图位映射', () => {
     }
   });
 
-  it('60 条均有 hero 图位，且文件名带 _4x3 后缀、不与源图重名', async () => {
+  it('74 条均有 hero 图位，且文件名带 _4x3 后缀、不与源图重名', async () => {
     const items = flattenCatalogItems(await loadPeptideCatalog());
     const mapped = items.filter((i) => i.catalogItemHeroImageUrl).map((i) => i.catalogItemCode);
 
-    // 2026-12-22：并行会话为全部 60 条补齐 4:3 产品图，图位覆盖全部辞条
-    expect(mapped).toHaveLength(60);
+    // 2026-12-22：并行会话为全部 60 条补齐 4:3 产品图，图位覆盖全部辞条；
+    // 2026-12-23：画册级 14 条配中性铭牌占位图（示意图），图位覆盖 74/74
+    expect(mapped).toHaveLength(74);
     expect(mapped.sort()).toEqual(items.map((i) => i.catalogItemCode).sort());
     for (const code of mapped) {
       const item = items.find((i) => i.catalogItemCode === code)!;

@@ -1,0 +1,142 @@
+/**
+ * 证据档四级刻度系统（列表页刊头图例 / 卡片证据档 / 数据说明表 / 详情页首屏 / 人体证据评述）
+ *
+ * 四档是有序等级，不是四个并列类别：4 格刻度，填充格数 = 等级（4 = 临床已证实）。
+ * 每一档各有一个色相，色相只用于「认档」，等级仍由填充格数 + 档名 + 读屏「第 n 档，共 n 档」表达。
+ *
+ * 色相选择：由强到弱 绿 → 蓝 → 橙 → 紫。
+ * - 绿只给最高档，避免「绿色=可宣称」的误读，档名与刊头免责句同时限定其含义为研究证实程度；
+ * - 不用纯红：红色会被读成否定/风险，而最低档只是「尚无人体验证」，不是不安全；
+ * - 橙与紫在红绿色盲下明度差仍明显（见下方对比度注释），且四色彼此不靠色相单独区分。
+ *
+ * 对比度（WCAG 2.1 相对亮度实算，详见 docs/design/peptide-dictionary-ia-spec-v1.md §68）：
+ * - 档名文字：亮色主题白底 ≥4.66:1、带底 ≥4.27:1；暗色主题卡片 ≥7.6:1；
+ * - 已填充格：亮色主题白底 ≥3.19:1（图形 3:1）；暗色主题卡片 ≥7.6:1；
+ * - 空心格：以档位墨色降饱和描边，与标签浅底 ≥2.9:1（亮）/ ≥3.3:1（暗）。
+ *   空心格只是刻度轨道的余位，不承载等级信息：等级由实心格数量 + 档名
+ *   + 读屏「第 n 档，共 n 档」三重表达，因此其对比度不作为可读性前提。
+ */
+
+/* ── 每档色相变量（亮色主题）───────────────────────────── */
+/* 墨色用于文字与空心格描边，填充色用于实心格与浅底色。 */
+.ev-tier[data-tier-rank='4'] {
+  --ev-ink: #047857;
+  --ev-fill: #059669;
+  --ev-tint: rgba(5, 150, 105, 0.06);
+  --ev-off: #4fa089;
+  --ev-edge: rgba(5, 150, 105, 0.3);
+}
+
+.ev-tier[data-tier-rank='3'] {
+  --ev-ink: #1d4ed8;
+  --ev-fill: #2563eb;
+  --ev-tint: rgba(37, 99, 235, 0.06);
+  --ev-off: #6183e4;
+  --ev-edge: rgba(37, 99, 235, 0.28);
+}
+
+.ev-tier[data-tier-rank='2'] {
+  --ev-ink: #92400e;
+  --ev-fill: #ea580c;
+  --ev-tint: rgba(234, 88, 12, 0.06);
+  --ev-off: #b37956;
+  --ev-edge: rgba(234, 88, 12, 0.3);
+}
+
+.ev-tier[data-tier-rank='1'] {
+  --ev-ink: #6d28d9;
+  --ev-fill: #7c3aed;
+  --ev-tint: rgba(124, 58, 237, 0.06);
+  --ev-off: #9969e4;
+  --ev-edge: rgba(124, 58, 237, 0.28);
+}
+
+/* ── 暗色主题：同色相提亮到浅色档 ─────────────────────── */
+.dark .ev-tier[data-tier-rank='4'] {
+  --ev-ink: #6ee7b7;
+  --ev-fill: #34d399;
+  --ev-tint: rgba(52, 211, 153, 0.14);
+  --ev-off: #2a866f;
+  --ev-edge: rgba(110, 231, 183, 0.34);
+}
+
+.dark .ev-tier[data-tier-rank='3'] {
+  --ev-ink: #93c5fd;
+  --ev-fill: #60a5fa;
+  --ev-tint: rgba(96, 165, 250, 0.14);
+  --ev-off: #5e7fa6;
+  --ev-edge: rgba(147, 197, 253, 0.32);
+}
+
+.dark .ev-tier[data-tier-rank='2'] {
+  --ev-ink: #fdba74;
+  --ev-fill: #fb923c;
+  --ev-tint: rgba(251, 146, 60, 0.14);
+  --ev-off: #988645;
+  --ev-edge: rgba(253, 186, 116, 0.32);
+}
+
+.dark .ev-tier[data-tier-rank='1'] {
+  --ev-ink: #c4b5fd;
+  --ev-fill: #a78bfa;
+  --ev-tint: rgba(167, 139, 250, 0.14);
+  --ev-off: #7976a6;
+  --ev-edge: rgba(196, 181, 253, 0.32);
+}
+
+/* ── 刻度本体 ─────────────────────────────────────────── */
+.evidence-gauge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.evidence-gauge--sm {
+  height: 10px;
+}
+
+.evidence-gauge--md {
+  height: 14px;
+}
+
+/* 等大方格而非递增竖条：10px 高时只有等大方格能一眼数清 1–4，
+   竖条的高低差在卡片标签内几乎不可辨。 */
+.evidence-gauge__seg {
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ev-off, var(--text-tertiary));
+  border-radius: 1.5px;
+  background: transparent;
+}
+
+.evidence-gauge--md .evidence-gauge__seg {
+  width: 8px;
+  height: 8px;
+}
+
+/* 已填充段：实底档位色。等级由「实心格数量」决定，
+   因此色盲、灰度打印与 forced-colors 下仍可数。 */
+.evidence-gauge__seg--on {
+  border-color: var(--ev-fill, var(--text-primary));
+  background: var(--ev-fill, var(--text-primary));
+}
+
+/* ── 档位文字与底色（各调用点共用）───────────────────── */
+/* 档名取档位墨色；「证据档」「等级」等前缀标签保持中性，避免整条被染色。 */
+.ev-tier .ev-tier__name {
+  color: var(--ev-ink, var(--text-secondary));
+}
+
+/* 强制颜色：实底会被抹平，改用边框区分已填充段 */
+@media (forced-colors: active) {
+  .evidence-gauge__seg {
+    border-color: CanvasText;
+    background: transparent;
+  }
+
+  .evidence-gauge__seg--on {
+    background: CanvasText;
+  }
+}

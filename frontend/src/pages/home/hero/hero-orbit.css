@@ -1,0 +1,439 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   Hero · Orbit 14 × 黄芪案例（已核验：黄芪 → 4 化合物 组成关系）
+
+   所有权：#hp-main.hp-home 的 hero 右栏图版。
+   - 母版来自 scripts/generate-mcp-home-art.mjs 的 1040×860 crop
+   - 当前只画已核验的 黄芪 → 4 化合物；化合物—肽关系层等待真实数据
+   - 所有字号只用 --fs-* 令牌（home-css-guards 守卫）
+   - 轨迹为真实 CSS 动画；prefers-reduced-motion 下移除
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 图层落位：620px 右出血，窄于 1420 时回到 5/12 栏内 */
+#hp-main.hp-home .hp-hero-figure {
+  width: 620px;
+  max-width: none;
+  margin-left: -30px;
+}
+
+#hp-main.hp-home .hp-hero-figure .hp-hero-folio {
+  max-width: 620px;
+  margin-bottom: 8px;
+  margin-left: 30px;
+}
+
+#hp-main.hp-home .hp-orbit-stage {
+  position: relative;
+  width: 100%;
+}
+
+#hp-main.hp-home .hp-orbit-stage > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#hp-main.hp-home .hp-orbit-stage > svg.hp-orbit-case {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ── 母版颜色令牌（SVG 内不写死 hex；全部走品牌令牌） ───────────────────────── */
+#hp-main.hp-home .home-orbit .ho-s-slate { stroke: var(--color-primary-300, #A0C9B7); fill: none; }
+#hp-main.hp-home .home-orbit .ho-s-teal { stroke: var(--color-primary, #26604C); fill: none; }
+#hp-main.hp-home .home-orbit .ho-s-amber { stroke: var(--color-accent-500, #8B5CF6); fill: none; }
+#hp-main.hp-home .home-orbit .ho-s-coral { stroke: var(--color-accent-700, #6D28D9); fill: none; }
+#hp-main.hp-home .home-orbit .ho-f-teal { fill: var(--color-primary, #26604C); }
+#hp-main.hp-home .home-orbit .ho-f-teal-bright { fill: var(--color-primary-400, #79AB96); }
+#hp-main.hp-home .home-orbit .ho-f-amber { fill: var(--color-accent-500, #8B5CF6); }
+#hp-main.hp-home .home-orbit .ho-f-coral { fill: var(--color-accent-700, #6D28D9); }
+
+#hp-main.hp-home .home-orbit path,
+#hp-main.hp-home .home-orbit circle,
+#hp-main.hp-home .home-orbit line,
+#hp-main.hp-home .hp-orbit-case path,
+#hp-main.hp-home .hp-orbit-case circle {
+  vector-effect: non-scaling-stroke;
+}
+
+/* ── 案例 HTML 标签（i18n 文本；不写进 SVG） ───────────────────────────────── */
+#hp-main.hp-home .hp-case-lab {
+  position: absolute;
+  left: 9.2%;
+  top: 46%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  pointer-events: none;
+  white-space: nowrap;
+  color: var(--color-primary-800, #1D4B3A);
+}
+
+#hp-main.hp-home .hp-case-name {
+  font-family: var(--font-serif, "Songti SC", Georgia, serif);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: 500;
+  letter-spacing: var(--ls-h3);
+}
+
+#hp-main.hp-home .hp-case-sub {
+  font-family: var(--font-sans, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font-size: var(--fs-caption);
+  line-height: 1.2;
+  letter-spacing: .02em;
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-home .hp-comp-lab {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font-family: var(--font-sans, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font-size: var(--fs-caption);
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--color-primary-800, #1D4B3A);
+  background: var(--bg-canvas, #ffffff);
+  padding: 1px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#hp-main.hp-home .hp-orbit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 4px;
+  padding-left: 30px;
+  font-family: var(--font-sans, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-home .hp-orbit-legend span {
+  display: inline-block;
+}
+
+#hp-main.hp-home .hp-orbit-legend i {
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--color-primary-700, #26604C);
+}
+
+#hp-main.hp-home .hp-orbit-legend i.synergy {
+  background: linear-gradient(90deg, var(--color-primary-500, #518F77), var(--color-accent-700, #6D28D9));
+}
+
+#hp-main.hp-home .hp-orbit-evidance {
+  margin-top: 6px;
+  padding-left: 30px;
+  max-width: 620px;
+  font-family: var(--font-sans, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+#hp-main.hp-home .hp-orbit-evidance a {
+  color: var(--color-primary-700, #26604C);
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary-300, #A0C9B7);
+}
+
+#hp-main.hp-home .hp-peptide-lab {
+  position: absolute;
+  right: .3%;
+  top: .4%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-end;
+  text-align: right;
+  pointer-events: none;
+  white-space: nowrap;
+  background: var(--bg-canvas, #ffffff);
+  padding: 2px 5px;
+  border-radius: 2px;
+  color: var(--color-accent-700, #6D28D9);
+}
+
+#hp-main.hp-home .hp-peptide-lab .hp-case-sub {
+  color: var(--color-accent-700, #6D28D9);
+  opacity: .86;
+}
+
+#hp-main.hp-home .hp-synergy-lab {
+  position: absolute;
+  left: 64.5%;
+  top: 15%;
+  pointer-events: none;
+  white-space: nowrap;
+  background: var(--bg-canvas, #ffffff);
+  padding: 1px 5px;
+  border-left: 2px solid var(--color-accent-700, #6D28D9);
+  border-radius: 2px;
+  font-family: var(--font-sans, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  font-size: var(--fs-caption);
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--color-primary-800, #1D4B3A);
+}
+
+#hp-main.hp-home .hp-comp-lab--aps {
+  color: var(--color-primary-900, #153C2F);
+  font-weight: 500;
+}
+
+/* ── 全图呼吸：软边三分组、reticle、anchor halos、轨道环 glint、案例联用流 ───── */
+#hp-main.hp-home .home-orbit .ho-soft-g--1 { animation: hpOrbitSoft 9s var(--ease-in-out) infinite; }
+#hp-main.hp-home .home-orbit .ho-soft-g--3 { animation: hpOrbitSoft 11s var(--ease-in-out) 1s infinite; }
+#hp-main.hp-home .home-orbit .ho-soft-g--5 { animation: hpOrbitSoft 13s var(--ease-in-out) 2s infinite; }
+
+#hp-main.hp-home .home-orbit .ho-lead { animation: hpOrbitLead 12s var(--ease-in-out) infinite; }
+
+#hp-main.hp-home .home-orbit .ho-halo-pulse,
+#hp-main.hp-home .hp-orbit-case .ho-halo-pulse { opacity: 0; }
+#hp-main.hp-home .ho-halo-pulse--herb { animation: hpOrbitHalo 5.4s var(--ease-in-out) infinite; }
+#hp-main.hp-home .ho-halo-pulse--peptide { animation: hpOrbitHalo 6.6s var(--ease-in-out) .4s infinite; }
+#hp-main.hp-home .ho-halo-pulse--aps { animation: hpOrbitHalo 6s var(--ease-in-out) .8s infinite; }
+#hp-main.hp-home .ho-halo-pulse--center { animation: hpOrbitHalo 7s var(--ease-in-out) .2s infinite; }
+
+#hp-main.hp-home .home-orbit .ho-ring-run {
+  fill: none;
+  stroke-linecap: round;
+}
+#hp-main.hp-home .home-orbit .ho-ring-run--main {
+  stroke: var(--color-on-primary-surface, #FFFFFF);
+  stroke-dasharray: 70 2141.7;
+  opacity: .94;
+  animation: hpOrbitRingMain 26s linear .4s infinite;
+}
+#hp-main.hp-home .home-orbit .ho-ring-run--outer {
+  stroke: var(--color-primary-400, #79AB96);
+  stroke-dasharray: 36 2288.8;
+  opacity: .72;
+  animation: hpOrbitRingOuter 32s linear infinite;
+}
+#hp-main.hp-home .home-orbit .ho-ring-run--inner {
+  stroke: var(--color-accent-500, #8B5CF6);
+  stroke-dasharray: 42 1349.7;
+  opacity: .64;
+  animation: hpOrbitRingInner 20s linear 2.2s infinite;
+}
+
+#hp-main.hp-home .hp-orbit-case .ho-fan-g { animation: hpOrbitFan 7s var(--ease-in-out) infinite; }
+#hp-main.hp-home .hp-orbit-case .ho-syn-edge { animation: hpOrbitSynEdge 5.2s var(--ease-in-out) infinite; }
+#hp-main.hp-home .hp-orbit-case .ho-syn-flow {
+  fill: none;
+  stroke: var(--color-on-primary-surface, #FFFFFF);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 20 480;
+  opacity: 0;
+  animation: hpOrbitSynFlow 5.6s linear 1.8s infinite;
+}
+
+/* ── 真实轨迹：4 条弧 glint（重叠相） + 3 条轨道环 glint；24s 循环 ───────────── */
+#hp-main.hp-home .home-orbit .ho-traj-g {
+  fill: none;
+  opacity: 0;
+}
+
+#hp-main.hp-home .home-orbit .ho-traj {
+  fill: none;
+  stroke: var(--color-on-primary-surface, #FFFFFF);
+  stroke-linecap: round;
+}
+
+#hp-main.hp-home .home-orbit .ho-g-warm { animation: hpOrbitFadeWarm 12s linear 1.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-g-triad { animation: hpOrbitFadeTriad 14s linear 3.8s infinite; }
+#hp-main.hp-home .home-orbit .ho-g-teal { animation: hpOrbitFadeTeal 16s linear 6.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-g-dia { animation: hpOrbitFadeDia 18s linear 8.4s infinite; }
+
+#hp-main.hp-home .home-orbit .ho-t-warm-0,
+#hp-main.hp-home .home-orbit .ho-t-triad-0,
+#hp-main.hp-home .home-orbit .ho-t-teal-0,
+#hp-main.hp-home .home-orbit .ho-t-dia-0 {
+  stroke-dasharray: 52 2000;
+  stroke-width: 1.7;
+  opacity: .95;
+}
+#hp-main.hp-home .home-orbit .ho-t-warm-1,
+#hp-main.hp-home .home-orbit .ho-t-triad-1,
+#hp-main.hp-home .home-orbit .ho-t-teal-1,
+#hp-main.hp-home .home-orbit .ho-t-dia-1 {
+  stroke-dasharray: 84 2000;
+  stroke-width: 1.35;
+  opacity: .48;
+}
+#hp-main.hp-home .home-orbit .ho-t-warm-2,
+#hp-main.hp-home .home-orbit .ho-t-triad-2,
+#hp-main.hp-home .home-orbit .ho-t-teal-2,
+#hp-main.hp-home .home-orbit .ho-t-dia-2 {
+  stroke-dasharray: 120 2000;
+  stroke-width: 1.05;
+  opacity: .2;
+}
+
+#hp-main.hp-home .home-orbit .ho-t-warm-0 { animation: hpOrbitTWarm0 12s linear 1.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-warm-1 { animation: hpOrbitTWarm1 12s linear 1.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-warm-2 { animation: hpOrbitTWarm2 12s linear 1.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-triad-0 { animation: hpOrbitTTriad0 14s linear 3.8s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-triad-1 { animation: hpOrbitTTriad1 14s linear 3.8s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-triad-2 { animation: hpOrbitTTriad2 14s linear 3.8s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-teal-0 { animation: hpOrbitTTeal0 16s linear 6.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-teal-1 { animation: hpOrbitTTeal1 16s linear 6.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-teal-2 { animation: hpOrbitTTeal2 16s linear 6.2s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-dia-0 { animation: hpOrbitTDia0 18s linear 8.4s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-dia-1 { animation: hpOrbitTDia1 18s linear 8.4s infinite; }
+#hp-main.hp-home .home-orbit .ho-t-dia-2 { animation: hpOrbitTDia2 18s linear 8.4s infinite; }
+
+@keyframes hpOrbitFadeWarm {
+  0% { opacity: 0; }
+  1% { opacity: 1; }
+  35% { opacity: 1; }
+  38% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hpOrbitFadeTriad {
+  0% { opacity: 0; }
+  1% { opacity: 1; }
+  31% { opacity: 1; }
+  34% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hpOrbitFadeTeal {
+  0% { opacity: 0; }
+  1% { opacity: 1; }
+  27% { opacity: 1; }
+  30% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes hpOrbitFadeDia {
+  0% { opacity: 0; }
+  1% { opacity: 1; }
+  25% { opacity: 1; }
+  28% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes hpOrbitTWarm0 { 0% { stroke-dashoffset: 52; } 38% { stroke-dashoffset: -640.1; } 100% { stroke-dashoffset: -640.1; } }
+@keyframes hpOrbitTWarm1 { 0% { stroke-dashoffset: 84; } 38% { stroke-dashoffset: -608.1; } 100% { stroke-dashoffset: -608.1; } }
+@keyframes hpOrbitTWarm2 { 0% { stroke-dashoffset: 120; } 38% { stroke-dashoffset: -572.1; } 100% { stroke-dashoffset: -572.1; } }
+
+@keyframes hpOrbitTTriad0 { 0% { stroke-dashoffset: 52; } 34% { stroke-dashoffset: -604.1; } 100% { stroke-dashoffset: -604.1; } }
+@keyframes hpOrbitTTriad1 { 0% { stroke-dashoffset: 84; } 34% { stroke-dashoffset: -572.1; } 100% { stroke-dashoffset: -572.1; } }
+@keyframes hpOrbitTTriad2 { 0% { stroke-dashoffset: 120; } 34% { stroke-dashoffset: -536.1; } 100% { stroke-dashoffset: -536.1; } }
+
+@keyframes hpOrbitTTeal0 { 0% { stroke-dashoffset: 52; } 30% { stroke-dashoffset: -451.9; } 100% { stroke-dashoffset: -451.9; } }
+@keyframes hpOrbitTTeal1 { 0% { stroke-dashoffset: 84; } 30% { stroke-dashoffset: -419.9; } 100% { stroke-dashoffset: -419.9; } }
+@keyframes hpOrbitTTeal2 { 0% { stroke-dashoffset: 120; } 30% { stroke-dashoffset: -383.9; } 100% { stroke-dashoffset: -383.9; } }
+
+@keyframes hpOrbitTDia0 { 0% { stroke-dashoffset: 52; } 28% { stroke-dashoffset: -652; } 100% { stroke-dashoffset: -652; } }
+@keyframes hpOrbitTDia1 { 0% { stroke-dashoffset: 84; } 28% { stroke-dashoffset: -620; } 100% { stroke-dashoffset: -620; } }
+@keyframes hpOrbitTDia2 { 0% { stroke-dashoffset: 120; } 28% { stroke-dashoffset: -584; } 100% { stroke-dashoffset: -584; } }
+
+/* 全图呼吸 + 环流光 + 案例联用流 */
+@keyframes hpOrbitSoft {
+  0% { opacity: .62; }
+  50% { opacity: 1; }
+  100% { opacity: .62; }
+}
+@keyframes hpOrbitLead {
+  0% { opacity: .55; }
+  45% { opacity: 1; }
+  100% { opacity: .55; }
+}
+@keyframes hpOrbitHalo {
+  0% { opacity: 0; }
+  16% { opacity: .38; }
+  62% { opacity: .06; }
+  100% { opacity: 0; }
+}
+@keyframes hpOrbitRingMain { 0% { stroke-dashoffset: 70; } 100% { stroke-dashoffset: -2141.7; } }
+@keyframes hpOrbitRingOuter { 0% { stroke-dashoffset: 36; } 100% { stroke-dashoffset: 2360.8; } }
+@keyframes hpOrbitRingInner { 0% { stroke-dashoffset: 42; } 100% { stroke-dashoffset: -1349.7; } }
+@keyframes hpOrbitFan {
+  0% { opacity: .7; }
+  50% { opacity: 1; }
+  100% { opacity: .7; }
+}
+@keyframes hpOrbitSynEdge {
+  0% { opacity: .68; }
+  50% { opacity: 1; }
+  100% { opacity: .68; }
+}
+@keyframes hpOrbitSynFlow {
+  0% { stroke-dashoffset: 20; opacity: 0; }
+  5% { opacity: .95; }
+  78% { opacity: .95; }
+  100% { stroke-dashoffset: -480; opacity: 0; }
+}
+
+/* ── 响应式 ─────────────────────────────────────────────────────────────────── */
+/* 1420 以下：图宽不超过 5/12 栏，避免 620px 出血造成横滚 */
+@media (max-width: 1420px) {
+  #hp-main.hp-home .hp-hero-figure {
+    width: 100%;
+    margin-left: 0;
+  }
+  #hp-main.hp-home .hp-hero-figure .hp-hero-folio {
+    max-width: 100%;
+    margin-left: 0;
+  }
+  #hp-main.hp-home .hp-orbit-legend {
+    padding-left: 0;
+  }
+  #hp-main.hp-home .hp-orbit-evidance {
+    padding-left: 0;
+    max-width: 100%;
+  }
+  #hp-main.hp-home .hp-case-lab {
+    top: 42%;
+  }
+}
+
+/* 移动端（≤1023 图版已在 layout-composition 里 block + margin-top） */
+@media (max-width: 1023px) {
+  #hp-main.hp-home .hp-case-lab {
+    top: 40%;
+  }
+}
+
+/* 窄屏：关系边上的小标签退场，图例与文献行仍保留 */
+@media (max-width: 640px) {
+  #hp-main.hp-home .hp-synergy-lab {
+    display: none;
+  }
+}
+
+/* 减弱动效：移动层退场，保留静态底图；案例线与软边保持全亮可见 */
+@media (prefers-reduced-motion: reduce) {
+  #hp-main.hp-home .home-orbit .ho-traj-g,
+  #hp-main.hp-home .home-orbit .ho-ring-run,
+  #hp-main.hp-home .hp-orbit-case .ho-syn-flow,
+  #hp-main.hp-home .ho-halo-pulse {
+    display: none;
+  }
+  #hp-main.hp-home .home-orbit .ho-soft-g--1,
+  #hp-main.hp-home .home-orbit .ho-soft-g--3,
+  #hp-main.hp-home .home-orbit .ho-soft-g--5,
+  #hp-main.hp-home .home-orbit .ho-lead,
+  #hp-main.hp-home .hp-orbit-case .ho-fan-g,
+  #hp-main.hp-home .hp-orbit-case .ho-syn-edge {
+    animation: none;
+    opacity: 1;
+  }
+}

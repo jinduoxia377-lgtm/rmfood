@@ -61,10 +61,10 @@ export default {
         link: 'Zur Datenbasis',
         items: [
           { name: 'TCMSP-Heilpflanzen', value: '612', unit: 'Einträge' },
-          { name: 'DFBP-Wirkstoffpeptide', value: '11.660', unit: 'Einträge' },
+          { name: 'DFBP-Peptid-Aufzeichnungen', value: '11.730', unit: 'Einträge' },
           { name: 'Neo4j-Wissensgraph', value: '1.215', unit: 'Knoten' },
         ],
-        note: 'Angegeben ist die Anzahl der Datenbankeinträge, keine Echtzeitkennzahlen. Erhebungsmethode und Aktualisierungsstand sind im Abschnitt „Datenbasis“ dokumentiert.',
+        note: 'Angegeben ist die Anzahl der Datenbankeinträge, keine Echtzeitkennzahlen; KPI nutzt einen API-Stand/Cache. DFBP ist die Gesamtzal der Peptid-Aufzeichnungen (einschließlich synthetisch, unbestätigt); Umfang im Abschnitt „Datenbasis“.',
       },
     /* Spaltennamen und Knoten-IDs der Hero-Tafel (HTML-Text, kein Text im SVG —
        Text im SVG folgt dem Sprachwechsel nicht). */
@@ -75,6 +75,24 @@ export default {
       'NF-κB', 'PI3K/AKT', 'AMPK/mTOR', 'TGF-β/Smad',
     ],
     motifLegend: ['Zusammensetzung', 'Assoziation'],
+    /* Orbit 14 hero — nur verifizierter Fall: Astragalus -> 4 Wirkstoffe (Zusammensetzung).
+       Wirkstoff–Peptid-Kanten warten auf echte Relazionsdaten; keine Kandidaten-Keys hier. */
+    case: {
+      caption: 'Astragalus-Fall · 4 Wirkstoffe + Astragalus-Polysaccharid × bovines Kollagen-Peptid; Kombinationssynergie (Literatur) · Forschungsnetz-Schema',
+      herbName: 'Astragalus',
+      herbSub: 'Heilpflanze · 4 Wirkstoffe',
+      compound1: 'Astragaloside IV',
+      compound2: 'Calycosin',
+      compound3: 'Formononetin',
+      compound4: 'Astragaloside I',
+      apsLabel: 'Astragalus-Polysaccharid (APS)',
+      peptideName: 'bovines Kollagen-Peptid',
+      peptideSub: 'BBCP · Lebensmittel-Wirkpeptid',
+      legendComposition: 'Zusammensetzung (Astragalus → Wirkstoffe / Polysaccharid)',
+      legendSynergy: 'Kombinationssynergie (Literaturforschung)',
+      synergyTag: 'Kombinationssynergie · Literatur',
+      evidanceLabel: 'Literatur: ',
+    },
     },
     about: {
       eyebrow: 'Über RMFOOD',
@@ -139,6 +157,18 @@ export default {
         'Fasst Prüfdaten zu den quantifizierten Kennzahlen und Chargenaufzeichnungen zusammen, die ein Analysezertifikat (COA) erfordert.',
         'Fügt Argumentationskette und Quellenangaben zu einem strukturierten Bericht für wissenschaftliche Begutachtung und Patententwurf zusammen.',
       ],
+      pipelineStepperAria: 'Fünf Schritte der F&E-Kette',
+      artifactsEyebrow: 'Schritt-Ergebnis',
+      artifactsInput: 'Input',
+      artifactsOutput: 'Output',
+      artifactsForm: 'Ergebnisform',
+      artifacts: [
+        { input: 'Multiquellige Datenressourcen und Optimierungsziele', output: 'Inhaltsstoffzusammensetzung und Verhältnis-Kandidaten, mit Rezepturbegründung und modernen Wirkmechanismen', form: 'Rezeptur-Kandidat' },
+        { input: 'Rezeptur-Kandidat', output: 'Risiko-Liste und Anpassungsvorschläge aus gesetzlichen Kombinationskontraindikationen und 1.724 nationalen Lebensmittelsicherheitsstandards', form: 'Konformitäts-Prüfprotokoll' },
+        { input: 'Angepasste Rezeptur und Prüfkennzahlen', output: 'Ausführbarer Validierungsplan; Laborergebnisse fließen in die F&E-Akte zurück', form: 'Experimentelle Validierungsakte' },
+        { input: 'Prüfdaten und Chargenaufzeichnungen', output: 'Quantifizierte Kennzahlen für ein Analysezertifikat (COA)', form: 'COA-Kennzahlenblatt' },
+        { input: 'Daten der gesamten Kette, Evidenzkette und Quellenangaben', output: 'Strukturierter Bericht für wissenschaftliche Begutachtung und Patententwurf', form: 'Strukturierter F&E-Bericht' },
+      ],
       enginesTitle: 'Sieben Optimierungs-Engines, automatisch vom vereinheitlichten Scheduler gewählt',
       enginesLead:
         'Die Engines konkurrieren um die Zielfunktion; jedes Ergebnis kommt mit mechanistischer Begründung ' +
@@ -171,7 +201,30 @@ export default {
       lead: 'Einheitliche Verwaltung multiquelliger, heterogener Daten liefert nachverfolgbare Grundlagen für Rezepturkonstruktion, Wirkmechanismen und Konformitätsprüfung.',
       gradingNote:
         'Jeder Eintrag ist nach Bestätigungsgrad klassifiziert: literaturgestützt / PubMed-geprüft / synthetisch, unbestätigt (synthetische Einträge werden nicht zum Training verwendet).',
-      gradingLink: 'Evidenzstufen und aktuelle Zahlen ansehen',
+      gradingLink: 'Evidenzstufen und Umfang ansehen',
+      detailOpen: 'Umfang & Stand',
+      detailClose: 'Einklappen',
+      scopeLabel: 'Umfang',
+      snapLabel: 'Stand / Cache',
+      limitLabel: 'Grenze',
+      staticRowSnap: 'Stater Stand: keiner Echtzeitquelle für diese Zeile',
+      officialPlatformCount: '{{count}} auf der Plattform markiert',
+      scopes: [
+        'TCMSP-Arzneipflanzen-Aufzeichnungen (tcm_herbs), nach Datenbankeinträgen gezählt.',
+        'DFBP-Peptid-Aufzeichnungen gesamt (bioactive_peptides); einschließlich literaturgestützt, PubMed-geprüft und synthetisch, unbestätigt.',
+        'Neo4j-Diagramm-Umfang: {{nodes}} Knoten und {{edges}} Kanten (depth=2); Knoten umfassen Arzneipflanzen, Bestandteile, Targets u. a.',
+        'Offizieller Katalogsumfang: 106 Positionen (NHC-Arznei-Lebensmittel-Homologie-Liste); auf der Plattform markiert: {{count}} (TCMHerb.is_food_homology).',
+        'Nationale Lebensmittelsicherheitsstandards (stater Umfang): GB 2760 / 14880 / 28050 u. a.',
+        'Schreibgeschützter Referenzindex: bioaktive Peptide aus Lebensmitteln, Arznei-Lebensmittel-Homologie, FDA-GRAS, EFSA und JFSA-Japan-öffentliche Untelagen.',
+      ],
+      boundaries: [
+        'Eine Aufzeichnungszal bedeutet nicht geprüfte Sorten oder verkaufbare Rohstoffe; Werte folgen dem KPI-Stand, keiner Echtzeitüberwachung.',
+        'Die Gesamtzal ist nicht „geprüfte bioaktive Peptide“; die Zusammensetzung folgt der Evidenzstufen; synthetisch, unbestätigt wird nicht zum Training genutzt.',
+        'Nicht die Gesamtzal aller Datenpositionen (total_nodes wird eigen gezählt); ein Beziehungsschema ist keiner Wirk- oder Therapieschluss.',
+        'Offizieller Katalogs-Umfang und Plattform-Markierung sind verschiedene Umfänge; eine Plattform-Marke ist keiner gesetzliche Status-Feststellung.',
+        'Die Standards-Liste dient nur zur Konformitäts-Querkontrolle, keiner Ersatz für Rechts- oder Regulierungs-Beratung; Versionen aus den Originalstandards.',
+        'Nicht für die Rezeptur-Konformitäts-Bewertung genutzt; Namen und Natur folgen den ursprünglichen Herausgebern; keiner Andeutung von Integration oder Zertifizierung.',
+      ],
       items: [
         {
           label: 'TCMSP Heilkräuter',
@@ -180,10 +233,10 @@ export default {
           desc: 'Aus TCMSP kuratiert; Eigenschaften und Bestandteil–Target-Verknüpfungen nachvollziehbar',
         },
         {
-          label: 'DFBP-Biopeptid-Datensätze',
-          value: '11.660',
+          label: 'DFBP-Peptid-Aufzeichnungen',
+          value: '11.730',
           unit: 'Einträge',
-          desc: 'Lebensmittelbasierte bioaktive Peptide, integriert mit PepINVENT',
+          desc: 'Lebensmittelbasierte Peptid-Aufzeichnungen, integriert mit PepINVENT; einschließlich literaturgestützt / PubMed-geprüft / synthetisch, unbestätigt (siehe Evidenzstufen)',
         },
         {
           label: 'Neo4j-Wissensgraph',
@@ -192,10 +245,10 @@ export default {
           desc: 'Kraut–Bestandteil–Target-Entitäten und Verknüpfungskanten; Kombinationsmechanismen erkundbar und nachvollziehbar',
         },
         {
-          label: 'Arznei-Lebensmittel-Homologie-Einträge',
+          label: 'Arznei-Lebensmittel-Homologie-Einträge (offizieller Katalog)',
           value: '106',
-          unit: 'Einträge',
-          desc: 'Nationale Arznei-Lebensmittel-Homologie-Liste',
+          unit: 'Positionen',
+          desc: 'Nationale Arznei-Lebensmittel-Homologie-Liste (offizieller Umfang, 106 Positionen)',
         },
         {
           label: 'Nationale Lebensmittelsicherheitsstandards',
@@ -336,7 +389,7 @@ export default {
     footer: {
       ariaFooter: 'Fußzeile',
       contactTitle: 'Kontakt',
-      address: 'Siming, Xiamen',
+      address: 'Huli, Xiamen',
       disclaimer:
         'Diese Plattform ist ein unterstützendes Werkzeug für Rezeptur-F&E. Die Inhalte dienen ausschließlich der Forschungs- und Entwicklungsreferenz und ersetzen keine professionelle medizinische Beratung.',
       columns: {
@@ -372,6 +425,11 @@ export default {
       name: 'RMFOOD',
       slogan: 'Funktionelle Lebensmittel der Arznei-Lebensmittel-Homologie – eine professionelle Rezeptur-F&E-Plattform',
       copyrightYear: '{{year}} Rhine (Xiamen) Molecular Biotechnology Co., Ltd. Alle Rechte vorbehalten.',
+    },
+    kpiSnapshot: {
+      server: 'KPI-Stand: erzeugt {{time}} · API-Cache etwa {{minutes}} Min.',
+      fetched: 'KPI-Stand: abgefragt {{time}} · API-Cache etwa {{minutes}} Min.',
+      static: 'API nicht verfügbar: statischer Stand wird angezeigt (nicht echtzeitig)',
     },
     skipLink: 'Zum Hauptinhalt springen',
     seo: {

@@ -24,16 +24,19 @@ import './sections/cjk-title.css';
 export function SectionLayout({
   children,
   className,
+  showLanguageSwitcher = true,
 }: {
   children: ReactNode;
   className?: string;
+  /** 仅有中文版本的薄页（如 /about）关掉顶栏语言切换器，避免跳去不存在的语言变体。 */
+  showLanguageSwitcher?: boolean;
 }) {
   const { t } = useTranslation();
   const mainRef = useReveal<HTMLElement>();
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg-canvas)', color: 'var(--text-primary)' }}>
-      <a href="#hp-main" className="hp-skip-link" style={{ position: 'absolute', left: '-9999px', top: 0, zIndex: 100 }}>{t('pages.home.skipLink')}</a>
-      <HomeNav />
+      <a href="#hp-main" className="hp-skip-link">{t('pages.home.skipLink')}</a>
+      <HomeNav showLanguageSwitcher={showLanguageSwitcher} />
       <main id="hp-main" ref={mainRef} tabIndex={-1} className={className}>{children}</main>
       <SiteFooter variant="marketing" tone="light" />
     </div>

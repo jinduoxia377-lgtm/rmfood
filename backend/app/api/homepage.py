@@ -18,6 +18,7 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select, text
@@ -52,6 +53,8 @@ class _KpiSnapshot:
 # 模块级缓存：进程内单份，TTL 内所有请求共享（单 worker uvicorn，无并发写竞争）。
 _CACHE: _KpiSnapshot | None = None
 _CACHE_TS: float = 0.0
+# 快照生成时刻（UTC ISO）；前端展示为“KPI 快照/缓存时间”，不宣称实时监测。
+_CACHE_WALL_AT: str | None = None
 
 
 def _fallback() -> _KpiSnapshot:
@@ -138,6 +141,7 @@ async def get_homepage_kpis(
     保证端点**永不挂起**、对游客始终可用。
     """
     cached = _cached_snapshot()
+    was_cached = cached is not None
     if cached is not None:
         snap = cached
     else:
@@ -148,9 +152,10 @@ async def get_homepage_kpis(
             snap = _cached_snapshot() or _fallback()
         else:
             # 锁自由赋值：单 worker 下安全；TTL 从写入瞬间重新计时。
-            global _CACHE, _CACHE_TS
+            global _CACHE, _CACHE_TS, _CACHE_WALL_AT
             _CACHE = snap
             _CACHE_TS = time.monotonic()
+            _CACHE_WALL_AT = datetime.now(timezone.utc).isoformat()
 
     return {
         "data": {
@@ -161,6 +166,11 @@ async def get_homepage_kpis(
             "graphNodes": snap.graphNodes,
             "graphEdges": snap.graphEdges,
             "foodHomology": snap.foodHomology,
+        },
+        "meta": {
+            "cachedAt": _CACHE_WALL_AT if snap.success else None,
+            "cacheTtlSeconds": int(_CACHE_TTL_SECONDS),
+            "fromCache": was_cached,
         },
         "message": "success" if snap.success else "KPI 暂不可用，返回兜底值",
         "success": snap.success,

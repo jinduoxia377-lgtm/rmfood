@@ -19,12 +19,91 @@
 }
 
 /* ── 刊头：L1 带上的「报头」 ─────────────────────────────── */
+/*
+ * 刊头底纹取「科研文献刊头 / 实验记录纸」的语汇，不用投影、不用图片素材：
+ * 1) 底：带色 --surface-band + 右上角一层极淡主色晕（光源来自数据条一侧）；
+ * 2) 网格：24px 细网格（主色 4.5% 亮 / 8% 暗）——坐标纸语义，只作背景秩序；
+ * 3) 标尺：顶端双级刻度，次刻度 48px 高 6px、主刻度 192px 高 12px，
+ *    取网格的 2 倍与 8 倍，与网格同源，读起来是一张坐标纸而非两种图案叠加；
+ * 4) 纹理：右侧六边形蜂窝平铺，横向渐隐。取「滤膜 / 分子筛」联想；
+ *    刻意不用峰形折线——数据页背景里出现曲线会被读成数据示意，是合规风险。
+ * 三层都在 z-index:-1 的伪元素上，正文对比度实测 5.01–12.03:1（见 §69）。
+ */
 .catalog-page--peptide .catalog-header--editorial {
+  --masthead-grid: rgba(var(--color-primary-rgb), 0.045);
+  --masthead-ruler: rgba(var(--color-primary-rgb), 0.2);
+  --masthead-glow: rgba(var(--color-primary-rgb), 0.13);
+  --masthead-motif: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='124'%20height='104'%20viewBox='0%200%20124%20104'%20fill='none'%3E%3Cg%20stroke='%2326604C'%20stroke-width='0.7'%20stroke-linejoin='round'%3E%3Cpath%20d='M%200.0%201.0%20L%208.7%206.0%20L%208.7%2016.0%20L%200.0%2021.0%20L%20-8.7%2016.0%20L%20-8.7%206.0%20Z'/%3E%3Cpath%20d='M%2019.1%201.0%20L%2027.7%206.0%20L%2027.7%2016.0%20L%2019.1%2021.0%20L%2010.4%2016.0%20L%2010.4%206.0%20Z'/%3E%3Cpath%20d='M%2038.1%201.0%20L%2046.8%206.0%20L%2046.8%2016.0%20L%2038.1%2021.0%20L%2029.4%2016.0%20L%2029.4%206.0%20Z'/%3E%3Cpath%20d='M%2057.2%201.0%20L%2065.8%206.0%20L%2065.8%2016.0%20L%2057.2%2021.0%20L%2048.5%2016.0%20L%2048.5%206.0%20Z'/%3E%3Cpath%20d='M%2076.2%201.0%20L%2084.9%206.0%20L%2084.9%2016.0%20L%2076.2%2021.0%20L%2067.5%2016.0%20L%2067.5%206.0%20Z'/%3E%3Cpath%20d='M%2095.3%201.0%20L%20103.9%206.0%20L%20103.9%2016.0%20L%2095.3%2021.0%20L%2086.6%2016.0%20L%2086.6%206.0%20Z'/%3E%3Cpath%20d='M%209.5%2017.5%20L%2018.2%2022.5%20L%2018.2%2032.5%20L%209.5%2037.5%20L%200.9%2032.5%20L%200.9%2022.5%20Z'/%3E%3Cpath%20d='M%2028.6%2017.5%20L%2037.2%2022.5%20L%2037.2%2032.5%20L%2028.6%2037.5%20L%2019.9%2032.5%20L%2019.9%2022.5%20Z'/%3E%3Cpath%20d='M%2047.6%2017.5%20L%2056.3%2022.5%20L%2056.3%2032.5%20L%2047.6%2037.5%20L%2039.0%2032.5%20L%2039.0%2022.5%20Z'/%3E%3Cpath%20d='M%2066.7%2017.5%20L%2075.3%2022.5%20L%2075.3%2032.5%20L%2066.7%2037.5%20L%2058.0%2032.5%20L%2058.0%2022.5%20Z'/%3E%3Cpath%20d='M%2085.7%2017.5%20L%2094.4%2022.5%20L%2094.4%2032.5%20L%2085.7%2037.5%20L%2077.1%2032.5%20L%2077.1%2022.5%20Z'/%3E%3Cpath%20d='M%20104.8%2017.5%20L%20113.4%2022.5%20L%20113.4%2032.5%20L%20104.8%2037.5%20L%2096.1%2032.5%20L%2096.1%2022.5%20Z'/%3E%3Cpath%20d='M%200.0%2034.0%20L%208.7%2039.0%20L%208.7%2049.0%20L%200.0%2054.0%20L%20-8.7%2049.0%20L%20-8.7%2039.0%20Z'/%3E%3Cpath%20d='M%2019.1%2034.0%20L%2027.7%2039.0%20L%2027.7%2049.0%20L%2019.1%2054.0%20L%2010.4%2049.0%20L%2010.4%2039.0%20Z'/%3E%3Cpath%20d='M%2038.1%2034.0%20L%2046.8%2039.0%20L%2046.8%2049.0%20L%2038.1%2054.0%20L%2029.4%2049.0%20L%2029.4%2039.0%20Z'/%3E%3Cpath%20d='M%2057.2%2034.0%20L%2065.8%2039.0%20L%2065.8%2049.0%20L%2057.2%2054.0%20L%2048.5%2049.0%20L%2048.5%2039.0%20Z'/%3E%3Cpath%20d='M%2076.2%2034.0%20L%2084.9%2039.0%20L%2084.9%2049.0%20L%2076.2%2054.0%20L%2067.5%2049.0%20L%2067.5%2039.0%20Z'/%3E%3Cpath%20d='M%2095.3%2034.0%20L%20103.9%2039.0%20L%20103.9%2049.0%20L%2095.3%2054.0%20L%2086.6%2049.0%20L%2086.6%2039.0%20Z'/%3E%3Cpath%20d='M%209.5%2050.5%20L%2018.2%2055.5%20L%2018.2%2065.5%20L%209.5%2070.5%20L%200.9%2065.5%20L%200.9%2055.5%20Z'/%3E%3Cpath%20d='M%2028.6%2050.5%20L%2037.2%2055.5%20L%2037.2%2065.5%20L%2028.6%2070.5%20L%2019.9%2065.5%20L%2019.9%2055.5%20Z'/%3E%3Cpath%20d='M%2047.6%2050.5%20L%2056.3%2055.5%20L%2056.3%2065.5%20L%2047.6%2070.5%20L%2039.0%2065.5%20L%2039.0%2055.5%20Z'/%3E%3Cpath%20d='M%2066.7%2050.5%20L%2075.3%2055.5%20L%2075.3%2065.5%20L%2066.7%2070.5%20L%2058.0%2065.5%20L%2058.0%2055.5%20Z'/%3E%3Cpath%20d='M%2085.7%2050.5%20L%2094.4%2055.5%20L%2094.4%2065.5%20L%2085.7%2070.5%20L%2077.1%2065.5%20L%2077.1%2055.5%20Z'/%3E%3Cpath%20d='M%20104.8%2050.5%20L%20113.4%2055.5%20L%20113.4%2065.5%20L%20104.8%2070.5%20L%2096.1%2065.5%20L%2096.1%2055.5%20Z'/%3E%3Cpath%20d='M%200.0%2067.0%20L%208.7%2072.0%20L%208.7%2082.0%20L%200.0%2087.0%20L%20-8.7%2082.0%20L%20-8.7%2072.0%20Z'/%3E%3Cpath%20d='M%2019.1%2067.0%20L%2027.7%2072.0%20L%2027.7%2082.0%20L%2019.1%2087.0%20L%2010.4%2082.0%20L%2010.4%2072.0%20Z'/%3E%3Cpath%20d='M%2038.1%2067.0%20L%2046.8%2072.0%20L%2046.8%2082.0%20L%2038.1%2087.0%20L%2029.4%2082.0%20L%2029.4%2072.0%20Z'/%3E%3Cpath%20d='M%2057.2%2067.0%20L%2065.8%2072.0%20L%2065.8%2082.0%20L%2057.2%2087.0%20L%2048.5%2082.0%20L%2048.5%2072.0%20Z'/%3E%3Cpath%20d='M%2076.2%2067.0%20L%2084.9%2072.0%20L%2084.9%2082.0%20L%2076.2%2087.0%20L%2067.5%2082.0%20L%2067.5%2072.0%20Z'/%3E%3Cpath%20d='M%2095.3%2067.0%20L%20103.9%2072.0%20L%20103.9%2082.0%20L%2095.3%2087.0%20L%2086.6%2082.0%20L%2086.6%2072.0%20Z'/%3E%3Cpath%20d='M%209.5%2083.5%20L%2018.2%2088.5%20L%2018.2%2098.5%20L%209.5%20103.5%20L%200.9%2098.5%20L%200.9%2088.5%20Z'/%3E%3Cpath%20d='M%2028.6%2083.5%20L%2037.2%2088.5%20L%2037.2%2098.5%20L%2028.6%20103.5%20L%2019.9%2098.5%20L%2019.9%2088.5%20Z'/%3E%3Cpath%20d='M%2047.6%2083.5%20L%2056.3%2088.5%20L%2056.3%2098.5%20L%2047.6%20103.5%20L%2039.0%2098.5%20L%2039.0%2088.5%20Z'/%3E%3Cpath%20d='M%2066.7%2083.5%20L%2075.3%2088.5%20L%2075.3%2098.5%20L%2066.7%20103.5%20L%2058.0%2098.5%20L%2058.0%2088.5%20Z'/%3E%3Cpath%20d='M%2085.7%2083.5%20L%2094.4%2088.5%20L%2094.4%2098.5%20L%2085.7%20103.5%20L%2077.1%2098.5%20L%2077.1%2088.5%20Z'/%3E%3Cpath%20d='M%20104.8%2083.5%20L%20113.4%2088.5%20L%20113.4%2098.5%20L%20104.8%20103.5%20L%2096.1%2098.5%20L%2096.1%2088.5%20Z'/%3E%3C/g%3E%3C/svg%3E");
+  --masthead-motif-opacity: 0.055;
+  --masthead-motif-width: 330px;
+  --masthead-motif-cell: 124px;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   margin: 0 0 20px;
   padding: 24px;
   background: var(--surface-band);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-xl);
+}
+
+/*
+ * 网格 + 主色晕 + 顶端标尺：负 z-index 位于底色之上、正文之下。
+ * 由下往上：主色晕 → 竖向 24px 网格 → 横向 24px 网格
+ *          → 标尺次刻度（48px，高 6px）→ 标尺主刻度（192px，高 12px）。
+ * 刻度取网格的 2 倍与 8 倍：既与网格同源，又不会密成梳齿。
+ * 标尺取「量尺 / 坐标轴」的科研制图语汇，间距与网格同源，
+ * 读起来是一张坐标纸，而不是两种图案叠加。
+ */
+.catalog-page--peptide .catalog-header--editorial::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(120% 100% at 100% 0%, var(--masthead-glow) 0%, transparent 62%),
+    repeating-linear-gradient(to right, var(--masthead-grid) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(to bottom, var(--masthead-grid) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(to right, var(--masthead-ruler) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(to right, var(--masthead-ruler) 0 1px, transparent 1px 192px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 6px, 100% 12px;
+  background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat;
+  background-position: 0 0;
+  pointer-events: none;
+}
+
+/*
+ * 六边形分子纹理：铺满刊头右侧 --masthead-motif-width（330px），
+ * 向左渐隐到 100%，正文区完全干净。
+ * 蜂窝只表达「材料 / 结构」，不承载任何序列、活性或数值信息，读屏与检索都不读它。
+ */
+.catalog-page--peptide .catalog-header--editorial::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: var(--masthead-motif-width);
+  background-image: var(--masthead-motif);
+  /* 平铺成连续的分子结构场：不留硬边、不出现「碎块」 */
+  background-repeat: repeat;
+  background-position: right top;
+  background-size: var(--masthead-motif-cell, 118px) auto;
+  opacity: var(--masthead-motif-opacity);
+  /* 横向渐隐：越靠左越淡，正文区完全干净 */
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 100%);
+  pointer-events: none;
+}
+
+.dark .catalog-page--peptide .catalog-header--editorial {
+  --masthead-grid: rgba(var(--color-primary-rgb), 0.08);
+  --masthead-ruler: rgba(var(--color-primary-rgb), 0.24);
+  --masthead-glow: rgba(var(--color-primary-rgb), 0.12);
+  --masthead-motif: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='124'%20height='104'%20viewBox='0%200%20124%20104'%20fill='none'%3E%3Cg%20stroke='%237DD3AE'%20stroke-width='0.7'%20stroke-linejoin='round'%3E%3Cpath%20d='M%200.0%201.0%20L%208.7%206.0%20L%208.7%2016.0%20L%200.0%2021.0%20L%20-8.7%2016.0%20L%20-8.7%206.0%20Z'/%3E%3Cpath%20d='M%2019.1%201.0%20L%2027.7%206.0%20L%2027.7%2016.0%20L%2019.1%2021.0%20L%2010.4%2016.0%20L%2010.4%206.0%20Z'/%3E%3Cpath%20d='M%2038.1%201.0%20L%2046.8%206.0%20L%2046.8%2016.0%20L%2038.1%2021.0%20L%2029.4%2016.0%20L%2029.4%206.0%20Z'/%3E%3Cpath%20d='M%2057.2%201.0%20L%2065.8%206.0%20L%2065.8%2016.0%20L%2057.2%2021.0%20L%2048.5%2016.0%20L%2048.5%206.0%20Z'/%3E%3Cpath%20d='M%2076.2%201.0%20L%2084.9%206.0%20L%2084.9%2016.0%20L%2076.2%2021.0%20L%2067.5%2016.0%20L%2067.5%206.0%20Z'/%3E%3Cpath%20d='M%2095.3%201.0%20L%20103.9%206.0%20L%20103.9%2016.0%20L%2095.3%2021.0%20L%2086.6%2016.0%20L%2086.6%206.0%20Z'/%3E%3Cpath%20d='M%209.5%2017.5%20L%2018.2%2022.5%20L%2018.2%2032.5%20L%209.5%2037.5%20L%200.9%2032.5%20L%200.9%2022.5%20Z'/%3E%3Cpath%20d='M%2028.6%2017.5%20L%2037.2%2022.5%20L%2037.2%2032.5%20L%2028.6%2037.5%20L%2019.9%2032.5%20L%2019.9%2022.5%20Z'/%3E%3Cpath%20d='M%2047.6%2017.5%20L%2056.3%2022.5%20L%2056.3%2032.5%20L%2047.6%2037.5%20L%2039.0%2032.5%20L%2039.0%2022.5%20Z'/%3E%3Cpath%20d='M%2066.7%2017.5%20L%2075.3%2022.5%20L%2075.3%2032.5%20L%2066.7%2037.5%20L%2058.0%2032.5%20L%2058.0%2022.5%20Z'/%3E%3Cpath%20d='M%2085.7%2017.5%20L%2094.4%2022.5%20L%2094.4%2032.5%20L%2085.7%2037.5%20L%2077.1%2032.5%20L%2077.1%2022.5%20Z'/%3E%3Cpath%20d='M%20104.8%2017.5%20L%20113.4%2022.5%20L%20113.4%2032.5%20L%20104.8%2037.5%20L%2096.1%2032.5%20L%2096.1%2022.5%20Z'/%3E%3Cpath%20d='M%200.0%2034.0%20L%208.7%2039.0%20L%208.7%2049.0%20L%200.0%2054.0%20L%20-8.7%2049.0%20L%20-8.7%2039.0%20Z'/%3E%3Cpath%20d='M%2019.1%2034.0%20L%2027.7%2039.0%20L%2027.7%2049.0%20L%2019.1%2054.0%20L%2010.4%2049.0%20L%2010.4%2039.0%20Z'/%3E%3Cpath%20d='M%2038.1%2034.0%20L%2046.8%2039.0%20L%2046.8%2049.0%20L%2038.1%2054.0%20L%2029.4%2049.0%20L%2029.4%2039.0%20Z'/%3E%3Cpath%20d='M%2057.2%2034.0%20L%2065.8%2039.0%20L%2065.8%2049.0%20L%2057.2%2054.0%20L%2048.5%2049.0%20L%2048.5%2039.0%20Z'/%3E%3Cpath%20d='M%2076.2%2034.0%20L%2084.9%2039.0%20L%2084.9%2049.0%20L%2076.2%2054.0%20L%2067.5%2049.0%20L%2067.5%2039.0%20Z'/%3E%3Cpath%20d='M%2095.3%2034.0%20L%20103.9%2039.0%20L%20103.9%2049.0%20L%2095.3%2054.0%20L%2086.6%2049.0%20L%2086.6%2039.0%20Z'/%3E%3Cpath%20d='M%209.5%2050.5%20L%2018.2%2055.5%20L%2018.2%2065.5%20L%209.5%2070.5%20L%200.9%2065.5%20L%200.9%2055.5%20Z'/%3E%3Cpath%20d='M%2028.6%2050.5%20L%2037.2%2055.5%20L%2037.2%2065.5%20L%2028.6%2070.5%20L%2019.9%2065.5%20L%2019.9%2055.5%20Z'/%3E%3Cpath%20d='M%2047.6%2050.5%20L%2056.3%2055.5%20L%2056.3%2065.5%20L%2047.6%2070.5%20L%2039.0%2065.5%20L%2039.0%2055.5%20Z'/%3E%3Cpath%20d='M%2066.7%2050.5%20L%2075.3%2055.5%20L%2075.3%2065.5%20L%2066.7%2070.5%20L%2058.0%2065.5%20L%2058.0%2055.5%20Z'/%3E%3Cpath%20d='M%2085.7%2050.5%20L%2094.4%2055.5%20L%2094.4%2065.5%20L%2085.7%2070.5%20L%2077.1%2065.5%20L%2077.1%2055.5%20Z'/%3E%3Cpath%20d='M%20104.8%2050.5%20L%20113.4%2055.5%20L%20113.4%2065.5%20L%20104.8%2070.5%20L%2096.1%2065.5%20L%2096.1%2055.5%20Z'/%3E%3Cpath%20d='M%200.0%2067.0%20L%208.7%2072.0%20L%208.7%2082.0%20L%200.0%2087.0%20L%20-8.7%2082.0%20L%20-8.7%2072.0%20Z'/%3E%3Cpath%20d='M%2019.1%2067.0%20L%2027.7%2072.0%20L%2027.7%2082.0%20L%2019.1%2087.0%20L%2010.4%2082.0%20L%2010.4%2072.0%20Z'/%3E%3Cpath%20d='M%2038.1%2067.0%20L%2046.8%2072.0%20L%2046.8%2082.0%20L%2038.1%2087.0%20L%2029.4%2082.0%20L%2029.4%2072.0%20Z'/%3E%3Cpath%20d='M%2057.2%2067.0%20L%2065.8%2072.0%20L%2065.8%2082.0%20L%2057.2%2087.0%20L%2048.5%2082.0%20L%2048.5%2072.0%20Z'/%3E%3Cpath%20d='M%2076.2%2067.0%20L%2084.9%2072.0%20L%2084.9%2082.0%20L%2076.2%2087.0%20L%2067.5%2082.0%20L%2067.5%2072.0%20Z'/%3E%3Cpath%20d='M%2095.3%2067.0%20L%20103.9%2072.0%20L%20103.9%2082.0%20L%2095.3%2087.0%20L%2086.6%2082.0%20L%2086.6%2072.0%20Z'/%3E%3Cpath%20d='M%209.5%2083.5%20L%2018.2%2088.5%20L%2018.2%2098.5%20L%209.5%20103.5%20L%200.9%2098.5%20L%200.9%2088.5%20Z'/%3E%3Cpath%20d='M%2028.6%2083.5%20L%2037.2%2088.5%20L%2037.2%2098.5%20L%2028.6%20103.5%20L%2019.9%2098.5%20L%2019.9%2088.5%20Z'/%3E%3Cpath%20d='M%2047.6%2083.5%20L%2056.3%2088.5%20L%2056.3%2098.5%20L%2047.6%20103.5%20L%2039.0%2098.5%20L%2039.0%2088.5%20Z'/%3E%3Cpath%20d='M%2066.7%2083.5%20L%2075.3%2088.5%20L%2075.3%2098.5%20L%2066.7%20103.5%20L%2058.0%2098.5%20L%2058.0%2088.5%20Z'/%3E%3Cpath%20d='M%2085.7%2083.5%20L%2094.4%2088.5%20L%2094.4%2098.5%20L%2085.7%20103.5%20L%2077.1%2098.5%20L%2077.1%2088.5%20Z'/%3E%3Cpath%20d='M%20104.8%2083.5%20L%20113.4%2088.5%20L%20113.4%2098.5%20L%20104.8%20103.5%20L%2096.1%2098.5%20L%2096.1%2088.5%20Z'/%3E%3C/g%3E%3C/svg%3E");
+  --masthead-motif-opacity: 0.06;
 }
 
 .catalog-page--peptide .catalog-header__kicker {
@@ -87,7 +166,8 @@
   font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.01em;
-  color: var(--text-tertiary);
+  /* 落在右上角主色晕上：tertiary 仅 4.26:1，小字号不达 AA，改用二级墨（7.31:1） */
+  color: var(--text-secondary);
   text-align: right;
 }
 
@@ -156,12 +236,13 @@
   border-top: 1px solid var(--hairline);
   font-size: 12px;
   line-height: 1.6;
-  color: var(--text-tertiary);
+  /* 引文行落在主色晕内：tertiary 在暗色下 4.24:1，小字号不达 AA，用二级墨 */
+  color: var(--text-secondary);
 }
 
 .catalog-page--peptide .catalog-header--editorial .catalog-header__source-label {
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 /* ── 证据图例：从「盒子」降为刊头脚注 ───────────────────── */
@@ -192,7 +273,9 @@
 
 .catalog-page--peptide .catalog-legend__list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 标签收成内容宽度，再用 space-between 均分整行，避免 1fr 拉出空白框 */
+  grid-template-columns: repeat(4, minmax(0, max-content));
+  justify-content: space-between;
   gap: 6px 16px;
   margin: 0;
   padding: 0;
@@ -201,38 +284,17 @@
 
 .catalog-page--peptide .catalog-legend__item {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  /* 标签收成内容宽度，不随 1fr 列拉满整格 */
+  justify-self: start;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 7px;
+  border: 1px solid var(--ev-edge, var(--border-color));
+  border-radius: var(--radius-sm);
+  background: var(--ev-tint, transparent);
   font-size: 12px;
   line-height: 1.5;
   color: var(--text-secondary);
-}
-
-.catalog-page--peptide .catalog-legend__dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 3px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: var(--text-tertiary);
-}
-
-/* 四档色点用文字色令牌：亮/暗两种模式下都 ≥3:1，且与卡片标签同源 */
-.catalog-page--peptide .catalog-legend__dot--clinical {
-  background: var(--color-info-text);
-}
-
-.catalog-page--peptide .catalog-legend__dot--rct {
-  background: var(--color-success-text);
-}
-
-.catalog-page--peptide .catalog-legend__dot--limited {
-  background: var(--color-warning-text);
-}
-
-.catalog-page--peptide .catalog-legend__dot--preclinical {
-  background: var(--text-tertiary);
 }
 
 /* ── 工具栏：检索 + 视图一行，筛选条一行 ─────────────────── */
@@ -272,8 +334,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-sm);
 }
 
@@ -634,9 +696,10 @@
   min-width: 0;
   min-height: 24px;
   padding: 2px 8px 2px 6px;
-  border: 1px solid var(--border-color);
+  /* 档位色相只落在「浅底 + 描边 + 档名」三处，前缀标签保持中性 */
+  border: 1px solid var(--ev-edge, var(--border-color));
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--ev-tint, transparent);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
@@ -647,39 +710,11 @@
 .catalog-page--peptide .catalog-card__tier > span:last-child {
   min-width: 0;
   white-space: normal;
+  /* 中文不在词中断行；德语长词仍可按空格分词，极端情况才用 anywhere 兜底 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   line-height: 1.35;
   text-align: left;
-}
-
-.catalog-page--peptide .catalog-card__tier-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--text-tertiary);
-}
-
-.catalog-page--peptide .catalog-card__tier--success {
-  --tier-dot: var(--color-success-text);
-}
-
-.catalog-page--peptide .catalog-card__tier--warning {
-  --tier-dot: var(--color-warning-text);
-}
-
-.catalog-page--peptide .catalog-card__tier--info {
-  --tier-dot: var(--color-info-text);
-}
-
-.catalog-page--peptide .catalog-card__tier--neutral {
-  --tier-dot: var(--text-tertiary);
-}
-
-.catalog-page--peptide .catalog-card__tier--success .catalog-card__tier-dot,
-.catalog-page--peptide .catalog-card__tier--warning .catalog-card__tier-dot,
-.catalog-page--peptide .catalog-card__tier--info .catalog-card__tier-dot,
-.catalog-page--peptide .catalog-card__tier--neutral .catalog-card__tier-dot {
-  background: var(--tier-dot);
 }
 
 /* ── 家族视图补充 ───────────────────────────────────────── */
@@ -788,6 +823,13 @@
   }
 }
 
+/* 1280 以下副标题会铺到标题右侧，主链图案没有安全空位，直接退出 */
+@media (max-width: 1279px) {
+  .catalog-page--peptide .catalog-header--editorial::after {
+    display: none;
+  }
+}
+
 /* ── 手机：刊头收紧、筛选条横滑、卡片单列 ───────────────── */
 @media (max-width: 767px) {
   .catalog-page--peptide {
@@ -798,6 +840,11 @@
     margin-bottom: 16px;
     padding: 16px;
     border-radius: var(--radius-lg);
+  }
+
+  /* 手机刊头矮、文字多：底纹只留 24px 网格，图案让位给信息 */
+  .catalog-page--peptide .catalog-header--editorial::after {
+    display: none;
   }
 
   .catalog-page--peptide .catalog-header__kicker {
@@ -826,7 +873,7 @@
     font-size: 14px;
     line-height: 1.65;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
   }
 
   /* 移动端统计收成一行：来源分类 5 · 原料条目 60 · 数据版本 V1.0 */
@@ -886,7 +933,7 @@
     margin-top: 10px;
   }
 
-  /* 移动端不展开四档长句；完整表在「数据说明」内，结果行给出跳转 */
+  /* 移动端不展开四档短名：首屏优先给条目；合规提示常驻，四档定义由刊头链接打开 */
   .catalog-page--peptide .catalog-legend {
     display: none;
   }
@@ -998,6 +1045,12 @@
     border: 1px solid CanvasText;
   }
 
+  /* 刊头底纹纯装饰：强制颜色下直接抹平，只留界格 */
+  .catalog-page--peptide .catalog-header--editorial::before,
+  .catalog-page--peptide .catalog-header--editorial::after {
+    display: none;
+  }
+
   .catalog-page--peptide .catalog-viewswitch__btn--active {
     border: 1px solid ButtonText;
     text-decoration: underline;
@@ -1009,17 +1062,8 @@
     outline-offset: -2px;
   }
 
-  .catalog-page--peptide .catalog-legend__dot {
-    background: CanvasText;
-    border: 1px solid CanvasText;
-  }
-
   .catalog-page--peptide .catalog-card__tier {
     border: 1px solid CanvasText;
-  }
-
-  .catalog-page--peptide .catalog-card__tier-dot {
-    background: CanvasText;
   }
 }
 
@@ -1029,4 +1073,465 @@
   .catalog-page--peptide .catalog-card--index .catalog-card__title {
     transition: none;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * 列表页 UI/UX 优化（2026-12-23）
+ *
+ * 四份独立评审（信息架构 / 视觉 / 交互与无障碍 / 响应式与多语）
+ * 的共同结论：首屏 74–86% 被刊头与工具栏占掉、证据档标签没有主语、
+ * 四档定义点不到、计数重复四次、缺分区导航与回顶、移动端触控目标偏小。
+ * 本轮改动：
+ *   1) 刊头改通栏报头，文字与卡片左缘对齐；统计改一行；说明收进 details；
+ *   2) 工具栏吸顶，结果计数与数据说明入口并入同一行；
+ *   3) 卡片：证据档加主语、档位色、等高摘要、两行来源；
+ *   4) 移动端：筛选条横滑带渐隐、数据表首列吸附、回顶按钮。
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* 1. 刊头：通栏报头，内文与卡片同一条左缘 ─────────────────── */
+.catalog-page--peptide {
+  --catalog-gutter: 32px;
+}
+
+@media (max-width: 1023px) {
+  .catalog-page--peptide {
+    --catalog-gutter: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .catalog-page--peptide {
+    --catalog-gutter: 16px;
+  }
+}
+
+.catalog-page--peptide .catalog-header--editorial {
+  margin: 0 calc(-1 * var(--catalog-gutter)) 16px;
+  padding: 20px var(--catalog-gutter) 16px;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+}
+
+.catalog-page--peptide .catalog-header__masthead {
+  display: block;
+}
+
+.catalog-page--peptide .catalog-header__title {
+  margin: 0 0 8px;
+  font-size: clamp(1.75rem, 2.6vw, 2.375rem);
+  line-height: 1.12;
+}
+
+.catalog-page--peptide .catalog-header__subtitle {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.65;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 统计：从右侧竖排数据条改为标题下方一行 */
+.catalog-page--peptide .catalog-header--editorial .catalog-header__stats {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--hairline);
+  border-left: 0;
+}
+
+.catalog-page--peptide .catalog-header--editorial .catalog-header__stat {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.catalog-page--peptide .catalog-header--editorial .catalog-header__stat dd {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* 来源引文：单行省略，完整值放 title */
+.catalog-page--peptide .catalog-header--editorial .catalog-header__source {
+  flex-wrap: nowrap;
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+}
+
+.catalog-page--peptide .catalog-header--editorial .catalog-header__source span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 2. 证据档说明：合规提示常驻，四档只留短名，长定义收进 details ── */
+.catalog-page--peptide .catalog-legend__caveat {
+  margin: 10px 0 0;
+  padding: 0;
+  border-left: 0;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.catalog-page--peptide .catalog-legend {
+  margin: 14px 0 0;
+}
+
+.catalog-page--peptide .catalog-legend__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.catalog-page--peptide .catalog-legend__title {
+  margin: 0;
+}
+
+.catalog-page--peptide .catalog-legend__jump {
+  flex: none;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.catalog-page--peptide .catalog-legend__jump:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.catalog-page--peptide .catalog-legend__item {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.catalog-page--peptide .catalog-legend__details {
+  margin: 10px 0 0;
+}
+
+.catalog-page--peptide .catalog-legend__details-summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.catalog-page--peptide .catalog-legend__details-summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.catalog-page--peptide .catalog-legend__details .catalog-legend__body {
+  margin: 6px 0 0;
+  max-width: 76ch;
+}
+
+.catalog-page--peptide .catalog-legend__meanings {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-tertiary);
+}
+
+/* 3. 工具栏吸顶：滚到第 40 条也能换筛选、看计数、跳数据说明 ───── */
+.catalog-page--peptide .catalog-toolbar {
+  margin: 0 0 8px;
+}
+
+.catalog-page--peptide .catalog-toolbar--sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 10px 0 8px;
+  background: var(--surface-page);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.catalog-page--peptide .catalog-toolbar__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-height: 24px;
+  margin-top: 0;
+}
+
+.catalog-page--peptide .catalog-resultbar__count {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.catalog-page--peptide .catalog-resultbar__notes {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-left: auto;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* 触控目标：筛选条与视图切换统一 44px */
+.catalog-page--peptide .catalog-rail__chip {
+  min-height: 44px;
+  padding: 10px 16px;
+}
+
+.catalog-page--peptide .catalog-viewswitch__btn {
+  min-height: 44px;
+}
+
+/* 4. 分区标题：描述与标题左缘对齐，标题与卡片间距统一 16px ──── */
+.catalog-page--peptide .catalog-section__head {
+  padding-top: 18px;
+  margin-bottom: 4px;
+}
+
+.catalog-page--peptide .catalog-section__desc {
+  margin: 4px 0 14px;
+  padding-left: 26px;
+}
+
+@media (max-width: 767px) {
+  .catalog-page--peptide .catalog-section__desc {
+    padding-left: 0;
+  }
+}
+
+/* 5. 卡片：档位加主语与色、摘要等高、来源两行 ───────────────── */
+.catalog-page--peptide .catalog-card--index {
+  min-height: 208px;
+  padding: 18px 20px;
+}
+
+.catalog-page--peptide .catalog-card--index:active {
+  transform: translateY(1px);
+}
+
+.catalog-page--peptide .catalog-card__tier {
+  align-items: center;
+}
+
+.catalog-page--peptide .catalog-card__tier-label {
+  flex: none;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+/* 摘要固定三行高度：卡片等高，不再因 2/3/4 行而参差 */
+.catalog-page--peptide .catalog-card--index .catalog-card__summary {
+  min-height: calc(3 * 1.65em);
+}
+
+html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card__summary {
+  hyphens: auto;
+}
+
+@media (min-width: 768px) {
+  .catalog-page--peptide .catalog-card--index .catalog-card__source-value {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 6. 检索框：去掉原生清除按钮（与自定义 X 重复），焦点只留一圈 */
+.catalog-page--peptide .catalog-search__input::-webkit-search-cancel-button,
+.catalog-page--peptide .catalog-search__input::-webkit-search-decoration {
+  display: none;
+  -webkit-appearance: none;
+}
+
+.catalog-page--peptide .catalog-search__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+/* 7. 状态区：加载/失败都要有可读文本与动作 */
+.catalog-page--peptide .catalog-state__text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.catalog-page--peptide .catalog-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 8. 数据说明：折叠头与口径说明都要 44px 触控目标 ────────────── */
+.catalog-page--peptide .catalog-notes__fold-summary,
+.catalog-page--peptide .catalog-notes__details-summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.catalog-page--peptide .catalog-notes {
+  scroll-margin-top: 96px;
+}
+
+.catalog-page--peptide #evidence-grade-table {
+  scroll-margin-top: 96px;
+}
+
+/* 9. 回顶按钮 ─────────────────────────────────────────────── */
+.catalog-page--peptide .catalog-backtop-list {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.catalog-page--peptide .catalog-backtop-list:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.catalog-page--peptide .catalog-backtop-list:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 10. 平板：四档图例两列，避免 155px 一列挤成 5 行 ──────────── */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .catalog-page--peptide .catalog-legend__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+  }
+}
+
+/* 11. 手机：筛选条横滑 + 渐隐提示；数据表首列吸附 ───────────── */
+@media (max-width: 767px) {
+  .catalog-page--peptide .catalog-toolbar--sticky {
+    margin-inline: calc(-1 * var(--catalog-gutter));
+    padding-inline: var(--catalog-gutter);
+  }
+
+  .catalog-page--peptide .catalog-rail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+
+  .catalog-page--peptide .catalog-rail::-webkit-scrollbar {
+    display: block;
+    height: 4px;
+  }
+
+  .catalog-page--peptide .catalog-notes__table th:first-child,
+  .catalog-page--peptide .catalog-notes__table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 8.5rem;
+    max-width: 9.5rem;
+    background: var(--surface-page);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: inset -1px 0 0 var(--hairline);
+  }
+
+  .catalog-page--peptide .catalog-notes__table td {
+    font-size: 14px;
+  }
+
+  .catalog-page--peptide .catalog-backtop-list {
+    right: 16px;
+    bottom: 16px;
+    padding: 0 12px;
+  }
+
+  .catalog-page--peptide .catalog-backtop-list span {
+    display: none;
+  }
+}
+
+/* 12. 窄屏：视图切换按钮收窄，避免第二个标签换行成两行 ───────── */
+@media (max-width: 360px) {
+  .catalog-page--peptide .catalog-viewswitch__btn {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+
+/* 13. 结果行「清除筛选」与其它按钮同样 44px 触控目标 ─────────── */
+.catalog-page--peptide .catalog-resultbar__clear {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * 证据档：四级有序刻度（2026-12-23）
+ *
+ * 为什么改：
+ *   四档是有序等级（临床已证实 > 有临床试验支持 > 临床证据有限 > 仅临床前研究），
+ *   此前用 success / warning / info / neutral 四个语义色 + 小圆点表示，存在两个问题：
+ *     1) 语义色读起来像结论（通过 / 警告 / 提示），而档位只描述研究证实程度，
+ *        不构成可标功效判断；
+ *     2) 四个色点彼此不可比，扫读时分不出哪档更强。
+ *   改为单一墨色刻度条：4 段、填充段数 = 等级（4 = 临床已证实），
+ *   高度递增（信号条），颜色只作辅助，段数本身承担排序信息，
+ *   灰度打印 / 色盲 / forced-colors 下都能读。
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* 卡片证据档：刻度 + 「证据档 · 档名」，文字单一墨色，不再按档染色 */
+.catalog-page--peptide .catalog-card__tier {
+  border-color: var(--ev-edge, var(--border-color));
+  color: var(--text-secondary);
+  /* 加入 4 格刻度后 260px 卡片一行放不下「证据档 + 档名」：
+     让整段档名换到第二行，而不是把「有临床试验支持」拆成「有临床试验支 / 持」。 */
+  flex-wrap: wrap;
+  row-gap: 1px;
+  column-gap: 5px;
+}
+
+
+/* 数据说明「证据等级」表：档名列带刻度。
+   注意不能对 <td> 用 flex——那会让单元格失去 table-cell 布局语义；只调整内部对齐。 */
+.catalog-page--peptide .catalog-notes__grade .evidence-gauge {
+  margin-inline-end: 6px;
+  vertical-align: middle;
 }

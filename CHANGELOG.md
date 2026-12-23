@@ -21,12 +21,94 @@
 
 ---
 
+## [2.4.0] - 2026-12-23
+
+> **平台版本** `2.3.0 → 2.4.0`：MINOR 提升，新增向后兼容功能，**无破坏性 API 变更**。
+
+### Added — 肽物质级国际法规参考域
+
+- 新增 `peptide_substances` 与 `peptide_regulatory_entries` 两张只读参考表
+  （迁移 `20261223_000008`）。前者是物质级目录（code / 中英名 / 品类 / 同义词 /
+  源蛋白 / 典型分子量 / content_hash），后者是「物质 × 辖区 × 监管路径」的状态行，
+  每行携带 `official_url` 与 `evidence_quote`，可回溯到官方原文。
+- 种子数据 `backend/app/services/peptide_regulation/seed/peptides.json`：
+  **27 个肽物质 / 81 条法规条目**，覆盖欧盟、美国、日本、Codex 等辖区。
+- 后端：`app/models/peptide_regulation.py`、`app/schemas/peptide_regulation.py`、
+  `app/services/peptide_regulation/`（domain / ports / service / sql_store / seed，
+  沿用六边形架构的端口-适配器分层）、`app/api/v1/peptide_regulations_router.py`。
+- 前端：`PeptideSubstanceView`（物质级视图）、`api/peptideRegulation.ts`、三语词条。
+
+> 与既有 `international_regulatory_records` 的分工：后者是**法规条文级**（一条法规一条记录），
+> 前者是**物质级**（回答「某肽在欧盟/美国/日本分别是什么监管状态」）。两者均为只读参考，
+> 不参与配方合规判定。
+
+### Added — 国际法规快照补真实数据
+
+- `eu.json`：`records` 由 0 → **7**。新增新型食品 (EU) 2015/2283、营养与健康声称
+  (EC) 1924/2006、授权健康声称清单 (EU) 432/2012、食品补充剂 2002/46/EC、
+  传统草药 2001/83/EC、拒绝授权决定 (EU) 2012/379（胶原蛋白肽关节健康声称）、
+  新型食品状态咨询 (EU) 2018/456。
+- `fda_gras.json`：`records` 由 0 → **2**。GRN 21（Pork collagen）与
+  GRN 1171（*E. coli* K-12 生产的 collagen polypeptide），均取自 FDA GRAS
+  Notice Inventory 详情页。
+
+### Added — 前端与 GEO
+
+- 证据等级计量 `EvidenceTierGauge` + `pages/peptide-catalog/evidenceTier.ts`
+  （肽目录按证据强度分级呈现）。
+- `components/seo/PageSEO.tsx`、`config/site.ts`：页面级 SEO 与站点常量收敛。
+- 首页：`KpiSnapshotNote`（KPI 口径注记）、`hero/OrvitVisual` + `hero-orbit.css`
+  （首屏视觉）、`hero/huangqiCaseRelations.ts`（黄芪案例关系图数据）。
+- GEO 入口 `llms.txt` / `llms-full.txt`，由 `Dockerfile.deploy` 显式 `COPY` 进镜像，
+  nginx 用精确 `location` 以 `text/plain; charset=utf-8` 直出。
+- 肽目录图片新增 12 个物质 × 2 尺寸 = **24 张 webp**。
+
+### Changed — 部署形态与安全
+
+- **HTTPS 上线**：TLS 在本机 nginx 终结，443 承载正文，80 全量 301 到 https；
+  证书 Let's Encrypt（`deploy/certs/`，acme.sh DNS-01 签发，只读挂载进容器）；
+  启用顺序由 `deploy/scripts/issue_cert.sh` → `enable_https.sh`（含 `nginx -t` 预检）保证。
+- HSTS 先以 `max-age=300` 观察（`map $hsts_value` 使明文响应不带该头），
+  确认无混合内容后再上调，preload 不可逆故最后考虑。
+- nginx：缺失的 `.txt/.xml/.json/.webmanifest` 一律返回 404，不再用首页 HTML 冒充
+  200（「假 200」会让 AI 爬虫把首页当 llms.txt 读）；`/docs/` 精确 301 收敛到 `/docs`，
+  不影响 `/docs/` 子路径的 404 保护。
+
+### Fixed — 新闻
+
+- 译文 slug 长度上限（v1.3.4）：自动保存稳定 400「slug 不超过 80 字符」。
+  `stem[:70]` 可能正好截在连字符上，而 `is_valid_slug` 不允许以连字符结尾，
+  新增 `_truncate_slug()` 折叠连续连字符并 strip 首尾，再回落到 `slugify_title`。
+- 机器翻译恢复（v1.3.3）：两个独立原因叠加——原 Key 被服务商停用，且后端只能经本地
+  代理出站。新增 `Settings.llm_http_proxy`（`LLM_HTTP_PROXY`）与
+  `llm_service._resolve_llm_proxy()`，有值时传给 `httpx.AsyncClient(proxy=...)`；
+  默认空即直连，避免全局 `trust_env` 把内网调用一起改道。
+
 ## [2.3.0] - 2026-12-22
+
+> **平台版本** `2.2.0 → 2.3.0`：MINOR 提升，新增向后兼容功能，**无破坏性 API 变更**。
 
 ### Added
 
-- 建立正式语义化版本发布体系（ADR-038）
-- **待补充**：请对照 git log 与本版本区间的提交，填写实际变更明细
+- 国际法规只读参考域（ADR-049）：模型 / Schema / 路由 / 服务 + 5 个数据源适配器
+  （FDA GRAS、EFSA、JFSA、CODEX、US FDA），`POST /sync` 幂等；前端
+  `InternationalRegulationPanel` + 三语 i18n。
+- 肽目录图片：`peptide_catalog_images` 元数据表（只存路径 / 来源 / sha256，不存二进制）
+  + 128 张 webp 随前端产物下发。
+- 新闻机器翻译元数据：`news_article_translations` 新增 5 个 `mt_*` 列，支持
+  「机器生成 → 人工审校」状态机，未审校译文禁止发布。
+
+### Fixed
+
+- 页脚版本号长期显示 `v2.1.0`：根因是 `SiteFooter` 读的 `VITE_APP_VERSION` 来自
+  被 gitignore 的 `frontend/.env`，且不在 `version:bump` 的 8 个承载点同步范围内；
+  同时 `env.ts` 的 `import.meta.env?.X` 可选链会让 Vite `define` 的字面量替换失效。
+  改为构建期从根 `package.json` 注入并去掉可选链。
+
+### Changed
+
+- 旗舰案例脚本改为读 `RMFOOD_DSN` / `DATABASE_URL`、按名创建公式、案例 org 取 NULL，
+  不再写死开发库的 `FORMULA_ID=1744` / `ORG_ID=1601`。
 ## [2.2.0] - 2026-12-21
 
 > **覆盖区间**：`v2.1.0`（2026-10-30）之后 → `fffe7f21`（2026-12-19），**451 次提交**

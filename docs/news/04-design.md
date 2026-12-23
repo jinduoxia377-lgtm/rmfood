@@ -1269,7 +1269,7 @@ html[lang^="de"] #hp-main.hp-news .news-card :is(h2, h3, p) { hyphens: auto; }
   - 列表：`og:type=website`，JSON-LD `CollectionPage`；
   - 详情：`og:type=article`、`article:published_time`、`article:modified_time`、`article:section`，JSON-LD `NewsArticle`（`headline` / `datePublished` / `dateModified` / `author` / `image` / `inLanguage` / `publisher`）。
   - 复用现有 `components/seo/head.ts` 的 `setMeta / setMetaProperty / setCanonical / setJsonLd / setHreflang`。
-  - canonical 一律 `http://rmfood.cn`（**禁止 https / www**，与 HomeSEO 的协议纪律一致）。
+  - canonical 一律 `https://rmfood.cn`（**禁止 https / www**，与 HomeSEO 的协议纪律一致）。
 - 预渲染风险：`scripts/home-snapshot.mjs` 与 nginx 只直出静态营销页。数据库驱动的新闻详情**无法在构建期预渲染**；若要 SEO 达标，需服务端渲染或构建期快照。首版可先接受客户端注入 meta（现有 `setMeta` 方案），但必须在 sitemap 中输出全部文章 URL，并在 `<noscript>` 中给出可读的标题与日期。
 
 ### 11.5 主题门禁

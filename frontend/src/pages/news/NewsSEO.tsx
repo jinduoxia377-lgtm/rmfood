@@ -15,8 +15,8 @@
  * GEO：详情页的 AI 摘要 / 关键要点 / FAQ / 来源，除页面可见块外，同步进入结构化数据
  * （NewsArticle.abstract / about / citation / speakable + FAQPage）。
  *
- * 协议纪律（与 HomeSEO 一致）：对外 URL 一律 `http://rmfood.cn`（生产 https 不可达），
- * 不混入 https / www。
+ * 协议纪律（与 HomeSEO 一致）：对外 URL 一律 `https://rmfood.cn`（apex，无 www），
+ * 源集中在 config/site.ts。
  */
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,9 +33,10 @@ import {
   normalizeLocale,
   type LocaleCode,
 } from '@/i18n/localePrefixes';
+import { SITE_ORIGIN } from '@/config/site';
 import type { NewsDetail } from '@/api/news';
 
-const BASE = 'http://rmfood.cn';
+const BASE = SITE_ORIGIN;
 const DEFAULT_OG_IMAGE = `${BASE}/og-cover.png`;
 
 /** 可索引页面的 robots 指令：放开摘要/图片预览长度，方便生成式引擎摘录全文 */

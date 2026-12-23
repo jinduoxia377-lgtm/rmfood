@@ -1,4 +1,4 @@
-﻿/**
+/**
  * TermsPage — 服务条款
  * 莱茵分子药食同源配方平台用户协议
  */
@@ -9,6 +9,7 @@ import {
   Building2, BrainCircuit, Database, ChevronRight,
 } from 'lucide-react'
 import PublicLayout from './PublicLayout'
+import PageSEO from '@/components/seo/PageSEO'
 
 const sections = [
   {
@@ -132,6 +133,12 @@ export default function TermsPage() {
 
   return (
     <PublicLayout>
+      <PageSEO
+        path="/terms"
+        title="服务条款 — 莱茵分子 RMFOOD"
+        description="莱茵分子 RMFOOD 平台服务条款：条款接受、服务说明、账号与使用规范、知识产权、免责声明与争议解决。"
+        keywords="服务条款, 用户协议, 平台规则"
+      />
       {/* Hero */}
       <section
         style={{

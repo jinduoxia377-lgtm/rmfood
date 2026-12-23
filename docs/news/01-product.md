@@ -36,7 +36,7 @@
 | 4 | 导航文案在 `pages.home.nav.links.*`，三语各自维护 | `frontend/src/i18n/zh-CN/pages/home.ts:10-25` | 新增 `news` key 必须三语齐全，且过 `i18n-key-guard` |
 | 5 | 现有公开内容页范式：`StoriesPage` = `SectionLayout` + `StoriesSection` + `HomeSEO` | `frontend/src/pages/StoriesPage.tsx:7-18` | 新闻列表/详情可复用 `SectionLayout` 外壳，但 SEO 需独立的动态组件 |
 | 6 | 多语言 URL 规则：中文无前缀、en `/en`、de `/de`；`localePath` 用白名单判断哪些路径有语言变体 | `frontend/src/i18n/localePrefixes.ts:26-30`、`frontend/src/i18n/localePath.ts:28-38` | `/news` 必须加入 `LOCALE_CAPABLE`，否则英文站导航会掉回中文 |
-| 7 | `HomeSEO` 的 canonical/hreflang 以 `http://rmfood.cn` 为 BASE，三语互指，`x-default` 指中文 | `frontend/src/pages/home/HomeSEO.tsx:25`、`:70-79` | 新闻 SEO 必须沿用同一协议与同一套 hreflang 口径，不能混 https/www |
+| 7 | `HomeSEO` 的 canonical/hreflang 以 `https://rmfood.cn` 为 BASE，三语互指，`x-default` 指中文 | `frontend/src/pages/home/HomeSEO.tsx:25`、`:70-79` | 新闻 SEO 必须沿用同一协议与同一套 hreflang 口径，不能混 https/www |
 | 8 | 现有 `/api/v1/articles` 是内存里的 3 条健康知识示例，不写库、不可用于生产新闻 | `backend/app/api/articles.py:17-58`、`backend/app/main.py:958-964` | **不要复用**；新建独立 `news` 模块，避免与“健康文章”语义混淆 |
 | 9 | 后端模型基类自动提供 `id`/`created_at`/`updated_at`，表名为蛇形复数 | `backend/app/models/base.py:23-43` | 新闻模型可直接继承 `BaseModel`，但需补软删除、发布字段、索引 |
 | 10 | 角色枚举只有 `GUEST/RESEARCHER/FORMULATOR/REVIEWER/ADMIN`，**没有 EDITOR** | `backend/app/models/enums.py:6-11` | 必须新增 `EDITOR`；`REVIEWER` 是现有配方审核角色，不能默认等同新闻审核 |
@@ -136,7 +136,7 @@
 - 详情 slug 使用**小写英文/拼音 + 连字符**，例如 `rhein-peptide-platform-v2-1`；不使用中文、空格、下划线、日期。中文标题改动不导致 URL 变化；如需改 slug，旧 slug 301 到新 slug（保留 `news_slug_redirects` 或 `news_article_slugs` 历史表，P1）。
 - 分类/标签/专题 slug 与 `news_categories`/`news_tags`/`news_topics` 的 `slug` 一致。
 - 语言前缀严格复用 `localePrefixes.ts`：中文无前缀，en `/en`，de `/de`；不得出现 `/zh`。
-- 所有 URL 使用 `http://rmfood.cn`（现有协议纪律），不混 https/www。
+- 所有 URL 使用 `https://rmfood.cn`（现有协议纪律），不混 https/www。
 
 > 【待确认 D-11】详情 URL 是否要带日期（如 `/news/2026/12/18/...`）？建议**不带**：新闻会更新，带日期会造成“旧文新改”的 URL 语义冲突，且不利于长期引用。日期放在 `datePublished` 与页面元信息中。
 
@@ -828,7 +828,7 @@ draft ──submit──► pending_review ──approve──► approved ─�
 | `frontend/src/pages/home/HomePage.tsx` | 插入 `<NewsStrip />`；不改 Hero 结构 |
 | `frontend/src/pages/home/HomeSEO.tsx` | 可选：为 `/news` 列表增加 SECTION_SEO；详情用独立 `NewsSEO` |
 | `frontend/public/sitemap.xml` | 增加 `/news` 三语列表 URL（详情由动态 sitemap 承担） |
-| `frontend/public/robots.txt` | 增加 `Sitemap: http://rmfood.cn/sitemap-news.xml` |
+| `frontend/public/robots.txt` | 增加 `Sitemap: https://rmfood.cn/sitemap-news.xml` |
 | `deploy/nginx/nginx.conf` 与 `frontend/docker/nginx.conf` | 为 `/news/rss.xml`、`/sitemap-news.xml` 增加代理/重写；如做静态快照，增加 news 子页 location |
 | `frontend/scripts/home-snapshot.mjs` | 仅加入导航/页脚静态文本；不把动态新闻标题写入快照 |
 
@@ -873,7 +873,7 @@ draft ──submit──► pending_review ──approve──► approved ─�
 
 **规则**：
 
-1. 每个语言版本 **canonical 自指**：`http://rmfood.cn/news/foo`、`http://rmfood.cn/en/news/foo`、`http://rmfood.cn/de/news/foo`。
+1. 每个语言版本 **canonical 自指**：`https://rmfood.cn/news/foo`、`https://rmfood.cn/en/news/foo`、`https://rmfood.cn/de/news/foo`。
 2. `hreflang` 只列**真实存在且已发布**的语言版本 + `x-default`（中文）。
 3. 未翻译的语言不输出 `hreflang`，也不生成 URL。
 4. 分类/标签/专题列表页同样按语言自指；若分类名未翻译，该语言分类页可不存在。
@@ -883,16 +883,16 @@ draft ──submit──► pending_review ──approve──► approved ─�
 **示例（中文 + 英文，无德文）**：
 
 ```html
-<link rel="canonical" href="http://rmfood.cn/news/rhein-peptide-platform-v2-1">
-<link rel="alternate" hreflang="zh-CN" href="http://rmfood.cn/news/rhein-peptide-platform-v2-1">
-<link rel="alternate" hreflang="en-US" href="http://rmfood.cn/en/news/rhein-peptide-platform-v2-1-en">
-<link rel="alternate" hreflang="x-default" href="http://rmfood.cn/news/rhein-peptide-platform-v2-1">
+<link rel="canonical" href="https://rmfood.cn/news/rhein-peptide-platform-v2-1">
+<link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/news/rhein-peptide-platform-v2-1">
+<link rel="alternate" hreflang="en-US" href="https://rmfood.cn/en/news/rhein-peptide-platform-v2-1-en">
+<link rel="alternate" hreflang="x-default" href="https://rmfood.cn/news/rhein-peptide-platform-v2-1">
 ```
 
 **英文页 canonical 自指**：
 
 ```html
-<link rel="canonical" href="http://rmfood.cn/en/news/rhein-peptide-platform-v2-1-en">
+<link rel="canonical" href="https://rmfood.cn/en/news/rhein-peptide-platform-v2-1-en">
 ```
 
 **禁止**：英文页 canonical 指向中文页（会被视为重复内容，且用户语言不一致）；中文页 canonical 指向英文页（除非中文是翻译版且英文是原文，需明确）。
@@ -907,7 +907,7 @@ draft ──submit──► pending_review ──approve──► approved ─�
 | `og_description` | 与 `seo_description` 一致 | `seo_description` |
 | `og_image` | 1200×630，绝对 URL，有 alt | 封面裁剪 |
 | `robots` | 已发布 `index,follow,max-image-preview:large`；预览/下线 `noindex,nofollow`；搜索/薄标签 `noindex,follow` | |
-| `canonical` | 自指；无参数；`http://rmfood.cn` | |
+| `canonical` | 自指；无参数；`https://rmfood.cn` | |
 | `article:published_time` | ISO 8601 UTC | `published_at` |
 | `article:modified_time` | ISO 8601 UTC | `updated_at` |
 | `article:section` | 分类本地化名 | 分类 slug |
@@ -923,7 +923,7 @@ draft ──submit──► pending_review ──approve──► approved ─�
   "@type": "NewsArticle",
   "headline": "……",
   "description": "……",
-  "image": ["http://rmfood.cn/uploads/news/2026/12/xxx.webp"],
+  "image": ["https://rmfood.cn/uploads/news/2026/12/xxx.webp"],
   "datePublished": "2026-12-18T02:00:00Z",
   "dateModified": "2026-12-18T02:00:00Z",
   "inLanguage": "zh-CN",
@@ -931,9 +931,9 @@ draft ──submit──► pending_review ──approve──► approved ─�
   "publisher": {
     "@type": "Organization",
     "name": "莱茵分子",
-    "logo": {"@type": "ImageObject", "url": "http://rmfood.cn/logo.png"}
+    "logo": {"@type": "ImageObject", "url": "https://rmfood.cn/logo.png"}
   },
-  "mainEntityOfPage": {"@type": "WebPage", "@id": "http://rmfood.cn/news/foo"},
+  "mainEntityOfPage": {"@type": "WebPage", "@id": "https://rmfood.cn/news/foo"},
   "articleSection": "产品与技术",
   "keywords": ["活性肽", "版本发布"],
   "isAccessibleForFree": true
@@ -946,7 +946,7 @@ draft ──submit──► pending_review ──approve──► approved ─�
 
 - **sitemap**：新增 `GET /sitemap-news.xml`（后端动态生成），只含 `published` 且 `robots` 可索引的文章；每条 `<url>` 含 `loc`、`lastmod`；三语版本用 `xhtml:link rel="alternate" hreflang` 互指；`x-default` 指中文。
 - **列表页**：`/news`、`/en/news`、`/de/news` 加入静态 `sitemap.xml`（低频变化）。
-- **robots**：追加 `Sitemap: http://rmfood.cn/sitemap-news.xml`；不要移除现有 `/sitemap.xml`。
+- **robots**：追加 `Sitemap: https://rmfood.cn/sitemap-news.xml`；不要移除现有 `/sitemap.xml`。
 - **RSS**：每语言独立；只含已发布；摘要不全文；`guid` 用 canonical URL；`pubDate` 用 RFC 822；`lastBuildDate` 最新；`language` 对应 `zh-cn`/`en-us`/`de-de`。
 - **缓存**：sitemap/RSS `max-age=300`；发布/下线后主动失效（P1 可用内部 purge 接口；MVP 靠短 TTL）。
 

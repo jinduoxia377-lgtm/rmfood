@@ -2,13 +2,14 @@
  * DocsPage — 使用文档
  */
 import PublicLayout from './PublicLayout';
+import PageSEO from '@/components/seo/PageSEO';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/shadcn';
 
 const sections = [
   {
     title: '快速开始',
     items: [
-      { q: '如何注册账号？', a: '访问 http://rmfood.cn 点击"免费注册"，使用邮箱或手机号完成注册。科研版永久免费，无需信用卡。' },
+      { q: '如何注册账号？', a: '访问 https://rmfood.cn 点击"免费注册"，使用邮箱或手机号完成注册。科研版永久免费，无需信用卡。' },
       { q: '首次使用需要哪些准备？', a: '注册成功后进入工作台，建议先浏览"配方管理"和"AI 配方对话"两个核心模块。系统提供新手引导教程，约 10 分钟可完成入门。' },
       { q: '是否支持中文界面？', a: '完全支持。RMFOOD 全平台采用中文界面，所有术语均基于药食同源行业标准用语。' },
     ],
@@ -44,9 +45,34 @@ const sections = [
   },
 ];
 
+/**
+ * 文档问答的 FAQPage 结构化数据：与页面可见 Q&A 同源（sections），
+ * 让生成式引擎直接读到「问题-答案」对，而不是仅拿到折叠标题。
+ */
+const DOCS_FAQ_JSON_LD = [
+  {
+    '@type': 'FAQPage',
+    '@id': 'https://rmfood.cn/docs#faq',
+    mainEntity: sections.flatMap((sec) =>
+      sec.items.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    ),
+  },
+];
+
 export default function DocsPage() {
   return (
     <PublicLayout>
+      <PageSEO
+        path="/docs"
+        title="帮助文档 — 莱茵分子 RMFOOD"
+        description="RMFOOD 平台使用文档：快速开始、AI 配方对话、知识图谱、合规引擎、团队协作等核心模块的操作说明与常见问题解答。"
+        keywords="RMFOOD 文档, AI 配方对话, 知识图谱, 合规检测, 团队协作"
+        extraJsonLd={DOCS_FAQ_JSON_LD}
+      />
       <section style={{ background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
         <div className="max-w-4xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-12">
           <span className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-widest block mb-[var(--space-apple-sm)]">使用文档</span>

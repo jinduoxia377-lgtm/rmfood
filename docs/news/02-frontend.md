@@ -706,7 +706,7 @@ interface NewsSEOProps {
 
 | 项 | 现状 | 新闻接入后 | 建议 |
 |---|---|---|---|
-| `frontend/public/sitemap.xml` | 手写静态，仅收录首页/landing/目录等 | **不会自动收录新闻** | 新增 `frontend/scripts/generate-news-sitemap.mjs`（构建后/部署前跑，调公开 API 生成 `dist/sitemap-news.xml`），并在 `robots.txt` 加 `Sitemap: http://rmfood.cn/sitemap-news.xml`；同时更新 `deploy/scripts/sync_robots_sitemap.sh`（该脚本注释说明 robots/sitemap 不进镜像会被 SPA 兜底成假 200） |
+| `frontend/public/sitemap.xml` | 手写静态，仅收录首页/landing/目录等 | **不会自动收录新闻** | 新增 `frontend/scripts/generate-news-sitemap.mjs`（构建后/部署前跑，调公开 API 生成 `dist/sitemap-news.xml`），并在 `robots.txt` 加 `Sitemap: https://rmfood.cn/sitemap-news.xml`；同时更新 `deploy/scripts/sync_robots_sitemap.sh`（该脚本注释说明 robots/sitemap 不进镜像会被 SPA 兜底成假 200） |
 | `home-snapshot.mjs` | 只处理 3 首页 + 5 section × 3 语 | **新闻不在内**，AI 爬虫（GPTBot/ClaudeBot 等不执行 JS）拿到空 `#root` | 三个选项：① 接受（Google 可渲染 JS，GEO 抓取器不行）；② 给 `/news` 列表加构建期静态快照（脚本 fetch 一次 API，产出 `dist[/en|/de]/news/index.html`，nginx 的 `try_files $uri $uri/` 会自动服务，无需改 nginx）；③ 详情页做 Playwright 预渲染（`prerender-landing.mjs` 范式），构建依赖后端，不推荐进 CI。**建议 ②，仅列表页** |
 | `prerender-landing.mjs` | 只跑 `/landing` | 不影响 | 不改 |
 | `landing-guard.mjs` | 只扫 landing 的链接与路由 | 不影响（新闻不进 landing） | 不改；若未来 landing 加新闻入口，必须先把 `/news` 写进 `App.tsx` 的 `path:` 字面量 |

@@ -79,17 +79,30 @@ RUN rm -rf /etc/nginx/conf.d/default.conf /usr/share/nginx/html/*
 COPY --from=prebuilt-dist / /usr/share/nginx/html
 COPY deploy/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY frontend/landing-static/ /usr/share/nginx/html/landing-static/
-# GEO：robots.txt / sitemap.xml 置于 public/（非 dist 构建产物），显式 COPY 保证始终进镜像
-# 供 AI 爬虫（GPTBot/ClaudeBot/PerplexityBot 等）按约定路径抓取；location / 的 try_files 会直接服务
+# GEO 入口：robots.txt / sitemap.xml / llms.txt / llms-full.txt 统一置于 public/（源文件），
+# 生产镜像走「预构建 dist 直出」（prebuilt-dist = frontend/dist，且 dist 被 gitignore），
+# 无法保证 dist 里一定带这四个文件，故在运行时阶段显式 COPY 一次，保证始终进镜像。
+# 供 AI 爬虫（GPTBot/ClaudeBot/PerplexityBot 等）按约定路径抓取：
+#   /robots.txt      → 爬虫指令
+#   /sitemap.xml     → 站点地图
+#   /llms.txt        → LLM 站点摘要（llms.txt 规范，AI 引擎首选的机器可读入口）
+#   /llms-full.txt   → LLM 全文上下文（llms.txt 配套的长文本入口）
+# nginx 侧 deploy/nginx/nginx.conf 对 /llms*.txt 有精确 location（text/plain + 短缓存），
+# 且对 *.txt|xml|json|webmanifest 缺失文件返回 404（而非 SPA 回退假 200）。
+# ⚠️ 必须用 COPY 而非 RUN cp：RUN 在镜像内部执行，看不到构建上下文，`[ -f frontend/public/... ]`
+#    恒为假，只会打印警告而不复制文件（曾踩过此坑）。COPY 在源文件缺失时直接构建失败，这是
+#    期望行为——宁可构建失败也不要静默发布一个缺 GEO 入口的镜像。
 COPY frontend/public/robots.txt  /usr/share/nginx/html/robots.txt
 COPY frontend/public/sitemap.xml /usr/share/nginx/html/sitemap.xml
+COPY frontend/public/llms.txt    /usr/share/nginx/html/llms.txt
+COPY frontend/public/llms-full.txt /usr/share/nginx/html/llms-full.txt
 
 RUN chown -R nginx:nginx /usr/share/nginx/html && \
     chmod -R 755 /usr/share/nginx/html && \
     mkdir -p /var/log/nginx /var/cache/nginx && \
     chown -R nginx:nginx /var/log/nginx /var/cache/nginx
 
-EXPOSE 80
+EXPOSE 80 443
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD wget -qO- http://127.0.0.1/health || exit 1

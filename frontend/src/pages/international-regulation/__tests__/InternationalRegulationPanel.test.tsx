@@ -28,7 +28,15 @@ vi.mock('@/api/internationalRegulation', () => ({
   sync: vi.fn(),
 }))
 
+vi.mock('@/api/peptideRegulation', () => ({
+  getPeptideStats: vi.fn(),
+  listPeptideSubstances: vi.fn(),
+  getPeptideSubstance: vi.fn(),
+  syncPeptideSubstances: vi.fn(),
+}))
+
 import { getSources, getStats, listRecords } from '@/api/internationalRegulation'
+import { getPeptideStats, listPeptideSubstances } from '@/api/peptideRegulation'
 
 const mockGetStats = vi.mocked(getStats)
 const mockGetSources = vi.mocked(getSources)
@@ -168,5 +176,60 @@ describe('InternationalRegulationPanel', () => {
         expect.objectContaining({ topic: 'peptide' }),
       )
     })
+  })
+
+  it('可切换到多肽物质视图并渲染物质矩阵', async () => {
+    mockGetStats.mockResolvedValue({ total: 0, by_source: {}, by_topic: {}, last_sync: null })
+    mockGetSources.mockResolvedValue([])
+    mockListRecords.mockResolvedValue({ items: [], total: 0, limit: 20, offset: 0 })
+    vi.mocked(getPeptideStats).mockResolvedValue({
+      total: 1,
+      by_category: { collagen: 1 },
+      by_jurisdiction: { us: 1 },
+      by_route: { gras: 1 },
+      last_sync: null,
+    })
+    vi.mocked(listPeptideSubstances).mockResolvedValue({
+      items: [
+        {
+          code: 'collagen-peptide',
+          name_zh: '胶原蛋白肽',
+          name_en: 'Collagen peptide',
+          category: 'collagen',
+          synonyms: [],
+          source_protein: null,
+          typical_mw: null,
+          notes: null,
+          entries: [
+            {
+              substance_code: 'collagen-peptide',
+              jurisdiction: 'us',
+              route: 'gras',
+              status: 'notified',
+              legal_basis: 'FDA GRAS Notice GRN 1171',
+              official_url: 'https://example.test/gras/1171',
+              evidence_quote: 'Collagen polypeptide',
+              evidence_summary: 'FDA has no questions',
+              details: {},
+              retrieval_method: 'curated_citation',
+              retrieved_at: '2026-12-23T11:00:00+08:00',
+              source_version: '2026-12-23',
+              license_note: 'Public domain',
+              content_hash: 'a'.repeat(64),
+            },
+          ],
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    })
+
+    renderPanel()
+
+    fireEvent.click(await screen.findByRole('button', { name: '多肽物质' }))
+
+    expect(await screen.findByText('胶原蛋白肽')).toBeInTheDocument()
+    expect(screen.getByText('已备案')).toBeInTheDocument()
   })
 })

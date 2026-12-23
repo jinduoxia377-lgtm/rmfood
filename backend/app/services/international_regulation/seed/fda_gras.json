@@ -1,7 +1,80 @@
 {
-  "retrieved_at": "2026-12-22T00:00:00+08:00",
+  "retrieved_at": "2026-12-23T20:30:00+08:00",
   "source_url": "https://www.fda.gov/food/generally-recognized-safe-gras/gras-notice-inventory",
   "license_note": "U.S. FDA public GRAS notice inventory; U.S. Government work, not subject to copyright in the United States.",
-  "note": "No records were ingested because the live source was unreachable or did not return a parseable JSON list from the build environment. Records must only be added from official FDA publications, with a citation and retrieval date.",
-  "records": []
+  "records": [
+    {
+      "external_id": "GRN-21",
+      "record_type": "gras_notice",
+      "topic": "peptide",
+      "title": "FDA GRAS Notice GRN 21 — Pork collagen（猪胶原，肉制品黏结剂）",
+      "substance": "Pork collagen",
+      "substance_synonyms": [
+        "collagen",
+        "collagen peptide",
+        "胶原蛋白肽",
+        "水解胶原蛋白"
+      ],
+      "status": "FDA has no questions",
+      "decision_date": "1999-07-29",
+      "summary": "FDA GRAS 通知 GRN 21（1999-07-29 结案）：猪胶原（Pork collagen），拟用于肉制品作黏结剂与除水剂，用量 1.0–3.5%；通知方 AMFC, Inc.，依据科学程序；FDA 回复「FDA has no questions」。",
+      "details": {
+        "jurisdiction": "United States",
+        "grn_number": 21,
+        "notifier": "AMFC, Inc.",
+        "notifier_address": "2325 North Loop Drive; Ames, IA 50010",
+        "intended_use": "Use in meat products as a binder and purge reducing agent at levels of 1.0 to 3.5 percent",
+        "basis": "Scientific procedures",
+        "date_of_filing": "Apr 26, 1999",
+        "date_of_closure": "Jul 29, 1999",
+        "fda_letter": "FDA has no questions",
+        "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=21",
+        "notice_pdf_url": "https://wayback.archive-it.org/7993/20171031055001/https://www.fda.gov/downloads/Food/IngredientsPackagingLabeling/GRAS/NoticeInventory/ucm264595.pdf",
+        "applies_to": [
+          "胶原蛋白肽（猪胶原，水解胶原蛋白）"
+        ],
+        "verified_from": "FDA GRAS Notice Inventory 详情页 https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=21（2026-12-23 核对）"
+      },
+      "source_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=21",
+      "source_version": "2026-12-23",
+      "license_note": "U.S. FDA public GRAS notice inventory; U.S. Government work, not subject to copyright in the United States."
+    },
+    {
+      "external_id": "GRN-1171",
+      "record_type": "gras_notice",
+      "topic": "peptide",
+      "title": "FDA GRAS Notice GRN 1171 — Collagen polypeptide produced by Escherichia coli K-12 S9188",
+      "substance": "Collagen polypeptide produced by Escherichia coli K-12 S9188",
+      "substance_synonyms": [
+        "collagen polypeptide",
+        "collagen peptide",
+        "胶原多肽",
+        "胶原蛋白肽"
+      ],
+      "status": "FDA has no questions",
+      "decision_date": "2024-10-22",
+      "summary": "FDA GRAS 通知 GRN 1171（2024-10-22 结案）：由大肠杆菌 K-12 S9188 生产的胶原多肽（Collagen polypeptide），拟用作各类食品中的胶原多肽来源（最高用量按答复函 Table 1）；通知方 Geltor, Inc.，依据科学程序；FDA 回复「FDA has no questions」。",
+      "details": {
+        "jurisdiction": "United States",
+        "grn_number": 1171,
+        "notifier": "Geltor, Inc.",
+        "notifier_address": "5400 Hollis Street; Emeryville, CA 94608",
+        "intended_use": "Intended for use as a source of collagen polypeptides in various foods at the maximum use levels specified in Table 1 of the response letter.",
+        "basis": "Scientific procedures",
+        "date_of_closure": "Oct 22, 2024",
+        "fda_letter": "FDA has no questions (in PDF) (248 kB)",
+        "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1171",
+        "notice_pdf_url": "https://downloads.regulations.gov/FDA-2025-N-1927-0014/attachment_1.pdf",
+        "letter_pdf_url": "https://www.fda.gov/media/186898/download",
+        "applies_to": [
+          "胶原蛋白肽（胶原多肽 / collagen polypeptide）"
+        ],
+        "verified_from": "FDA GRAS Notice Inventory 详情页 https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1171（2026-12-23 核对）"
+      },
+      "source_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1171",
+      "source_version": "2026-12-23",
+      "license_note": "U.S. FDA public GRAS notice inventory; U.S. Government work, not subject to copyright in the United States."
+    }
+  ],
+  "note": "Collagen-related FDA GRAS Notices verified from the official FDA GRAS Notice Inventory detail pages (fetched 2026-12-23). Inventory search for 'collagen' returned GRN 1171, GRN 1046 (collagenase enzyme preparation) and GRN 21; GRN 21 and GRN 1171 are recorded here, GRN 1046 is an enzyme preparation and is not a collagen peptide."
 }

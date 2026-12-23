@@ -28,6 +28,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Mail } from 'lucide-react';
 import HomeSEO from './HomeSEO';
 import { useReveal } from './useReveal';
+import { useHomeKpis, formatKpiValue, type HomeKpisState } from './useHomeKpis';
+import { KpiSnapshotNote } from './KpiSnapshotNote';
 import { HomeNav } from './HomeChrome';
 import SiteFooter from '@/components/layout/SiteFooter';
 import './HomePage.css';
@@ -62,11 +64,14 @@ import './sections/hero-evidence.css';
 import './sections/plate.css';
 /* 图形语言（能力微图形 + 调度拓扑）：同样晚于构图层，它要覆盖 .hp-cp-index 的对齐声明。 */
 import './graphics/home-graphics.css';
+/* Hero Orbit 14 × 黄芪案例（已核验：黄芪 → 4 化合物；轨迹真实 CSS 动画）。必须晚于构图层。 */
+import './hero/hero-orbit.css';
 
 // ── Hero ───────────────────────────────────────────────────────
 /* 阶段 3-6：旗舰图形（节点/边数据 + SVG 结构 + 移动端替代带）拆到 hero/HeroIllustration.tsx。
    这里只留编排 —— 改一句首屏文案不该滚过 200 行 SVG。 */
-import { MoleculeVisual, HeroMotifBand } from './hero/HeroIllustration';
+import { HeroMotifBand } from './hero/HeroIllustration';
+import { OrvitVisual } from './hero/OrvitVisual';
 /* ── Hero 旗舰图形：实体—关联结构图 ──────────────────────────────
    三条编码互不重叠，且都不依赖文字（页面是三语的，SVG 里不能写死中文；
    含义由 <figcaption> 承担，那串文案本身已走 i18n）：
@@ -83,7 +88,7 @@ import { MoleculeVisual, HeroMotifBand } from './hero/HeroIllustration';
    完整六项仍在 #hp-data-foundation。 */
 const EVIDENCE_INDEXES = [0, 1, 2] as const;
 
-function Hero() {
+function Hero({ kpiState }: { kpiState: HomeKpisState }) {
   const { t } = useTranslation();
   /* 2026-12：登录用户也能看到首页后，首屏主 CTA 不能再喊「申请准入」——
      他早已通过准入，点下去会被 GuestGuard 直接弹回 /dashboard（多一次跳转闪屏），
@@ -143,9 +148,9 @@ function Hero() {
               右栏只保留图版注，且改成真正的 <figcaption>：
               figure 因此不再需要 aria-label，可访问名由图注自动提供。 */}
           <figcaption className="hp-hero-folio">
-            {t('pages.home.hero.motifCaption')}
+            {t('pages.home.hero.case.caption')}
           </figcaption>
-          <MoleculeVisual />
+          <OrvitVisual />
         </figure>
       </div>
       {/* 阶段 2-1：首屏证据条。
@@ -155,21 +160,29 @@ function Hero() {
           <dl> 语义：数值是 name 的定义，读屏会读成「TCMSP 中药材，612 味」。 */}
       <div className="max-w-6xl mx-auto px-6 lg:px-8">
         <dl className="hp-hero-evidence">
-          {EVIDENCE_INDEXES.map((i) => (
-            <div key={i} className="hp-hero-evidence__item">
-              <dt className="hp-hero-evidence__name">
-                {t(`pages.home.hero.evidence.items.${i}.name`)}
-              </dt>
-              <dd className="hp-hero-evidence__value">
-                <span className="hp-hero-evidence__num">
-                  {t(`pages.home.hero.evidence.items.${i}.value`)}
-                </span>
-                <span className="hp-hero-evidence__unit">
-                  {t(`pages.home.hero.evidence.items.${i}.unit`)}
-                </span>
-              </dd>
-            </div>
-          ))}
+          {EVIDENCE_INDEXES.map((i) => {
+            const liveNum = kpiState.isLive && kpiState.kpis
+              ? (i === 0 ? kpiState.kpis.tcmHerbs : i === 1 ? kpiState.kpis.peptides : kpiState.kpis.graphNodes)
+              : null;
+            const valueText = liveNum !== null
+              ? formatKpiValue(liveNum)
+              : t(`pages.home.hero.evidence.items.${i}.value`);
+            return (
+              <div key={i} className="hp-hero-evidence__item">
+                <dt className="hp-hero-evidence__name">
+                  {t(`pages.home.hero.evidence.items.${i}.name`)}
+                </dt>
+                <dd className="hp-hero-evidence__value">
+                  <span className="hp-hero-evidence__num">
+                    {valueText}
+                  </span>
+                  <span className="hp-hero-evidence__unit">
+                    {t(`pages.home.hero.evidence.items.${i}.unit`)}
+                  </span>
+                </dd>
+              </div>
+            );
+          })}
         </dl>
         <p className="hp-hero-evidence__note">
           {t('pages.home.hero.evidence.note')}{' '}
@@ -177,6 +190,7 @@ function Hero() {
             {t('pages.home.hero.evidence.link')}
           </a>
         </p>
+        <KpiSnapshotNote state={kpiState} className="hp-hero-evidence__snapshot" />
       </div>
     </section>
   );
@@ -292,6 +306,7 @@ function ActMark({ act }: { act: ActKey }) {
 export default function HomePage() {
   const { t } = useTranslation();
   const mainRef = useReveal<HTMLElement>();
+  const kpiState = useHomeKpis();
   /* 底色仍由内联样式承载（--bg-canvas）。P2-1 曾改为样式表驱动以铺纸纹，
      用户反馈观感不佳后已撤回，内联写法原样恢复。 */
   return (
@@ -313,7 +328,7 @@ export default function HomePage() {
       </a>
       <HomeNav />
       <main id="hp-main" className="hp-home" ref={mainRef} tabIndex={-1}>
-        <Hero />
+        <Hero kpiState={kpiState} />
         {/* 三层章回：据（凭据）→ 术（方法）→ 合（同行）。
             幕标必须是 section 的**同级前驱**，才能坐在「上一节 padB」之后的缝里、
             且只用自己的底距；若塞进 section 内部，会被该节 padT 推下去变成偏挂。
@@ -324,7 +339,7 @@ export default function HomePage() {
             5 个入口由页脚吸收（constants/footerNav.ts），故此处不再需要出口。 */}
         <div className="hp-act">
           <ActMark act="evidence" />
-          <DataFoundationSection />
+          <DataFoundationSection kpiState={kpiState} />
         </div>
         <div className="hp-act">
           <ActMark act="craft" />

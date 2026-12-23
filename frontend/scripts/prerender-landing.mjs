@@ -58,7 +58,7 @@ const MIME = {
 /**
  * 医疗免责（YMYL 硬合规）固定尾巴 —— 与手写静态页 #compliance-notice 逐字一致。
  * React 渲染的 /landing 无此 section；作为发布面必须常驻，故内置为常量。
- * 守协议 http://rmfood.cn（页脚）、不改文案。
+ * 守协议 https://rmfood.cn（页脚）、不改文案。
  */
 const COMPLIANCE_NOTICE = `    <!-- 医疗免责（YMYL 硬合规：发布方 + 日期） -->
     <section id="compliance-notice">

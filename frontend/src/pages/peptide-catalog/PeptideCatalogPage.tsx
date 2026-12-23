@@ -16,9 +16,12 @@
  * 这些表随 `_meta` 由 `loadPeptideCatalogMeta()` 单独加载；`_meta` 缺失时该查询失败，
  * 说明区降级为不渲染表格，不影响条目列表。
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ArrowUp } from 'lucide-react';
+import EvidenceTierGauge from '@/components/catalog/EvidenceTierGauge';
+import { EVIDENCE_TIER_MAX, type EvidenceTierRank } from '@/pages/peptide-catalog/evidenceTier';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPeptideCatalog } from '@/api/catalog';
 import { usePublicPeptideCategories } from '@/api/publicPeptideCatalog';
@@ -36,7 +39,9 @@ import CatalogHeader from '@/components/catalog/CatalogHeader';
 import CatalogSearchBar from '@/components/catalog/CatalogSearchBar';
 import CatalogCategoryRail from '@/components/catalog/CatalogCategoryRail';
 import CatalogCard from '@/components/catalog/CatalogCard';
+import PageSEO from '@/components/seo/PageSEO';
 import PeptideFamilyView from './PeptideFamilyView';
+import { PEPTIDE_FAMILY_LINKS, PEPTIDE_UNMAPPED_REASON } from './peptideFamilyLinks';
 import type { CatalogCategory } from '@/types/catalog';
 import '@/styles/components/catalog-peptide.css';
 
@@ -172,6 +177,17 @@ export default function PeptideCatalogPage() {
     }));
   }, [data, categoryId, debouncedKeyword, translation]);
 
+  /**
+   * 关键词命中的各分组条数：筛选条上的数字要跟着检索变，
+   * 否则输入 ACE 后结果只剩 8 条、chip 仍写「全部 60 / 乳源 5」。
+   * 这里只按关键词过滤、不带分类筛选，避免选中某类后其它类都显示 0。
+   */
+  const matchedCountByCategory = useMemo(() => {
+    if (!data) return null;
+    const matched = filterCatalogCategories(data, null, searchCatalogItems(data, debouncedKeyword));
+    return new Map(matched.map((category) => [category.catalogCategoryId, category.catalogCategoryItems.length]));
+  }, [data, debouncedKeyword]);
+
   const railOptions = useMemo(
     () =>
       data
@@ -179,10 +195,12 @@ export default function PeptideCatalogPage() {
             id: category.catalogCategoryId,
             // 五个来源分区直接用界面分区文案（三语齐全）；未知分类才回退数据英文名/中文名
             name: categoryNameOf(category, isZh, t).text,
-            count: category.catalogCategoryItems.length,
+            count:
+              matchedCountByCategory?.get(category.catalogCategoryId) ??
+              category.catalogCategoryItems.length,
           }))
         : [],
-    [data, isZh, t],
+    [data, isZh, t, matchedCountByCategory],
   );
 
   const metaLang = translation ? i18n.language : 'zh-CN';
@@ -198,12 +216,44 @@ export default function PeptideCatalogPage() {
     { label: t(`${NS}.statVersion`), value: data?.catalogDatasetVersion ?? '—' },
   ];
 
-  const legendLevels = [
-    { key: 'clinical', text: t(`${NS}.evidenceClinical`) },
-    { key: 'rct', text: t(`${NS}.evidenceRct`) },
-    { key: 'limited', text: t(`${NS}.evidenceLimited`) },
-    { key: 'preclinical', text: t(`${NS}.evidencePreclinical`) },
+  /**
+   * 刊头只留四档短名（与卡片证据档标签同一套词），并带等级刻度：
+   * 顺序就是档位高低，4 段刻度让「临床已证实」与「仅临床前研究」一眼可数，
+   * 不必再靠四个语义色去猜哪个更强。长定义只在「数据说明」的证据等级表里讲。
+   */
+  const tierChips = [
+    { key: 'clinical', rank: 4 as EvidenceTierRank, short: t(`${NS}.evidenceTierClinical`) },
+    { key: 'rct', rank: 3 as EvidenceTierRank, short: t(`${NS}.evidenceTierRct`) },
+    { key: 'limited', rank: 2 as EvidenceTierRank, short: t(`${NS}.evidenceTierLimited`) },
+    { key: 'preclinical', rank: 1 as EvidenceTierRank, short: t(`${NS}.evidenceTierPreclinical`) },
   ];
+
+  /** 数据集总条数：筛选时用于「x 条（共 y 条）」 */
+  const totalCount = data ? countCatalogItems(data) : 0;
+
+  /**
+   * 家族视图的分组条数。
+   *
+   * 家族关联是人工编排的边，不是数据自带关系；若只数「已挂家族」的条目，
+   * 结果计数会与页面上真正渲染出的卡片数不一致（此前 60 vs 47）。
+   * 这里按渲染口径算：已挂家族 + 未归入家族，两者相加必须等于数据集总数。
+   */
+  const familyCounts = useMemo(() => {
+    if (!data) return { mapped: 0, unmapped: 0, total: 0 };
+    const allCodes = new Set(
+      data.catalogCategories.flatMap((category) =>
+        category.catalogCategoryItems.map((item) => item.catalogItemCode),
+      ),
+    );
+    const mapped = new Set<string>();
+    for (const [code, links] of Object.entries(PEPTIDE_FAMILY_LINKS)) {
+      if (links.length > 0 && allCodes.has(code)) mapped.add(code);
+    }
+    const unmapped = new Set(
+      Object.keys(PEPTIDE_UNMAPPED_REASON).filter((code) => allCodes.has(code) && !mapped.has(code)),
+    );
+    return { mapped: mapped.size, unmapped: unmapped.size, total: allCodes.size };
+  }, [data]);
 
   const localizedMeta = useMemo(() => {
     if (!meta || !translation) return meta;
@@ -257,13 +307,51 @@ export default function PeptideCatalogPage() {
     ? railOptions.find((option) => option.id === categoryId)?.name ?? ''
     : '';
 
+  // 「数据说明」折叠区由页面控制开合：刊头与结果行的深链要先打开它再滚动，
+  // 否则锚点落到一个 display:none 的容器里（此前桌面端链接被隐藏、移动端点开无反应）
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [showBackTop, setShowBackTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackTop(window.scrollY > 720);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollToId = (id: string) => {
+    window.requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  };
+
+  /** 四档定义深链：展开数据说明并滚到证据等级表 */
+  const openEvidenceTable = () => {
+    setNotesOpen(true);
+    scrollToId('evidence-grade-table');
+  };
+
+  /** 数据说明深链：展开并滚到区块起点 */
+  const openNotes = () => {
+    setNotesOpen(true);
+    scrollToId('peptide-catalog-notes');
+  };
+
   return (
     <div className="catalog-page catalog-page--peptide">
+      {/* GEO：目录页三语各有独立 URL，canonical 自指 + hreflang 互指（PageSEO localized） */}
+      <PageSEO
+        path={ROUTE}
+        localized
+        title={t(`${NS}.title`)}
+        description={t(`${NS}.subtitle`)}
+        keywords={t(`${NS}.title`)}
+        type="CollectionPage"
+      />
       <CatalogHeader
         variant="editorial"
         eyebrow={t(`${NS}.eyebrow`)}
         composition={t(`${NS}.composition`)}
-        caveat={t(`${NS}.evidenceCaveat`)}
         title={t(`${NS}.title`)}
         subtitle={t(`${NS}.subtitle`)}
         stats={stats}
@@ -271,21 +359,39 @@ export default function PeptideCatalogPage() {
         sourceValue={translation?.meta.datasetSource || data?.catalogDatasetSource || '—'}
         sourceLang={translation?.meta.datasetSource ? i18n.language : 'zh-CN'}
       >
+        {/* 合规提示常驻：证据档只表示研究证据强度，不等于中国可标功效 */}
+        <p className="catalog-legend__caveat">{t(`${NS}.evidenceCaveat`)}</p>
+
         <div className="catalog-legend">
-          <h2 className="catalog-legend__title">{t(`${NS}.evidenceLegendTitle`)}</h2>
-          <p className="catalog-legend__body">{t(`${NS}.evidenceLegendBody`)}</p>
+          <div className="catalog-legend__head">
+            <h2 className="catalog-legend__title">{t(`${NS}.evidenceLegendTitle`)}</h2>
+            <button type="button" className="catalog-legend__jump" onClick={openEvidenceTable}>
+              {t(`${NS}.notesJumpEvidence`)}
+            </button>
+          </div>
           <ul className="catalog-legend__list">
-            {legendLevels.map((level) => (
-              <li key={level.key} className="catalog-legend__item">
-                <span className={`catalog-legend__dot catalog-legend__dot--${level.key}`} aria-hidden="true" />
-                {level.text}
+            {tierChips.map((level) => (
+              <li
+                key={level.key}
+                className="ev-tier catalog-legend__item"
+                data-tier-rank={level.rank}
+              >
+                <EvidenceTierGauge
+                  rank={level.rank}
+                  size="md"
+                  srLabel={t(`${NS}.tierRankSr`, { rank: level.rank })}
+                />
+                <span className="ev-tier__name">{level.short}</span>
               </li>
             ))}
           </ul>
         </div>
       </CatalogHeader>
 
-      <div className="catalog-toolbar">
+      <div
+        className={`catalog-toolbar${view === 'source' ? ' catalog-toolbar--sticky' : ''}`}
+        aria-busy={isLoading || keyword !== debouncedKeyword}
+      >
         <div className="catalog-toolbar__row">
           <CatalogSearchBar
             value={keyword}
@@ -322,18 +428,27 @@ export default function PeptideCatalogPage() {
             label={t(`${NS}.filterLabel`)}
           />
         ) : null}
-      </div>
-
-      {data ? (
-        <div className="catalog-resultbar">
-          <div className="catalog-resultbar__left">
-            <p className="catalog-resultbar__count" role="status" aria-live="polite">
-              {t(`${NS}.resultCount`, { count: matchedCount })}
-            </p>
-            <a className="catalog-resultbar__notes" href="#peptide-catalog-notes-title">
-              {t(`${NS}.evidenceLegendTitle`)}
-            </a>
-          </div>
+        {/* 结果行：唯一一处 live region；条数、当前筛选与数据说明入口都收在这一行 */}
+        <div className="catalog-toolbar__meta">
+          <p className="catalog-resultbar__count" role="status" aria-live="polite">
+            {isLoading
+              ? t(`${NS}.loadingCatalog`)
+              : keyword !== debouncedKeyword
+                ? t(`${NS}.searching`)
+                : view === 'family'
+                  ? t(`${NS}.familyResultCount`, {
+                      total: familyCounts.total,
+                      mapped: familyCounts.mapped,
+                      unmapped: familyCounts.unmapped,
+                    })
+                  : categoryId
+                    ? t(`${NS}.resultCountFiltered`, {
+                        name: activeCategoryName,
+                        count: matchedCount,
+                        total: totalCount,
+                      })
+                    : t(`${NS}.resultCount`, { count: matchedCount })}
+          </p>
           {view === 'source' && categoryId ? (
             <div className="catalog-resultbar__filter">
               <span className="catalog-resultbar__chip">{activeCategoryName}</span>
@@ -346,15 +461,27 @@ export default function PeptideCatalogPage() {
               </button>
             </div>
           ) : null}
+          <a
+            className="catalog-resultbar__notes"
+            href="#peptide-catalog-notes"
+            onClick={(event) => {
+              event.preventDefault();
+              openNotes();
+            }}
+          >
+            {t(`${NS}.notesJump`)}
+          </a>
         </div>
-      ) : null}
+      </div>
 
       {isLoading ? (
-        <div className="catalog-state">
+        // 加载态必须有可读出的状态：此前只有 8 个骨架块，读屏拿不到任何信息
+        <div className="catalog-state" role="status" aria-live="polite" aria-busy="true">
+          <p className="catalog-state__text">{t(`${NS}.loadingCatalog`)}</p>
           <CardSkeleton count={8} />
         </div>
       ) : isError ? (
-        <div className="catalog-state">
+        <div className="catalog-state" role="alert">
           <EmptyState
             variant="error"
             title={t(`${NS}.errorTitle`)}
@@ -366,17 +493,33 @@ export default function PeptideCatalogPage() {
         <div className="catalog-state">
           <EmptyState
             title={t(`${NS}.emptyTitle`)}
-            description={t(`${NS}.emptyDesc`)}
+            description={
+              debouncedKeyword
+                ? t(`${NS}.emptyDescQuery`, { query: debouncedKeyword })
+                : t(`${NS}.emptyDesc`)
+            }
             action={
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setKeyword('');
-                  setCategoryId(null);
-                }}
-              >
-                {t(`${NS}.clearSearchAction`)}
-              </Button>
+              <div className="catalog-state__actions">
+                {debouncedKeyword ? (
+                  <Button variant="outline" onClick={() => setKeyword('')}>
+                    {t(`${NS}.clearKeywordAction`)}
+                  </Button>
+                ) : null}
+                {categoryId ? (
+                  <Button variant="outline" onClick={() => setCategoryId(null)}>
+                    {t(`${NS}.clearFilters`)}
+                  </Button>
+                ) : null}
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setKeyword('');
+                    setCategoryId(null);
+                  }}
+                >
+                  {t(`${NS}.clearSearchAction`)}
+                </Button>
+              </div>
             }
           />
         </div>
@@ -436,6 +579,8 @@ export default function PeptideCatalogPage() {
                         lang={i18n.language}
                         openLabel={t(`${NS}.openEntry`)}
                         sourceLabel={t(`${NS}.sourcePrefix`)}
+                        tierLabel={t(`${NS}.cardTierLabel`)}
+                        tierSrLabel={t(`${NS}.tierRankSr`)}
                         // 多肽数据里的 catalogItemAlias 存的是「代表序列/组成」，不是别名；
                         // 序列已在详情 fact 组展示，列表卡不再以「别名」语义重复展示。
                         showAlias={false}
@@ -450,13 +595,21 @@ export default function PeptideCatalogPage() {
       )}
 
       {data ? (
-        <section className="catalog-notes" aria-labelledby="peptide-catalog-notes-title">
+        <section
+          id="peptide-catalog-notes"
+          className="catalog-notes"
+          aria-labelledby="peptide-catalog-notes-title"
+        >
           <h2 id="peptide-catalog-notes-title" className="catalog-notes__title">
             {t(`${NS}.dataNotesTitle`)}
           </h2>
 
           {/* 口径与来源属附录：默认收起，不再横在条目列表与家族视图之间 */}
-          <details className="catalog-notes__fold">
+          <details
+            className="catalog-notes__fold"
+            open={notesOpen}
+            onToggle={(event) => setNotesOpen((event.currentTarget as HTMLDetailsElement).open)}
+          >
             <summary className="catalog-notes__fold-summary">
               {t(`${NS}.dataNotesToggle`)}
             </summary>
@@ -538,8 +691,10 @@ export default function PeptideCatalogPage() {
           ) : null}
 
           {evidenceLegend.length > 0 ? (
-            <div className="catalog-notes__block">
+            <div className="catalog-notes__block" id="evidence-grade-table">
               <h3 className="catalog-notes__block-title">{t(`${NS}.evidenceGradeTableTitle`)}</h3>
+              {/* 四档的完整定义只在这里讲一次；刊头只留短名与合规提示 */}
+              <p className="catalog-notes__scope">{t(`${NS}.evidenceLegendBody`)}</p>
               <NotesTable label={t(`${NS}.evidenceGradeTableTitle`)} wide="evidence">
                 <thead>
                   <tr>
@@ -552,7 +707,20 @@ export default function PeptideCatalogPage() {
                 <tbody>
                   {evidenceLegend.map((entry, index) => (
                     <tr key={`${entry.catalogEvidenceGrade}-${index}`}>
-                      <td lang={metaLang}>{translation?.tags[entry.catalogEvidenceGrade] ?? entry.catalogEvidenceGrade}</td>
+                      <td
+                        lang={metaLang}
+                        className="ev-tier catalog-notes__grade"
+                        data-tier-rank={(EVIDENCE_TIER_MAX - index) as EvidenceTierRank}
+                      >
+                        <EvidenceTierGauge
+                          rank={(EVIDENCE_TIER_MAX - index) as EvidenceTierRank}
+                          size="sm"
+                          srLabel={t(`${NS}.tierRankSr`, { rank: EVIDENCE_TIER_MAX - index })}
+                        />
+                        <span className="ev-tier__name">
+                          {translation?.tags[entry.catalogEvidenceGrade] ?? entry.catalogEvidenceGrade}
+                        </span>
+                      </td>
                       <td lang={metaLang}>{entry.catalogEvidenceMeaning}</td>
                       <td lang={metaLang}>{entry.catalogEvidenceChinaClaimable}</td>
                       <td lang={metaLang}>{entry.catalogEvidenceHandling}</td>
@@ -647,6 +815,18 @@ export default function PeptideCatalogPage() {
         </section>
       ) : null}
 
+      {/* 60 条卡片约 6 300px（移动端 18 000px），滚到底后给一个回顶按钮 */}
+      {showBackTop ? (
+        <button
+          type="button"
+          className="catalog-backtop-list"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label={t(`${NS}.backToTopList`)}
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+          <span>{t(`${NS}.backToTopList`)}</span>
+        </button>
+      ) : null}
     </div>
   );
 }

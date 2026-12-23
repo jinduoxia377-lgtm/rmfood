@@ -77,6 +77,14 @@
   color: var(--text-tertiary);
 }
 
+#hp-main.hp-home .hp-hero-evidence__snapshot {
+  margin: 8px 0 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body, 1.7);
+  color: var(--text-tertiary);
+  letter-spacing: 0;
+}
+
 #hp-main.hp-home .hp-hero-evidence__link {
   color: var(--color-primary);
   text-decoration: none;

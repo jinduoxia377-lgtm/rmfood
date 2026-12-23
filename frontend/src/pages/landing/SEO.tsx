@@ -20,12 +20,12 @@ import { buildPeptideItemList } from './data/peptideItemList';
 // 共享 head 助手（与 HomeSEO 共用，见 components/seo/head.ts）
 import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
 import { LOCALE_CODES, localePrefix } from '@/i18n/localePrefixes';
+import { SITE_ORIGIN } from '@/config/site';
 
 // ── 基础元信息 ──────────────────────────────────────────────────
-// ⚠️ 协议必须是 http：实测 https 443 完全不可达(status=000)，只有 http 可访问。
-//    首页（/）持有站点级 canonical http://rmfood.cn/；本促销落地页已移至 /landing，
-//    故 canonical / og:url 统一改为 http://rmfood.cn/landing，避免与首页争抢根 canonical。
-const LANDING_URL = 'http://rmfood.cn/landing';
+// 站点源统一由 config/site.ts 提供（apex + https）。首页（/）持有站点级 canonical；
+// 本促销落地页在 /landing，故 canonical / og:url 指向 `${SITE_ORIGIN}/landing`，避免与首页争抢根 canonical。
+const LANDING_URL = `${SITE_ORIGIN}/landing`;
 // 站点名/描述/关键词已全部改由 i18n（pages.landing.seo.*）提供，此处不再保留中文常量，
 // 否则三语页会出现「英文页 meta 来自中文常量」的回退路径。
 const SITE_AUTHOR = '莱茵分子研发团队';
@@ -38,12 +38,12 @@ const JSON_LD = {
     // Organization
     {
       '@type': 'Organization',
-      '@id': 'http://rmfood.cn/#organization',
+      '@id': 'https://rmfood.cn/#organization',
       name: '莱茵分子',
-      url: 'http://rmfood.cn/',
+      url: 'https://rmfood.cn/',
       logo: {
         '@type': 'ImageObject',
-        url: 'http://rmfood.cn/logo.png',
+        url: 'https://rmfood.cn/logo.png',
         width: 512,
         height: 512,
       },
@@ -65,7 +65,7 @@ const JSON_LD = {
     // 此处仅保留落地页内容相关的 SoftwareApplication + FAQ + HowTo + Dataset + ItemList）
     {
       '@type': 'SoftwareApplication',
-      '@id': 'http://rmfood.cn/landing#software',
+      '@id': 'https://rmfood.cn/landing#software',
       name: '莱茵分子 AI 配方研发平台',
       url: LANDING_URL,
       applicationCategory: 'MedicalApplication',
@@ -93,7 +93,7 @@ const JSON_LD = {
     // FAQPage — 由 faqs.ts 单一来源生成，保证与页面 FAQ 100% 一致
     {
       '@type': 'FAQPage',
-      '@id': 'http://rmfood.cn/landing#faq',
+      '@id': 'https://rmfood.cn/landing#faq',
       mainEntity: faqs.map((q) => ({
         '@type': 'Question',
         name: i18n.t(q.qKey),
@@ -106,7 +106,7 @@ const JSON_LD = {
     // HowTo — 5 步研发全链路（来自 pipeline.ts 真实工作流）
     {
       '@type': 'HowTo',
-      '@id': 'http://rmfood.cn/landing#pipeline',
+      '@id': 'https://rmfood.cn/landing#pipeline',
       name: '药食同源配方研发全链路',
       description: '从想法到配方的端到端五步研发流程：配方设计 → 安全合规 → 实验验证 → COA 出具 → 学术报告。',
       step: pipelineSteps.map((s, i) => ({
@@ -120,12 +120,12 @@ const JSON_LD = {
     // Dataset — 把 6 大真实数据源结构化为可被 AI 引用的证据来源
     ...dataSources.map((ds) => ({
       '@type': 'Dataset',
-      '@id': `http://rmfood.cn/#dataset-${ds.id}`,
+      '@id': `https://rmfood.cn/#dataset-${ds.id}`,
       name: ds.name,
       alternateName: ds.subtitle,
       description: ds.desc,
       isAccessibleForFree: true,
-      creator: { '@id': 'http://rmfood.cn/#organization' },
+      creator: { '@id': 'https://rmfood.cn/#organization' },
       keywords: ds.features.join(','),
       ...(ds.links && ds.links.length > 0
         ? {
@@ -163,7 +163,7 @@ export default function SEO() {
 
   useEffect(() => {
     const prefix = localePrefix(lang);
-    const landingUrl = `http://rmfood.cn${prefix}/landing`;
+    const landingUrl = `https://rmfood.cn${prefix}/landing`;
     const ogLocale = OG_LOCALE[lang] ?? 'zh_CN';
 
     // 文案全部按语言取（此前是硬编码中文常量）。
@@ -187,14 +187,14 @@ export default function SEO() {
     setMetaProperty('og:url', landingUrl);
     setMetaProperty('og:locale', ogLocale);
     setMetaProperty('og:site_name', siteName);
-    setMetaProperty('og:image', 'http://rmfood.cn/og-cover.png');
+    setMetaProperty('og:image', 'https://rmfood.cn/og-cover.png');
     setMetaProperty('og:image:alt', title);
     setMetaProperty('og:image:width', '1200');
     setMetaProperty('og:image:height', '630');
     setMetaProperty('og:image:type', 'image/png');
 
     // Canonical：按「页 × 语言」自指（与 HomeSEO 同规则）。
-    // 此前恒为 http://rmfood.cn/landing —— /en/landing 会指回中文版，形成错误 canonical。
+    // 此前恒为 https://rmfood.cn/landing —— /en/landing 会指回中文版，形成错误 canonical。
     setCanonical(landingUrl);
 
     // hreflang 互指（x-default 指向中文页），与 HomeSEO 同一组语义。
@@ -202,9 +202,9 @@ export default function SEO() {
     setHreflang([
       ...LOCALE_CODES.map((code) => ({
         lang: code,
-        href: `http://rmfood.cn${localePrefix(code)}/landing`,
+        href: `https://rmfood.cn${localePrefix(code)}/landing`,
       })),
-      { lang: 'x-default', href: 'http://rmfood.cn/landing' },
+      { lang: 'x-default', href: 'https://rmfood.cn/landing' },
     ]);
 
     // Twitter Card
@@ -212,7 +212,7 @@ export default function SEO() {
     setMeta('twitter:title', title);
     setMeta('twitter:description', description);
     setMeta('twitter:creator', '@rmfood');
-    setMeta('twitter:image', 'http://rmfood.cn/og-cover.png');
+    setMeta('twitter:image', 'https://rmfood.cn/og-cover.png');
     setMeta('twitter:image:alt', title);
 
     // JSON-LD 结构化数据：站点级身份（Organization / WebSite / SoftwareApplication），

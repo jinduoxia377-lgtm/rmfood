@@ -59,10 +59,10 @@ export default {
         link: 'See the data foundation',
         items: [
           { name: 'TCMSP herbs', value: '612', unit: 'entries' },
-          { name: 'DFBP bioactive peptides', value: '11,660', unit: 'records' },
+          { name: 'DFBP peptide records', value: '11,730', unit: 'records' },
           { name: 'Neo4j knowledge graph', value: '1,215', unit: 'nodes' },
         ],
-        note: 'Counts are database records, not live metrics. Methodology and last update are documented in the data foundation section.',
+        note: 'Counts are database records, not live metrics; KPI uses an API snapshot/cache. DFBP is the total peptide-record count (including synthetic, unverified records); see the data foundation section for scope.',
       },
     /* Hero plate column names and node ids (HTML text, not in-SVG text —
        in-SVG text would not follow the language switch). */
@@ -73,6 +73,24 @@ export default {
       'NF-κB', 'PI3K/AKT', 'AMPK/mTOR', 'TGF-β/Smad',
     ],
     motifLegend: ['Composition', 'Association'],
+    /* Orbit 14 hero — verified case only: Astragalus -> 4 compounds (composition).
+       Compound–peptide edges wait for real relation data; no candidate keys here. */
+    case: {
+      caption: 'Astragalus case · 4 compounds + Astragalus polysaccharide × bovin bone collagen peptide; combinational synergy (literature) · research-network schematic',
+      herbName: 'Astragalus',
+      herbSub: 'Herb · 4 compounds',
+      compound1: 'Astragaloside IV',
+      compound2: 'Calycosin',
+      compound3: 'Formononetin',
+      compound4: 'Astragaloside I',
+      apsLabel: 'Astragalus polysaccharide (APS)',
+      peptideName: 'bovin bone collagen peptide',
+      peptideSub: 'BBCP · food-derived bioactive peptide',
+      legendComposition: 'Composition (Astragalus → compounds / polysaccharide)',
+      legendSynergy: 'Combinational synergy (literature research)',
+      synergyTag: 'Combinational synergy · literature',
+      evidanceLabel: 'Literature: ',
+    },
     },
     about: {
       eyebrow: 'About RMFOOD',
@@ -136,6 +154,18 @@ export default {
         'Aggregates test data into the quantified indicators and batch records a Certificate of Analysis (COA) requires.',
         'Assembles the argumentation chain and citations into a structured report suitable for scientific review and patent drafting.',
       ],
+      pipelineStepperAria: 'Five R&D pipeline stages',
+      artifactsEyebrow: 'Stage deliverable',
+      artifactsInput: 'Input',
+      artifactsOutput: 'Output',
+      artifactsForm: 'Deliverable form',
+      artifacts: [
+        { input: 'Multi-source data assets and optimization objectives', output: 'Ingredient composition and ratio candidates, with formula rationale and modern mechanism notes', form: 'Formula candidate plan' },
+        { input: 'Formula candidate plan', output: 'Risk register and adjustment suggestions from statutory pairing contraindications and 1,724 national food-safety standards', form: 'Compliance check record' },
+        { input: 'Adjusted formula and test indicators', output: 'An executable validation plan; laboratory results written back to the R&D record', form: 'Experimental validation record' },
+        { input: 'Test data and batch records', output: 'Quantified indicators required for a Certificate of Analysis (COA)', form: 'COA indicator sheet' },
+        { input: 'Full-chain data, evidence chain and citations', output: 'A structured report suitable for scientific review and patent drafting', form: 'Structured R&D report' },
+      ],
       enginesTitle: 'Seven Optimization Engines, Matched Automatically by a Unified Scheduler',
       enginesLead:
         'Engines compete on the objective function; every result ships with its mechanistic rationale ' +
@@ -168,7 +198,30 @@ export default {
       lead: 'Unified governance of multi-source, heterogeneous data provides traceable support for formula design, mechanism explanation and compliance review.',
       gradingNote:
         'Every record is graded by level of confirmation: literature-verified / PubMed-audited / synthetic, unverified (synthetic records are excluded from training).',
-      gradingLink: 'See evidence grading and live counts',
+      gradingLink: 'See evidence grading and scope',
+      detailOpen: 'Scope & snapshot',
+      detailClose: 'Close',
+      scopeLabel: 'Scope',
+      snapLabel: 'Snapshot / cache',
+      limitLabel: 'Boundary',
+      staticRowSnap: 'Static snapshot: no live feed for this row',
+      officialPlatformCount: '{{count}} marked on the platform',
+      scopes: [
+        'TCMSP medicinal-herb record count (tcm_herbs), measured at the database-record level.',
+        'Total DFBP peptide records (bioactive_peptides); includes literature-confirmed, PubMed-audited and synthetic, unverified records.',
+        'Neo4j graph-render scope: {{nodes}} nodes and {{edges}} edges (depth=2); nodes cover herbs, compounds, targets and more.',
+        'Official catalogue scope: 106 items (NHC food-medicine homology catalogue); platform-marked: {{count}} (TCMHerb.is_food_homology).',
+        'National food-safety standard entries (static scope): GB 2760 / 14880 / 28050 and more.',
+        'Read-only reference index: food-derived bioactive peptides, food-medicine homology, FDA GRAS, EFSA and JFSA Japan public materials.',
+      ],
+      boundaries: [
+        'A record count does not mean verified varieties or sellable ingredients; values follow the KPI snapshot, not live monitoring.',
+        'The total is not “verified bioactive peptides”; use evidence grading for composition. Synthetic, unverified records are excluded from training.',
+        'Not the all-item count (total_nodes is counted separately); a relational schematic is not an efficacy or treatment conclusion.',
+        'Official-catalogue count and platform-marked count are different scopes; a platform mark is not a legal status determination.',
+        'The standard list is for compliance cross-checking only, not a substitute for legal or regulatory advice; refer to the original standard for versions.',
+        'Not used in formula compliance determination; names and nature follow the original issuing bodies; does not imply integration or certification.',
+      ],
       items: [
         {
           label: 'TCMSP Medicinal Herbs',
@@ -177,10 +230,10 @@ export default {
           desc: 'Curated from TCMSP; properties and component–target links traceable',
         },
         {
-          label: 'DFBP Bioactive Peptide Records',
-          value: '11,660',
+          label: 'DFBP Peptide Records',
+          value: '11,730',
           unit: 'records',
-          desc: 'Food-derived bioactive peptides, integrated with PepINVENT',
+          desc: 'Food-derived peptide records, integrated with PepINVENT; includes literature-confirmed / PubMed-audited / synthetic, unverified records (see evidence grading)',
         },
         {
           label: 'Neo4j Knowledge Graph',
@@ -189,10 +242,10 @@ export default {
           desc: 'Herb–component–target entities and association edges; compatibility mechanisms explorable and traceable',
         },
         {
-          label: 'Food-Medicine Homology Entries',
+          label: 'Food-Medicine Homology Items (official catalogue)',
           value: '106',
-          unit: 'entries',
-          desc: 'National food-medicine homology catalogue',
+          unit: 'items',
+          desc: 'NHC food-medicine homology catalogue (official scope, 106 items)',
         },
         {
           label: 'National Food-Safety Standards',
@@ -332,7 +385,7 @@ export default {
     footer: {
       ariaFooter: 'Footer',
       contactTitle: 'Contact',
-      address: 'Siming District, Xiamen',
+      address: 'Huli District, Xiamen',
       disclaimer:
         'This platform is an auxiliary formula-R&D tool. Its content is intended for research and development reference only and does not replace professional medical advice.',
       columns: {
@@ -368,6 +421,11 @@ export default {
       name: 'RMFOOD',
       slogan: 'Food-medicine homology functional foods — a professional formula R&D platform',
       copyrightYear: '{{year}} Rhine (Xiamen) Molecular Biotechnology Co., Ltd. All rights reserved.',
+    },
+    kpiSnapshot: {
+      server: 'KPI snapshot: generated {{time}} · API cache about {{minutes}} min',
+      fetched: 'KPI snapshot: fetched at {{time}} · API cache about {{minutes}} min',
+      static: 'API unavailable: showing the static snapshot (not live)',
     },
     skipLink: 'Skip to main content',
     seo: {

@@ -1137,3 +1137,110 @@ unavailable」，接着提示「Key 应在 **https://platform.deepseek.com/** �
 要让机翻恢复，必须换一枚可用 Key：在 LLM 配置面板（或 `backend/.env` 的
 `OPENAI_API_KEY` + `OPENAI_BASE_URL`）填入有效 Key 后，点一次「自动翻译」验证；
 面板会把凭证类失败常驻标红并禁用入口，换 Key 后刷新页面即可解除。
+
+## 变更记录 · 第九轮（2026-12-23，v1.3.3 机翻恢复：换 Key + 出站代理）
+
+### 两个独立原因叠加，只修一个都不会好
+
+| # | 原因 | 证据 |
+|:--|:--|:--|
+| 1 | 原 Key 被服务商停用 | 旧 Key `sk-JNt5…` 对 `/models` 与 `/chat/completions` 均 401 `This token status is unavailable`；新 Key `sk-rtSO…` 同一地址 200 |
+| 2 | 本机**只能经本地代理**访问服务商 | 直连 `curl` 返回 000（21s 超时）；`curl --proxy http://127.0.0.1:7897` 立即 200；WinINET 里配着 `ProxyEnable=1 / 127.0.0.1:7897`，而 httpx 只认环境变量 |
+
+第 2 点是「换了 Key 仍然失败」的隐藏原因：即便凭证正确，后端进程没有代理环境变量时依旧 `ConnectError`。
+所以只换 Key 不够。
+
+### 代码改动
+
+1. `Settings.llm_http_proxy`（`LLM_HTTP_PROXY`，默认空=直连）：显式配置，而不是全局打开
+   `trust_env`——避免企业代理把内网调用一起改道。
+2. `llm_service._resolve_llm_proxy()`：`settings.llm_http_proxy` 优先，其次
+   `LLM_HTTP_PROXY / HTTPS_PROXY / ALL_PROXY` 环境变量；`_build_client()` 有值时把
+   `proxy=` 传给 `httpx.AsyncClient`，并在启动日志打印「[LLM] 出站代理已启用: …」。
+3. `backend/.env` 增加 `LLM_HTTP_PROXY=http://127.0.0.1:7897`（本机环境专用，部署机留空即可直连）。
+
+### 凭证轮换（运维动作）
+
+- **推荐**：LLM 配置面板填入新 Key → `update_config` 即时生效，无需重启。
+- 或直接落库：`save_config_to_db(config)` + `save_user_config_to_db(config, user_id)`
+  （Key 以 AES-256-GCM 加密存 `system_config`，`llm_runtime_config` 全局、`llm_user_key_<id>` 用户级）。
+  注意 `llm_user_key_1` 是管理员个人 Key，AI 对话优先用它；只换全局会导致「对话仍 401、机翻正常」。
+
+### 真机验证（2026-12-23 10:14–10:50）
+
+| 项 | 结果 |
+|:--|:--|
+| `POST /admin/news/5/translations/de/machine-translate` | **200**，`mt_status=pending_review`，`mt_model=agnes-3-0-flash`，德语标题/摘要/正文均非空 |
+| 校订（审核人） | **200**，`mt_reviewed_at`/`mt_reviewed_by` 落库 |
+| 未校订直接发布 | 409（文章本身未发布，先被 `STATE_CONFLICT` 挡下） |
+| AI 对话 `POST /ai/chat` | **200**，`model=agnes-3.0-flash`，`key_source=user`，返回真实模型回答（不再是 `rule-engine-fallback`） |
+| `pytest tests/test_news_mt_api.py tests/test_news_admin_api.py` | **34 passed** |
+| `playwright news-mt`（真实 LLM） | 2 条机翻用例 **passed**，无跳过；整组 3 passed / 1 次因 Vite 首屏超时的偶发失败已单独复跑通过 |
+
+### 顺带记录的两个坑
+
+- `POST /admin/news/{id}/translations/{locale}/review` 的响应体是**平铺的译文对象**，不是
+  `{translation: {...}}`；用嵌套写法读 `mt_status` 会得到 `None`（排查时踩过一次）。
+- 译文发布还受「文章本身未发布」约束（`STATE_CONFLICT`），它先于 `TRANSLATION_NEEDS_REVIEW` 触发，
+  是预期行为，不是闸门失效。
+
+## 变更记录 · 第十轮（2026-12-23，v1.3.4 slug 长度上限）
+
+### 现象
+
+译文面板每次自动保存都 400：「slug 只允许小写字母/数字/连字符，且不超过 80 字符」。
+日志里同一秒内连续多条 `PUT /admin/news/2651/translations/en Status: 400`。
+
+### 原因
+
+文章 2651 的 slug 本身就**正好 80 字符**（长拼音标题）。面板默认译文 slug 是
+`` `${文章slug}-${locale}` ``，直接拼就是 83 字符 → 每次 PUT 都被 `INVALID_SLUG` 拒绝，
+而这个译文**根本建不出来**。更糟的是自动保存失败后 `dirty` 仍为 true，1.2s 后重试，
+形成 400 刷屏循环。
+
+### 改动
+
+1. `newsTranslation.ts`：新增 `defaultTranslationSlug(base, locale)` 与
+   `TRANSLATION_SLUG_MAX_LENGTH = 80`，先按 `80 - len('-en')` 截断再拼后缀，
+   并去掉截断处的悬空连字符；`emptyTranslationForm` 改用它。
+2. `NewsTranslationPanel.tsx`：草稿新增 `retryBlocked`，遇到 `INVALID_SLUG` 后
+   停止自动重试（等用户改完再保存），避免 400 刷屏；编辑动作会清掉它。
+3. 后端校验保持不变——80 字符是硬限制，客户端负责生成合法值。
+
+### 验证
+
+| 项 | 结果 |
+|:--|:--|
+| 面板默认 slug（文章 2651 / en） | `xia-men-zhan-tuan-…-a-bo-la-en`，**恰好 80 字符** |
+| `PUT` 80 字符 slug | **200** |
+| `PUT` 82 字符 slug | **400 INVALID_SLUG**（限制仍然生效，只是不再由默认值触发） |
+| `npx tsc --noEmit` | 0 |
+| vitest `newsTranslation.test.ts` | 33 passed（新增 4 条覆盖截断/悬空连字符/空值） |
+| vitest news 全套 | 15 files passed（`catalogI18nParity` 的失败来自另一会话正在改的 `peptideFamilyLinks.ts`，与新闻无关） |
+| `npm run build` | 通过 |
+
+> 顺带：已发布文章的译文删除需要 `news:publish` 权限（编辑账号删除会 403），这是既有 RBAC 设计，不是缺陷。
+
+### 第十轮补记（同日 12:05）：真正让「自动翻译」报 400 的是后端截断
+
+前端默认值只是**另一条**路径上的漏洞。用户实际点的是「自动翻译」，走的是后端
+`_unique_translation_slug`：
+
+```
+stem = article.slug            # 80 字符，合法
+stem = stem[:70]               # …-zhong-   ← 截断点落在连字符上
+is_valid_slug(stem) → False    # 正则 ^[a-z0-9]+(?:-[a-z0-9]+)*$ 不允许尾连字符
+→ upsert_translation 抛 INVALID_SLUG 400
+```
+
+所以机翻在「文章 slug 较长」时**必然失败**，且失败点在校验，重试多少次都一样。
+
+修复：新增 `_truncate_slug(stem, limit)`——先合并重复连字符、再截断、再 `strip('-')`，
+不合法才回退 `slugify_title`。回归测试
+`test_long_article_slug_yields_valid_translation_slug`（80 字符文章 slug + 第 70 位是连字符）。
+
+真机验证（文章 2651 / en，旧行为 400）：**200**，译文 slug 69 字符且合法，
+`mt_status=pending_review`。
+
+> 顺带：11:57 那次 500 是数据库连接超时（同时段其它会话在压开发库，
+> `/dashboard/*`、`/activity/*` 一起 500），与本次改动无关，稍后重试即 200。

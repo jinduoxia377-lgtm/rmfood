@@ -54,6 +54,12 @@ export const PEPTIDE_FAMILY_LINKS: Record<string, PeptideFamilyLink[]> = {
   'LP-20': [{ family: 'MEAT', evidence: '沙丁鱼肌肉（摘要）' }],
   'LP-21': [{ family: 'MEAT', evidence: '木鱼花蛋白分解物（摘要）' }],
   'LP-22': [{ family: 'MOLLUSK', evidence: '牡蛎肉' }],
+  // LP-48 起：来源字段写明原料，按同一判据挂到对应家族（种子/坚果类统一 SEED-OTHER）
+  'LP-48': [{ family: 'SEED-OTHER', evidence: '花生蛋白（Arachis hypogaea）' }],
+  'LP-49': [{ family: 'SEED-OTHER', evidence: '核桃仁蛋白（Juglans regia）' }],
+  'LP-50': [{ family: 'SEED-OTHER', evidence: '菠萝蜜种子蛋白（Artocarpus heterophyllus）' }],
+  // 阿胶是驴皮明胶，属胶原/明胶类
+  'LP-55': [{ family: 'COL', evidence: '阿胶（Equus asinus；驴皮）' }],
   // LP-25 起为文献级条目：来源字段本身就是数据库 sourceProtein 原文的转写，依据即该字段
   'LP-25': [{ family: 'PEA', evidence: '豌豆蛋白（Pea protein；Pisum sativum）' }],
   'LP-26': [{ family: 'MUNG', evidence: '绿豆蛋白（Mung bean protein；Vigna radiata）' }],
@@ -78,6 +84,15 @@ export const PEPTIDE_UNMAPPED_REASON: Record<string, string> = {
   'LP-32': '跨家族统称（抗氧化方向），不限定来源蛋白',
   'LP-33': '跨家族统称（DPP-IV 抑制方向），不限定来源蛋白',
   'LP-34': '跨家族统称（抗微生物方向），不限定来源蛋白',
+  'LP-51': '人参（根）蛋白不属于 27 个食源蛋白家族',
+  'LP-52': '西洋参（根）蛋白不属于 27 个食源蛋白家族',
+  'LP-53': '黄精（根茎）蛋白不属于 27 个食源蛋白家族',
+  'LP-54': '燕窝蛋白未确定（物种待核）',
+  'LP-56': '牛脾为脏器组织，来源蛋白未确定',
+  'LP-57': '蛋壳膜蛋白不属于蛋清/蛋黄蛋白家族',
+  'LP-58': '软骨来源物种待核，蛋白类型未确定',
+  'LP-59': '山药（块茎）蛋白不属于 27 个食源蛋白家族',
+  'LP-60': '桑叶蛋白不属于 27 个食源蛋白家族',
 };
 
 /** 取某家族下人工编排的辞条编号 */

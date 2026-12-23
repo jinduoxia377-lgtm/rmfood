@@ -98,9 +98,11 @@ function CopyrightRow() {
       <ComplianceNotice />
       <div className="max-w-6xl mx-auto px-6 lg:px-8 py-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-caption">
+          <p className="min-w-0 text-caption">
             {copyrightText}
-            <span className="sf-mono ml-2 whitespace-nowrap text-caption">
+            {/* 窄屏允许换行：德文页脚在 390px 下 nowrap 会把整行撑到 492px，
+                两侧各被裁 51px */}
+            <span className="sf-mono ml-2 text-caption sm:whitespace-nowrap">
               {t('common.footer.copyright.icpLabel')} {ICP_CONFIG.icp}
             </span>
           </p>

@@ -1,0 +1,1314 @@
+/**
+ * about-company.css — 公司简介页（/about）· 设计方向 v2「页谱」
+ *
+ * 作用域：#hp-main.hp-about-company（仅本页；不污染首页 / /about-platform）。
+ *
+ * 设计概念「页谱」：
+ *   - ≥1024px：章节正文左置 64px 页谱栏，一条 1px 发丝线纵贯 01–04 章节，
+ *     衬线 400 页码在栏内作章节标记；正文、优势、图版、工艺轨、名录、联系卡
+ *     统一从 96px 内容列起笔。它把“公司简介”从一节节堆叠的 section 变成
+ *     一份有页码、有边注、有行距的技术档案。
+ *   - ≤1023px：页谱收起，回归单栏阅读；流程轨退为 3/2 列卡片，图片改
+ *     1 宽 + 双列 + 1 宽的马赛克，避免手机端被四张全宽大图拉成长卷。
+ *
+ * 视觉纪律：
+ *   - 沿用「素笺 · 釉色 · 界格」：纸面、1px 发丝线、零投影、零浮起卡；
+ *   - 字号只用 --fs-* 九档令牌；中文衬线 400 + 禁用合成粗体；
+ *   - 产品与原料图上纸不套渐变卡；事实条用衬线大数字；产品名录去卡改
+ *     发丝线账本；资质墙作“证物白底 plates”；联系面板去掉内嵌卡片与圆环；
+ *   - 强调色用于章节页码、索引、CTA、联系面板；深色模式全走令牌。
+ *
+ * 页面顺序（B2B 买方路径）：
+ *   Hero + 事实条（29 / 6 / EU-GMP）→ 01 产品与应用 → 02 生产与质量
+ *   → 03 企业介绍 → 04 联系。
+ */
+
+#hp-main.hp-about-company {
+  --ac-section-y: clamp(48px, 6vw, 72px);
+  --ac-hero-size: clamp(2.5rem, 4.95vw + 0.8rem, 5rem);
+  --ac-folio-w: 64px;
+  --hp-nav-h: 64px;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-shell {
+  position: relative;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+#hp-main.hp-about-company .ac-section {
+  position: relative;
+  padding-block: var(--ac-section-y);
+}
+
+/* ── 页谱：章节页码 + 发丝线 ─────────────────────────────── */
+#hp-main.hp-about-company .ac-folio {
+  display: none;
+}
+
+#hp-main.hp-about-company .ac-section .ac-shell::before {
+  content: "";
+  display: none;
+}
+
+/* ── 共用题头 ───────────────────────────────────────────── */
+#hp-main.hp-about-company .ac-eyebrow {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+#hp-main.hp-about-company .ac-eyebrow--on-primary {
+  color: color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 82%, transparent);
+}
+
+#hp-main.hp-about-company .ac-head {
+  max-width: 44rem;
+  margin-bottom: clamp(26px, 3.4vw, 40px);
+}
+
+#hp-main.hp-about-company .ac-h2 {
+  margin: 10px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  letter-spacing: 0;
+  color: var(--text-primary);
+  text-wrap: balance;
+  max-width: 40rem;
+}
+
+#hp-main.hp-about-company .ac-lead {
+  margin: 12px 0 0;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  color: var(--text-secondary);
+  max-width: var(--measure-lead, 30em);
+}
+
+#hp-main.hp-about-company .ac-text-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-primary-text, var(--color-primary));
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary-text, var(--color-primary)) 55%, transparent);
+  padding-bottom: 2px;
+  transition: border-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
+}
+
+#hp-main.hp-about-company .ac-text-link::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: -4px;
+  bottom: -10px;
+  left: -4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #hp-main.hp-about-company .ac-text-link:hover {
+    border-bottom: 1px solid var(--color-primary-text, var(--color-primary));
+    color: var(--color-primary-text, var(--color-primary));
+  }
+}
+
+#hp-main.hp-about-company .ac-text-link:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--color-primary));
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ── Hero ───────────────────────────────────────────────── */
+#hp-main.hp-about-company .ac-hero {
+  position: relative;
+  padding-top: calc(
+    var(--hp-nav-h, 64px) + var(--safe-area-inset-top, 0px) + clamp(40px, 5vw, 68px)
+  );
+  padding-bottom: clamp(28px, 4.5vw, 52px);
+  overflow: hidden;
+}
+
+#hp-main.hp-about-company .ac-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(28px, 4.5vw, 60px);
+  align-items: center;
+}
+
+#hp-main.hp-about-company .ac-hero-title {
+  margin: 14px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--ac-hero-size);
+  line-height: 1.12;
+  letter-spacing: 0;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+#hp-main.hp-about-company .ac-hero-title-accent {
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+#hp-main.hp-about-company .ac-hero-lead {
+  margin: 22px 0 0;
+  font-size: var(--fs-lead);
+  line-height: 1.82;
+  color: var(--text-secondary);
+  max-width: 33em;
+}
+
+#hp-main.hp-about-company .ac-hero-sub {
+  margin: 10px 0 0;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-about-company .ac-actions {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+#hp-main.hp-about-company .ac-hero-figure {
+  margin: 0;
+  position: relative;
+}
+
+#hp-main.hp-about-company .ac-figcaption {
+  margin: 0 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-about-company .ac-hero-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1580 / 1160;
+}
+
+#hp-main.hp-about-company .ac-hero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* ── Hero 地脚：事实条（衬线大数字 / 词）───────────────── */
+#hp-main.hp-about-company .ac-facts {
+  margin: clamp(28px, 3.4vw, 44px) 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-default);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 28px;
+}
+
+#hp-main.hp-about-company .ac-fact {
+  padding-right: 24px;
+}
+
+#hp-main.hp-about-company .ac-fact + .ac-fact {
+  border-left: 1px solid var(--border-default);
+  padding-left: 28px;
+}
+
+#hp-main.hp-about-company .ac-fact-name {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  color: var(--text-tertiary);
+  letter-spacing: 0;
+}
+
+#hp-main.hp-about-company .ac-fact-value {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+#hp-main.hp-about-company .ac-fact-num {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h1);
+  line-height: 1;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-fact-unit {
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+}
+
+/* ── 01 产品与应用 ──────────────────────────────────────── */
+#hp-main.hp-about-company .ac-product-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: clamp(28px, 4vw, 48px);
+  align-items: start;
+  padding-block: clamp(20px, 2.6vw, 28px);
+  border-top: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-product-lead {
+  margin: 10px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-lead);
+  line-height: 1.55;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-product-note {
+  margin: 8px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-about-company .ac-product-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+
+#hp-main.hp-about-company .ac-product-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-block: 9px;
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-product-idx {
+  flex: none;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+#hp-main.hp-about-company .ac-product-name {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-lead);
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-apps {
+  margin-top: clamp(28px, 3.6vw, 42px);
+}
+
+#hp-main.hp-about-company .ac-apps-head {
+  margin-bottom: 18px;
+}
+
+#hp-main.hp-about-company .ac-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px clamp(24px, 3vw, 36px);
+}
+
+#hp-main.hp-about-company .ac-app {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-app-idx {
+  display: block;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-about-company .ac-app-title {
+  margin: 6px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-app-desc {
+  margin: 7px 0 0;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+#hp-main.hp-about-company .ac-disclaim {
+  margin: 22px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
+  font-size: var(--fs-caption);
+  line-height: 1.7;
+  color: var(--text-tertiary);
+  max-width: 44em;
+}
+
+/* ── 02 生产与质量（surface-card 白带）──────────────────── */
+#hp-main.hp-about-company .ac-quality {
+  background: var(--surface-card);
+  border-top: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-adv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(32px, 5vw, 60px);
+  align-items: start;
+}
+
+#hp-main.hp-about-company .ac-adv-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#hp-main.hp-about-company .ac-adv-item {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 16px;
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-adv-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+#hp-main.hp-about-company .ac-adv-idx {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  color: var(--color-primary-text, var(--color-primary));
+  padding-top: 0.4em;
+}
+
+#hp-main.hp-about-company .ac-adv-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-adv-desc {
+  margin: 6px 0 0;
+  font-size: var(--fs-body);
+  line-height: 1.75;
+  color: var(--text-secondary);
+  max-width: var(--measure-body, 34em);
+  text-wrap: balance;
+}
+
+/* 资质墙：去卡，左发丝线；标识作白底“证物 plates”，深色下仍可读 */
+#hp-main.hp-about-company .ac-qual {
+  margin: 0;
+  border-left: 1px solid var(--border-default);
+  padding-left: clamp(20px, 3vw, 28px);
+}
+
+#hp-main.hp-about-company .ac-qual-cap {
+  display: block;
+  margin: 0 0 12px;
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-about-company .ac-qual-media {
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-qual-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1279 / 507;
+  object-fit: contain;
+}
+
+#hp-main.hp-about-company .ac-qual-note {
+  margin: 10px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.65;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+/* 02-B 研发与生产 */
+#hp-main.hp-about-company .ac-research-block {
+  margin-top: clamp(36px, 4.5vw, 52px);
+  padding-top: clamp(26px, 3.4vw, 38px);
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-subhead {
+  max-width: 44rem;
+  margin-bottom: clamp(22px, 3vw, 30px);
+}
+
+#hp-main.hp-about-company .ac-subhead-title {
+  margin: 10px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: clamp(1.5rem, 1.15vw + 1.2rem, 1.85rem);
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+#hp-main.hp-about-company .ac-subhead-lead {
+  margin: 12px 0 0;
+  font-size: var(--fs-body);
+  line-height: 1.75;
+  color: var(--text-secondary);
+  max-width: 36em;
+}
+
+/* 图版马赛克：1 宽 + 3 联（图片不作等比方框裁切） */
+#hp-main.hp-about-company .ac-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 24px);
+}
+
+#hp-main.hp-about-company .ac-photo {
+  margin: 0;
+  grid-column: span 4;
+}
+
+#hp-main.hp-about-company .ac-photo--lead {
+  grid-column: 1 / -1;
+}
+
+#hp-main.hp-about-company .ac-photo-media {
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-sm);
+  background: var(--surface-band);
+}
+
+#hp-main.hp-about-company .ac-photo-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+#hp-main.hp-about-company .ac-photo--lead .ac-photo-img {
+  aspect-ratio: 1200 / 448;
+}
+
+#hp-main.hp-about-company .ac-photo-cap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#hp-main.hp-about-company .ac-photo-idx {
+  flex: none;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+#hp-main.hp-about-company .ac-photo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#hp-main.hp-about-company .ac-photo-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-photo-desc {
+  font-size: var(--fs-caption);
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+/* 六步工艺轨：一条发丝线 + 六个节点，第 06 步收口 */
+#hp-main.hp-about-company .ac-process {
+  margin-top: clamp(36px, 4.5vw, 52px);
+  padding-top: clamp(22px, 3vw, 30px);
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-process-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+}
+
+#hp-main.hp-about-company .ac-process-intro {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-about-company .ac-process-list {
+  position: relative;
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+#hp-main.hp-about-company .ac-process-list::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border-default);
+  pointer-events: none;
+}
+
+#hp-main.hp-about-company .ac-process-step {
+  position: relative;
+  padding-top: 22px;
+}
+
+#hp-main.hp-about-company .ac-process-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--surface-card);
+  border: 1px solid var(--color-primary-text, var(--color-primary));
+  z-index: 1;
+}
+
+#hp-main.hp-about-company .ac-process-step--end::before {
+  background: var(--color-primary-text, var(--color-primary));
+}
+
+#hp-main.hp-about-company .ac-process-idx {
+  display: block;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+#hp-main.hp-about-company .ac-process-title {
+  margin: 4px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: clamp(1rem, 0.35vw + 0.9rem, 1.125rem);
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-process-desc {
+  margin: 4px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.65;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+#hp-main.hp-about-company .ac-process-note {
+  margin: 18px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-about-company .ac-inline-cta {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+/* ── 03 企业介绍 ────────────────────────────────────────── */
+#hp-main.hp-about-company .ac-campus {
+  margin: 0 0 clamp(26px, 3.6vw, 40px);
+}
+
+#hp-main.hp-about-company .ac-campus-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1800 / 664;
+  object-fit: cover;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-sm);
+}
+
+#hp-main.hp-about-company .ac-campus-cap {
+  margin: 10px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-about-company .ac-company-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(32px, 5vw, 60px);
+  align-items: start;
+}
+
+#hp-main.hp-about-company .ac-prose p {
+  margin: 0 0 16px;
+  font-size: var(--fs-body);
+  line-height: 1.85;
+  color: var(--text-secondary);
+  max-width: var(--measure-body, 34em);
+}
+
+#hp-main.hp-about-company .ac-prose p:first-child {
+  font-size: var(--fs-lead);
+  line-height: 1.8;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-prose p:last-child {
+  margin-bottom: 0;
+}
+
+#hp-main.hp-about-company .ac-team {
+  border-left: 1px solid var(--border-default);
+  padding-left: clamp(20px, 3vw, 32px);
+}
+
+#hp-main.hp-about-company .ac-team-title {
+  margin: 10px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-h3);
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-team-desc {
+  margin: 8px 0 0;
+  font-size: var(--fs-body);
+  line-height: 1.75;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+#hp-main.hp-about-company .ac-partners {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-partners-label {
+  display: block;
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-about-company .ac-partners-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  row-gap: 4px;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-about-company .ac-partners-more {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-about-company .ac-vision {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-vision-quote {
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-lead);
+  line-height: 1.75;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+/* ── 04 联系（深色面板，纯色无圆环装饰）─────────────────── */
+#hp-main.hp-about-company .ac-contact-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4vw, 52px);
+  align-items: stretch;
+  padding: clamp(26px, 4vw, 52px);
+  background: var(--color-primary-surface);
+  color: var(--color-on-primary-surface, #ffffff);
+  border-radius: var(--radius-Apple-sm);
+}
+
+#hp-main.hp-about-company .ac-contact-title {
+  margin: 12px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-display);
+  line-height: 1.16;
+  letter-spacing: 0;
+  color: var(--color-on-primary-surface, #ffffff);
+  text-wrap: balance;
+}
+
+#hp-main.hp-about-company .ac-contact-lead {
+  margin: 16px 0 0;
+  font-size: var(--fs-lead);
+  line-height: 1.8;
+  color: color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 86%, transparent);
+  max-width: 31em;
+}
+
+#hp-main.hp-about-company .ac-contact-actions {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+#hp-main.hp-about-company .ac-cta-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 var(--space-apple-lg, 24px);
+  background: var(--color-on-primary-surface, #ffffff);
+  color: var(--color-primary-surface);
+  font-size: var(--fs-body);
+  text-decoration: none;
+  border-radius: var(--radius-Apple-sm);
+  transition: opacity var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              transform var(--duration-instant, 120ms) var(--ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1));
+}
+
+#hp-main.hp-about-company .ac-cta-btn-primary:active {
+  transform: scale(0.97);
+}
+
+#hp-main.hp-about-company .ac-cta-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  color: color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 84%, transparent);
+  font-size: var(--fs-body);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 38%, transparent);
+  padding-bottom: 2px;
+  transition: color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+              border-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #hp-main.hp-about-company .ac-cta-btn-primary:hover {
+    opacity: 0.92;
+  }
+
+  #hp-main.hp-about-company .ac-cta-link:hover {
+    color: var(--color-on-primary-surface, #ffffff);
+    border-bottom: 1px solid var(--color-on-primary-surface, #ffffff);
+  }
+}
+
+#hp-main.hp-about-company .ac-cta-btn-primary:focus-visible,
+#hp-main.hp-about-company .ac-cta-link:focus-visible,
+#hp-main.hp-about-company .ac-contact-link:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 78%, transparent);
+  outline-offset: 2px;
+}
+
+#hp-main.hp-about-company .ac-cta-link:focus-visible {
+  border-radius: 2px;
+}
+
+#hp-main.hp-about-company .ac-contact-card {
+  padding: 0 0 0 clamp(22px, 3vw, 32px);
+  border-left: 1px solid color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 22%, transparent);
+}
+
+#hp-main.hp-about-company .ac-contact-company {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--color-on-primary-surface, #ffffff);
+}
+
+#hp-main.hp-about-company .ac-contact-en {
+  margin: 6px 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 86%, transparent);
+}
+
+#hp-main.hp-about-company .ac-contact-list {
+  margin: 18px 0 0;
+  font-style: normal;
+  display: grid;
+  row-gap: 12px;
+}
+
+#hp-main.hp-about-company .ac-contact-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+#hp-main.hp-about-company .ac-contact-label {
+  font-size: var(--fs-caption);
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 86%, transparent);
+}
+
+#hp-main.hp-about-company .ac-contact-value {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--color-on-primary-surface, #ffffff);
+  overflow-wrap: break-word;
+}
+
+#hp-main.hp-about-company .ac-contact-link {
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-block: 6px;
+  margin-block: -6px;
+  transition: border-color var(--duration-quick, 200ms) var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
+}
+
+#hp-main.hp-about-company .ac-contact-link::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  bottom: -5px;
+  left: -4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #hp-main.hp-about-company .ac-contact-link:hover {
+    border-bottom: 1px solid color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 68%, transparent);
+  }
+}
+
+/* ── 资料说明 ───────────────────────────────────────────── */
+#hp-main.hp-about-company .ac-colophon {
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--border-default);
+}
+
+#hp-main.hp-about-company .ac-colophon p {
+  margin: 0;
+  max-width: 48rem;
+  font-size: var(--fs-caption);
+  line-height: 1.75;
+  color: var(--text-tertiary);
+}
+
+/* 锚点跳转避开固定导航与刘海安全区 */
+#hp-main.hp-about-company #ac-products,
+#hp-main.hp-about-company #ac-quality,
+#hp-main.hp-about-company #ac-contact {
+  scroll-margin-top: calc(
+    var(--hp-nav-h, 64px) + var(--safe-area-inset-top, 0px) + 16px
+  );
+}
+
+/* ── 响应式：≥1024 页谱 ─────────────────────────────────── */
+@media (min-width: 1024px) {
+  #hp-main.hp-about-company .ac-shell {
+    padding-inline: 32px;
+  }
+
+  #hp-main.hp-about-company .ac-section .ac-shell {
+    padding-left: 96px;
+  }
+
+  #hp-main.hp-about-company .ac-colophon .ac-shell {
+    padding-left: 96px;
+  }
+
+  #hp-main.hp-about-company .ac-section .ac-shell::before {
+    content: "";
+    display: block;
+    position: absolute;
+    left: var(--ac-folio-w);
+    top: calc(0px - var(--ac-section-y));
+    bottom: calc(0px - var(--ac-section-y));
+    width: 1px;
+    background: var(--border-default);
+    pointer-events: none;
+  }
+
+  #hp-main.hp-about-company .ac-folio {
+    display: block;
+    position: absolute;
+    top: -4px;
+    left: 14px;
+    width: 40px;
+    text-align: right;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-synthesis-weight: none;
+    font-size: var(--fs-h2);
+    line-height: 1;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-primary-text, var(--color-primary));
+    pointer-events: none;
+  }
+}
+
+/* ── ≤1023：页谱收起，双栏改单栏 ────────────────────────── */
+@media (max-width: 1023px) {
+  #hp-main.hp-about-company .ac-hero-grid,
+  #hp-main.hp-about-company .ac-company-grid,
+  #hp-main.hp-about-company .ac-adv-grid,
+  #hp-main.hp-about-company .ac-product-strip,
+  #hp-main.hp-about-company .ac-contact-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #hp-main.hp-about-company .ac-hero-figure {
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+
+  #hp-main.hp-about-company .ac-team {
+    border-left: 0;
+    border-top: 1px solid var(--border-default);
+    padding-left: 0;
+    padding-top: 22px;
+  }
+
+  #hp-main.hp-about-company .ac-qual {
+    border-left: 0;
+    border-top: 1px solid var(--border-default);
+    padding-left: 0;
+    padding-top: 20px;
+  }
+
+  #hp-main.hp-about-company .ac-apps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #hp-main.hp-about-company .ac-contact-panel {
+    gap: 30px;
+  }
+
+  #hp-main.hp-about-company .ac-contact-card {
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--color-on-primary-surface, #ffffff) 24%, transparent);
+    padding-left: 0;
+    padding-top: 22px;
+  }
+
+  /* 工艺轨：由横向线退为 3 列卡片；每步以顶发丝线 + 节点自成一节 */
+  #hp-main.hp-about-company .ac-process-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 24px;
+    column-gap: 20px;
+  }
+
+  #hp-main.hp-about-company .ac-process-list::before {
+    display: none;
+  }
+
+  #hp-main.hp-about-company .ac-process-step {
+    padding-top: 14px;
+    border-top: 1px solid var(--border-default);
+  }
+
+  #hp-main.hp-about-company .ac-process-step::before {
+    top: -4px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  #hp-main.hp-about-company .ac-process-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 24px;
+    column-gap: 20px;
+  }
+
+  #hp-main.hp-about-company .ac-process-list::before {
+    display: none;
+  }
+
+  #hp-main.hp-about-company .ac-process-step {
+    padding-top: 14px;
+    border-top: 1px solid var(--border-default);
+  }
+
+  #hp-main.hp-about-company .ac-process-step::before {
+    top: -4px;
+  }
+}
+
+/* ── ≤767：图版马赛克重排，手机端标题夺回显示档 ─────────── */
+@media (max-width: 767px) {
+  #hp-main.hp-about-company .ac-hero-title {
+    font-size: var(--ac-hero-size) !important;
+  }
+
+  #hp-main.hp-about-company .ac-h2 {
+    font-size: var(--fs-h2) !important;
+  }
+
+  #hp-main.hp-about-company .ac-contact-title {
+    font-size: var(--fs-display) !important;
+  }
+
+  #hp-main.hp-about-company .ac-hero {
+    padding-bottom: 28px;
+  }
+
+  #hp-main.hp-about-company .ac-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+
+  #hp-main.hp-about-company .ac-photo {
+    grid-column: span 1;
+  }
+
+  #hp-main.hp-about-company .ac-photo--lead,
+  #hp-main.hp-about-company .ac-photo--full-mobile {
+    grid-column: 1 / -1;
+  }
+
+  #hp-main.hp-about-company .ac-photo--lead .ac-photo-img {
+    aspect-ratio: 2 / 1;
+  }
+
+  #hp-main.hp-about-company .ac-photo--full-mobile .ac-photo-img {
+    aspect-ratio: 2 / 1;
+  }
+}
+
+/* ── ≤639：手机端 ───────────────────────────────────────── */
+@media (max-width: 639px) {
+  #hp-main.hp-about-company .ac-shell {
+    padding-inline: 20px;
+  }
+
+  #hp-main.hp-about-company .ac-hero {
+    padding-top: calc(
+      var(--hp-nav-h, 64px) + var(--safe-area-inset-top, 0px) + 28px
+    );
+  }
+
+  #hp-main.hp-about-company .ac-hero-lead {
+    font-size: var(--fs-body);
+    line-height: 1.78;
+    margin-top: 18px;
+  }
+
+  #hp-main.hp-about-company .ac-actions a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #hp-main.hp-about-company .ac-facts {
+    margin-top: 28px;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+
+  #hp-main.hp-about-company .ac-fact {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-right: 0;
+  }
+
+  #hp-main.hp-about-company .ac-fact + .ac-fact {
+    border-left: 0;
+    border-top: 1px solid var(--border-default);
+    padding-left: 0;
+    padding-top: 10px;
+  }
+
+  #hp-main.hp-about-company .ac-fact-value {
+    margin: 0;
+  }
+
+  #hp-main.hp-about-company .ac-fact-num {
+    font-size: var(--fs-h2);
+  }
+
+  #hp-main.hp-about-company .ac-product-strip {
+    gap: 20px;
+  }
+
+  #hp-main.hp-about-company .ac-product-list {
+    column-gap: 16px;
+  }
+
+  #hp-main.hp-about-company .ac-photo-idx {
+    display: none;
+  }
+
+  #hp-main.hp-about-company .ac-product-name {
+    font-size: var(--fs-body);
+  }
+
+  #hp-main.hp-about-company .ac-apps-grid {
+    gap: 18px 16px;
+  }
+
+  #hp-main.hp-about-company .ac-app {
+    padding-top: 11px;
+  }
+
+  #hp-main.hp-about-company .ac-app-title {
+    font-size: var(--fs-h3);
+  }
+
+  #hp-main.hp-about-company .ac-app-desc {
+    margin-top: 5px;
+    font-size: var(--fs-caption);
+    line-height: 1.65;
+  }
+
+  #hp-main.hp-about-company .ac-process-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 20px;
+    column-gap: 16px;
+  }
+
+  #hp-main.hp-about-company .ac-contact-panel {
+    padding: 24px 20px;
+  }
+
+  #hp-main.hp-about-company .ac-contact-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  #hp-main.hp-about-company .ac-cta-btn-primary,
+  #hp-main.hp-about-company .ac-cta-link {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #hp-main.hp-about-company .ac-contact-lead {
+    font-size: var(--fs-body);
+    line-height: 1.75;
+  }
+
+  #hp-main.hp-about-company .ac-contact-en {
+    letter-spacing: 0.02em;
+  }
+}

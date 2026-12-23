@@ -503,27 +503,12 @@
  * 画幅必须与素材一致（1:1 素材会被 cover 裁掉皿沿），素材见 public/peptides/*_4x3.png。
  */
 .catalog-hero__image--plate {
-  width: 320px;
-  height: 240px;
+  /* 固定 320px 时，两栏断点刚过的宽度下会抢走标题列 119px，
+     标题列下方还留出 78.8px 空带。改为按视口伸缩，上限仍是 320。 */
+  width: clamp(200px, 24vw, 320px);
+  height: auto;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
-}
-
-@media (max-width: 1024px) {
-  .catalog-hero__image--plate {
-    width: 200px;
-    height: 150px;
-  }
-}
-
-@media (max-width: 640px) {
-  .catalog-hero__head--plate {
-    gap: 16px;
-  }
-
-  .catalog-hero__image--plate {
-    width: 128px;
-    height: 96px;
-  }
 }
 
 .catalog-hero__tags {
@@ -611,6 +596,10 @@
   font-size: var(--text-body-sm, 0.875rem);
   font-weight: 600;
   color: var(--text-secondary);
+  /* 德语复合词（Molekulargewichtsverteilung 184px）在 168px 列里
+     会溢出 16px 压到右侧数值上，必须允许断词 */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .catalog-group__row dd {
@@ -982,7 +971,7 @@
 }
 
 /* ── 响应式 ───────────────────────────────────────────── */
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
   .catalog-detail__layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -997,6 +986,14 @@
   .catalog-detail {
     padding: 20px 16px 48px;
   }
+
+  /* 并排保留，但图片按视口收窄：480px 下 26vw 约 125px，
+     标题列仍有 320px，比整宽横幅（会把 hero 撑到 522px 高）克制得多。 */
+  .catalog-hero__image--plate {
+    width: clamp(112px, 26vw, 200px);
+  }
+
+
 
   .catalog-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1070,7 +1067,10 @@
   text-align: left;
   vertical-align: top;
   padding: 10px 12px;
-  border-top: 1px solid var(--border-subtle);
+  /* 行线用 --border-color 而非 --border-subtle：后者在暗色下与背景
+     只差 1.17:1、亮色 1.09:1，多行表格的行边界读不出来。
+     --border-color 在暗色为 3.75:1、亮色 1.23:1（亮色仍属装饰性细线）。 */
+  border-top: 1px solid var(--border-color);
 }
 
 .catalog-dict__table thead th {
@@ -1325,6 +1325,94 @@
   background: rgba(var(--color-primary-rgb), 0.07);
 }
 
+/* ≤1024px 目录改为横向胶囊条：单列重排后 487px 的纵向目录会吃掉大半首屏，
+   而移动端读者要的是「跳章节」这一件事。
+   display:contents 把两层 <ol>/<li> 摊平成 flex 子项，
+   章节与子章节链接全部保留、全部可聚焦，只是排成一行可横滑。 */
+@media (max-width: 1120px) {
+  .catalog-toc {
+    padding: 10px 12px;
+  }
+
+  .catalog-toc__title {
+    margin-bottom: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .catalog-toc__list {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    /* 换行铺满而不是横滑：13 条链接横滑只露出 3 条，
+       读者看不出后面还有，目录就失去了「一览」的作用。 */
+    flex-wrap: wrap;
+  }
+
+  /* 子项原先按当前章节显隐，目录高度会在滚动过章节边界时变化
+     （768 实测 79 → 117.8，正文整体下移 38.8px）。目录在正文上方，
+     这种跳动直接打断阅读位置，所以不再随滚动变化：
+     641–1120px 全部子项常显（高度恒定），≤640px 只留 5 个章节胶囊
+     （首屏紧张，小节标题进入正文即可见）。 */
+
+  .catalog-toc__item,
+  .catalog-toc__sublist {
+    display: contents;
+  }
+
+  .catalog-toc__item + .catalog-toc__item {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .catalog-toc__link {
+    flex: none;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-primary);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .catalog-toc__link--chapter {
+    font-weight: 600;
+  }
+
+  /* 子章节胶囊不加边框、颜色更淡：与章节胶囊同排时必须一眼看出层级，
+     否则「作用与证据」和「作用与证据等级」会被读成并列的两章 */
+  .catalog-toc__link--sub {
+    gap: 0;
+    padding: 5px 8px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+
+  .catalog-toc__link--sub::before {
+    content: '›';
+    display: inline;
+    width: auto;
+    height: auto;
+    margin-right: 4px;
+    border-radius: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+
+  .catalog-toc__link[aria-current='location'] {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    color: var(--color-primary-text, var(--color-primary));
+    /* 胶囊形态下左侧竖条会跑到圆角外，改为描边高亮 */
+    box-shadow: none;
+  }
+}
+
 /* 首屏三个结论（证据档 / 判定 / 可标） */
 .catalog-hero__verdicts {
   display: flex;
@@ -1340,8 +1428,25 @@
 }
 
 .catalog-hero__verdict-label {
+  flex: none;
+  /* 标签是固定名词，窄屏下宁可让徽标换行，也不能把「证据档」拆成两行 */
+  white-space: nowrap;
   font-size: 0.75rem;
   color: var(--text-muted);
+}
+
+.catalog-hero__tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--ev-edge, var(--border-color));
+  border-radius: var(--radius-sm);
+  background: var(--ev-tint, transparent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-secondary);
 }
 
 .catalog-hero__verdict-note {
@@ -1363,6 +1468,21 @@
   flex-direction: column;
   gap: var(--space-apple-md, 24px);
   min-width: 0;
+  /* 右栏内容比视口高时（1440×720 实测高 670px），sticky 会把末尾
+     「相似条目」的最后一条裁在视口外。限制高度并允许栏内滚动。 */
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 滚动条会挤占 320px 栏宽，收窄为细线，避免与内容抢 15px */
+.catalog-detail__rail::-webkit-scrollbar {
+  width: 4px;
+}
+
+.catalog-detail__rail::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--border-color);
 }
 
 /* 德语长标题不得撑破 390px */
@@ -1372,7 +1492,16 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
+  /* 单列下「相似条目」占满整行宽，space-between 把编码推到最右，
+     768 实测名称与编码相距 639px、1024 相距 895px，读起来像两列。
+     改为两列网格：每条仍是一条，编码紧跟名称列。 */
+  .catalog-related__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
   /* 右栏拆开参与重排：关键事实与目录移到正文之前，相似条目留在正文之后。
      display:contents 让子元素成为布局直接子项，DOM 顺序不变、文本不重复。 */
   .catalog-detail__rail {
@@ -1382,6 +1511,10 @@
   .catalog-detail__layout {
     display: flex;
     flex-direction: column;
+    /* grid 时代的 align-items:start 会被 flex 列继承，把每个子项压成内容宽：
+       目录因此只剩 178px、相关条目只剩 130px，并排出现两列文字。
+       单列堆叠必须 stretch，子项才能拿到整行宽。 */
+    align-items: stretch;
     gap: var(--space-apple-md, 24px);
   }
 
@@ -1518,7 +1651,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   z-index: 60;
   pointer-events: none;
   background: transparent;
@@ -1526,7 +1659,9 @@
 
 .catalog-progress__bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--color-primary), var(--color-accent, var(--color-primary)));
+  /* 阅读进度是状态提示，不是品牌装饰：单色主色即可，
+     原先到紫色的渐变与本主题的绿色体系无关，看起来像渲染残留 */
+  background: var(--color-primary);
   transition: width 0.12s linear;
 }
 
@@ -1551,6 +1686,15 @@
 .catalog-backtop:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+}
+
+@media (max-width: 1023px) {
+  /* <1024px 有 64px 高的底部导航：按钮按原来的 bottom:24px 会落进导航区域，
+     并压住页脚最后两行文字（德文长句尤其明显）。抬到导航之上。 */
+  .catalog-backtop {
+    right: 16px;
+    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-area-inset-bottom, 0px) + 16px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1583,9 +1727,12 @@
 }
 
 .catalog-evidence__chip--tier {
-  color: var(--color-primary-text, var(--color-primary));
-  background: rgba(var(--color-primary-rgb), 0.1);
-  border: 1px solid rgba(var(--color-primary-rgb), 0.2);
+  gap: 6px;
+  /* 与卡片/首屏/图例的档位标签同形（圆角矩形），只这一处带色 */
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: var(--ev-tint, rgba(var(--color-primary-rgb), 0.1));
+  border: 1px solid var(--ev-edge, rgba(var(--color-primary-rgb), 0.2));
 }
 
 .catalog-evidence__chip--zero {
@@ -1628,10 +1775,97 @@
 }
 
 
+/* ── 作用与证据等级：窄屏改卡片 ───────────────────────────────
+   三列表格在 360px 下只剩 48/122/120 三列，作用列被压成逐字竖排。
+   窄屏改为「行标题 + 正文 + 阶段」的卡片：行标题本身就是字段名，
+   所以不需要再补 data-label，也不必改 DOM。 */
+@media (max-width: 480px) {
+  /* 并排时图片会占走 112-128px，把标题列压到 184px：「证据档」被迫折行、
+     徽标内文字也折行。手机上改为正文在前、图片降为整宽 16:9 横幅，
+     视觉锚点仍在，正文拿回整行宽。 */
+  .catalog-hero__head--plate {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .catalog-hero__main {
+    order: 1;
+    width: 100%;
+  }
+
+  .catalog-hero__image--plate {
+    order: 2;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (max-width: 640px) {
+  /* 手机档首屏最紧张：只留 5 个章节胶囊，高度恒定 124px */
+  .catalog-toc__sublist {
+    display: none;
+  }
+
+
+  .catalog-dict__table {
+    display: block;
+  }
+
+  .catalog-dict__table thead {
+    /* 列名在卡片形态下已由行标题承担，保留给读屏会重复念两遍 */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .catalog-dict__table tbody,
+  .catalog-dict__table tr {
+    display: block;
+  }
+
+  .catalog-dict__table tr {
+    padding: 12px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .catalog-dict__table tbody tr:first-child {
+    border-top: 0;
+    padding-top: 4px;
+  }
+
+  .catalog-dict__table tbody th,
+  .catalog-dict__table tbody td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .catalog-dict__table tbody th {
+    margin-bottom: 4px;
+    font-size: 0.9375rem;
+  }
+
+  .catalog-dict__table td:last-child {
+    /* 阶段徽标另起一行，不再挤在右列 */
+    width: auto;
+    margin-top: 8px;
+    white-space: normal;
+  }
+}
+
 /* ── 作用与证据等级：阶段列不换行 + 档位色 ─────────────────── */
-.catalog-dict__table td:last-child {
-  width: 1%;
-  white-space: nowrap;
+/* 只在宽屏生效：≤640px 是卡片形态，阶段徽标整宽另起一行，
+   这条 1%/nowrap 若继续命中会把单元格压到 3px 宽 */
+@media (min-width: 641px) {
+  .catalog-dict__table td:last-child {
+    width: 1%;
+    white-space: nowrap;
+  }
 }
 
 .catalog-dict__stage {

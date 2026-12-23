@@ -163,7 +163,7 @@ export default {
         // 2026-12: dead keys contact.title / emailLabel / siteLabel removed —
         // the contact column now uses the component constant CONTACT_ITEMS
         // (email/website as anchors, address via the address key); zero refs confirmed.
-        address: 'Siming District, Xiamen, Fujian, China',
+        address: 'Huli District, Xiamen, Fujian, China',
       },
       social: {
         // 2026-12: dead key wechat removed (SOCIAL_LINKS keeps GitHub only).

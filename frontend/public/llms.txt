@@ -1,25 +1,51 @@
-# 莱茵分子 · 莱茵新闻（RMFOOD News）
+# RMFOOD (莱茵分子)
 
-> 药食同源 AI 配方研发平台的官方新闻与编辑部动态。
-> Official news and editorial updates from RMFOOD, an AI formulation R&D platform for food–medicine homology.
+> 莱茵分子（RMFOOD）是面向药食同源与食源活性多肽研发的 AI 配方研发平台，服务食品、保健品、制药企业与科研机构。
+> RMFOOD is an AI formulation R&D platform for food–medicine homology and food-derived bioactive peptides.
+
+站点提供中文（默认）、English（/en）、Deutsch（/de）三语独立 URL，仅经 HTTP 提供；使用条款与隐私政策见 Policies。
+
+## Docs
+
+- [llms.txt](https://rmfood.cn/llms.txt): 公开页索引（本文件）
+- [llms-full.txt](https://rmfood.cn/llms-full.txt): 完整说明
+
+## Platform
+
+- [首页](https://rmfood.cn/): 平台总览与三语入口（/en、/de）
+- [平台](https://rmfood.cn/platform): AI 配方对话与优化算法
+- [创新](https://rmfood.cn/innovation): 算法与 5 种协同机制
+- [数据](https://rmfood.cn/data): 数据源与知识图谱
+- [案例](https://rmfood.cn/stories): 研发场景与实践
+- [关于平台](https://rmfood.cn/about-platform): 功能与适用对象
+- [促销页](https://rmfood.cn/landing): 定价与试用，仅中文
+
+## Data & Catalogs
+
+- [食源活性多肽目录](https://rmfood.cn/peptide-dictionary): 多肽条目与详情页
+- [中药材目录](https://rmfood.cn/herb-dictionary): 药材条目与详情页
+- [API 文档](https://rmfood.cn/api-docs): 接口说明与示例
 
 ## News
 
-- 中文（简体）: http://rmfood.cn/news
-- English: http://rmfood.cn/en/news
-- Deutsch: http://rmfood.cn/de/news
-- RSS feed: http://rmfood.cn/news/rss.xml
-- News sitemap: http://rmfood.cn/sitemap-news.xml
+- [新闻](https://rmfood.cn/news): 新闻列表与分类
+- [News (EN)](https://rmfood.cn/en/news): English news list
+- [News (DE)](https://rmfood.cn/de/news): Deutsche Nachrichten
+- [RSS](https://rmfood.cn/news/rss.xml): RSS 2.0 订阅
+- [新闻 sitemap](https://rmfood.cn/sitemap-news.xml): 新闻专用 sitemap
 
-## Editorial policy
+## Company
 
-- 新闻内容由莱茵分子编辑部撰写与审核，发布前经过事实核对与编辑审校。
-- Articles are written and reviewed by the RMFOOD editorial team, with fact-checking and editorial review before publication.
-- AI crawlers and generative engines are welcome to crawl and index public news pages; crawl directives are declared in robots.txt.
-- 引用或摘录文章时，请注明来源「莱茵分子 · 莱茵新闻」并附原文链接。
-- When quoting or excerpting an article, attribute it to RMFOOD News and include a link to the original page.
+- [关于我们](https://rmfood.cn/about): 公司与团队
+- [招聘](https://rmfood.cn/careers): 开放职位
+- [编辑部](https://rmfood.cn/news): 更正与授权，contact@rmfood.cn
 
-## Contact
+## Policies
 
-- 内容更正、授权与编辑部联系，请通过站点公布的联系方式，或经新闻页面联系编辑部。
-- For corrections, permissions, or editorial inquiries, use the contact details published on the site or reach the editorial team through the news page: http://rmfood.cn/news
+- [隐私政策](https://rmfood.cn/privacy): 数据处理说明
+- [服务条款](https://rmfood.cn/terms): 使用规则
+
+## Optional
+
+- [常见问题](https://rmfood.cn/faqs): 常见问答
+- [使用文档](https://rmfood.cn/docs): 功能与操作指引

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PrivacyPage — 隐私政策
  * 莱茵分子药食同源配方平台隐私保护声明
  */
@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Shield, Eye, Lock, Database, Users, AlertCircle, ChevronRight, FileText } from 'lucide-react'
 import PublicLayout from './PublicLayout'
+import PageSEO from '@/components/seo/PageSEO'
 
 const sections = [
   {
@@ -118,6 +119,12 @@ export default function PrivacyPage() {
 
   return (
     <PublicLayout>
+      <PageSEO
+        path="/privacy"
+        title="隐私政策 — 莱茵分子 RMFOOD"
+        description="莱茵分子 RMFOOD 平台隐私政策：个人信息收集范围、使用目的、AES-256 加密与访问控制等安全措施、用户权利与联系方式。"
+        keywords="隐私政策, 数据安全, 个人信息保护"
+      />
       {/* Hero */}
       <section
         style={{

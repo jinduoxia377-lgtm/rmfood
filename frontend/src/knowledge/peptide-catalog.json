@@ -1,9 +1,9 @@
 {
   "_meta": {
-    "catalogDatasetNote": "数据来源：莱茵（厦门）分子生物科技有限公司 研发部《莱茵_食源活性多肽专用数据_V1.0》（文件编号 LY-PEP-2026-03，2026-12；原始交付含文档与表格两份文件）与可核验的公开文献（附 DOI 或专利号）。文献条目的分子量为按序列计算的理论值，非实测值。\n整理方法：莱茵数据逐条转录；公开文献的序列须在原文逐字命中，活性记录原文数值，并核对 DOI 或专利号。\n使用口径：证据等级沿用辞条原始四级定义，仅表示研究证据的强弱，不等于中国可标功效；工艺与质量数值除标注【莱茵实测】外，均为设计值或目标值，未经中试实测；体外、细胞与动物结果不外推为人体功效；中国食品原料身份与可标边界以现行法规为准。\n标注约定：本目录正文使用方括号标注取值依据与数据状态，含义与使用场景见「标注图例」；其中【待核】表示未取得可核验原文，【建议值】为本目录给出的建议参数，非既成事实。\n补充说明：LP-19（蜂王浆肽）在源文件中缺层级字段，其层级标签按本目录内关联条目的层级口径补足，特此标注。\n更新与免责：本目录持续更新，仅接受可溯源、可逐字核验的实验测定数据（文献条目的分子量为按序列计算值，非实测）；本页内容仅供研究与查询，不构成法律、注册或专业意见。",
+    "catalogDatasetNote": "数据来源：莱茵（厦门）分子生物科技有限公司 研发部《莱茵_食源活性多肽专用数据_V1.0》（文件编号 LY-PEP-2026-03，2026-12；原始交付含文档与表格两份文件）与可核验的公开文献（附 DOI 或专利号）。文献条目的分子量为按序列计算的理论值，非实测值。\n整理方法：莱茵数据逐条转录；公开文献的序列须在原文逐字命中，活性记录原文数值，并核对 DOI 或专利号。\n使用口径：证据等级沿用辞条原始四级定义，仅表示研究证据的强弱，不等于中国可标功效；工艺与质量数值除标注【莱茵实测】外，均为设计值或目标值，未经中试实测；体外、细胞与动物结果不外推为人体功效；中国食品原料身份与可标边界以现行法规为准。\n标注约定：本目录正文使用方括号标注取值依据与数据状态，含义与使用场景见「标注图例」；其中【待核】表示未取得可核验原文，【建议值】为本目录给出的建议参数，非既成事实。\n补充说明：LP-19（蜂王浆肽）在源文件中缺层级字段，其层级标签按本目录内关联条目的层级口径补足，特此标注。\n更新与免责：本目录持续更新，仅接受可溯源、可逐字核验的实验测定数据（文献条目的分子量为按序列计算值，非实测）；本页内容仅供研究与查询，不构成法律、注册或专业意见。 LP-61～LP-74 的数据来源为 莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）。该批辞条只做原文登记：画册所列功效、特点、功效研究与建议剂量均为企业宣传语，未经实验验证、未取得文献出处、未作中国法规判定，不构成功效结论，亦不作为推荐摄入量。画册英译存在两处笔误，已逐字保留并在别名中注明：人参肽印作 Peanut Peptides、酪蛋白肽印作 Whey Protein Peptides。",
     "catalogSnapshotDate": "2026-12-16",
-    "catalogItemCount": 60,
-    "catalogDatasetScope": "本目录收录 60 条食源活性多肽辞条（LP-01～LP-60），按来源分为乳源（5）、植物源（23）、动物源（19）、水产源（8）与其他与统称（5）五类。LP-01～LP-24 为莱茵（厦门）分子生物科技有限公司研发部《莱茵_食源活性多肽专用数据_V1.0》（文件编号 LY-PEP-2026-03，2026-12）的公开摘要，含工艺概述、质量规格、可标边界与法规定位；其余 36 条（LP-25～LP-60）为公开文献确证条目（其中 LP-32～LP-34 为按功能归并的统称条目），序列与活性取自可核验的公开文献，并附 DOI 或专利号；文献条目的分子量为按序列计算的理论值（非实测）。本目录以实验测定数据为准，不收录计算生成的序列、计算预测的活性与分子对接结果。",
+    "catalogItemCount": 74,
+    "catalogDatasetScope": "本目录收录 74 条食源活性多肽辞条（LP-01～LP-74），按来源分为乳源（7）、植物源（28）、动物源（23）、水产源（10）与其他与统称（6）五类。LP-01～LP-24 为莱茵（厦门）分子生物科技有限公司研发部《莱茵_食源活性多肽专用数据_V1.0》（文件编号 LY-PEP-2026-03，2026-12）的公开摘要，含工艺概述、质量规格、可标边界与法规定位；LP-25～LP-60 为公开文献确证条目（其中 LP-32～LP-34 为按功能归并的统称条目），序列与活性取自可核验的公开文献，并附 DOI 或专利号，文献条目的分子量为按序列计算的理论值（非实测）；LP-61～LP-74 为画册级辞条，仅登记莱茵 2025 企业画册产品分类表（p9-p11）公开的产品功效、产品特点、功效研究与建议剂量原文，画册未载序列、分子量、文献出处、质量规格与工艺参数，相应字段一律标注【待核】，证据档位为待补数据。本目录以实验测定数据为准，不收录计算生成的序列、计算预测的活性与分子对接结果。",
     "catalogAnnotationLegend": [
       {
         "catalogLegendKey": "【莱茵实测】",
@@ -171,7 +171,7 @@
       "catalogCategoryName": "乳源",
       "catalogCategoryNameEn": "Dairy source",
       "catalogCategoryDesc": "牛乳来源的酪蛋白/乳清水解物与乳源活性肽。",
-      "catalogCategoryCount": 5,
+      "catalogCategoryCount": 7,
       "catalogCategoryItems": [
         {
           "catalogItemId": "LP-01",
@@ -1291,6 +1291,350 @@
               }
             ]
           }
+        },
+        {
+          "catalogItemId": "LP-64",
+          "catalogItemCode": "LP-64",
+          "catalogItemName": "酪蛋白肽",
+          "catalogItemNameEn": "Whey Protein Peptides",
+          "catalogItemAlias": "画册第 9 项（画册英文印作 Whey Protein Peptides，应为 Casein Peptides；乳清蛋白肽为第 24 项）；Whey Protein Peptides",
+          "catalogItemSummary": "酪蛋白肽（Whey Protein Peptides）为莱茵 2025 企业画册产品分类表第 9 项登记产品。画册载其功效为「延缓衰老，抗氧化作用；减缓焦虑，提升睡眠」，建议剂量 2.5-8.0g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/酪蛋白肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/酪蛋白肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「酪蛋白肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「稳定性高，耐酸碱性；平均分子量小和流动性」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "延缓衰老，抗氧化作用；减缓焦虑，提升睡眠"
+                  ],
+                  [
+                    "产品特点",
+                    "稳定性高，耐酸碱性；平均分子量小和流动性"
+                  ],
+                  [
+                    "功效研究",
+                    "提高血清褪黑素的含量，提高血清色氨酸的含量的作用"
+                  ],
+                  [
+                    "建议剂量",
+                    "2.5-8.0g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：延缓衰老，抗氧化作用；减缓焦虑，提升睡眠；产品特点：稳定性高，耐酸碱性；平均分子量小和流动性；功效研究：提高血清褪黑素的含量，提高血清色氨酸的含量的作用；建议剂量：2.5-8.0g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「酪蛋白肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「抗氧化」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-70",
+          "catalogItemCode": "LP-70",
+          "catalogItemName": "乳清蛋白肽",
+          "catalogItemNameEn": "Whey Polypeptides",
+          "catalogItemAlias": "画册第 24 项；Whey Polypeptides",
+          "catalogItemSummary": "乳清蛋白肽（Whey Polypeptides）为莱茵 2025 企业画册产品分类表第 24 项登记产品。画册载其功效为「【涉疾病表述，按合规口径不予转录】，促进松果腺再生；调节血脂，降低胆固醇」，建议剂量 0.8-10g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/乳清蛋白肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/乳清蛋白肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「乳清蛋白肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「稳定性高，耐酸碱性；低致敏性，低渗透压」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "【涉疾病表述，按合规口径不予转录】，促进松果腺再生；调节血脂，降低胆固醇"
+                  ],
+                  [
+                    "产品特点",
+                    "稳定性高，耐酸碱性；低致敏性，低渗透压"
+                  ],
+                  [
+                    "功效研究",
+                    "【涉疾病表述，按合规口径不予转录】，ACE抑制活性、降胆固醇活性及其他活性的作用"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.8-10g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：【涉疾病表述，按合规口径不予转录】，促进松果腺再生；调节血脂，降低胆固醇；产品特点：稳定性高，耐酸碱性；低致敏性，低渗透压；功效研究：【涉疾病表述，按合规口径不予转录】，ACE抑制活性、降胆固醇活性及其他活性的作用；建议剂量：0.8-10g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「乳清蛋白肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「抗菌抗病毒」「抗菌」「抗病毒」「调节血脂」「降胆固醇」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1299,7 +1643,7 @@
       "catalogCategoryName": "植物源",
       "catalogCategoryNameEn": "Plant source",
       "catalogCategoryDesc": "大豆、谷物、芝麻、藻类等植物蛋白经酶解得到的活性肽。",
-      "catalogCategoryCount": 23,
+      "catalogCategoryCount": 28,
       "catalogCategoryItems": [
         {
           "catalogItemId": "LP-06",
@@ -6830,6 +7174,866 @@
               }
             ]
           }
+        },
+        {
+          "catalogItemId": "LP-65",
+          "catalogItemCode": "LP-65",
+          "catalogItemName": "人参肽",
+          "catalogItemNameEn": "Peanut Peptides",
+          "catalogItemAlias": "画册第 14 项（画册英文印作 Peanut Peptides，应为 Ginseng Peptides；花生肽为第 20 项）；Peanut Peptides",
+          "catalogItemSummary": "人参肽（Peanut Peptides）为莱茵 2025 企业画册产品分类表第 14 项登记产品。画册载其功效为「缓解运动疲劳，降低乳酸堆积；提升能量循环，优化代谢效率」，建议剂量 0.5-10g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/人参肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/人参肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「人参肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「水溶性好，均匀稳定溶解；蛋白不变性，酸性不沉淀」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "缓解运动疲劳，降低乳酸堆积；提升能量循环，优化代谢效率"
+                  ],
+                  [
+                    "产品特点",
+                    "水溶性好，均匀稳定溶解；蛋白不变性，酸性不沉淀"
+                  ],
+                  [
+                    "功效研究",
+                    "增强细胞免疫功能和NK细胞活性来增强免疫力"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.5-10g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：缓解运动疲劳，降低乳酸堆积；提升能量循环，优化代谢效率；产品特点：水溶性好，均匀稳定溶解；蛋白不变性，酸性不沉淀；功效研究：增强细胞免疫功能和NK细胞活性来增强免疫力；建议剂量：0.5-10g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「人参肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「增强免疫力」「缓解运动疲劳」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-67",
+          "catalogItemCode": "LP-67",
+          "catalogItemName": "红枣肽",
+          "catalogItemNameEn": "Jujube Peptides",
+          "catalogItemAlias": "画册第 18 项；Jujube Peptides",
+          "catalogItemSummary": "红枣肽（Jujube Peptides）为莱茵 2025 企业画册产品分类表第 18 项登记产品。画册载其功效为「增强代谢，【涉疾病表述，按合规口径不予转录】；老年营养，女性调节」，建议剂量 0.5-6.0g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/红枣肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/红枣肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「红枣肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「溶解性好，分子量小；粉末均匀一致，流动性好」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "增强代谢，【涉疾病表述，按合规口径不予转录】；老年营养，女性调节"
+                  ],
+                  [
+                    "产品特点",
+                    "溶解性好，分子量小；粉末均匀一致，流动性好"
+                  ],
+                  [
+                    "功效研究",
+                    "富含多种生物活性成分，具有抑制炎症、免疫调节、改善肠道菌群"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.5-6.0g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：增强代谢，【涉疾病表述，按合规口径不予转录】；老年营养，女性调节；产品特点：溶解性好，分子量小；粉末均匀一致，流动性好；功效研究：富含多种生物活性成分，具有抑制炎症、免疫调节、改善肠道菌群；建议剂量：0.5-6.0g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「红枣肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「肝损伤」「免疫调节」「抑制炎症」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-69",
+          "catalogItemCode": "LP-69",
+          "catalogItemName": "青稞肽",
+          "catalogItemNameEn": "Hulless Barley Peptides",
+          "catalogItemAlias": "画册第 21 项；Hulless Barley Peptides",
+          "catalogItemSummary": "青稞肽（Hulless Barley Peptides）为莱茵 2025 企业画册产品分类表第 21 项登记产品。画册载其功效为「降血压，降血脂；增加免疫力，【涉疾病表述，按合规口径不予转录】」，建议剂量 0.5-10g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/青稞肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/青稞肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「青稞肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「稳定性，水溶性好；完全溶于水，澄清透明」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "降血压，降血脂；增加免疫力，【涉疾病表述，按合规口径不予转录】"
+                  ],
+                  [
+                    "产品特点",
+                    "稳定性，水溶性好；完全溶于水，澄清透明"
+                  ],
+                  [
+                    "功效研究",
+                    "突出的降血脂、调剂血糖、【涉疾病表述，按合规口径不予转录】"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.5-10g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：降血压，降血脂；增加免疫力，【涉疾病表述，按合规口径不予转录】；产品特点：稳定性，水溶性好；完全溶于水，澄清透明；功效研究：突出的降血脂、调剂血糖、【涉疾病表述，按合规口径不予转录】；建议剂量：0.5-10g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「青稞肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「改善缺铁性贫血」「缺铁性贫血」「防癌」「贫血」「增加免疫力」「降血压」「降血脂」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-73",
+          "catalogItemCode": "LP-73",
+          "catalogItemName": "枸杞肽",
+          "catalogItemNameEn": "Lycium Barbarum Peptides",
+          "catalogItemAlias": "画册第 27 项；Lycium Barbarum Peptides",
+          "catalogItemSummary": "枸杞肽（Lycium Barbarum Peptides）为莱茵 2025 企业画册产品分类表第 27 项登记产品。画册载其功效为「提高免疫力，抗衰老，【涉疾病表述，按合规口径不予转录】；保护心肌，【涉疾病表述，按合规口径不予转录】」，建议剂量 0.1-0.3g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/枸杞肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/枸杞肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「枸杞肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「纯度、生物活性高；自主溶解，无杂质残留」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "提高免疫力，抗衰老，【涉疾病表述，按合规口径不予转录】；保护心肌，【涉疾病表述，按合规口径不予转录】"
+                  ],
+                  [
+                    "产品特点",
+                    "纯度、生物活性高；自主溶解，无杂质残留"
+                  ],
+                  [
+                    "功效研究",
+                    "富含抗氧化成分，能够清除自由基，减少氧化损伤，从而延缓衰老"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.1-0.3g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：提高免疫力，抗衰老，【涉疾病表述，按合规口径不予转录】；保护心肌，【涉疾病表述，按合规口径不予转录】；产品特点：纯度、生物活性高；自主溶解，无杂质残留；功效研究：富含抗氧化成分，能够清除自由基，减少氧化损伤，从而延缓衰老；建议剂量：0.1-0.3g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「枸杞肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「抗肿瘤」「防病」「提高免疫力」「抗衰老」「抗氧化」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-74",
+          "catalogItemCode": "LP-74",
+          "catalogItemName": "水仙茶多肽",
+          "catalogItemNameEn": "Shui Hsien Peptides",
+          "catalogItemAlias": "画册第 29 项；Shui Hsien Peptides",
+          "catalogItemSummary": "水仙茶多肽（Shui Hsien Peptides）为莱茵 2025 企业画册产品分类表第 29 项登记产品。画册载其功效为「免疫调节剂，高抗氧化；高吸收率，【涉疾病表述，按合规口径不予转录】」，建议剂量 0.8-3g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/水仙茶多肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/水仙茶多肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「水仙茶多肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「纯度，自主溶解；无杂质残留，生物活性高」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "免疫调节剂，高抗氧化；高吸收率，【涉疾病表述，按合规口径不予转录】"
+                  ],
+                  [
+                    "产品特点",
+                    "纯度，自主溶解；无杂质残留，生物活性高"
+                  ],
+                  [
+                    "功效研究",
+                    "富含生物活性物质，【涉疾病表述，按合规口径不予转录】"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.8-3g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：免疫调节剂，高抗氧化；高吸收率，【涉疾病表述，按合规口径不予转录】；产品特点：纯度，自主溶解；无杂质残留，生物活性高；功效研究：富含生物活性物质，【涉疾病表述，按合规口径不予转录】；建议剂量：0.8-3g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「水仙茶多肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「抗菌」「抑制细菌」「免疫调节」「免疫调节剂」「抗氧化」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
         }
       ]
     },
@@ -6838,7 +8042,7 @@
       "catalogCategoryName": "动物源",
       "catalogCategoryNameEn": "Animal source",
       "catalogCategoryDesc": "牛骨、蛋、蜂、胎盘等动物来源的胶原与活性肽。",
-      "catalogCategoryCount": 19,
+      "catalogCategoryCount": 23,
       "catalogCategoryItems": [
         {
           "catalogItemId": "LP-13",
@@ -11347,6 +12551,694 @@
               }
             ]
           }
+        },
+        {
+          "catalogItemId": "LP-62",
+          "catalogItemCode": "LP-62",
+          "catalogItemName": "血蛋白肽",
+          "catalogItemNameEn": "Blood Protein peptides",
+          "catalogItemAlias": "画册第 7 项；Blood Protein peptides",
+          "catalogItemSummary": "血蛋白肽（Blood Protein peptides）为莱茵 2025 企业画册产品分类表第 7 项登记产品。画册载其功效为「抗氧化作用；【涉疾病表述，按合规口径不予转录】，增加免疫力」，建议剂量 0.5-6.0g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/血蛋白肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/血蛋白肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「血蛋白肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「水溶性好，溶解性不受PH变化的影响」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "抗氧化作用；【涉疾病表述，按合规口径不予转录】，增加免疫力"
+                  ],
+                  [
+                    "产品特点",
+                    "水溶性好，溶解性不受PH变化的影响"
+                  ],
+                  [
+                    "功效研究",
+                    "促进胃肠道的早期发育及调节胃肠运动、提高免疫力"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.5-6.0g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：抗氧化作用；【涉疾病表述，按合规口径不予转录】，增加免疫力；产品特点：水溶性好，溶解性不受PH变化的影响；功效研究：促进胃肠道的早期发育及调节胃肠运动、提高免疫力；建议剂量：0.5-6.0g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「血蛋白肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「改善缺铁性贫血」「缺铁性贫血」「贫血」「提高免疫力」「增加免疫力」「抗氧化」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-63",
+          "catalogItemCode": "LP-63",
+          "catalogItemName": "脑蛋白肽",
+          "catalogItemNameEn": "Brain Peptides",
+          "catalogItemAlias": "画册第 8 项；Brain Peptides",
+          "catalogItemSummary": "脑蛋白肽（Brain Peptides）为莱茵 2025 企业画册产品分类表第 8 项登记产品。画册载其功效为「消除脑疲劳，提供脑营养；【涉疾病表述，按合规口径不予转录】」，建议剂量 2.0-4.0g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/脑蛋白肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/脑蛋白肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「脑蛋白肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「稳定性和流动性；自主溶解，无杂质残留」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "消除脑疲劳，提供脑营养；【涉疾病表述，按合规口径不予转录】"
+                  ],
+                  [
+                    "产品特点",
+                    "稳定性和流动性；自主溶解，无杂质残留"
+                  ],
+                  [
+                    "功效研究",
+                    "【涉疾病表述，按合规口径不予转录】"
+                  ],
+                  [
+                    "建议剂量",
+                    "2.0-4.0g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：消除脑疲劳，提供脑营养；【涉疾病表述，按合规口径不予转录】；产品特点：稳定性和流动性；自主溶解，无杂质残留；功效研究：【涉疾病表述，按合规口径不予转录】；建议剂量：2.0-4.0g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「脑蛋白肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「老年痴呆病变的进展」「老年痴呆」「痴呆症状」「痴呆」「智力发育迟钝」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-71",
+          "catalogItemCode": "LP-71",
+          "catalogItemName": "鸡内金肽",
+          "catalogItemNameEn": "Chicken Gizzard Peptides",
+          "catalogItemAlias": "画册第 25 项；Chicken Gizzard Peptides",
+          "catalogItemSummary": "鸡内金肽（Chicken Gizzard Peptides）为莱茵 2025 企业画册产品分类表第 25 项登记产品。画册载其功效涉及消化能力与消化液分泌，原文点名具体酶种，按脱敏口径不予披露；建议剂量 3.0-9.0g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/鸡内金肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/鸡内金肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「鸡内金肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「分子量低，稳定性强；自主溶解，无杂质残留」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "提升消化能力；促进消化液分泌【原文点名具体酶种，按脱敏口径不予披露】"
+                  ],
+                  [
+                    "产品特点",
+                    "分子量低，稳定性强；自主溶解，无杂质残留"
+                  ],
+                  [
+                    "功效研究",
+                    "可提升消化能力，促进消化液分泌【原文点名具体酶种，按脱敏口径不予披露】"
+                  ],
+                  [
+                    "建议剂量",
+                    "3.0-9.0g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：提升消化能力；促进消化液分泌【原文点名具体酶种，按脱敏口径不予披露】；产品特点：分子量低，稳定性强；自主溶解，无杂质残留；功效研究：可提升消化能力，促进消化液分泌【原文点名具体酶种，按脱敏口径不予披露】；建议剂量：3.0-9.0g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「鸡内金肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②画册所列功效表述及同义表述不得作为产品功效宣称对外使用；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-72",
+          "catalogItemCode": "LP-72",
+          "catalogItemName": "羊骨髓肽",
+          "catalogItemNameEn": "Sheep Bone Marrow Peptides",
+          "catalogItemAlias": "画册第 26 项；Sheep Bone Marrow Peptides",
+          "catalogItemSummary": "羊骨髓肽（Sheep Bone Marrow Peptides）为莱茵 2025 企业画册产品分类表第 26 项登记产品。画册载其功效为「促进免疫，【涉疾病表述，按合规口径不予转录】，降血压」，建议剂量 0.5-10g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/羊骨髓肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/羊骨髓肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「羊骨髓肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「分子量低，具有耐酸碱等刺激缓冲能力」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "促进免疫，【涉疾病表述，按合规口径不予转录】，降血压"
+                  ],
+                  [
+                    "产品特点",
+                    "分子量低，具有耐酸碱等刺激缓冲能力"
+                  ],
+                  [
+                    "功效研究",
+                    "【涉疾病表述，按合规口径不予转录】，促进OB的增殖并增强其骨形成活"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.5-10g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：促进免疫，【涉疾病表述，按合规口径不予转录】，降血压；产品特点：分子量低，具有耐酸碱等刺激缓冲能力；功效研究：【涉疾病表述，按合规口径不予转录】，促进OB的增殖并增强其骨形成活；建议剂量：0.5-10g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「羊骨髓肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「贫血」「抗菌」「抗病毒」「降血压」「激素调节」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
         }
       ]
     },
@@ -11355,7 +13247,7 @@
       "catalogCategoryName": "水产源",
       "catalogCategoryNameEn": "Aquatic source",
       "catalogCategoryDesc": "鱼类、贝类等水产蛋白来源的活性肽。",
-      "catalogCategoryCount": 8,
+      "catalogCategoryCount": 10,
       "catalogCategoryItems": [
         {
           "catalogItemId": "LP-20",
@@ -13229,6 +15121,350 @@
               }
             ]
           }
+        },
+        {
+          "catalogItemId": "LP-66",
+          "catalogItemCode": "LP-66",
+          "catalogItemName": "南极磷虾肽",
+          "catalogItemNameEn": "Antarctic Krill Peptides",
+          "catalogItemAlias": "画册第 15 项；Antarctic Krill Peptides",
+          "catalogItemSummary": "南极磷虾肽（Antarctic Krill Peptides）为莱茵 2025 企业画册产品分类表第 15 项登记产品。画册载其功效为「强健骨骼，【涉疾病表述，按合规口径不予转录】；促进骨骼愈合」，建议剂量 0.3-6g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/南极磷虾肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/南极磷虾肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「南极磷虾肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「水溶性好，无杂质残留；直接“点对点”被人体吸收」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "强健骨骼，【涉疾病表述，按合规口径不予转录】；促进骨骼愈合"
+                  ],
+                  [
+                    "产品特点",
+                    "水溶性好，无杂质残留；直接“点对点”被人体吸收"
+                  ],
+                  [
+                    "功效研究",
+                    "促进淋巴细胞增殖和巨噬细胞吞噬，从而增强免疫系统"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.3-6g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：强健骨骼，【涉疾病表述，按合规口径不予转录】；促进骨骼愈合；产品特点：水溶性好，无杂质残留；直接“点对点”被人体吸收；功效研究：促进淋巴细胞增殖和巨噬细胞吞噬，从而增强免疫系统；建议剂量：0.3-6g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「南极磷虾肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「骨质疏松」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-68",
+          "catalogItemCode": "LP-68",
+          "catalogItemName": "花胶肽",
+          "catalogItemNameEn": "Flower Maw peptides",
+          "catalogItemAlias": "画册第 19 项；Flower Maw peptides",
+          "catalogItemSummary": "花胶肽（Flower Maw peptides）为莱茵 2025 企业画册产品分类表第 19 项登记产品。画册载其功效为「美容养颜，补气血，补肾益精；补肾益精，滋养筋脉」，建议剂量 3.0-10g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/花胶肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/花胶肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「花胶肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「无涩味，无腥味，无苦味；溶解快速，可溶性强」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "美容养颜，补气血，补肾益精；补肾益精，滋养筋脉"
+                  ],
+                  [
+                    "产品特点",
+                    "无涩味，无腥味，无苦味；溶解快速，可溶性强"
+                  ],
+                  [
+                    "功效研究",
+                    "促进胶原蛋白合成，改善皮肤弹性，减少皱纹"
+                  ],
+                  [
+                    "建议剂量",
+                    "3.0-10g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：美容养颜，补气血，补肾益精；补肾益精，滋养筋脉；产品特点：无涩味，无腥味，无苦味；溶解快速，可溶性强；功效研究：促进胶原蛋白合成，改善皮肤弹性，减少皱纹；建议剂量：3.0-10g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「花胶肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「补肾益精」「补肾」「改善皮肤弹性」「促进胶原蛋白合成」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
+              }
+            ]
+          }
         }
       ]
     },
@@ -13237,7 +15473,7 @@
       "catalogCategoryName": "其他与统称",
       "catalogCategoryNameEn": "Others & umbrella terms",
       "catalogCategoryDesc": "化学合成或跨来源统称的条目，含仅作研究/标准品者。",
-      "catalogCategoryCount": 5,
+      "catalogCategoryCount": 6,
       "catalogCategoryItems": [
         {
           "catalogItemId": "LP-23",
@@ -14847,6 +17083,178 @@
               {
                 "key": "stability",
                 "value": "文献级：未载稳定性与货架期数据。"
+              }
+            ]
+          }
+        },
+        {
+          "catalogItemId": "LP-61",
+          "catalogItemCode": "LP-61",
+          "catalogItemName": "白蛋白肽",
+          "catalogItemNameEn": "Albumin Peptides",
+          "catalogItemAlias": "画册第 5 项；Albumin Peptides",
+          "catalogItemSummary": "白蛋白肽（Albumin Peptides）为莱茵 2025 企业画册产品分类表第 5 项登记产品。画册载其功效为「免疫调节；降脂、抗疲劳」，建议剂量 0.5-6.0g/天。该四项（功效/特点/功效研究/建议剂量）均属企业画册宣称，目录仅作原文登记，未取得实验数据、文献出处或法规判定，证据档位为待补数据。",
+          "catalogItemSource": "莱茵 2025 企业画册 · 产品分类表（p9-p11，产品主要研究和应用方向）",
+          "catalogItemImageUrl": "/peptides/白蛋白肽_1x1.webp",
+          "catalogItemHeroImageUrl": "/peptides/白蛋白肽_4x3.webp",
+          "catalogItemTags": [
+            {
+              "catalogTagLabel": "待补数据",
+              "catalogTagTone": "danger"
+            }
+          ],
+          "catalogItemDetailFields": [
+            {
+              "catalogFieldKey": "source",
+              "catalogFieldValue": "【待核】画册未载原料来源与规格，仅登记产品名称「白蛋白肽」",
+              "catalogFieldLabel": "原料来源",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "sequence",
+              "catalogFieldValue": "【待核】画册未载序列",
+              "catalogFieldLabel": "序列/组成",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "molecularWeight",
+              "catalogFieldValue": "【待核】画册未载分子量；仅「无涩味，无腥味，无苦味；溶解快速，无沉淀」为定性描述，非实测值",
+              "catalogFieldLabel": "分子量",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "categoryCn",
+              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldLabel": "中国类别",
+              "catalogFieldGroup": "fact"
+            },
+            {
+              "catalogFieldKey": "confidentialityNote",
+              "catalogFieldValue": "本辞条仅登记企业画册公开的产品定位与宣称：画册未载酶种、加酶量、温度/pH/时间、膜截留分子量、工艺路线与商业条款，均未予披露；亦未载序列、分子量、文献出处与实验设计。",
+              "catalogFieldLabel": "画册信息披露说明",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "evidenceDesign",
+              "catalogFieldValue": "画册未提供实验设计、样本量、效应量与文献出处；未见人体 RCT 记录，亦未见细胞或动物实验数据。本条不构成任何功效结论【待核】。",
+              "catalogFieldLabel": "人体证据与效应量",
+              "catalogFieldGroup": "evidence"
+            },
+            {
+              "catalogFieldKey": "brochureClaim",
+              "catalogFieldValue": "",
+              "catalogFieldLabel": "企业画册宣称（4 项；涉疾病表述已脱敏）",
+              "catalogFieldGroup": "evidence",
+              "catalogFieldKind": "table",
+              "catalogFieldTable": {
+                "catalogFieldTableHead": [
+                  "画册项目",
+                  "画册原文（逐字转录）"
+                ],
+                "catalogFieldTableRows": [
+                  [
+                    "产品功效",
+                    "免疫调节；降脂、抗疲劳"
+                  ],
+                  [
+                    "产品特点",
+                    "无涩味，无腥味，无苦味；溶解快速，无沉淀"
+                  ],
+                  [
+                    "功效研究",
+                    "促进淋巴细胞增殖、调节肠道菌群等机制来增强免疫力"
+                  ],
+                  [
+                    "建议剂量",
+                    "0.5-6.0g/天"
+                  ]
+                ]
+              }
+            },
+            {
+              "catalogFieldKey": "chinaFoodUse",
+              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldLabel": "中国可作食品原料",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "confidenceLevel",
+              "catalogFieldValue": "低",
+              "catalogFieldLabel": "置信度",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "chinaClaimable",
+              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldLabel": "中国可标档位",
+              "catalogFieldGroup": "compliance"
+            },
+            {
+              "catalogFieldKey": "qualityAttributes",
+              "catalogFieldValue": "【待核】画册未载质量指标",
+              "catalogFieldLabel": "关键质量属性",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "releaseSpec",
+              "catalogFieldValue": "【待核】画册未载放行规格",
+              "catalogFieldLabel": "分析放行规格",
+              "catalogFieldGroup": "quality"
+            },
+            {
+              "catalogFieldKey": "processOverview",
+              "catalogFieldValue": "【待核】画册未载工艺信息",
+              "catalogFieldLabel": "工艺概览",
+              "catalogFieldGroup": "process"
+            },
+            {
+              "catalogFieldKey": "targetStandard",
+              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldLabel": "目标标准",
+              "catalogFieldGroup": "compliance"
+            }
+          ],
+          "catalogItemDictionary": {
+            "actions": [
+              {
+                "action": "企业画册宣称（未验证）",
+                "detail": "产品功效：免疫调节；降脂、抗疲劳；产品特点：无涩味，无腥味，无苦味；溶解快速，无沉淀；功效研究：促进淋巴细胞增殖、调节肠道菌群等机制来增强免疫力；建议剂量：0.5-6.0g/天",
+                "stage": "待补数据"
+              }
+            ],
+            "evidenceQuality": "本辞条仅登记企业画册公开的产品定位与宣称，画册未载实验设计、样本量、效应量或文献出处，未见人体 RCT 记录，亦无细胞/动物实验数据。证据档位为待补数据，不构成任何功效结论，亦不构成食品原料或功能的法规判定。",
+            "claimWritable": [
+              "①原料名称：「白蛋白肽」——仅作画册产品名称登记，未核验原料规格与来源；②本辞条仅转录企业画册宣称，未取得实验数据。以上不构成食品原料或功效的法规结论。"
+            ],
+            "claimForbidden": [
+              "①画册所列全部功效与保健功能表述——企业宣传语，未经实验验证，未作中国法规判定；②「免疫调节」「增强免疫力」「调节肠道菌群」「抗疲劳」等表述——疾病预防/治疗表述与保健功能声称，中国普通食品绝对禁止；③不得援引莱茵产品辞条的工艺、规格与可标边界。"
+            ],
+            "compliance": [
+              {
+                "key": "legality",
+                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+              },
+              {
+                "key": "naming",
+                "value": "【待核】画册未载类别命名口径。"
+              },
+              {
+                "key": "allergen",
+                "value": "【待核】画册未载过敏原信息；致敏标示要求未核。"
+              }
+            ],
+            "processNotes": [
+              {
+                "key": "marker",
+                "value": "【待核】画册未载标志肽。"
+              },
+              {
+                "key": "mwDistribution",
+                "value": "【待核】画册未载分子量分布数据。"
+              },
+              {
+                "key": "stability",
+                "value": "【待核】画册未载稳定性数据。"
               }
             ]
           }

@@ -150,6 +150,7 @@ from .peptide_analysis import PeptideAnalysis, PeptideAnalysisDetail
 from .peptide_batch_coa import COATestItem, PeptideBatchCOA
 from .peptide_catalog_image import PeptideCatalogImage
 from .peptide_design import PeptideDesign, PeptideDesignCandidate, PeptideDesignStatus
+from .peptide_regulation import PeptideRegulatoryEntry, PeptideSubstanceRecord
 
 # 账号申请（预注册）模块
 from .pre_register import PreRegisterRequest, PreRegisterStatus
@@ -372,4 +373,6 @@ __all__ = [
     "MaterialFieldReview",
     # 国际监管资料只读参考模块
     "InternationalRegulatoryRecord",
+    "PeptideSubstanceRecord",
+    "PeptideRegulatoryEntry",
 ]

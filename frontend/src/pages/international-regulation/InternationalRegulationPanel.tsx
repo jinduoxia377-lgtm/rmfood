@@ -33,6 +33,7 @@ import {
   Skeleton, StatCard,
 } from '@/components/ui'
 import { useAuthStore } from '@/stores/auth'
+import { PeptideSubstanceView } from './PeptideSubstanceView'
 import {
   getSources,
   getStats,
@@ -210,6 +211,7 @@ export function InternationalRegulationPanel() {
 
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
   const [topicFilter, setTopicFilter] = useState<TopicFilter>('all')
+  const [view, setView] = useState<'instruments' | 'substances'>('instruments')
   const [searchInput, setSearchInput] = useState('')
   const [offset, setOffset] = useState(0)
   const [detail, setDetail] = useState<InternationalRecord | null>(null)
@@ -376,6 +378,40 @@ export function InternationalRegulationPanel() {
         </CardContent>
       </Card>
 
+      {/* ════════════════════════════════════════════ */}
+      {/*  视图切换：法规条文 / 多肽物质                  */}
+      {/* ════════════════════════════════════════════ */}
+      <div
+        role="group"
+        aria-label={t('pages.internationalRegulation.viewLabel')}
+        className="flex w-fit flex-wrap gap-1 rounded-[var(--radius-Apple-md)] bg-[var(--bg-tertiary)] p-1"
+      >
+        {(['instruments', 'substances'] as const).map((key) => {
+          const active = view === key
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setView(key)}
+              className={`inline-flex min-h-[44px] items-center rounded-[var(--radius-Apple-sm)] px-4 text-sm font-semibold transition-all ${
+                active
+                  ? 'bg-[var(--bg-secondary)] text-[var(--color-primary-text)] shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {key === 'instruments'
+                ? t('pages.internationalRegulation.viewInstruments')
+                : t('pages.internationalRegulation.viewSubstances')}
+            </button>
+          )
+        })}
+      </div>
+
+      {view === 'substances' ? (
+        <PeptideSubstanceView />
+      ) : (
+        <>
       {/* ════════════════════════════════════════════ */}
       {/*  KPI 统计卡片行                               */}
       {/* ════════════════════════════════════════════ */}
@@ -786,6 +822,8 @@ export function InternationalRegulationPanel() {
       <p className="text-xs leading-relaxed text-[var(--text-muted)]">
         {t('pages.internationalRegulation.footerNote')}
       </p>
+        </>
+      )}
 
       {/* ════════════════════════════════════════════ */}
       {/*  详情弹层（来源与采集信息）                     */}

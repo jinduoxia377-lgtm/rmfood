@@ -338,16 +338,16 @@ function checkPrerenderAntiRegression() {
     }
   }
 
-  // 6.5 URL 全 apex + http —— 禁 https://rmfood.cn 与 www.rmfood.cn
+  // 6.5 URL 全 apex + https —— 禁明文 http://rmfood.cn 与 www.rmfood.cn
   const badUrls = [];
-  const httpsHits = html.match(/https:\/\/rmfood\.cn/g);
-  if (httpsHits) badUrls.push(`https://rmfood.cn ×${httpsHits.length}`);
+  const httpHits = html.match(/http:\/\/rmfood\.cn/g);
+  if (httpHits) badUrls.push(`http://rmfood.cn ×${httpHits.length}`);
   const wwwHits = html.match(/www\.rmfood\.cn/g);
   if (wwwHits) badUrls.push(`www.rmfood.cn ×${wwwHits.length}`);
   if (badUrls.length === 0) {
-    ok('URL 规范：全站仅 http://rmfood.cn（apex + http），无 https/www 变体');
+    ok('URL 规范：全站仅 https://rmfood.cn（apex + https），无 http/www 变体');
   } else {
-    fail(`URL 违规（只允许 http://rmfood.cn）：${badUrls.join('，')}`);
+    fail(`URL 违规（只允许 https://rmfood.cn）：${badUrls.join('，')}`);
   }
 
   // 6.6 无 React bundle 残留 —— 禁 src/href 指向 /assets/（防死链/二次接管）
@@ -385,7 +385,7 @@ function checkPrerenderAntiRegression() {
   }
 
   // 6.9 禁 localhost 残留 —— 对外静态成品不得出现任何形式的 localhost 引用。
-  // 与 6.5「只允许 http://rmfood.cn」apex-only 契约一致：dev/preview 源
+  // 与 6.5「只允许 https://rmfood.cn」apex-only 契约一致：dev/preview 源
   // （如 http://localhost:4174/assets/*.js 的 modulepreload）属构建期产物，
   // 泄漏进成品即为剥除不彻底（SEO cloaking + 死链风险）。
   const localhostHits = html.match(/localhost/gi) || [];

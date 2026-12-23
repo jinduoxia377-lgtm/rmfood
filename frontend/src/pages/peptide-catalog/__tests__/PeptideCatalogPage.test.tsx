@@ -38,17 +38,17 @@ afterEach(async () => {
 });
 
 describe('PeptideCatalogPage', () => {
-  it('渲染全部 60 个条目卡片，并按来源分类分组', async () => {
+  it('渲染全部 74 个条目卡片，并按来源分类分组', async () => {
     const { container } = renderPage();
     await waitFor(() => expect(screen.getByText('乳三肽')).toBeInTheDocument());
 
-    expect(cardCount(container)).toBe(60);
+    expect(cardCount(container)).toBe(74);
 
     // 多肽卡不再以「别名」语义展示 catalogItemAlias（它实际是代表序列/组成）
     expect(container.querySelectorAll('.catalog-card__alias')).toHaveLength(0);
     // 摘要两行截断但有 title，可悬停读全文
     const summaries = container.querySelectorAll('.catalog-card__summary');
-    expect(summaries).toHaveLength(60);
+    expect(summaries).toHaveLength(74);
     for (const summary of summaries) {
       expect(summary.getAttribute('title')).toBe(summary.textContent);
     }
@@ -75,7 +75,7 @@ describe('PeptideCatalogPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /植物源/ }));
 
-    await waitFor(() => expect(cardCount(container)).toBe(23));
+    await waitFor(() => expect(cardCount(container)).toBe(28));
     expect(screen.queryByText('乳三肽')).not.toBeInTheDocument();
   });
 
@@ -91,7 +91,7 @@ describe('PeptideCatalogPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '清除检索条件' }));
 
-    await waitFor(() => expect(cardCount(container)).toBe(60));
+    await waitFor(() => expect(cardCount(container)).toBe(74));
   });
 
   it('数据说明区：三张表的行数为 12 / 4 / 8，高优先级行可见', async () => {
@@ -178,7 +178,7 @@ describe('PeptideCatalogPage', () => {
     },
   );
 
-  it('三语 fields 均为 32 键（SAN-V1.0 键集 + sequenceTable），内部口径键已删除', async () => {
+  it('三语 fields 均为 33 键（SAN-V1.0 键集 + sequenceTable + brochureClaim），内部口径键已删除', async () => {
     for (const language of ['zh-CN', 'en-US', 'de-DE']) {
       // 语言包按需加载，先切到该语言再取资源，避免依赖前一个用例的副作用
       await i18n.changeLanguage(language);
@@ -187,8 +187,9 @@ describe('PeptideCatalogPage', () => {
         'translation',
         'pages.peptideCatalog.fields',
       ) as Record<string, string>;
-      // 32 = SAN-V1.0 的 31 键 + sequenceTable（「文献确证序列」表格字段）
-      expect(Object.keys(fields)).toHaveLength(32);
+      // 33 = SAN-V1.0 的 31 键 + sequenceTable（「文献确证序列」表格字段）
+      //      + brochureClaim（画册级条目的「企业画册宣称」表格字段，2026-12-23 新增）
+      expect(Object.keys(fields)).toHaveLength(33);
       expect(fields).not.toHaveProperty('stabilityNote');
       // 内部决策与依据不上屏：conclusion / basis / basisSource 三个标签键同步删除
       for (const key of ['conclusion', 'basis', 'basisSource']) {
@@ -221,11 +222,48 @@ describe('PeptideCatalogPage', () => {
     expect(block.compareDocumentPosition(legendTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('证据档刻度：档位与实心格数一一对应，卡片/图例/等级表三处同源', async () => {
+    const { container } = renderPage();
+    await waitFor(() => expect(cardCount(container)).toBe(74));
+
+    const byRank = new Map<number, number>();
+    for (const chip of container.querySelectorAll('.catalog-card__tier[data-tier-rank]')) {
+      const rank = Number(chip.getAttribute('data-tier-rank'));
+      byRank.set(rank, (byRank.get(rank) ?? 0) + 1);
+      // 实心格数必须等于档位，等级不靠颜色传达
+      expect(chip.querySelectorAll('.evidence-gauge__seg--on')).toHaveLength(rank);
+      expect(chip.querySelectorAll('.evidence-gauge__seg')).toHaveLength(4);
+    }
+    // 数据里的四档计数（success 22 / warning 19 / neutral 16 / info 3）
+    expect([...byRank.entries()].sort((a, b) => b[0] - a[0])).toEqual([
+      [4, 3],
+      [3, 22],
+      [2, 19],
+      [1, 16],
+    ]);
+
+    // 刊头图例四档由高到低，各一处
+    const legendRanks = [...container.querySelectorAll('.catalog-legend__item')].map((item) =>
+      Number(item.getAttribute('data-tier-rank')),
+    );
+    expect(legendRanks).toEqual([4, 3, 2, 1]);
+
+    // 数据说明「证据等级」表同样四档由高到低
+    const gradeRanks = [...container.querySelectorAll('.catalog-notes__grade')].map((cell) =>
+      Number(cell.getAttribute('data-tier-rank')),
+    );
+    expect(gradeRanks).toEqual([4, 3, 2, 1]);
+
+    // 读屏文字与档位一致（视觉刻度的语义由它承担）
+    const sr = container.querySelector('.catalog-legend__item .sr-only');
+    expect(sr?.textContent).toBe('第 4 档，共 4 档');
+  });
+
   it.each(['zh-CN', 'en-US', 'de-DE'])('%s：列表页渲染文本不含禁词', async (language) => {
     await i18n.changeLanguage(language);
     const { container } = renderPage();
     // en/de 卡片标题用英文名，不能以中文条目名等待；按卡片数量等待列表就绪
-    await waitFor(() => expect(cardCount(container)).toBe(60));
+    await waitFor(() => expect(cardCount(container)).toBe(74));
 
     const hits = findConfidentialHits(renderedText(container));
     if (hits.length > 0) {

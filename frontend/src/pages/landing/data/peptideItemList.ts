@@ -8,13 +8,16 @@
  * 本模块抽成纯函数，两处共用，彻底消除双源。
  *
  * 约束：无 React 依赖、无 i18n、无 DOM —— 纯数据 → 纯对象的映射，可被 SPA 与 Node 构建脚本共用。
- * URL 口径：与 SEO.tsx 一致，统一用 apex 域 `http://rmfood.cn`（无 www）。
+ * URL 口径：与 SEO.tsx 一致，统一用 apex 域 `https://rmfood.cn`（无 www）。
  */
 
 import { peptideMaterials } from './peptideMaterials';
 
-/** SITE_URL 与 SEO.tsx 的 SITE_URL 保持同一 apex 口径（末尾带斜杠）。 */
-const SITE_ORIGIN = 'http://rmfood.cn';
+/**
+ * 本模块同时被 SPA 与 Node 构建脚本（scripts/build-static-peptide-section.ts）导入，
+ * 不能用 import.meta.env（Node 侧没有），故此处保留字面量，与 config/site.ts 的默认值保持一致。
+ */
+const SITE_ORIGIN = 'https://rmfood.cn';
 
 export function buildPeptideItemList(): object {
   return {

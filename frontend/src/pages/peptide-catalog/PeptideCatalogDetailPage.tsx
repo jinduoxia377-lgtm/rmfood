@@ -36,6 +36,8 @@ import {
 import { localePath } from '@/i18n/localePath';
 import { Button, DetailSkeleton, EmptyState } from '@/components/ui';
 import { Badge } from '@/components/ui';
+import EvidenceTierGauge from '@/components/catalog/EvidenceTierGauge';
+import { evidenceTierRank } from '@/pages/peptide-catalog/evidenceTier';
 import CatalogDetailShell from '@/components/catalog/CatalogDetailShell';
 import CatalogFieldGroup from '@/components/catalog/CatalogFieldGroup';
 import {
@@ -44,6 +46,7 @@ import {
   PeptideBlockEvidence,
   PeptideBlockIdentity,
   PeptideBlockSequences,
+  PeptideBlockBrochureClaim,
   PeptideChapter,
   PeptideToc,
 } from './PeptideDictionarySections';
@@ -146,6 +149,7 @@ const BLOCK_IDS = {
   actions: 'block-actions',
   evidence: 'block-evidence',
   sequences: 'block-sequences',
+  brochure: 'block-brochure',
   claims: 'block-claims',
   process: 'block-process',
   testing: 'block-testing',
@@ -263,6 +267,21 @@ export default function PeptideCatalogDetailPage() {
             },
           };
         }
+        // 画册级条目的「企业画册宣称」表：内容在 catalogFieldTable 里，
+        // 译文按行给出 [行名, 值]，逐行整行替换（长度不等则保持原文，不猜对齐）。
+        if (field.catalogFieldKey === 'brochureClaim' && tr.brochureTable && next.catalogFieldTable) {
+          const table = next.catalogFieldTable;
+          const localized = tr.brochureTable;
+          if (localized.length === table.catalogFieldTableRows.length) {
+            next = {
+              ...next,
+              catalogFieldTable: {
+                ...table,
+                catalogFieldTableRows: localized.map((row) => [row[0], row[1]]),
+              },
+            };
+          }
+        }
         return next;
       }),
       catalogItemDictionary: localizeDictionary(base.catalogItemDictionary, tr.dict),
@@ -279,7 +298,10 @@ export default function PeptideCatalogDetailPage() {
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setScrollProgress(max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0);
-      setShowBackTop(window.scrollY > 480);
+      /* 接近页面底部时收起：按钮是 fixed 定位，滚到底后版权行必然
+         落进它所在的右下角，德文长句会折行到按钮下面被压住。
+         留 240px 余量覆盖页脚高度，避免按钮压在最后一行上。 */
+      setShowBackTop(window.scrollY > 480 && max - window.scrollY > 240);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -442,6 +464,12 @@ export default function PeptideCatalogDetailPage() {
     sequenceTableField &&
       (sequenceTableField.catalogFieldTable?.catalogFieldTableRows.length ?? 0) > 0,
   );
+  /** 企业画册宣称表：画册级条目（LP-61～LP-74）独有，同样进目录 */
+  const brochureClaimField = pickFields(group('evidence'), ['brochureClaim'])[0];
+  const hasBrochureClaim = Boolean(
+    brochureClaimField &&
+      (brochureClaimField.catalogFieldTable?.catalogFieldTableRows.length ?? 0) > 0,
+  );
   const tocItems = [
     {
       id: CHAPTER_IDS.overview,
@@ -465,6 +493,14 @@ export default function PeptideCatalogDetailPage() {
                 const count = rawLabel.match(/（(\d+)\s*条）/);
                 return `${t(`${NS}.seqTableTitle`)}${count ? ` (${count[1]})` : ''}`;
               })(),
+            }]
+          : []),
+        ...(hasBrochureClaim
+          ? [{
+              id: BLOCK_IDS.brochure,
+              title: isZh
+                ? (brochureClaimField?.catalogFieldLabel ?? t(`${NS}.fields.brochureClaim`))
+                : t(`${NS}.fields.brochureClaim`),
             }]
           : []),
       ],
@@ -570,11 +606,27 @@ export default function PeptideCatalogDetailPage() {
         {item.catalogItemTags.length > 0 ? (
           <span className="catalog-hero__verdict">
             <span className="catalog-hero__verdict-label">{t(`${NS}.heroEvidenceLabel`)}</span>
-            {item.catalogItemTags.map((tag) => (
-              <Badge key={`${tag.catalogTagLabel}-${tag.catalogTagTone}`} variant={tag.catalogTagTone} lang={dataLang}>
-                {tag.catalogTagLabel}
-              </Badge>
-            ))}
+            {item.catalogItemTags.map((tag) => {
+              const rank = evidenceTierRank(tag.catalogTagTone);
+              return (
+                <span
+                  key={`${tag.catalogTagLabel}-${tag.catalogTagTone}`}
+                  className="ev-tier catalog-hero__tier"
+                  data-tier-rank={rank ?? undefined}
+                >
+                  {rank ? (
+                    <EvidenceTierGauge
+                      rank={rank}
+                      size="md"
+                      srLabel={t(`${NS}.tierRankSr`, { rank })}
+                    />
+                  ) : null}
+                  <span className="ev-tier__name" lang={dataLang}>
+                    {tag.catalogTagLabel}
+                  </span>
+                </span>
+              );
+            })}
           </span>
         ) : null}
         {verdict ? (
@@ -680,8 +732,9 @@ export default function PeptideCatalogDetailPage() {
 
       <PeptideChapter id={CHAPTER_IDS.evidence} index={2} title={t(`${NS}.sectionEvidence`)}>
         <PeptideBlockActions dictionary={dictionary} code={item.catalogItemCode} />
-        <PeptideBlockEvidence dictionary={dictionary} fields={group('evidence')} tier={item.catalogItemTags[0]?.catalogTagLabel} />
+        <PeptideBlockEvidence dictionary={dictionary} fields={group('evidence')} tier={item.catalogItemTags[0]?.catalogTagLabel} tierTone={item.catalogItemTags[0]?.catalogTagTone} />
         <PeptideBlockSequences fields={group('evidence')} />
+        <PeptideBlockBrochureClaim fields={group('evidence')} />
       </PeptideChapter>
 
       {hasClaimsChapter ? (

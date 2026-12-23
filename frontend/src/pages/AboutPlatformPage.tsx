@@ -25,7 +25,7 @@
  *   - PeptideExplorerSection：活性肽分面下钻(27 肽型/链长/溯源/活性)
  * 独有数据模块：EvidenceGradingSection(证据分级)、DataProvenanceSection(数据来源时点)、
  *   GraphDepthSection(图谱关系类型)。
- * SEO：canonical http://rmfood.cn/about-platform，独立 pages.about.seo.* + AboutPage JSON-LD。
+ * SEO：canonical https://rmfood.cn/about-platform，独立 pages.about.seo.* + AboutPage JSON-LD。
  */
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';

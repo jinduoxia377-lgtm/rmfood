@@ -108,7 +108,7 @@ export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile
 }
 
 // ── 导航 ───────────────────────────────────────────────────────
-export function HomeNav() {
+export function HomeNav({ showLanguageSwitcher = true }: { showLanguageSwitcher?: boolean }) {
   const { t } = useTranslation();
   const location = useLocation();
   /* 2026-12：首页 CTA 按登录态分流。
@@ -213,7 +213,7 @@ export function HomeNav() {
         </div>
 
         <div className="flex items-center gap-2">
-          <HomeLanguageSwitcher variant="desktop" />
+          {showLanguageSwitcher ? <HomeLanguageSwitcher variant="desktop" /> : null}
           {/* 「宣传页」已按拍板裁决移出顶栏（00-方案总览 §7），改在页脚渲染：
               见 components/layout/SiteFooter.tsx 的 NavColumns（复用同一 i18n key
               pages.home.nav.promotion，仍仅中文站展示）。
@@ -259,7 +259,7 @@ export function HomeNav() {
                 {t('pages.home.nav.enterPlatform')} <ArrowRight size={16} />
               </Link>
             </div>
-            <HomeLanguageSwitcher variant="mobile" />
+            {showLanguageSwitcher ? <HomeLanguageSwitcher variant="mobile" /> : null}
           </div>
         </div>
       )}

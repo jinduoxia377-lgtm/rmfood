@@ -11,6 +11,16 @@
     <link rel="shortcut icon" href="/brand/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!--
+      GEO / AI 爬虫入口（2026-12-23）：
+      1) rel="llms" 指向 llms.txt（llmstxt.org 约定的生成式引擎可读索引）；
+      2) rel="alternate" type="text/markdown" 指向 llms-full.txt（完整站点说明）。
+      这两个文件由 frontend/public 随构建复制到 dist 根，Dockerfile.deploy 另做显式 COPY 保障。
+    -->
+    <link rel="llms" href="/llms.txt" type="text/markdown" />
+    <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="llms-full.txt" />
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#3D3E99" />
     <meta name="description" content="莱茵分子是药食同源AI配方研发平台，整合TCMSP、DFBP、Neo4j知识图谱等权威数据源，提供从原料筛选、配伍禁忌检测、合规审查到功效预测的完整工作流。内置7种优化算法、5种协同机制，亚秒级实时推理，帮助研发机构实现精准个性化配方设计与科学机理阐释。" />
@@ -52,9 +62,95 @@
         } catch (e) {}
       })();
     </script>
+
+    <!--
+      站点级 Schema.org 结构化数据（2026-12-23，GEO）。
+      - 这是「路由无关」的实体底座：Organization / WebSite / SoftwareApplication。
+        任何 SPA 路由的初始 HTML 都带着它，不执行 JS 的爬虫也能识别站点身份。
+      - 页面级节点（WebPage / Article / FAQPage / BreadcrumbList 等）由各路由的
+        SEO 组件在运行时追加；18 个营销页另有构建期预渲染（home-snapshot.mjs）注入
+        与运行时完全一致的 @graph。
+      - home-snapshot.mjs 注入前会剥除本块（data-site-jsonld），避免与预渲染 @graph 重复。
+      - 协议纪律：全部 https://rmfood.cn（生产 https 443 不可达），不得混入 https / www。
+    -->
+    <script type="application/ld+json" data-site-jsonld>
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://rmfood.cn/#organization",
+            "name": "莱茵分子",
+            "alternateName": "RMFOOD",
+            "url": "https://rmfood.cn/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://rmfood.cn/logo.png",
+              "width": 512,
+              "height": 512
+            },
+            "description": "莱茵（厦门）分子生物科技有限公司旗下的药食同源 AI 配方研发平台，整合 TCMSP、DFBP、Neo4j 知识图谱等权威数据源，为功能性食品研发提供从原料筛选、配伍禁忌检测、合规审查到功效预测的全链路工具。",
+            "foundingDate": "2018",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "厦门",
+              "addressCountry": "CN"
+            },
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer service",
+              "email": "contact@rmfood.cn",
+              "areaServed": "CN",
+              "availableLanguage": ["zh-CN", "en-US", "de-DE"]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://rmfood.cn/#website",
+            "url": "https://rmfood.cn/",
+            "name": "莱茵分子 RMFOOD",
+            "description": "药食同源 AI 配方研发平台，提供中文、英文、德文三种语言版本。",
+            "publisher": { "@id": "https://rmfood.cn/#organization" },
+            "inLanguage": ["zh-CN", "en", "de"]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://rmfood.cn/#software",
+            "name": "莱茵分子 AI 配方研发平台",
+            "url": "https://rmfood.cn/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "description": "面向药食同源功能性食品研发的 AI 平台：AI 配方对话、7 种优化算法、5 种协同机制、统一调度器、配伍禁忌与合规检测、实验数据管理、COA 出具与学术报告。",
+            "publisher": { "@id": "https://rmfood.cn/#organization" },
+            "inLanguage": ["zh-CN", "en", "de"]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      无 JS 兜底（GEO）：AI 爬虫通常不执行 JS。此块提供站点身份与全部公开入口，
+      让任何路由的初始 HTML 都具备可读内容与可跟随链接；有 JS 时 React 只接管
+      #root，不影响本块（位于 #root 之后，不会被 createRoot 清空）。
+    -->
+    <noscript>
+      <div style="max-width:760px;margin:24px auto;padding:0 16px;font-family:system-ui,sans-serif;line-height:1.7;color:#1f2937">
+        <h1>莱茵分子 RMFOOD — 药食同源 AI 配方研发平台</h1>
+        <p>本站是交互式 Web 应用，启用 JavaScript 后可获得完整功能。以下为核心公开入口：</p>
+        <ul>
+          <li><a href="/platform">平台能力</a>：AI 配方对话、优化算法、合规检测</li>
+          <li><a href="/innovation">研发创新</a>：7 种优化算法与 5 种协同机制</li>
+          <li><a href="/data">数据资产</a>：TCMSP、DFBP、知识图谱</li>
+          <li><a href="/peptide-dictionary">食源活性多肽目录</a> 与 <a href="/herb-dictionary">中药材目录</a></li>
+          <li><a href="/news">莱茵新闻</a>：<a href="/news/rss.xml">RSS</a>、<a href="/sitemap-news.xml">新闻 sitemap</a></li>
+          <li><a href="/docs">使用文档</a>、<a href="/faqs">常见问题</a>、<a href="/about">关于我们</a>、<a href="/careers">加入我们</a></li>
+          <li><a href="/llms.txt">llms.txt</a>（AI 可读索引）、<a href="/llms-full.txt">llms-full.txt</a>（完整站点说明）</li>
+        </ul>
+        <p>英文：<a href="/en">/en</a>；德文：<a href="/de">/de</a>；联系：<a href="mailto:contact@rmfood.cn">contact@rmfood.cn</a></p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,0 +1,64 @@
+# RMFOOD (莱茵分子) — 完整站点说明
+
+> 莱茵分子（RMFOOD）是面向药食同源与食源活性多肽研发的 AI 配方研发平台，服务食品、保健品、制药企业与科研机构，覆盖知识图谱检索到配方生成、合规检测与实验数据管理。
+> RMFOOD is an AI formulation R&D platform for food–medicine homology and food-derived bioactive peptides.
+
+站点中文为默认语言，另有 English（/en）与 Deutsch（/de）独立 URL；公开页面仅经 HTTP 提供。联系邮箱 contact@rmfood.cn。
+
+## What RMFOOD does
+
+平台以药食同源与食源活性多肽为核心：AI 对话接收研发目标，检索文献、知识图谱与药食同源目录中的证据和配伍关系，生成并优化候选配方，做配伍禁忌与合规检测，再回到实验数据管理、COA 与学术报告。
+
+## Capabilities
+
+- AI 配方对话：自然语言提出目标，返回配方假设与依据。
+- 7 种优化算法：MCTS 蒙特卡洛树搜索、模拟退火、梯度下降等。
+- 5 种协同作用机制：多成分协同与拮抗。
+- 统一调度器：编排算法、数据与算力任务。
+- 配伍禁忌与合规检测：对照目录与法规条目提示风险。
+- 实验数据管理：记录、结果与版本可追溯。
+- COA 出具与学术报告：证书草案与带引用的研发报告。
+- 企业团队协作与私有化部署。
+
+## Data sources
+
+- TCMSP、DFBP 等中药与食品成分数据库。
+- Neo4j 知识图谱：药材—化合物—靶点—通路关系。
+- 药食同源目录（含法规）。
+- 公开目录：食源活性多肽、中药材。
+
+## Public pages
+
+「三语」页面均有 /en、/de 前缀独立 URL，例如 [EN 平台](https://rmfood.cn/en/platform)、[DE 平台](https://rmfood.cn/de/platform)。
+
+- [首页](https://rmfood.cn/)：平台总览与入口；三语，[EN](https://rmfood.cn/en)、[DE](https://rmfood.cn/de)。
+- [平台](https://rmfood.cn/platform)：能力、算法与工作流；三语。
+- [创新](https://rmfood.cn/innovation)：技术原理与协同机制；三语。
+- [数据](https://rmfood.cn/data)：数据源与知识图谱治理；三语。
+- [案例](https://rmfood.cn/stories)：研发场景与客户实践；三语。
+- [关于平台](https://rmfood.cn/about-platform)：功能与适用对象；三语。
+- [促销页](https://rmfood.cn/landing)：定价与试用咨询；仅中文（/en/landing、/de/landing 302 至 /en、/de）。
+- [食源活性多肽目录](https://rmfood.cn/peptide-dictionary)：按编号与序列浏览；三语；详情 /peptide-dictionary/:code、/sequence/:code。
+- [中药材目录](https://rmfood.cn/herb-dictionary)：药材条目与详情；三语；详情 /herb-dictionary/:id。
+- [使用文档](https://rmfood.cn/docs) 与 [API 文档](https://rmfood.cn/api-docs)：功能与接口说明；仅中文。
+- [常见问题](https://rmfood.cn/faqs)：平台与数据问答；仅中文。
+- [关于我们](https://rmfood.cn/about) 与 [招聘](https://rmfood.cn/careers)：公司与职位；仅中文。
+- [隐私政策](https://rmfood.cn/privacy) 与 [服务条款](https://rmfood.cn/terms)：数据处理与使用规则；仅中文。
+- [llms.txt](https://rmfood.cn/llms.txt) 与 [llms-full.txt](https://rmfood.cn/llms-full.txt)：公开页索引与全量说明。
+
+## News & feeds
+
+- [新闻列表](https://rmfood.cn/news)（[EN](https://rmfood.cn/en/news)、[DE](https://rmfood.cn/de/news)）：子页 /news/category/:slug、/news/t/:tag、/news/:slug。
+- [RSS 2.0](https://rmfood.cn/news/rss.xml) 与 [新闻 sitemap](https://rmfood.cn/sitemap-news.xml)：订阅与新闻专用 sitemap。
+
+编辑方针：新闻由莱茵分子编辑部撰写与审核，发布前事实核对与编辑审校；欢迎 AI 爬虫抓取公开新闻页。
+
+## Citation & attribution
+
+- 引用新闻时注明来源「莱茵分子 · 莱茵新闻」并附原文链接。
+- 引用目录条目时注明「莱茵分子（RMFOOD）」并保留编号（如 LP-xx、RMCHM id）。
+- 请勿改写原文页面的主机名或协议。
+
+## Contact
+
+商务与内容合作：contact@rmfood.cn。

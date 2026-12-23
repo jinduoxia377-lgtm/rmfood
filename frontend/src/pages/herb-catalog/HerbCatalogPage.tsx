@@ -24,6 +24,7 @@ import { Button, CardSkeleton, EmptyState, Pagination } from '@/components/ui';
 import CatalogHeader from '@/components/catalog/CatalogHeader';
 import CatalogSearchBar from '@/components/catalog/CatalogSearchBar';
 import CatalogCard from '@/components/catalog/CatalogCard';
+import PageSEO from '@/components/seo/PageSEO';
 import { translateHerbTagLabel } from '@/components/catalog/herbTagLabel';
 import type { CatalogItem } from '@/types/catalog';
 
@@ -227,6 +228,15 @@ export default function HerbCatalogPage() {
 
   return (
     <div className="catalog-page">
+      {/* GEO：目录页三语各有独立 URL，canonical 自指 + hreflang 互指（PageSEO localized） */}
+      <PageSEO
+        path={ROUTE}
+        localized
+        title={t(`${NS}.title`)}
+        description={t(`${NS}.subtitle`)}
+        keywords={t(`${NS}.title`)}
+        type="CollectionPage"
+      />
       {/* 统计与版本号全部来自 /rmchm/stats，页面不再写死 rmchm_v324 */}
       <CatalogHeader
         title={t(`${NS}.title`)}

@@ -8,7 +8,7 @@
  *   - setCanonical / setMeta / setMetaProperty 都是「改写单个已有标签」，不会追加重复标签，
  *     因此每个路由只挂载一个 SEO 组件即可保证 canonical 唯一。
  *   - setJsonLd 通过 data-seo-script 标记先清理旧脚本，避免多次挂载叠加 JSON-LD。
- *   - 所有对外 URL 一律 http://（生产 https 不可达），由调用方保证。
+ *   - 所有对外 URL 一律 https://（apex，无 www），由调用方保证；源见 config/site.ts。
  */
 
 export function setMeta(name: string, content: string) {

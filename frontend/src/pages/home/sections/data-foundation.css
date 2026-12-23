@@ -25,6 +25,15 @@
   text-wrap: pretty;
 }
 
+/* KPI 快照/缓存时间：只在有 live KPI 或静态回落时给出一行口径；不写“实时监测”。 */
+#hp-main.hp-home .hp-df-snapshot {
+  margin: 0 0 12px;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body, 1.7);
+  letter-spacing: 0;
+  color: var(--text-tertiary);
+}
+
 /* 鈹€鈹€ 鏁版嵁琛ㄥ舰鎬侊紙鑰岄潪 6 寮犲崱鐗囷級鈹€鈹€
    杩欒妭鐨勫唴瀹规槸銆屽彲姣旇緝鐨勯噺銆嶏紝琛ㄦ牸鏄畠鐨勬湰寰佸舰寮忥紱鍗＄墖杈规浼氭殫绀恒€屽叚涓嫭绔嬩骇鍝併€嶏紝
    鎶婃暟鎹檷鏍兼垚鍔熻兘銆備笁鏉¤鍒欑嚎锛堥琛屼笂 / 琛岄棿 / 鏈涓嬶級鎶婂畠璇绘垚涓€寮犺〃銆?   涓よ绛夐珮锛坓rid-auto-rows: 1fr锛夛紝涓嚎鎵嶈兘鐢?top: 50% 绮剧‘钀藉湪琛岃竟鐣屼笂銆?   锛堟敞锛氬師璁″垝璁╀笁鏉＄嚎閫氭爮鍑鸿鍒拌鍙ｄ袱渚э紝浣?`width: 100vw` 鍦?Windows 涓?     鍚粴鍔ㄦ潯瀹藉害锛屼細寮曞叆 17px 妯悜婧㈠嚭锛屾敹鐩婁笉鍊艰繖涓闄╋紝鏁呭彧鍒扮増蹇冨搴︺€傦級 */
@@ -49,7 +58,8 @@
   grid-template-columns: 3.5rem minmax(0, 1fr) clamp(13rem, 22vw, 18rem);
   grid-template-areas:
     'idx label value'
-    '.   desc  value';
+    '.   desc  value'
+    'detail detail detail';
   align-items: start;
   column-gap: var(--space-apple-lg);
   padding: 20px 0;
@@ -78,7 +88,19 @@
 #hp-main.hp-home .hp-df-card > .hp-df-value {
   grid-area: value;
   align-self: center;
-  justify-content: flex-end;   /* 鏁板瓧鍒楀彸瀵归綈 鈫?涓綅鎴愬垪 */
+  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+#hp-main.hp-home .hp-df-value-line {
+  display: flex;
+  align-items: baseline;
+  gap: .375rem;
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--text-primary);
 }
 #hp-main.hp-home .hp-df-card > .hp-df-label {
   grid-area: label;
@@ -93,12 +115,14 @@
     grid-template-areas:
       'idx label'
       'idx value'
-      'idx desc';
+      'idx desc'
+      'detail detail';
     row-gap: 6px;
   }
   #hp-main.hp-home .hp-df-card > .hp-df-value {
     justify-content: flex-start;
     align-self: start;
+    align-items: flex-start;
   }
 }
 @media (max-width: 639px) {
@@ -187,6 +211,66 @@
       故本条只执行「删图版」，不执行「改 2×3」：后者已被更好的方案取代。
       图版原本承载的三条语义（记号=1 项 / 无共同分母 / 不画汇流边）本就写在图注文字里。 */
 
+
+/* 证据账本展开：每行一个 32px+ 的“口径与快照”按钮；不依赖 hover，键盘/读屏可达。 */
+#hp-main.hp-home .hp-df-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+#hp-main.hp-home .hp-df-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+#hp-main.hp-home .hp-df-detail {
+  grid-area: detail;
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default);
+  border-left: 2px solid var(--color-primary-300, var(--border-default));
+  border-radius: var(--radius-Apple-sm);
+  background: var(--bg-surface);
+}
+#hp-main.hp-home .hp-df-detail-list {
+  margin: 0;
+  display: grid;
+  row-gap: 10px;
+}
+#hp-main.hp-home .hp-df-detail-list dt {
+  margin: 0 0 3px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: .04em;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+#hp-main.hp-home .hp-df-detail-list dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+#hp-main.hp-home .hp-df-platform {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  color: var(--color-primary);
+}
 
 /* 阶段 2-5 / 2-6：数据底座的「可验证性 + 证据分级」尾注。
    与上方 6 格账本用同一条 1px 界格隔开：界格之上是「有什么」，之下是「凭什么信」。

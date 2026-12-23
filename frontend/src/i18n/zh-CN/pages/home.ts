@@ -70,10 +70,10 @@ export default {
         link: '查看数据底座',
         items: [
           { name: 'TCMSP 中药材', value: '612', unit: '味' },
-          { name: 'DFBP 活性肽', value: '11,660', unit: '条' },
+          { name: 'DFBP 肽记录', value: '11,730', unit: '条' },
           { name: 'Neo4j 知识图谱', value: '1,215', unit: '节点' },
         ],
-        note: '以上为数据库收录条目数，非实时指标；口径与更新时间见「数据底座」一节。',
+        note: '以上为数据库收录条目数，非实时指标；KPI 采用接口快照/缓存，DFBP 为肽记录总量（含合成未验证）；口径见「数据底座」一节。',
       },
     /* Hero 图版的栏名与节点编号（HTML 文字，非 SVG 内文字——SVG 里的字不会
        随语言切换，故全部走 HTML 层）。三栏：药材 / 成分 / 靶点。 */
@@ -84,6 +84,24 @@ export default {
       'NF-κB', 'PI3K/AKT', 'AMPK/mTOR', 'TGF-β/Smad',
     ],
     motifLegend: ['组成', '关联'],
+    /* Orbit 14 hero — 已核验案例：黄芪 → 4 化合物（组成）。
+       化合物—食源活性多肽关系层等待真实关系数据，不在此放候选边/候选肽键。 */
+    case: {
+      caption: '黄芪案例 · 4 化合物 + 黄芪多糖 × 牛骨胶原肽；联用协同（文献）· 研究网络示意',
+      herbName: '黄芪',
+      herbSub: '药材 · 4 化合物',
+      compound1: '黄芪甲苷 IV',
+      compound2: '毛蕊异黄酮',
+      compound3: '芒柄花素',
+      compound4: '黄芪甲苷 I',
+      apsLabel: '黄芪多糖 (APS)',
+      peptideName: '牛骨胶原肽',
+      peptideSub: 'BBCP · 食源活性多肽',
+      legendComposition: '组成（黄芪 → 化合物 / 多糖）',
+      legendSynergy: '联用协同（文献研究）',
+      synergyTag: '联用协同 · 文献',
+      evidanceLabel: '文献：',
+    },
     },
     about: {
       eyebrow: '关于莱茵分子',
@@ -151,6 +169,18 @@ export default {
         '汇总检测数据，生成成分分析证书（COA）所需的量化指标与批次记录。',
         '整理论证链与引用来源，形成可供科研评审与专利撰写的结构化报告。',
       ],
+      pipelineStepperAria: '研发链路五环节',
+      artifactsEyebrow: '本步产物',
+      artifactsInput: '输入',
+      artifactsOutput: '产出',
+      artifactsForm: '产物形态',
+      artifacts: [
+        { input: '多源数据资产与优化目标', output: '成分构成与配比候选方案，附方解与现代机理阐释', form: '配方候选方案' },
+        { input: '配方候选方案', output: '配伍禁忌与 1,724 项食品安全国标校验的风险清单、调整建议', form: '合规核对记录' },
+        { input: '调整后的配方与检测指标', output: '可执行的验证方案；实验室结果回填研发记录', form: '实验验证记录' },
+        { input: '检测数据与批次记录', output: '成分分析证书（COA）所需的量化指标', form: 'COA 指标表' },
+        { input: '全链路数据、证据链与引用来源', output: '可供科研评审与专利撰写的结构化报告', form: '结构化研发报告' },
+      ],
       enginesTitle: '七种优化引擎，由统一调度器自动匹配',
       enginesLead:
         '按目标函数自动择优，每个结果都附机理阐释与可复算的调用记录。',
@@ -187,7 +217,30 @@ export default {
          「合成项不参与训练」有代码依据：i18n/pages/peptideCatalog.ts:745。 */
       gradingNote:
         '每条记录按确证程度分级：文献逐条确证 / PubMed 审计 / 合成未验证（合成项不参与训练）。',
-      gradingLink: '查看证据分级与实时口径',
+      gradingLink: '查看证据分级与口径',
+      detailOpen: '口径与快照',
+      detailClose: '收起',
+      scopeLabel: '口径',
+      snapLabel: '快照 / 缓存',
+      limitLabel: '边界',
+      staticRowSnap: '静态快照：该项未接实时接口',
+      officialPlatformCount: '平台已标记 {{count}} 种',
+      scopes: [
+        'TCMSP 中药材记录数（tcm_herbs），按数据库条目口径统计。',
+        'DFBP 肽记录总量（bioactive_peptides）；含文献确证、PubMed 审计与合成未验证三类。',
+        'Neo4j 图谱渲染口径：节点 {{nodes}}、边 {{edges}}（depth=2）；节点覆盖药材、成分、靶点等。',
+        '官方目录口径 106 项（卫健委药食同源目录）；平台已标记 {{count}} 种（TCMHerb.is_food_homology）。',
+        '食品安全国家标准条目计数（静态口径）：GB 2760 / 14880 / 28050 等。',
+        '只读参考资料索引：食源活性多肽、药食同源、FDA GRAS、EFSA、日本 JFSA 公开资料。',
+      ],
+      boundaries: [
+        '收录量不等于已核验品种或可售原料；数值随 KPI 快照更新，非实时监测。',
+        '总量不是“已核验活性肽”；记录构成以证据分级为准，合成未验证不参与训练。',
+        '不是全量数据项计数（total_nodes 另计）；关系示意不等于功效或治疗结论。',
+        '官方目录数与平台已标记数不是同一口径；平台标记不等于法定状态认定。',
+        '标准清单只供合规核对参考，不替代法务或监管认定；版本以标准原文为准。',
+        '不参与配方合规判定；资料名称与性质以原始发布机构为准；不表示已对接或认证。',
+      ],
       items: [
         {
           label: 'TCMSP 中药材',
@@ -196,10 +249,10 @@ export default {
           desc: 'TCMSP 数据库收录，性味归经与成分靶点可溯源',
         },
         {
-          label: 'DFBP 活性肽记录',
-          value: '11,660',
+          label: 'DFBP 肽记录',
+          value: '11,730',
           unit: '条',
-          desc: '食源性活性肽，集成 PepINVENT',
+          desc: '食源性肽记录，集成 PepINVENT；含文献确证 / PubMed 审计 / 合成未验证（构成见证据分级）',
         },
         {
           label: 'Neo4j 知识图谱',
@@ -208,10 +261,10 @@ export default {
           desc: '药材—成分—靶点实体与关联边，配伍机理可探索、可追溯',
         },
         {
-          label: '药食同源法定条目',
+          label: '药食同源法定条目（官方目录）',
           value: '106',
-          unit: '种',
-          desc: '卫健委药食同源目录',
+          unit: '项',
+          desc: '卫健委药食同源目录（官方口径 106 项）',
         },
         {
           label: '食品安全国家标准',
@@ -354,7 +407,7 @@ export default {
     footer: {
       ariaFooter: '页脚',
       contactTitle: '联系',
-      address: '厦门市思明区',
+      address: '厦门市湖里区',
       disclaimer:
         '本平台为配方辅助研发工具，相关内容仅供科研与研发参考，不替代专业医疗建议。',
       columns: {
@@ -390,6 +443,11 @@ export default {
       name: '莱茵分子',
       slogan: '药食同源功能性食品，专业配方研发平台',
       copyrightYear: '{{year}} 莱茵（厦门）分子生物科技有限公司 所有权利保留',
+    },
+    kpiSnapshot: {
+      server: 'KPI 快照：{{time}} 生成 · 接口缓存约 {{minutes}} 分钟',
+      fetched: 'KPI 快照：{{time}} 取数 · 接口缓存约 {{minutes}} 分钟',
+      static: '接口暂不可用：当前显示静态快照（非实时）',
     },
     skipLink: '跳到主要内容',
     seo: {

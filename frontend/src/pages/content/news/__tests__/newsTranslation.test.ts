@@ -7,6 +7,7 @@ import {
   formatMtTime,
   EMPTY_MT_INFO,
   isMtInfoEqual,
+  defaultTranslationSlug,
   isMtUnavailableCode,
   mtReplacesHumanDraft,
   isMtPending,
@@ -334,5 +335,29 @@ describe('isMtUnavailableCode', () => {
     expect(isMtUnavailableCode('MT_INVALID_OUTPUT')).toBe(false);
     expect(isMtUnavailableCode('MT_LINK_LOST')).toBe(false);
     expect(isMtUnavailableCode(null)).toBe(false);
+  });
+});
+
+describe('defaultTranslationSlug', () => {
+  it('常规文章 slug：直接拼语言后缀', () => {
+    expect(defaultTranslationSlug('rhein-whitepaper-2026', 'en')).toBe('rhein-whitepaper-2026-en');
+  });
+
+  it('文章 slug 已经 80 字符时，后缀不能把总长顶出限制', () => {
+    const base = 'a'.repeat(80);
+    const slug = defaultTranslationSlug(base, 'de');
+    expect(slug.length).toBeLessThanOrEqual(80);
+    expect(slug.endsWith('-de')).toBe(true);
+  });
+
+  it('截断处落在连字符上时不留悬空连字符', () => {
+    const base = `${'a'.repeat(76)}--tail`;
+    const slug = defaultTranslationSlug(base, 'en');
+    expect(slug).not.toContain('--');
+    expect(slug.length).toBeLessThanOrEqual(80);
+  });
+
+  it('没有文章 slug 时返回空串（交给用户填写）', () => {
+    expect(defaultTranslationSlug('   ', 'en')).toBe('');
   });
 });

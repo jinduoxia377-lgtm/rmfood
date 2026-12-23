@@ -9,7 +9,7 @@
 
 首页 `/` 原本是纯客户端渲染（CSR）的 SPA 空壳：`frontend/index.html` 只含 `title` + `meta description`，所有 GEO（Generative Engine Optimization，生成式引擎优化）信号——JSON-LD 结构化数据、canonical、og:/twitter: 系列、以及首屏可见正文——全部锁在 `HomeSEO.tsx` 的 `useEffect` 里，经 `components/seo/head.ts` 用 `document.createElement + appendChild` 动态注入 DOM。
 
-**核心缺陷**：不执行 JavaScript 的 AI 爬虫（GPTBot / ClaudeBot / PerplexityBot / Google-Extended / OAI-SearchBot 等）抓取 `http://rmfood.cn/` 时，拿到的是约 3.6KB（dev）/ 8.8KB（生产）的空白壳——零结构化信号、零正文。首页在生成式引擎眼里等同"无内容的空白页"。
+**核心缺陷**：不执行 JavaScript 的 AI 爬虫（GPTBot / ClaudeBot / PerplexityBot / Google-Extended / OAI-SearchBot 等）抓取 `https://rmfood.cn/` 时，拿到的是约 3.6KB（dev）/ 8.8KB（生产）的空白壳——零结构化信号、零正文。首页在生成式引擎眼里等同"无内容的空白页"。
 
 经 3 位专家（技术实现 / 内容可引用性 / 多语言一致性）并行审查 + lead 亲验（dev 与生产初始 HTML 均 `JSON-LD/canonical/og:title = False`）确认，这是 GEO 的**致命单点故障**，其余所有优化在它解决前均无效。
 
@@ -25,7 +25,7 @@
 
 脚本职责：
 1. 从 `src/i18n/zh-CN/pages/home.ts` 读取真实 zh-CN 文案对象（**单一事实源**，不复制字符串，杜绝与源翻译漂移）。
-2. 组装 `<head>` 全套 GEO 信号：title / description / keywords / canonical / og:* / twitter:* / JSON-LD（Organization + WebSite + SoftwareApplication），与 `HomeSEO.tsx` 逐字段对齐，所有 URL 严格 `http://rmfood.cn`（协议纪律，生产 https 不可达）。
+2. 组装 `<head>` 全套 GEO 信号：title / description / keywords / canonical / og:* / twitter:* / JSON-LD（Organization + WebSite + SoftwareApplication），与 `HomeSEO.tsx` 逐字段对齐，所有 URL 严格 `https://rmfood.cn`（协议纪律，生产 https 不可达）。
 3. 组装 `#root` 内首屏可见快照：hero 标题/副标题 + about 段落 + 6 个数据资产 label/value + 平台能力要点 + 页脚品牌，根节点带 `data-prerendered="home-zh-CN"` 标记。
 
 **hydration 纪律**：React 的 `createRoot().render()` 会*清空* `#root` 既有 children 再挂载，因此静态快照在 JS 加载后被正常接管、不会触发 hydration mismatch 报错。快照仅作首屏 SEO 兜底。
@@ -36,7 +36,7 @@
 
 ### D2：多语言 URL 化（hreflang 前置）✅ 已实施（2026-12-03）
 
-现状：三语（zh-CN/en-US/de-DE）共用同一 URL `http://rmfood.cn/`，靠 `i18n.changeLanguage` 前端切换。搜索引擎抓取的静态 HTML 永远是中文，en/de 内容只在 JS 执行后存在。**即使补 hreflang 标签，因缺 per-language 独立可索引 URL 也无效。**
+现状：三语（zh-CN/en-US/de-DE）共用同一 URL `https://rmfood.cn/`，靠 `i18n.changeLanguage` 前端切换。搜索引擎抓取的静态 HTML 永远是中文，en/de 内容只在 JS 执行后存在。**即使补 hreflang 标签，因缺 per-language 独立可索引 URL 也无效。**
 
 已实施（仅首页三语，登录后功能页对 AI 爬虫无意义故不做全站）：
 1. **三语预渲染**：`home-snapshot.mjs` 扩展为循环产出 `dist/index.html`(zh)、`dist/en/index.html`、`dist/de/index.html`，各自 canonical 自指、注入 hreflang 四标签（zh-CN/en-US/de-DE + x-default→zh）、og:locale:alternate、`<html lang>` 对应。

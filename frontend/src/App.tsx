@@ -311,8 +311,8 @@ function WhitelistPreload() {
  * 根路径组件 — 未登录展示企业官网首页（HomePage），已登录跳转仪表盘
  *
  * v8：企业官网首页独立于促销落地页。/ 是站点根入口，未登录访客看到的是
- * 企业门户首页（HomePage，含 SEO canonical http://rmfood.cn/），
- * 而非促销落地页（LandingPage 已移至 /landing，canonical http://rmfood.cn/landing）。
+ * 企业门户首页（HomePage，含 SEO canonical https://rmfood.cn/），
+ * 而非促销落地页（LandingPage 已移至 /landing，canonical https://rmfood.cn/landing）。
  */
 // 导出仅供回归测试（src/tests/RootRoute.test.tsx）断言"登录态仍渲染首页"，
 // 业务代码请勿从 App.tsx 直接引 RootRoute。
@@ -522,7 +522,7 @@ const router = createBrowserRouter([
   { path: '/docs',   element: <DocsPage /> },
   { path: '/api-docs', element: <ApiDocsPage /> },
   { path: '/faqs',   element: <FaqsPage /> },
-  { path: '/about',  element: <AboutPage /> },
+  { path: '/about',  element: <Suspense fallback={<LoadingComponent />}><AboutPage /></Suspense> },
   { path: '/careers', element: <CareersPage /> },
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/terms',   element: <TermsPage /> },

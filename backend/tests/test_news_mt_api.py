@@ -25,6 +25,7 @@ from sqlalchemy import delete
 from app.models.enums import UserRole
 from app.models.news import NewsArticle, NewsArticleTranslation
 from app.services import news_mt_service
+from app.utils.news_safety import is_valid_slug
 from tests.test_news_admin_api import BASE, PUBLIC, _actor, _as, _create, _csrf
 
 SLUG_PREFIX = "test-news-mt-"
@@ -339,6 +340,32 @@ async def test_machine_translate_keeps_existing_slug(async_client, actors, monke
     )
     assert mt.status_code == 200, mt.text
     assert mt.json()["translation"]["slug"] == fixed
+
+
+async def test_long_article_slug_yields_valid_translation_slug(async_client, actors, monkeypatch):
+    """文章 slug 顶到 80 字符、且第 70 位正好是连字符时，译文 slug 仍须合法。
+
+    旧实现直接 ``stem[:70]``，截成 ``…-`` 结尾（尾连字符），``is_valid_slug`` 不认，
+    写入阶段抛 INVALID_SLUG——用户看到的就是「点自动翻译就 400：slug 只允许小写字母/数字/连字符」。
+    """
+    _as(async_client, actors["admin"])
+    long_slug = f"{SLUG_PREFIX}" + "a" * 56 + "-" + "b" * 10
+    assert len(long_slug) == 80
+    assert is_valid_slug(long_slug)
+    article = await _create(
+        async_client, actors, title="test-news-mt long slug", slug=long_slug
+    )
+    _use_llm(monkeypatch, FakeLLM(_payload()))
+
+    mt = await async_client.post(
+        f"{BASE}/{article['id']}/translations/en/machine-translate",
+        json={"overwrite": False},
+        headers=_csrf(async_client),
+    )
+    assert mt.status_code == 200, mt.text
+    slug = mt.json()["translation"]["slug"]
+    assert is_valid_slug(slug), slug
+    assert len(slug) <= 80
 
 
 # ── 上游异常 ─────────────────────────────────────────────────────────────

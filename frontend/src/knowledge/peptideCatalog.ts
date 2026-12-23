@@ -259,6 +259,12 @@ export interface PeptideCatalogTranslation {
       summary?: string;
       source?: string;
       fields?: Record<string, string>;
+      /**
+       * 画册级条目（LP-61～LP-74）的「企业画册宣称」表格译文。
+       * 该字段的表内容放在 catalogFieldTable 而非 catalogFieldValue，
+       * 因此无法走 fields 覆盖，需按行单独给 [行名, 值] 对。
+       */
+      brochureTable?: [string, string][];
       dict?: {
         actions?: { action?: string; detail?: string; stage?: string }[];
         claimWritable?: string[];

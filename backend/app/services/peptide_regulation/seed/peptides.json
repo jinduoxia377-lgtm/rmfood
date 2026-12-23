@@ -1,0 +1,1985 @@
+{
+  "source_version": "2026-12-23",
+  "retrieved_at": "2026-12-23T11:00:00+08:00",
+  "substances": [
+    {
+      "code": "collagen-peptide",
+      "name_zh": "胶原蛋白肽",
+      "name_en": "Collagen peptide",
+      "category": "collagen",
+      "synonyms": [
+        "胶原蛋白水解物",
+        "collagen hydrolysate",
+        "collagen peptides",
+        "水解胶原蛋白"
+      ],
+      "source_protein": "牛/猪皮骨胶原（bovine / porcine collagen）",
+      "typical_mw": "约 1–10 kDa（酶解寡肽混合物）",
+      "notes": "由动物皮、骨胶原经酶解制得；与明胶同源但分子量更低、水溶性更好。"
+    },
+    {
+      "code": "fish-collagen-peptide",
+      "name_zh": "鱼胶原蛋白肽",
+      "name_en": "Fish collagen peptide",
+      "category": "collagen",
+      "synonyms": [
+        "鱼胶原肽",
+        "fish collagen hydrolysate",
+        "marine collagen peptide"
+      ],
+      "source_protein": "鱼皮/鱼鳞胶原（fish skin / scale collagen）",
+      "typical_mw": "约 1–5 kDa",
+      "notes": "水产来源胶原肽；与陆生动物胶原在氨基酸组成上相近。"
+    },
+    {
+      "code": "gelatin",
+      "name_zh": "明胶",
+      "name_en": "Gelatin",
+      "category": "collagen",
+      "synonyms": [
+        "gelatine",
+        "食用明胶"
+      ],
+      "source_protein": "动物皮/骨胶原部分水解产物",
+      "typical_mw": "约 15–250 kDa（未深度酶解）",
+      "notes": "胶原的部分水解产物，通常作为食品配料/胶凝剂使用。"
+    },
+    {
+      "code": "soy-peptide",
+      "name_zh": "大豆肽",
+      "name_en": "Soy peptide",
+      "category": "plant",
+      "synonyms": [
+        "大豆蛋白肽",
+        "soy protein hydrolysate",
+        "soy protein hydrolyzate"
+      ],
+      "source_protein": "大豆分离蛋白（soy protein isolate）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "大豆蛋白经酶解或酸解制得；含大豆过敏原相关蛋白片段，标签需提示。"
+    },
+    {
+      "code": "whey-peptide",
+      "name_zh": "乳清肽",
+      "name_en": "Whey peptide",
+      "category": "dairy",
+      "synonyms": [
+        "乳清蛋白肽",
+        "whey protein hydrolysate"
+      ],
+      "source_protein": "乳清蛋白（whey protein）",
+      "typical_mw": "约 0.2–10 kDa",
+      "notes": "乳清蛋白经酶解制得；乳制品来源，乳过敏人群需注意。"
+    },
+    {
+      "code": "lactotripeptide",
+      "name_zh": "乳三肽（VPP/IPP）",
+      "name_en": "Lactotripeptides (VPP/IPP)",
+      "category": "dairy",
+      "synonyms": [
+        "VPP",
+        "IPP",
+        "Val-Pro-Pro",
+        "Ile-Pro-Pro"
+      ],
+      "source_protein": "酪蛋白/乳清蛋白发酵或酶解产物",
+      "typical_mw": "约 0.3 kDa（三肽）",
+      "notes": "研究较多的 ACE 抑制三肽；商业产品多来自发酵乳。"
+    },
+    {
+      "code": "casein-phosphopeptide",
+      "name_zh": "酪蛋白磷酸肽",
+      "name_en": "Casein phosphopeptide (CPP)",
+      "category": "dairy",
+      "synonyms": [
+        "CPP",
+        "casein phosphopeptides"
+      ],
+      "source_protein": "酪蛋白（casein）",
+      "typical_mw": "约 2–5 kDa",
+      "notes": "含磷酸丝氨酸簇，可与钙结合；乳来源。"
+    },
+    {
+      "code": "egg-white-peptide",
+      "name_zh": "蛋清肽",
+      "name_en": "Egg white peptide",
+      "category": "egg",
+      "synonyms": [
+        "卵白肽",
+        "egg white protein hydrolysate"
+      ],
+      "source_protein": "鸡蛋清蛋白（egg white protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "蛋清蛋白酶解产物；鸡蛋为常见过敏原。"
+    },
+    {
+      "code": "rice-peptide",
+      "name_zh": "米肽",
+      "name_en": "Rice peptide",
+      "category": "plant",
+      "synonyms": [
+        "大米肽",
+        "rice protein hydrolysate"
+      ],
+      "source_protein": "大米蛋白（rice protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "大米蛋白酶解产物；低致敏性植物蛋白来源之一。"
+    },
+    {
+      "code": "wheat-peptide",
+      "name_zh": "小麦肽",
+      "name_en": "Wheat peptide",
+      "category": "plant",
+      "synonyms": [
+        "小麦蛋白肽",
+        "wheat protein hydrolysate",
+        "hydrolyzed wheat gluten"
+      ],
+      "source_protein": "小麦蛋白/谷朊粉（wheat gluten）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "小麦蛋白水解物；含麸质相关片段，需关注麸质标识。"
+    },
+    {
+      "code": "corn-peptide",
+      "name_zh": "玉米肽",
+      "name_en": "Corn peptide",
+      "category": "plant",
+      "synonyms": [
+        "玉米蛋白肽",
+        "corn protein hydrolysate"
+      ],
+      "source_protein": "玉米蛋白（corn protein / zein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "玉米蛋白水解物；玉米醇溶蛋白（zein）水溶性较差，酶解后改善。"
+    },
+    {
+      "code": "pea-peptide",
+      "name_zh": "豌豆肽",
+      "name_en": "Pea peptide",
+      "category": "plant",
+      "synonyms": [
+        "豌豆蛋白肽",
+        "pea protein hydrolysate"
+      ],
+      "source_protein": "豌豆蛋白（pea protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "豌豆蛋白酶解产物；豆类过敏人群需注意。"
+    },
+    {
+      "code": "ejiao",
+      "name_zh": "阿胶",
+      "name_en": "Donkey-hide gelatin (Ejiao)",
+      "category": "medicinal_homology",
+      "synonyms": [
+        "驴皮胶",
+        "Colla Corii Asini"
+      ],
+      "source_protein": "驴皮胶原（donkey hide collagen）",
+      "typical_mw": "明胶类，约 10–100 kDa",
+      "notes": "传统药食同源物质；国际法规层面主要涉及动物来源食品的新食品/膳食成分判定。"
+    },
+    {
+      "code": "deer-antler-gelatin",
+      "name_zh": "鹿角胶",
+      "name_en": "Deer antler gelatin",
+      "category": "medicinal_homology",
+      "synonyms": [
+        "鹿胶",
+        "Cervus elaphus gelatin"
+      ],
+      "source_protein": "鹿角胶原（deer antler collagen）",
+      "typical_mw": "明胶类",
+      "notes": "传统药食同源物质；鹿来源组织在国际市场通常需评估新食品/动物副产品合规性。"
+    },
+    {
+      "code": "tortoise-shell-gelatin",
+      "name_zh": "龟甲胶",
+      "name_en": "Tortoise shell gelatin",
+      "category": "medicinal_homology",
+      "synonyms": [
+        "龟胶",
+        "tortoise plastron gelatin"
+      ],
+      "source_protein": "龟甲胶原（tortoise plastron collagen）",
+      "typical_mw": "明胶类",
+      "notes": "传统药食同源物质；涉及受保护物种时另受 CITES 等贸易管制，不在本表范围。"
+    },
+    {
+      "code": "sea-cucumber-peptide",
+      "name_zh": "海参肽",
+      "name_en": "Sea cucumber peptide",
+      "category": "aquatic",
+      "synonyms": [
+        "海参蛋白肽",
+        "sea cucumber protein hydrolysate"
+      ],
+      "source_protein": "海参体壁胶原（sea cucumber collagen）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "水产来源肽；海参本身为传统食品，深加工肽的国际法规状态需逐辖区核对。"
+    },
+    {
+      "code": "oyster-peptide",
+      "name_zh": "牡蛎肽",
+      "name_en": "Oyster peptide",
+      "category": "aquatic",
+      "synonyms": [
+        "牡蛎蛋白肽",
+        "oyster protein hydrolysate"
+      ],
+      "source_protein": "牡蛎肉蛋白（oyster protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "水产来源肽；贝类为常见过敏原。"
+    },
+    {
+      "code": "sardine-peptide",
+      "name_zh": "沙丁鱼肽",
+      "name_en": "Sardine peptide",
+      "category": "aquatic",
+      "synonyms": [
+        "沙丁鱼蛋白肽",
+        "hydrolyzed sardine protein",
+        "sardine protein hydrolysate"
+      ],
+      "source_protein": "沙丁鱼（sardine）",
+      "typical_mw": "约 0.3–5 kDa（酶解产物）",
+      "notes": "日本非医清单收载「イワシ サーディンペプチド（沙丁鱼肽，油・蛋白质部位）」。"
+    },
+    {
+      "code": "fava-bean-peptide",
+      "name_zh": "蚕豆肽",
+      "name_en": "Fava bean peptide",
+      "category": "plant",
+      "synonyms": [
+        "蚕豆蛋白肽",
+        "fava bean protein hydrolysate",
+        "broad bean peptide"
+      ],
+      "source_protein": "蚕豆（Vicia faba L.）蛋白",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "蚕豆为常见食物过敏原之一；G6PD 缺乏人群食用蚕豆需谨慎，与法规状态无关。"
+    },
+    {
+      "code": "oat-peptide",
+      "name_zh": "燕麦肽",
+      "name_en": "Oat peptide",
+      "category": "plant",
+      "synonyms": [
+        "燕麦蛋白肽",
+        "oat protein hydrolysate"
+      ],
+      "source_protein": "燕麦蛋白（oat protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "燕麦蛋白常与 β-葡聚糖共存，蛋白与肽在 GRAS 通知中分别覆盖。"
+    },
+    {
+      "code": "potato-peptide",
+      "name_zh": "马铃薯肽",
+      "name_en": "Potato peptide",
+      "category": "plant",
+      "synonyms": [
+        "土豆肽",
+        "potato protein hydrolysate"
+      ],
+      "source_protein": "马铃薯蛋白（potato protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "GRN 86 同时覆盖凝固马铃薯蛋白、水解马铃薯蛋白与澄清水解马铃薯蛋白。"
+    },
+    {
+      "code": "canola-peptide",
+      "name_zh": "油菜籽肽",
+      "name_en": "Canola peptide",
+      "category": "plant",
+      "synonyms": [
+        "菜籽肽",
+        "canola protein hydrolysate",
+        "rapeseed peptide"
+      ],
+      "source_protein": "卡诺拉/油菜籽蛋白（canola/rapeseed protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "GRN 386 同时覆盖卡诺拉蛋白分离物与水解卡诺拉蛋白分离物。"
+    },
+    {
+      "code": "hemp-peptide",
+      "name_zh": "大麻籽肽",
+      "name_en": "Hemp seed peptide",
+      "category": "plant",
+      "synonyms": [
+        "火麻仁肽",
+        "hemp seed protein hydrolysate"
+      ],
+      "source_protein": "大麻籽蛋白（hemp seed protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "来源为大麻籽（Cannabis sativa L. 籽）；各地对 THC 限量的要求不在本表范围。"
+    },
+    {
+      "code": "mung-bean-peptide",
+      "name_zh": "绿豆肽",
+      "name_en": "Mung bean peptide",
+      "category": "plant",
+      "synonyms": [
+        "绿豆蛋白肽",
+        "mung bean protein hydrolysate"
+      ],
+      "source_protein": "绿豆蛋白（mung bean protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "GRN 684 覆盖绿豆蛋白分离物。"
+    },
+    {
+      "code": "chickpea-peptide",
+      "name_zh": "鹰嘴豆肽",
+      "name_en": "Chickpea peptide",
+      "category": "plant",
+      "synonyms": [
+        "鹰嘴豆蛋白肽",
+        "chickpea protein hydrolysate"
+      ],
+      "source_protein": "鹰嘴豆蛋白（chickpea protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "GRN 1098 覆盖鹰嘴豆蛋白浓缩物。"
+    },
+    {
+      "code": "poultry-peptide",
+      "name_zh": "禽肉肽",
+      "name_en": "Poultry peptide",
+      "category": "other",
+      "synonyms": [
+        "鸡肉肽",
+        "hydrolyzed poultry protein"
+      ],
+      "source_protein": "禽肉蛋白（poultry protein）",
+      "typical_mw": "约 0.3–5 kDa",
+      "notes": "GRN 1132 为水解禽肉蛋白，GRN 168 为禽肉蛋白。"
+    },
+    {
+      "code": "pork-cartilage-peptide",
+      "name_zh": "猪软骨肽",
+      "name_en": "Hydrolyzed pork cartilage",
+      "category": "collagen",
+      "synonyms": [
+        "猪软骨水解物",
+        "pork cartilage hydrolysate"
+      ],
+      "source_protein": "猪软骨（pork cartilage）",
+      "typical_mw": "约 1–10 kDa",
+      "notes": "胶原类原料；GRN 713 覆盖水解猪软骨。"
+    }
+  ],
+  "entries": [
+    {
+      "substance_code": "collagen-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "fish-collagen-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "gelatin",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "soy-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "whey-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "lactotripeptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "casein-phosphopeptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "egg-white-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "rice-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "wheat-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "corn-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "pea-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "ejiao",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "deer-antler-gelatin",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "tortoise-shell-gelatin",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "sea-cucumber-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "oyster-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T11:40:00+08:00"
+    },
+    {
+      "substance_code": "collagen-peptide",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "ユビキノン コラーゲン コリン安定化オルトケイ酸",
+      "evidence_summary": "日本食药区分将「コラーゲン（胶原蛋白）」列入非医清单的「其他（化学物质等）」部分，即只要不标示医药品功效效果即可按食品处理。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "3．その他(化学物質等)",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T11:42:00+08:00"
+    },
+    {
+      "substance_code": "gelatin",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "ゼラチン セラミド セリン セレン タルク チオクト酸",
+      "evidence_summary": "日本食药区分将「ゼラチン（明胶）」列入非医清单的「其他（化学物质等）」部分，即可作为食品原料使用。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "3．その他(化学物質等)",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T11:42:00+08:00"
+    },
+    {
+      "substance_code": "whey-peptide",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "乳清 乳糖 麦飯石 バリン",
+      "evidence_summary": "日本食药区分将「乳清」列入非医清单的「其他（化学物质等）」部分，即可作为食品原料使用。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "3．その他(化学物質等)",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T11:42:00+08:00"
+    },
+    {
+      "substance_code": "ejiao",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "アキョウ ウシ／ラバ／ロバ 皮膚を水で煮て製したにかわ",
+      "evidence_summary": "日本食药区分将「アキョウ（阿胶，牛／骡／驴皮水煮制成的胶）」列入非医清单的「动物来源物等」部分，即可作为食品原料使用。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "2．動物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T11:42:00+08:00"
+    },
+    {
+      "substance_code": "oyster-peptide",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "カキ＜牡蛎＞ マガキ／ボレイ 貝殻・貝肉・貝肉エキス",
+      "evidence_summary": "日本食药区分将「カキ＜牡蛎＞（牡蛎，真牡蛎／药材名ボレイ）」的贝壳、贝肉、贝肉提取物列入非医清单的「动物来源物等」部分。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "2．動物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T11:42:00+08:00"
+    },
+    {
+      "substance_code": "deer-antler-gelatin",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "サンバー／トナカイ／ニューカレドニアジカ／ファロージカ／ベルベット シカ等の成熟した角・袋角・幼角 レイヨウカク・ロクジョウは「医」",
+      "evidence_summary": "日本食药区分将「鹿等成熟角・袋角・幼角」列入非医清单，但备注「レイヨウカク・ロクジョウ（鹿茸）は医」：鹿角胶若取自成熟鹿角可按食品处理，若取自鹿茸（幼角）则按医药品管理。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "2．動物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T11:42:00+08:00"
+    },
+    {
+      "substance_code": "collagen-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283（新型食品）— EU Novel Food Catalogue POL-NF-00266",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00266",
+      "evidence_quote": "{\"identifyingName\": \"Collagen\", \"NFCStatusCode\": \"NOT_NOVEL_IN_FOOD\", \"description\": \"The request concerns the use of hydrolysed collagen of animal origin in beverages.\"}",
+      "evidence_summary": "欧盟新型食品目录将该条目标为「在食品中非新型」（NOT_NOVEL_IN_FOOD），适用范围为「动物来源水解胶原蛋白用于饮料」。",
+      "details": {
+        "catalogue_code": "POL-NF-00266",
+        "catalogue_status_code": "NOT_NOVEL_IN_FOOD",
+        "catalogue_status_label": "Not novel in food",
+        "last_modified": "2023-05-08",
+        "scope_note": "该条目仅涉及动物来源水解胶原蛋白用于饮料，不构成对鱼源胶原蛋白肽的认定。",
+        "nfc_policy_item": "POL-NF-00266"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "lactotripeptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "required",
+      "legal_basis": "Regulation (EU) 2015/2283（新型食品）— EU Novel Food Catalogue POL-NF-08582",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-08582",
+      "evidence_quote": "{\"identifyingName\": \"Casein hydrolysate containing elevated levels of the tri-peptides; L-valyl-L-prolyl-L-proline (VPP) and L-isoleucyl-L-prolyl-L-proline (IPP)\", \"NFCStatusCode\": \"NOT_YET_AUTHORISED_NOVEL_FOOD\", \"description\": \"A spray-dried powdered fraction of casein hydrolysate containing two tri-peptides, L-valyl-L-prolyl-L-proline(VPP)and L-isoleucyl-L-prolyl-L-proline(IPP).\"}",
+      "evidence_summary": "欧盟新型食品目录将「含高水平 VPP/IPP 三肽的酪蛋白水解物」标为「尚未获批的新型食品」，在欧盟上市前须先取得新型食品授权。",
+      "details": {
+        "catalogue_code": "POL-NF-08582",
+        "catalogue_status_code": "NOT_YET_AUTHORISED_NOVEL_FOOD",
+        "catalogue_status_label": "Not yet authorised novel food",
+        "last_modified": "2023-07-05",
+        "nfc_policy_item": "POL-NF-08582"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "collagen-peptide",
+      "jurisdiction": "eu",
+      "route": "health_claim",
+      "status": "not_authorised",
+      "legal_basis": "Regulation (EC) No 1924/2006；Commission Regulation (EU) No 379/2012",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-6212",
+      "evidence_quote": "{\"hcNutSubFoodCat\": \"Collagen hydrolysate, a characteristic collagen peptide mixture\", \"hcClaimType\": \"HCLBT_13_5\", \"hcClaimStatus\": \"HCCS_NON_AUTHORISED\", \"hcClaim\": \"Characteristic collagen peptide mixture (collagen hydrolysate) having a beneficial physiological effect on the maintenance of joint health in physically active people\"}",
+      "evidence_summary": "欧盟健康声称登记册中，胶原蛋白肽（特征性胶原肽混合物/胶原蛋白水解物）关于「维持体力活动人群关节健康」的第13(5)条声称状态为「未获批」。",
+      "details": {
+        "register_code": "POL-HC-6212",
+        "claim_type": "Art.13(5)",
+        "register_status": "Non-authorised",
+        "efsa_question": "Q-2011-00201",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32012R0379"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "lactotripeptide",
+      "jurisdiction": "eu",
+      "route": "health_claim",
+      "status": "not_authorised",
+      "legal_basis": "Regulation (EC) No 1924/2006；Commission Regulation (EU) No 1017/2013",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-8352",
+      "evidence_quote": "{\"hcNutSubFoodCat\": \"Lactotripeptides\", \"hcClaimType\": \"HCLBT_13_1\", \"hcClaimStatus\": \"HCCS_NON_AUTHORISED\", \"hcClaim\": \"Can help  to maintain a healthy blood pressure/can contribute to a healthy blood pressure\", \"hcHealthRelationship\": \"Maintenance of normal blood pressure \"}",
+      "evidence_summary": "欧盟健康声称登记册中，乳三肽（Lactotripeptides）关于「有助于维持健康血压」的第13(1)条声称状态为「未获批」。",
+      "details": {
+        "register_code": "POL-HC-8352",
+        "claim_type": "Art.13(1)",
+        "register_status": "Non-authorised",
+        "efsa_question": "2009;7(9):1259",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R1017"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "whey-peptide",
+      "jurisdiction": "eu",
+      "route": "health_claim",
+      "status": "not_authorised",
+      "legal_basis": "Regulation (EC) No 1924/2006 — EU Register of nutrition and health claims",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-8175",
+      "evidence_quote": "{\"hcNutSubFoodCat\": \"Whey Protein\", \"hcClaimType\": \"HCLBT_13_1\", \"hcClaimStatus\": \"HCCS_NON_AUTHORISED\", \"hcClaim\": \"- Whey protein essential amino acids aid muscle fatigue recovery.\\n- Whey protein supports muscle repair following resistance training.\\n- Whey protein accelerates recovery from exercise.\", \"hcHealthRelationship\": \"faster recovery from muscle fatigue after exercise\"}",
+      "evidence_summary": "欧盟健康声称登记册中，乳清蛋白关于「运动后肌肉疲劳恢复/肌肉修复」的第13(1)条声称状态为「未获批」。",
+      "details": {
+        "register_code": "POL-HC-8175",
+        "claim_type": "Art.13(1)",
+        "register_status": "Non-authorised",
+        "efsa_question": "2010;8(10):1818"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "casein-phosphopeptide",
+      "jurisdiction": "eu",
+      "route": "health_claim",
+      "status": "not_authorised",
+      "legal_basis": "Regulation (EC) No 1924/2006 — EU Register of nutrition and health claims",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-6901",
+      "evidence_quote": "{\"hcNutSubFoodCat\": \"Casein protein hydrolysate\", \"hcClaimType\": \"HCLBT_13_1\", \"hcClaimStatus\": \"HCCS_NON_AUTHORISED\", \"hcClaim\": \"Accelerates recovery from exercise\\nhelps to recover faster\\nshortens the time to recover completely\\nhelps to enhance endurance performance\", \"hcHealthRelationship\": \"increase in endurance performance\"}",
+      "evidence_summary": "欧盟健康声称登记册中，酪蛋白水解物关于「加速运动恢复、提升耐力表现」的第13(1)条声称状态为「未获批」。",
+      "details": {
+        "register_code": "POL-HC-6901",
+        "claim_type": "Art.13(1)",
+        "register_status": "Non-authorised",
+        "efsa_question": "2011;9(6):2213",
+        "scope_note": "该条目受试物质为「酪蛋白水解物」（casein protein hydrolysate），登记册中无单独的酪蛋白磷酸肽（CPP）条目。"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "corn-peptide",
+      "jurisdiction": "eu",
+      "route": "health_claim",
+      "status": "not_authorised",
+      "legal_basis": "Regulation (EC) No 1924/2006 — EU Register of nutrition and health claims",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-6986",
+      "evidence_quote": "{\"hcNutSubFoodCat\": \"Corn protein hydrolysate titrated at 29 % glutamine\", \"hcClaimType\": \"HCLBT_13_1\", \"hcClaimStatus\": \"HCCS_NON_AUTHORISED\", \"hcClaim\": \"Can help to improve physical performance\", \"hcHealthRelationship\": \"“Physical performance”\"}",
+      "evidence_summary": "欧盟健康声称登记册中，玉米蛋白水解物（谷氨酰胺 29%）关于「有助于改善身体表现」的第13(1)条声称状态为「未获批」。",
+      "details": {
+        "register_code": "POL-HC-6986",
+        "claim_type": "Art.13(1)",
+        "register_status": "Non-authorised",
+        "efsa_question": "2011;9(6):2228"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "gelatin",
+      "jurisdiction": "eu",
+      "route": "health_claim",
+      "status": "not_authorised",
+      "legal_basis": "Regulation (EC) No 1924/2006 — EU Register of nutrition and health claims",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-8358",
+      "evidence_quote": "{\"hcNutSubFoodCat\": \"Name of Food product: gelatin & cystine\", \"hcClaimType\": \"HCLBT_13_1\", \"hcClaimStatus\": \"HCCS_NON_AUTHORISED\", \"hcClaim\": \"Exact wording of claim as it appears on product: gelatin, cystine significantly strengthens hair, skin and nails\"}",
+      "evidence_summary": "欧盟健康声称登记册中，「明胶 + 胱氨酸」补充剂关于「显著强健头发、皮肤与指甲」的第13(1)条声称状态为「未获批」。",
+      "details": {
+        "register_code": "POL-HC-8358",
+        "claim_type": "Art.13(1)",
+        "register_status": "Non-authorised",
+        "efsa_question": "2011;9(6):2228",
+        "scope_note": "该条目受试物为「明胶 + 胱氨酸」组合，并非明胶单物质。"
+      },
+      "license_note": "欧盟委员会公开数据（Food-Feed Portal API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:05:00+08:00"
+    },
+    {
+      "substance_code": "collagen-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 21、GRN 1171",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1171",
+      "evidence_quote": "Collagen polypeptide produced by Escherichia coli K-12 S9188",
+      "evidence_summary": "FDA 对猪胶原（GRN 21，1999-07-29）与胶原多肽（GRN 1171，2024-10-22）的 GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          21,
+          1171
+        ],
+        "letter_dates": {
+          "21": "Jul 29, 1999",
+          "1171": "Oct 22, 2024"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=21"
+        ]
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "soy-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 134",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=134",
+      "evidence_quote": "Soy protein hydrolyzate with enzyme-modified lecithin",
+      "evidence_summary": "FDA 对大豆蛋白水解物（GRN 134，2004-01-08）GRAS 备案回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          134
+        ],
+        "letter_dates": {
+          "134": "Jan 8, 2004"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [],
+        "scope_note": "该通知的物质名含「酶改性卵磷脂」，是大豆蛋白水解物复配物。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "whey-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 37、GRN 504、GRN 644、GRN 809、GRN 1100、GRN 1211",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1100",
+      "evidence_quote": "Fractionated whey protein concentrate containing 41% alpha-lactalbumin",
+      "evidence_summary": "FDA 对乳清蛋白分离物（GRN 37，2000-04-21）、乳蛋白浓缩/分离物（GRN 504，2014-11-21）、山羊乳清（GRN 644、GRN 1211）、以及含 41% α-乳白蛋白的乳清蛋白浓缩物（GRN 809，2019-05-06；GRN 1100 为 GRN 909 的重新提交，2023-10-27）均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          37,
+          504,
+          644,
+          809,
+          1100,
+          1211
+        ],
+        "letter_dates": {
+          "37": "Apr 21, 2000",
+          "504": "Nov 21, 2014",
+          "644": "Oct 11, 2016",
+          "809": "May 6, 2019",
+          "1100": "Oct 27, 2023",
+          "1211": "Feb 4, 2025"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=37",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=504",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=644",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=809",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1211"
+        ],
+        "ceased_notices": {
+          "431": "Colostral whey protein concentrate — 2012-10-12，应通报人请求 FDA 停止评估",
+          "909": "Whey protein containing 41% alpha-lactalbumin — 2021-09-08，应通报人请求 FDA 停止评估（已由 GRN 1100 重新提交）"
+        },
+        "scope_note": "上述通知覆盖乳清/乳蛋白原料，并非特指乳清肽；GRN 199（浓缩水解乳蛋白）另行收载。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "casein-phosphopeptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 11、GRN 1348",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=11",
+      "evidence_quote": "Calcium casein peptone-calcium phosphate",
+      "evidence_summary": "FDA 对酪蛋白胨-磷酸钙（GRN 11，1999-01-29）与 β-酪蛋白制品（GRN 1348，2026-11-05）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          11,
+          1348
+        ],
+        "letter_dates": {
+          "11": "Jan 29, 1999",
+          "1348": "Nov 5, 2026"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1348"
+        ],
+        "scope_note": "GRN 11 的物质名是 casein peptone-calcium phosphate，不是纯化 CPP。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "egg-white-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 967、GRN 1104、GRN 1249",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1104",
+      "evidence_quote": "Egg-white protein produced by Komagataella phaffii ATCC GSD-1235",
+      "evidence_summary": "FDA 对可溶性蛋清蛋白（GRN 967，2021-09-09）、蛋清蛋白（GRN 1104，2023-10-17）与重组卵白蛋白（GRN 1249，2025-09-16）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          967,
+          1104,
+          1249
+        ],
+        "letter_dates": {
+          "967": "Sep 9, 2021",
+          "1104": "Oct 17, 2023",
+          "1249": "Sep 16, 2025"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=967",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1249"
+        ],
+        "ceased_notices": {
+          "1194": "Partially hydrolyzed eggshell membrane powder derived from chicken eggs — 2025-02-04，应通报人请求 FDA 停止评估"
+        }
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "rice-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 609、GRN 944、GRN 1031",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=944",
+      "evidence_quote": "Rice protein hydrolysate",
+      "evidence_summary": "FDA 对米蛋白（GRN 609，2016-06-06）、米蛋白水解物（GRN 944，2021-10-08）与大麦-米蛋白水解物（GRN 1031，2022-10-20）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          609,
+          944,
+          1031
+        ],
+        "letter_dates": {
+          "609": "Jun 6, 2016",
+          "944": "Oct 8, 2021",
+          "1031": "Oct 20, 2022"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=609",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1031"
+        ],
+        "ceased_notices": {
+          "1297": "Enzyme-hydrolyzed brown rice protein — 2026-06-15，应通报人请求 FDA 停止评估"
+        }
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "wheat-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 26、GRN 182",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=182",
+      "evidence_quote": "Hydrolyzed wheat gluten isolate; pea protein isolate",
+      "evidence_summary": "FDA 对分离小麦蛋白（GRN 26，1999-12-16）与水解小麦谷朊分离物（GRN 182，2006-06-27）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          26,
+          182
+        ],
+        "letter_dates": {
+          "26": "Dec 16, 1999",
+          "182": "Jun 27, 2006"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=26"
+        ]
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "corn-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 1069",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1069",
+      "evidence_quote": "Corn protein",
+      "evidence_summary": "FDA 对玉米蛋白（GRN 1069，2024-02-05，为 GRN 874 的重新提交）GRAS 备案回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          1069
+        ],
+        "letter_dates": {
+          "1069": "Feb 5, 2024"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [],
+        "ceased_notices": {
+          "874": "Corn protein — 2020-04-29，应通报人请求 FDA 停止评估（已由 GRN 1069 重新提交）"
+        }
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "pea-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 182、GRN 581、GRN 608、GRN 788、GRN 848、GRN 851、GRN 948",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=948",
+      "evidence_quote": "Enzyme-treated pea protein",
+      "evidence_summary": "FDA 对豌豆蛋白（GRN 851，2020-04-15）、酶处理豌豆蛋白（GRN 948，2021-09-09）、未水解与水解豌豆蛋白（GRN 581，2016-01-25）等多项 GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          182,
+          581,
+          608,
+          788,
+          848,
+          851,
+          948
+        ],
+        "letter_dates": {
+          "182": "Jun 27, 2006",
+          "581": "Jan 25, 2016",
+          "608": "May 27, 2016",
+          "788": "Oct 12, 2018",
+          "848": "Jan 9, 2020",
+          "851": "Apr 15, 2020",
+          "948": "Sep 9, 2021"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=182",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=581",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=608",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=788",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=848",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=851"
+        ]
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "sardine-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 147、GRN 360",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=360",
+      "evidence_quote": "Hydrolyzed sardine protein",
+      "evidence_summary": "FDA 对沙丁鱼水解蛋白（GRN 360，2011-05-16）与海产种类提取蛋白（GRN 147，2004-08-26）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          147,
+          360
+        ],
+        "letter_dates": {
+          "147": "Aug 26, 2004",
+          "360": "May 16, 2011"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=147"
+        ],
+        "scope_note": "GRN 360 的物质名是 hydrolyzed sardine protein（沙丁鱼蛋白水解物），不是鱼胶原蛋白肽。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "fava-bean-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 879、GRN 1151、GRN 1166",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1166",
+      "evidence_quote": "Fava bean ( Vicia faba L.) protein hydrolysate",
+      "evidence_summary": "FDA 对蚕豆蛋白分离物（GRN 879，2020-03-23）、蚕豆蛋白（GRN 1151，2024-06-12）与蚕豆蛋白水解物（GRN 1166，2024-11-13）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          879,
+          1151,
+          1166
+        ],
+        "letter_dates": {
+          "879": "Mar 23, 2020",
+          "1151": "Jun 12, 2024",
+          "1166": "Nov 13, 2024"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=879",
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1151"
+        ]
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "oat-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 575",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=575",
+      "evidence_quote": "Oat protein",
+      "evidence_summary": "FDA 对燕麦蛋白（GRN 575，2015-09-18）GRAS 备案回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          575
+        ],
+        "letter_dates": {
+          "575": "Sep 18, 2015"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [],
+        "scope_note": "该通知覆盖燕麦蛋白原料，未单列燕麦肽。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "potato-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 86、GRN 447",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=86",
+      "evidence_quote": "Coagulated potato protein, hydrolyzed potato protein, or clarified hydrolyzed potato protein",
+      "evidence_summary": "FDA 对凝固/水解马铃薯蛋白（GRN 86，2002-04-03）与马铃薯蛋白分离物（GRN 447，2013-05-24）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          86,
+          447
+        ],
+        "letter_dates": {
+          "86": "Apr 3, 2002",
+          "447": "May 24, 2013"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=447"
+        ]
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "canola-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 386、GRN 1103",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=386",
+      "evidence_quote": "Canola protein isolate and hydrolyzed canola protein isolate",
+      "evidence_summary": "FDA 对卡诺拉蛋白分离物与水解卡诺拉蛋白分离物（GRN 386，2011-12-28）、卡诺拉蛋白分离物（GRN 1103，2023-11-22）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          386,
+          1103
+        ],
+        "letter_dates": {
+          "386": "Dec 28, 2011",
+          "1103": "Nov 22, 2023"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1103"
+        ]
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "hemp-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 771",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=771",
+      "evidence_quote": "Hemp seed protein",
+      "evidence_summary": "FDA 对大麻籽蛋白（GRN 771，2018-12-20）GRAS 备案回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          771
+        ],
+        "letter_dates": {
+          "771": "Dec 20, 2018"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [],
+        "scope_note": "该通知覆盖大麻籽蛋白原料，未单列大麻籽肽；THC 限量不在本表范围。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "mung-bean-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 684",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=684",
+      "evidence_quote": "Mung bean protein isolate",
+      "evidence_summary": "FDA 对绿豆蛋白分离物（GRN 684，2017-08-04）GRAS 备案回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          684
+        ],
+        "letter_dates": {
+          "684": "Aug 4, 2017"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [],
+        "scope_note": "该通知覆盖绿豆蛋白分离物，未单列绿豆肽。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "chickpea-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 1098",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1098",
+      "evidence_quote": "Chickpea protein concentrate",
+      "evidence_summary": "FDA 对鹰嘴豆蛋白浓缩物（GRN 1098，2023-08-28）GRAS 备案回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          1098
+        ],
+        "letter_dates": {
+          "1098": "Aug 28, 2023"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [],
+        "scope_note": "该通知覆盖鹰嘴豆蛋白浓缩物，未单列鹰嘴豆肽。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "poultry-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 168、GRN 1132",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=1132",
+      "evidence_quote": "Hydrolyzed poultry protein",
+      "evidence_summary": "FDA 对禽肉蛋白（GRN 168，2005-11-18）与水解禽肉蛋白（GRN 1132，2024-01-29）GRAS 备案均回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          168,
+          1132
+        ],
+        "letter_dates": {
+          "168": "Nov 18, 2005",
+          "1132": "Jan 29, 2024"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [
+          "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=168"
+        ]
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "pork-cartilage-peptide",
+      "jurisdiction": "us",
+      "route": "gras",
+      "status": "notified",
+      "legal_basis": "FDA GRAS Notices GRN 713",
+      "official_url": "https://www.cfsanappsexternal.fda.gov/scripts/fdcc/?set=GRASNotices&id=713",
+      "evidence_quote": "Hydrolyzed pork cartilage",
+      "evidence_summary": "FDA 对水解猪软骨（GRN 713，2018-04-05）GRAS 备案回复「FDA has no questions」。",
+      "details": {
+        "grn_numbers": [
+          713
+        ],
+        "letter_dates": {
+          "713": "Apr 5, 2018"
+        },
+        "letter_status": "FDA has no questions",
+        "additional_urls": [],
+        "scope_note": "该通知覆盖水解猪软骨（胶原类原料），未单列猪软骨肽。"
+      },
+      "license_note": "FDA 官方公开页面（美国联邦政府作品，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:50:00+08:00"
+    },
+    {
+      "substance_code": "sardine-peptide",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "イワシ サーディンペプチド 油・タンパク質",
+      "evidence_summary": "日本食药区分将「イワシ（沙丁鱼） サーディンペプチド（沙丁鱼肽）」列入非医清单「动物来源物等」部分。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "2．動物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T12:52:00+08:00"
+    },
+    {
+      "substance_code": "soy-peptide",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "ダイズ Glycine max (L.) Merr. コクダイズ／ダイズオウケン／ダイズ油 種子・種子油・種皮・葉・花・大豆の特殊発酵品",
+      "evidence_summary": "日本食药区分将「ダイズ（大豆）」的种子、种子油、种皮、叶、花与特殊发酵品列入非医清单；清单未单列大豆肽。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "1．植物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T12:52:00+08:00"
+    },
+    {
+      "substance_code": "rice-peptide",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "イネ Oryza sativa L. 胚芽・苅株の二番芽・種子・外種皮 胚芽油／玄米胚芽／コメデンプン／コメヌカ／黒米を含む",
+      "evidence_summary": "日本食药区分将「イネ（水稻）」的胚芽、种子、外种皮等列入非医清单；清单未单列米肽。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "1．植物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T12:52:00+08:00"
+    },
+    {
+      "substance_code": "wheat-peptide",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "コムギ Triticum aestivum L. 茎・澱粉・葉・胚芽・胚芽油・ふすま・小麦蛋白質の混合物 グルテンを含む",
+      "evidence_summary": "日本食药区分将「コムギ（小麦）」的茎、淀粉、胚芽、麸皮与「小麦蛋白質の混合物（含麩质）」列入非医清单。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "1．植物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T12:52:00+08:00"
+    },
+    {
+      "substance_code": "tortoise-shell-gelatin",
+      "jurisdiction": "jp",
+      "route": "food_medicinal",
+      "status": "listed",
+      "legal_basis": "食薬区分（医薬品の範囲に関する基準）",
+      "official_url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4935&dataType=1",
+      "evidence_quote": "スッポン シナスッポン／ベッコウ 血液・卵・内臓・肉・背甲・腹甲",
+      "evidence_summary": "日本食药区分将「スッポン（中华鳖）」的血液、卵、内脏、肉与背甲・腹甲列入非医清单。",
+      "details": {
+        "mhlw_list": "医薬品的効能効果を標ぼうしない限り医薬品と判断しない成分本質（原材料）リスト",
+        "mhlw_section": "2．動物由来物等",
+        "classification": "non-drug (food-use permitted)"
+      },
+      "retrieved_at": "2026-12-23T12:52:00+08:00"
+    },
+    {
+      "substance_code": "soy-peptide",
+      "jurisdiction": "us",
+      "route": "health_claim",
+      "status": "authorised",
+      "legal_basis": "21 CFR 101.82（大豆蛋白与冠心病风险的健康声称）",
+      "official_url": "https://www.govinfo.gov/content/pkg/CFR-2024-title21-vol2/xml/CFR-2024-title21-vol2-sec101-82.xml",
+      "evidence_quote": "The daily dietary intake level of soy protein that has been associated with reduced risk of coronary heart disease is 25 grams (g) or more per day of soy protein.",
+      "evidence_summary": "美国 21 CFR 101.82 允许大豆蛋白降低冠心病风险的健康声称：每日摄入大豆蛋白 25 g 或以上；每份食品须含至少 6.25 g 大豆蛋白，且符合低饱和脂肪、低胆固醇、低脂肪要求。声称文本只能使用该条给出的范本句式。",
+      "details": {
+        "cfr_section": "21 CFR 101.82",
+        "cfr_title": "Health claims: Soy protein and risk of coronary heart disease (CHD)",
+        "daily_intake_g": 25,
+        "per_serving_min_g": 6.25,
+        "model_claim": "25 grams of soy protein a day, as part of a diet low in saturated fat and cholesterol, may reduce the risk of heart disease. A serving of [name of food] supplies ____ grams of soy protein.",
+        "cfr_edition": "CFR 2024 title 21 vol 2（GPO，2024-04-01）",
+        "ecfr_url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-E/section-101.82",
+        "scope_note": "该声称针对「大豆蛋白」，未单列大豆肽；以大豆肽为原料的食品能否使用该声称需按成品蛋白含量与营养要求另行判断。"
+      },
+      "license_note": "美国联邦法规公开文本（GPO 出版，公有领域），仅作研发参考。",
+      "retrieved_at": "2026-12-23T12:56:00+08:00"
+    },
+    {
+      "substance_code": "soy-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-09001",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-09001",
+      "evidence_quote": "The entry concerns the protein hydrolysates obtained by the mild acid hydrolysis of Glycine max (L.) Merr. According to the conclusion reached by the Irish Food Safety Authority in response to a request submitted pursuant to the requirements of Commission Implementing Regulation (EU) 2018/456 on the procedural steps of the consultation process for determination of novel food status, Soy Protein Hydrolysate is not novel",
+      "evidence_summary": "欧盟新型食品目录载明：大豆（Glycine max）经温和酸水解得到的蛋白水解物（Soy Protein Hydrolysate）不属于新型食品，依据爱尔兰食品安全局的非新型结论。",
+      "details": {
+        "nfc_policy_item": "POL-NF-09001",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Protein hydrolysates / Heat-treated fermentate",
+        "register_last_modified": "2026-02-24",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目覆盖「大豆蛋白水解物」，与大豆肽属同一类物质。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "whey-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-15862",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-15862",
+      "evidence_quote": "The entry concerns concerns bovine milk whey protein concentrate (WPC) with further concentration of the content of alpha-lactalbumin (ALA), which was submitted to the Danish competent authority under Article 4 of Regulation (EU) 2015/2283.",
+      "evidence_summary": "欧盟新型食品目录将「经进一步富集 α-乳白蛋白的牛乳清蛋白浓缩物（WPC）」列为非新型食品，依据丹麦主管机关按条例 (EU) 2015/2283 第 4 条作出的结论。",
+      "details": {
+        "nfc_policy_item": "POL-NF-15862",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Whole",
+        "register_last_modified": "2026-03-19",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目覆盖乳清蛋白浓缩物，未单列乳清肽；另见 POL-NF-13081（含 MFGM 的 WPC）。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "egg-white-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "required",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-09283",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-09283",
+      "evidence_quote": "The description concerns the following entries: hard tissue mass from Gallus gallus domesticus (broiler chicken), hen's eggs powder produced from pre-embryonic incubated eggs, egg membrane derived from the eggshell membranes of chicken eggs and the egg membrane hydrolysate derived from the eggshell membranes of chicken eggs, and eggshells from chicken (Gallus gallus domesticus) eggs that are used for calcium fortification of foods.",
+      "evidence_summary": "欧盟新型食品目录中「Gallus gallus domesticus」条目状态为「尚未获批的新型食品」，涉及蛋壳膜来源的水解物（egg membrane hydrolysate）等；该条目并不涵盖蛋清蛋白本身。",
+      "details": {
+        "nfc_policy_item": "POL-NF-09283",
+        "nfc_status_code": "NOT_YET_AUTHORISED_NOVEL_FOOD",
+        "nfc_item_part": "Egg membrane hydrolysate derived from the eggshell membranes",
+        "register_last_modified": "2026-04-01",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目的水解物指蛋壳膜水解物，不是蛋清肽；蛋清蛋白（卵白蛋白等）无独立目录条目。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "wheat-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00759",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00759",
+      "evidence_quote": "The entry concerns seeds, bran, germ oil, fiber from stem, juice from young shoots and aerial parts of Triticum aestivum L. It also concerns the Triticum aestivum bran extract and fermented Triticum aestivum germ extract",
+      "evidence_summary": "欧盟新型食品目录将小麦（Triticum aestivum L.）的种子、麸皮、胚芽油、茎纤维、幼芽汁与地上部分，以及小麦麸提取物、发酵小麦胚芽提取物列为非新型食品。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00759",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "seeds, bran, germ oil, fiber from stem, juice from young shoots of wheatgrass",
+        "register_last_modified": "2023-10-23",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目覆盖小麦籽粒与麸皮等部位，未单列小麦肽。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "corn-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00791",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00791",
+      "evidence_quote": "The entry concerns the grain, seed (kernel), rootlets of germinated seed, stigma and style of Zea mays. It belongs to the family Poaceae.",
+      "evidence_summary": "欧盟新型食品目录将玉米（Zea mays）的籽粒、种子、萌发种子幼根、柱头与花柱列为非新型食品。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00791",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Grain, seed (kernel) and seed oil",
+        "register_last_modified": "2023-11-14",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目覆盖玉米籽粒，未单列玉米肽；玉米蛋白的欧盟健康声称见 POL-HC-6986。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "pea-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00573",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00573",
+      "evidence_quote": "The entry concerns the protein hydrolysates obtained by the mild acid hydrolysis of Pisum sativum L. According to the conclusion reached by the Irish Food Safety Authority in response to a request submitted pursuant to the requirements of Commission Implementing Regulation (EU) 2018/456 on the procedural steps of the consultation process for determination of novel food status, pea protein hydrolysate is not novel.",
+      "evidence_summary": "欧盟新型食品目录载明：豌豆（Pisum sativum L.）经温和酸水解得到的蛋白水解物（pea protein hydrolysate）不属于新型食品；高纯度豌豆蛋白浓缩物同样非新型。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00573",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Protein hydrolysates / High purity protein concentrate",
+        "register_last_modified": "2026-02-09",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目直接覆盖豌豆蛋白水解物，与豌豆肽同类。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "fava-bean-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-15401",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-15401",
+      "evidence_quote": "The entry concerns malted fava bean (Vicia faba L.) powder. The request was submitted to the Irish competent authority under Article 4 of Regulation (EU) 2015/2283.",
+      "evidence_summary": "欧盟新型食品目录将发芽（糖化）蚕豆粉列为非新型食品，依据爱尔兰主管机关按条例 (EU) 2015/2283 第 4 条作出的结论。",
+      "details": {
+        "nfc_policy_item": "POL-NF-15401",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Malted fava bean powder",
+        "register_last_modified": "2026-02-02",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目覆盖糖化蚕豆粉，未单列蚕豆肽。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "oat-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "required",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00169",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00169",
+      "evidence_quote": "The request concerns the use of fiber from the aerial parts, including hulls (without kernels) of Avena sativa L. The history of consumption in the EU was established. According to the conclusion reached by the Finnish food Authority, in response to the request submitted pursuant to the requirements of Commission Implementing Regulation (EU) 2018/456 on the procedural steps of the consultation process for determination of novel food status, the young shoots of oat (oat grass) are considered novel.",
+      "evidence_summary": "欧盟新型食品目录将该燕麦条目列为「尚未获批的新型食品」：燕麦幼芽（oat grass）被判定为新型食品；燕麦籽粒与地上部分纤维则已确认在欧盟有食用历史。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00169",
+        "nfc_status_code": "NOT_YET_AUTHORISED_NOVEL_FOOD",
+        "nfc_item_part": "Oat shoots (oat grass) / Oat seeds and fiber from aerial parts",
+        "register_last_modified": "2026-04-30",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "燕麦籽粒本身非新型，但「燕麦幼芽」被判定为新型食品；燕麦肽原料来源需区分部位。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "hemp-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00212",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00212",
+      "evidence_quote": "Hemp seeds, hemp seed oil, ground hemp seeds, (partially) defatted hemp seeds and other hemp seed-derived food for which a history of consumption has been demonstrated are not novel.",
+      "evidence_summary": "欧盟新型食品目录确认：大麻籽、大麻籽油、研磨大麻籽、（部分）脱脂大麻籽及其它已证明有食用历史的大麻籽来源食品不属于新型食品；THC 限量另由条例 (EU) 2023/915 规定。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00212",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Seeds / Water infusion of hemp leaves",
+        "register_last_modified": "2026-08-21",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目覆盖大麻籽来源食品，未单列大麻籽肽。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "chickpea-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00627",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00627",
+      "evidence_quote": "The entry concerns the use of product made from the seed coats of chickpeas, testa of Cicer arietinum seeds, and maize dextrin. According to the conclusion reached by the German competent authorities in response to a request submitted pursuant to the requirements of Commission Implementing Regulation (EU) 2018/456 on the procedural steps of the consultation process for determination of novel food status, the product made from the seed coats of chickpeas (testa of Cicer arietinum seeds) and maize dextrin is considered not novel.",
+      "evidence_summary": "欧盟新型食品目录将鹰嘴豆种皮（testa）与玉米糊精制成的产品列为非新型食品，依据德国主管机关的结论。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00627",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Testa of Cicer arietinum seeds and maize dextrin",
+        "register_last_modified": "2023-10-23",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目覆盖鹰嘴豆种皮，未覆盖鹰嘴豆蛋白或鹰嘴豆肽。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "sea-cucumber-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "required",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-10463",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-10463",
+      "evidence_quote": "According to the conclusion reached by the French competent authority (General Directorate of food) in response to a request submitted pursuant to the requirements of Commission Implementing Regulation (EU) 2018/456 on the procedural steps of the consultation process for determination of novel food status, Holothuria scabra is considered novel in food.",
+      "evidence_summary": "欧盟新型食品目录将糙海参（Holothuria scabra，common name「Sea cucumber」）判定为新型食品（尚未获批），依据法国主管机关的结论；另有 H. whitmaiei、H. fuscogilva 两条同样状态。",
+      "details": {
+        "nfc_policy_item": "POL-NF-10463",
+        "nfc_status_code": "NOT_YET_AUTHORISED_NOVEL_FOOD",
+        "nfc_item_part": "Whole",
+        "register_last_modified": "2024-04-12",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "related_codes": [
+          "POL-NF-10462",
+          "POL-NF-10461"
+        ],
+        "scope_note": "海参整体被判定为新型食品，因此以海参为原料的多肽同样需要新型食品授权。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "deer-antler-gelatin",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00231",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00231",
+      "evidence_quote": "The entry concerns only the use of the antlers as “deer horn powder” Cervus elaphus. Deer horn powder is made of ground antlers of Cervus elaphus (family Cervidae).",
+      "evidence_summary": "欧盟新型食品目录仅就「鹿角粉（deer horn powder）」这一用途，将马鹿（Cervus elaphus）的鹿角列为食品补充剂中的非新型食品。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00231",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD_SUPPLEMENTS",
+        "nfc_item_part": "Antlers",
+        "register_last_modified": "2023-05-06",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目仅限「鹿角粉用于食品补充剂」，且仅限 Cervus elaphus；不覆盖鹿茸（幼角）。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "fish-collagen-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00266",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00266",
+      "evidence_quote": "The request concerns the use of hydrolysed collagen of animal origin in beverages.",
+      "evidence_summary": "欧盟新型食品目录将「动物来源水解胶原用于饮料」列为非新型食品；该条目未区分鱼源与陆生动物源。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00266",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD",
+        "nfc_item_part": "Whole",
+        "register_last_modified": "2023-05-08",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "同一条目亦作为胶原蛋白肽的依据；未单列鱼胶原蛋白肽。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "pork-cartilage-peptide",
+      "jurisdiction": "eu",
+      "route": "novel_food",
+      "status": "listed",
+      "legal_basis": "Regulation (EU) 2015/2283 第 4 条；新型食品目录 POL-NF-00415",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-NF-00415",
+      "evidence_quote": "The entry concerns hydrolysed bovine cartilage product. According to the conclusion reached by the Danish Veterinary and Food Administration (DVFA), in response to the request submitted pursuant to the requirements of Commission Implementing Regulation (EU) 2018/456 on the procedural steps of the consultation process for determination of novel food status, a hydrolysed bovine cartilage product is considered not novel in food supplements.",
+      "evidence_summary": "欧盟新型食品目录将水解牛软骨制品列为食品补充剂中的非新型食品，依据丹麦兽医与食品管理局的结论。",
+      "details": {
+        "nfc_policy_item": "POL-NF-00415",
+        "nfc_status_code": "NOT_NOVEL_IN_FOOD_SUPPLEMENTS",
+        "nfc_item_part": "Whole",
+        "register_last_modified": "2023-02-13",
+        "catalogue_endpoint": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items?foodDomain=nf&authorisationType=nfc_auth",
+        "scope_note": "该条目针对牛软骨，不是猪软骨；猪软骨无独立目录条目。"
+      },
+      "license_note": "欧盟委员会公开目录数据（食品-饲料门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:08:00+08:00"
+    },
+    {
+      "substance_code": "sardine-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "fava-bean-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "oat-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "potato-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "canola-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "hemp-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "mung-bean-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "chickpea-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "poultry-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "pork-cartilage-peptide",
+      "jurisdiction": "jp",
+      "route": "functional_claims",
+      "status": "framework_only",
+      "legal_basis": "食品表示法 機能性表示食品制度",
+      "official_url": "https://www.caa.go.jp/policies/policy/food_labeling/foods_with_function_claims/",
+      "evidence_quote": "機能性表示食品制度とは、国の定めるルールに基づき、事業者が食品の安全性と機能性に関する科学的根拠などの必要な事項を、販売前に消費者庁長官に届け出れば、機能性を表示することができる制度です。 特定保健用食品(トクホ)と異なり、国が審査を行いませんので、事業者は自らの責任において、科学的根拠を基に適正な表示を行う必要があります。",
+      "evidence_summary": "日本功能声称食品为备案制：业者向消费者厅长官备案后即可标示功能，国家不进行审查、由业者自负其责；本次未从官方数据库取得该物质的具体备案号。",
+      "details": {
+        "framework": "foods_with_function_claims",
+        "review": "notification",
+        "note": "消費者庁 機能性表示食品届出データベースは Salesforce Lightning SPA。ゲストAPIは「Guest user access is not allowed」を返し、届出番号を取得できなかった。"
+      },
+      "retrieved_at": "2026-12-23T13:18:00+08:00"
+    },
+    {
+      "substance_code": "soy-peptide",
+      "jurisdiction": "eu",
+      "route": "health_claim",
+      "status": "not_authorised",
+      "legal_basis": "Regulation (EU) No 1160/2011；登记册 POL-HC-6260",
+      "official_url": "https://ec.europa.eu/food/food-feed-portal/backend/api/policy-items/POL-HC-6260",
+      "evidence_quote": "Soy protein has been shown to lower/reduce blood cholesterol; blood cholesterol lowering may reduce the risk of (coronary) heart disease",
+      "evidence_summary": "欧盟健康声称登记册将「大豆蛋白降低血胆固醇、进而降低冠心病风险」列为未获授权声称（HCCS_NON_AUTHORISED）；依据为 EFSA 科学意见 Q-2009-00672 与委员会条例 (EU) No 1160/2011。与美国 21 CFR 101.82 授权该声称的结论相反。",
+      "details": {
+        "hc_claim_id": "POL-HC-6260",
+        "hc_claim_status": "HCCS_NON_AUTHORISED",
+        "hc_nut_sub_food_cat": "Soy protein",
+        "hc_claim_type": "HCLBT_14_1_A",
+        "hc_reasons_for_non_auth": [
+          "HC_RR_28",
+          "HC_RR_29"
+        ],
+        "efsa_question": "Q-2009-00672",
+        "efsa_url": "http://www.efsa.europa.eu/en/efsajournal/doc/1688.pdf",
+        "legal_act": "Regulation (EU) No 1160/2011",
+        "eurlex_url": "http://eur-lex.europa.eu/LexUriServ/LexUriServ.do?uri=CELEX:32011R1160:EN:NOT",
+        "register_last_modified": "2023-06-29"
+      },
+      "license_note": "欧盟委员会公开登记册数据（FIP 门户 API），仅作研发参考。",
+      "retrieved_at": "2026-12-23T13:02:00+08:00"
+    }
+  ]
+}

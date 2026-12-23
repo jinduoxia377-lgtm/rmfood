@@ -40,13 +40,29 @@ export function isTranslationLocale(value: string): value is TranslationLocale {
   return value === 'en' || value === 'de';
 }
 
+/** 后端对 slug 的硬限制：只允许小写字母/数字/连字符，且不超过 80 字符 */
+export const TRANSLATION_SLUG_MAX_LENGTH = 80;
+
+/**
+ * 默认本地化 slug：`<文章slug>-<locale>`，并保证总长不超过 80 字符。
+ *
+ * 文章 slug 本身就可能已经顶到 80 字符（例如长拼音标题），再拼 `-en` 就是 83，
+ * 后端会以 INVALID_SLUG 拒绝——表现为「译文一个字都存不进去，每次自动保存都 400」。
+ */
+export function defaultTranslationSlug(baseSlug: string, locale: TranslationLocale): string {
+  const suffix = `-${locale}`;
+  const room = Math.max(0, TRANSLATION_SLUG_MAX_LENGTH - suffix.length);
+  const head = baseSlug.trim().slice(0, room).replace(/-+$/, '');
+  return head ? `${head}${suffix}` : '';
+}
+
 export function emptyTranslationForm(
   locale: TranslationLocale,
   baseSlug: string,
 ): TranslationFormState {
   return {
     locale,
-    slug: baseSlug ? `${baseSlug}-${locale}` : '',
+    slug: defaultTranslationSlug(baseSlug, locale),
     title: '',
     subtitle: '',
     summary: '',

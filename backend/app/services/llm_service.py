@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +39,22 @@ _CONFIG_DB_KEY = "llm_runtime_config"
 # 完整键形如 "llm_user_key_<user_id>"，每个用户一份独立配置，
 # 加密方式与全局 llm_runtime_config 相同（AES-256-GCM）
 _USER_KEY_PREFIX = "llm_user_key_"
+
+
+def _resolve_llm_proxy() -> str | None:
+    """解析 LLM 出站代理。
+
+    背景：有的部署环境直连模型服务商会 ConnectError，必须走本地代理。
+    pydantic-settings 从 .env 读到的值只进 settings、不进 os.environ，
+    而 httpx 默认只认 os.environ，所以这里显式读取并传入 client。
+    """
+    value = getattr(settings, "llm_http_proxy", None)
+    if not value:
+        for name in ("LLM_HTTP_PROXY", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"):
+            value = os.environ.get(name)
+            if value:
+                break
+    return str(value).strip() or None
 
 
 def _user_key_config_key(user_id: int) -> str:
@@ -571,13 +588,17 @@ class LLMService:
 
     def _build_client(self) -> httpx.AsyncClient:
         """构建 HTTP 客户端：连接/连接池超时短（快速失败），读超时长（容忍慢速流式）。"""
+        proxy = _resolve_llm_proxy()
+        if proxy:
+            logger.info("[LLM] 出站代理已启用: %s", proxy)
         return httpx.AsyncClient(
             timeout=httpx.Timeout(
                 connect=LLM_CONNECT_TIMEOUT,
                 read=self.config.timeout,
                 write=self.config.timeout,
                 pool=LLM_POOL_TIMEOUT,
-            )
+            ),
+            **({"proxy": proxy} if proxy else {}),
         )
 
     async def close(self):

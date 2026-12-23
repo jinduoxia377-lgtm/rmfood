@@ -1,18 +1,23 @@
-# RMFOOD (莱茵分子) — 药食同源 AI 配方研发平台
-# 生成式引擎可读索引：http://rmfood.cn/llms.txt
+# RMFOOD（莱茵分子）— 药食同源 AI 配方研发平台
+# 生成式引擎可读索引：https://rmfood.cn/llms.txt
+# 完整站点说明：https://rmfood.cn/llms-full.txt
+#
 # 站点地图
-Sitemap: http://rmfood.cn/sitemap.xml
-# 莱茵新闻动态 sitemap（nginx alias → /api/v1/public/news/sitemap.xml）
-Sitemap: http://rmfood.cn/sitemap-news.xml
+Sitemap: https://rmfood.cn/sitemap.xml
+# 新闻动态 sitemap（nginx alias → /api/v1/public/news/sitemap.xml）
+Sitemap: https://rmfood.cn/sitemap-news.xml
 
 # ── 默认：对所有爬虫开放 ─────────────────────────────
 User-agent: *
 Allow: /
+# 显式允许生成式引擎索引文件（即使未来收紧默认规则也保持可读）
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /content/
 Disallow: /api/
 
-# ── 显式欢迎 AI / 生成式引擎爬虫（GEO）────────────────
+# ── 生成式引擎 / AI 爬虫（GEO）─────────────────────
 # 明确允许，避免部分引擎在无声明时采取保守默认行为
 User-agent: GPTBot
 Allow: /
@@ -45,6 +50,29 @@ User-agent: cohere-ai
 Allow: /
 
 User-agent: Bytespider
+Allow: /
+
+# ── 中国搜索引擎 ───────────────────────────────────
+User-agent: Baiduspider
+Allow: /
+
+User-agent: Sogou web spider
+Allow: /
+
+User-agent: 360Spider
+Allow: /
+
+User-agent: YisouSpider
+Allow: /
+
+# ── 其他搜索引擎 / 抓取代理 ────────────────────────
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+User-agent: CCBot
 Allow: /
 
 # ── 传统搜索引擎 ───────────────────────────────────

@@ -225,3 +225,49 @@ async def test_bundled_snapshot_adapters_expose_curated_instruments():
         health = await adapters[source].health_check()
         assert health.ok is True
         assert health.note == "bundled_snapshot_only"
+
+
+async def test_collagen_peptide_law_records_are_cited(monkeypatch):
+    """胶原蛋白肽专项：FDA GRAS GRN 21 / 1171 与 EU 379/2012、2018/456。"""
+
+    from app.services.international_regulation.adapters import build_default_adapters
+
+    monkeypatch.setattr(FdaGrasAdapter, "_get_text", _fail_get_text)
+    adapters = {adapter.source: adapter for adapter in build_default_adapters()}
+
+    gras_records = await adapters[SourceId.FDA_GRAS].fetch()
+    grns = {record.external_id: record for record in gras_records}
+    assert set(grns) == {"GRN-21", "GRN-1171"}
+    assert grns["GRN-21"].decision_date == date(1999, 7, 29)
+    assert grns["GRN-21"].status == "FDA has no questions"
+    assert grns["GRN-21"].details["grn_number"] == 21
+    assert grns["GRN-1171"].decision_date == date(2024, 10, 22)
+    assert grns["GRN-1171"].status == "FDA has no questions"
+    assert grns["GRN-1171"].details["grn_number"] == 1171
+    assert all(record.record_type is RecordType.GRAS_NOTICE for record in gras_records)
+    assert all(record.topic is Topic.PEPTIDE for record in gras_records)
+    assert all(
+        record.provenance.method is RetrievalMethod.BUNDLED_SNAPSHOT
+        for record in gras_records
+    )
+    assert all(
+        "collagen" in record.substance.casefold()
+        or "collagen" in " ".join(record.substance_synonyms).casefold()
+        for record in gras_records
+    )
+
+    eu_records = await adapters[SourceId.EU].fetch()
+    eus = {record.external_id: record for record in eu_records}
+    assert "EU-2012-379" in eus
+    assert "EU-2018-456" in eus
+    claim_reg = eus["EU-2012-379"]
+    assert claim_reg.substance.startswith("Collagen hydrolysate")
+    assert claim_reg.details["claim_register_code"] == "POL-HC-6212"
+    assert claim_reg.details["claim_status"] == "HCCS_NON_AUTHORISED"
+    assert claim_reg.details["efsa_question"] == "Q-2011-00201"
+    assert claim_reg.provenance.method is RetrievalMethod.CURATED_CITATION
+    novel_proc = eus["EU-2018-456"]
+    assert novel_proc.details["instrument_number"] == "2018/456"
+    assert "POL-NF-00266" in novel_proc.details["related_novel_food_entries"]
+    assert "collagen" in " ".join(novel_proc.substance_synonyms).casefold()
+

@@ -2,6 +2,7 @@
  * ApiDocsPage — API 参考文档
  */
 import PublicLayout from './PublicLayout';
+import PageSEO from '@/components/seo/PageSEO';
 
 const endpoints = [
   {
@@ -89,6 +90,13 @@ const MethodBadge = ({ method }: { method: string }) => {
 export default function ApiDocsPage() {
   return (
     <PublicLayout>
+      <PageSEO
+        path="/api-docs"
+        title="API 参考 — 莱茵分子 RMFOOD"
+        description="RMFOOD 平台 API 参考：AI 配方生成、配方详情、中药材检索、活性肽查询等接口的请求参数、响应结构与错误码说明。"
+        keywords="RMFOOD API, 配方生成接口, 中药材检索, 开发者文档"
+        type="TechArticle"
+      />
       <section style={{ background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
         <div className="max-w-4xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-12">
           <span className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-widest block mb-[var(--space-apple-sm)]">API Reference</span>

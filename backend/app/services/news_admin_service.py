@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any, Iterable, Sequence
 
@@ -1771,14 +1772,22 @@ async def publish_translation(
 _MT_SLUG_ATTEMPTS = 20
 
 
+def _truncate_slug(stem: str, limit: int) -> str:
+    """把 slug 截到 limit 以内，并保证截断后仍然合法。
+
+    ``stem[:70]`` 可能正好落在连字符上（``…-zhong-``），而 ``is_valid_slug``
+    不允许以连字符结尾——不处理就会在写入阶段抛 INVALID_SLUG。
+    """
+    truncated = re.sub(r"-{2,}", "-", (stem or "")[:limit]).strip("-")
+    return truncated if is_valid_slug(truncated) else ""
+
+
 async def _unique_translation_slug(
     db: AsyncSession, *, locale: str, base: str, article_id: int
 ) -> str:
     """给机器翻译选一个未被占用的 slug（同一篇文章的同一语言不算占用）。"""
-    stem = (base or "").strip() or "article"
-    if not is_valid_slug(stem):
-        stem = slugify_title(stem) or "article"
-    stem = stem[:70]
+    raw = (base or "").strip() or "article"
+    stem = _truncate_slug(raw, 70) or _truncate_slug(slugify_title(raw), 70) or "article"
     for index in range(0, _MT_SLUG_ATTEMPTS):
         candidate = stem if index == 0 else f"{stem}-{index + 1}"
         taken = (

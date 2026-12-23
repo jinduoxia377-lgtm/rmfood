@@ -9,6 +9,8 @@
  */
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui';
+import EvidenceTierGauge from '@/components/catalog/EvidenceTierGauge';
+import { evidenceTierRank } from '@/pages/peptide-catalog/evidenceTier';
 import type { CatalogItem } from '@/types/catalog';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 
@@ -30,8 +32,19 @@ interface CatalogCardProps {
   variant?: 'default' | 'index';
   /** index 变体的来源标签（UI 文案，如「来源 / Source」） */
   sourceLabel?: string;
+  /**
+   * index 变体证据档标签的前缀（如「证据档」）。
+   * 只有「有临床试验支持」这类档位名单独出现在卡片上时，读起来像产品功效宣称；
+   * 加上主语后明确是「本目录的证据档」，避免误读。
+   */
+  tierLabel?: string;
   /** 内容语言：数据翻译后为当前界面语言，未翻译时仍 zh-CN */
   contentLang?: string;
+  /**
+   * 刻度条读屏模板，含 {{rank}} 占位（如「第 {{rank}} 档，共 4 档」）。
+   * 档位由数据 tone 决定，只有卡片自己知道段数，所以由卡片填充占位。
+   */
+  tierSrLabel?: string;
 }
 
 function pickName(item: CatalogItem, lang: string): string {
@@ -52,6 +65,8 @@ export default function CatalogCard({
   showAlias = true,
   variant = 'default',
   sourceLabel,
+  tierLabel,
+  tierSrLabel,
   contentLang = 'zh-CN',
 }: CatalogCardProps) {
   const name = pickName(item, lang);
@@ -61,6 +76,7 @@ export default function CatalogCard({
 
   if (variant === 'index') {
     const tier = item.catalogItemTags[0];
+    const tierRank = evidenceTierRank(tier?.catalogTagTone);
 
     return (
       <Link
@@ -72,9 +88,23 @@ export default function CatalogCard({
           <div className="catalog-card__meta">
             <span className="catalog-card__code">{item.catalogItemCode}</span>
             {tier ? (
-              <span className={`catalog-card__tier catalog-card__tier--${tier.catalogTagTone}`}>
-                <span className="catalog-card__tier-dot" aria-hidden="true" />
-                <span lang={contentLang}>{tier.catalogTagLabel}</span>
+              // 等级刻度取代原来的单色圆点：四档是有序等级，段数即档位（4=临床已证实）
+              <span
+                className={`ev-tier catalog-card__tier catalog-card__tier--rank-${tierRank ?? 0}`}
+                data-tier-rank={tierRank ?? undefined}
+              >
+                {tierRank ? (
+                  <EvidenceTierGauge
+                    rank={tierRank}
+                    srLabel={tierSrLabel ? tierSrLabel.replace('{{rank}}', String(tierRank)) : undefined}
+                  />
+                ) : null}
+                {tierLabel ? (
+                  <span className="catalog-card__tier-label">{tierLabel}</span>
+                ) : null}
+                <span className="ev-tier__name catalog-card__tier-text" lang={contentLang}>
+                  {tier.catalogTagLabel}
+                </span>
               </span>
             ) : null}
           </div>

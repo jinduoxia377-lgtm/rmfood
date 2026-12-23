@@ -1,7 +1,8 @@
-﻿/**
+/**
  * FaqsPage — 常见问题独立页面
  */
 import PublicLayout from './PublicLayout';
+import PageSEO from '@/components/seo/PageSEO';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/shadcn';
 
 const faqs = [
@@ -15,9 +16,30 @@ const faqs = [
   { q: '是否提供技术支持？', a: '专业版用户享邮件优先支持（24 小时内响应），企业版用户享 7×24 专属技术支持及 SLA 保障。常见问题也可在本文档或 FAQ 中找到答案。' },
 ];
 
+/** FAQPage 结构化数据：与页面可见问答同源，避免结构化数据与正文不一致。 */
+const FAQS_JSON_LD = [
+  {
+    '@type': 'FAQPage',
+    '@id': 'https://rmfood.cn/faqs#faq',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: { '@type': 'Answer', text: faq.a },
+    })),
+  },
+];
+
 export default function FaqsPage() {
   return (
     <PublicLayout>
+      <PageSEO
+        path="/faqs"
+        title="常见问题 — 莱茵分子 RMFOOD"
+        description="关于 RMFOOD 药食同源 AI 配方研发平台的常见问题：适用人群、数据安全、AI 引擎原理、私有化部署、套餐与技术支持。"
+        keywords="RMFOOD 常见问题, AI 配方平台, 数据安全, 私有化部署"
+        type="FAQPage"
+        extraJsonLd={FAQS_JSON_LD}
+      />
       <section style={{ background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
         <div className="max-w-4xl mx-auto px-[var(--space-apple-md)] sm:px-6 lg:px-8 py-12">
           <span className="text-xs font-mono text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] uppercase tracking-widest block mb-[var(--space-apple-sm)]">FAQ</span>
