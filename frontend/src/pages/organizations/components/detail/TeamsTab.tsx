@@ -120,7 +120,7 @@ const TeamTreeNode = memo(function TeamTreeNode({
 
         {/* Icon */}
         {isExpanded || !hasChildren ? (
-          <FolderOpen className="w-4.5 h-4.5 text-[var(--color-secondary-text)]0 shrink-0" />
+          <FolderOpen className="w-4.5 h-4.5 text-[var(--color-secondary-text)] shrink-0" />
         ) : (
           <Folder className="w-4.5 h-4.5 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] shrink-0" />
         )}
@@ -451,7 +451,7 @@ const TeamsTab = memo(({ teams, members, teamCount, teamsError, onCreateTeam, on
         <div className="space-y-[var(--space-apple-md)]">
           <div>
             <label htmlFor="team-name" className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-              团队名称 <span className="text-[var(--color-error-text)]0">*</span>
+              团队名称 <span className="text-[var(--color-error-text)]">*</span>
             </label>
             <input
               id="team-name"
@@ -510,7 +510,7 @@ const TeamsTab = memo(({ teams, members, teamCount, teamsError, onCreateTeam, on
         <div className="space-y-[var(--space-apple-md)]">
           <div>
             <label htmlFor="edit-team-name" className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-              团队名称 <span className="text-[var(--color-error-text)]0">*</span>
+              团队名称 <span className="text-[var(--color-error-text)]">*</span>
             </label>
             <input
               id="edit-team-name"

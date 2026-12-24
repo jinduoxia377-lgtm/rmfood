@@ -468,7 +468,7 @@ export default function OrganizationsPage() {
           <div className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] p-[var(--space-apple-lg)]">
             <div className="flex items-center justify-between mb-[var(--space-apple-md)]">
               <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                <svg className="w-4 h-4 text-[var(--color-secondary-text)]0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 text-[var(--color-secondary-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 最近访问

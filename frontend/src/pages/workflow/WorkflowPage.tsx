@@ -324,7 +324,7 @@ export default function WorkflowPage() {
                     </p>
                     <ChevronRight
                       size={14}
-                      className="absolute top-[var(--space-apple-md)] right-3 text-[var(--text-muted)] dark:text-[var(--text-muted)] group-hover:text-[var(--color-primary-text)]0 transition-colors duration-200"
+                      className="absolute top-[var(--space-apple-md)] right-3 text-[var(--text-muted)] dark:text-[var(--text-muted)] group-hover:text-[var(--color-primary-text)] transition-colors duration-200"
                     />
                   </button>
                 )

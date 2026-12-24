@@ -284,7 +284,7 @@ function ResultCard({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <CheckCircle2 size={16} className="text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]" />
+            <CheckCircle2 size={16} className="text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
             反向追溯结果
             {result.batch_code && (
               <span className="font-mono text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-normal ml-auto">
@@ -365,7 +365,7 @@ function ResultCard({
                   >
                     <div className="flex items-center gap-[var(--space-apple-sm)]">
                       <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-[var(--color-accent-container)] flex items-center justify-center">
-                        <TestTube size={14} className="text-[var(--color-accent-text)]0" />
+                        <TestTube size={14} className="text-[var(--color-accent-text)]" />
                       </div>
                       <div>
                         <div className="font-mono text-xs text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]">{s.sample_code}</div>
@@ -388,7 +388,7 @@ function ResultCard({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <CheckCircle2 size={16} className="text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]" />
+          <CheckCircle2 size={16} className="text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
           正向追溯结果
           {result.ingredient_name && (
             <span className="font-mono text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] font-normal ml-auto">
@@ -440,7 +440,7 @@ function ResultCard({
                 >
                   <div className="flex items-center gap-[var(--space-apple-sm)]">
                     <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-[var(--color-warning-container)] flex items-center justify-center">
-                      <Package size={14} className="text-[var(--color-warning-text)]0" />
+                      <Package size={14} className="text-[var(--color-warning-text)]" />
                     </div>
                     <div>
                       <div className="font-mono text-xs text-[var(--text-primary)]">{b.batch_code}</div>

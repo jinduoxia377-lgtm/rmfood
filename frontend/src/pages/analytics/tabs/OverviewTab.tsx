@@ -223,7 +223,7 @@ export default function OverviewTab({ filters, dashboard, refresh }: Props) {
 
         <div className="flex items-center gap-[var(--space-apple-sm)]">
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <Wifi className="w-3.5 h-3.5 text-[var(--color-success-text)]0" />
+            <Wifi className="w-3.5 h-3.5 text-[var(--color-success-text)]" />
             <span>实时</span>
             {lastFetched && (
               <span>· 更新于 {lastFetched.toLocaleTimeString('zh-CN')}</span>

@@ -279,14 +279,14 @@ export default function WorkflowCreateModal({ open, onClose, onSuccess, preselec
                       <div className="flex items-start gap-2.5">
                         {(() => {
                           const TIcon = TEMPLATE_ICON_MAP[template.category] || Sparkles
-                          return <TIcon size={18} className="shrink-0 text-[var(--color-primary-text)]0 dark:text-[var(--color-primary-text)] opacity-75" />
+                          return <TIcon size={18} className="shrink-0 text-[var(--color-primary-text)] dark:text-[var(--color-primary-text)] opacity-75" />
                         })()}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5">
                             <h4 className="text-sm font-medium text-[var(--text-primary)] truncate">
                               {template.name}
                             </h4>
-                            {isSelected && <CheckCircle size={12} className="text-[var(--color-primary-text)]0 shrink-0" />}
+                            {isSelected && <CheckCircle size={12} className="text-[var(--color-primary-text)] shrink-0" />}
                           </div>
                           <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-1">
                             {template.description}

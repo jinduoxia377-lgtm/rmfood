@@ -111,7 +111,7 @@ export function PermissionMatrix({ organizationId }: PermissionMatrixProps) {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
-            <Shield className="w-5 h-5 text-[var(--color-secondary-text)]0" />
+            <Shield className="w-5 h-5 text-[var(--color-secondary-text)]" />
             权限矩阵
           </h3>
           <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-0.5">
@@ -186,7 +186,7 @@ export function PermissionMatrix({ organizationId }: PermissionMatrixProps) {
 
       <div className="flex items-center gap-4 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
         <div className="flex items-center gap-1.5">
-          <CheckCircle className="w-3.5 h-3.5 text-[var(--color-secondary-text)]0" />
+          <CheckCircle className="w-3.5 h-3.5 text-[var(--color-secondary-text)]" />
           <span>{canEdit ? '点击卡片切换组织级权限开关' : '权限开关当前只读'}</span>
         </div>
         <div className="flex items-center gap-1.5 ml-auto">

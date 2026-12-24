@@ -63,11 +63,11 @@ const STATUS_CONFIG: Record<string, { label: string; dotColor: string; textColor
 function getRoleIcon(role: Role) {
   switch (role) {
     case 'owner':
-      return <Crown className="w-4 h-4 text-[var(--color-warning-text)]0" />;
+      return <Crown className="w-4 h-4 text-[var(--color-warning-text)]" />;
     case 'admin':
-      return <Shield className="w-4 h-4 text-[var(--color-secondary-text)]0" />;
+      return <Shield className="w-4 h-4 text-[var(--color-secondary-text)]" />;
     case 'member':
-      return <UserCheck className="w-4 h-4 text-[var(--color-success-text)]0" />;
+      return <UserCheck className="w-4 h-4 text-[var(--color-success-text)]" />;
     case 'viewer':
       return <Eye className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />;
     default:
@@ -610,7 +610,7 @@ const MembersTab = memo(
                       <td className="px-5 py-4">
                         {updatingRoleId === member.id ? (
                           <div className="flex items-center gap-1.5">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--color-secondary-text)]0" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--color-secondary-text)]" />
                             <span className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">更新中...</span>
                           </div>
                         ) : (

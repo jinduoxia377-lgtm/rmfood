@@ -58,7 +58,7 @@ export default function InvitationAcceptPage() {
             'bg-[var(--bg-tertiary)]'
           }`}>
             {status === 'loading' ? (
-              <Loader2 className="w-7 h-7 text-[var(--color-secondary-text)]0 animate-spin" />
+              <Loader2 className="w-7 h-7 text-[var(--color-secondary-text)] animate-spin" />
             ) : status === 'success' ? (
               <CheckCircle className="w-7 h-7 text-[var(--color-success-text)]" />
             ) : status === 'need-login' ? (

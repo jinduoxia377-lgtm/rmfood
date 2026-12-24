@@ -55,12 +55,12 @@ const PlanBadgeConfig = {
 const RoleIcon = ({ role }: { role: string }) => {
   switch (role) {
     case 'owner':
-      return <Crown className="w-4 h-4 text-[var(--color-warning-text)]0" />;
+      return <Crown className="w-4 h-4 text-[var(--color-warning-text)]" />;
     case 'admin':
-      return <Shield className="w-4 h-4 text-[var(--color-secondary-text)]0" />;
+      return <Shield className="w-4 h-4 text-[var(--color-secondary-text)]" />;
     case 'member':
     default:
-      return <UserCheck className="w-4 h-4 text-[var(--color-success-text)]0" />;
+      return <UserCheck className="w-4 h-4 text-[var(--color-success-text)]" />;
   }
 };
 
@@ -138,7 +138,7 @@ const OrganizationCard = memo(
                   e.stopPropagation();
                   onToggleFavorite(org.id);
                 }}
-                className={`p-1.5 rounded-[var(--radius-Apple-sm)] transition-colors ${org.isFavorite ? 'text-[var(--color-warning-text)]0 bg-[var(--color-warning-container)]' : 'text-[var(--text-muted)] hover:text-[var(--color-warning-text)]0 hover:bg-[var(--bg-secondary)]'}`}
+                className={`p-1.5 rounded-[var(--radius-Apple-sm)] transition-colors ${org.isFavorite ? 'text-[var(--color-warning-text)] bg-[var(--color-warning-container)]' : 'text-[var(--text-muted)] hover:text-[var(--color-warning-text)] hover:bg-[var(--bg-secondary)]'}`}
               >
                 <Star className={`w-4 h-4 ${org.isFavorite ? 'fill-current' : ''}`} />
               </button>
@@ -147,7 +147,7 @@ const OrganizationCard = memo(
                   e.stopPropagation();
                   onTogglePin(org.id);
                 }}
-                className={`p-1.5 rounded-[var(--radius-Apple-sm)] transition-colors ${org.isPinned ? 'text-[var(--color-secondary-text)]0 bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20' : 'text-[var(--text-muted)] hover:text-[var(--color-secondary-text)]0 hover:bg-[var(--bg-secondary)]'}`}
+                className={`p-1.5 rounded-[var(--radius-Apple-sm)] transition-colors ${org.isPinned ? 'text-[var(--color-secondary-text)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20' : 'text-[var(--text-muted)] hover:text-[var(--color-secondary-text)] hover:bg-[var(--bg-secondary)]'}`}
               >
                 <Pin className={`w-4 h-4 ${org.isPinned ? 'fill-current' : ''}`} />
               </button>
@@ -162,17 +162,17 @@ const OrganizationCard = memo(
           {/* 统计数据 */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-apple-sm)] mb-[var(--space-apple-md)]">
             <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)]">
-              <Users className="w-5 h-5 mx-auto mb-1 text-[var(--color-secondary-text)]0" />
+              <Users className="w-5 h-5 mx-auto mb-1 text-[var(--color-secondary-text)]" />
               <p className="text-lg font-bold text-[var(--text-primary)]">{org.memberCount}</p>
               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">成员</p>
             </div>
             <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)]">
-              <Settings className="w-5 h-5 mx-auto mb-1 text-[var(--color-success-text)]0" />
+              <Settings className="w-5 h-5 mx-auto mb-1 text-[var(--color-success-text)]" />
               <p className="text-lg font-bold text-[var(--text-primary)]">{org.teamCount}</p>
               <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">团队</p>
             </div>
             <div className="text-center p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)] rounded-[var(--radius-Apple-sm)]">
-              <Clock className="w-5 h-5 mx-auto mb-1 text-[var(--color-accent-text)]0" />
+              <Clock className="w-5 h-5 mx-auto mb-1 text-[var(--color-accent-text)]" />
               <p className="text-sm font-bold text-[var(--text-primary)]">
                 {new Date(org.createdAt).toLocaleDateString('zh-CN', { month: 'short', year: 'numeric' })}
               </p>

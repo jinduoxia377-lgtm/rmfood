@@ -68,7 +68,7 @@ export function CloneOrgDialog({ open, sourceOrg, onClone, onClose, onCloned, ca
 
         <div>
           <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-            副本名称 <span className="text-[var(--color-error-text)]0">*</span>
+            副本名称 <span className="text-[var(--color-error-text)]">*</span>
           </label>
           <input
             type="text"

@@ -394,7 +394,7 @@ export default function CustomTab({ dashboard }: Props) {
                         </button>
                         <button
                           onClick={() => handleRemoveWidget(widget.id)}
-                          className="p-1 text-[var(--text-muted)] hover:text-[var(--color-error-text)]0 transition-colors"
+                          className="p-1 text-[var(--text-muted)] hover:text-[var(--color-error-text)] transition-colors"
                           title="移除组件"
                         >
                           <X className="w-3.5 h-3.5" />

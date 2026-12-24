@@ -1,4 +1,4 @@
-﻿/**
+﻿﻿/**
  * 权限精细化管理组件 - RBAC 权限矩阵 + 角色编辑器
  */
 import React, { memo, useState, useCallback } from 'react'
@@ -190,7 +190,7 @@ export const PermissionManager: React.FC<PermissionManagerProps> = memo(({
           {/* 图例 */}
           <div className="px-6 py-4 bg-[var(--bg-tertiary)]/50 border-t border-[var(--border-color)] flex items-center gap-6 text-xs text-[var(--text-muted)]">
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[var(--color-success-text)]0" /> 有权限
+              <ShieldCheck className="w-4 h-4 text-[var(--color-success-text)]" /> 有权限
             </div>
             <div className="flex items-center gap-1.5">
               <ShieldOff className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" /> 无权限
@@ -369,7 +369,7 @@ const RoleEditorModal: React.FC<{
           <div className="space-y-[var(--space-apple-md)]">
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-                角色名称 <span className="text-[var(--color-error-text)]0">*</span>
+                角色名称 <span className="text-[var(--color-error-text)]">*</span>
               </label>
               <input
                 type="text"

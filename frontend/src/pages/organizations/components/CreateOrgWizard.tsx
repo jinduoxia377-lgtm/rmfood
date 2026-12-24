@@ -125,7 +125,7 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
           <div className="space-y-[var(--space-apple-md)]">
             <div>
               <label className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-                组织名称 <span className="text-[var(--color-error-text)]0">*</span>
+                组织名称 <span className="text-[var(--color-error-text)]">*</span>
               </label>
               <input
                 type="text"
@@ -138,7 +138,7 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-sm font-medium text-[var(--text-primary)]">
-                  标识符 <span className="text-[var(--color-error-text)]0">*</span>
+                  标识符 <span className="text-[var(--color-error-text)]">*</span>
                 </label>
                 <label className="flex items-center gap-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] cursor-pointer">
                   <input
@@ -282,7 +282,7 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
         {step === 'success' && (
           <div className="text-center py-[var(--space-apple-lg)]">
             <div className="w-16 h-16 bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/25 rounded-[var(--radius-pill)] flex items-center justify-center mx-auto mb-[var(--space-apple-md)]">
-              <CheckCircle className="w-8 h-8 text-[var(--color-success-text)]0" />
+              <CheckCircle className="w-8 h-8 text-[var(--color-success-text)]" />
             </div>
             <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">组织创建成功！</h3>
             <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">您可以开始邀请成员并配置组织设置</p>

@@ -232,7 +232,7 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
       {/* Basic Information */}
       <section aria-label="基本信息" className="bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] border border-[var(--border-color)] p-8 space-y-6">
         <h3 className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
-          <Info className="w-5 h-5 text-[var(--color-secondary-text)]0" />
+          <Info className="w-5 h-5 text-[var(--color-secondary-text)]" />
           基本信息
         </h3>
 
@@ -285,7 +285,7 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
         {/* Organization Name */}
         <div>
           <label htmlFor="org-name" className="block text-sm font-medium text-[var(--text-primary)] mb-1.5">
-            组织名称 <span className="text-[var(--color-error-text)]0">*</span>
+            组织名称 <span className="text-[var(--color-error-text)]">*</span>
           </label>
           <input
             id="org-name"
@@ -438,7 +438,7 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
       {canManage && (
         <section aria-label="危险操作" className="rounded-[var(--radius-Apple-md)] border-2 border-[var(--color-error-border)] dark:border-error-900/50 p-[var(--space-apple-lg)] space-y-5 bg-[var(--color-error-container)]/30 dark:bg-[var(--color-error-container)]/15">
         <div className="flex items-center gap-2.5">
-          <AlertTriangle className="w-5 h-5 text-[var(--color-error-text)]0" />
+          <AlertTriangle className="w-5 h-5 text-[var(--color-error-text)]" />
           <h3 className="font-semibold text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">危险操作</h3>
         </div>
         <p className="text-sm text-[var(--color-error-text)]/80 dark:text-[var(--color-error-text)]/80">
@@ -450,7 +450,7 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
           <div className="flex items-start justify-between gap-4 p-[var(--space-apple-md)] bg-[var(--bg-secondary)] rounded-[var(--radius-Apple-md)] border border-[var(--color-error-border)] dark:border-error-900/30">
             <div className="space-y-1 min-w-0">
               <h4 className="font-medium text-[var(--text-primary)] flex items-center gap-2">
-                <Archive className="w-4 h-4 text-[var(--color-warning-text)]0" />
+                <Archive className="w-4 h-4 text-[var(--color-warning-text)]" />
                 归档此组织
               </h4>
               <p className="text-sm text-[var(--text-muted)]">

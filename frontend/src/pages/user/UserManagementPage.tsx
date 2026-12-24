@@ -1228,7 +1228,7 @@ export default function UserManagementPage() {
           <CardContent className="p-[var(--space-apple-lg)]">
             <div className="flex items-center justify-between mb-[var(--space-apple-md)]">
               <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[var(--color-primary-text)]0" aria-hidden="true" />
+                <TrendingUp className="w-4 h-4 text-[var(--color-primary-text)]" aria-hidden="true" />
                 用户注册趋势
                 <span className="text-xs font-normal text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">近 14 天</span>
               </h3>
@@ -1800,8 +1800,8 @@ export default function UserManagementPage() {
                                         你
                                       </Badge>
                                     )}
-                                    {hasAnomaly && <AlertTriangle className="w-3 h-3 ml-1 inline text-[var(--color-warning-text)]0" />}
-                                    {isLocked && <Lock className="w-3 h-3 ml-1 inline text-[var(--color-error-text)]0" />}
+                                    {hasAnomaly && <AlertTriangle className="w-3 h-3 ml-1 inline text-[var(--color-warning-text)]" />}
+                                    {isLocked && <Lock className="w-3 h-3 ml-1 inline text-[var(--color-error-text)]" />}
                                   </p>
                                 </div>
                               </button>
@@ -2329,7 +2329,7 @@ export default function UserManagementPage() {
                 {/* 开通区 */}
                 <div className="space-y-[var(--space-apple-sm)]">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-[var(--color-success-text)]0" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--color-success-text)]" />
                     开通账号
                   </div>
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
@@ -2383,7 +2383,7 @@ export default function UserManagementPage() {
                 {/* 拒绝区 */}
                 <div className="space-y-[var(--space-apple-sm)]">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <X className="w-4 h-4 text-[var(--color-error-text)]0" />
+                    <X className="w-4 h-4 text-[var(--color-error-text)]" />
                     或拒绝申请
                   </div>
                   <Input
@@ -2449,7 +2449,7 @@ export default function UserManagementPage() {
                           {isSelf && <Badge size="sm">当前用户</Badge>}
                           {(detailUser.login_attempts ?? 0) >= 3 && (
                             <Tooltip content="存在异常登录行为">
-                              <AlertTriangle className="w-4 h-4 text-[var(--color-warning-text)]0" />
+                              <AlertTriangle className="w-4 h-4 text-[var(--color-warning-text)]" />
                             </Tooltip>
                           )}
                         </h3>
@@ -2513,7 +2513,7 @@ export default function UserManagementPage() {
                           className={`flex items-start gap-2.5 p-2.5 rounded-[var(--radius-Apple-sm)] ${highlight ? 'bg-[var(--color-warning-container)] border border-[var(--color-warning-border)] dark:border-[var(--color-warning)]/30' : 'bg-[var(--bg-tertiary)]'}`}
                         >
                           <Icon
-                            className={`w-4 h-4 mt-0.5 shrink-0 ${highlight ? 'text-[var(--color-warning-text)]0' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`}
+                            className={`w-4 h-4 mt-0.5 shrink-0 ${highlight ? 'text-[var(--color-warning-text)]' : 'text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'}`}
                           />
                           <div className="min-w-0">
                             <p className="text-xs text-[var(--text-muted)]">{label}</p>
@@ -2565,7 +2565,7 @@ export default function UserManagementPage() {
                               size="sm"
                               error={!!editErrors.email}
                             />
-                            {editErrors.email && <p className="text-xs text-[var(--color-error-text)]0">{editErrors.email}</p>}
+                            {editErrors.email && <p className="text-xs text-[var(--color-error-text)]">{editErrors.email}</p>}
                           </div>
                           <div className="space-y-1">
                             <label className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">姓名</label>
@@ -2665,7 +2665,7 @@ export default function UserManagementPage() {
                             </Button>
                           </div>
                           {resetPwdValue && resetPwdValue.length < 8 && (
-                            <p className="text-xs text-[var(--color-error-text)]0">密码至少 8 个字符</p>
+                            <p className="text-xs text-[var(--color-error-text)]">密码至少 8 个字符</p>
                           )}
                           {resetPwdResult && (
                             <div className="rounded-[var(--radius-Apple-sm)] bg-[var(--color-warning-container)] border border-[var(--color-warning-border)] dark:border-[var(--color-warning)]/40 p-[var(--space-apple-sm)] text-xs break-all text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]">
@@ -2967,7 +2967,7 @@ export default function UserManagementPage() {
                                   >
                                     {record.action}
                                   </span>
-                                  {record.status === 'failed' && <AlertTriangle className="w-3 h-3 text-[var(--color-error-text)]0" />}
+                                  {record.status === 'failed' && <AlertTriangle className="w-3 h-3 text-[var(--color-error-text)]" />}
                                 </div>
                                 <div className="flex items-center gap-[var(--space-apple-sm)] mt-1 text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
                                   <span className="flex items-center gap-1">
@@ -3123,7 +3123,7 @@ lisi,李四,li@example.com,analyst,数据部`}
               key={i}
               className="flex items-start gap-[var(--space-apple-sm)] p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)]/30 text-xs"
             >
-              <AlertTriangle className="w-4 h-4 text-[var(--color-error-text)]0 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-[var(--color-error-text)] shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">
                   第 {err.row || '?'} 行 · {err.field || '未知字段'}
@@ -3170,7 +3170,7 @@ lisi,李四,li@example.com,analyst,数据部`}
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-6 gap-y-5">
             <div className="space-y-2">
               <label className="text-sm font-medium text-[var(--text-primary)]">
-                {t('pages.userManagement.thUsername')}<span className="text-[var(--color-error-text)]0 ml-0.5">*</span>
+                {t('pages.userManagement.thUsername')}<span className="text-[var(--color-error-text)] ml-0.5">*</span>
               </label>
               <Input
                 value={createForm.username}
@@ -3188,12 +3188,12 @@ lisi,李四,li@example.com,analyst,数据部`}
                 error={!!createErrors.username}
                 className="focus:ring-2 focus:ring-[var(--color-primary-container)] dark:focus:ring-[var(--color-primary)] transition-all duration-200"
               />
-              {createErrors.username && <p className="text-xs text-[var(--color-error-text)]0 mt-1">{createErrors.username}</p>}
+              {createErrors.username && <p className="text-xs text-[var(--color-error-text)] mt-1">{createErrors.username}</p>}
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[var(--text-secondary)]">
-                密码 <span className="text-[var(--color-error-text)]0">*</span>
+                密码 <span className="text-[var(--color-error-text)]">*</span>
               </label>
               <div className="relative">
                 <Input
@@ -3221,12 +3221,12 @@ lisi,李四,li@example.com,analyst,数据部`}
                   <EyeIcon size={14} />
                 </button>
               </div>
-              {createErrors.password && <p className="text-xs text-[var(--color-error-text)]0 mt-1">{createErrors.password}</p>}
+              {createErrors.password && <p className="text-xs text-[var(--color-error-text)] mt-1">{createErrors.password}</p>}
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[var(--text-secondary)]">
-                {t('pages.userManagement.thEmail')} <span className="text-[var(--color-error-text)]0">*</span>
+                {t('pages.userManagement.thEmail')} <span className="text-[var(--color-error-text)]">*</span>
               </label>
               <Input
                 value={createForm.email}
@@ -3244,7 +3244,7 @@ lisi,李四,li@example.com,analyst,数据部`}
                 error={!!createErrors.email}
                 className="h-10 focus:ring-2 focus:ring-[var(--color-primary-container)] dark:focus:ring-[var(--color-primary)] transition-all duration-200"
               />
-              {createErrors.email && <p className="text-xs text-[var(--color-error-text)]0 mt-1">{createErrors.email}</p>}
+              {createErrors.email && <p className="text-xs text-[var(--color-error-text)] mt-1">{createErrors.email}</p>}
             </div>
 
             <div className="space-y-2">

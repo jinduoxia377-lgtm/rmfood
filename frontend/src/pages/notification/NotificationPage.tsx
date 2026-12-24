@@ -306,7 +306,7 @@ export default function NotificationPage() {
                         e.stopPropagation()
                         markReadMutation.mutate(notif.id)
                       }}
-                      className="shrink-0 p-2 rounded-[var(--radius-Apple-sm)] text-[var(--text-muted)] hover:text-[var(--color-primary-text)]0 hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/20 transition-colors"
+                      className="shrink-0 p-2 rounded-[var(--radius-Apple-sm)] text-[var(--text-muted)] hover:text-[var(--color-primary-text)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/20 transition-colors"
                       title={t('pages.notification.markRead')}
                       aria-label={t('pages.notification.markRead')}
                     >

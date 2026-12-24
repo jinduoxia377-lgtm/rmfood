@@ -148,7 +148,7 @@ export function PlanUpgradeDialog({ open, organization, canManage = true, onClos
               <ul className="mt-[var(--space-apple-md)] space-y-1">
                 {plan.features.map((f, i) => (
                   <li key={i} className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] flex items-center gap-1.5">
-                    <CheckCircle className="w-3 h-3 text-[var(--color-success-text)]0 shrink-0" />{f}
+                    <CheckCircle className="w-3 h-3 text-[var(--color-success-text)] shrink-0" />{f}
                   </li>
                 ))}
               </ul>

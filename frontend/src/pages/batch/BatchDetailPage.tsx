@@ -94,7 +94,7 @@ export default function BatchDetailPage() {
           <ArrowLeft size={16} /> {t('pages.batch.backToList')}
         </button>
         <EmptyState
-          icon={<AlertCircle size={48} className="text-[var(--color-warning-text)]0" strokeWidth={1.5} />}
+          icon={<AlertCircle size={48} className="text-[var(--color-warning-text)]" strokeWidth={1.5} />}
           title={t('pages.batch.notAvailable')}
           description={errorMsg}
           action={
@@ -273,7 +273,7 @@ export default function BatchDetailPage() {
                 >
                   <div className="flex items-center gap-[var(--space-apple-sm)]">
                     <div className="w-8 h-8 rounded-[var(--radius-Apple-sm)] bg-[var(--color-success-container)] flex items-center justify-center">
-                      <Tag size={14} className="text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]" />
+                      <Tag size={14} className="text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />
                     </div>
                     <div>
                       <div className="font-mono text-xs text-[var(--text-primary)]">{lot.internal_lot_code}</div>

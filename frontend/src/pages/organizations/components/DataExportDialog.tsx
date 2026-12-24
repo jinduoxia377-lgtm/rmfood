@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useCallback } from 'react'
+﻿﻿import React, { useState, useMemo, useCallback } from 'react'
 import { memo } from 'react'
 import {
   Download,
@@ -391,13 +391,13 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = memo(({
 
           {error && (
             <div className="flex items-start gap-2 p-[var(--space-apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-[var(--color-error)] rounded-[var(--radius-Apple-sm)]">
-              <AlertCircle className="w-5 h-5 text-[var(--color-error-text)]0 mt-0.5 flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 text-[var(--color-error-text)] mt-0.5 flex-shrink-0" />
               <div className="text-sm text-[var(--color-error-text)] dark:text-[var(--color-error-text)]">{error}</div>
             </div>
           )}
 
           <div className="flex items-start gap-2 p-[var(--space-apple-sm)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20 border border-[var(--color-secondary-border)] dark:border-[var(--color-secondary)] rounded-[var(--radius-Apple-sm)]">
-            <Info className="w-5 h-5 text-[var(--color-secondary-text)]0 mt-0.5 flex-shrink-0" />
+            <Info className="w-5 h-5 text-[var(--color-secondary-text)] mt-0.5 flex-shrink-0" />
             <div className="text-sm text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] space-y-1">
               <p>• CSV格式可在Excel、Google Sheets等软件中直接打开</p>
               <p>• 支持UTF-8编码，完美显示中文内容</p>

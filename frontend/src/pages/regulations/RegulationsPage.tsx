@@ -455,7 +455,7 @@ export default function RegulationsPage() {
   // 排序图标组件
   const SortIcon = ({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) => {
     if (!active) return <span className="w-3 h-3 ml-0.5 opacity-20 inline-block">—</span>
-    return dir === 'asc' ? <span className="w-3 h-3 ml-0.5 inline-block text-[var(--color-primary-text)]0">↑</span> : <span className="w-3 h-3 ml-0.5 inline-block text-[var(--color-primary-text)]0">↓</span>
+    return dir === 'asc' ? <span className="w-3 h-3 ml-0.5 inline-block text-[var(--color-primary-text)]">↑</span> : <span className="w-3 h-3 ml-0.5 inline-block text-[var(--color-primary-text)]">↓</span>
   }
 
   return (
@@ -1246,7 +1246,7 @@ export default function RegulationsPage() {
                         className="w-28 h-9 text-sm"
                       />
                       {ingredients.length > 1 && (
-                        <button onClick={() => removeIngredient(idx)} className="p-2 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)]0 transition-colors">
+                        <button onClick={() => removeIngredient(idx)} className="p-2 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] hover:text-[var(--color-error-text)] transition-colors">
                           <XCircle className="w-4 h-4" />
                         </button>
                       )}
@@ -1315,7 +1315,7 @@ export default function RegulationsPage() {
                       <div className="space-y-2">
                         {checkResult.violations.map((v, i) => (
                           <div key={i} className="flex items-start gap-[var(--space-apple-sm)] p-[var(--space-apple-sm)] rounded-[var(--radius-Apple-sm)] bg-[var(--color-error-container)] border border-[var(--color-error-border)] dark:border-error-900/30">
-                            <XCircle aria-hidden="true" className="w-4 h-4 text-[var(--color-error-text)]0 mt-0.5 shrink-0" />
+                            <XCircle aria-hidden="true" className="w-4 h-4 text-[var(--color-error-text)] mt-0.5 shrink-0" />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-medium text-[var(--text-primary)] text-sm">{v.ingredient}</span>
@@ -1367,7 +1367,7 @@ export default function RegulationsPage() {
                       <div className="space-y-1.5">
                         {checkResult.suggestions.map((s, i) => (
                           <div key={i} className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
-                            <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--color-success-text)]0 shrink-0" />
+                            <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--color-success-text)] shrink-0" />
                             {s}
                           </div>
                         ))}

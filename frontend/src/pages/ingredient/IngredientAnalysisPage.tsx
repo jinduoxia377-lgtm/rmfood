@@ -34,7 +34,7 @@ const CHART_COLORS = {
 
 // ─── 风险分级 ────────────────────────────────────────────────
 const riskColor = (risk: string) =>
-  risk === 'high' ? 'text-danger-500 dark:text-danger-600' : risk === 'medium' ? 'text-[var(--color-warning-text)]0 dark:text-[var(--color-warning-text)]' : 'text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]'
+  risk === 'high' ? 'text-danger-500 dark:text-danger-600' : risk === 'medium' ? 'text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]' : 'text-[var(--color-success-text)] dark:text-[var(--color-success-text)]'
 const riskBg = (risk: string) =>
   risk === 'high' ? 'bg-danger-50 dark:bg-danger-950/20 border-danger-200 dark:border-danger-900' :
   risk === 'medium' ? 'bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/20 border-[var(--color-warning-border)] dark:border-warning-900' :
@@ -163,7 +163,7 @@ export default function IngredientAnalysisPage() {
                 {history.map(h => (
                   <div key={h.id} className="flex items-center gap-2 px-[var(--space-apple-sm)] py-1.5 bg-[var(--bg-tertiary)]/60 rounded-[var(--radius-Apple-sm)] text-xs">
                     <span className="font-mono text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]">{h.score}/100</span>
-                    <span className={`font-medium ${h.grade === 'low' ? 'text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]' : h.grade === 'medium' ? 'text-[var(--color-warning-text)]0 dark:text-[var(--color-warning-text)]' : 'text-danger-500 dark:text-danger-600'}`}>
+                    <span className={`font-medium ${h.grade === 'low' ? 'text-[var(--color-success-text)] dark:text-[var(--color-success-text)]' : h.grade === 'medium' ? 'text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]' : 'text-danger-500 dark:text-danger-600'}`}>
                       {h.grade === 'low' ? t('pages.ingredient.riskLow') : h.grade === 'medium' ? t('pages.ingredient.riskMedium') : t('pages.ingredient.riskHigh')}
                     </span>
                     <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] truncate max-w-[120px]">{h.text}</span>
@@ -196,7 +196,7 @@ export default function IngredientAnalysisPage() {
             <Card>
               <CardHeader className="px-5 pt-5 pb-3">
                 <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
-                  <FlaskConical size={14} className="text-[var(--color-accent-text)]0 dark:text-[var(--color-accent-text)]" />{t('pages.ingredient.ingredientList')}
+                  <FlaskConical size={14} className="text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" />{t('pages.ingredient.ingredientList')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-5 pb-5 pt-0">
@@ -222,7 +222,7 @@ export default function IngredientAnalysisPage() {
                 <Card>
                   <CardHeader className="px-5 pt-5 pb-3">
                     <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
-                      <Activity size={14} className="text-[var(--color-accent-text)]0 dark:text-[var(--color-accent-text)]" />{t('pages.ingredient.radarTitle')}
+                      <Activity size={14} className="text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" />{t('pages.ingredient.radarTitle')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="px-5 pb-5 pt-0">
@@ -245,17 +245,17 @@ export default function IngredientAnalysisPage() {
                         <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-[var(--space-apple-sm)]">
                           <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-sm)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/20 border border-[var(--color-success-border)] dark:border-success-900">
                             <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.ingredient.nutriScore')}</div>
-                            <div className="text-xl font-bold text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]">{result.nutriScore}/100</div>
+                            <div className="text-xl font-bold text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">{result.nutriScore}/100</div>
                             <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('pages.ingredient.grade', { grade: String(result.nutriGrade?.grade ?? '?') })}</div>
                           </div>
                           <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-sm)] bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/20 border border-[var(--color-secondary-border)] dark:border-secondary-900">
                             <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.ingredient.novaGroup')}</div>
-                            <div className="text-xl font-bold text-[var(--color-secondary-text)]0 dark:text-[var(--color-secondary-text)]">{String(result.novaResult?.group ?? "?")}</div>
+                            <div className="text-xl font-bold text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]">{String(result.novaResult?.group ?? "?")}</div>
                             <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{String(result.novaResult?.label ?? "")}</div>
                           </div>
                           <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-sm)] bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
                             <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.ingredient.overallScore')}</div>
-                            <div className={`text-xl font-bold ${result.overallScore >= 70 ? 'text-[var(--color-success-text)]0 dark:text-[var(--color-success-text)]' : result.overallScore >= 40 ? 'text-[var(--color-warning-text)]0 dark:text-[var(--color-warning-text)]' : 'text-danger-500 dark:text-danger-600'}`}>
+                            <div className={`text-xl font-bold ${result.overallScore >= 70 ? 'text-[var(--color-success-text)] dark:text-[var(--color-success-text)]' : result.overallScore >= 40 ? 'text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]' : 'text-danger-500 dark:text-danger-600'}`}>
                               {result.overallScore}
                             </div>
                             <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">
@@ -264,7 +264,7 @@ export default function IngredientAnalysisPage() {
                           </div>
                           <div className="rounded-[var(--radius-Apple-md)] p-[var(--space-apple-sm)] bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/20 border border-[var(--color-warning-border)] dark:border-warning-900">
                             <div className="text-xs text-[var(--text-muted)] mb-1">{t('pages.ingredient.allergens')}</div>
-                            <div className="text-xl font-bold text-[var(--color-warning-text)]0 dark:text-[var(--color-warning-text)]">{result.allergens?.length ?? 0}</div>
+                            <div className="text-xl font-bold text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]">{result.allergens?.length ?? 0}</div>
                             <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">{t('pages.ingredient.allergensCount')}</div>
                           </div>
                         </div>
@@ -306,7 +306,7 @@ export default function IngredientAnalysisPage() {
                   <Card>
                     <CardHeader className="px-5 pt-5 pb-3">
                       <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
-                        <ShieldAlert size={14} className="text-[var(--color-warning-text)]0 dark:text-[var(--color-warning-text)]" />{t('pages.ingredient.additivesSuggestions')}
+                        <ShieldAlert size={14} className="text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]" />{t('pages.ingredient.additivesSuggestions')}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="px-5 pb-5 pt-0">
@@ -325,7 +325,7 @@ export default function IngredientAnalysisPage() {
                             {a.risk === 'high' && (
                               <div className="mt-2 pt-2 border-t border-inherit">
                                 <div className="text-xs font-semibold text-[var(--text-muted)] mb-1 flex items-center gap-1">
-                                  <Lightbulb size={12} className="text-[var(--color-warning-text)]0 dark:text-[var(--color-warning-text)]" />{t('pages.ingredient.substitution')}
+                                  <Lightbulb size={12} className="text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]" />{t('pages.ingredient.substitution')}
                                 </div>
                                 <div className="flex flex-wrap gap-1">
                                   {getSubstitutions(a).map((sub, j) => (
@@ -384,7 +384,7 @@ export default function IngredientAnalysisPage() {
           <Card>
             <CardHeader className="px-5 pt-5 pb-3">
               <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
-                <ShieldAlert size={14} className="text-[var(--color-warning-text)]0 dark:text-[var(--color-warning-text)]" />{t('pages.ingredient.additivesDb')}
+                <ShieldAlert size={14} className="text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]" />{t('pages.ingredient.additivesDb')}
               </CardTitle>
             </CardHeader>
             <CardContent className="px-5 pb-5 pt-0">
@@ -418,7 +418,7 @@ export default function IngredientAnalysisPage() {
           <Card>
             <CardHeader className="px-5 pt-5 pb-3">
               <CardTitle as="h3" className="text-sm font-semibold flex items-center gap-2">
-                <BookOpen size={14} className="text-[var(--color-accent-text)]0 dark:text-[var(--color-accent-text)]" />{t('pages.ingredient.homologyCatalog')}
+                <BookOpen size={14} className="text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" />{t('pages.ingredient.homologyCatalog')}
               </CardTitle>
             </CardHeader>
             <CardContent className="px-5 pb-5 pt-0">

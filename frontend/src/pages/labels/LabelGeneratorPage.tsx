@@ -270,7 +270,7 @@ export default function LabelGeneratorPage() {
           <Card>
             <CardHeader className="px-5 pt-5 pb-3">
               <CardTitle as="h2" className="text-sm font-semibold flex items-center gap-2">
-                <Layers size={14} className="text-[var(--color-secondary-text)]0 dark:text-[var(--color-secondary-text)]" />
+                <Layers size={14} className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]" />
                 {t('pages.label.quickTemplates')}
               </CardTitle>
             </CardHeader>
@@ -417,7 +417,7 @@ export default function LabelGeneratorPage() {
                           }`}>
                           <div>{t(s.labelKey)}</div>
                           <div className="text-xs text-[var(--text-muted)]">{s.dims}</div>
-                          <div className="text-xs text-[var(--color-secondary-text)]0 dark:text-[var(--color-secondary-text)] mt-0.5">{t(s.recommendedKey)}</div>
+                          <div className="text-xs text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)] mt-0.5">{t(s.recommendedKey)}</div>
                         </button>
                       ))}
                     </div>
@@ -445,7 +445,7 @@ export default function LabelGeneratorPage() {
                 <CardHeader className="px-5 pt-5 pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle as="h2" className="text-sm font-semibold flex items-center gap-2">
-                      <Layers size={14} className="text-[var(--color-secondary-text)]0 dark:text-[var(--color-secondary-text)]" />
+                      <Layers size={14} className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]" />
                       {t('pages.label.batchGenerate')}
                     </CardTitle>
                     <Button variant={batchMode ? 'secondary' : 'outline'} size="sm" onClick={() => setBatchMode(!batchMode)}
@@ -502,7 +502,7 @@ export default function LabelGeneratorPage() {
               <Card>
                 <CardHeader className="px-5 pt-5 pb-3">
                   <CardTitle as="h2" className="text-sm font-semibold flex items-center gap-2">
-                    <CheckCircle2 size={14} className="text-[var(--color-secondary-text)]0 dark:text-[var(--color-secondary-text)]" />
+                    <CheckCircle2 size={14} className="text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]" />
                     {t('pages.label.labelPreview')}
                   </CardTitle>
                 </CardHeader>

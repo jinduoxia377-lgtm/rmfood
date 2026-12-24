@@ -1,4 +1,4 @@
-﻿import { memo } from 'react'
+﻿﻿import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Plug,
@@ -150,7 +150,7 @@ const IntegrationsTab = memo(({ organizationId }: IntegrationsTabProps) => {
                         'w-11 h-11 rounded-[var(--radius-Apple-md)] flex items-center justify-center mb-[var(--space-apple-md)] transition-colors',
                         isDisabled
                           ? 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
-                          : 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/25 text-[var(--color-secondary-text)]0 group-hover:bg-[var(--color-secondary-container)] dark:group-hover:bg-[var(--color-secondary-container)]/50',
+                          : 'bg-[var(--color-secondary-container)] dark:bg-[var(--color-secondary-container)]/25 text-[var(--color-secondary-text)] group-hover:bg-[var(--color-secondary-container)] dark:group-hover:bg-[var(--color-secondary-container)]/50',
                       )}
                     >
                       <Icon className="w-5.5 h-5.5" />

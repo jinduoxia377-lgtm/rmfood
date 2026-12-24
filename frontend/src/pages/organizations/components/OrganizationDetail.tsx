@@ -107,9 +107,9 @@ function getStatusConfig(status: string) {
 function getRoleIcon(role: string) {
   switch (role) {
     case 'owner':
-      return <Crown className="w-4 h-4 text-[var(--color-warning-text)]0" />;
+      return <Crown className="w-4 h-4 text-[var(--color-warning-text)]" />;
     case 'admin':
-      return <Shield className="w-4 h-4 text-[var(--color-secondary-text)]0" />;
+      return <Shield className="w-4 h-4 text-[var(--color-secondary-text)]" />;
     default:
       return <Users className="w-4 h-4 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />;
   }
@@ -603,7 +603,7 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
             <Suspense
               fallback={
                 <div className="flex items-center justify-center py-20">
-                  <Loader2 className="w-8 h-8 text-[var(--color-secondary-text)]0 animate-spin" />
+                  <Loader2 className="w-8 h-8 text-[var(--color-secondary-text)] animate-spin" />
                   <span className="ml-3 text-[var(--text-muted)]">{t('common.loading')}</span>
                 </div>
               }

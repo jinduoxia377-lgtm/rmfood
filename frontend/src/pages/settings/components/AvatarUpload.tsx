@@ -84,7 +84,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
       >
         {uploading || generating ? (
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-tertiary)]">
-            <Loader2 className="w-8 h-8 animate-spin text-[var(--color-primary-text)]0" />
+            <Loader2 className="w-8 h-8 animate-spin text-[var(--color-primary-text)]" />
           </div>
         ) : displaySrc ? (
           <>
@@ -100,7 +100,7 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--bg-tertiary)] text-[var(--text-muted)]">
             {isDragging ? (
-              <Upload className="w-8 h-8 mb-1 text-[var(--color-primary-text)]0" />
+              <Upload className="w-8 h-8 mb-1 text-[var(--color-primary-text)]" />
             ) : (
               <ImageIcon className="w-8 h-8 mb-1" />
             )}

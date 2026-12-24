@@ -16,10 +16,10 @@ export default function NotFoundPage() {
 
   // 常用入口复用侧边栏同一批 key，避免「配方 / 配方管理」两套叫法
   const shortcuts = [
-    { to: '/formulas', icon: FlaskConical, label: t('nav.items.formulas'), color: 'text-[var(--color-primary-text)]0 hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/20' },
-    { to: '/experiments', icon: TestTubes, label: t('nav.items.experiments'), color: 'text-[var(--color-accent-text)]0 hover:bg-[var(--color-accent-container)] dark:hover:bg-[var(--color-accent-container)]/20' },
-    { to: '/ai', icon: Sparkles, label: t('nav.items.ai'), color: 'text-[var(--color-warning-text)]0 hover:bg-[var(--color-warning-container)] dark:hover:bg-[var(--color-warning-container)]/20' },
-    { to: '/databases', icon: Database, label: t('nav.items.databases'), color: 'text-[var(--color-secondary-text)]0 hover:bg-[var(--color-secondary-container)] dark:hover:bg-[var(--color-secondary-container)]/20' },
+    { to: '/formulas', icon: FlaskConical, label: t('nav.items.formulas'), color: 'text-[var(--color-primary-text)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/20' },
+    { to: '/experiments', icon: TestTubes, label: t('nav.items.experiments'), color: 'text-[var(--color-accent-text)] hover:bg-[var(--color-accent-container)] dark:hover:bg-[var(--color-accent-container)]/20' },
+    { to: '/ai', icon: Sparkles, label: t('nav.items.ai'), color: 'text-[var(--color-warning-text)] hover:bg-[var(--color-warning-container)] dark:hover:bg-[var(--color-warning-container)]/20' },
+    { to: '/databases', icon: Database, label: t('nav.items.databases'), color: 'text-[var(--color-secondary-text)] hover:bg-[var(--color-secondary-container)] dark:hover:bg-[var(--color-secondary-container)]/20' },
   ]
 
   return (

@@ -253,7 +253,7 @@ export default function BillingPage() {
                 </div>
                 {loading ? (
                   <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-6 h-6 text-[var(--color-primary-text)]0 animate-spin" />
+                    <Loader2 className="w-6 h-6 text-[var(--color-primary-text)] animate-spin" />
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
