@@ -19,6 +19,7 @@ import { Button, DetailSkeleton, EmptyState } from '@/components/ui';
 import CatalogDetailShell from '@/components/catalog/CatalogDetailShell';
 import { localePath } from '@/i18n/localePath';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import PageSEO from '@/components/seo/PageSEO';
 import {
   usePublicPeptideCategories,
   usePublicPeptideItem,
@@ -181,7 +182,17 @@ export default function PublicPeptideSequenceDetailPage() {
   );
 
   return (
-    <CatalogDetailShell
+    <>
+      {/* GEO：序列详情此前没有 SEO 组件（无 canonical / JSON-LD）。<title> 由 TitleManager
+          负责（PageSEO 在 detail 路由上不写 title），这里只补 head。 */}
+      <PageSEO
+        path={`${ROUTE}/sequence/${code ?? ''}`}
+        title={code ?? ''}
+        description={t(`${NS}.sequenceDetailSubtitle`)}
+        keywords={code ?? ''}
+        localized
+      />
+      <CatalogDetailShell
       breadcrumbLabel={t(`${NS}.breadcrumbLabel`)}
       breadcrumb={breadcrumb}
       hero={hero}
@@ -276,5 +287,6 @@ export default function PublicPeptideSequenceDetailPage() {
         </Button>
       </p>
     </CatalogDetailShell>
+    </>
   );
 }

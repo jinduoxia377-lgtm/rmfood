@@ -68,6 +68,7 @@ import type {
 } from '@/types/catalog';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import PageSEO from '@/components/seo/PageSEO';
 
 const NS = 'pages.peptideCatalog';
 const ROUTE = '/peptide-dictionary';
@@ -716,6 +717,16 @@ export default function PeptideCatalogDetailPage() {
 
   return (
     <>
+      {/* GEO：辞条详情此前完全没有 SEO 组件（无 canonical / JSON-LD）。
+          <title> 由 TitleManager 负责（PageSEO 在 detail 路由上不写 title），
+          这里只补 canonical + hreflang + og + 结构化数据。 */}
+      <PageSEO
+        path={`${ROUTE}/${code ?? ''}`}
+        title={displayName}
+        description={item.catalogItemSummary || t(`${NS}.subtitle`)}
+        keywords={displayName}
+        localized
+      />
       <div className="catalog-progress" aria-hidden="true">
         <div className="catalog-progress__bar" style={{ width: `${scrollProgress}%` }} />
       </div>

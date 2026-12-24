@@ -89,7 +89,12 @@ export default function PageSEO({
     const pageTitle = title ?? (rule ? t(rule.key, { lng: titleLang }) : '');
     const siteName = t('pages.home.seo.siteName', { lng: titleLang });
 
-    document.title = composePageTitle(pageTitle, siteName, rule?.raw);
+    // 详情页的 <title> 由 TitleManager 统一成「名称 · 类型 · 站点名」，
+    // 名称是数据到达后才登记的动态值。这里再写一次会把它覆盖成「名称 · 站点名」，
+    // 两套写法还会互相闪，所以详情页只出 head（canonical / og / JSON-LD），不碰 title。
+    if (!rule?.detail) {
+      document.title = composePageTitle(pageTitle, siteName, rule?.raw);
+    }
 
     setMeta('description', description);
     if (keywords) setMeta('keywords', keywords);

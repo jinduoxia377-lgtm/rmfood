@@ -42,6 +42,7 @@ import type {
 } from '@/types/catalog';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import PageSEO from '@/components/seo/PageSEO';
 
 const NS = 'pages.herbCatalog';
 const ROUTE = '/herb-dictionary';
@@ -87,7 +88,9 @@ export default function HerbCatalogDetailPage() {
   const isZh = i18n.language.toLowerCase().startsWith('zh');
 
   // 标签页标题：中药材名 · 中药材详情 · 莱茵分子
-  usePageTitle(!isZh && item?.catalogItemNameEn ? item.catalogItemNameEn : item?.catalogItemName);
+  // 必须在这里算：usePageTitle 是 hook，不能放到下面的 early return 之后。
+  const titleName = !isZh && item?.catalogItemNameEn ? item.catalogItemNameEn : item?.catalogItemName;
+  usePageTitle(titleName);
 
   /**
    * 图片兜底：详情接口不返回 image_url，27 味 image_path 为空。
@@ -386,7 +389,17 @@ export default function HerbCatalogDetailPage() {
   );
 
   return (
-    <CatalogDetailShell
+    <>
+      {/* GEO：详情页此前没有 SEO 组件（无 canonical / JSON-LD）。<title> 由 TitleManager
+          负责（PageSEO 在 detail 路由上不写 title），这里只补 head。 */}
+      <PageSEO
+        path={`${ROUTE}/${id ?? ''}`}
+        title={displayName}
+        description={item?.catalogItemSummary || t(`${NS}.subtitle`)}
+        keywords={displayName}
+        localized
+      />
+      <CatalogDetailShell
       breadcrumbLabel={t(`${NS}.breadcrumbLabel`)}
       breadcrumb={breadcrumb}
       hero={hero}
@@ -433,5 +446,6 @@ export default function HerbCatalogDetailPage() {
         copiedLabel={t(`${NS}.copiedLabel`)}
       />
     </CatalogDetailShell>
+    </>
   );
 }
