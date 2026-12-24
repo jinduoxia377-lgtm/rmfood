@@ -19,6 +19,8 @@ import { useAuthStore } from '@/stores/auth';
 import { usePlan, type PlanFeature } from '@/utils/plan';
 // 页面标题（document.title）同步：路由变化 / 语言切换 / 详情页实体名，见 utils/documentTitle.ts
 import { installDocumentTitle } from '@/utils/documentTitle';
+// 兜底路由：未知路径 → 404；带语言前缀但页面只有中文版的 URL → 跳回中文页
+import LocaleFallbackRedirect from '@/components/routing/LocaleFallbackRedirect';
 import HomePage from '@/pages/home/HomePage';
 import { UserRole } from '@/types/index';
 import { ThemeProvider } from '@/stores/ThemeProvider';
@@ -1120,8 +1122,9 @@ const router = createBrowserRouter([
     ],
   },
 
-  // 兜底
-  { path: '*', element: <Navigate to="/404" replace /> },
+  // 兜底：未知路径 → 404；`/en/docs` 这类「带语言前缀但该页只有中文版」的 URL
+  // 先剥前缀跳回中文页，不再直接吃 404（详见 components/routing/LocaleFallbackRedirect.tsx）
+  { path: '*', element: <LocaleFallbackRedirect /> },
 ]);
 
 /* ═══════════════════════════════════════════
