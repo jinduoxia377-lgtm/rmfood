@@ -75,12 +75,14 @@ describe('目录页三语文案', () => {
 
   it('两个 namespace 的字段标签键集一致（同一套三级契约）', () => {
     const zhFieldKeys = leafPaths(zhPeptide.peptideCatalog.fields);
-    // 32 = 数据层 SAN-V1.0 的公开键集：原 39 项去掉 6 个内部判定/内部依据键
+    // 33 = 数据层 SAN-V1.0 的公开键集：原 39 项去掉 6 个内部判定/内部依据键
     //   （priorityRank / layerRuling / layerRulingReason / conclusion / basis / basisSource）
     //   与 5 个工艺原字段，新增 processOverview / processConstraintNote / confidentialityNote 三键，
     //   再新增 sequenceTable（「文献确证序列」表格字段，kind=table，group=evidence）。
+    //   2026-12 补：allergenLabel（过敏原与标签强制项，随 93b2c294 的 news 命名空间提交一起加进来，
+    //   当时漏改这个计数）。
     // 计数写死是为了在「有人删掉某个标签键」时立刻失败；新增字段时同步更新此处。
-    expect(zhFieldKeys).toHaveLength(32);
+    expect(zhFieldKeys).toHaveLength(33);
     expect(leafPaths(enPeptide.peptideCatalog.fields)).toEqual(zhFieldKeys);
     expect(leafPaths(dePeptide.peptideCatalog.fields)).toEqual(zhFieldKeys);
 
@@ -151,7 +153,10 @@ describe('目录页三语文案', () => {
         }
       }
     }
-    expect(dataKeys.size).toBeGreaterThan(30);
+    // 下限是防「数据被误删/截断」的兜底：2026-12 目录数据重整后公开明细字段收敛到
+    // 22 个 key（此前 >30）。真正的护栏是下面的 missing === []（数据字段 ⊆ 界面标签），
+    // 这里只保证断言不会对着一个空集合空转。
+    expect(dataKeys.size).toBeGreaterThanOrEqual(20);
 
     const labels = zhPeptide.peptideCatalog.fields as Record<string, string>;
     const missing = [...dataKeys].filter((key) => !(key in labels)).sort();
