@@ -29,6 +29,7 @@ import { useOrganizationDetail, type Member, type Team } from '@/hooks/useOrgani
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton, CardSkeleton } from '@/components/ui';
 import { useToast } from '@/components/ui/Toast';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import PlanUpgradeDialog from './PlanUpgradeDialog';
 import { canManageOrg } from '../orgAccess';
 
@@ -161,6 +162,9 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
     teamCount,
     refetch,
   } = useOrganizationDetail({ autoFetchMembers: true, autoFetchTeams: true });
+
+  // 标签页标题：组织名 · 组织详情 · 莱茵分子
+  usePageTitle(organization?.name);
 
   useEffect(() => {
     if (orgId) {

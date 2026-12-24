@@ -1,4 +1,4 @@
-﻿/**
+/**
  * English locale bundle
  * Modular files (ai/common/nav/pages/*) merged into the translation namespace
  */
@@ -46,12 +46,15 @@ import herbCatalog from './pages/herbCatalog'
 import collaborationInquiries from './pages/collaborationInquiries'
 import news from './pages/news'
 import newsAdmin from './pages/newsAdmin'
+// Page titles (document.title) — sibling namespace of pages.*, not nested.
+import titles from './titles'
 
 export default {
   translation: deepMerge(
     { ai },
     common,
     nav,
+    titles,
     { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, internationalRegulation, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, auth, peptideCatalog, herbCatalog, collaborationInquiries, news, newsAdmin) },
   ),
 }

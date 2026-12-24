@@ -68,7 +68,6 @@ export default function DocsPage() {
     <PublicLayout>
       <PageSEO
         path="/docs"
-        title="帮助文档 — 莱茵分子 RMFOOD"
         description="RMFOOD 平台使用文档：快速开始、AI 配方对话、知识图谱、合规引擎、团队协作等核心模块的操作说明与常见问题解答。"
         keywords="RMFOOD 文档, AI 配方对话, 知识图谱, 合规检测, 团队协作"
         extraJsonLd={DOCS_FAQ_JSON_LD}

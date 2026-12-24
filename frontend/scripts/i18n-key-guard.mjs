@@ -24,8 +24,11 @@ const LOCALES = ['zh-CN', 'en-US', 'de-DE']
  * （顶栏/抽屉/用户菜单）**完全不在护栏内**。这正是「页脚版权行硬编码中文」
  * 能长期存在的原因之一：护栏看不见，CI 就永远是绿的。
  * 新增命名空间时请同时确认三语文件都能被 ssrLoadModule 加载。
+ * 2026-12：加入 `titles`（页面标题 document.title 专用）。它是 pages.* 的兄弟命名空间，
+ * 由 config/routeTitles.ts 引用；不纳入护栏就会出现「某个语言缺一条标题 key，
+ * 运行时 i18n 回落到 key 字符串」的哑失败。
  */
-const NAMESPACES = ['ai', 'common', 'nav']
+const NAMESPACES = ['ai', 'common', 'nav', 'titles']
 
 const asJson = process.argv.slice(2).includes('--json')
 

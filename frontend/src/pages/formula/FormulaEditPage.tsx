@@ -49,6 +49,7 @@ import { formulaApi } from '@/api/formula';
 import { validateFullFormula } from '@/utils/formulaValidator';
 import type { TCMHerb } from '@/types';
 import type { FieldValidationError } from '@/types/formula';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { FormulaFormSkeleton } from './components/FormulaFormSkeleton';
 
 type ZoomLevel = 50 | 75 | 100 | 125;
@@ -85,6 +86,8 @@ export default function FormulaEditPage() {
   const formulaId = Number(id);
 
   const { data: formula, isLoading } = useFormula(formulaId);
+  // 标签页标题：配方名 · 编辑配方 · 莱茵分子
+  usePageTitle(formula?.name);
   const toast = useToast();
 
   // ── 表单状态 ──

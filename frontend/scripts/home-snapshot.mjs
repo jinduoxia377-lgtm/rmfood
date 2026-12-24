@@ -51,20 +51,23 @@ const X_DEFAULT_CANONICAL = LANGS[0].canonical;
 const SITE_URL = 'https://rmfood.cn/';
 
 /**
- * 5 个 section 子页配置（与 App.tsx 路由 + HomeSEO SECTION_SEO 对齐）。
- *   slug     —— dist 输出子目录名（= 路由段）
- *   seoPath  —— 该页 canonical 路径（自指，无尾斜杠，对齐 nginx 301 目标）
- *   titleKey —— title 取值 key（相对 home 对象）
- *   descKeys —— description 候选链：取第一个非空翻译（pillars/stories 无 lead，
- *               回落到 eyebrow/title，与 HomeSEO SECTION_SEO 逐字段一致）。
- *   body     —— 该页静态正文快照构造器（从 home 文案树取对应 section 文案）。
+ * 5 个 section 子页配置（与 App.tsx 路由 + config/routeTitles.ts 对齐）。
+ *   slug          —— dist 输出子目录名（= 路由段）
+ *   seoPath       —— 该页 canonical 路径（自指，无尾斜杠，对齐 nginx 301 目标）
+ *   titleRouteKey —— 页面名在 titles.routes.* 里的键（与运行时 TitleManager 同源）
+ *   descKeys      —— description 候选链：取第一个非空翻译（pillars/stories 无 lead，
+ *                    回落到 eyebrow/title，与 HomeSEO SECTION_SEO 逐字段一致）。
+ *   body          —— 该页静态正文快照构造器（从 home 文案树取对应 section 文案）。
+ *
+ * 标题格式与运行时一致：`{页面名} · {站点名}`（2026-12 标题改造前这里是
+ * `pillars.title` 之类的长营销句，静态 HTML 与 SPA 运行时两套标题）。
  */
 const SECTIONS = [
-  { slug: 'platform',       seoPath: '/platform',       titleKey: 'pillars.title',    descKeys: ['pillars.eyebrow', 'pillars.title'],    body: bodyPlatform },
-  { slug: 'innovation',     seoPath: '/innovation',     titleKey: 'innovation.title', descKeys: ['innovation.lead'],                     body: bodyInnovation },
-  { slug: 'data',           seoPath: '/data',           titleKey: 'dataAssets.title', descKeys: ['dataAssets.lead'],                     body: bodyData },
-  { slug: 'stories',        seoPath: '/stories',        titleKey: 'stories.title',    descKeys: ['stories.eyebrow', 'stories.title'],    body: bodyStories },
-  { slug: 'about-platform', seoPath: '/about-platform', titleKey: 'seo.title',       descKeys: ['seo.description'],                     body: bodyAbout, seoSource: 'about' },
+  { slug: 'platform',       seoPath: '/platform',       titleRouteKey: 'platform',   descKeys: ['pillars.eyebrow', 'pillars.title'],    body: bodyPlatform },
+  { slug: 'innovation',     seoPath: '/innovation',     titleRouteKey: 'innovation', descKeys: ['innovation.lead'],                     body: bodyInnovation },
+  { slug: 'data',           seoPath: '/data',           titleRouteKey: 'data',       descKeys: ['dataAssets.lead'],                     body: bodyData },
+  { slug: 'stories',        seoPath: '/stories',        titleRouteKey: 'stories',    descKeys: ['stories.eyebrow', 'stories.title'],    body: bodyStories },
+  { slug: 'about-platform', seoPath: '/about-platform', titleRouteKey: 'aboutPlatform', descKeys: ['seo.description'],                  body: bodyAbout, seoSource: 'about' },
 ];
 
 function homeTsPath(dir) {
@@ -74,6 +77,11 @@ function homeTsPath(dir) {
 /** about.ts 路径（/about-platform 的独立 SEO 源 pages.about.seo.*，与运行时 HomeSEO 一致）。 */
 function aboutTsPath(dir) {
   return path.join(FRONTEND, 'src', 'i18n', dir, 'pages', 'about.ts');
+}
+
+/** titles.ts 路径（页面名唯一来源，与 config/routeTitles.ts + TitleManager 同源）。 */
+function titlesTsPath(dir) {
+  return path.join(FRONTEND, 'src', 'i18n', dir, 'titles.ts');
 }
 
 /** og:locale 下划线格式（与 i18n.language 的连字符格式不同）。 */
@@ -141,6 +149,25 @@ async function loadAllAboutTrees() {
 function zipAboutTrees(trees) {
   const out = {};
   LANGS.forEach((l, i) => { out[l.code] = trees[i]?.about ?? trees[i]; });
+  return out;
+}
+
+/**
+ * 加载三语 titles.ts（页面标题文案）。titles.ts 同样是纯对象字面量，
+ * 导出形如 { titles: { routes: {...}, detail: {...} } }，这里取内层 titles 对象。
+ */
+async function loadAllTitleTrees() {
+  const urls = LANGS.map((l) => pathToFileURL(titlesTsPath(l.dir)).href);
+  if (process.execArgv.includes('--experimental-strip-types')) {
+    const mods = await Promise.all(urls.map((u) => import(u)));
+    return zipTitleTrees(mods.map((m) => m.default ?? m));
+  }
+  return await loadAllViaFlagSubprocess(urls, zipTitleTrees);
+}
+
+function zipTitleTrees(trees) {
+  const out = {};
+  LANGS.forEach((l, i) => { out[l.code] = trees[i]?.titles ?? trees[i]; });
   return out;
 }
 
@@ -570,14 +597,19 @@ ${dataItems}
 
 /**
  * section 页的 SEO：复用该语言 home.seo 的公共字段（keywords/author/siteName/JSON-LD 文案），
- * 仅按 HomeSEO SECTION_SEO 覆盖 title / description（description 走 descKeys 候选链）。
+ * 仅按 config/routeTitles.ts 覆盖 title / description（description 走 descKeys 候选链）。
+ *
+ * 标题必须与运行时 TitleManager 完全一致（`{页面名} · {站点名}`），否则不执行 JS 的
+ * 爬虫读到的静态 <title> 与用户看到的标签页标题就是两句话。
  */
-function sectionSeo(home, section, aboutTree) {
+function sectionSeo(home, section, aboutTree, titleTree) {
   // about-platform 用独立 SEO 源 about.seo.*（与运行时 HomeSEO 一致），不走 home 树。
+  // 该 key 的值本身已是完整标题（「关于平台 · 莱茵分子」），不再追加站点名。
   if (section.seoSource === 'about' && aboutTree?.seo) {
     return { ...home.seo, ...aboutTree.seo };
   }
-  const title = pick(home, section.titleKey) ?? home.seo.title;
+  const pageName = pick(titleTree, `routes.${section.titleRouteKey}`) ?? home.seo.title;
+  const title = `${pageName} · ${home.seo.siteName}`;
   let description = home.seo.description;
   for (const k of section.descKeys) {
     const v = pick(home, k);
@@ -710,6 +742,7 @@ export function injectHomeSnapshot(html, langEntry, home) {
 export async function main() {
   const homes = await loadAllHomeI18n();
   const aboutTrees = await loadAllAboutTrees();
+  const titleTrees = await loadAllTitleTrees();
   const distIndex = path.join(FRONTEND, 'dist', 'index.html');
   // dist/index.html 既是模板、也是本脚本首页循环的写回目标。先用 stripAllPrerender 把
   // 可能残留的注入块全部剥除，得到等价于 vite 干净产出的 baseHtml，再统一注入各页 ——
@@ -765,7 +798,7 @@ export async function main() {
       const out = injectSnapshot(
         baseHtml,
         ctx,
-        sectionSeo(home, section, aboutTree),
+        sectionSeo(home, section, aboutTree, titleTrees[langEntry.code]),
         section.body(home, langEntry.code, aboutTree),
         `section-${section.slug}-${langEntry.code}`,
       );

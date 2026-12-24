@@ -8,7 +8,7 @@ export default {
        das würde mit /de/landing chinesische Metadaten ausliefern.
        Neutrale Formulierung, keine Wirksamkeitsaussagen. */
     seo: {
-      title: 'RMFOOD — KI-Plattform für Rezeptur-F&E bei Arznei-Lebensmitteln',
+      title: 'RMFOOD — KI-Plattform für Rezeptur-F&E bei Arznei-Lebensmitteln (Vorschau)',
       description: 'RMFOOD bündelt autoritative Quellen wie TCMSP, DFBP und den Neo4j-Wissensgraphen und deckt den gesamten Workflow ab: Rohstoffauswahl, Kompatibilitäts- und Kontraindikationsprüfung, regulatorische Bewertung und Rezepturvalidierung.',
       keywords: 'Arznei-Lebensmittel,KI-Rezepturentwicklung,TCMSP,bioaktive Peptide,Wissensgraph,Rezepturoptimierung,Konformitätsprüfung,RMFOOD',
       siteName: 'RMFOOD',

@@ -60,6 +60,7 @@ import { Card, CardContent, Button, Input, Textarea } from '@/components/ui'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toastStore'
+import { usePageTitle } from '@/hooks/usePageTitle'
 
 // ── 分类主题映射 ───────────────────────────────────────────────
 const CATEGORY_THEME: Record<string, { gradient: string; text: string; bg: string; ring: string; label: string }> = {
@@ -385,6 +386,8 @@ export function FormulaCaseDetailPage() {
     queryFn: () => getFormulaCase(Number(id)),
     enabled: !!id,
   })
+  // 标签页标题：案例标题 · 案例详情 · 莱茵分子
+  usePageTitle(caseItem?.title)
 
   const { data: comments = [] } = useQuery({
     queryKey: ['case-comments', id],

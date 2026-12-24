@@ -41,6 +41,7 @@ import type {
   CatalogTag,
 } from '@/types/catalog';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 const NS = 'pages.herbCatalog';
 const ROUTE = '/herb-dictionary';
@@ -84,6 +85,9 @@ export default function HerbCatalogDetailPage() {
 
   const item = itemQuery.data ?? null;
   const isZh = i18n.language.toLowerCase().startsWith('zh');
+
+  // 标签页标题：中药材名 · 中药材详情 · 莱茵分子
+  usePageTitle(!isZh && item?.catalogItemNameEn ? item.catalogItemNameEn : item?.catalogItemName);
 
   /**
    * 图片兜底：详情接口不返回 image_url，27 味 image_path 为空。

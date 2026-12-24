@@ -150,7 +150,7 @@ export default {
       scopeNote: 'Where evidence is insufficient, findings are labeled as potential; no medical claims are made to consumers.',
     },
     seo: {
-      title: 'Food-Medicine Homology Formula R&D Platform — About | RMFOOD',
+      title: 'About the Platform · RMFOOD',
       description:
         'RMFOOD is an AI-driven food-medicine homology formula R&D platform for R&D institutions, functional-food companies and research teams. It integrates medicinal herbs, bioactive peptides, knowledge graphs and food-safety standards with multi-objective optimization to turn traditional pairing experience into a computable, verifiable research workflow.',
       keywords:

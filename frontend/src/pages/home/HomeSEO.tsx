@@ -20,9 +20,12 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
 // 语言前缀与语言清单统一来自 i18n/localePrefixes（三种语言的唯一权威）
-import { LOCALE_CODES, localePrefix } from '@/i18n/localePrefixes';
+import { LOCALE_CODES, localePrefix, localePrefixOfPath } from '@/i18n/localePrefixes';
 // 站点对外源唯一来源（apex + https），见 config/site.ts
 import { SITE_ORIGIN } from '@/config/site';
+// 页面名唯一数据源（与 TitleManager 共用同一张表）
+import { matchRouteTitle } from '@/config/routeTitles';
+import { composePageTitle } from '@/utils/documentTitle';
 
 const BASE = SITE_ORIGIN;
 
@@ -39,25 +42,22 @@ const OG_LOCALE: Record<string, string> = {
 // section 页的 title/description 兜底 key：全部复用现有 i18n key，不新增。
 // 首页（seoPath 为空/未传）不走此表，用 pages.home.seo.*。
 // descKeys 为候选链：取第一个非空翻译（pillars/stories 无 lead，回落到 eyebrow/title）。
-const SECTION_SEO: Record<string, { titleKey: string; descKeys: string[] }> = {
+// 页面名不再写在这里：统一由 config/routeTitles.ts 按 seoPath 解析，
+// 避免「表格一套、SEO 组件另一套」——改造前 /about-platform 的标题就是这么写坏的。
+const SECTION_SEO: Record<string, { descKeys: string[] }> = {
   '/about-platform': {
-    titleKey: 'pages.about.seo.title',
     descKeys: ['pages.about.seo.description'],
   },
   '/platform': {
-    titleKey: 'pages.home.pillars.title',
     descKeys: ['pages.home.pillars.eyebrow', 'pages.home.pillars.title'],
   },
   '/innovation': {
-    titleKey: 'pages.home.innovation.title',
     descKeys: ['pages.home.innovation.lead'],
   },
   '/data': {
-    titleKey: 'pages.home.dataAssets.title',
     descKeys: ['pages.home.dataAssets.lead'],
   },
   '/stories': {
-    titleKey: 'pages.home.stories.title',
     descKeys: ['pages.home.stories.eyebrow', 'pages.home.stories.title'],
   },
 };
@@ -70,7 +70,9 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
     const siteName = t('pages.home.seo.siteName');
 
     // canonical 按「页×语言」自指；og:url 同步。首页 seoPath='' 回到 /、/en、/de。
-    const prefix = localePrefix(i18n.language);
+    // canonical 的语言前缀取自 URL（而不是界面语言）：/en/platform 在中文界面下
+    // 仍须自指 /en/platform，否则中英文页面互相声明对方为规范地址。
+    const prefix = localePrefixOfPath(window.location.pathname);
     const canonical = `${BASE}${prefix}${seoPath}`;
 
     // hreflang：每页一组互指（x-default 指向中文页）。
@@ -83,7 +85,9 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
     // 标题/描述：section 页复用现有 key 兜底，首页用 seo.*。
     // description 走 descKeys 候选链，取第一个非空翻译。
     const sectionSeo = SECTION_SEO[seoPath];
-    const title = sectionSeo ? t(sectionSeo.titleKey) : t('pages.home.seo.title');
+    // 页面名：路由标题表是唯一数据源（首页 key 自带 raw，原样输出）。
+    const rule = matchRouteTitle(seoPath || '/');
+    const title = rule ? t(rule.key) : t('pages.home.seo.title');
     let description = t('pages.home.seo.description');
     if (sectionSeo) {
       for (const k of sectionSeo.descKeys) {
@@ -146,7 +150,7 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
       graph.push({
         '@type': 'AboutPage',
         '@id': `${canonical}#aboutpage`,
-        name: t('pages.about.seo.title'),
+        name: t('titles.routes.aboutPlatform'),
         description: t('pages.about.seo.description'),
         url: canonical,
         inLanguage: i18n.language,
@@ -160,7 +164,7 @@ export default function HomeSEO({ seoPath = '' }: { seoPath?: string }) {
       '@graph': graph,
     };
 
-    document.title = title;
+    document.title = composePageTitle(title, siteName, rule?.raw);
 
     setMeta('description', description);
     setMeta('keywords', keywords);

@@ -45,7 +45,6 @@ export default function CareersPage() {
     <PublicLayout>
       <PageSEO
         path="/careers"
-        title="加入我们 — 莱茵分子 RMFOOD"
         description="莱茵分子招聘：高级 AI 工程师、中医药数据工程师、产品经理等岗位，工作地点厦门，共同推进药食同源 AI 配方研发。"
         keywords="莱茵分子招聘, AI 工程师, 中医药数据工程师, 厦门"
       />

@@ -13,6 +13,7 @@ import { Button, Input, Textarea, Card, CardContent, Badge } from '@/components/
 import { Skeleton } from '@/components/ui/Common'
 import { cn } from '@/lib/utils'
 import type { ExperimentCreatePayload } from '@/api/experiment'
+import { usePageTitle } from '@/hooks/usePageTitle'
 
 export default function ExperimentEditPage() {
   const { t } = useTranslation()
@@ -22,6 +23,8 @@ export default function ExperimentEditPage() {
   const experimentId = Number(id)
 
   const { data: experiment, isLoading } = useExperiment(experimentId)
+  // 标签页标题：实验名 · 编辑实验 · 莱茵分子
+  usePageTitle(experiment?.title)
 
   const [form, setForm] = useState<ExperimentCreatePayload>({
     title: '',

@@ -18,8 +18,10 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setCanonical, setHreflang, setJsonLd, setMeta, setMetaProperty } from '@/components/seo/head';
-import { LOCALE_CODES, localePrefix } from '@/i18n/localePrefixes';
+import { LOCALE_CODES, localePrefix, localePrefixOfPath } from '@/i18n/localePrefixes';
 import { SITE_ORIGIN } from '@/config/site';
+import { matchRouteTitle } from '@/config/routeTitles';
+import { composePageTitle } from '@/utils/documentTitle';
 
 const BASE = SITE_ORIGIN;
 const DEFAULT_OG_IMAGE = `${BASE}/og-cover.png`;
@@ -37,7 +39,12 @@ const NOINDEX_ROBOTS = 'noindex, follow';
 export interface PageSEOProps {
   /** 路由路径（无语言前缀），如 '/docs' */
   path: string;
-  title: string;
+  /**
+   * 页面名（不含站点名）。
+   * 缺省时按 path 从 config/routeTitles.ts 解析 —— 推荐省略，
+   * 这样 <title>、og:title、面包屑与 JSON-LD 的页面名只有一处数据源。
+   */
+  title?: string;
   description: string;
   keywords?: string;
   /** WebPage 子类型；默认 WebPage */
@@ -68,26 +75,37 @@ export default function PageSEO({
 
   useEffect(() => {
     const lang = i18n.language;
-    const prefix = localized ? localePrefix(lang) : '';
+    // canonical 的语言前缀必须取自 URL，而不是界面语言：
+    // 英文会话下访问 /peptide-dictionary（无前缀 = 中文 URL），自指到
+    // /en/peptide-dictionary 会把中文 URL 声明成英文页的规范地址（改造前实测如此）。
+    const prefix = localized ? localePrefixOfPath(window.location.pathname) : '';
     const canonical = `${BASE}${prefix}${path}`;
 
-    document.title = title;
+    // 标题：页面名优先用入参，缺省回落到路由标题表（与 TitleManager 同源同格式）。
+    // 站点名后缀与分隔符由 composePageTitle 统一，避免「… — 莱茵分子 RMFOOD」
+    // 与「… · 莱茵分子」两套写法并存（改造前 /docs 与 /platform 就不一致）。
+    const rule = matchRouteTitle(path);
+    const titleLang = rule?.lng ?? lang;
+    const pageTitle = title ?? (rule ? t(rule.key, { lng: titleLang }) : '');
+    const siteName = t('pages.home.seo.siteName', { lng: titleLang });
+
+    document.title = composePageTitle(pageTitle, siteName, rule?.raw);
 
     setMeta('description', description);
     if (keywords) setMeta('keywords', keywords);
     setMeta('robots', noindex ? NOINDEX_ROBOTS : INDEXABLE_ROBOTS);
 
-    setMetaProperty('og:title', title);
+    setMetaProperty('og:title', pageTitle);
     setMetaProperty('og:description', description);
     setMetaProperty('og:type', 'website');
     setMetaProperty('og:url', canonical);
     setMetaProperty('og:locale', OG_LOCALE[lang] ?? 'zh_CN');
-    setMetaProperty('og:site_name', t('pages.home.seo.siteName'));
+    setMetaProperty('og:site_name', siteName);
     setMetaProperty('og:image', ogImage);
-    setMetaProperty('og:image:alt', title);
+    setMetaProperty('og:image:alt', pageTitle);
 
     setMeta('twitter:card', 'summary_large_image');
-    setMeta('twitter:title', title);
+    setMeta('twitter:title', pageTitle);
     setMeta('twitter:description', description);
     setMeta('twitter:image', ogImage);
 
@@ -110,7 +128,7 @@ export default function PageSEO({
         ? breadcrumb
         : [
             { name: t('nav.public.home'), path: '/' },
-            { name: title, path },
+            { name: pageTitle, path },
           ];
     const breadcrumbNode = {
       '@type': 'BreadcrumbList',
@@ -127,7 +145,7 @@ export default function PageSEO({
       '@type': type,
       '@id': `${canonical}#webpage`,
       url: canonical,
-      name: title,
+      name: pageTitle,
       description,
       inLanguage: lang,
       isPartOf: { '@id': `${BASE}/#website` },

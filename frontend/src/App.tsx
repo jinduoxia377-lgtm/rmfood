@@ -17,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuthStore } from '@/stores/auth';
 import { usePlan, type PlanFeature } from '@/utils/plan';
+// 页面标题（document.title）同步：路由变化 / 语言切换 / 详情页实体名，见 utils/documentTitle.ts
+import { installDocumentTitle } from '@/utils/documentTitle';
 import HomePage from '@/pages/home/HomePage';
 import { UserRole } from '@/types/index';
 import { ThemeProvider } from '@/stores/ThemeProvider';
@@ -526,6 +528,18 @@ const router = createBrowserRouter([
   { path: '/careers', element: <CareersPage /> },
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/terms',   element: <TermsPage /> },
+  // 公开路由 — 404。
+  // 2026-12 修复：此前 /404 是 AuthGuard 子路由，游客访问不存在的路径会被
+  // `*` → /404 → AuthGuard 弹到 /login（实测 /unknown-route 落在登录页），
+  // 既拿不到 404 语义，也无法从错误 URL 自助恢复。现在与信息页同级、公开可见。
+  {
+    path: '/404',
+    element: (
+      <Suspense fallback={<LoadingComponent />}>
+        <NotFoundPage />
+      </Suspense>
+    ),
+  },
 
   // 公开路由 — 企业首页 section 独立路由页（zh 默认路径）。
   // 各页 = SectionLayout 包裹对应 section + 页级 SEO（canonical 自指，hreflang 互指 /en /de）。
@@ -1101,15 +1115,8 @@ const router = createBrowserRouter([
         ),
       },
 
-      // 404
-      {
-        path: '404',
-        element: (
-          <Suspense fallback={<LoadingComponent />}>
-            <NotFoundPage />
-          </Suspense>
-        ),
-      },
+      // 404 已移到公开层（见 /404 路由）：放在 AuthGuard 内会让游客访问
+      // 不存在的路径时被 `*` → /404 → /login 弹走，永远看不到 404 页。
     ],
   },
 
@@ -1122,6 +1129,11 @@ const router = createBrowserRouter([
    ═══════════════════════════════════════════ */
 
 export default function App() {
+  // 页面标题：路由变化即同步写入 <title>。
+  // 用 router.subscribe 而非每页 useEffect —— 懒加载页面在 chunk 到达前不挂载，
+  // 组件方案会让标签页先显示 index.html 的静态标题（实测最长约 7s）。
+  useEffect(() => installDocumentTitle(router), []);
+
   // 🔒 P0: 注册 Service Worker（离线缓存 + 快速重载）
   // 审计修复：开发环境不注册 SW，避免 SW/浏览器缓存干扰 Vite 热更新与最新代码加载
   //（此前用户浏览器长期加载旧版 chatService 模块，导致 422 提示一直是旧格式）。
@@ -1159,3 +1171,10 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+
+/**
+ * 路由表导出（仅供测试）：
+ * src/config/__tests__/routeTitles.test.ts 遍历这棵树，断言每条路由都有标题规则，
+ * 防止新增页面忘记在 routeTitles.ts 登记。
+ */
+export { router };

@@ -34,7 +34,6 @@ export default function FaqsPage() {
     <PublicLayout>
       <PageSEO
         path="/faqs"
-        title="常见问题 — 莱茵分子 RMFOOD"
         description="关于 RMFOOD 药食同源 AI 配方研发平台的常见问题：适用人群、数据安全、AI 引擎原理、私有化部署、套餐与技术支持。"
         keywords="RMFOOD 常见问题, AI 配方平台, 数据安全, 私有化部署"
         type="FAQPage"

@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, DetailSkeleton, EmptyState } from '@/components/ui';
 import CatalogDetailShell from '@/components/catalog/CatalogDetailShell';
 import { localePath } from '@/i18n/localePath';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import {
   usePublicPeptideCategories,
   usePublicPeptideItem,
@@ -62,6 +63,9 @@ export default function PublicPeptideSequenceDetailPage() {
   const categoriesQuery = usePublicPeptideCategories();
   const item = itemQuery.data ?? null;
   const categories = categoriesQuery.data?.categories ?? [];
+
+  // 标签页标题：序列编号 · 肽序列详情 · 莱茵分子
+  usePageTitle(code);
 
   const family = useMemo(
     () => (item ? categories.find((category) => category.code === item.peptideTypeCode) : undefined),

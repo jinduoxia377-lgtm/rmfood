@@ -28,7 +28,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <title>莱茵分子 — 药食同源 AI 配方研发平台 | 从想法到配方，一气呵成</title>
+    <!--
+      静态兜底标题：只在 JS 执行前可见（生产构建后 dist/index.html 的 <title> 由
+      scripts/home-snapshot.mjs 覆盖为预渲染首页标题，spa.html 回退外壳沿用本行）。
+      必须与运行时首页标题一致（pages.home.seo.title），否则首帧会闪一下另一种写法。
+      2026-12 标题改造：原来这里是「… | 从想法到配方，一气呵成」，与运行时首页标题不一致。
+    -->
+    <title>莱茵分子 — 药食同源 AI 配方研发平台</title>
     <!-- 字体使用系统字体回退，避免外部 Google Fonts 网络依赖导致国内加载超时 -->
     <!--
       ⚡ P3 性能优化：ECharts 已从此处移除（2026-10-27）。

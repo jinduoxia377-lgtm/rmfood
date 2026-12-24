@@ -559,7 +559,6 @@ export default function AboutPage() {
     <>
       <PageSEO
         path="/about"
-        title="公司简介 — 莱茵（厦门）分子生物科技有限公司 | RMFOOD"
         description="莱茵（厦门）分子生物科技有限公司位于厦门火炬创新创业园，为食品饮料、生物医药等行业提供动植物源活性肽与植物提取物，业务覆盖研发、生产与应用研究。"
         keywords="莱茵分子, 莱茵（厦门）分子生物科技有限公司, 生物活性肽, 植物提取物, 多肽, 厦门火炬创新创业园"
         type="AboutPage"

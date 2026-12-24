@@ -152,7 +152,7 @@ export default {
       scopeNote: 'Wo die Evidenz unzureichend ist, werden Befunde als Potenzial gekennzeichnet; gegenüber Verbrauchern werden keine medizinischen Aussagen getroffen.',
     },
     seo: {
-      title: 'F&E-Plattform für Rezepturen der Arznei-Lebensmittel-Homologie — Über uns | RMFOOD',
+      title: 'Über die Plattform · RMFOOD',
       description:
         'RMFOOD ist eine KI-gestützte F&E-Plattform für Rezepturen der Arznei-Lebensmittel-Homologie – für F&E-Institutionen, Hersteller funktioneller Lebensmittel und Forschungsteams. Sie integriert Heilkräuter, bioaktive Peptide, Wissensgraphen und Lebensmittelsicherheitsstandards mit Mehrzieloptimierung und überführt traditionelle Kombinationserfahrung in einen berechenbaren, überprüfbaren Forschungsprozess.',
       keywords:

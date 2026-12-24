@@ -19,7 +19,7 @@ import { pipelineSteps } from './data/pipeline';
 import { buildPeptideItemList } from './data/peptideItemList';
 // 共享 head 助手（与 HomeSEO 共用，见 components/seo/head.ts）
 import { setMeta, setMetaProperty, setCanonical, setJsonLd, setHreflang } from '@/components/seo/head';
-import { LOCALE_CODES, localePrefix } from '@/i18n/localePrefixes';
+import { LOCALE_CODES, localePrefix, localePrefixOfPath } from '@/i18n/localePrefixes';
 import { SITE_ORIGIN } from '@/config/site';
 
 // ── 基础元信息 ──────────────────────────────────────────────────
@@ -162,7 +162,7 @@ export default function SEO() {
   const lang = i18n.language;
 
   useEffect(() => {
-    const prefix = localePrefix(lang);
+    const prefix = localePrefixOfPath(window.location.pathname);
     const landingUrl = `https://rmfood.cn${prefix}/landing`;
     const ogLocale = OG_LOCALE[lang] ?? 'zh_CN';
 

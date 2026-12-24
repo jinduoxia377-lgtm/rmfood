@@ -15,6 +15,7 @@ import { batchApi, sampleApi } from '@/api/batch'
 import { StatusBadge, EmptyState, Skeleton } from '@/components/ui/Common'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { useToast } from '@/components/ui/Toast'
+import { usePageTitle } from '@/hooks/usePageTitle'
 
 export default function BatchDetailPage() {
   const { t, i18n } = useTranslation()
@@ -32,6 +33,8 @@ export default function BatchDetailPage() {
     enabled: !!batchId,
     retry: false,
   })
+  // 标签页标题：批记录编号 · 批记录详情 · 莱茵分子
+  usePageTitle(batch?.batch_code)
 
   const { data: samples, isLoading: samplesLoading } = useQuery({
     queryKey: ['samples', { batch_id: batchId }],

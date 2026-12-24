@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 实验详情页 - Phase 3 增强版
  * 完整实验数据管理：数据录入表格 + 图表可视化 + 状态流转 + 时间线
  * 全面使用公共组件：Card/CardHeader/CardTitle/CardContent + Button/Input/Badge
@@ -28,6 +28,7 @@ import { Button, Input, Textarea, Card, CardHeader, CardTitle, CardDescription, 
 import { attachmentApi, type Attachment } from '@/api/attachment'
 import { useToast } from '@/components/ui/Toast'
 import { FormulaValidationPanel } from '@/components/experiment/FormulaValidationPanel'
+import { usePageTitle } from '@/hooks/usePageTitle'
 
 // ── 便捷 hooks ──
 function useExperiment(id: number) {
@@ -756,6 +757,8 @@ export default function ExperimentDetailPage() {
   const [recommendText, setRecommendText] = useState('')
 
   const { data: experiment, isLoading } = useExperiment(experimentId)
+  // 标签页标题：实验名 · 实验详情 · 莱茵分子
+  usePageTitle(experiment?.title)
 
   // ── 进度计算 ──
   const progress = useMemo(() => {

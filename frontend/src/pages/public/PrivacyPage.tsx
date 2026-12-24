@@ -121,7 +121,6 @@ export default function PrivacyPage() {
     <PublicLayout>
       <PageSEO
         path="/privacy"
-        title="隐私政策 — 莱茵分子 RMFOOD"
         description="莱茵分子 RMFOOD 平台隐私政策：个人信息收集范围、使用目的、AES-256 加密与访问控制等安全措施、用户权利与联系方式。"
         keywords="隐私政策, 数据安全, 个人信息保护"
       />

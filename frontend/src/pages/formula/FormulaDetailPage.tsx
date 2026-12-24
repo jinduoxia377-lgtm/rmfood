@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 配方详情页 - Phase 5 深度增强版（Tab 重构）
  * 配方信息、AI分析、评论区、导出、版本历史、审核、活动时间线、成分可视化
  * 新增: 5个Tab布局、内联编辑、版本对比/回滚、相关推荐、增强删除确认
@@ -98,6 +98,7 @@ import { usePermission, FormulaPermission } from '@/utils/permissions';
 import { FormulaDetailSkeleton } from './components/FormulaDetailSkeleton';
 import OperationLogPanel from './components/OperationLogPanel';
 import { ReportExportPanel } from '@/components/report/ReportExportPanel';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { renderSynergyResult, renderStabilityResult, renderTasteResult, renderEffectResult, renderCompatResult, renderSafetyResult, ComplianceCheckSection, ExplainabilityReportSection, AnalysisCard } from './FormulaDetailSubComponents'
 
 // 批次D 类型收紧：内联编辑态 interface（#2 editedData / #3 editedSteps）。
@@ -261,6 +262,8 @@ export default function FormulaDetailPage() {
 
   // 数据获取
   const { data: formula, isLoading } = useFormula(formulaId);
+  // 标签页标题：配方名 · 配方详情 · 莱茵分子
+  usePageTitle(formula?.name);
   // 加载营养标签数据
   useEffect(() => {
     const fetchNutrition = async () => {

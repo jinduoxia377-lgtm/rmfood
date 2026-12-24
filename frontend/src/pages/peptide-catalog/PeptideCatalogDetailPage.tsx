@@ -67,6 +67,7 @@ import type {
   CatalogItem,
 } from '@/types/catalog';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 const NS = 'pages.peptideCatalog';
 const ROUTE = '/peptide-dictionary';
@@ -317,6 +318,9 @@ export default function PeptideCatalogDetailPage() {
   const displayName = !isZh && item?.catalogItemNameEn ? item.catalogItemNameEn : item?.catalogItemName ?? '';
   const displayNameLang = !isZh && item?.catalogItemNameEn ? undefined : 'zh-CN';
   const dataLang = isZh ? 'zh-CN' : i18n.language;
+
+  // 标签页标题：多肽名 · 食源多肽详情 · 莱茵分子
+  usePageTitle(displayName);
 
   const backToList = localePath(ROUTE, i18n.language);
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 中文语言包汇总
  * 按模块拆分（ai/common/nav/pages/*），构建时深合并进 translation 命名空间
  */
@@ -46,12 +46,15 @@ import herbCatalog from './pages/herbCatalog'
 import collaborationInquiries from './pages/collaborationInquiries'
 import news from './pages/news'
 import newsAdmin from './pages/newsAdmin'
+// 页面标题（document.title）专用命名空间，与 pages.* 并列而非嵌套。
+import titles from './titles'
 
 export default {
   translation: deepMerge(
     { ai },
     common,
     nav,
+    titles,
     { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, internationalRegulation, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, auth, peptideCatalog, herbCatalog, collaborationInquiries, news, newsAdmin) },
   ),
 }

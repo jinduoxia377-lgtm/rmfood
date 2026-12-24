@@ -30,6 +30,7 @@ import {
 import {
   LOCALE_CODES,
   localePrefix,
+  localePrefixOfPath,
   normalizeLocale,
   type LocaleCode,
 } from '@/i18n/localePrefixes';
@@ -157,7 +158,9 @@ export default function NewsSEO({
 
   useEffect(() => {
     const lang = normalizeLocale(i18n.language);
-    const canonical = urlFor(path, lang);
+    // canonical 的语言前缀取自 URL，而不是界面语言：英文会话下访问 /news（中文 URL）
+    // 时自指到 /en/news 会让中文 URL 声明成英文页的规范地址（改造前实测如此）。
+    const canonical = `${BASE}${localePrefixOfPath(window.location.pathname)}${path}`;
     const siteName = t('pages.news.meta.siteName');
 
     const resolvedTitle =

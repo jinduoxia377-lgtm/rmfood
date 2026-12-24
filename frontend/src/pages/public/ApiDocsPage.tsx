@@ -92,7 +92,6 @@ export default function ApiDocsPage() {
     <PublicLayout>
       <PageSEO
         path="/api-docs"
-        title="API 参考 — 莱茵分子 RMFOOD"
         description="RMFOOD 平台 API 参考：AI 配方生成、配方详情、中药材检索、活性肽查询等接口的请求参数、响应结构与错误码说明。"
         keywords="RMFOOD API, 配方生成接口, 中药材检索, 开发者文档"
         type="TechArticle"

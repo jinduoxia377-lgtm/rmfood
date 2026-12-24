@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { format } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 import { experimentApi } from '@/api/experiment'
+import { usePageTitle } from '@/hooks/usePageTitle'
 
 /** 安全日期格式化：避免 Invalid Date 抛 RangeError */
 function safeDate(raw: string | null | undefined, pattern = 'yyyy-MM-dd HH:mm'): string {
@@ -40,6 +41,8 @@ export default function ExperimentSharePage() {
     queryFn: () => fetchSharedExperiment(shareId!),
     enabled: !!shareId,
   })
+  // 标签页标题：实验名 · 实验分享 · 莱茵分子
+  usePageTitle(exp?.title)
 
   if (isLoading) {
     return (
