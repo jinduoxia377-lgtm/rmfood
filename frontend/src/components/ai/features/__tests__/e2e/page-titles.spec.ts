@@ -76,4 +76,31 @@ test.describe('页面标题', () => {
     await expect(page).toHaveTitle('登录 · 莱茵分子');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
+
+  test('带语言前缀的中文页跳回中文（不再 404）', async ({ page }) => {
+    // 改造前 /en/docs 落 /404 —— 旧链接、搜索快照进来的用户就是死路
+    await page.goto('/en/docs');
+    await expect(page).toHaveURL(/\/docs$/, { timeout: 20000 });
+    await expect(page).toHaveTitle('帮助文档 · 莱茵分子');
+
+    await page.goto('/de/privacy');
+    await expect(page).toHaveURL(/\/privacy$/);
+  });
+
+  test('带前缀但页面确实不存在时仍走 404', async ({ page }) => {
+    await page.goto('/en/unknown-route-xyz');
+    await expect(page).toHaveURL(/\/404$/, { timeout: 20000 });
+    // 语言由 /en 前缀决定，跳转后仍保持英文界面 —— 所以标题是英文写法
+    await expect(page).toHaveTitle(/Page not found · RMFOOD|页面未找到 · 莱茵分子/);
+  });
+
+  test('canonical 跟随 URL 前缀，而不是界面语言', async ({ page }) => {
+    // 改造前英文会话访问 /news 会自指到 /en/news（中文 URL 声明成英文页的规范地址）
+    await page.goto('/en/news');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/news$/);
+
+    await page.goto('/news');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/news$/);
+    await expect(page.locator('link[rel="canonical"]')).not.toHaveAttribute('href', /\/en\/news$/);
+  });
 });
