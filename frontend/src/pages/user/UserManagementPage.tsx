@@ -2948,10 +2948,10 @@ export default function UserManagementPage() {
                               <div
                                 className={`absolute -left-[21px] w-3 h-3 rounded-[var(--radius-pill)] border-2 shadow-sm background-white dark:bg-[var(--bg-secondary)] ${
                                   record.status === 'success'
-                                    ? 'border-[var(--color-success)] bg-[var(--color-primary-container)]0'
+                                    ? 'border-[var(--color-success)] bg-[var(--color-primary-container)]'
                                     : record.status === 'failed'
-                                      ? 'border-[var(--color-error)] bg-[var(--color-error-container)]0'
-                                      : 'border-[var(--color-warning)] bg-[var(--color-warning-container)]0'
+                                      ? 'border-[var(--color-error)] bg-[var(--color-error-container)]'
+                                      : 'border-[var(--color-warning)] bg-[var(--color-warning-container)]'
                                 }`}
                               />
                               <div className="pl-4">

@@ -273,7 +273,7 @@ export default function BillingPage() {
                           </div>
                           <div className="mt-1.5 h-1.5 rounded-[var(--radius-pill)] bg-[var(--bg-tertiary)] overflow-hidden">
                             <div
-                              className={cn('h-full rounded-[var(--radius-pill)] transition-all', u.over ? 'bg-[var(--color-error-container)]0' : 'bg-[var(--color-primary-container)]0')}
+                              className={cn('h-full rounded-[var(--radius-pill)] transition-all', u.over ? 'bg-[var(--color-error-container)]' : 'bg-[var(--color-primary-container)]')}
                               style={{ width: `${pct}%` }}
                             />
                           </div>

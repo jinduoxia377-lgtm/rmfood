@@ -1,4 +1,4 @@
-﻿﻿import React, { useState, useMemo, useCallback } from 'react'
+﻿import React, { useState, useMemo, useCallback } from 'react'
 import { memo } from 'react'
 import {
   Download,
@@ -252,7 +252,7 @@ export const DataExportDialog: React.FC<DataExportDialogProps> = memo(({
                     }`}
                   >
                     {isSelected && (
-                      <div className="absolute top-2 right-2 w-5 h-5 bg-[var(--color-success-container)]0 rounded-[var(--radius-pill)] flex items-center justify-center">
+                      <div className="absolute top-2 right-2 w-5 h-5 bg-[var(--color-success-container)] rounded-[var(--radius-pill)] flex items-center justify-center">
                         <Check className="w-3 h-3 text-white" />
                       </div>
                     )}

@@ -103,7 +103,7 @@ export function CreateOrgWizard({ open, onClose, onCreate }: CreateOrgWizardProp
             <div key={s} className="flex items-center gap-1.5">
               <div className={`w-6 h-6 rounded-[var(--radius-pill)] flex items-center justify-center text-xs font-medium ${
                 step === s ? 'bg-[var(--color-primary)] text-white' :
-                ['basic', 'details', 'members', 'confirm'].indexOf(step) > i ? 'bg-[var(--color-success-container)]0 text-white' :
+                ['basic', 'details', 'members', 'confirm'].indexOf(step) > i ? 'bg-[var(--color-success-container)] text-white' :
                 'bg-[var(--border-color)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]'
               }`}>
                 {['basic', 'details', 'members', 'confirm'].indexOf(step) > i ? <CheckCircle className="w-3.5 h-3.5" /> : i + 1}

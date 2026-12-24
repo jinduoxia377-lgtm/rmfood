@@ -47,9 +47,9 @@ function formatBytes(bytes: number): string {
 }
 
 function getStorageColor(percentage: number): { bar: string; text: string } {
-  if (percentage < 60) return { bar: 'bg-[var(--color-success-container)]0', text: 'text-[var(--color-success-text)] dark:text-[var(--color-success-text)]' }
-  if (percentage < 90) return { bar: 'bg-[var(--color-warning-container)]0', text: 'text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]' }
-  return { bar: 'bg-[var(--color-error-container)]0', text: 'text-[var(--color-error-text)] dark:text-[var(--color-error-text)]' }
+  if (percentage < 60) return { bar: 'bg-[var(--color-success-container)]', text: 'text-[var(--color-success-text)] dark:text-[var(--color-success-text)]' }
+  if (percentage < 90) return { bar: 'bg-[var(--color-warning-container)]', text: 'text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]' }
+  return { bar: 'bg-[var(--color-error-container)]', text: 'text-[var(--color-error-text)] dark:text-[var(--color-error-text)]' }
 }
 
 function ProgressBar({

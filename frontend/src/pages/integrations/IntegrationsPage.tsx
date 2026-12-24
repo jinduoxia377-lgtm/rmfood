@@ -108,7 +108,7 @@ export default function IntegrationsPage() {
     <div key={key.id} className="p-5 rounded-[var(--radius-Apple-md)] border border-[var(--border-color)]/60 bg-[var(--bg-tertiary)]/50 dark:bg-[var(--bg-tertiary)]/30">
       <div className="flex items-start justify-between gap-4 mb-[var(--space-apple-sm)]">
         <div className="flex items-center gap-[var(--space-apple-sm)] min-w-0">
-          <div className="w-10 h-10 rounded-[var(--radius-Apple-md)] bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]0/10 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-[var(--radius-Apple-md)] bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/10 flex items-center justify-center shrink-0">
             <Key className="w-5 h-5 text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]" />
           </div>
           <div className="min-w-0">
@@ -179,7 +179,7 @@ export default function IntegrationsPage() {
             </div>
             <div className="flex items-center gap-4 text-xs text-[var(--text-muted)]">
               <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-success-container)]0" />
+                <span className="w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-success-container)]" />
                 {t('pages.integrations.success', { count: wh.successCount })}
               </span>
               <span className="flex items-center gap-1.5">
@@ -208,7 +208,7 @@ export default function IntegrationsPage() {
       </CardHeader>
       <CardContent className="flex-1 pt-0">
         {service.connected && (
-          <div className="flex items-center gap-2 p-[var(--space-apple-sm)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]0/10 rounded-[var(--radius-Apple-md)] border border-[var(--color-success-border)] dark:border-[var(--color-success)]/20">
+          <div className="flex items-center gap-2 p-[var(--space-apple-sm)] bg-[var(--color-success-container)] dark:bg-[var(--color-success-container)]/10 rounded-[var(--radius-Apple-md)] border border-[var(--color-success-border)] dark:border-[var(--color-success)]/20">
             <CheckCircle2 className="w-4 h-4 text-[var(--color-success-text)] dark:text-[var(--color-success-text)] shrink-0" />
             <span className="text-xs text-[var(--color-success-text)] dark:text-[var(--color-success-text)]">{t('pages.integrations.connected')}</span>
           </div>
@@ -291,7 +291,7 @@ export default function IntegrationsPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-[var(--space-apple-sm)]">
-                  <div className="w-10 h-10 rounded-[var(--radius-Apple-md)] bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]0/10 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-[var(--radius-Apple-md)] bg-[var(--color-warning-container)] dark:bg-[var(--color-warning-container)]/10 flex items-center justify-center shrink-0">
                     <Key className="w-5 h-5 text-[var(--color-warning-text)] dark:text-[var(--color-warning-text)]" />
                   </div>
                   <div>
@@ -362,7 +362,7 @@ export default function IntegrationsPage() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-[var(--space-apple-sm)]">
-                <div className="w-10 h-10 rounded-[var(--radius-Apple-md)] bg-[var(--color-accent-container)] dark:bg-[var(--color-accent-container)]0/10 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-[var(--radius-Apple-md)] bg-[var(--color-accent-container)] dark:bg-[var(--color-accent-container)]/10 flex items-center justify-center shrink-0">
                   <Plug className="w-5 h-5 text-[var(--color-accent-text)] dark:text-[var(--color-accent-text)]" />
                 </div>
                 <div>

@@ -627,7 +627,7 @@ function RecentActivitySection() {
         <div className="space-y-[var(--space-apple-sm)]">
           {terminologyEvents.map((event) => (
             <div key={event.id} className="flex items-start gap-[var(--space-apple-sm)] text-sm">
-              <div className="w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]0 mt-1.5 shrink-0" />
+              <div className="w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)] mt-1.5 shrink-0" />
               <div className="flex-1">
                 <span className="font-medium">{event.title}</span>
                 <span className="text-[var(--text-muted)] ml-2 text-xs">{formatRelativeTime(event.created_at)}</span>
@@ -1987,7 +1987,7 @@ function VariantManagementTab({ canWrite }: { canWrite: boolean }) {
                     <div className="flex items-center gap-2">
                       <div className="w-16 h-1.5 bg-[var(--border-color)] rounded-[var(--radius-pill)] overflow-hidden">
                         <div
-                          className="h-full bg-[var(--color-primary-container)]0 rounded-[var(--radius-pill)]"
+                          className="h-full bg-[var(--color-primary-container)] rounded-[var(--radius-pill)]"
                           style={{ width: `${(v.similarity ?? 0.8) * 100}%` }}
                         />
                       </div>

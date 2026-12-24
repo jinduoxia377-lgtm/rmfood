@@ -218,7 +218,7 @@ export function AIInsights({ className, loading, error, onRetry }: AIInsightsPro
                           aria-label={`置信度: ${Math.round(insight.confidence * 100)}%`}
                         >
                           <div
-                            className="h-full bg-[var(--color-primary-container)]0 rounded-[var(--radius-pill)]"
+                            className="h-full bg-[var(--color-primary-container)] rounded-[var(--radius-pill)]"
                             style={{ width: `${insight.confidence * 100}%` }}
                           />
                         </div>
@@ -351,7 +351,7 @@ export function KPIDashboard({ className }: { className?: string }) {
                         <div
                           className={cn(
                             'h-full rounded-[var(--radius-pill)] transition-all duration-500',
-                            isOnTrack ? 'bg-[var(--color-success-container)]0' : isBehind ? 'bg-[var(--color-error-container)]0' : 'bg-[var(--color-warning-container)]0',
+                            isOnTrack ? 'bg-[var(--color-success-container)]' : isBehind ? 'bg-[var(--color-error-container)]' : 'bg-[var(--color-warning-container)]',
                           )}
                           style={{ width: `${percent}%` }}
                         />

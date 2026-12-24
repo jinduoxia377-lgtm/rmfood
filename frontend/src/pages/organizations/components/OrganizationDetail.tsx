@@ -634,7 +634,7 @@ export default function OrganizationDetail({ organizationId: propOrgId }: Organi
             </button>
             <button
               onClick={handleArchive}
-              className="px-[var(--space-apple-md)] py-2 text-sm bg-[var(--color-warning-container)]0 text-white rounded-[var(--radius-Apple-sm)] hover:bg-[var(--color-warning)] transition-colors"
+              className="px-[var(--space-apple-md)] py-2 text-sm bg-[var(--color-warning-container)] text-white rounded-[var(--radius-Apple-sm)] hover:bg-[var(--color-warning)] transition-colors"
             >
               确认归档
             </button>

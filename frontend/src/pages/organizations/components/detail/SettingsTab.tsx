@@ -459,7 +459,7 @@ const SettingsTab = memo(({ organizationId, organization, onArchive, onDelete, o
             </div>
             <button
               onClick={onArchive}
-              className="shrink-0 px-[var(--space-apple-md)] py-2 text-sm font-medium bg-[var(--color-warning-container)]0 text-white rounded-[var(--radius-Apple-sm)] hover:bg-[var(--color-warning)] transition-colors"
+              className="shrink-0 px-[var(--space-apple-md)] py-2 text-sm font-medium bg-[var(--color-warning-container)] text-white rounded-[var(--radius-Apple-sm)] hover:bg-[var(--color-warning)] transition-colors"
             >
               归档
             </button>

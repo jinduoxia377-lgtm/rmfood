@@ -131,8 +131,8 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
             disabled={uploading || generating}
             className={cn(
               'inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-[var(--space-apple-sm)] py-1 text-xs font-medium transition-colors',
-              'bg-[var(--color-primary-container)] text-[var(--color-primary-text)] dark:bg-[var(--color-primary-container)]0/15 dark:text-[var(--color-primary-text)]',
-              'hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]0/25',
+              'bg-[var(--color-primary-container)] text-[var(--color-primary-text)] dark:bg-[var(--color-primary-container)]/15 dark:text-[var(--color-primary-text)]',
+              'hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/25',
               'disabled:opacity-50 disabled:cursor-not-allowed',
             )}
           >

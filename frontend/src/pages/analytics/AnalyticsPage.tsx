@@ -197,8 +197,8 @@ export default function AnalyticsPage() {
             {/* 数据状态 */}
             <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-Apple-sm)] text-xs shrink-0 ${
               dataLoading
-                ? 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-warning-container)]0/20 text-[var(--color-warning-text)] dark:text-white'
-                : 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-success-container)]0/20 text-[var(--color-success-text)] dark:text-white'
+                ? 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-warning-container)]/20 text-[var(--color-warning-text)] dark:text-white'
+                : 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-success-container)]/20 text-[var(--color-success-text)] dark:text-white'
             }`}>
               {dataLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
               {dataLoading ? t('pages.analytics.loading') : t('pages.analytics.connected')}
@@ -206,10 +206,10 @@ export default function AnalyticsPage() {
             {/* WebSocket 状态 */}
             <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-Apple-sm)] text-xs shrink-0 ${
               wsConnected
-                ? 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-success-container)]0/20 text-[var(--color-success-text)] dark:text-white'
+                ? 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-success-container)]/20 text-[var(--color-success-text)] dark:text-white'
                 : wsConnecting
-                  ? 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-warning-container)]0/20 text-[var(--color-warning-text)] dark:text-white'
-                  : 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--bg-tertiary)]0/20 text-[var(--text-primary)] dark:text-white'
+                  ? 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--color-warning-container)]/20 text-[var(--color-warning-text)] dark:text-white'
+                  : 'bg-[var(--bg-secondary)]/95 dark:bg-[var(--bg-tertiary)]/20 text-[var(--text-primary)] dark:text-white'
             }`}>
               {wsConnected
                 ? <Wifi className="w-3.5 h-3.5 text-[var(--color-success-text)] dark:text-[var(--color-success-text)]" />

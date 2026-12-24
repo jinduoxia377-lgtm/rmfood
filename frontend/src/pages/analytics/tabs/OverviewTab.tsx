@@ -334,8 +334,8 @@ export default function OverviewTab({ filters, dashboard, refresh }: Props) {
                     >
                       <div className="flex items-start gap-[var(--space-apple-sm)]">
                         <div className={`w-2 h-2 mt-2 rounded-[var(--radius-pill)] flex-shrink-0 ${
-                          activity.type === 'formula' ? 'bg-[var(--color-success-container)]0' :
-                          activity.type === 'experiment' ? 'bg-[var(--color-secondary-container)]0' :
+                          activity.type === 'formula' ? 'bg-[var(--color-success-container)]' :
+                          activity.type === 'experiment' ? 'bg-[var(--color-secondary-container)]' :
                           'bg-neutral-400'
                         }`} />
                         <div className="flex-1 min-w-0">

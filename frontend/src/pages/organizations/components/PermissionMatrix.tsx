@@ -159,7 +159,7 @@ export function PermissionMatrix({ organizationId }: PermissionMatrixProps) {
               >
                 <div className={cn(
                   'shrink-0 w-9 h-9 rounded-[var(--radius-Apple-sm)] flex items-center justify-center',
-                  checked ? 'bg-[var(--color-secondary-container)]0 text-white' : 'bg-[var(--bg-tertiary)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]',
+                  checked ? 'bg-[var(--color-secondary-container)] text-white' : 'bg-[var(--bg-tertiary)] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]',
                 )}>
                   <Icon className="w-4.5 h-4.5" />
                 </div>

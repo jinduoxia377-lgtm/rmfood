@@ -214,7 +214,7 @@ export const PersonalInfoSection: React.FC = () => {
                           'rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-medium transition-colors',
                           avatarStyle === opt.id
                             ? 'bg-[var(--color-primary)] text-white shadow-sm'
-                            : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] dark:bg-[var(--bg-tertiary)] dark:text-[var(--text-muted)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]0/15 hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)]',
+                            : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] dark:bg-[var(--bg-tertiary)] dark:text-[var(--text-muted)] hover:bg-[var(--color-primary-container)] dark:hover:bg-[var(--color-primary-container)]/15 hover:text-[var(--color-primary-text)] dark:hover:text-[var(--color-primary-text)]',
                         )}
                       >
                         {opt.label}

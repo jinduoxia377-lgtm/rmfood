@@ -54,10 +54,10 @@ const ROLE_OPTIONS: { value: Role; label: string; description: string; color: st
 ];
 
 const STATUS_CONFIG: Record<string, { label: string; dotColor: string; textColor: string }> = {
-  active: { label: '活跃', dotColor: 'bg-[var(--color-success-container)]0', textColor: 'text-[var(--color-success-text)] dark:text-[var(--color-success-text)]' },
-  pending: { label: '待激活', dotColor: 'bg-[var(--color-warning-container)]0', textColor: 'text-[var(--color-warning-text)]' },
-  invited: { label: '已邀请', dotColor: 'bg-[var(--color-secondary-container)]0', textColor: 'text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]' },
-  suspended: { label: '已停用', dotColor: 'bg-[var(--color-error-container)]0', textColor: 'text-[var(--color-error-text)] dark:text-[var(--color-error-text)]' },
+  active: { label: '活跃', dotColor: 'bg-[var(--color-success-container)]', textColor: 'text-[var(--color-success-text)] dark:text-[var(--color-success-text)]' },
+  pending: { label: '待激活', dotColor: 'bg-[var(--color-warning-container)]', textColor: 'text-[var(--color-warning-text)]' },
+  invited: { label: '已邀请', dotColor: 'bg-[var(--color-secondary-container)]', textColor: 'text-[var(--color-secondary-text)] dark:text-[var(--color-secondary-text)]' },
+  suspended: { label: '已停用', dotColor: 'bg-[var(--color-error-container)]', textColor: 'text-[var(--color-error-text)] dark:text-[var(--color-error-text)]' },
 };
 
 function getRoleIcon(role: Role) {

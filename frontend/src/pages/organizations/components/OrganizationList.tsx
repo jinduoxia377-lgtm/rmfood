@@ -198,7 +198,7 @@ const OrganizationCard = memo(
               <div className="h-1.5 bg-[var(--border-color)] rounded-[var(--radius-pill)] overflow-hidden">
                 <div
                   className={`h-full rounded-[var(--radius-pill)] transition-all ${
-                    storagePercent >= 90 ? 'bg-[var(--color-error-container)]0' : storagePercent >= 60 ? 'bg-[var(--color-warning-container)]0' : 'bg-[var(--color-success-container)]0'
+                    storagePercent >= 90 ? 'bg-[var(--color-error-container)]' : storagePercent >= 60 ? 'bg-[var(--color-warning-container)]' : 'bg-[var(--color-success-container)]'
                   }`}
                   style={{ width: `${Math.min(storagePercent, 100)}%` }}
                 />
@@ -302,7 +302,7 @@ const OrganizationTableRow = memo(
           <div className="flex items-center gap-2">
             <div className="w-20 h-1.5 bg-[var(--border-color)] rounded-[var(--radius-pill)] overflow-hidden">
               <div
-                className={`h-full rounded-[var(--radius-pill)] ${storagePercent >= 90 ? 'bg-[var(--color-error-container)]0' : storagePercent >= 60 ? 'bg-[var(--color-warning-container)]0' : 'bg-[var(--color-success-container)]0'}`}
+                className={`h-full rounded-[var(--radius-pill)] ${storagePercent >= 90 ? 'bg-[var(--color-error-container)]' : storagePercent >= 60 ? 'bg-[var(--color-warning-container)]' : 'bg-[var(--color-success-container)]'}`}
                 style={{ width: `${Math.min(storagePercent, 100)}%` }}
               />
             </div>

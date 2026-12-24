@@ -249,7 +249,7 @@ export default function NotificationPage() {
                 <div className="flex items-start gap-4">
                   {/* 未读左侧色条 */}
                   {!notif.isRead && (
-                    <div className="shrink-0 w-1 h-10 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]0 mt-0.5" />
+                    <div className="shrink-0 w-1 h-10 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)] mt-0.5" />
                   )}
 
                   {/* 类型图标 */}
@@ -278,7 +278,7 @@ export default function NotificationPage() {
                         <ExternalLink size={12} className="shrink-0 text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]" />
                       )}
                       {!notif.isRead && (
-                        <span className="shrink-0 w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]0" />
+                        <span className="shrink-0 w-2 h-2 rounded-[var(--radius-pill)] bg-[var(--color-primary-container)]" />
                       )}
                     </div>
                     {notif.message && (

@@ -69,8 +69,8 @@ export const STATUS_OPTIONS = [
 ];
 
 export const STATUS_CONFIG = {
-  active: { label: '正常', variant: 'success' as const, icon: ShieldCheck, dotColor: 'bg-[var(--color-primary-container)]0' },
-  inactive: { label: '已禁用', variant: 'danger' as const, icon: ShieldAlert, dotColor: 'bg-[var(--color-error-container)]0' },
+  active: { label: '正常', variant: 'success' as const, icon: ShieldCheck, dotColor: 'bg-[var(--color-primary-container)]' },
+  inactive: { label: '已禁用', variant: 'danger' as const, icon: ShieldAlert, dotColor: 'bg-[var(--color-error-container)]' },
 };
 
 export const PAGE_SIZE_OPTIONS = [

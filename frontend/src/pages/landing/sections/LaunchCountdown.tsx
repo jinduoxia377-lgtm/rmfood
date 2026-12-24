@@ -126,7 +126,7 @@ export function CountdownBanner() {
                 color: 'var(--color-primary-700, #047857)',
               }}
             >
-              <span className="relative inline-flex rounded-[var(--radius-pill)] h-1.5 w-1.5 bg-[var(--color-primary-container)]0" />
+              <span className="relative inline-flex rounded-[var(--radius-pill)] h-1.5 w-1.5 bg-[var(--color-primary-container)]" />
               {t(LAUNCH_CONFIG.titleKey)}
             </div>
 

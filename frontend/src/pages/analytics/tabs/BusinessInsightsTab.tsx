@@ -267,7 +267,7 @@ export default function BusinessInsightsTab({ filters }: Props) {
                 <div className="h-2 rounded-[var(--radius-pill)] bg-[var(--bg-tertiary)] overflow-hidden">
                   <div
                     className={`h-full rounded-[var(--radius-pill)] transition-all duration-700 ${
-                      ai_quality.adoption_rate >= 20 ? 'bg-[var(--color-success-container)]0' : ai_quality.adoption_rate >= 10 ? 'bg-[var(--color-warning-container)]0' : 'bg-[var(--color-error-container)]0'
+                      ai_quality.adoption_rate >= 20 ? 'bg-[var(--color-success-container)]' : ai_quality.adoption_rate >= 10 ? 'bg-[var(--color-warning-container)]' : 'bg-[var(--color-error-container)]'
                     }`}
                     style={{ width: `${Math.min(100, ai_quality.adoption_rate * 5)}%` }}
                   />
