@@ -563,3 +563,7 @@ sc[0-9]*_10.*.txt
 .tmp_epmc*/
 frontend/audit-v2/
 frontend/audit-v2*
+
+# ---- 公开数据集转储（openfoodfacts 全量 CSV 150MB）：数据文件不入库，需要时从上游重新下载 ----
+# 历史里那份已用 git filter-repo 清除（它曾让整个分支无法推送：单文件超过 GitHub 100MB 上限）
+/openfoodfacts/
