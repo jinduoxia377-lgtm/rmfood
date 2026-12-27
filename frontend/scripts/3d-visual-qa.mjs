@@ -9,6 +9,7 @@
  * 注意：Canvas 的 toDataURL 对 preserveDrawingBuffer:false 的 WebGL 恒为黑，
  *      因此统一用元素截图 + 页面内 Image 解码 + getImageData 统计。
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -148,7 +149,7 @@ async function boot(args) {
   await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('#rhine-username', { timeout: 30000 });
   await page.fill('#rhine-username', 'admin');
-  await page.fill('#rhine-password', 'admin123');
+  await page.fill('#rhine-password', resolveGatePassword());
   await page.click('button:has-text("进入平台")');
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 40000 });
   await page.goto(`${BASE}/peptide-structure?tab=analyze`, { waitUntil: 'domcontentloaded' });

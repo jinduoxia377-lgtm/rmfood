@@ -29,6 +29,7 @@
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { resolveGatePassword } from './gate-credentials.mjs';
 
 const ROOT = process.cwd();                       // 期望在 frontend/ 下执行
 const SRC = join(ROOT, 'src');
@@ -39,8 +40,11 @@ const OPT = {
   milestone: (() => { const i = ARGS.indexOf('--milestone'); return i >= 0 ? ARGS[i + 1] : null; })(),
   baseUrl: (() => { const i = ARGS.indexOf('--base'); return i >= 0 ? ARGS[i + 1] : 'http://127.0.0.1:3000'; })(),
   user: process.env.THEME_GATE_USER || 'admin',
-  // 开发库管理员密码来自 backend/.env 的 DEV_TEST_PASSWORD（init_db 启动时同步到 admin）。
-  pass: process.env.THEME_GATE_PASS || process.env.DEV_TEST_PASSWORD || 'smoke_test_2026',
+  // 开发库管理员密码的权威来源是 backend/.env 的 DEV_TEST_PASSWORD（init_db 启动时会把
+  // admin 账号密码 upsert 成它）。解析顺序 THEME_GATE_PASS → DEV_TEST_PASSWORD → backend/.env，
+  // 实现见 ./gate-credentials.mjs（g1518.mjs 共用同一份，不要在此另写兜底）；
+  // 取不到即抛错，门禁如实失败，不允许静默回落到任何硬编码密码。
+  pass: resolveGatePassword(),
 };
 
 const results = [];
@@ -575,8 +579,25 @@ async function renderSuite() {
       await page.fill('#rhine-username, input[type="username"], input[type="text"]', OPT.user);
       await page.fill('#rhine-password, input[type="password"]', OPT.pass);
       await page.locator('button[type="submit"], button:has-text("登录")').first().click();
-      try { await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 45000 }); } catch {}
+      // 以前这里是 `catch {}`：登录失败被静默吞掉，仍然返回 available:true，
+      // 于是 GATE-15 报成「外观设置页未渲染出三组选项（dev server 或渲染环境异常）」——
+      // 把「凭据不对」误诊成「渲染故障」，两者修复方向完全不同。
+      let loggedIn = true;
+      try { await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 45000 }); }
+      catch { loggedIn = false; }
       await page.waitForTimeout(4000);
+      if (!loggedIn || page.url().includes('/login')) {
+        await browser.close();
+        return {
+          available: false,
+          reason:
+            `登录失败：账号 '${OPT.user}' 未能离开 /login（凭据来源见 gate-credentials.mjs）。` +
+            '最常见原因：backend/.env 的 DEV_TEST_PASSWORD 与后端进程实际生效的值不一致——' +
+            '后端启动器若在进程环境里内联设置了 DEV_TEST_PASSWORD，pydantic 会优先用它并覆盖 .env；' +
+            '而 init_db 每次启动都会把 admin 密码 upsert 成该值，表现为「重启后密码又变了」。' +
+            '可先用 THEME_GATE_PASS=<可用密码> 覆盖以验证是凭据问题而非渲染问题。',
+        };
+      }
     }
     return { available: true, browser, ctx, page };
   } catch (e) {

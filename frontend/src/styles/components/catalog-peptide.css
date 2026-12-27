@@ -1,7 +1,7 @@
 /**
  * 食源活性多肽目录页 · 编辑式刊头 + 素笺界格
  *
- * 只在 PeptideCatalogPage 的 `.catalog-page--peptide` 作用域内生效，
+ * 只在 PeptideCatalogPage 的 `:is(.catalog-page--peptide, .catalog-page--herb)` 作用域内生效，
  * 中药材库（`.catalog-page`）继续使用 catalog.css 的默认页头与卡片。
  *
  * 设计约束（docs/design/RMFOOD-主题系统设计规范.md v1.1.12）：
@@ -13,7 +13,7 @@
  */
 
 /* ── 页面容器：与顶部导航 1152 对齐，左右 32px 落在 8pt 网格 ── */
-.catalog-page--peptide {
+:is(.catalog-page--peptide, .catalog-page--herb) {
   max-width: 1152px;
   padding: 32px 32px 80px;
 }
@@ -29,7 +29,7 @@
  *    刻意不用峰形折线——数据页背景里出现曲线会被读成数据示意，是合规风险。
  * 三层都在 z-index:-1 的伪元素上，正文对比度实测 5.01–12.03:1（见 §69）。
  */
-.catalog-page--peptide .catalog-header--editorial {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial {
   --masthead-grid: rgba(var(--color-primary-rgb), 0.045);
   --masthead-ruler: rgba(var(--color-primary-rgb), 0.2);
   --masthead-glow: rgba(var(--color-primary-rgb), 0.13);
@@ -56,7 +56,7 @@
  * 标尺取「量尺 / 坐标轴」的科研制图语汇，间距与网格同源，
  * 读起来是一张坐标纸，而不是两种图案叠加。
  */
-.catalog-page--peptide .catalog-header--editorial::before {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -78,7 +78,7 @@
  * 向左渐隐到 100%，正文区完全干净。
  * 蜂窝只表达「材料 / 结构」，不承载任何序列、活性或数值信息，读屏与检索都不读它。
  */
-.catalog-page--peptide .catalog-header--editorial::after {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial::after {
   content: '';
   position: absolute;
   top: 0;
@@ -98,7 +98,7 @@
   pointer-events: none;
 }
 
-.dark .catalog-page--peptide .catalog-header--editorial {
+.dark :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial {
   --masthead-grid: rgba(var(--color-primary-rgb), 0.08);
   --masthead-ruler: rgba(var(--color-primary-rgb), 0.24);
   --masthead-glow: rgba(var(--color-primary-rgb), 0.12);
@@ -106,7 +106,7 @@
   --masthead-motif-opacity: 0.06;
 }
 
-.catalog-page--peptide .catalog-header__kicker {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__kicker {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -114,7 +114,7 @@
   margin: 0 0 12px;
 }
 
-.catalog-page--peptide .catalog-header__eyebrow {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__eyebrow {
   display: flex;
   align-items: center;
   flex: none;
@@ -127,7 +127,7 @@
   text-transform: uppercase;
 }
 
-.catalog-page--peptide .catalog-header__eyebrow::before {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__eyebrow::before {
   content: '';
   flex: none;
   width: 28px;
@@ -135,14 +135,14 @@
   background: var(--color-primary);
 }
 
-.catalog-page--peptide .catalog-header__masthead {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__masthead {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 190px;
   gap: 48px;
   align-items: start;
 }
 
-.catalog-page--peptide .catalog-header__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__title {
   margin: 0 0 10px;
   font-size: clamp(2.25rem, 3vw, 2.75rem);
   line-height: 1.08;
@@ -152,7 +152,7 @@
   text-wrap: balance;
 }
 
-.catalog-page--peptide .catalog-header__subtitle {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__subtitle {
   max-width: 62ch;
   margin: 0;
   font-size: var(--text-body);
@@ -161,7 +161,7 @@
   text-wrap: pretty;
 }
 
-.catalog-page--peptide .catalog-header__composition {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__composition {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
@@ -172,7 +172,7 @@
 }
 
 /* 桌面由完整图例承担口径；移动端收为一行提示 */
-.catalog-page--peptide .catalog-header__caveat {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__caveat {
   display: none;
   margin: 12px 0 0;
   font-size: 12px;
@@ -181,7 +181,7 @@
 }
 
 /* 右侧数据条：标签在上、数字在下，右对齐等宽数字 */
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stats {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stats {
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -191,7 +191,7 @@
   border-top: 0;
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stat {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -200,16 +200,16 @@
   border-bottom: 1px solid var(--hairline);
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stat:first-child {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat:first-child {
   padding-top: 0;
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stat:last-child {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat:last-child {
   padding-bottom: 0;
   border-bottom: 0;
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stat dt {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat dt {
   margin: 0;
   font-size: 12px;
   font-weight: 500;
@@ -218,7 +218,7 @@
   text-transform: none;
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stat dd {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat dd {
   margin: 0;
   font-size: 26px;
   line-height: 1;
@@ -227,7 +227,7 @@
   color: var(--text-primary);
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__source {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__source {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
@@ -240,13 +240,13 @@
   color: var(--text-secondary);
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__source-label {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__source-label {
   font-weight: 600;
   color: var(--text-primary);
 }
 
 /* ── 证据图例：从「盒子」降为刊头脚注 ───────────────────── */
-.catalog-page--peptide .catalog-legend {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend {
   margin: 12px 0 0;
   padding: 0;
   background: transparent;
@@ -254,7 +254,7 @@
   border-radius: 0;
 }
 
-.catalog-page--peptide .catalog-legend__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__title {
   margin: 0 0 6px;
   font-size: 12px;
   font-weight: 600;
@@ -263,7 +263,7 @@
   text-transform: uppercase;
 }
 
-.catalog-page--peptide .catalog-legend__body {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__body {
   max-width: 78ch;
   margin: 0 0 12px;
   font-size: 12px;
@@ -271,7 +271,7 @@
   color: var(--text-secondary);
 }
 
-.catalog-page--peptide .catalog-legend__list {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__list {
   display: grid;
   /* 标签收成内容宽度，再用 space-between 均分整行，避免 1fr 拉出空白框 */
   grid-template-columns: repeat(4, minmax(0, max-content));
@@ -282,7 +282,7 @@
   list-style: none;
 }
 
-.catalog-page--peptide .catalog-legend__item {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__item {
   display: flex;
   /* 标签收成内容宽度，不随 1fr 列拉满整格 */
   justify-self: start;
@@ -298,26 +298,26 @@
 }
 
 /* ── 工具栏：检索 + 视图一行，筛选条一行 ─────────────────── */
-.catalog-page--peptide .catalog-toolbar {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-toolbar {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin: 0 0 12px;
 }
 
-.catalog-page--peptide .catalog-toolbar__row {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-toolbar__row {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.catalog-page--peptide .catalog-search {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-search {
   flex: 1 1 420px;
   max-width: 480px;
 }
 
 /* 输入框是控件：--border-color 亮色仅 1.23:1，改用三级墨（亮 #5A6577 / 暗 #7C8798），≥3:1 */
-.catalog-page--peptide .catalog-search__input {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-search__input {
   height: 44px;
   min-height: 44px;
   border-color: var(--text-tertiary);
@@ -325,11 +325,11 @@
   box-shadow: none;
 }
 
-.catalog-page--peptide .catalog-search__input:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-search__input:focus-visible {
   border-color: var(--color-primary);
 }
 
-.catalog-page--peptide .catalog-search__clear {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-search__clear {
   right: 2px;
   display: inline-flex;
   align-items: center;
@@ -339,7 +339,7 @@
   border-radius: var(--radius-sm);
 }
 
-.catalog-page--peptide .catalog-viewswitch {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -352,7 +352,7 @@
   border-radius: var(--radius-md);
 }
 
-.catalog-page--peptide .catalog-viewswitch__btn {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch__btn {
   min-height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
@@ -362,25 +362,25 @@
 }
 
 /* 选中态：主色容器 + 主色文字 + 1px 主色内环，不用阴影 */
-.catalog-page--peptide .catalog-viewswitch__btn--active {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch__btn--active {
   background: var(--color-primary-container);
   color: var(--color-primary-text);
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 
-.catalog-page--peptide .catalog-viewswitch__btn:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch__btn:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-.catalog-page--peptide .catalog-rail {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.catalog-page--peptide .catalog-rail__chip {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail__chip {
   min-height: 40px;
   padding: 8px 14px;
   border: 1px solid var(--border-color);
@@ -391,26 +391,26 @@
   line-height: 1.2;
 }
 
-.catalog-page--peptide .catalog-rail__chip[aria-pressed='true'] {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail__chip[aria-pressed='true'] {
   background: var(--color-primary-container);
   border-color: var(--color-primary);
   color: var(--color-primary-text);
   font-weight: 600;
 }
 
-.catalog-page--peptide .catalog-rail__chip:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail__chip:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 999px;
 }
 
-.catalog-page--peptide .catalog-rail__count {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail__count {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
 /* ── 结果计数：唯一的 live region ────────────────────────── */
-.catalog-page--peptide .catalog-resultbar {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -419,14 +419,14 @@
   margin: 0 0 16px;
 }
 
-.catalog-page--peptide .catalog-resultbar__left {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__left {
   display: flex;
   align-items: baseline;
   gap: 12px;
   min-width: 0;
 }
 
-.catalog-page--peptide .catalog-resultbar__count {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__count {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
@@ -434,7 +434,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.catalog-page--peptide .catalog-resultbar__notes {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__notes {
   display: none;
   flex: none;
   font-size: 14px;
@@ -443,13 +443,13 @@
   text-underline-offset: 3px;
 }
 
-.catalog-page--peptide .catalog-resultbar__filter {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__filter {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.catalog-page--peptide .catalog-resultbar__chip {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__chip {
   display: inline-flex;
   align-items: center;
   height: 24px;
@@ -461,7 +461,7 @@
   font-weight: 600;
 }
 
-.catalog-page--peptide .catalog-resultbar__clear {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__clear {
   min-height: 40px;
   padding: 8px 4px;
   border: 0;
@@ -474,21 +474,21 @@
   cursor: pointer;
 }
 
-.catalog-page--peptide .catalog-resultbar__clear:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__clear:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 /* ── 分区标题：编号 + 标题 + 计数，1px 界格 ───────────────── */
-.catalog-page--peptide .catalog-section {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section {
   margin: 0 0 40px;
 }
 
-.catalog-page--peptide .catalog-section:last-of-type {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section:last-of-type {
   margin-bottom: 0;
 }
 
-.catalog-page--peptide .catalog-section__head {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
@@ -497,12 +497,12 @@
   border-top: 1px solid var(--hairline);
 }
 
-.catalog-page--peptide .catalog-section:first-of-type .catalog-section__head {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section:first-of-type .catalog-section__head {
   padding-top: 0;
   border-top: 0;
 }
 
-.catalog-page--peptide .catalog-section__index {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__index {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
@@ -510,7 +510,7 @@
   color: var(--color-primary-text);
 }
 
-.catalog-page--peptide .catalog-section__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__title {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -521,14 +521,14 @@
   color: var(--text-primary);
 }
 
-.catalog-page--peptide .catalog-section__count {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__count {
   font-size: 14px;
   font-weight: 400;
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
-.catalog-page--peptide .catalog-section__desc {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__desc {
   max-width: 68ch;
   margin: 8px 0 16px;
   font-size: 14px;
@@ -537,14 +537,14 @@
 }
 
 /* ── 卡片：白卡直接落在画布上，1px 界格 + 16px 栏距，不做托盘 ── */
-.catalog-page--peptide .catalog-plate {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-plate {
   padding: 0;
   background: transparent;
   border: 0;
   border-radius: 0;
 }
 
-.catalog-page--peptide .catalog-grid {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
   gap: 16px;
@@ -552,17 +552,17 @@
   padding: 0;
 }
 
-.catalog-page--peptide .catalog-grid--list {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-grid--list {
   list-style: none;
 }
 
-.catalog-page--peptide .catalog-grid--list > li {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-grid--list > li {
   display: flex;
   min-width: 0;
 }
 
 /* ── 索引条目：编号与证据档同行，摘要 14px，来源钉底 ───────── */
-.catalog-page--peptide .catalog-card--index {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -577,23 +577,23 @@
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.catalog-page--peptide .catalog-card--index:hover {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index:hover {
   border-color: var(--color-primary);
   background: var(--surface-card);
   box-shadow: none;
 }
 
-.catalog-page--peptide .catalog-card--index:hover .catalog-card__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index:hover .catalog-card__title {
   color: var(--color-primary-text);
 }
 
-.catalog-page--peptide .catalog-card--index:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__body {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__body {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -601,7 +601,7 @@
   min-width: 0;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__meta {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -609,7 +609,7 @@
   margin-bottom: 10px;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__code {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__code {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -617,7 +617,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__title {
   margin: 0;
   font-size: 16px;
   line-height: 1.4;
@@ -626,7 +626,7 @@
   transition: color 0.15s ease;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__en {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__en {
   margin: 2px 0 0;
   overflow: hidden;
   font-size: 13px;
@@ -636,7 +636,7 @@
   text-overflow: ellipsis;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__alias {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__alias {
   margin: 4px 0 0;
   overflow: hidden;
   font-size: 12px;
@@ -646,7 +646,7 @@
   text-overflow: ellipsis;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__summary {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__summary {
   display: -webkit-box;
   overflow: hidden;
   margin: 8px 0 0;
@@ -657,12 +657,12 @@
   -webkit-line-clamp: 3;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__foot {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__foot {
   margin-top: auto;
   padding-top: 12px;
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__source {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__source {
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -674,13 +674,13 @@
   color: var(--text-tertiary);
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__source-label {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__source-label {
   flex: none;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
-.catalog-page--peptide .catalog-card--index .catalog-card__source-value {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__source-value {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -688,7 +688,7 @@
 }
 
 /* 证据档标签：色点 + 12px 文字 + 1px 边框，透明底，不再用实底药丸 */
-.catalog-page--peptide .catalog-card__tier {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card__tier {
   display: inline-flex;
   align-items: flex-start;
   gap: 6px;
@@ -707,7 +707,7 @@
   white-space: nowrap;
 }
 
-.catalog-page--peptide .catalog-card__tier > span:last-child {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card__tier > span:last-child {
   min-width: 0;
   white-space: normal;
   /* 中文不在词中断行；德语长词仍可按空格分词，极端情况才用 anywhere 兜底 */
@@ -718,7 +718,7 @@
 }
 
 /* ── 家族视图补充 ───────────────────────────────────────── */
-.catalog-page--peptide .catalog-family__badge {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-family__badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -732,7 +732,7 @@
   color: var(--text-secondary);
 }
 
-.catalog-page--peptide .catalog-family__toggle {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-family__toggle {
   min-height: 40px;
   padding: 8px 0;
   border: 0;
@@ -744,34 +744,34 @@
   cursor: pointer;
 }
 
-.catalog-page--peptide .catalog-family__toggle:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-family__toggle:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-.catalog-page--peptide .catalog-family__empty {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-family__empty {
   font-size: 14px;
   color: var(--text-tertiary);
 }
 
-.catalog-page--peptide .catalog-family__sequences {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-family__sequences {
   margin-top: 16px;
 }
 
 /* ── 数据说明：附录入口必须有焦点环；横向滚动容器可聚焦 ─── */
-.catalog-page--peptide .catalog-notes {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes {
   margin-top: 48px;
   padding-top: 24px;
   border-top: 1px solid var(--hairline);
 }
 
-.catalog-page--peptide .catalog-notes__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__title {
   margin: 0 0 12px;
   font-size: 20px;
   line-height: 1.3;
 }
 
-.catalog-page--peptide .catalog-notes__fold-summary {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__fold-summary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -783,11 +783,11 @@
   list-style: none;
 }
 
-.catalog-page--peptide .catalog-notes__fold-summary::-webkit-details-marker {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__fold-summary::-webkit-details-marker {
   display: none;
 }
 
-.catalog-page--peptide .catalog-notes__fold-summary::before {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__fold-summary::before {
   content: '+';
   width: 16px;
   font-size: 16px;
@@ -796,78 +796,78 @@
   text-align: center;
 }
 
-.catalog-page--peptide .catalog-notes__fold[open] .catalog-notes__fold-summary::before {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__fold[open] .catalog-notes__fold-summary::before {
   content: '−';
 }
 
-.catalog-page--peptide .catalog-notes__fold-summary:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__fold-summary:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
-.catalog-page--peptide .catalog-value__scroll:focus-visible,
-.catalog-page--peptide .catalog-dict__scroll:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-value__scroll:focus-visible,
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-dict__scroll:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
 
 /* ── 平板：保留右侧数据条，只收紧页边距 ─────────────────── */
 @media (max-width: 1023px) {
-  .catalog-page--peptide {
+  :is(.catalog-page--peptide, .catalog-page--herb) {
     padding: 24px 24px 64px;
   }
 
-  .catalog-page--peptide .catalog-header--editorial {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial {
     padding: 24px;
   }
 }
 
 /* 1280 以下副标题会铺到标题右侧，主链图案没有安全空位，直接退出 */
 @media (max-width: 1279px) {
-  .catalog-page--peptide .catalog-header--editorial::after {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial::after {
     display: none;
   }
 }
 
 /* ── 手机：刊头收紧、筛选条横滑、卡片单列 ───────────────── */
 @media (max-width: 767px) {
-  .catalog-page--peptide {
+  :is(.catalog-page--peptide, .catalog-page--herb) {
     padding: 16px 16px 48px;
   }
 
-  .catalog-page--peptide .catalog-header--editorial {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial {
     margin-bottom: 16px;
     padding: 16px;
     border-radius: var(--radius-lg);
   }
 
   /* 手机刊头矮、文字多：底纹只留 24px 网格，图案让位给信息 */
-  .catalog-page--peptide .catalog-header--editorial::after {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial::after {
     display: none;
   }
 
-  .catalog-page--peptide .catalog-header__kicker {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__kicker {
     margin-bottom: 10px;
   }
 
-  .catalog-page--peptide .catalog-header__masthead {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__masthead {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
-  .catalog-page--peptide .catalog-header__composition {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__composition {
     display: none;
   }
 
   /* 全局 mobile.css 把 main h1 压到 20px；本页刊头需要压住分区标题 */
-  .catalog-page--peptide .catalog-header__title {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__title {
     margin-bottom: 8px;
     font-size: 28px !important;
     line-height: 1.12;
   }
 
-  .catalog-page--peptide .catalog-header__subtitle {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__subtitle {
     display: -webkit-box;
     overflow: hidden;
     font-size: 14px;
@@ -877,7 +877,7 @@
   }
 
   /* 移动端统计收成一行：来源分类 5 · 原料条目 60 · 数据版本 V1.0 */
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__stats {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stats {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -887,7 +887,7 @@
     border-left: 0;
   }
 
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__stat {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat {
     display: flex;
     flex-direction: row;
     align-items: baseline;
@@ -896,68 +896,68 @@
     border: 0;
   }
 
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__stat:first-child,
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__stat:last-child {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat:first-child,
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat:last-child {
     padding: 0;
   }
 
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__stat dt {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat dt {
     font-size: 11px;
     letter-spacing: 0;
   }
 
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__stat dd {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat dd {
     font-size: 18px;
   }
 
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__source {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__source {
     display: block;
     margin-top: 12px;
     padding-top: 8px;
   }
 
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__source-label {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__source-label {
     display: inline;
     margin-right: 6px;
   }
 
-  .catalog-page--peptide .catalog-header--editorial .catalog-header__source span:last-child {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__source span:last-child {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
 
-  .catalog-page--peptide .catalog-header__caveat {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__caveat {
     display: block;
     margin-top: 10px;
   }
 
   /* 移动端不展开四档短名：首屏优先给条目；合规提示常驻，四档定义由刊头链接打开 */
-  .catalog-page--peptide .catalog-legend {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend {
     display: none;
   }
 
-  .catalog-page--peptide .catalog-toolbar__row {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-toolbar__row {
     flex-wrap: wrap;
   }
 
-  .catalog-page--peptide .catalog-search {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-search {
     flex: 1 1 100%;
     max-width: none;
   }
 
-  .catalog-page--peptide .catalog-viewswitch {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch {
     width: 100%;
     margin-left: 0;
   }
 
-  .catalog-page--peptide .catalog-viewswitch__btn {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch__btn {
     flex: 1;
     min-height: 40px;
   }
 
-  .catalog-page--peptide .catalog-rail {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail {
     flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 4px;
@@ -965,65 +965,65 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  .catalog-page--peptide .catalog-rail::-webkit-scrollbar {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail::-webkit-scrollbar {
     display: none;
   }
 
-  .catalog-page--peptide .catalog-rail__chip {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail__chip {
     flex: none;
   }
 
-  .catalog-page--peptide .catalog-resultbar {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar {
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .catalog-page--peptide .catalog-resultbar__notes {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__notes {
     display: inline;
   }
 
-  .catalog-page--peptide .catalog-section {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-section {
     margin-bottom: 32px;
   }
 
-  .catalog-page--peptide .catalog-section__head {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__head {
     padding-top: 16px;
     gap: 8px;
   }
 
-  .catalog-page--peptide .catalog-section__title {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__title {
     font-size: 20px !important;
   }
 
-  .catalog-page--peptide .catalog-section__count {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__count {
     font-size: 12px;
   }
 
-  .catalog-page--peptide .catalog-section__desc {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__desc {
     margin-bottom: 12px;
     font-size: 14px;
     line-height: 1.65;
   }
 
-  .catalog-page--peptide .catalog-plate {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-plate {
     padding: 0;
     border-radius: 0;
   }
 
-  .catalog-page--peptide .catalog-grid {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-grid {
     gap: 12px;
   }
 
-  .catalog-page--peptide .catalog-card--index {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index {
     min-height: 0;
     padding: 16px;
   }
 
-  .catalog-page--peptide .catalog-card--index .catalog-card__summary {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__summary {
     -webkit-line-clamp: 4;
   }
 
-  .catalog-page--peptide .catalog-notes {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes {
     margin-top: 32px;
     padding-top: 20px;
   }
@@ -1031,46 +1031,46 @@
 
 /* ── 高对比度：界格用文字色，避免 hairline 仍偏淡 ────────── */
 @media (prefers-contrast: more) {
-  .catalog-page--peptide .catalog-card--index,
-  .catalog-page--peptide .catalog-plate,
-  .catalog-page--peptide .catalog-header--editorial,
-  .catalog-page--peptide .catalog-card__tier {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index,
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-plate,
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial,
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card__tier {
     border-color: var(--text-primary);
   }
 }
 
 /* ── 强制颜色：选中态、图例、标签不能只靠背景色 ──────────── */
 @media (forced-colors: active) {
-  .catalog-page--peptide .catalog-card--index {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index {
     border: 1px solid CanvasText;
   }
 
   /* 刊头底纹纯装饰：强制颜色下直接抹平，只留界格 */
-  .catalog-page--peptide .catalog-header--editorial::before,
-  .catalog-page--peptide .catalog-header--editorial::after {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial::before,
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial::after {
     display: none;
   }
 
-  .catalog-page--peptide .catalog-viewswitch__btn--active {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch__btn--active {
     border: 1px solid ButtonText;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  .catalog-page--peptide .catalog-rail__chip[aria-pressed='true'] {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail__chip[aria-pressed='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
 
-  .catalog-page--peptide .catalog-card__tier {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card__tier {
     border: 1px solid CanvasText;
   }
 }
 
 /* ── 减弱动效 ───────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .catalog-page--peptide .catalog-card--index,
-  .catalog-page--peptide .catalog-card--index .catalog-card__title {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index,
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__title {
     transition: none;
   }
 }
@@ -1089,23 +1089,23 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* 1. 刊头：通栏报头，内文与卡片同一条左缘 ─────────────────── */
-.catalog-page--peptide {
+:is(.catalog-page--peptide, .catalog-page--herb) {
   --catalog-gutter: 32px;
 }
 
 @media (max-width: 1023px) {
-  .catalog-page--peptide {
+  :is(.catalog-page--peptide, .catalog-page--herb) {
     --catalog-gutter: 24px;
   }
 }
 
 @media (max-width: 767px) {
-  .catalog-page--peptide {
+  :is(.catalog-page--peptide, .catalog-page--herb) {
     --catalog-gutter: 16px;
   }
 }
 
-.catalog-page--peptide .catalog-header--editorial {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial {
   margin: 0 calc(-1 * var(--catalog-gutter)) 16px;
   padding: 20px var(--catalog-gutter) 16px;
   border: 0;
@@ -1114,17 +1114,17 @@
   border-radius: 0;
 }
 
-.catalog-page--peptide .catalog-header__masthead {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__masthead {
   display: block;
 }
 
-.catalog-page--peptide .catalog-header__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__title {
   margin: 0 0 8px;
   font-size: clamp(1.75rem, 2.6vw, 2.375rem);
   line-height: 1.12;
 }
 
-.catalog-page--peptide .catalog-header__subtitle {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header__subtitle {
   max-width: 68ch;
   font-size: 15px;
   line-height: 1.65;
@@ -1135,7 +1135,7 @@
 }
 
 /* 统计：从右侧竖排数据条改为标题下方一行 */
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stats {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stats {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -1147,7 +1147,7 @@
   border-left: 0;
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stat {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat {
   display: inline-flex;
   flex-direction: row;
   align-items: baseline;
@@ -1156,19 +1156,19 @@
   border-bottom: 0;
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__stat dd {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__stat dd {
   font-size: 15px;
   font-weight: 600;
 }
 
 /* 来源引文：单行省略，完整值放 title */
-.catalog-page--peptide .catalog-header--editorial .catalog-header__source {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__source {
   flex-wrap: nowrap;
   margin: 12px 0 0;
   padding: 8px 0 0;
 }
 
-.catalog-page--peptide .catalog-header--editorial .catalog-header__source span:last-child {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-header--editorial .catalog-header__source span:last-child {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -1176,7 +1176,7 @@
 }
 
 /* 2. 证据档说明：合规提示常驻，四档只留短名，长定义收进 details ── */
-.catalog-page--peptide .catalog-legend__caveat {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__caveat {
   margin: 10px 0 0;
   padding: 0;
   border-left: 0;
@@ -1186,22 +1186,22 @@
   color: var(--text-secondary);
 }
 
-.catalog-page--peptide .catalog-legend {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend {
   margin: 14px 0 0;
 }
 
-.catalog-page--peptide .catalog-legend__head {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__head {
   display: flex;
   align-items: baseline;
   gap: 10px;
   margin: 0 0 8px;
 }
 
-.catalog-page--peptide .catalog-legend__title {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__title {
   margin: 0;
 }
 
-.catalog-page--peptide .catalog-legend__jump {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__jump {
   flex: none;
   min-height: 32px;
   padding: 0 2px;
@@ -1214,22 +1214,22 @@
   cursor: pointer;
 }
 
-.catalog-page--peptide .catalog-legend__jump:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__jump:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
-.catalog-page--peptide .catalog-legend__item {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__item {
   font-size: 13px;
   line-height: 1.45;
 }
 
-.catalog-page--peptide .catalog-legend__details {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__details {
   margin: 10px 0 0;
 }
 
-.catalog-page--peptide .catalog-legend__details-summary {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__details-summary {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -1238,18 +1238,18 @@
   cursor: pointer;
 }
 
-.catalog-page--peptide .catalog-legend__details-summary:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__details-summary:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
-.catalog-page--peptide .catalog-legend__details .catalog-legend__body {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__details .catalog-legend__body {
   margin: 6px 0 0;
   max-width: 76ch;
 }
 
-.catalog-page--peptide .catalog-legend__meanings {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__meanings {
   margin: 8px 0 0;
   padding-left: 20px;
   font-size: 12px;
@@ -1258,11 +1258,11 @@
 }
 
 /* 3. 工具栏吸顶：滚到第 40 条也能换筛选、看计数、跳数据说明 ───── */
-.catalog-page--peptide .catalog-toolbar {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-toolbar {
   margin: 0 0 8px;
 }
 
-.catalog-page--peptide .catalog-toolbar--sticky {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-toolbar--sticky {
   position: sticky;
   top: 0;
   z-index: 20;
@@ -1271,7 +1271,7 @@
   border-bottom: 1px solid var(--hairline);
 }
 
-.catalog-page--peptide .catalog-toolbar__meta {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-toolbar__meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1280,13 +1280,13 @@
   margin-top: 0;
 }
 
-.catalog-page--peptide .catalog-resultbar__count {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__count {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
-.catalog-page--peptide .catalog-resultbar__notes {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__notes {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -1296,63 +1296,63 @@
 }
 
 /* 触控目标：筛选条与视图切换统一 44px */
-.catalog-page--peptide .catalog-rail__chip {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail__chip {
   min-height: 44px;
   padding: 10px 16px;
 }
 
-.catalog-page--peptide .catalog-viewswitch__btn {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch__btn {
   min-height: 44px;
 }
 
 /* 4. 分区标题：描述与标题左缘对齐，标题与卡片间距统一 16px ──── */
-.catalog-page--peptide .catalog-section__head {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__head {
   padding-top: 18px;
   margin-bottom: 4px;
 }
 
-.catalog-page--peptide .catalog-section__desc {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__desc {
   margin: 4px 0 14px;
   padding-left: 26px;
 }
 
 @media (max-width: 767px) {
-  .catalog-page--peptide .catalog-section__desc {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-section__desc {
     padding-left: 0;
   }
 }
 
 /* 5. 卡片：档位加主语与色、摘要等高、来源两行 ───────────────── */
-.catalog-page--peptide .catalog-card--index {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index {
   min-height: 208px;
   padding: 18px 20px;
 }
 
-.catalog-page--peptide .catalog-card--index:active {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index:active {
   transform: translateY(1px);
 }
 
-.catalog-page--peptide .catalog-card__tier {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card__tier {
   align-items: center;
 }
 
-.catalog-page--peptide .catalog-card__tier-label {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card__tier-label {
   flex: none;
   font-weight: 500;
   color: var(--text-tertiary);
 }
 
 /* 摘要固定三行高度：卡片等高，不再因 2/3/4 行而参差 */
-.catalog-page--peptide .catalog-card--index .catalog-card__summary {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__summary {
   min-height: calc(3 * 1.65em);
 }
 
-html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card__summary {
+html:not([lang^='zh']) :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__summary {
   hyphens: auto;
 }
 
 @media (min-width: 768px) {
-  .catalog-page--peptide .catalog-card--index .catalog-card__source-value {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-card--index .catalog-card__source-value {
     display: -webkit-box;
     overflow: hidden;
     white-space: normal;
@@ -1363,48 +1363,48 @@ html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card
 }
 
 /* 6. 检索框：去掉原生清除按钮（与自定义 X 重复），焦点只留一圈 */
-.catalog-page--peptide .catalog-search__input::-webkit-search-cancel-button,
-.catalog-page--peptide .catalog-search__input::-webkit-search-decoration {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-search__input::-webkit-search-cancel-button,
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-search__input::-webkit-search-decoration {
   display: none;
   -webkit-appearance: none;
 }
 
-.catalog-page--peptide .catalog-search__input:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-search__input:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }
 
 /* 7. 状态区：加载/失败都要有可读文本与动作 */
-.catalog-page--peptide .catalog-state__text {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-state__text {
   margin: 0 0 12px;
   font-size: 14px;
   color: var(--text-secondary);
 }
 
-.catalog-page--peptide .catalog-state__actions {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-state__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 /* 8. 数据说明：折叠头与口径说明都要 44px 触控目标 ────────────── */
-.catalog-page--peptide .catalog-notes__fold-summary,
-.catalog-page--peptide .catalog-notes__details-summary {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__fold-summary,
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__details-summary {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
 }
 
-.catalog-page--peptide .catalog-notes {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes {
   scroll-margin-top: 96px;
 }
 
-.catalog-page--peptide #evidence-grade-table {
+:is(.catalog-page--peptide, .catalog-page--herb) #evidence-grade-table {
   scroll-margin-top: 96px;
 }
 
 /* 9. 回顶按钮 ─────────────────────────────────────────────── */
-.catalog-page--peptide .catalog-backtop-list {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-backtop-list {
   position: fixed;
   right: 24px;
   bottom: 24px;
@@ -1422,19 +1422,19 @@ html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card
   cursor: pointer;
 }
 
-.catalog-page--peptide .catalog-backtop-list:hover {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-backtop-list:hover {
   border-color: var(--color-primary);
   color: var(--color-primary-text);
 }
 
-.catalog-page--peptide .catalog-backtop-list:focus-visible {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-backtop-list:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 /* 10. 平板：四档图例两列，避免 155px 一列挤成 5 行 ──────────── */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .catalog-page--peptide .catalog-legend__list {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-legend__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 24px;
   }
@@ -1442,12 +1442,12 @@ html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card
 
 /* 11. 手机：筛选条横滑 + 渐隐提示；数据表首列吸附 ───────────── */
 @media (max-width: 767px) {
-  .catalog-page--peptide .catalog-toolbar--sticky {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-toolbar--sticky {
     margin-inline: calc(-1 * var(--catalog-gutter));
     padding-inline: var(--catalog-gutter);
   }
 
-  .catalog-page--peptide .catalog-rail {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: thin;
@@ -1456,13 +1456,13 @@ html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
   }
 
-  .catalog-page--peptide .catalog-rail::-webkit-scrollbar {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-rail::-webkit-scrollbar {
     display: block;
     height: 4px;
   }
 
-  .catalog-page--peptide .catalog-notes__table th:first-child,
-  .catalog-page--peptide .catalog-notes__table td:first-child {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__table th:first-child,
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__table td:first-child {
     position: sticky;
     left: 0;
     z-index: 1;
@@ -1474,31 +1474,31 @@ html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card
     box-shadow: inset -1px 0 0 var(--hairline);
   }
 
-  .catalog-page--peptide .catalog-notes__table td {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__table td {
     font-size: 14px;
   }
 
-  .catalog-page--peptide .catalog-backtop-list {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-backtop-list {
     right: 16px;
     bottom: 16px;
     padding: 0 12px;
   }
 
-  .catalog-page--peptide .catalog-backtop-list span {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-backtop-list span {
     display: none;
   }
 }
 
 /* 12. 窄屏：视图切换按钮收窄，避免第二个标签换行成两行 ───────── */
 @media (max-width: 360px) {
-  .catalog-page--peptide .catalog-viewswitch__btn {
+  :is(.catalog-page--peptide, .catalog-page--herb) .catalog-viewswitch__btn {
     padding-inline: 8px;
     font-size: 13px;
   }
 }
 
 /* 13. 结果行「清除筛选」与其它按钮同样 44px 触控目标 ─────────── */
-.catalog-page--peptide .catalog-resultbar__clear {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-resultbar__clear {
   min-height: 44px;
   padding-inline: 12px;
 }
@@ -1518,7 +1518,7 @@ html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card
  * ═══════════════════════════════════════════════════════════════ */
 
 /* 卡片证据档：刻度 + 「证据档 · 档名」，文字单一墨色，不再按档染色 */
-.catalog-page--peptide .catalog-card__tier {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-card__tier {
   border-color: var(--ev-edge, var(--border-color));
   color: var(--text-secondary);
   /* 加入 4 格刻度后 260px 卡片一行放不下「证据档 + 档名」：
@@ -1531,7 +1531,247 @@ html:not([lang^='zh']) .catalog-page--peptide .catalog-card--index .catalog-card
 
 /* 数据说明「证据等级」表：档名列带刻度。
    注意不能对 <td> 用 flex——那会让单元格失去 table-cell 布局语义；只调整内部对齐。 */
-.catalog-page--peptide .catalog-notes__grade .evidence-gauge {
+:is(.catalog-page--peptide, .catalog-page--herb) .catalog-notes__grade .evidence-gauge {
   margin-inline-end: 6px;
   vertical-align: middle;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * 中药材库：编辑式目录的补充件（2026-12-24）
+ *
+ * 上面整份编辑式样式已按 `:is(.catalog-page--peptide, .catalog-page--herb)`
+ * 泛化，中药材库加上 `catalog-page--herb` 即生效。本段只补药材库独有、
+ * 多肽页不会用到的构件：三档标签图例、54 分类轨的展开收起、分类目录卡、
+ * 药材条目卡（default 变体）。全部限定在 `.catalog-page--herb` 下，
+ * 多肽页的输出不受影响。
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* ── 图例：三档标签（药食同源 / 有毒 / 未分类）──
+   参考页是四档证据，这里只有三个标签；列数由 4 改 3，并且左对齐而不是
+   space-between——三项用 space-between 会散成一左一中一右，读起来像三个互不相关的区块。 */
+.catalog-page--herb .catalog-legend__list--3 {
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  justify-content: start;
+}
+
+/* 标签条：中性界格 + 色块，不沿用证据档的 --ev-tint 底 */
+.catalog-page--herb .catalog-legend__item--herb {
+  border-color: var(--hairline);
+  background: var(--surface-card);
+}
+
+/* 色块是 12px 实心方块：形状与文字并列，颜色不单独承担信息 */
+.catalog-page--herb .catalog-legend__swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--color-neutral-400);
+}
+
+.catalog-page--herb .catalog-legend__item[data-tag-tone='foodHomology'] .catalog-legend__swatch {
+  background: var(--color-success);
+}
+
+.catalog-page--herb .catalog-legend__item[data-tag-tone='toxic'] .catalog-legend__swatch {
+  background: var(--color-error);
+}
+
+.catalog-page--herb .catalog-legend__item[data-tag-tone='unclassified'] .catalog-legend__swatch {
+  background: var(--color-neutral-400);
+}
+
+/* ── 分类轨：54 个功效分类 ──────────────────────────────────
+   收起：一行 44px 的横滑；展开：文档流内换行铺开（不是浮层，无焦点陷阱）。
+/* 吸顶组（仅收起态）：工具栏 + 单行分类轨一起钉住，滚到条目中部仍能改分类。
+   展开态由页面摘掉 --pinned，整组回到文档流 —— 展开的 7 行若留在吸顶区，
+   吸顶高度会从 115px 涨到 400px+ 盖住结果。
+   背景必须显式给：吸顶时正文会从工具栏与轨之间的空隙穿过去。 */
+.catalog-page--herb .catalog-sticky-group--pinned {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface-page);
+  /* 底部界格用 1px 内阴影而不是投影，与「界格代替投影」的编辑式基调一致 */
+  box-shadow: inset 0 -1px 0 var(--hairline);
+}
+
+/* 开关放在轨外侧：它若跟着横滑，滚到后面就点不到了。 */
+.catalog-page--herb .catalog-rail-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.catalog-page--herb .catalog-rail--scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  /* 横滑不画滚动条：Windows 上 4px 的横条会在 chip 行下面压出一道灰杠，
+     与「界格代替投影」的编辑式基调冲突。可滚动性由右缘渐隐 + 「全部分类」开关提示。 */
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+}
+
+.catalog-page--herb .catalog-rail--scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.catalog-page--herb .catalog-rail--scroll.catalog-rail--expanded {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  padding-bottom: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* chip 不许被压窄：横滑轨里的 chip 一旦允许收缩，中文分类名会折成两行，
+   整条轨就从 44px 涨到 100px 以上，「单行」也就不成立了。 */
+.catalog-page--herb .catalog-rail--scroll .catalog-rail__chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+.catalog-page--herb .catalog-rail__toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-primary-text);
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.catalog-page--herb .catalog-rail__toggle:hover {
+  border-color: var(--color-primary);
+}
+
+.catalog-page--herb .catalog-rail__toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+/* ── 分类目录卡：与条目卡同一套「白卡 + 1px 界格」，不用抬升投影 ── */
+.catalog-page--herb .catalog-dir-card {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 18px;
+  border-color: var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  transform: none;
+}
+
+.catalog-page--herb .catalog-dir-card:hover {
+  border-color: var(--color-primary);
+  transform: none;
+}
+
+.catalog-page--herb .catalog-dir-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.catalog-page--herb .catalog-dir-card__name {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.catalog-page--herb .catalog-dir-card__count {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 药材条目卡（CatalogCard 的 default 变体）──
+   药材标签的 tone 表达「分类 / 药食同源 / 有毒」，不是证据档，
+   所以不能借用 --index 变体（那会按 tone 画出证据刻度，语义错位）；
+   这里只把实底药丸外观拉回编辑式白卡。 */
+.catalog-page--herb .catalog-card:not(.catalog-card--index) {
+  padding: 16px 18px;
+  border-color: var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  box-shadow: none;
+}
+
+.catalog-page--herb .catalog-card:not(.catalog-card--index):hover {
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
+.catalog-page--herb .catalog-card:not(.catalog-card--index):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.catalog-page--herb .catalog-card:not(.catalog-card--index) .catalog-card__image {
+  border-color: var(--hairline);
+}
+
+/* 目录与条目网格：li 是 flex，卡片吃掉剩余高度才能等高 */
+.catalog-page--herb .catalog-grid--list > li > .catalog-card,
+.catalog-page--herb .catalog-grid--list > li > .catalog-dir-card {
+  flex: 1;
+}
+
+/* ── 结果行与锚点 ───────────────────────────────────────── */
+.catalog-page--herb .catalog-resultbar {
+  margin: 0 0 16px;
+}
+
+.catalog-page--herb #herb-tag-legend {
+  scroll-margin-top: 96px;
+}
+
+@media (max-width: 767px) {
+  /* 手机：开关换到轨下方，横滑区吃满整行 */
+  .catalog-page--herb .catalog-rail-wrap {
+    flex-wrap: wrap;
+  }
+
+  .catalog-page--herb .catalog-rail--scroll {
+    flex: 1 1 100%;
+  }
+
+  /* 参考页在手机上收掉四档图例（首屏优先给条目），但药材卡的
+     「药食同源 / 有毒」标签在手机上照样出现，图例不能跟着一起消失，
+     否则访客看到红绿标签却没有任何解释。这里保持三档一行。 */
+  .catalog-page--herb .catalog-legend {
+    display: block;
+  }
+
+  .catalog-page--herb .catalog-legend__list--3 {
+    gap: 6px 8px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .catalog-page--herb .catalog-dir-card,
+  .catalog-page--herb .catalog-card:not(.catalog-card--index),
+  .catalog-page--herb .catalog-legend__item--herb {
+    border-color: var(--text-primary);
+  }
+}
+
+@media (forced-colors: active) {
+  .catalog-page--herb .catalog-rail__toggle,
+  .catalog-page--herb .catalog-dir-card,
+  .catalog-page--herb .catalog-card:not(.catalog-card--index) {
+    border: 1px solid CanvasText;
+  }
 }

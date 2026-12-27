@@ -44,8 +44,14 @@ const EXPECTED_SECTIONS = [
 
 const CODES = ['LP-06', 'LP-13', 'LP-18', 'LP-22', 'LP-24'];
 
-/** 全部 24 条：内部口吻扫描要全量，不能只抽查四条 */
-const ALL_CODES = Array.from({ length: 24 }, (_, index) => `LP-${String(index + 1).padStart(2, '0')}`);
+/**
+ * 全部 74 条：内部口吻扫描要全量。
+ *
+ * 此前只扫 LP-01～LP-24（内部层），文学层 LP-25～LP-60 与画册层 LP-61～LP-74
+ * 完全没有覆盖，于是 LP-30/31/36/38/55/58 的「莱茵文件：GK-22…」和
+ * LP-13 的《攻关方案》引用一路上了公开页。三层结构必须三层都扫。
+ */
+const ALL_CODES = Array.from({ length: 74 }, (_, index) => `LP-${String(index + 1).padStart(2, '0')}`);
 
 function renderDetail(code: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

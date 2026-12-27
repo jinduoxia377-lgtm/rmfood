@@ -14,6 +14,24 @@ function getCsrfToken(): string | null {
   const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'))
   return match ? match[2] : null
 }
+
+// CSRF 兜底：POST 在 cookie 缺失时被中间件 403；先 GET /agent/csrf-token 播种并取回 token。
+async function ensureCsrfToken(): Promise<string | null> {
+  const existing = getCsrfToken()
+  if (existing) return existing
+  try {
+    const token = getAuthToken()
+    const res = await fetch('/api/v1/agent/csrf-token', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    return (data && typeof data.token === 'string' && data.token) || getCsrfToken()
+  } catch {
+    return null
+  }
+}
 import {
   Card,
   Button,
@@ -338,6 +356,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
 
     try {
       const token = getAuthToken()
+      const csrf = await ensureCsrfToken()
       const requestBody = buildRequestBody()
 
       const response = await fetch(hybridMode
@@ -347,7 +366,7 @@ export function GeneticAlgorithmPanel({ className }: GeneticAlgorithmPanelProps)
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-          ...(getCsrfToken() ? { 'X-CSRF-Token': getCsrfToken()! } : {}),
+          ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
         },
         body: JSON.stringify(requestBody),
         signal: controller.signal,

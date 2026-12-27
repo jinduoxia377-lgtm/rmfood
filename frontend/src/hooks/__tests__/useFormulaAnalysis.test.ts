@@ -212,9 +212,9 @@ describe('useFormulaAnalysis', () => {
 
       const { result } = renderHook(() => useFormulaAnalysis());
 
-      let p1: Promise<unknown> | null = null;
+      let _p1: Promise<unknown> | null = null;
       act(() => {
-        p1 = result.current.analyzeFormula('first content');
+        _p1 = result.current.analyzeFormula('first content');
       });
 
       // 第二次分析会 abort 第一次

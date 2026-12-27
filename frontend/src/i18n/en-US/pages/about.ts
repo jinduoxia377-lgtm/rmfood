@@ -14,6 +14,13 @@ export default {
     // Five-act narrative act intros (II–V; act I = the Hero itself, no separate intro).
     // Mirrors the Act grouping in AboutPlatformPage.tsx; copy lives in i18n, all three locales.
     acts: {
+      // Act I = the Hero itself; the in-page act intro renders II–V only.
+      // The chapter rail still needs it: 5 items vs 4 is what tells a reader "act 1 of 5".
+      origin: {
+        marker: 'I',
+        label: 'Where we come from',
+      },
+      railLabel: 'Chapter navigation',
       trust: {
         marker: 'II',
         label: 'Why it can be trusted',
@@ -39,6 +46,15 @@ export default {
     // + secondary link (scrolls to method act) + scroll hint + figure caption that makes the
     // "translation line" metaphor explicit. Evidence-led, restrained; no medical claims to consumers.
     hero: {
+      // Hero evidence strip (AboutEvidenceStrip): each item maps to one place in Act II.
+      // Numbers come from the API; only labels and units live here.
+      evidence: {
+        litLabel: 'Literature-confirmed',
+        tcmspLabel: 'Herbs synced',
+        dfbpLabel: 'Peptide records',
+        unitEntries: 'records',
+        unitHerbs: 'herbs',
+      },
       valueSubtitle: 'Enter a food-medicine homology ingredient to retrieve its active compounds, related peptides and evidence grades in real time',
       ctaPrimary: 'Start searching ingredients',
       ctaSecondary: 'How it works',

@@ -10,6 +10,7 @@ import { logger } from '@/utils/safeLogger'
 import { AppError, ErrorFactory } from '@/utils/errorHandler'
 import { getUserMessage } from '@/constants/errorCodes'
 import i18n from '@/i18n'
+import { isAiQuotaError, quotaErrorMessage } from '../../utils/friendlyError'
 
 type GeneratorType = GenerationGeneratorType
 
@@ -258,7 +259,11 @@ export function useFormulaGeneration({
 
       const appError = error instanceof AppError ? error : ErrorFactory.ai.generationFailed()
 
-      errorMsg = appError.userMessage
+      // 第三轮修复：组织 AI 配额用尽也是 403，但绝不是"权限不足/需重新登录"。
+      // AppError 的 userMessage 由错误码静态文案决定，拿不到"上限 100、已用 101"这类动态数字，
+      // 所以这里直接按原始错误文本识别配额类错误并给出真实原因。
+      const rawMsg = String((error as { message?: unknown })?.message ?? '')
+      errorMsg = isAiQuotaError(rawMsg) ? quotaErrorMessage(rawMsg) : appError.userMessage
       recoverySuggestion = appError.retryable ? '请稍后重试' : ''
       errorCode = appError.code
 

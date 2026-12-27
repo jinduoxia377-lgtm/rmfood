@@ -2,6 +2,7 @@
 // 两个判别性场景：
 //   A) OS=dark + 应用=light  → 必须为浅色（修复前会被 OS 拖成暗色）
 //   B) OS=light + 应用=dark  → 必须为暗色（修复前 .dark.chat-unified 是死规则，暗色不生效）
+import { resolveGatePassword } from './gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -17,7 +18,7 @@ async function run(osScheme, appMode, route) {
   const pw = await page.$('input[type="password"]');
   if (pw) {
     await page.fill('#rhine-username, input[type="text"]', 'admin');
-    await page.fill('#rhine-password, input[type="password"]', 'admin123');
+    await page.fill('#rhine-password, input[type="password"]', resolveGatePassword());
     await page.locator('button[type="submit"], button:has-text("登录")').first().click();
     try { await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 40000 }); } catch {}
     await page.waitForTimeout(2500);

@@ -277,7 +277,8 @@ export function PeptideDetailContent({ peptide }: { peptide: BioactivePeptide })
         {/* 失败态：诚实展示后端 detail（不伪造，降级提示） */}
         {error3D && !loading3D && (
           <div className="flex items-start gap-2 p-2 rounded-lg border border-[var(--color-danger,#B91C1C)]/30 bg-[var(--color-danger,#B91C1C)]/8">
-            <span className="text-xs text-[var(--color-danger-text,#B91C1C)] break-words">{error3D}</span>
+            {/* --color-danger-text 从未在 L0 登记（GATE-13 不通过），改用已登记的语义令牌 --color-error-text */}
+            <span className="text-xs text-[var(--color-error-text)] break-words">{error3D}</span>
           </div>
         )}
 

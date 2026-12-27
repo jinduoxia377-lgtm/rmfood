@@ -72,9 +72,18 @@ const MODELS_CACHE_KEY = 'rmfood_models_list_cache'
 /** 缓存有效期：10 分钟，超时后重新尝试获取 */
 const MODELS_CACHE_TTL_MS = 10 * 60 * 1000
 /** 模型接口请求超时（毫秒）：避免网关挂起时无限等待 */
-const MODELS_FETCH_TIMEOUT = 10_000
+const MODELS_FETCH_TIMEOUT = 7_000
 /** 模型列表重试延迟（毫秒）：仅对 5xx/网络错误重试一次 */
 const MODELS_RETRY_DELAY_MS = 1_000
+
+// ── 模块级并发去重 ──────────────────────────────────────────────
+// ChatStateProvider 挂载时可能被 StricMode / 多次挂载触发多次 fetchModels；
+// 原实现每次都会并发打 /ai/models/status + /ai/models/list（且 models/list 曾卡 18s）。
+// 用共享进行中 Promise 去重，所有调用方共享同一次加载结果。
+let modelsFetchInFlight: Promise<void> | null = null
+/** 已完成拉取时间戳：10 分钟内重复调用直接复用当前状态，避免重复网络往返 */
+let modelsFetchedAt = 0
+const MODELS_REFETCH_TTL_MS = 10 * 60 * 1000
 
 interface ModelsCacheEntry {
   models: string[]
@@ -110,12 +119,13 @@ function isCacheFresh(entry: ModelsCacheEntry | null): boolean {
  * - 502/503/504（网关/上游错误）→ 可重试
  * - 401/403（未认证/权限不足）→ 不重试：重试无意义，令牌刷新由 auth 流程负责
  * - 其他 4xx → 确定性错误，不重试
- * - 无响应（网络中断/超时）→ 可重试
+ * - 无响应（网络中断/超时）→ 不重试：超时重试会把等待翻倍（旧后端 18s 时
+ *   前端 7s 超时 + 1s 重试 → 两次调用、最坏再等一轮），改用本地降级清单。
  */
 function isRetryableModelError(err: unknown): boolean {
   const status = (err as { response?: { status?: number } })?.response?.status
   if (status) return status >= 500
-  return true
+  return false
 }
 
 function sleep(ms: number): Promise<void> {
@@ -160,7 +170,7 @@ interface ModelState {
   /** 设置选中的模型（持久化到 localStorage） */
   setSelectedModel: (model: string) => void
   /** 从后端拉取可用模型列表 */
-  fetchModels: () => Promise<void>
+  fetchModels: (fromStatus?: { provider?: string; model?: string }) => Promise<void>
 }
 
 export const useModelStore = create<ModelState>((set, _get) => ({
@@ -175,84 +185,106 @@ export const useModelStore = create<ModelState>((set, _get) => ({
     set({ selectedModel: model })
   },
 
-  fetchModels: async () => {
-    set({ isLoading: true })
-    try {
-      // 1. 获取当前模型状态
-      const statusResp = await api.get<any>('/ai/models/status', { timeout: MODELS_FETCH_TIMEOUT })
-      const statusData = statusResp.data || statusResp
-      const backendModel = statusData?.llm?.model || ''
-      const backendProvider = statusData?.llm?.provider || ''
+  fetchModels: (fromStatus) => {
+    // 并发去重：进行中的加载被所有调用方共享
+    if (modelsFetchInFlight) return modelsFetchInFlight
+    // 短时间内重复调用（如多个组件同时挂载）直接复用，不再发请求
+    if (modelsFetchedAt > 0 && Date.now() - modelsFetchedAt < MODELS_REFETCH_TTL_MS && loadPersistedModel() && _get().availableModels.length > 0) {
+      return Promise.resolve()
+    }
 
-      // 2. 拉取可用模型列表（通过后端代理，密钥不出后端）
-      //    缓存有效期（10 分钟）内直接复用，完全跳过 /ai/models/list，
-      //    从根上消除重复 502 与控制台噪声。
-      const cached = readModelsCache()
-      let availableModels: string[] = []
+    modelsFetchInFlight = (async (): Promise<void> => {
+      set({ isLoading: true })
+      try {
+        // 1. 当前模型状态：调用方已带下来（ChatStateProvider 的 ai-model-status 查询）
+        //    时直接复用，避免与页面/聊天区的 model status 查询重复；未带时才自行拉取。
+        let backendModel = fromStatus?.model || ''
+        let backendProvider = fromStatus?.provider || ''
+        if (!backendModel && !backendProvider) {
+          const statusResp = await api.get<any>('/ai/models/status', { timeout: MODELS_FETCH_TIMEOUT })
+          const statusData = statusResp.data || statusResp
+          backendModel = statusData?.llm?.model || ''
+          backendProvider = statusData?.llm?.provider || ''
+        }
 
-      if (cached && isCacheFresh(cached)) {
-        availableModels = cached.models
-        logger.debug('[ModelStore] 使用缓存模型列表，跳过 /ai/models/list', {
-          count: availableModels.length,
-          cacheAgeMs: Date.now() - cached.fetchedAt,
-        })
-      } else {
-        try {
-          const listData = await fetchModelList(backendProvider)
-          availableModels = listData?.models || []
-          if (availableModels.length > 0) writeModelsCache(availableModels)
-        } catch (err) {
-          const status = (err as { response?: { status?: number } })?.response?.status
-          if (cached && cached.models.length > 0) {
-            // 陈旧缓存兜底：比「只有后端当前模型」信息更丰富
-            availableModels = cached.models
-            logger.debug('[ModelStore] models/list 失败，使用陈旧缓存列表', {
-              status, cacheAgeMs: Date.now() - cached.fetchedAt, count: availableModels.length,
-            })
-          } else {
-            // models/list 失败且无缓存时降级：使用后端当前模型 + 已知提供商默认模型
-            availableModels = [backendModel].filter(Boolean)
-            for (const defaults of Object.values(PROVIDER_DEFAULTS)) {
-              if (!availableModels.includes(defaults.model)) {
-                availableModels.push(defaults.model)
-              }
+        // 2. 拉取可用模型列表（通过后端代理，密钥不出后端）
+        //    缓存有效期（10 分钟）内直接复用，完全跳过 /ai/models/list。
+        //    缓存未命中时先立即用「后端当前模型 + 已知提供商默认模型」填充，
+        //    选择器不会空白；网络结果回来后再覆盖，慢网关不再阻塞首屏。
+        const cached = readModelsCache()
+        let availableModels: string[] = []
+
+        if (cached && isCacheFresh(cached)) {
+          availableModels = cached.models
+          logger.debug('[ModelStore] 使用缓存模型列表，跳过 /ai/models/list', {
+            count: availableModels.length,
+            cacheAgeMs: Date.now() - cached.fetchedAt,
+          })
+        } else {
+          const fallbackModels = [backendModel].filter(Boolean)
+          for (const defaults of Object.values(PROVIDER_DEFAULTS)) {
+            if (!fallbackModels.includes(defaults.model)) {
+              fallbackModels.push(defaults.model)
             }
-            logger.debug('[ModelStore] models/list 失败且无缓存，降级为提供商默认模型', { status })
+          }
+          availableModels = fallbackModels
+          set({ availableModels, backendModel, backendProvider, isLoading: true })
+
+          try {
+            const listData = await fetchModelList(backendProvider)
+            const fetched = listData?.models || []
+            if (fetched.length > 0) {
+              availableModels = fetched
+              writeModelsCache(fetched)
+            } else {
+              availableModels = cached?.models ?? fallbackModels
+            }
+          } catch (err) {
+            const status = (err as { response?: { status?: number } })?.response?.status
+            availableModels = cached?.models ?? fallbackModels
+            logger.debug('[ModelStore] models/list 失败，降级为缓存/提供商默认模型', {
+              status, count: availableModels.length,
+            })
           }
         }
+
+        // 3. 确保当前选中模型在可用列表中
+        const persisted = loadPersistedModel()
+        const selectedModel = persisted && availableModels.includes(persisted)
+          ? persisted
+          : (backendModel || availableModels[0] || '')
+
+        set({
+          selectedModel,
+          availableModels,
+          backendModel,
+          backendProvider,
+          isLoading: false,
+        })
+        modelsFetchedAt = Date.now()
+
+        // 4. 如果没有持久化选择，保存当前后端模型
+        if (!persisted && selectedModel) {
+          persistModel(selectedModel)
+        }
+      } catch (e) {
+        // 静默降级：用 logger.debug 而非 console.warn，避免重复 502 刷爆控制台。
+        // 若有缓存的模型列表则一并降级使用，避免模型选择器完全空白。
+        const cached = readModelsCache()
+        logger.debug('[ModelStore] 拉取模型状态失败，降级为缓存/后端默认模型', {
+          status: (e as { response?: { status?: number } })?.response?.status,
+          error: e instanceof Error ? e.message : String(e),
+        })
+        set({
+          selectedModel: loadPersistedModel(),
+          availableModels: cached?.models ?? [],
+          isLoading: false,
+        })
+      } finally {
+        modelsFetchInFlight = null
       }
+    })()
 
-      // 3. 确保当前选中模型在可用列表中
-      const persisted = loadPersistedModel()
-      const selectedModel = persisted && availableModels.includes(persisted)
-        ? persisted
-        : (backendModel || availableModels[0] || '')
-
-      set({
-        selectedModel,
-        availableModels,
-        backendModel,
-        backendProvider,
-        isLoading: false,
-      })
-
-      // 4. 如果没有持久化选择，保存当前后端模型
-      if (!persisted && selectedModel) {
-        persistModel(selectedModel)
-      }
-    } catch (e) {
-      // 静默降级：用 logger.debug 而非 console.warn，避免重复 502 刷爆控制台。
-      // 若有缓存的模型列表则一并降级使用，避免模型选择器完全空白。
-      const cached = readModelsCache()
-      logger.debug('[ModelStore] 拉取模型状态失败，降级为缓存/后端默认模型', {
-        status: (e as { response?: { status?: number } })?.response?.status,
-        error: e instanceof Error ? e.message : String(e),
-      })
-      set({
-        selectedModel: loadPersistedModel(),
-        availableModels: cached?.models ?? [],
-        isLoading: false,
-      })
-    }
+    return modelsFetchInFlight
   },
 }))

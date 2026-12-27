@@ -181,7 +181,7 @@ export function StabilityDegradationChart({ result, className = '' }: StabilityD
         </div>
         <div className="rounded-xl border border-primary-200 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-300/15 p-3 text-center">
           <div className="text-2xl font-bold text-primary-700 dark:text-primary-400">
-            {result.score}/100
+            {result.score.toFixed(0)}/100
           </div>
           <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mt-1">稳定性评分</div>
         </div>

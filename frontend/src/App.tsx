@@ -12,6 +12,7 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/utils/queryClient';
+import { LEGACY_REDIRECTS } from '@/config/legacyRedirects';
 import { useEffect, Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -86,6 +87,15 @@ const InnovationPage = lazyWithPreload(() => import('@/pages/InnovationPage'));
 const DataPage = lazyWithPreload(() => import('@/pages/DataPage'));
 const StoriesPage = lazyWithPreload(() => import('@/pages/StoriesPage'));
 const AboutPlatformPage = lazyWithPreload(() => import('@/pages/AboutPlatformPage'));
+// 产品矩阵（旧官网内容迁入）：列表 + 商品口径详情，三语齐全。
+const ProductsPage = lazyWithPreload(() => import('@/pages/products/ProductsPage'));
+const ProductDetailPage = lazyWithPreload(() => import('@/pages/products/ProductDetailPage'));
+// 工厂与质量（旧官网资质内容迁入，合规措辞见 knowledge/quality.ts）
+const QualityPage = lazyWithPreload(() => import('@/pages/quality/QualityPage'));
+// 合作伙伴与科研网络（旧官网伙伴标志转录，只列名录不贴标志）
+const PartnersPage = lazyWithPreload(() => import('@/pages/partners/PartnersPage'));
+// 联系我们（旧官网联系方式迁入，表单只在本地拼 mailto，不收集数据）
+const ContactPage = lazyWithPreload(() => import('@/pages/contact/ContactPage'));
 
 // 莱茵新闻公开侧（/news 列表 / 分类 / 标签 / 详情；含 /en /de 镜像）。
 // 懒加载对齐上方公开页风格；外壳 NewsLayout 自带 type-scale.css 与 news.css。
@@ -193,6 +203,37 @@ const IntegrationsPage = lazyWithPreload(() => import('@/pages/integrations/Inte
    ═══════════════════════════════════════════ */
 
 /**
+ * 站内 `?redirect=` 解析（与 LoginPage.loginLandingTarget 同规则）：
+ * 仅接受单个 `/` 开头的站内路径，防开放重定向；非法/缺失回落 `/dashboard`。
+ */
+function guestLandingTarget(): string {
+  try {
+    const match = String(window.location.search || '').match(/[?&]redirect=([^&#]+)/);
+    const raw = match ? decodeURIComponent(match[1]) : '';
+    if (raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) {
+      return raw;
+    }
+  } catch {
+    /* 解析失败回落默认落点 */
+  }
+  return '/dashboard';
+}
+
+/** 踢回登录页时保留当前站内目标（含查询串），登录后回原页面（如 /ai）。 */
+function loginUrlWithRedirect(): string {
+  try {
+    if (typeof window === 'undefined') return '/login';
+    const path = String(window.location.pathname || '');
+    if (!path || path.startsWith('/login')) return '/login';
+    const search = String(window.location.search || '');
+    const target = path + (/^[?]/.test(search) && !search.includes('redirect=') ? search : '');
+    return '/login?redirect=' + encodeURIComponent(target);
+  } catch {
+    return '/login';
+  }
+}
+
+/**
  * 认证守卫：未登录跳转到登录页 + 登录后 fetchUser
  * ✅ 修复：添加 isLoading 检查，避免 Zustand persist 异步恢复导致的竞态条件
  */
@@ -211,7 +252,7 @@ function AuthGuard({ children }: { children: ReactNode }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginUrlWithRedirect()} replace />;
   }
 
   return <>{children}</>;
@@ -232,7 +273,8 @@ function GuestGuard({ children }: { children: ReactNode }) {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    // 已登录用户带 ?redirect=<站内路径> 访问 /login（如登录后回跳、外链引导）→ 回原目标
+    return <Navigate to={guestLandingTarget()} replace />;
   }
 
   return <>{children}</>;
@@ -350,6 +392,29 @@ const SECTION_LANG_ROUTES = [
   { path: '/stories', element: <Suspense fallback={<LoadingComponent />}><StoriesPage /></Suspense> },
   { path: '/about-platform', element: <Suspense fallback={<LoadingComponent />}><AboutPlatformPage /></Suspense> },
 ];
+
+// 产品矩阵（/products 与 /products/:slug）的 (路径 → 元素) 表。
+// 与 SECTION_LANG_ROUTES 同法展开 /en、/de 前缀路由，共用同一懒加载组件。
+const PRODUCT_ROUTES = [
+  { path: '/products', element: <Suspense fallback={<LoadingComponent />}><ProductsPage /></Suspense> },
+  { path: '/products/:slug', element: <Suspense fallback={<LoadingComponent />}><ProductDetailPage /></Suspense> },
+];
+
+// 企业内容页（旧官网迁入）的 (路径 → 元素) 表，同样展开 /en、/de。
+const COMPANY_ROUTES = [
+  { path: '/quality', element: <Suspense fallback={<LoadingComponent />}><QualityPage /></Suspense> },
+  { path: '/partners', element: <Suspense fallback={<LoadingComponent />}><PartnersPage /></Suspense> },
+  { path: '/contact', element: <Suspense fallback={<LoadingComponent />}><ContactPage /></Suspense> },
+];
+
+// 旧官网（Google Sites）URL → 新站目标页。
+// 注意这是**客户端重定向**，不是 HTTP 301：旧域名托管在 Google Sites，无法配置 301。
+// 目标页必须真实存在（check-redirects.mjs 会实测），否则等于把旧流量送到 404。
+const LEGACY_REDIRECT_ROUTES = LEGACY_REDIRECTS.flatMap(({ from, to }) => [
+  { path: from, element: <Navigate to={to} replace /> },
+  { path: `/en${from}`, element: <Navigate to={`/en${to}`} replace /> },
+  { path: `/de${from}`, element: <Navigate to={`/de${to}`} replace /> },
+]);
 
 // 公开原料目录页的 (基准路径 → 列表/详情元素) 表。
 // 每张表按「无前缀 / /en / /de」各生成一条嵌套路由：
@@ -526,7 +591,11 @@ const router = createBrowserRouter([
   { path: '/docs',   element: <DocsPage /> },
   { path: '/api-docs', element: <ApiDocsPage /> },
   { path: '/faqs',   element: <FaqsPage /> },
-  { path: '/about',  element: <Suspense fallback={<LoadingComponent />}><AboutPage /></Suspense> },
+  // 公开路由 — 公司简介（旧官网 about 页扩写；2026-12 起补 en/de 镜像）。
+  // 文案在 src/content/aboutCompany/，三语共用同一组件，靠 i18n.language 取文案。
+  { path: '/about', element: <Suspense fallback={<LoadingComponent />}><AboutPage /></Suspense> },
+  { path: '/en/about', element: <Suspense fallback={<LoadingComponent />}><AboutPage /></Suspense> },
+  { path: '/de/about', element: <Suspense fallback={<LoadingComponent />}><AboutPage /></Suspense> },
   { path: '/careers', element: <CareersPage /> },
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/terms',   element: <TermsPage /> },
@@ -559,6 +628,25 @@ const router = createBrowserRouter([
     { path: `/en${path}`, element },
     { path: `/de${path}`, element },
   ]),
+
+  // 公开路由 — 产品矩阵（列表 / 详情）及其 /en、/de 前缀版本。
+  // 数据来自 src/knowledge/products.json（旧官网转录），页面只渲染已发布字段。
+  ...PRODUCT_ROUTES,
+  ...PRODUCT_ROUTES.flatMap(({ path, element }) => [
+    { path: `/en${path}`, element },
+    { path: `/de${path}`, element },
+  ]),
+
+  // 公开路由 — 企业内容页（工厂与质量）及其 /en、/de 前缀版本。
+  ...COMPANY_ROUTES,
+  ...COMPANY_ROUTES.flatMap(({ path, element }) => [
+    { path: `/en${path}`, element },
+    { path: `/de${path}`, element },
+  ]),
+
+  // 旧官网（Google Sites）URL → 新站目标页，客户端重定向。
+  // 必须排在 `*` 兜底路由之前，否则旧链接会被 404 吃掉。
+  ...LEGACY_REDIRECT_ROUTES,
 
   // 公开路由 — 原料目录（食源活性多肽 / 中药材库）及其 /en、/de 前缀版本。
   // 不包 AuthGuard/PlanGuard：未登录访客可直接查询；登录用户经 CatalogRouteShell 仍落在应用壳内。

@@ -178,7 +178,10 @@
 .nme-pop__error {
   margin: 0;
   font-size: var(--fs-caption, 0.8125rem);
-  color: var(--color-danger-text, var(--color-primary-text));
+  /* 原先写的是 --color-danger-text：该令牌从未在 L0 登记（GATE-13 白名单不通过），
+     且 --color-danger-* 只是原始色阶、不是语义文本色。改用已登记的语义令牌
+     --color-error-text（亮色 #991b1b / 暗色 #fca5a5），与全局错误态一致。 */
+  color: var(--color-error-text);
 }
 
 .nme-pop__header {

@@ -12,6 +12,7 @@
  * - 所有线色走品牌令牌；轨迹为真实 CSS 动画（hero-orbit.css），reduced-motion 下退场。
  * - 线宽用 vector-effect: non-scaling-stroke（hero-orbit.css），适配 620px 图版。
  */
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import './hero-orbit.css';
 import { HUANGQI_CASE_RELATIONS } from './huangqiCaseRelations';
@@ -110,9 +111,29 @@ const CASE_RELATION = HUANGQI_CASE_RELATIONS[0];
 
 export function OrvitVisual() {
   const { t } = useTranslation();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
+
+  /* 离屏暂停：图版有 20+ 条无限循环动画，离开视口后仍在跑。
+     这里只在根节点上切 .hp-orbit-paused（不改子元素 className，
+     因此不会与 React 重渲染冲突），暂停由 hero-orbit.css 的
+     animation-play-state 承担；不支持 IO 时不挂类，退化为原行为。 */
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) el.classList.toggle('hp-orbit-paused', !entry.isIntersecting);
+      },
+      { rootMargin: '160px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
-    <div className="hp-orbit">
+    <div className="hp-orbit" ref={rootRef}>
       <div className="hp-orbit-stage">
         <svg
           className="home-orbit"
@@ -373,7 +394,63 @@ export function OrvitVisual() {
         <a href={CASE_RELATION.reference.url} target="_blank" rel="noopener">
           {t('pages.home.hero.case.evidanceLabel')}{CASE_RELATION.source.citation} · DOI {CASE_RELATION.reference.doi}
         </a>
+        {/* 证据字段原本只写在 title 属性里（只有鼠标悬停可见，键盘/读屏都拿不到）。
+            这里给一个可聚焦的展开按钮，把关系类型、证据等级、来源与案例化合物
+            放进一个 role="region" 的抽屉里。默认收起，不改变首屏高度。 */}
+        <button
+          type="button"
+          className="hp-evidence-toggle"
+          aria-expanded={evidenceOpen}
+          aria-controls="hp-case-evidence"
+          onClick={() => setEvidenceOpen((v) => !v)}
+        >
+          {evidenceOpen
+            ? t('pages.home.hero.case.evidenceToggleClose')
+            : t('pages.home.hero.case.evidenceToggleOpen')}
+          <span aria-hidden="true" className="hp-evidence-toggle__sign">{evidenceOpen ? '−' : '+'}</span>
+        </button>
       </div>
+      {evidenceOpen && (
+        <div
+          id="hp-case-evidence"
+          className="hp-case-evidence"
+          role="region"
+          aria-label={t('pages.home.hero.case.evidenceTitle')}
+        >
+          <dl className="hp-case-evidence__list">
+            <div>
+              <dt>{t('pages.home.hero.case.evidenceRelationLabel')}</dt>
+              <dd>{t('pages.home.hero.case.evidenceRelationValue')}</dd>
+            </div>
+            <div>
+              <dt>{t('pages.home.hero.case.evidenceLevelLabel')}</dt>
+              <dd>{t('pages.home.hero.case.evidenceLevelValue')}</dd>
+            </div>
+            <div>
+              <dt>{t('pages.home.hero.case.evidenceSourceLabel')}</dt>
+              <dd>
+                <a href={CASE_RELATION.reference.url} target="_blank" rel="noopener">
+                  {CASE_RELATION.source.citation}
+                </a>
+                {` · DOI ${CASE_RELATION.reference.doi}`}
+              </dd>
+            </div>
+            <div className="hp-case-evidence__row hp-case-evidence__row--wide">
+              <dt>{t('pages.home.hero.case.evidenceCompoundsLabel')}</dt>
+              <dd>
+                <ul className="hp-case-evidence__compounds">
+                  {CASE_COMPOUNDS.map((c) => (
+                    <li key={c.api}>
+                      {c.api} · OB {c.ob} · DL {c.dl}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+          <p className="hp-case-evidence__note">{t('pages.home.hero.case.evidenceNote')}</p>
+        </div>
+      )}
     </div>
   );
 }

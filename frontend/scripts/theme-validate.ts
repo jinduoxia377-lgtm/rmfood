@@ -93,8 +93,12 @@ function getReplacement(hex: string): string {
     '#1c1c1e': '--bg-surface-container (dark)',
     '#2c2c2e': '--bg-surface-raised (dark)',
     '#f5f5f7': '--bg-canvas (light)',
-    '#28a745': '--color-primary-500 (#10b981)',
-    '#22c55e': '--color-primary-500 (#10b981)',
+    // 注：括号里的字面量曾写成 #10b981，与令牌真实值不符（--color-primary-500 现为
+    // #518F77），会误导修复者去抄一个错的值。这里改为指向 success 系语义令牌：
+    // 这两个都是「通过 / 成功」用的绿，且 base.css 明确把 --color-success-700 (#047857)
+    // 定为「白字压在 success 上」的取值（D-58：4.83:1 ✅）。
+    '#28a745': '--color-success-700 (#047857)',
+    '#22c55e': '--color-success-700 (#047857)',
     '#0891b2': '--color-info-600 (#2563eb)',
   };
   return map[hex] ?? '使用 CSS 变量替代';

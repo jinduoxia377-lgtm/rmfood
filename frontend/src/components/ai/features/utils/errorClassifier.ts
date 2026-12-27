@@ -8,6 +8,8 @@
  * @created 2026-09-21
  */
 
+import { isAiQuotaError, quotaErrorMessage } from './friendlyError';
+
 export enum ErrorType {
   NetworkUnreachable = 'network_unreachable',
   NetworkTimeout = 'network_timeout',
@@ -149,6 +151,19 @@ class ForbiddenErrorHandler extends BaseErrorHandler {
   }
 
   classify(error: Error): ClassifiedError {
+    // 第二轮修复：组织 AI 配额用尽也是 403，但不是登录失效；
+    // 直接透出配额原因，避免把用户"踢下线"式提示。
+    if (isAiQuotaError(error.message)) {
+      return {
+        type: ErrorType.Forbidden,
+        message: error.message,
+        original_error: error,
+        recoverable: false,
+        user_message: quotaErrorMessage(error.message),
+        suggestion: '今日配额已用完：次日 00:00 自动重置，或升级计划 / 由管理员提高组织配额',
+        can_auto_recover: false,
+      }
+    }
     return {
       type: ErrorType.Forbidden,
       message: error.message,

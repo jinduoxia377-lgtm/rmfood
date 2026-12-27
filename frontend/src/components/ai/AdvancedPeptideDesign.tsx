@@ -23,6 +23,8 @@ interface AdvancedPeptideDesignProps {
 }
 
 const AMINO_ACIDS = 'ACDEFGHIKLMNPQRSTVWY'
+// 同一 (页码, 筛选) 的并发加载去重（React StricteMode 会双调挂载 effect）
+let projectLoadsInFlight: string[] = []
 function randomMutate(seq: string, n: number): string {
   let s = seq
   for (let i = 0; i < n && s.length > 0; i++) {
@@ -78,6 +80,9 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
 
   // 加载项目列表
   const loadProjects = useCallback(async (page = 1, status = '') => {
+    const loadKey = `${page}:${status}`
+    if (projectLoadsInFlight.includes(loadKey)) return
+    projectLoadsInFlight = [...projectLoadsInFlight, loadKey]
     setProjectLoading(true)
     try {
       const response = await peptideDesignApi.listProjects({
@@ -91,6 +96,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
     } catch (err: any) {
       logger.error('加载项目列表失败:', err)
     } finally {
+      projectLoadsInFlight = projectLoadsInFlight.filter(k => k !== loadKey)
       setProjectLoading(false)
     }
   }, [])
@@ -184,6 +190,37 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
     } catch (err: any) {
       logger.error('加载项目失败:', err)
       addToast({ type: 'error', title: t('ai.peptideDesign.toast.loadFailedTitle'), message: t('ai.peptideDesign.toast.retry') })
+    }
+  }
+
+  // 推进项目状态（draft → in_progress → completed → archived）
+  const handleAdvanceProjectStatus = async (project: PeptideDesignData) => {
+    const nextStatusMap: Record<string, string> = {
+      draft: 'in_progress',
+      in_progress: 'completed',
+      completed: 'archived',
+    }
+    const nextStatus = nextStatusMap[project.status]
+    if (!nextStatus) return
+
+    try {
+      await peptideDesignApi.updateStatus(project.id, nextStatus)
+      addToast({
+        type: 'success',
+        title: t('ai.peptideDesign.projects.statusUpdateTitle', { defaultValue: '状态已更新' }),
+        message: t('ai.peptideDesign.projects.statusUpdateMessage', { defaultValue: `项目状态已更新为 ${nextStatus}` }),
+      })
+      await loadProjects(projectPage, statusFilter)
+      if (selectedProject?.id === project.id) {
+        setSelectedProject({ ...selectedProject, status: nextStatus as PeptideDesignData['status'] })
+      }
+    } catch (err: any) {
+      logger.error('更新项目状态失败:', err)
+      addToast({
+        type: 'error',
+        title: t('ai.peptideDesign.projects.statusUpdateFailedTitle', { defaultValue: '状态更新失败' }),
+        message: err.message || t('ai.peptideDesign.toast.retry'),
+      })
     }
   }
 
@@ -340,9 +377,6 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
         setLoading(false)
         return
       }
-
-      const iterationsInput = document.getElementById('iterations') as HTMLInputElement | null
-      const iterations = parseInt(iterationsInput?.value || '10')
 
       const response = await peptideDesignApi.optimizePeptide(seedSequence, goals, iterations)
 
@@ -635,6 +669,14 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
                           {t('ai.peptideDesign.projects.view')}
                         </button>
                         <button
+                          onClick={() => handleAdvanceProjectStatus(project)}
+                          disabled={project.status === 'archived'}
+                          className="px-3 py-1.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 rounded hover:bg-neutral-200 flex items-center justify-center gap-1.5 text-sm disabled:opacity-50"
+                          title={t('ai.peptideDesign.projects.advanceStatusTitle', { defaultValue: '推进状态' })}
+                        >
+                          <Zap className="w-4 h-4" />
+                        </button>
+                        <button
                           onClick={() => handleArchiveProject(project.id)}
                           className="px-3 py-1.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 rounded hover:bg-neutral-200 flex items-center justify-center gap-1.5 text-sm"
                           title={t('ai.peptideDesign.projects.archiveTitle')}
@@ -682,7 +724,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
         )}
 
         {/* 新设计视图（原有内容） */}
-        {mainView === 'design' && (
+        {mainView === 'design' && activeTab === 'generate' && (
           <div className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3">
@@ -733,7 +775,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
           </div>
         )}
 
-        {activeTab === 'optimize' && (
+        {mainView === 'design' && activeTab === 'optimize' && (
           <div className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
@@ -799,7 +841,7 @@ export function AdvancedPeptideDesign({ onPeptidesGenerated, className = '' }: A
           </div>
         )}
 
-        {activeTab === 'sample' && (
+        {mainView === 'design' && activeTab === 'sample' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>

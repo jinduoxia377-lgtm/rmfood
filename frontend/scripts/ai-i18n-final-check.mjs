@@ -1,3 +1,4 @@
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import puppeteer from 'puppeteer'
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
@@ -19,7 +20,7 @@ try {
   await page.goto('http://localhost:3000/login', { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('#rhine-username', { timeout: 30000 })
   await page.type('#rhine-username', 'admin')
-  await page.type('#rhine-password', 'admin123')
+  await page.type('#rhine-password', resolveGatePassword())
   await page.click('button[type="submit"]')
   let loggedIn = false
   for (let i = 0; i < 40; i++) {

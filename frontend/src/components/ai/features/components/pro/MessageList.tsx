@@ -180,9 +180,17 @@ export function MessageList({
 	const isSel = useCallback((id: string) => selectedMessageIds?.includes(id) ?? false, [selectedMessageIds])
 
 	// 渲染消息列表（必须在所有条件 return 之前定义，遵守 React hooks 规则）
+	//
+	// ★ R6 修正 ★ key 必须是稳定且唯一的。
+	// 旧实现直接用 `key={msg.id}`：从历史会话恢复出来的消息可能**没有 id**
+	// （服务端快照里只存 role/content/timestamp），于是多个子元素拿到
+	// `key={undefined}`，React 抛出
+	// "Each child in a list should have a unique key prop"。
+	// 这里改为「有 id 用 id，无 id 用 role+index」，既消除告警，
+	// 又保证同一位置的消息在重渲染之间 key 稳定（不会误触重挂载）。
 	const renderInner = useCallback((msg: ChatMessage, i: number) => (
 		<MessageBubble
-			key={msg.id}
+			key={msg.id ? `${msg.id}` : `${msg.role ?? 'msg'}-${i}`}
 			msg={msg}
 			index={i}
 			allMessages={messages}

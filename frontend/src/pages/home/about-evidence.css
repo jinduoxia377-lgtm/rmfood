@@ -1,0 +1,95 @@
+/**
+ * about-evidence.css — /about-platform 首屏证据条
+ *
+ * 版式抄首页 .hp-hero-evidence 的三条纪律（那边写在 hero-evidence.css:17）：
+ *   · 无圆角、无投影、无数值装饰 —— 只有 1px 发丝线与留白；
+ *   · 数字走 figure 档、标签走 caption 档，层级靠字号不靠颜色；
+ *   · 每项可点，落到页内讲它的那一节。
+ * 差别只在对齐：首页首屏是左栏构图（左对齐），本页首屏是居中单列，
+ * 所以这条带子也居中，跟 h1 / CTA 同一条中轴。
+ *
+ * 字号只用 --fs-* 九档令牌，不写裸值；颜色只用 --text-* 与 --color-primary。
+ */
+
+.hp-about-evidence {
+  /* 与 h1 / CTA 同中轴：首屏内容壳宽 72rem，带子收窄到 46rem 才不至于被拉成三根柱子 */
+  max-width: 46rem;
+  margin: 1rem auto 0;
+  /* 高度兜底。空态与满态是同一套 DOM（只有文本从「—」变成数字），本来就不跳；
+     这里再钉一个下界，防的是 en/de 标签折行数不同导致首屏高度在语言间差一截。 */
+  min-block-size: 5rem;
+}
+
+.hp-about-evidence ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--border-default);
+}
+
+/* 三格之间只留发丝线，不做卡片、不加底色 */
+.hp-about-evidence li {
+  border-inline-start: 1px solid var(--border-default);
+}
+
+.hp-about-evidence li:first-child {
+  border-inline-start: 0;
+}
+
+.hp-about-evidence a {
+  display: block;
+  padding-block: 1rem 0;
+  padding-inline: 1rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.hp-about-evidence__label {
+  display: block;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+
+.hp-about-evidence__value {
+  display: block;
+  margin-block-start: 0.25rem;
+  /* figure 档（最高 96px）在这里会和 96px 的 h1 抢层级，还会把首屏撑高 100px+；
+     证据条是「附属事实」，降到 h1 档（30→40px），数字仍然清楚但不抢宣言。 */
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1, 1.15);
+  /* 三个数字必须等宽对齐，否则跳动会让整条带子左右晃 */
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.hp-about-evidence__unit {
+  margin-inline-start: 0.375rem;
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.hp-about-evidence a:hover .hp-about-evidence__value {
+  color: var(--color-primary);
+}
+
+.hp-about-evidence a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-Apple-sm);
+}
+
+/* 窄屏：三列在 390px 下每列只剩 ~110px，figure 档放不下，降到 h2 档。 */
+@media (max-width: 639px) {
+  .hp-about-evidence__value {
+    font-size: var(--fs-h3);
+  }
+
+  .hp-about-evidence a {
+    padding-inline: 0.5rem;
+  }
+}

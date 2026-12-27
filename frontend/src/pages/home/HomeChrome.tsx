@@ -87,15 +87,18 @@ export function HomeLanguageSwitcher({ variant }: { variant: 'desktop' | 'mobile
         <Globe size={16} aria-hidden="true" />
         <span className="hp-lang-code">{langCode}</span>
       </button>
+      {/* 语言菜单的 role 从 listbox 改为 group：容器是「一组切换按钮」，不是可选项列表。
+          原写法给 <button> 挂 role="option" + aria-checked，既缺 listbox 必需的
+          方向键/aria-activedescendant 契约，aria-checked 也不是 option 的合法状态。
+          改用 group + aria-pressed，与移动端语言区（同文件 hp-lang-mobile）一致。 */}
       {open && (
-        <div className="hp-lang-menu" role="listbox" aria-label={t('pages.home.nav.language')}>
+        <div className="hp-lang-menu" role="group" aria-label={t('pages.home.nav.language')}>
           {SUPPORTED_LANGUAGES.map((l) => (
             <button
               key={l.code}
               type="button"
-              role="option"
               className="hp-lang-item"
-              aria-checked={i18n.language === l.code}
+              aria-pressed={i18n.language === l.code}
               onClick={() => change(l.code)}
             >
               <span aria-hidden="true">{l.flag}</span> {l.nativeName}
@@ -162,8 +165,15 @@ export function HomeNav({ showLanguageSwitcher = true }: { showLanguageSwitcher?
 
   const navLinks: { label: string; to: string; matchPrefix?: boolean }[] = [
     { label: t('pages.home.nav.links.about'), to: '/about-platform' },
-    { label: t('pages.home.nav.links.platform'), to: '/platform' },
-    { label: t('pages.home.nav.links.innovation'), to: '/innovation' },
+    /* 2026-12 导航改版：原「平台能力」(/platform)、「研发创新」(/innovation)
+       换成两个**数据资产**入口：
+         活性多肽 → /peptide-dictionary（落地页标题就是「食源活性多肽」）
+         药食同源 → /herb-dictionary（「中药材库」，页内有「药食同源」属性标签与筛选项）
+       matchPrefix：这两个是栏目，详情页 /peptide-dictionary/LP-13、
+       /herb-dictionary/1929 也要点亮对应项（同「莱茵新闻」的判定语义）。
+       两个路径都已在 localePath 的 LOCALE_CAPABLE 白名单内，三语前缀正常。 */
+    { label: t('pages.home.nav.links.peptides'), to: '/peptide-dictionary', matchPrefix: true },
+    { label: t('pages.home.nav.links.herbs'), to: '/herb-dictionary', matchPrefix: true },
     { label: t('pages.home.nav.links.data'), to: '/data' },
     { label: t('pages.home.nav.links.stories'), to: '/stories' },
     /* 第 6 项「莱茵新闻」（/news）。三语镜像 /en/news、/de/news 由 localePath 白名单覆盖。

@@ -146,7 +146,7 @@ interface UseChatMessagesReturn {
   clearMessages: () => void
   /** 替换所有消息（用于会话切换恢复） */
   replaceMessages: (messages: ChatMessage[]) => void
-  sendMessage: (content: string, displayContent?: string, scenarioMode?: string, ragContext?: string[], model?: string) => Promise<void>
+  sendMessage: (content: string, displayContent?: string, scenarioMode?: string, ragContext?: string[], model?: string, skipProgressReset?: boolean) => Promise<void>
   retryLastMessage: () => Promise<void>
   /** 对指定失败消息重新发送（最大重试3次） */
   retryMessage: (messageId: string) => Promise<void>
@@ -172,6 +172,10 @@ interface UseChatMessagesReturn {
   streamSteps: Array<{ key: string; status: 'done' | 'active' | 'pending' }>
   /** 设置实时进度（本地阶段驱动，供发送链路调用） */
   setStreamProgress: (p: number, stageKey?: string, chars?: number) => void
+  /** 复位实时进度并为新一轮发送打开进度条（handleSendMessage 开头调用） */
+  resetStreamProgress: () => void
+  /** 读取最新消息列表（避免异步回调持有旧闭包覆盖持久化数据） */
+  getMessages: () => ChatMessage[]
 }
 
 const STORAGE_KEY = 'chat_messages'
@@ -269,35 +273,63 @@ export function useChatMessages(): UseChatMessagesReturn {
     finalizing: 'safety',
   }
   const PROGRESS_STEP_ORDER = ['retrieval', 'dialectics', 'generating', 'safety']
+  // 阶段顺序（只进不退）：本地预处理已推进到 dialectics 后，后端流启动时补发的
+  // `progress preparing 0` 不得把阶段文案打回「正在准备请求…」（实测 5.7s 处回跳）。
+  const PROGRESS_STAGE_ORDER = ['preparing', 'rag_retrieving', 'dialectics', 'llm_start', 'generating', 'safety_check', 'finalizing', 'done']
+  const lastStageRankRef = useRef(-1)
 
-  const applyProgress = useCallback((p: number, stage?: string, chars?: number) => {
-    // 进度只进不退（max 合并）；同时记录真实进度峰值，供时间兜底定时器作为上限
+  const applyProgress = useCallback((p: number, stage?: string, chars?: number, isRealProgress = false) => {
+    // 进度只进不退（max 合并）；只有「后端真实进度」才写入真实峰值（realProgressRef），
+    // 本地预处理阶段调用（isRealProgress=false）不得把时间兜底上限锁死在 5%/10%/15%。
     const clamped = Math.max(0, Math.min(100, p))
-    realProgressRef.current = Math.max(realProgressRef.current, clamped)
+    if (isRealProgress) {
+      realProgressRef.current = Math.max(realProgressRef.current, clamped)
+    }
     setStreamProgressState(prev => Math.max(prev, clamped))
     if (stage) {
-      if (stage === 'done') {
-        // done 阶段：所有步骤一次性置为完成，避免 safety 停留在 active（脉冲）永不收尾
-        setStreamSteps(prev => prev.map(s => ({ ...s, status: 'done' })))
-      } else {
-        const i18nKey = PROGRESS_STAGE_KEY_MAP[stage]
-        if (i18nKey) setStreamStageKey(i18nKey)
-        const stepKey = PROGRESS_STAGE_STEP_MAP[stage]
-        if (stepKey) {
-          setStreamSteps(prev => {
-            const idx = PROGRESS_STEP_ORDER.indexOf(stepKey)
-            return prev.map((s, i) => ({
-              ...s,
-              status: i < idx ? 'done' : i === idx ? 'active' : 'pending',
-            }))
-          })
+      const stageRank = PROGRESS_STAGE_ORDER.indexOf(stage)
+      const isTerminal = stage === 'done' || stage === 'failed'
+      // 阶段只进不退（done/error 除外）；否则跳过阶段/步骤更新（仍保留 percent/chars）
+      if (isTerminal || stageRank === -1 || stageRank >= lastStageRankRef.current) {
+        if (stageRank >= 0) lastStageRankRef.current = stageRank
+        if (stage === 'done') {
+          // done 阶段：所有步骤一次性置为完成，避免 safety 停留在 active（脉冲）永不收尾
+          setStreamSteps(prev => prev.map(s => ({ ...s, status: 'done' })))
+        } else {
+          const i18nKey = PROGRESS_STAGE_KEY_MAP[stage]
+          if (i18nKey) setStreamStageKey(i18nKey)
+          const stepKey = PROGRESS_STAGE_STEP_MAP[stage]
+          if (stepKey) {
+            setStreamSteps(prev => {
+              const idx = PROGRESS_STEP_ORDER.indexOf(stepKey)
+              return prev.map((s, i) => ({
+                ...s,
+                status: i < idx ? 'done' : i === idx ? 'active' : 'pending',
+              }))
+            })
+          }
         }
       }
     }
     if (typeof chars === 'number' && chars >= 0) setStreamChars(chars)
   }, [])
 
-  // ── 监听认证失效事件，清除过期 Token ──
+  /** 复位实时进度：新一轮发送开始时调用（进度条立即可见，0% + preparing） */
+  const resetStreamProgress = useCallback(() => {
+    realProgressRef.current = 0
+    lastStageRankRef.current = -1
+    setStreamProgressState(0)
+    setStreamChars(0)
+    setStreamStageKey('ai.chat.progress.preparing')
+    setStreamStatus('active')
+    setStreamSteps([
+      { key: 'retrieval', status: 'pending' },
+      { key: 'dialectics', status: 'pending' },
+      { key: 'generating', status: 'pending' },
+      { key: 'safety', status: 'pending' },
+    ])
+  }, [])
+
   useEffect(() => {
     const unsub = eventBus.subscribe('auth:required', () => {
       logger.warn('[useChatMessages] 收到 auth:required 事件，清除过期 Token')
@@ -330,27 +362,28 @@ export function useChatMessages(): UseChatMessagesReturn {
 
   // ── 实时进度：本地兜底平滑推进（后端不发 progress 事件时，按时间目标爬升）──
   // P0-6 修复：时间兜底不得覆盖后端真进度。有真进度时以真进度为上限（只在其下平滑填充），
-  // 完全无真进度时才允许时间爬升兜底（封顶 90）。旧逻辑 `Math.max(prev, target)` 会让假进度
-  // 压制后端真进度（后端报 5% 却被时间 60% 顶掉），现以 realProgressRef 为硬上限消除压制。
+  // 完全无真进度时才允许时间爬升兜底（封顶 85，留 15% 给后端真实完成事件）。
+  // 2026-12-25：触发条件由 isStreaming 改为 streamStatus==='active'——预处理（NLP/RAG 约 8-12s）
+  // 期间 sendMessage 尚未启动（isStreaming 仍 false），旧实现此时进度条时间兜底不跑。
   useEffect(() => {
-    if (!isStreaming) return
+    if (streamStatus !== 'active') return
     const start = Date.now()
     const timer = setInterval(() => {
-      const elapsed = (Date.now() - start) / 1000
-      let target = 5
-      if (elapsed >= 30) target = 90
-      else if (elapsed >= 20) target = 85
-      else if (elapsed >= 10) target = 60
-      else if (elapsed >= 4) target = 45
-      else if (elapsed >= 1.5) target = 15
+      const elapse = (Date.now() - start) / 1000
+      let target = 10
+      if (elapse >= 30) target = 85
+      else if (elapse >= 20) target = 70
+      else if (elapse >= 10) target = 45
+      else if (elapse >= 4) target = 25
+      else if (elapse >= 1.5) target = 15
       const real = realProgressRef.current
-      // 有真进度：兜底上限 = 真进度（不覆盖）；无真进度：兜底上限 = 90（保留时间爬升）
-      const cap = real > 0 ? real : 90
+      // 有真进度：兜底上限 = 真进度（不覆盖）；无真进度：兜底上限 = 85（保留时间爬升）
+      const cap = real > 0 ? real : 85
       const effective = Math.min(target, cap)
       setStreamProgressState(prev => Math.max(prev, effective))
     }, 800)
     return () => clearInterval(timer)
-  }, [isStreaming])
+  }, [streamStatus])
 
   // ADR-029 P1-3: 统一存储策略 - IndexedDB 作为主存储，localStorage 仅作降级兜底
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -371,18 +404,11 @@ export function useChatMessages(): UseChatMessagesReturn {
       if (contentSignature === lastSavedContentRef.current) return
       lastSavedContentRef.current = contentSignature
 
-      // 优先写入 IndexedDB（支持大容量会话），并防抖同步到服务器（云端备份）
+      // 优先写入 IndexedDB（大容量会话）。云端 /chat/sync 的防抖触发统一收口到
+      // useChatCallbacks.updateSessionMetadata（避免两个 2s 定时器各 POST 一次 /chat/sync 竞态）。
       if (activeSessionIdRef.current && newMessages.length > 0) {
         const sid = activeSessionIdRef.current
         chatStorageService.saveMessages(sid, newMessages)
-          .then(() => {
-            // 治本：即使刷新/本地缓存失效，登录后也可从服务器恢复
-            if (syncTimerRef.current) clearTimeout(syncTimerRef.current)
-            syncTimerRef.current = setTimeout(() => {
-              chatStorageService.syncToServer(sid).catch(e =>
-                logger.warn('[useChatMessages] 云端同步失败（本地已保存，不影响使用）:', e))
-            }, 2000)
-          })
           .catch(e => logger.warn('[useChatMessages] IndexedDB save failed:', e))
       }
 
@@ -491,7 +517,7 @@ export function useChatMessages(): UseChatMessagesReturn {
     setChatError(null)
   }, [])
 
-  const sendMessage = useCallback(async (content: string, displayContent?: string, scenarioMode?: string, ragContext?: string[], model?: string) => {
+  const sendMessage = useCallback(async (content: string, displayContent?: string, scenarioMode?: string, ragContext?: string[], model?: string, skipProgressReset?: boolean) => {
     if (!content?.trim()) {
       logger.warn('[useChatMessages] ⚠️ Empty message content, ignoring send request')
       return
@@ -521,18 +547,11 @@ export function useChatMessages(): UseChatMessagesReturn {
     })
 
     setChatError(null)
-    // ── 实时进度：新发送开始，重置进度条状态 ──
-    setStreamProgressState(0)
-    realProgressRef.current = 0 // P0-6：同步重置真实进度峰值，避免上一轮真进度成为本轮兜底上限
-    setStreamChars(0)
-    setStreamStageKey('ai.chat.progress.preparing')
-    setStreamStatus('active')
-    setStreamSteps([
-      { key: 'retrieval', status: 'pending' },
-      { key: 'dialectics', status: 'pending' },
-      { key: 'generating', status: 'pending' },
-      { key: 'safety', status: 'pending' },
-    ])
+    // ── 实时进度：新发送开始，重置进度条状态（handleSendMessage 已提前 reset 过则跳过，
+    // 避免把预处理阶段已推进到 10-15% 的进度打回 0%）──
+    if (!skipProgressReset) {
+      resetStreamProgress()
+    }
     // P0-2 修复：移除直接 setIsStreaming(true)，由状态机监听器（line 128-135）统一驱动
     // chatService.sendMessageStream 内部会 transition(Streaming)，监听器自动设置 isStreaming=true
 
@@ -551,13 +570,16 @@ export function useChatMessages(): UseChatMessagesReturn {
     // ── P1 修复：sendStatus 超时兜底 — 4 分钟仍未完成则强制标记失败 ──
     // P2 修复（240s 超时与正常完成竞态）：sendSettled 在流正常结束（chunk.done）/
     // 非流式降级成功时同步置 true；超时回调先检查该标志，避免「已收到真实回复却仍追加超时错误」。
+    // 注意：该定时器同时是「整轮（SSE 已接收 → 回复落定）挂死」的看门狗，收到首个分片后不得清除，
+    // 只有本轮真正落定（done/降级成功/报错）才清除；否则悬挂流将永远停在 sending/sent 而无兜底。
     let sendSettled = false
     const sendStatusTimerId = setTimeout(() => {
       logger.warn('[useChatMessages] ⏰ sendStatus timeout fallback triggered (240s)')
       // 流已正常结束（或降级成功）→ 不再注入超时错误，防止超时错误与真实回复并存
       if (sendSettled) return
       const currentMsg = messagesRef.current.find(m => m.id === userMessage.id)
-      if (currentMsg && currentMsg.sendStatus === 'sending') {
+      // 240s 未落定：无论消息仍为 sending 还是已被 onAccepted 提前切到 sent，都判定本轮超时失败
+      if (currentMsg && currentMsg.sendStatus !== 'failed') {
         updateMessage(userMessage.id, { sendStatus: 'failed' })
         addMessage({
           id: `error-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
@@ -568,6 +590,15 @@ export function useChatMessages(): UseChatMessagesReturn {
         })
       }
     }, 240_000)
+
+    // ── 用户消息发送态：服务端已接收（SSE 建立/首个事件）即切 'sent'，不再等整段回复结束 ──
+    let userSettled = false
+    const markUserSented = () => {
+      if (userSettled) return
+      userSettled = true
+      // 只切发送态，不清 240s 看门狗：首个分片到达 ≠ 本轮已落定，流悬挂时兜底仍须触发
+      updateMessage(userMessage.id, { sendStatus: 'sent' })
+    }
 
     // P1 并发锁：进入流式主体前置位，finally 复位（保证任何退出路径都释放）
     streamingRef.current = true
@@ -600,16 +631,20 @@ export function useChatMessages(): UseChatMessagesReturn {
         for await (const chunk of chatService.sendMessageStream(content.trim(), history, true, {
           scenarioMode, ragContext, model,
           clientSessionId: activeSessionIdRef.current || undefined,
+          // SSE 建立即把用户消息从「发送中」切到「已发送」（此前在整段回复结束后才切）
+          onAccepted: markUserSented,
         })) {
           if (chunk.done) {
             // P2 修复：流正常结束即视为已落定，立刻清除超时兜底，避免结构化解析期间
             // 240s 定时器误触发，导致「超时错误气泡 + 真实回复」同时出现。
             sendSettled = true
             clearTimeout(sendStatusTimerId)
-            applyProgress(100, 'done')
+            applyProgress(100, 'done', undefined, true)
             setStreamStatus('done')
             break
           }
+          // 收到任一非结束分片 = 服务端确实在推进，兜底切态（防 onAccepted 未被调的降级场景）
+          markUserSented()
           // 思考步骤事件不追加到对话内容（仅转发到侧栏）
           if (!chunk.step) {
             fullContent += chunk.content
@@ -635,7 +670,7 @@ export function useChatMessages(): UseChatMessagesReturn {
 
           // 实时进度（后端通过 type=progress 事件发送）
           if (chunk.progress) {
-            applyProgress(chunk.progress.percent, chunk.progress.stage, chunk.progress.chars)
+            applyProgress(chunk.progress.percent, chunk.progress.stage, chunk.progress.chars, true)
           }
 
           updateMessage(assistantMessageId, {
@@ -678,8 +713,9 @@ export function useChatMessages(): UseChatMessagesReturn {
           })
           // 实时进度：非流式响应返回，视为完成
           sendSettled = true
+          markUserSented()
           clearTimeout(sendStatusTimerId)
-          applyProgress(100, 'done')
+          applyProgress(100, 'done', undefined, true)
           setStreamStatus('done')
         } catch (fallbackError) {
           // 流式和非流式均失败
@@ -703,6 +739,14 @@ export function useChatMessages(): UseChatMessagesReturn {
 
       // 统一处理结果
       if (!hasError) {
+        // 暂停发生在首个内容分片之前：不保留空白 assistant 占位（否则留下无内容气泡，
+        // 且其 action bar 永不出现「重新生成」入口，用户无法恢复）
+        if (userPausedRef.current && fullContent.trim().length === 0) {
+          removeMessage(assistantMessageId)
+          clearTimeout(sendStatusTimerId)
+          markUserSented()
+          return
+        }
         // 流式结束后用「统一五级解析」生成最终配方（与消息渲染同一口径），供消息内卡片显示
         // 注：message.formulas 声明为旧内联形状，此处沿用 any[] 以兼容既有赋值（既有类型不一致，不在本次范围）
         let finalFormulas: any[] = []
@@ -726,7 +770,7 @@ export function useChatMessages(): UseChatMessagesReturn {
         captureFormulasFromReply(fullContent, assistantMessageId, finalFormulas)
 
         clearTimeout(sendStatusTimerId)
-        updateMessage(userMessage.id, { sendStatus: 'sent' })
+        markUserSented()
 
         // ── 写入 EventLog（append-only） ──
         chatEventLog.append('user/message', userMessage)
@@ -992,6 +1036,8 @@ export function useChatMessages(): UseChatMessagesReturn {
     streamStatus,
     streamSteps,
     setStreamProgress: applyProgress,
+    resetStreamProgress,
+    getMessages: () => messagesRef.current,
     /** 设置当前会话 ID（用于持久化）— P0：切换是所有路径的底层收口，切 ref 前先 abort 旧流并冲刷保存 */
     setActiveSessionId: (id: string | null) => {
       const prevId = activeSessionIdRef.current

@@ -2,6 +2,7 @@
  * iPhone 13 真机视口截图（登录态）— 供 Lead 逐页视觉评估
  * 用法: node scripts/capture-mobile-views.mjs
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +56,7 @@ async function login() {
     try {
       await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.fill('#rhine-username', 'admin');
-      await page.fill('#rhine-password', 'admin123');
+      await page.fill('#rhine-password', resolveGatePassword());
       await page.click('button[type="submit"]');
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
       await page.waitForTimeout(1500);

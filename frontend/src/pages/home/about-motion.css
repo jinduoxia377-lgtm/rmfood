@@ -13,46 +13,63 @@
  */
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   C1 · reveal 换 Apple spring + 加大位移
-   原始（HomePage.css）：translateY(12px) + opacity/transform .5s ease-out，偏温吞。
-   升级：translateY(20px) 起手 + opacity .7s var(--ease-out)（干净收尾）
-        + transform .7s var(--ease-spring)（decelerate 带一丝回弹），浮现更利落。
-   ═══════════════════════════════════════════════════════════════════════════════ */
-.hp-section .hp-reveal {
-  transform: translateY(20px);
-  transition:
-    opacity 0.7s var(--ease-out),
-    transform 0.7s var(--ease-spring);
-}
-.hp-section .hp-reveal.hp-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
+   C1 / C2 · 已退役（2026-12）—— reveal 与 stagger 统一走 HomePage.css
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   C2 · 补齐 stagger 到 delay-6
-   HomePage.css 只定义到 delay-3(0.24s)；GraphDepth 第 4–6 张卡用的 delay-4/5/6 此前
-   无对应 CSS → 回退 0 延迟「一齐蹦出」。此处补齐，形成逐张涟漪式入场。
+   这里原先把 reveal 覆盖成 translateY(20px) + 0.7s var(--ease-spring)，
+   并把 delay-4/5/6 拉到 0.32 / 0.4 / 0.48s。
+
+   问题：本页 <main> 里既有 .hp-section 内的 reveal，也有 section 外的 reveal。
+   前者吃这套覆盖（0.7s / 20px / spring），后者吃 HomePage.css 的
+   0.6s / 16px / --ease-rise —— 同一页两种浮现手感。
+
+   HomePage.css 那条 600ms / 16px / --ease-rise 是带论证定下来的
+   （「320ms + 8px 不是快，是位移幅度与区块尺度失配」「200ms 以下配大位移会拖影」），
+   而且 delay-1…6 现已由 HomePage.css 全量定义（上限 320ms），本文件不必再补 C2。
+
+   所以两块整体删除：去掉覆盖即恢复全局值，不需要反向声明。
    ═══════════════════════════════════════════════════════════════════════════════ */
-.hp-section .hp-reveal-delay-4 { transition-delay: 0.32s; }
-.hp-section .hp-reveal-delay-5 { transition-delay: 0.4s; }
-.hp-section .hp-reveal-delay-6 { transition-delay: 0.48s; }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    C3 · 卡片 / 交互件 spring + 按压 + focus 光晕
    hp-card：hover 曲线换 Apple spring，补 :active 按压（位移 ≤4px、scale ≥0.995，克制）。
    按压位移 ≤4px、scale ≤0.97，符合系统克制原则。focus 光晕走 bg-canvas+primary 双环（可达性）。
    ═══════════════════════════════════════════════════════════════════════════════ */
-/* 卡片：transition 换 Apple spring 曲线 */
-.hp-section .hp-card {
+/* 卡片：已退役（2026-12）—— 交回 HomePage.css 的 .hp-card
+   这里原先把 .hp-card 的 transition 换成 Apple spring（--duration-apple-normal）
+   并加了 .hp-card:active 按压。
+
+   两个问题：
+   1) 它把 .hp-card.hp-reveal 的浮现过渡整个替换掉了 —— 卡片的 transform 走
+      0.2s spring，而页面其余 reveal 走 0.6s --ease-rise。实测首页 27 个 reveal
+      元素全是 0.6s，关于页却有 14 张卡是 0.2s，同一页两套手感。
+   2) 本页 .hp-card 多数是不可点的 <div>（证据分级/数据来源/图谱深度）。
+      给不可点的卡加 :active 按压 = 伪造 affordance。
+      首页 HomePage.css:217 已经写明这条纪律：hover/active 只给 a / button。
+
+   删掉即回到 HomePage.css 的 .hp-card（颜色 240ms --ease-rise、transform 120ms
+   spring），与首页完全一致。
+
+   ⚠️ 但删掉后发现更深一层问题：.hp-card 的过渡列表里**没有 opacity**。
+   而本页 14 张卡本身同时是 reveal 目标（.hp-card.hp-reveal），于是
+   卡片的 opacity 0→1 是**瞬间跳变**，周围内容却在 600ms 里淡入 ——
+   观感是「卡片啪一下出现」。首页没有这个组合（首页带 hp-reveal 的是
+   .hp-df-card，不是 .hp-card），所以首页扫描 27 个 reveal 全是 0.6s 没暴露它。
+
+   下面这条只给「同时是 reveal 目标」的卡片补 opacity/transform 的 reveal 时长，
+   颜色仍走 .hp-card 的 240ms。 */
+.hp-section .hp-card.hp-reveal {
   transition:
-    border-color var(--duration-apple-normal) var(--ease-apple-standard),
-    transform var(--duration-apple-normal) var(--ease-apple-spring),
-    box-shadow var(--duration-apple-normal) var(--ease-apple-standard);
+    opacity 600ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+    transform 600ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+    border-color 240ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
+    background-color 240ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1));
 }
-/* 按压：轻微回落缩放，物理反馈 */
-.hp-section .hp-card:active {
-  transform: translateY(-1px) scale(0.995);
+
+/* 可点的卡按压仍要「立刻」有反馈：按下不能等 600ms。
+   对应上面四条（opacity / transform / border-color / background-color）。 */
+.hp-section a.hp-card.hp-reveal:active,
+.hp-section button.hp-card.hp-reveal:active {
+  transition-duration: 600ms, 120ms, 240ms, 240ms;
 }
 
 /* 主 CTA：按压 scale(.97) + spring 回弹 */

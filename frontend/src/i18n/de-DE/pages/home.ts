@@ -12,12 +12,20 @@ export default {
       ariaBrand: 'RMFOOD — zurück zur Startseite',
       links: {
         about: 'Über uns',
-        platform: 'Funktionen',
-        innovation: 'F&E-Innovation',
+        /* 2026-12 Navigation überarbeitet: die beiden Produkt-Links wurden durch zwei
+           Datenbestand-Einträge ersetzt. /platform und /innovation bleiben bestehen
+           und stehen weiterhin in der Footer-Spalte. */
+        peptides: 'Aktive Peptide',
+        herbs: 'Medizin & Lebensmittel',
         data: 'Datenressourcen',
         stories: 'Highlights',
         /* Newsroom: 6. Eintrag der Hauptnavigation + Footer nutzen denselben Key (02-frontend §2.2) */
         news: 'Aktuelles',
+        /* Bleiben für constants/footerNav.ts (Footer-Spalte „Produkte" verweist
+           weiterhin auf /platform und /innovation) und für die i18n-Tests.
+           Die Hauptnavigation nutzt sie seit der Überarbeitung 2026-12 nicht mehr. */
+        platform: 'Funktionen',
+        innovation: 'F&E-Innovation',
       },
       promotion: 'Landingpage',
       enterPlatform: 'Plattform betreten',
@@ -37,9 +45,16 @@ export default {
     /* Drei Akte. Wie auf /about-platform: römische Ziffern in lateinischen Sprachen
        (Hero = I, ohne Marke), da ein einzelnes CJK-Zeichen nicht übersetzbar ist. */
     acts: {
-      evidence: { mark: 'II' },
-      craft: { mark: 'III' },
-      together: { mark: 'IV' },
+      evidence: { mark: 'II', label: 'Belege' },
+      craft: { mark: 'III', label: 'Methode' },
+      together: { mark: 'IV', label: 'Fachwelt' },
+      railLabel: 'Kapitelnavigation',
+      subs: {
+        pillars: 'Fähigkeiten',
+        pipeline: 'Pipeline',
+        engines: 'Engines',
+        workbench: 'Workbench',
+      },
     },
     hero: {
       eyebrow: 'RMFOOD · Rezeptur-Designplattform',
@@ -92,6 +107,19 @@ export default {
       legendSynergy: 'Kombinationssynergie (Literaturforschung)',
       synergyTag: 'Kombinationssynergie · Literatur',
       evidanceLabel: 'Literatur: ',
+      evidenceToggleOpen: 'Belege ansehen',
+      evidenceToggleClose: 'Belege ausblenden',
+      evidenceTitle: 'Worauf diese Relation beruht',
+      evidenceRelationLabel: 'Relationstyp',
+      evidenceRelationValue: 'Kombinationssynergie (combination_synergy)',
+      evidenceLevelLabel: 'Evidenzstufe',
+      evidenceLevelValue: 'Peer-reviewter Forschungsartikel · Abstract-Ebene',
+      evidenceSourceLabel: 'Quelle',
+      evidenceCompoundsLabel: 'Fallbeispiel-Verbindungen (TCMSP-Cross-Search · OB / DL)',
+      evidenceNote:
+        'Die Relation ist eine in der Literatur berichtete Kombinationssynergie. Sie belegt weder direkte ' +
+        'Bindung noch Wirksamkeit oder therapeutische Aussagen; auf der Startseite wird derzeit nur diese ' +
+        'eine geprüfte Relation gezeigt.',
     },
     },
     about: {
@@ -119,18 +147,26 @@ export default {
       items: [
         {
           title: 'Multiquellige Wissensfusion',
+          en: 'Multi-source Knowledge Fusion',
+          sub: 'Mehrquellig, einheitlich verwaltet',
           desc: 'Integriert Heilkräuter, bioaktive Peptide, Wissensgraphen und regulatorische Standards zu einer soliden Forschungsbasis.',
         },
         {
           title: 'Präzise Inhaltsstoffberechnung',
+          en: 'Precise Composition Accounting',
+          sub: 'Stickstofffaktoren, exakte Verhältnisse',
           desc: 'Theoretische Berechnung von Nähr- und Wirkstoffen mit präzisen Stickstoffumrechnungsfaktoren für quantifizierbare Verhältnisse.',
         },
         {
           title: 'Mehrzieloptimierung',
+          en: 'Multi-objective Optimization',
+          sub: 'Abwägungen, erklärbar',
           desc: 'Sucht eine Mehrziel-Lösungsmenge über Formulierungsziele, Sicherheit, Kosten und Schmackhaftigkeit hinweg und liefert interpretierbare, iterierbare Pläne.',
         },
         {
           title: 'Evidenzbasierte F&E-Berichte',
+          en: 'Evidence-based Reports',
+          sub: 'Begründung, Mechanismen, Kontraindikationen',
           desc: 'Jun-Chen-Zuo-Shi-Begründung + moderne Wirkmechanismen + Eignung und Kontraindikationen für interpretierbare Berichte.',
         },
       ],
@@ -169,17 +205,17 @@ export default {
         { input: 'Prüfdaten und Chargenaufzeichnungen', output: 'Quantifizierte Kennzahlen für ein Analysezertifikat (COA)', form: 'COA-Kennzahlenblatt' },
         { input: 'Daten der gesamten Kette, Evidenzkette und Quellenangaben', output: 'Strukturierter Bericht für wissenschaftliche Begutachtung und Patententwurf', form: 'Strukturierter F&E-Bericht' },
       ],
-      enginesTitle: 'Sieben Optimierungs-Engines, automatisch vom vereinheitlichten Scheduler gewählt',
+      enginesTitle: 'Sechs Optimierungs-Engines, automatisch vom vereinheitlichten Scheduler gewählt',
       enginesLead:
-        'Die Engines konkurrieren um die Zielfunktion; jedes Ergebnis kommt mit mechanistischer Begründung ' +
-        'und wiederholbarem Aufrufprotokoll.',
+        'Sechs Engines konkurrieren um die Zielfunktion; Position 07 ist die Scheduler-Ebene, keine siebte Engine. ' +
+        'Jedes Ergebnis kommt mit mechanistischer Begründung und Quellenangabe.',
       enginesEyebrow: 'Optimierungs-Engine',
       /* Verteilungsschema-Untertitel. Gleiches Muster wie hero.motifCaption:
          was es ist → was die Marken kodieren → "(schematisch, keine Realdaten)".
          1→6, nicht 1→7: Position 07 IST die Scheduler-Ebene. */
       enginesFigcaption:
         'Verteilungsschema · gefüllt = Scheduler-Ebene, hohl = nachgelagerte Engines (schematisch, keine Realdaten)',
-      algorithmsHeading: '7 Optimierungsalgorithmen',
+      algorithmsHeading: '6 Optimierungs-Engines + Scheduler',
       algorithms: [
         'Genetischer Algorithmus (GA)',
         'NSGA-III hochdimensional',
@@ -188,6 +224,15 @@ export default {
         'Neurale Architektursuche',
         'Hybride MILP',
         'Vereinheitlichter Scheduler + Bandit',
+      ],
+      tradeoffLabel: 'Abwägung: ',
+      tradeoffs: [
+        'Starke globale Exploration, wenn der Raum unstetig ist und viele lokale Optima hat; der Preis sind langsame Konvergenz und Parameterempfindlichkeit.',
+        'Bei drei oder mehr Zielen liefert es eine Front von Lösungen statt eines Optimums; der Preis ist, dass ein Mensch in dieser Front auswählen muss.',
+        'Höchste Stichprobeneffizienz, wenn jede Bewertung teuer ist (ein Modelllauf); der Preis ist deutlicher Verlust bei steigender Dimensionalität.',
+        'Stetige Konvergenz und gleichmäßige Verteilung auf kontinuierlichen Variablen; der Preis ist, dass diskrete Entscheidungen zuerst kontinuierlich kodiert werden müssen.',
+        'Ein Surrogatmodell ersetzt viele Probeläufe und filtert den Architekturraum schnell; der Preis ist die Abhängigkeit von Trainingsbudget und Datenmenge.',
+        'Harte Nebenbedingungen wie Verhältnisgrenzen und ganzzahlige Anteile gehen direkt ins Modell, mit beweisbar optimalem Ergebnis; der Preis ist langsameres Lösen bei großen Instanzen.',
       ],
       /* Bildtafel-Untertitel. Gleiche Regel wie hero.motifCaption. */
       plateCaption:
@@ -199,6 +244,10 @@ export default {
       eyebrow: 'Datenressourcen',
       title: 'Ein quantifizierbares, autoritatives Datenfundament',
       lead: 'Einheitliche Verwaltung multiquelliger, heterogener Daten liefert nachverfolgbare Grundlagen für Rezepturkonstruktion, Wirkmechanismen und Konformitätsprüfung.',
+      groupLabel: 'Nach Quelle filtern',
+      groupAll: 'Alle',
+      groupStatutory: 'Amtliche Kataloge & Normen',
+      groupOwn: 'Plattformeigene Daten',
       gradingNote:
         'Jeder Eintrag ist nach Bestätigungsgrad klassifiziert: literaturgestützt / PubMed-geprüft / synthetisch, unbestätigt (synthetische Einträge werden nicht zum Training verwendet).',
       gradingLink: 'Evidenzstufen und Umfang ansehen',
@@ -209,6 +258,12 @@ export default {
       limitLabel: 'Grenze',
       staticRowSnap: 'Stater Stand: keiner Echtzeitquelle für diese Zeile',
       officialPlatformCount: '{{count}} auf der Plattform markiert',
+      tableToggleOn: 'Tabellenansicht',
+      tableToggleOff: 'Kartenansicht',
+      tableCaption: 'Datenbasis-Ledger (Tabelle)',
+      tableColItem: 'Eintrag',
+      tableColValue: 'Wert',
+      tableColScope: 'Definition',
       scopes: [
         'TCMSP-Arzneipflanzen-Aufzeichnungen (tcm_herbs), nach Datenbankeinträgen gezählt.',
         'DFBP-Peptid-Aufzeichnungen gesamt (bioactive_peptides); einschließlich literaturgestützt, PubMed-geprüft und synthetisch, unbestätigt.',
@@ -288,21 +343,29 @@ export default {
       eyebrow: 'System-Oberfläche',
       title: 'Eine Oberfläche, auf der Daten und Entscheidungen gleichermaßen nachprüfbar sind',
       lead: 'Screenshots der System-Oberfläche. Jedes Bild zeigt nur die Gestalt und den Aufbau des Schirms; die Zahlen im Bild sind beispielhaft, keine realen Geschäftsdaten.',
+      zoom: 'Vergrößern',
+      dialogClose: 'Schließen',
+      notesLabel: 'Aufbau des Screens',
+      notesNav: 'Linke Navigation: dieselben Funktionsbereiche in allen drei Screens (Übersicht / Rezepturen / Fallbibliothek / Entwicklerwerkzeuge).',
+      notesBar: 'Obere Leiste: globale Suche, Benachrichtigungen, Theme- und Sprachwechsel, Kontomenü.',
       items: [
         {
           name: 'KI-Assistent · Formulierungsdialog',
           alt: 'Screenshot des KI-Assistenten: links die Systemnavigation, rechts der Formulierungsdialog mit Eingabefeld; die Zahlen sind Beispieldaten.',
           desc: 'Zutaten, Verhältnisse und Verfahren im Dialog nachfragen; Antworten bleiben im selben Verlauf.',
+          body: 'Hauptbereich: Dialogverlauf zur Rezeptur und Eingabefeld; rechts Zähler zur Rezepturgenerierung und Aktivität.',
         },
         {
           name: 'Formeln · Rezeptur & Versionen',
           alt: 'Screenshot der Formelübersicht: links die Systemnavigation, rechts die Formelliste mit Zutatenzahl, Version und Status; die Zahlen sind Beispieldaten.',
           desc: 'Formeln nach Name und Status suchen und Rezeptur, Version sowie Freigabestand prüfen.',
+          body: 'Hauptbereich: Rezepturliste mit Filtern; jede Zeile trägt Inhaltsstoffanzahl, Version und Freigabestatus.',
         },
         {
           name: 'Fallbibliothek · Referenzformeln',
           alt: 'Screenshot der Fallbibliothek: links die Systemnavigation, rechts Kategoriefilter, Kennzahlenkarten und ein Raster von Fallkarten; die Zahlen sind Beispieldaten.',
           desc: 'Frühere Formulierungsfälle durchsehen, nach Kategorie filtern und zum Lesen öffnen.',
+          body: 'Hauptbereich: Kategoriefilter, Statistik-Karten und ein Raster mit Fallkarten.',
         },
       ],
     },
@@ -312,6 +375,8 @@ export default {
       lead: 'Meilensteine, Produktveröffentlichungen, regulatorische Hinweise und Forschungskooperationen – jeder Beitrag ist ein veröffentlichter Artikel der Redaktion.',
       viewAll: 'Alle News',
       empty: 'Die Redaktion bereitet die ersten Beiträge vor – schauen Sie bald wieder vorbei.',
+      loadError: 'Meldungen konnten nicht geladen werden (die API antwortet nicht). Das heißt nicht, dass keine Beiträge vorliegen.',
+      retry: 'Erneut versuchen',
       readingMinutes: '{{count}} Min. Lesezeit',
     },
     stories: {
@@ -321,7 +386,7 @@ export default {
         {
           tag: 'Inhaltsstoff-Forschung',
           title: 'Katalog lebensmittelbasierter bioaktiver Peptide',
-          desc: 'Auf Basis von 11.660 DFBP-Datensätzen systematische Aufbereitung von Peptidsequenzen und Bioaktivität zur Unterstützung der Wirkstoffauswahl.',
+          desc: 'Auf Basis von 11.730 DFBP-Datensätzen systematische Aufbereitung von Peptidsequenzen und Bioaktivität zur Unterstützung der Wirkstoffauswahl.',
         },
         {
           tag: 'Konformitätsprüfung',
@@ -345,6 +410,7 @@ export default {
         'Datenressourcen und algorithmischen Fähigkeiten der RMFOOD-Plattform gemeinsame Forschung und wissenschaftliche ' +
         'Kooperation zu betreiben und so die wissenschaftliche Fundierung und Standardisierung funktioneller Lebensmittel voranzutreiben.',
       enterPlatform: 'Plattform betreten',
+      enterPlatformHint: 'Bereits freigeschaltet? Direkt zur Plattform',
       form: {
         note:
           'Diese Plattform ist ein unterstützendes Werkzeug für Rezeptur-F&E. Dieses Formular dient der Aufnahme von ' +
@@ -446,7 +512,7 @@ export default {
       websiteDescription: 'KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie',
       appName: 'RMFOOD KI-Rezeptur-F&E-Plattform',
       appDescription:
-        'Eine KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie, die autoritative Datenquellen wie TCMSP, DFBP und Wissensgraphen integriert, mit 7 Optimierungsalgorithmen und 5 Synergiemechanismen unter einem vereinheitlichten Scheduler.',
+        'Eine KI-Rezeptur-F&E-Plattform für Arznei-Lebensmittel-Homologie, die autoritative Datenquellen wie TCMSP, DFBP und Wissensgraphen integriert, mit 6 Optimierungs-Engines plus einem vereinheitlichten Scheduler und 5 Synergiemechanismen.',
       featureList: [
         'Multiquellige Wissensfusion',
         'KI-gestützte Rezepturkonstruktion',

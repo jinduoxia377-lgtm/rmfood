@@ -3,12 +3,20 @@
  *
  * UI copy only. Herb records come from the RMCHM library in Chinese; the page
  * footer states that field values are shown in their original language.
+ *
+ * Editorial redesign (2026-12-24) adds: masthead eyebrow/composition/caveat,
+ * the three-tag legend, the browse-view switch, the 54-category rail
+ * expand/collapse, the result bar and the bottom data notes.
  */
 export default {
   herbCatalog: {
     title: 'Chinese Medicinal Herbs',
     subtitle:
       'Browse the herb library by traditional action category and inspect nature, meridian tropism, actions, medicinal part and food-homology status. Search by Chinese name, pinyin or Latin name.',
+    eyebrow: 'RMFOOD · HERB INDEX',
+    composition: 'RMCHM herb library · {{count}} action categories',
+    caveat:
+      'Categories and tags serve browsing and retrieval only. They are not therapeutic conclusions or prescribing advice; the page shows only fields present in the data source.',
     statCategories: 'Action categories',
     statItems: 'Herb entries',
     statFoodHomology: 'Food homology',
@@ -23,17 +31,62 @@ export default {
     clearSearch: 'Clear search',
     filterAll: 'All',
     filterLabel: 'Filter by action category',
-    filterFoodHomology: 'Food-homology only',
+    viewLabel: 'Browse mode',
+    viewByCategory: 'By action category',
+    viewByFoodHomology: 'Food homology',
+    foodHomologyTitle: 'Food-homology herbs',
+    expandCategories: 'All categories {{count}}',
+    collapseCategories: 'Collapse categories',
     categoryOverviewTitle: 'Browse by action category',
     categoryOverviewDesc: 'Pick a category to see its herbs, or search for a specific herb directly.',
     browseCategory: 'Browse category',
+    dirCount: '{{count}} entries',
+    sectionCount: '{{count}} categories',
     searchResultTitle: 'Search results',
+    resultCountAll: '{{count}} herbs · {{categories}} action categories',
+    resultCountFiltered: '{{name}} · {{count}} entries',
+    resultCountQuery: 'Search "{{query}}" · {{count}} entries',
+    loadingCatalog: 'Loading the catalog…',
+    searching: 'Searching…',
+    notesJump: 'Data notes ↓',
+    clearFilters: 'Clear filters',
+    clearKeywordAction: 'Clear search',
+    backToTopList: 'Back to top',
     emptyTitle: 'No matching herbs',
     emptyDesc: 'Try another keyword, or clear the search to see all herbs.',
+    emptyDescQuery: 'No herbs match "{{query}}". Try another keyword or clear the filters.',
     clearSearchAction: 'Clear filters',
     errorTitle: 'Failed to load data',
     errorDesc: 'The herb library could not be read. Please retry.',
     retry: 'Retry',
+    // ── Masthead legend: three retrieval tags ──
+    legendTitle: 'Entry tag legend',
+    legendJump: 'Tag legend ↓',
+    tagLegendTitle: 'Entry tags',
+    tagLegendBody:
+      '"Food homology" and "Toxic" come from boolean fields in the data source; "Unclassified" is the fallback bucket for entries without a category. All three are retrieval tags, not safety conclusions.',
+    tagHeadLabel: 'Tag',
+    tagHeadMeaning: 'Meaning',
+    tagHeadUsage: 'How it is used on this page',
+    tagFoodHomologyDesc: 'is_food_homology = true in the data source; listed in the food-homology catalog.',
+    tagFoodHomologyUsage:
+      'Available as the filter of the "Food homology" view; it does not mean an action claim may be printed on ordinary food labels.',
+    tagToxicDesc: 'is_toxic = true in the data source; the nature or toxicity field indicates toxicity.',
+    tagToxicUsage:
+      'Shows the data-source flag only; dosage and processing requirements must be verified against a pharmacopoeia or professional reference.',
+    tagUnclassifiedDesc:
+      'category_cn is empty in the data source, so the entry cannot be assigned to an action category.',
+    tagUnclassifiedUsage:
+      'Appears last in the category rail and in the directory as a fallback bucket.',
+    // ── Bottom data notes ──
+    dataNotesTitle: 'Data notes',
+    dataNotesToggle: 'Read scope and field notes',
+    dataNotesScopeTitle: 'Dataset scope',
+    dataNotesScope:
+      'This catalog covers {{total}} herbs from the RMCHM library, grouped into {{categories}} action categories by category_cn in the data source. Entries without a category fall into "Unclassified" and are listed last.',
+    dataNotesFieldsTitle: 'Field conventions',
+    dataNotesFields:
+      'Only fields present in the data source are shown; missing fields are not filled in. Where the "actions" field is identical to the "nature" field it is treated as missing and the list card falls back to nature. Compound, target and disease counts come from live detail queries, not from the redundant rmchm_herbs columns.',
     groupFact: 'Basic information',
     groupQuality: 'Nature & actions',
     groupEvidence: 'Research data',

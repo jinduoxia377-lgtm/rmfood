@@ -30,6 +30,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionLayout } from './home/SectionLayout';
+import { AboutRail } from './home/AboutRail';
 import { AboutSection } from './home/sections/AboutSection';
 import { IngredientSearchSection } from './home/sections/IngredientSearchSection';
 import { EvidenceGradingSection } from './home/sections/EvidenceGradingSection';
@@ -81,10 +82,16 @@ function ActIntro({ name }: { name: ActName }) {
   );
 }
 
-/** 幕容器：把若干 section 收拢为一幕，附幕引。 */
+/** 幕容器：把若干 section 收拢为一幕，附幕引。
+ *  id / data-act 是章回轨的锚点与判定依据（AboutRail 按 id 取元素、按 data-act 认领）。
+ *  五幕必须与 AboutRail.tsx 的 ACT_KEYS 一一对应，改一处要改另一处。 */
 function Act({ name, children }: { name: ActName; children: ReactNode }) {
   return (
-    <div className={`hp-about-act hp-about-act--${name}`}>
+    <div
+      className={`hp-about-act hp-about-act--${name}`}
+      id={`hp-about-act-${name}`}
+      data-act={name}
+    >
       <ActIntro name={name} />
       {children}
     </div>
@@ -165,9 +172,16 @@ export default function AboutPlatformPage() {
   return (
     <>
       <HomeSEO seoPath="/about-platform" />
-      <SectionLayout>
+      <SectionLayout className="hp-about">
+        {/* 章回轨放在 <main> 内部：字号/颜色令牌的作用域是 :is(#hp-main, .lp-root, .sf-root)，
+            挂到 main 外面时 --fs-caption 未定义，标签会退回根字号 16px（首页实测记录）。 */}
+        <AboutRail />
         {/* 起·我们从哪来 —— Hero 典籍宣言即开篇，不加幕引 */}
-        <div className="hp-about-act hp-about-act--origin">
+        <div
+          className="hp-about-act hp-about-act--origin"
+          id="hp-about-act-origin"
+          data-act="origin"
+        >
           <AboutSection />
         </div>
 

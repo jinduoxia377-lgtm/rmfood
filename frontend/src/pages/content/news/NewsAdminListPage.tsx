@@ -79,7 +79,7 @@ function formatDate(value: string | null, locale: string): string {
 
 export default function NewsAdminListPage() {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user) as { role?: string } | null;
   const role = String(user?.role ?? '').toLowerCase();

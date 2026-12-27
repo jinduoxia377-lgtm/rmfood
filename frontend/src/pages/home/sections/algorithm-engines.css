@@ -37,11 +37,72 @@
 
 /* 缁嗗垎鍓茬嚎锛氭瘡鏉?item 涓€鏉′笂杈圭嚎锛屼袱鍒楀湪鍚屼竴琛屼笂鍚勮嚜鎴愮嚎 */
 #hp-main.hp-home .hp-ae-item {
+  /* Sprint 2: the row itself is no longer the flex container - rows 01-06 wrap
+     their content in a full-width button (so the whole row is one hit target),
+     and row 07 keeps a flex wrapper for index + name + diagram. */
+  display: block;
+  padding: 0;
+  border-top: 1px solid var(--border-default);
+}
+
+/* Sprint 2: expandable engine row. 44px minimum target; the +/- sign is
+   pushed to the right edge so the row reads as one control. */
+#hp-main.hp-home .hp-ae-toggle {
   display: flex;
   align-items: baseline;
-  gap: var(--space-4);            /* 16锛?px 缃戞牸锛堝師 17 鍗?--space-apple-md锛屽叏绔欏敮涓€鑴辩綉鏍煎€硷級 */
+  gap: var(--space-4);
+  width: 100%;
+  min-block-size: 44px;
   padding: var(--space-4) 0;
-  border-top: 1px solid var(--border-default);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+#hp-main.hp-home .hp-ae-toggle:hover .hp-ae-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+#hp-main.hp-home .hp-ae-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-Apple-sm);
+}
+
+#hp-main.hp-home .hp-ae-sign {
+  flex: none;
+  margin-inline-start: auto;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+/* Trade-off note: hangs under the engine name, aligned with it (2ch index + gap). */
+#hp-main.hp-home .hp-ae-note {
+  margin: 0 0 var(--space-4);
+  padding-inline-start: calc(2ch + var(--space-4));
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body, 1.7);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+#hp-main.hp-home .hp-ae-note-label {
+  color: var(--text-tertiary, var(--text-secondary));
+}
+
+#hp-main.hp-home .hp-ae-meta-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
 }
 
 /* 搴忓彿锛氱瓑瀹芥暟瀛?+ tertiary 寮卞寲銆?-text-tertiary 鍦ㄩ儴鍒嗕富棰樹笅鏈畾涔夛紝
@@ -98,6 +159,14 @@
 @media (prefers-reduced-motion: reduce) {
   #hp-main.hp-home .hp-ae-more svg {
     transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  /* 第 07 行：名称较长时图版换到下一行整宽（原 grid 版式在 ≤767 就是「图版落到名称下方」，
+     改成 flex 后要显式允许换行，否则图版会被压成窄条）。 */
+  #hp-main.hp-home .hp-ae-meta-row {
+    flex-wrap: wrap;
   }
 }
 

@@ -152,6 +152,99 @@
   text-decoration-color: var(--color-primary-300, #A0C9B7);
 }
 
+/* ── 案例证据抽屉（Sprint 0 最小版）──
+   证据字段原来只在 title 属性里，鼠标悬停才可见；键盘用户与读屏完全拿不到。
+   现在给出可聚焦的展开按钮 + role="region" 抽屉；默认收起，不改变首屏高度。 */
+#hp-main.hp-home .hp-evidence-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  min-block-size: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-sm);
+  background: var(--bg-surface);
+  color: var(--color-primary-700, #26604C);
+  font: inherit;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  cursor: pointer;
+}
+
+#hp-main.hp-home .hp-evidence-toggle:hover {
+  background: var(--color-primary-50, #ecfdf5);
+}
+
+#hp-main.hp-home .hp-evidence-toggle__sign {
+  font-weight: 500;
+}
+
+#hp-main.hp-home .hp-case-evidence {
+  margin-top: 10px;
+  padding: 12px 14px 12px 30px;
+  max-width: 620px;
+  border-left: 2px solid var(--color-accent-700, #6D28D9);
+  border-radius: 0 var(--radius-Apple-sm) var(--radius-Apple-sm) 0;
+  background: var(--bg-surface);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-home .hp-case-evidence__list {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+#hp-main.hp-home .hp-case-evidence__list > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* 标签列只有 88px，长标签（「案例化合物（TCMSP 交叉检索 · OB / DL）」）
+   会折成三行并把右侧列表挤窄；这一行改成上下两段。 */
+#hp-main.hp-home .hp-case-evidence__row--wide {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+#hp-main.hp-home .hp-case-evidence__list dt {
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-home .hp-case-evidence__list dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-case-evidence__compounds {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+#hp-main.hp-home .hp-case-evidence__note {
+  margin: 10px 0 0;
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 767px) {
+  /* 触控目标：窄屏给足 44px；窄屏改成上下两行，避免 88px 标签列挤掉数值 */
+  #hp-main.hp-home .hp-evidence-toggle {
+    min-block-size: 44px;
+  }
+
+  #hp-main.hp-home .hp-case-evidence__list > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
 #hp-main.hp-home .hp-peptide-lab {
   position: absolute;
   right: .3%;
@@ -417,6 +510,17 @@
   #hp-main.hp-home .hp-synergy-lab {
     display: none;
   }
+}
+
+/* ── 离屏暂停（性能）──
+   首屏图版有 20+ 条无限循环动画，滚到下方区块后它们仍在合成层里跑。
+   OrvitVisual 用 IntersectionObserver 在离开视口时给根节点挂 .hp-orbit-paused。
+   选择器与上方各条 animation 声明同特异性（1 个 id + 2 个类），且写在最后，
+   因此靠层叠顺序生效，不需要 !important。 */
+#hp-main.hp-home .hp-orbit.hp-orbit-paused .home-orbit *,
+#hp-main.hp-home .hp-orbit.hp-orbit-paused .hp-orbit-case *,
+#hp-main.hp-home .hp-orbit.hp-orbit-paused .ho-halo-pulse {
+  animation-play-state: paused;
 }
 
 /* 减弱动效：移动层退场，保留静态底图；案例线与软边保持全亮可见 */

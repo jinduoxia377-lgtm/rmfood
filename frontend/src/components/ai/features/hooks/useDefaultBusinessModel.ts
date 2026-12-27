@@ -38,6 +38,47 @@ export const DEFAULT_BUSINESS_MODEL: BusinessModelType = 'formula_gpt'
 /** 后端默认模型端点（返回 {success, model_type, configured}） */
 export const DEFAULT_BUSINESS_MODEL_ENDPOINT = `${API_ENDPOINTS.AI.BASE}/models/default`
 
+// ── 模块级去重 ────────────────────────────────────────────────
+// StricMode / 多次挂载会让同页的默认模型读取并发两次（GET /ai/models/default）。
+// 用共享进行中 Promise + 2s 短缓存合并，多个组件共享同一次网络往返。
+export interface RemoteDefaultModel {
+  configured: boolean
+  model_type: string | null
+}
+let remoteDefaultModelInFlight: Promise<RemoteDefaultModel | null> | null = null
+let remoteDefaultModelCached: RemoteDefaultModel | null = null
+let remoteDefaultModelFetchedAt = 0
+const REMOTE_DEFAULT_MODEL_TTL_MS = 2_000
+
+export async function loadRemoteDefaultModel(): Promise<RemoteDefaultModel | null> {
+  if (remoteDefaultModelCached && Date.now() - remoteDefaultModelFetchedAt < REMOTE_DEFAULT_MODEL_TTL_MS) {
+    return remoteDefaultModelCached
+  }
+  if (remoteDefaultModelInFlight) return remoteDefaultModelInFlight
+  remoteDefaultModelInFlight = (async (): Promise<RemoteDefaultModel | null> => {
+    try {
+      const data = await fetchWithCsrf<{
+        success?: boolean
+        model_type?: string | null
+        configured?: boolean
+      }>(DEFAULT_BUSINESS_MODEL_ENDPOINT, { method: 'GET' })
+      const result: RemoteDefaultModel = {
+        configured: data?.configured === true,
+        model_type: data?.model_type ?? null,
+      }
+      remoteDefaultModelCached = result
+      remoteDefaultModelFetchedAt = Date.now()
+      return result
+    } catch {
+      // 未登录/后端不可用：保留本地值，不打扰用户
+      return null
+    } finally {
+      remoteDefaultModelInFlight = null
+    }
+  })()
+  return remoteDefaultModelInFlight
+}
+
 /** 类型守卫：只认白名单内的业务模型，杜绝脏数据把入口指向不存在的模块 */
 export function isBusinessModelType(value: unknown): value is BusinessModelType {
   return typeof value === 'string' && (BUSINESS_MODEL_WHITELIST as readonly string[]).includes(value)
@@ -99,11 +140,7 @@ export function useDefaultBusinessModel(): DefaultBusinessModelState {
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
-      const data = await fetchWithCsrf<{
-        success?: boolean
-        model_type?: string | null
-        configured?: boolean
-      }>(DEFAULT_BUSINESS_MODEL_ENDPOINT, { method: 'GET' })
+      const data = await loadRemoteDefaultModel()
       if (!mountedRef.current) return
       if (data?.configured && isBusinessModelType(data.model_type)) {
         // 本地值在此期间被用户改写 → 以本地为准，不覆盖

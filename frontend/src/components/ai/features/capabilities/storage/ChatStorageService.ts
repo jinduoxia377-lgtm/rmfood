@@ -53,6 +53,26 @@ export interface ChatStorageCapability {
   /** 从云端恢复全部会话快照（跨设备） */
   restoreFromServer(): Promise<number>
 
+  /**
+   * 批量同步本地全部会话到云端（R5）。
+   *
+   * 按「单批估算 ≤4MB、单条 ≤256KB」分批多次 POST /chat/sync（后端按 session id upsert，
+   * 多次分批安全）。单条超 256KB 的会话先裁剪（保留最近消息 + metadata.truncated 标记），
+   * 裁剪后仍超限/被后端拒绝/被 200 条上限淘汰的会话记入本地「未同步列表」并广播事件。
+   *
+   * @param options.force 为 true 时忽略增量水位，同步全部本地会话
+   */
+  syncAllToServer(options?: { force?: boolean }): Promise<SyncAllResult>
+
+  /** 读取本地「未同步列表」（云端备份缺失的会话，UI 可据此展示提示条） */
+  getUnsyncedSessions(): UnsyncedSession[]
+
+  /**
+   * 订阅同步完整性事件（服务层不直接依赖 UI/toast，由 UI 层决定 toast 或提示条）。
+   * 返回取消订阅函数。
+   */
+  onSyncNotice(listener: (notice: SyncNotice) => void): () => void
+
   /** 记录删除墓碑：标记会话 id 已被本地删除（restoreFromServer 据此跳过，防云快照复活） */
   recordDeletedSession(sessionId: string): void
 
@@ -82,12 +102,104 @@ export interface SessionSummary {
   lastMessage: string
 }
 
+/**
+ * 同步拒绝原因（与后端 backend/app/api/chat.py 的 _SYNC_REJECT_* 稳定枚举对齐）。
+ * `client_too_large` 为前端本地裁剪后仍超单条上限、未上传的本地原因。
+ */
+export type SyncRejectReason =
+  | 'too_large_single'
+  | 'snapshot_total_limit'
+  | 'snapshot_session_limit'
+  | 'invalid'
+  | 'inactive_deleted'
+  | 'client_too_large'
+
+/** 一条被拒绝/跳过的会话（后端 rejected 明细同构：id/reason/bytes） */
+export interface SyncRejection {
+  id: string | null
+  reason: SyncRejectReason | string
+  bytes?: number
+}
+
+/** 本地「未同步列表」条目：会话仍保存在本设备，但云端备份缺失 */
+export interface UnsyncedSession {
+  id: string
+  title: string
+  reason: SyncRejectReason | string
+  bytes?: number
+  /** 记录时间戳（ms），用于淘汰最旧条目 */
+  at: number
+}
+
+/** 批量同步结果 */
+export interface SyncAllResult {
+  /** 本次确认写入云端的会话数 */
+  synced: number
+  /** 被拒绝/跳过的会话（后端 rejected + 本地 client_too_large） */
+  rejected: SyncRejection[]
+  /** 实际发出的 POST 批次数 */
+  batches: number
+  /** 同步结束后的未同步列表快照 */
+  unsynced: UnsyncedSession[]
+}
+
+/** 同步完整性事件（服务层 → UI 层的轻量事件，避免服务层直接 import toast/UI） */
+export type SyncNotice =
+  | {
+    type: 'restore_incomplete'
+    /** 未能恢复的会话数（= rejected.length，兼容旧 dropped 字段） */
+    dropped: number
+    /** 本地实际恢复的会话数 */
+    restored: number
+    rejected: SyncRejection[]
+    /** 恢复的会话中「只恢复了最近消息」的条数（快照 metadata.truncated 标记） */
+    truncated: number
+  }
+  | {
+    type: 'sync_skipped'
+    unsynced: UnsyncedSession[]
+  }
+
+/** 单会话快照构建结果（裁剪前后计数用于日志/诊断） */
+interface BuiltSessionSnapshot {
+  title: string
+  snapshot: Record<string, unknown>
+  bytes: number
+  trimmed: boolean
+  originalMessageCount: number
+  keptMessageCount: number
+}
+
+/** 待分批上传的快照 */
+interface PendingSnapshot {
+  summary: SessionSummary
+  snapshot: Record<string, unknown>
+  bytes: number
+}
+
 const CACHE_TTL_MS = 5 * 60 * 1000 // 5分钟缓存有效期
 // P0-8 删除墓碑：记录「本地已删除」的会话 id，restoreFromServer 据此跳过，
 // 防止云端 /chat/sync 快照把用户已删会话复活（后端 is_active 过滤由后端任务负责，此处前端防御）。
 const DELETED_SESSIONS_KEY = 'rmfood_chat_deleted_sessions_v1'
 // 墓碑上限：防止无限膨胀（超出按删除时间淘汰最旧）
 const MAX_DELETED_TOMBSTONES = 1000
+
+// ===== R5 云端快照完整性（分批上传 + 未同步列表）=====
+/** 后端单条会话快照上限，与 backend/app/api/chat.py `_SYNC_SNAPSHOT_MAX_SESSION_BYTES` 对齐 */
+export const SYNC_SNAPSHOT_MAX_SESSION_BYTES = 256 * 1024
+/**
+ * 单批上传估算上限 4MB：后端对「单次请求」整体上限 5MB，留 1MB 余量给 JSON 包装与字段差异。
+ * 后端按 session id upsert，多批 POST 安全；不再把所有会话塞进一次请求。
+ */
+export const SYNC_SNAPSHOT_BATCH_BYTES = 4 * 1024 * 1024
+/** 本地「未同步列表」持久化键（只存元数据，不存消息内容） */
+const UNSYNCED_SESSIONS_KEY = 'rmfood_chat_unsynced_sessions_v1'
+/** 未同步列表上限：防止 localStorage 无限膨胀（超出按记录时间淘汰最旧） */
+const MAX_UNSYNCED_SESSIONS = 200
+/** 批量同步增量水位（上次全量/增量同步完成时间） */
+const FULL_SYNC_AT_KEY = 'rmfood_chat_full_sync_at_v1'
+/** 单条消息内容被裁剪时追加的可见标记 */
+const CONTENT_TRUNCATED_MARKER = '\n…（内容过大，已截断）'
 
 /**
  * 末条消息预览：先剥 Markdown 语法 + 折叠换行为空格，再截断。
@@ -313,7 +425,7 @@ function normalizeForMatch(content: string): string {
     .replace(/`([^`]*)`/g, '$1')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[#*>|_~`]/g, ' ')
-    .replace(/[，。？！、；：—…·（）()【】\[\]{}"'“”‘’]/g, ' ')
+    .replace(/[，。？！、；：—…·（）()【】[\]{}"'“”‘’]/g, ' ')
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()
@@ -340,7 +452,7 @@ function truncateSemantic(text: string, maxLen: number): string {
 }
 
 // 兜底去标点：剥离 CJK/英文标点与括号引号等，仅保留可读字符（用于截断前清理）。
-const FALLBACK_PUNCT_RE = /[，。？！、；：,?!;:~`\-—…·（）()【】\[\]{}"'“”‘’|/\\<>#*@&$%^+=\s]/g
+const FALLBACK_PUNCT_RE = /[，。？！、；：,?!;:~`\-—…·（）()【】[\]{}"'“”‘’|/\\<>#*@&$%^+=\s]/g
 
 /**
  * 从消息列表提取会话标题（≤5 字精炼标题）：
@@ -530,6 +642,8 @@ export function shouldMigrateSessionTitle(
 
 export class ChatStorageService implements ChatStorageCapability {
   private cache = new Map<string, { messages: ChatMessage[]; timestamp: number }>()
+  /** 同步完整性事件监听器（UI 层订阅；服务层不直接依赖 toast/UI） */
+  private syncNoticeListeners = new Set<(notice: SyncNotice) => void>()
 
   async saveMessages(sessionId: string, messages: ChatMessage[]): Promise<void> {
     try {
@@ -814,56 +928,161 @@ export class ChatStorageService implements ChatStorageCapability {
 
   async syncToServer(sessionId: string): Promise<void> {
     try {
-      const messages = await this.loadMessages(sessionId)
-      // 空会话也同步：用户可能「先建会话→置顶/打标签→再开聊」，元数据需跨设备。
-      // messages 为空时仍上传含 tags/pinned/title 的快照（restoreFromServer 会回填元数据）。
-      const meta = await this.loadSessionMeta(sessionId)
-
-      // 2026-10-12：后端已新增 POST /api/v1/chat/sync，将本地会话快照持久化到
-      // SystemConfig（chat_sync_<user_id>，按 session id 去重，最多 200 个）。
-      const sessionData = {
-        id: sessionId,
-        // P1-D2：上传 title 优先读 IndexedDB 会话 meta 真值（rename→IndexedDB→sync 链路一致），
-        // localStorage 列表仅作兜底（可能是旧值/裸切片，曾导致 rename 被旧值覆盖云端造成跳变）。
-        // 最终兜底走 i18n「新对话」，不再裸露 id 尾巴。
-        title:
-          meta?.title ||
-          this.loadSessionList().find(s => s.id === sessionId)?.title ||
-          i18n.t('ai.chat.history.newConversation'),
-        messages: messages.map(m => ({
-          id: m.id,
-          role: m.role,
-          content: m.content,
-          timestamp: m.timestamp,
-          sendStatus: m.sendStatus,
-          retryCount: m.retryCount,
-        })),
-        createdAt: messages[0]?.timestamp || Date.now(),
-        updatedAt: Date.now(),
-        // 置顶/标签跨设备同步（元数据随快照走，restoreFromServer 回填）
-        tags: meta?.tags ?? [],
-        pinned: meta?.pinned ?? false,
+      // R5：单会话入口签名不变（调用方很多），但超 256KB 时先裁剪再上传，
+      // 裁剪后仍超限则记入「未同步列表」并通过事件告知 UI，不再静默丢会话。
+      const built = await this.buildSessionSnapshot(sessionId)
+      if (built.bytes > SYNC_SNAPSHOT_MAX_SESSION_BYTES) {
+        this.recordUnsynced({
+          id: sessionId,
+          title: built.title,
+          reason: 'client_too_large',
+          bytes: built.bytes,
+        })
+        this.emitSyncNotice({ type: 'sync_skipped', unsynced: this.getUnsyncedSessions() })
+        logger.warn(
+          `[ChatStorage] 会话裁剪后仍超单条上限（${built.bytes}B > ${SYNC_SNAPSHOT_MAX_SESSION_BYTES}B），已跳过并记入未同步列表: ${sessionId}`,
+        )
+        return
       }
 
       // 修复：项目已改用 HttpOnly Cookie 认证，不再从 localStorage 读 token；
       // 使用同源 Cookie（credentials include）+ CSRF 头。
       // P2 修复：先 ensureCsrfToken()（GET 触发 CsrfProtectMiddleware 设置 cookie）
       // 再 POST，避免首次加载时 cookie 未初始化导致 403 静默失败。
-      const csrf = await ensureCsrfToken()
-      const response = await fetch('/api/v1/chat/sync', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
-        },
-        body: JSON.stringify({ sessions: [sessionData] }),
-      })
-
-      if (!response.ok) throw new Error(`同步失败: ${response.status}`)
-      logger.info(`[ChatStorage] 会话已同步到后端: ${sessionId} (${messages.length}条)`)
+      const rejected = await this.postSyncBatch([built.snapshot])
+      const mine = rejected.find(r => r.id === sessionId)
+      if (mine) {
+        this.recordUnsynced({
+          id: sessionId,
+          title: built.title,
+          reason: mine.reason,
+          bytes: mine.bytes,
+        })
+        this.emitSyncNotice({ type: 'sync_skipped', unsynced: this.getUnsyncedSessions() })
+        logger.warn(`[ChatStorage] 后端拒绝会话快照: ${sessionId} (${mine.reason})`)
+      } else {
+        this.clearUnsynced(sessionId)
+      }
+      if (built.trimmed) {
+        logger.info(
+          `[ChatStorage] 会话超 ${SYNC_SNAPSHOT_MAX_SESSION_BYTES}B，已裁剪后同步: ${sessionId} `
+          + `(保留最近 ${built.keptMessageCount}/${built.originalMessageCount} 条消息)`,
+        )
+      }
+      logger.info(`[ChatStorage] 会话已同步到后端: ${sessionId} (${built.keptMessageCount}条)`)
     } catch (error) {
       logger.error('[ChatStorage] 同步到后端失败:', error)
+    }
+  }
+
+  /**
+   * 批量同步本地全部会话到云端（R5）。
+   *
+   * 背景：旧实现只靠 syncToServer 逐条上传，且单条超 256KB 会被后端静默丢弃；
+   * 存量会话（换设备前不再产生新消息的）也永远不会被再次上传。
+   * 现在按「单批估算 ≤4MB、单条 ≤256KB」分批多次 POST，后端按 session id upsert，
+   * 多批安全；单条超限先裁剪，裁剪后仍超限才跳过并记入「未同步列表」。
+   */
+  async syncAllToServer(options?: { force?: boolean }): Promise<SyncAllResult> {
+    const result: SyncAllResult = { synced: 0, rejected: [], batches: 0, unsynced: [] }
+    try {
+      const summaries = await this.listSessions()
+      const unsyncedIds = new Set(this.getUnsyncedSessions().map(u => u.id))
+      // 增量水位：非 force 时只同步「上次批量同步后有更新」或「仍在未同步列表」的会话，
+      // 避免每次进入 AI 页都重传全部历史（200 条 × 256KB 最坏可达 ~50MB）。
+      const lastFullSyncAt = options?.force ? 0 : this.readFullSyncAt()
+      const candidates = summaries.filter(
+        s => unsyncedIds.has(s.id) || s.meta.updatedAt > lastFullSyncAt,
+      )
+
+      const pending: PendingSnapshot[] = []
+      for (const summary of candidates) {
+        const built = await this.buildSessionSnapshot(summary.id)
+        if (built.bytes > SYNC_SNAPSHOT_MAX_SESSION_BYTES) {
+          const reason: SyncRejectReason = 'client_too_large'
+          this.recordUnsynced({
+            id: summary.id,
+            title: summary.meta.title,
+            reason,
+            bytes: built.bytes,
+          })
+          result.rejected.push({ id: summary.id, reason, bytes: built.bytes })
+          continue
+        }
+        pending.push({ summary, snapshot: built.snapshot, bytes: built.bytes })
+      }
+
+      let batch: PendingSnapshot[] = []
+      let batchBytes = 0
+      const flush = async (): Promise<void> => {
+        if (batch.length === 0) return
+        const current = batch
+        const rejected = await this.postSyncBatch(current.map(p => p.snapshot))
+        result.batches += 1
+        const rejectedIds = new Set(
+          rejected.map(r => r.id).filter((id): id is string => typeof id === 'string' && id.length > 0),
+        )
+        for (const item of current) {
+          if (rejectedIds.has(item.summary.id)) continue
+          this.clearUnsynced(item.summary.id)
+          result.synced += 1
+        }
+        for (const r of rejected) {
+          if (!r.id) continue
+          const item = current.find(p => p.summary.id === r.id)
+          this.recordUnsynced({
+            id: r.id,
+            title: item?.summary.meta.title || r.id,
+            reason: r.reason,
+            bytes: r.bytes,
+          })
+          result.rejected.push(r)
+        }
+        batch = []
+        batchBytes = 0
+      }
+
+      for (const item of pending) {
+        // 单批不超过 4MB；加入下一条会超限时先 flush，再开新批
+        if (batch.length > 0 && batchBytes + item.bytes > SYNC_SNAPSHOT_BATCH_BYTES) {
+          await flush()
+        }
+        batch.push(item)
+        batchBytes += item.bytes
+      }
+      await flush()
+
+      // 所有批次成功后才推进水位；中途失败则下次重跑（upsert 幂等）
+      this.writeFullSyncAt(Date.now())
+      result.unsynced = this.getUnsyncedSessions()
+      if (result.unsynced.length > 0) {
+        this.emitSyncNotice({ type: 'sync_skipped', unsynced: result.unsynced })
+      }
+      logger.info(
+        `[ChatStorage] 批量同步完成：${result.synced} 个会话，${result.batches} 批，`
+        + `未同步 ${result.unsynced.length} 个`,
+      )
+      return result
+    } catch (error) {
+      logger.error('[ChatStorage] 批量同步失败:', error)
+      result.unsynced = this.getUnsyncedSessions()
+      return result
+    }
+  }
+
+  /** 读取本地「未同步列表」（按记录时间倒序） */
+  getUnsyncedSessions(): UnsyncedSession[] {
+    const map = this.readUnsyncedMap()
+    return Object.values(map)
+      .filter((entry): entry is UnsyncedSession => !!entry && typeof entry.id === 'string')
+      .sort((a, b) => b.at - a.at)
+  }
+
+  /** 订阅同步完整性事件；返回取消订阅函数 */
+  onSyncNotice(listener: (notice: SyncNotice) => void): () => void {
+    this.syncNoticeListeners.add(listener)
+    return () => {
+      this.syncNoticeListeners.delete(listener)
     }
   }
 
@@ -915,8 +1134,10 @@ export class ChatStorageService implements ChatStorageCapability {
       }
       const data = await response.json() as {
         success?: boolean
-        /** 后端丢弃未恢复的会话数（超上限 / 软删）。>0 表示本次同步非完整恢复。 */
+        /** 后端丢弃未恢复的会话数（超上限 / 软删 / 非法）。>0 表示本次同步非完整恢复。 */
         dropped?: number
+        /** R5：未恢复会话明细（id/reason/bytes），旧后端无该字段时为 undefined */
+        rejected?: SyncRejection[]
         sessions?: Array<{
           id: string
           title?: string
@@ -925,10 +1146,14 @@ export class ChatStorageService implements ChatStorageCapability {
           updatedAt?: number
           tags?: string[]
           pinned?: boolean
+          truncated?: boolean
+          metadata?: { truncated?: boolean; originalMessageCount?: number; keptMessageCount?: number }
         }>
       }
       const sessions = data.sessions || []
       let restored = 0
+      // R5：被裁剪后上传的会话（metadata.truncated）恢复时只含最近消息，需在 UI 明示
+      let truncatedRestored = 0
       for (const s of sessions) {
         if (!s.id) continue
         // P0-8：跳过「本地已删除」的会话，防止云快照复活用户已删会话（墓碑防御）
@@ -968,17 +1193,35 @@ export class ChatStorageService implements ChatStorageCapability {
           } catch (metaErr) {
             logger.warn(`[ChatStorage] 恢复会话元数据失败（消息已恢复）: ${s.id}`, metaErr)
           }
+          if (s.truncated || s.metadata?.truncated) {
+            truncatedRestored += 1
+            logger.warn(
+              `[ChatStorage] 会话为裁剪后快照，仅恢复最近消息: ${s.id} `
+              + `(${s.metadata?.keptMessageCount ?? msgs.length}/${s.metadata?.originalMessageCount ?? '?'} 条)`,
+            )
+          }
           restored += 1
         }
       }
       logger.info(`[ChatStorage] 云端恢复 ${restored} 个会话`)
-      // 后端 dropped>0 表示云端快照因超上限/软删未能完整下发，本次同步非完整恢复。
-      // 仅告警日志提示（服务层无 UI 上下文，不引入 toast 依赖）。
+      // R5：后端 dropped>0 或 rejected 明细非空 → 本次恢复不完整（超上限/软删/非法）。
+      // 服务层不直接 import UI/toast：广播事件，由 ChatStateProvider/ChatTab 决定 toast 或提示条。
+      const rejected: SyncRejection[] = Array.isArray(data.rejected) ? data.rejected : []
       const dropped = typeof data.dropped === 'number' ? data.dropped : 0
-      if (dropped > 0) {
+      const incompleteCount = Math.max(dropped, rejected.length)
+      if (incompleteCount > 0 || truncatedRestored > 0) {
         logger.warn(
-          `[ChatStorage] 云端同步非完整恢复：${dropped} 个会话未能恢复（超上限/软删），本地仅恢复 ${restored} 个`,
+          `[ChatStorage] 云端同步非完整恢复：${incompleteCount} 个会话未能恢复`
+          + `（超上限/软删/非法），本地仅恢复 ${restored} 个；裁剪后仅恢复最近消息 ${truncatedRestored} 个；`
+          + `明细 ${rejected.length} 条`,
         )
+        this.emitSyncNotice({
+          type: 'restore_incomplete',
+          dropped: incompleteCount,
+          restored,
+          rejected,
+          truncated: truncatedRestored,
+        })
       }
       return restored
     } catch (error) {
@@ -1029,6 +1272,225 @@ export class ChatStorageService implements ChatStorageCapability {
       storageService.set('rmfood_chat_sessions_v2', filtered)
     } catch (error) {
       logger.warn('[ChatStorage] 从会话列表移除失败:', error)
+    }
+  }
+
+  // ===== R5：快照裁剪 / 分批上传 / 未同步列表 =====
+
+  /** 估算快照 JSON 的 UTF-8 字节数（与后端 len(json.dumps(...).encode("utf-8")) 同口径） */
+  private estimateSnapshotBytes(snapshot: unknown): number {
+    try {
+      const text = JSON.stringify(snapshot)
+      return typeof text === 'string' ? new TextEncoder().encode(text).length : Number.MAX_SAFE_INTEGER
+    } catch {
+      return Number.MAX_SAFE_INTEGER
+    }
+  }
+
+  /** 仅保留后端白名单内的消息字段，减小快照体积 */
+  private toSnapshotMessages(messages: ChatMessage[]): Array<Record<string, unknown>> {
+    return messages.map(m => ({
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      timestamp: m.timestamp,
+      sendStatus: m.sendStatus,
+      retryCount: m.retryCount,
+    }))
+  }
+
+  /**
+   * 组装会话快照；超单条上限时裁剪为「最近消息」，并在 metadata 标记 truncated。
+   * 调用方据 ``bytes`` 判断裁剪后是否仍超限（仍超限则跳过并记入未同步列表）。
+   */
+  private async buildSessionSnapshot(sessionId: string): Promise<BuiltSessionSnapshot> {
+    const messages = await this.loadMessages(sessionId)
+    // 空会话也同步：用户可能「先建会话→置顶/打标签→再开聊」，元数据需跨设备。
+    const meta = await this.loadSessionMeta(sessionId)
+    // P1-D2：上传 title 优先读 IndexedDB 会话 meta 真值（rename→IndexedDB→sync 链路一致），
+    // localStorage 列表仅作兜底（可能是旧值/裸切片，曾导致 rename 被旧值覆盖云端造成跳变）。
+    const title = meta?.title
+      || this.loadSessionList().find(s => s.id === sessionId)?.title
+      || i18n.t('ai.chat.history.newConversation')
+    const base: Record<string, unknown> = {
+      id: sessionId,
+      title,
+      createdAt: messages[0]?.timestamp || Date.now(),
+      updatedAt: Date.now(),
+      // 置顶/标签跨设备同步（元数据随快照走，restoreFromServer 回填）
+      tags: meta?.tags ?? [],
+      pinned: meta?.pinned ?? false,
+    }
+
+    const original = messages.length
+    let snapshot = this.buildSnapshotWithMessages(base, messages, original, false)
+    let bytes = this.estimateSnapshotBytes(snapshot)
+    let trimmed = false
+
+    if (bytes > SYNC_SNAPSHOT_MAX_SESSION_BYTES) {
+      trimmed = true
+      // ① 从最旧消息开始按比例丢弃，保留最近消息（至少留 1 条，随后做内容截断）
+      let keepCount = original
+      while (keepCount > 1) {
+        keepCount = Math.max(1, keepCount - Math.max(1, Math.ceil(keepCount * 0.25)))
+        // 注意 slice(-0) 会返回整个数组，keepCount 已保证 ≥1
+        const kept = messages.slice(-keepCount)
+        snapshot = this.buildSnapshotWithMessages(base, kept, original, false)
+        bytes = this.estimateSnapshotBytes(snapshot)
+        if (bytes <= SYNC_SNAPSHOT_MAX_SESSION_BYTES) break
+      }
+      // ② 仅剩 1 条仍超限（单条长回复 >256KB）→ 对该条内容二分截断，至少保住部分最新回复
+      if (bytes > SYNC_SNAPSHOT_MAX_SESSION_BYTES && keepCount <= 1) {
+        const latest = messages[messages.length - 1]
+        if (latest && typeof latest.content === 'string') {
+          let lo = 0
+          let hi = latest.content.length
+          let best: ChatMessage | null = null
+          while (lo <= hi) {
+            const mid = Math.floor((lo + hi) / 2)
+            const candidateMsg: ChatMessage = {
+              ...latest,
+              content: latest.content.slice(0, mid) + CONTENT_TRUNCATED_MARKER,
+            }
+            const candidate = this.buildSnapshotWithMessages(base, [candidateMsg], original, true)
+            if (this.estimateSnapshotBytes(candidate) <= SYNC_SNAPSHOT_MAX_SESSION_BYTES) {
+              best = candidateMsg
+              lo = mid + 1
+            } else {
+              hi = mid - 1
+            }
+          }
+          if (best) {
+            snapshot = this.buildSnapshotWithMessages(base, [best], original, true)
+            bytes = this.estimateSnapshotBytes(snapshot)
+          }
+        }
+      }
+    }
+
+    const keptMessageCount = Array.isArray(snapshot.messages) ? snapshot.messages.length : 0
+    return { title, snapshot, bytes, trimmed, originalMessageCount: original, keptMessageCount }
+  }
+
+  /** 组装快照；裁剪发生时写入顶层 truncated 与 metadata 标记（后端白名单已放行） */
+  private buildSnapshotWithMessages(
+    base: Record<string, unknown>,
+    messages: ChatMessage[],
+    originalMessageCount: number,
+    contentTruncated: boolean,
+  ): Record<string, unknown> {
+    const snapshot: Record<string, unknown> = {
+      ...base,
+      messages: this.toSnapshotMessages(messages),
+    }
+    const messageTruncated = messages.length < originalMessageCount
+    if (messageTruncated || contentTruncated) {
+      snapshot.truncated = true
+      snapshot.metadata = {
+        truncated: true,
+        originalMessageCount,
+        keptMessageCount: messages.length,
+        contentTruncated,
+      }
+    }
+    return snapshot
+  }
+
+  /** POST 一批会话快照；返回后端 rejected 明细（旧后端无该字段时为 []） */
+  private async postSyncBatch(sessions: Array<Record<string, unknown>>): Promise<SyncRejection[]> {
+    const csrf = await ensureCsrfToken()
+    const response = await fetch('/api/v1/chat/sync', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+      },
+      body: JSON.stringify({ sessions }),
+    })
+    if (!response.ok) throw new Error(`同步失败: ${response.status}`)
+    try {
+      const data = await response.json() as { rejected?: unknown }
+      if (!Array.isArray(data.rejected)) return []
+      return data.rejected.filter(
+        (r): r is SyncRejection => !!r && typeof r === 'object'
+          && typeof (r as { reason?: unknown }).reason === 'string',
+      )
+    } catch {
+      return []
+    }
+  }
+
+  private readUnsyncedMap(): Record<string, UnsyncedSession> {
+    try {
+      const data = storageService.get<Record<string, UnsyncedSession>>(UNSYNCED_SESSIONS_KEY)
+      return data && typeof data === 'object' ? data : {}
+    } catch {
+      return {}
+    }
+  }
+
+  private writeUnsyncedMap(map: Record<string, UnsyncedSession>): void {
+    const ids = Object.keys(map)
+    if (ids.length > MAX_UNSYNCED_SESSIONS) {
+      // 超上限：按记录时间淘汰最旧，防 localStorage 无限膨胀
+      ids.sort((a, b) => map[a].at - map[b].at)
+      for (const old of ids.slice(0, ids.length - MAX_UNSYNCED_SESSIONS)) delete map[old]
+    }
+    try {
+      storageService.set(UNSYNCED_SESSIONS_KEY, map)
+    } catch (e) {
+      logger.warn('[ChatStorage] 写入未同步列表失败:', e)
+    }
+  }
+
+  /** 记录一个未同步会话（仍保存在本设备，但云端备份缺失） */
+  private recordUnsynced(entry: { id: string; title: string; reason: string; bytes?: number }): void {
+    if (!entry.id) return
+    const map = this.readUnsyncedMap()
+    map[entry.id] = {
+      id: entry.id,
+      title: entry.title || entry.id,
+      reason: entry.reason,
+      bytes: entry.bytes,
+      at: Date.now(),
+    }
+    this.writeUnsyncedMap(map)
+  }
+
+  /** 同步成功后把会话移出未同步列表 */
+  private clearUnsynced(id: string): void {
+    const map = this.readUnsyncedMap()
+    if (!Object.prototype.hasOwnProperty.call(map, id)) return
+    delete map[id]
+    this.writeUnsyncedMap(map)
+  }
+
+  private readFullSyncAt(): number {
+    try {
+      const v = storageService.get<number>(FULL_SYNC_AT_KEY)
+      return typeof v === 'number' && Number.isFinite(v) ? v : 0
+    } catch {
+      return 0
+    }
+  }
+
+  private writeFullSyncAt(at: number): void {
+    try {
+      storageService.set(FULL_SYNC_AT_KEY, at)
+    } catch (e) {
+      logger.warn('[ChatStorage] 写入批量同步水位失败:', e)
+    }
+  }
+
+  /** 广播同步完整性事件（单个监听器异常不影响其他监听器/主流程） */
+  private emitSyncNotice(notice: SyncNotice): void {
+    for (const listener of Array.from(this.syncNoticeListeners)) {
+      try {
+        listener(notice)
+      } catch (e) {
+        logger.warn('[ChatStorage] 同步事件监听器异常:', e)
+      }
     }
   }
 

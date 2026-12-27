@@ -230,13 +230,36 @@
     <priority>0.6</priority>
   </url>
 
-  <!-- 公司与合规信息（仅中文，信息页） -->
+  <!-- 公司简介（三语；旧站 about 页扩写，2026-12 补 en/de 镜像） -->
   <url>
     <loc>https://rmfood.cn/about</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
-  </url>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/about"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/about"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/about"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/about"/>  </url>
+  <url>
+    <loc>https://rmfood.cn/en/about</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/about"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/about"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/about"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/about"/>  </url>
+  <url>
+    <loc>https://rmfood.cn/de/about</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/about"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/about"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/about"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/about"/>  </url>
+
+  <!-- 公司与合规信息（其余信息页仍仅中文） -->
   <url>
     <loc>https://rmfood.cn/careers</loc>
     <lastmod>2026-12-23</lastmod>
@@ -352,4 +375,128 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/herb-dictionary"/>
   </url>
 
+  <!-- 产品矩阵（旧官网内容迁入，三语） -->
+  <url>
+    <loc>https://rmfood.cn/products</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/products"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/products"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/products"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/products"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/en/products</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/products"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/products"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/products"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/products"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/de/products</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/products"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/products"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/products"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/products"/>
+  </url>
+  <!-- 工厂与质量（旧官网资质内容迁入，三语） -->
+  <url>
+    <loc>https://rmfood.cn/quality</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/quality"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/quality"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/quality"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/quality"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/en/quality</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/quality"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/quality"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/quality"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/quality"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/de/quality</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/quality"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/quality"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/quality"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/quality"/>
+  </url>
+  <!-- 合作伙伴与科研网络（旧官网伙伴标志转录，三语） -->
+  <url>
+    <loc>https://rmfood.cn/partners</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/partners"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/partners"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/partners"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/partners"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/en/partners</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/partners"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/partners"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/partners"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/partners"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/de/partners</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/partners"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/partners"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/partners"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/partners"/>
+  </url>
+  <!-- 联系我们（旧官网联系方式迁入，三语） -->
+  <url>
+    <loc>https://rmfood.cn/contact</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/contact"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/contact"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/en/contact</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/contact"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/contact"/>
+  </url>
+  <url>
+    <loc>https://rmfood.cn/de/contact</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://rmfood.cn/contact"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rmfood.cn/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://rmfood.cn/de/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rmfood.cn/contact"/>
+  </url>
 </urlset>

@@ -4,12 +4,19 @@
  * 数据来自后端 RMCHM 药材库，本文件只负责界面文案。
  * 数据版本号不再写死：页面从 /rmchm/stats.source 读取。
  * 已知数据缺口：大量条目「功效」与「性味」相同或为空，页面隐藏该行并给出待补提示。
+ *
+ * 编辑式改版（2026-12-24）新增：刊头眉题/构成/合规提示、三标签图例、
+ * 浏览视图切换、54 分类轨的展开收起、结果行与底部「数据说明」。
  */
 export default {
   herbCatalog: {
     title: '中药材库',
     subtitle:
       '按中药功效分类浏览药材库，查看性味、归经、功效、药用部位与药食同源属性。可输入中文名、拼音或拉丁学名检索。',
+    eyebrow: 'RMFOOD · 中药材索引',
+    composition: 'RMCHM 药材库 · {{count}} 个功效分类',
+    caveat:
+      '分类与标签只用于检索与浏览，不构成疗效结论或用药建议；页面仅呈现数据源已收录的字段。',
     statCategories: '功效分类',
     statItems: '药材条目',
     statFoodHomology: '药食同源',
@@ -24,17 +31,59 @@ export default {
     clearSearch: '清除检索',
     filterAll: '全部',
     filterLabel: '按功效分类筛选',
-    filterFoodHomology: '仅药食同源',
+    viewLabel: '浏览方式',
+    viewByCategory: '按功效分类',
+    viewByFoodHomology: '药食同源',
+    foodHomologyTitle: '药食同源药材',
+    expandCategories: '全部分类 {{count}}',
+    collapseCategories: '收起分类',
     categoryOverviewTitle: '按功效分类浏览',
     categoryOverviewDesc: '选择分类查看该类下的药材条目，或直接检索具体药材。',
     browseCategory: '浏览分类',
+    dirCount: '{{count}} 味',
+    sectionCount: '{{count}} 个',
     searchResultTitle: '检索结果',
+    resultCountAll: '共 {{count}} 条药材 · {{categories}} 个功效分类',
+    resultCountFiltered: '{{name}} · {{count}} 条',
+    resultCountQuery: '检索「{{query}}」· {{count}} 条',
+    loadingCatalog: '正在加载目录…',
+    searching: '正在检索…',
+    notesJump: '数据说明 ↓',
+    clearFilters: '清除筛选',
+    clearKeywordAction: '清除检索',
+    backToTopList: '回到顶部',
     emptyTitle: '没有匹配的药材',
     emptyDesc: '换个关键词，或清除检索查看全部药材。',
+    emptyDescQuery: '没有匹配「{{query}}」的药材。换个关键词，或清除条件查看全部。',
     clearSearchAction: '清除检索条件',
     errorTitle: '数据加载失败',
     errorDesc: '未能读取药材库数据，请重试。',
     retry: '重试',
+    // ── 刊头图例：三个检索标签 ──
+    legendTitle: '条目标签说明',
+    legendJump: '标签说明 ↓',
+    tagLegendTitle: '条目标签',
+    tagLegendBody:
+      '「药食同源」与「有毒」来自数据源布尔字段，「未分类」是分类字段为空时的归并档。三者都是检索标签，不是安全性评价结论。',
+    tagHeadLabel: '标签',
+    tagHeadMeaning: '含义',
+    tagHeadUsage: '在页面上的用法',
+    tagFoodHomologyDesc: '数据源 is_food_homology = true，收录于药食同源目录。',
+    tagFoodHomologyUsage:
+      '可作为「药食同源」视图的筛选条件；不代表可在普通食品标签上标注功效。',
+    tagToxicDesc: '数据源 is_toxic = true，性味或毒性字段提示有毒。',
+    tagToxicUsage: '仅提示数据源标记，用量与炮制须另行查证药典或专业资料。',
+    tagUnclassifiedDesc: '数据源 category_cn 为空，无法归入任何功效分类。',
+    tagUnclassifiedUsage: '只在分类轨末位与分类目录中出现，作为兜底档。',
+    // ── 底部「数据说明」区 ──
+    dataNotesTitle: '数据说明',
+    dataNotesToggle: '查看口径与字段说明',
+    dataNotesScopeTitle: '数据集范围',
+    dataNotesScope:
+      '本目录覆盖 RMCHM 药材库 {{total}} 条药材，按数据源 category_cn 归为 {{categories}} 个功效分类；分类为空的条目归入「未分类」，固定排在末位。',
+    dataNotesFieldsTitle: '字段口径',
+    dataNotesFields:
+      '页面只展示数据源中已存在的字段，缺失字段不作补写。「功效」与「性味」完全相同的条目视为功效缺失，列表卡改以性味作为摘要；成分、靶点、疾病计数取自实查明细，不读 rmchm_herbs 的冗余列。',
     groupFact: '基本信息',
     groupQuality: '性状与功效',
     groupEvidence: '研究数据',

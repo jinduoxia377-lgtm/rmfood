@@ -18,9 +18,9 @@
  *
  * CSS 作用域：HomePage.css 的 .hp-form* 规则，全部限定 #hp-main.hp-home。
  */
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mail, CheckCircle2, AlertCircle, Loader2, ChevronRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, ChevronRight } from 'lucide-react';
 type InquiryType = 'research' | 'partnership' | 'data' | 'other';
 type ErrorKind = 'rateLimited' | 'duplicate' | 'generic' | null;
 
@@ -53,6 +53,7 @@ function validateInquiry(v: InquiryFormValues): Record<string, string> {
 export function CollaborateForm() {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState<InquiryFormValues>({
     name: '', email: '', organization: '', phone: '',
     inquiryType: 'research', message: '', consent: false,
@@ -62,6 +63,13 @@ export function CollaborateForm() {
   const [success, setSuccess] = useState(false);
   const [errorKind, setErrorKind] = useState<ErrorKind>(null);
   const [retryAfter, setRetryAfter] = useState<number | null>(null);
+
+  /* 成功后表单整块被替换成成功区：此时焦点原本会掉回 <body>，
+     键盘/读屏用户失去位置（WCAG 2.4.3 焦点顺序 / 4.1.3 状态消息）。
+     成功区可编程聚焦（tabIndex=-1），这里在它挂载后把焦点送过去。 */
+  useEffect(() => {
+    if (success) successRef.current?.focus();
+  }, [success]);
 
   function setField<K extends keyof InquiryFormValues>(key: K, val: InquiryFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: val }));
@@ -140,6 +148,8 @@ export function CollaborateForm() {
     return (
       // 与表单同一类缺陷：成功态原本也写死 bg-white，暗色下近白文字压白底不可见。
       <div
+        ref={successRef}
+        tabIndex={-1}
         className="mt-8 max-w-2xl mx-auto rounded-[var(--radius-Apple-md)] bg-[var(--bg-surface)] p-[var(--space-apple-lg)] text-center"
         role="status"
       >
@@ -172,6 +182,7 @@ export function CollaborateForm() {
       ref={formRef}
       onSubmit={handleSubmit}
       noValidate
+      aria-busy={pending}
       className="mt-8 max-w-2xl mx-auto text-left rounded-[var(--radius-Apple-md)] bg-[var(--bg-surface)] p-[var(--space-apple-lg)]"
     >
       {/* 合规中性说明：研究/产业合作对接，非医疗咨询渠道 */}

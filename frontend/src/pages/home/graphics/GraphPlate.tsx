@@ -134,7 +134,7 @@ const SCHED_TAPS = [60, 180, 300, 420, 540, 660] as const;
  * 与微图形的 3 / 2.5 同比例 —— 这才是一个可校验的统一规格。
  * 无基线：图版基线由这一行自己的 border-bottom 承担（再画 SVG 基线会成 16px 内的双线）。
  */
-export function SchedulerPlate() {
+export function SchedulerPlate({ activeTap }: { activeTap?: number | null }) {
   return (
     <svg
       className="hp-plate-svg"
@@ -149,8 +149,16 @@ export function SchedulerPlate() {
         {SCHED_TAPS.map((x) => (
           <line key={`d${x}`} className={EDGE} x1={x} y1="56" x2={x} y2="101" />
         ))}
-        {SCHED_TAPS.map((x) => (
-          <circle key={`r${x}`} className={RING} cx={x} cy="101" r="10" />
+        {SCHED_TAPS.map((x, idx) => (
+          /* 悬停/聚焦第 n 个引擎时，第 n 个下探点加粗描边（不改填充色 ——
+             这张图的编码律是「空心=下游引擎」，改填充会把语义改掉）。 */
+          <circle
+            key={`r${x}`}
+            className={`${RING}${activeTap === idx ? ' hp-g-node--focus' : ''}`}
+            cx={x}
+            cy="101"
+            r="10"
+          />
         ))}
         <circle className={CORE} cx="360" cy="20" r="12" />
       </g>

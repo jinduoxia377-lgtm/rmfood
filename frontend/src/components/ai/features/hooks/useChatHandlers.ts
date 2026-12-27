@@ -10,7 +10,7 @@
  * @author RMFOOD Team
  */
 
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { logger } from '@/utils/safeLogger'
 import { eventBus } from '../services/eventBus'
 import type { ChatMessage } from '../types'
@@ -51,10 +51,15 @@ export function useChatHandlers(opts: UseChatHandlersOptions) {
     checkCompaction,
   } = opts
 
+  // 最新消息引用：发送是长异步，回调闭包里的 opts.messages 是发起时的旧快照，
+  // 完成后用它落库会把新消息/新回复从 IndexedDB 覆盖掉（实测/chat/sync 快照少 2 条）。
+  const latestMessagesRef = useRef(opts.messages)
+  latestMessagesRef.current = opts.messages
+
   // ── 绑定当前会话 ID 到 SessionCapability ──
   const contextRef = {
     clearMessages: () => {}, // 由调用方实现，这里只处理指令逻辑
-    getMessages: () => opts.messages,
+    getMessages: () => latestMessagesRef.current,
     switchTopic: (topic: string) => {
       if (opts.activeSessionId) {
         updateSessionMetadata(opts.activeSessionId, opts.messages)
@@ -104,7 +109,7 @@ export function useChatHandlers(opts: UseChatHandlersOptions) {
       try {
         await handleSendMessage(rawInput)
         if (opts.activeSessionId) {
-          updateSessionMetadata(opts.activeSessionId, opts.messages)
+          updateSessionMetadata(opts.activeSessionId, latestMessagesRef.current)
         }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error)

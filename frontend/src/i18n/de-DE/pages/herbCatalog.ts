@@ -3,12 +3,20 @@
  *
  * Nur Oberflächentexte. Die Arzneipflanzen-Datensätze stammen auf Chinesisch aus
  * der RMCHM-Bibliothek; die Fußzeile weist darauf hin.
+ *
+ * Editorisches Redesign (2026-12-24): Kopfzeile (Eyebrow/Zusammensetzung/Hinweis),
+ * Legende der drei Tags, Ansichtswechsel, Ein-/Ausklappen der 54 Kategorien,
+ * Ergebniszeile und Datenhinweise am Seitenende.
  */
 export default {
   herbCatalog: {
     title: 'Chinesische Arzneipflanzen',
     subtitle:
       'Durchsuchen Sie die Arzneipflanzenbibliothek nach Wirkungskategorien und prüfen Sie Natur, Meridianbezug, Wirkungen, verwendeten Pflanzenteil und den Food-Homology-Status. Suche nach chinesischem Namen, Pinyin oder lateinischem Namen.',
+    eyebrow: 'RMFOOD · KRÄUTERINDEX',
+    composition: 'RMCHM-Bibliothek · {{count}} Wirkungskategorien',
+    caveat:
+      'Kategorien und Tags dienen nur der Suche und dem Blättern. Sie sind keine therapeutische Aussage und keine Anwendungsempfehlung; die Seite zeigt nur Felder, die in der Datenquelle vorhanden sind.',
     statCategories: 'Wirkungskategorien',
     statItems: 'Einträge',
     statFoodHomology: 'Food-Homologie',
@@ -23,17 +31,63 @@ export default {
     clearSearch: 'Suche löschen',
     filterAll: 'Alle',
     filterLabel: 'Nach Wirkungskategorie filtern',
-    filterFoodHomology: 'Nur Food-Homology',
+    viewLabel: 'Ansicht',
+    viewByCategory: 'Nach Wirkungskategorie',
+    viewByFoodHomology: 'Food-Homologie',
+    foodHomologyTitle: 'Arzneipflanzen mit Food-Homologie',
+    expandCategories: 'Alle Kategorien {{count}}',
+    collapseCategories: 'Kategorien einklappen',
     categoryOverviewTitle: 'Nach Wirkungskategorie durchsuchen',
     categoryOverviewDesc: 'Wählen Sie eine Kategorie oder suchen Sie direkt nach einer Pflanze.',
     browseCategory: 'Kategorie öffnen',
+    dirCount: '{{count}} Einträge',
+    sectionCount: '{{count}} Kategorien',
     searchResultTitle: 'Suchergebnisse',
+    resultCountAll: '{{count}} Arzneipflanzen · {{categories}} Wirkungskategorien',
+    resultCountFiltered: '{{name}} · {{count}} Einträge',
+    resultCountQuery: 'Suche „{{query}}“ · {{count}} Einträge',
+    loadingCatalog: 'Katalog wird geladen…',
+    searching: 'Suche läuft…',
+    notesJump: 'Datenhinweise ↓',
+    clearFilters: 'Filter zurücksetzen',
+    clearKeywordAction: 'Suche zurücksetzen',
+    backToTopList: 'Nach oben',
     emptyTitle: 'Keine passenden Arzneipflanzen',
     emptyDesc: 'Versuchen Sie ein anderes Stichwort oder löschen Sie die Suche.',
+    emptyDescQuery:
+      'Keine Arzneipflanze passt zu „{{query}}“. Anderes Stichwort versuchen oder Filter zurücksetzen.',
     clearSearchAction: 'Suche zurücksetzen',
     errorTitle: 'Daten konnten nicht geladen werden',
     errorDesc: 'Die Arzneipflanzenbibliothek konnte nicht gelesen werden. Bitte erneut versuchen.',
     retry: 'Erneut versuchen',
+    // ── Kopflegende: drei Such-Tags ──
+    legendTitle: 'Legende der Eintrags-Tags',
+    legendJump: 'Tag-Legende ↓',
+    tagLegendTitle: 'Eintrags-Tags',
+    tagLegendBody:
+      '„Food-Homologie“ und „Giftig“ stammen aus booleschen Feldern der Datenquelle; „Nicht klassifiziert“ ist die Sammelkategorie für Einträge ohne Kategorie. Alle drei sind Such-Tags, keine Aussage zur Sicherheit.',
+    tagHeadLabel: 'Tag',
+    tagHeadMeaning: 'Bedeutung',
+    tagHeadUsage: 'Verwendung auf dieser Seite',
+    tagFoodHomologyDesc: 'is_food_homology = true in der Datenquelle; im Food-Homologie-Katalog geführt.',
+    tagFoodHomologyUsage:
+      'Dient als Filter der Ansicht „Food-Homologie“; bedeutet nicht, dass auf Lebensmitteletiketten eine Wirkaussage zulässig ist.',
+    tagToxicDesc: 'is_toxic = true in der Datenquelle; das Natur- oder Toxizitätsfeld weist auf Giftigkeit hin.',
+    tagToxicUsage:
+      'Zeigt nur die Markierung der Datenquelle; Dosierung und Aufbereitung sind anhand eines Arzneibuchs oder durch Fachleute zu prüfen.',
+    tagUnclassifiedDesc:
+      'category_cn ist in der Datenquelle leer, daher keine Zuordnung zu einer Wirkungskategorie möglich.',
+    tagUnclassifiedUsage:
+      'Erscheint am Ende der Kategorieleiste und im Verzeichnis als Sammelkategorie.',
+    // ── Datenhinweise am Seitenende ──
+    dataNotesTitle: 'Datenhinweise',
+    dataNotesToggle: 'Umfang und Feldhinweise lesen',
+    dataNotesScopeTitle: 'Umfang des Datensatzes',
+    dataNotesScope:
+      'Dieser Katalog umfasst {{total}} Arzneipflanzen der RMCHM-Bibliothek, nach category_cn in {{categories}} Wirkungskategorien gegliedert. Einträge ohne Kategorie werden als „Nicht klassifiziert“ geführt und zuletzt gelistet.',
+    dataNotesFieldsTitle: 'Feldkonventionen',
+    dataNotesFields:
+      'Es werden nur Felder angezeigt, die in der Datenquelle vorhanden sind; fehlende Felder werden nicht ergänzt. Ist das Feld „Wirkungen“ identisch mit „Natur“, gilt es als fehlend und die Karte zeigt stattdessen die Natur. Zählungen zu Inhaltsstoffen, Targets und Krankheiten stammen aus Detailabfragen, nicht aus den redundanten rmchm_herbs-Spalten.',
     groupFact: 'Basisinformationen',
     groupQuality: 'Natur & Wirkungen',
     groupEvidence: 'Forschungsdaten',

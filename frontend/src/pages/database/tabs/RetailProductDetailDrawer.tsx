@@ -239,7 +239,7 @@ const NutritionCollapse: React.FC<{
   renderRow: (r: NutrientEntry) => React.ReactNode;
   count: number;
   label: string;
-}> = ({ rows, renderRow, count, label }) => {
+}> = ({ rows, renderRow, count: _count, label }) => {
   const [open, setOpen] = useState(false);
   const contentId = useId();
   return (
@@ -438,7 +438,7 @@ const RetailProductDetailDrawer: React.FC<RetailProductDetailDrawerProps> = ({
   const ingredientsAnalysis = asArray(ki.ingredients_analysis).map(readableTag)
   const knownIngredientsN = ki.known_ingredients_n as number | undefined
   const unknownIngredientsN = ki.unknown_ingredients_n as number | undefined
-  const packagingTags = asArray(ki.packaging_tags).map(readableTag)
+  const _packagingTags = asArray(ki.packaging_tags).map(readableTag)
   const packagingMaterials = asArray(ki.packaging_materials).map(readableTag)
   const packagingRecycling = asArray(ki.packaging_recycling).map(readableTag)
 

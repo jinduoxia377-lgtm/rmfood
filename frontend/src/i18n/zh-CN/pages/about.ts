@@ -13,6 +13,13 @@ export default {
     // 五幕叙事幕引（承转展合；「起」= Hero 自身，不另设幕引）。
     // 与 AboutPlatformPage.tsx 的 Act 分组一一对应；文案走 i18n，三语言同步。
     acts: {
+      // 「起」= Hero 自身，页内不设幕引（ActIntro 只渲染承/转/展/合）。
+      // 但章回轨需要它：轨是 5 项还是 4 项，决定读者能不能看出「这是第 1/5 幕」。
+      origin: {
+        marker: '起',
+        label: '我们从哪来',
+      },
+      railLabel: '章回导航',
       trust: {
         marker: '承',
         label: '凭什么可信',
@@ -37,6 +44,15 @@ export default {
     // Hero（起幕）首屏行动引导：价值副标 + 主 CTA（滚到检索区）+ 次链接（滚到转幕）+
     // 滚动提示 + 「翻译之线」语义显性化图注。循证克制语气，不向消费者做医疗承诺。
     hero: {
+      // 首屏证据条（AboutEvidenceStrip）：三项与「承」幕三处出处一一对应，
+      // 点过去即落到讲它的那一节。数字一律由接口给，这里只承载标签与单位。
+      evidence: {
+        litLabel: '文献逐条确证',
+        tcmspLabel: '同步药材',
+        dfbpLabel: '肽记录',
+        unitEntries: '条',
+        unitHerbs: '味',
+      },
       valueSubtitle: '输入一味药食同源原料，实时获取其活性化合物、相关肽与证据等级',
       ctaPrimary: '开始检索原料',
       ctaSecondary: '了解方法',

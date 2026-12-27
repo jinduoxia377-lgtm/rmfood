@@ -37,17 +37,40 @@ function toCamelCase(raw: AISummaryStatsRaw): AISummaryStats {
   };
 }
 
-export function useAISummaryStats() {
-  const { data, isLoading, error, refetch } = useQuery<AISummaryStats, Error>({
-    queryKey: STATS_QUERY_KEY,
-    queryFn: async () => {
+// ── 模块级并发去重 ──────────────────────────────────────────────
+// AIAssistantPage 在 StricMode / 重复挂载下会对同一统计摘要并发发起两次请求
+// （实测一次 /ai 加载出现 2 个 GET /ai/stats/summary）。共享进行中 Promise +
+// 2s 短缓存合并，保留手动 refetch 能力。
+let statsInFlight: Promise<AISummaryStats> | null = null;
+let statsCached: AISummaryStats | null = null;
+let statsFetchedAt = 0;
+const STATS_DEDUPE_TTL_MS = 2_000;
+
+async function loadAISummaryStats(): Promise<AISummaryStats> {
+  if (statsCached && Date.now() - statsFetchedAt < STATS_DEDUPE_TTL_MS) return statsCached;
+  if (statsInFlight) return statsInFlight;
+  statsInFlight = (async (): Promise<AISummaryStats> => {
+    try {
       const response = await fetch('/api/v1/ai/stats/summary');
       if (!response.ok) {
         throw new Error(`统计加载失败: ${response.status}`);
       }
       const raw = (await response.json()) as AISummaryStatsRaw;
-      return toCamelCase(raw);
-    },
+      const result = toCamelCase(raw);
+      statsCached = result;
+      statsFetchedAt = Date.now();
+      return result;
+    } finally {
+      statsInFlight = null;
+    }
+  })();
+  return statsInFlight;
+}
+
+export function useAISummaryStats() {
+  const { data, isLoading, error, refetch } = useQuery<AISummaryStats, Error>({
+    queryKey: STATS_QUERY_KEY,
+    queryFn: loadAISummaryStats,
     staleTime: 5 * 60 * 1000,
     retry: 2,
     placeholderData: {

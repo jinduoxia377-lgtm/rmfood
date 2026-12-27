@@ -1,5 +1,6 @@
 /* RMFOOD minimal Service Worker (plain JS, valid syntax) */
-const CACHE_VERSION = 'v5';
+// 缓存命名统一用 `rmfood` 前缀，activate 时按前缀清理（见下），
+// 因此这里不需要单独维护一个版本常量。
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

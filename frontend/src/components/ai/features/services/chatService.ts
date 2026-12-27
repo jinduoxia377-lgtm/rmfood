@@ -10,6 +10,7 @@ import { contextManager } from './contextManager';
 import api from '@/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { readLlmRequestParams } from '../utils/llmParams';
+import { isAiQuotaError, quotaErrorMessage } from '../utils/friendlyError';
 
 // ── P0-3b: 场景模式前后端值域映射 ──
 // 前端 ScenarioMode: academician/safety_off/process_eng/concise_adv
@@ -193,6 +194,12 @@ export interface SendMessageOptions {
   ragContext?: string[];
   /** 前端本地会话 ID（session-<ts>-<rand>），后端按 (user_id, client_session_id) 隔离会话记录 */
   clientSessionId?: string;
+  /**
+   * SSE 流已建立（HTTP 200 + reader 就绪）时的回调。
+   * 用于把用户消息的发送态从「发送中」切到「已发送」——此前该切换只在整段回复结束后发生，
+   * 用户消息气泡在长流式回复期间一直显示「发送中…」。
+   */
+  onAccepted?: () => void;
 }
 
 class TimeoutError extends Error {
@@ -241,6 +248,38 @@ export class ChatService implements IChatService {
     this.storage = config.storageService ?? storageService;
   }
 
+  /**
+   * 合法进入「发送中 / 流式中」状态。
+   *
+   * 根因修复（2026-12-25）：状态机白名单里 Idle 只允许 → Validating / Thinking，
+   * 旧实现从 Idle 直接 transition(Sending/Streaming) 被 canTransition 拒绝（throwOnError=false
+   * 静默丢弃）→ 状态机永远停在 Idle，useChatMessages 的监听器永不置 isStreaming=true：
+   * ChatTab 流式占位/暂停条不显示、时间兜底进度条不跑（实测进度条 0% 停 15s）、
+   * 键盘与编辑并发守卫失效。这里按白名单走合法链路 Idle→Validating→Sending→Streaming。
+   */
+  private enterStateSafely(target: ChatState): void {
+    const machine = this.stateMachine
+    if (machine.isInState(target)) return
+    // 任何非 Idle 的残留态（上一次成功/错误/暂停）先归零
+    if (!machine.isInState(ChatState.Idle)) {
+      if (!machine.transition(ChatState.Idle)) {
+        machine.reset()
+      }
+    }
+    if (target === ChatState.Streaming) {
+      machine.transition(ChatState.Validating)
+      machine.transition(ChatState.Sending)
+      machine.transition(ChatState.Streaming)
+      return
+    }
+    if (target === ChatState.Sending) {
+      machine.transition(ChatState.Validating)
+      machine.transition(ChatState.Sending)
+      return
+    }
+    machine.transition(target)
+  }
+
   async sendMessage(question: string, history?: Array<{ role: string; content: string }>, options?: SendMessageOptions): Promise<AIResponse> {
     const requestId = this.generateRequestId(question);
 
@@ -254,7 +293,7 @@ export class ChatService implements IChatService {
     this.requestTimestamps.set(requestId, Date.now());
 
     this.eventBus.emit('message:sending', { content: question, timestamp: Date.now() });
-    this.stateMachine.transition(ChatState.Sending);
+    this.enterStateSafely(ChatState.Sending);
 
     try {
       const response = await this.executeWithRetry(() => this.fetchChatAPI(question, history, options));
@@ -290,7 +329,7 @@ export class ChatService implements IChatService {
     this.requestTimestamps.set(requestId, Date.now());
 
     this.eventBus.emit('message:sending', { content: question, timestamp: Date.now() });
-    this.stateMachine.transition(ChatState.Streaming);
+    this.enterStateSafely(ChatState.Streaming);
 
     // ── 认证预检（SSE 流式请求使用 fetch，依赖浏览器自动携带 HttpOnly Cookie）──
     if (!this.isAuthenticated()) {
@@ -391,9 +430,14 @@ export class ChatService implements IChatService {
         clearTimeout(timeoutId);
         throw new Error('无法获取响应流');
       }
+      // SSE 连接已建立：通知调用方把用户消息从「发送中」切到「已发送」（不等整段回复结束）
+      try { options?.onAccepted?.() } catch { /* 回调异常不影响流式 */ }
 
       const decoder = new TextDecoder();
       let buffer = '';
+      // 当前 SSE 事件类型跨 reader.read() 分片保持（旧实现每片重置 → event: 与 data: 被 TCP
+      // 拆到两次 read 时事件类型丢失，progress/dialectics/step 等事件被当成 content 空处理）。
+      let currentEventType = '';
 
       // ── P0 修复：SSE 流读取超时保护 ──
       // 180s 总时限由 timeoutId 保持（不再提前 clearTimeout）。
@@ -421,8 +465,8 @@ export class ChatService implements IChatService {
         const lines = buffer.split('\n');
         buffer = lines.pop() || '';
 
-        let currentEventType = '';
-        for (const line of lines) {
+        for (const rawLine of lines) {
+          const line = rawLine.replace(/\r$/, '');
           if (line.startsWith('event:')) {
             currentEventType = line.slice(6).trim();
             continue;
@@ -980,6 +1024,22 @@ export class ChatService implements IChatService {
         suggestion: '我们正在努力修复，请稍后重试',
         canAutoRecover: true,
         retryAfter: 2000,
+      };
+    }
+
+    // 组织 AI 配额用尽（后端 403 + "上限为 N，已使用 M，请升级计划"）
+    // 第二轮修复：这条必须先于通用 403 分支判断。此前配额超限会命中下面的
+    // 403 分支 → emit('auth:required') 清 Token + 提示"权限不足，请重新登录"，
+    // 用户只是当天 AI 次数用完却被踢下线，且看不到真实原因。
+    if (isAiQuotaError(errorMessage)) {
+      return {
+        type: ErrorType.Forbidden,
+        message: error.message,
+        originalError: error,
+        recoverable: false,
+        userMessage: quotaErrorMessage(errorMessage),
+        suggestion: '今日配额已用完：可等待次日 00:00 自动重置，或升级计划 / 由管理员提高组织配额',
+        canAutoRecover: false,
       };
     }
 

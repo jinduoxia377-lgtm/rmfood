@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/home-snapshot.mjs",
-    "build:prerender": "vite build && node scripts/home-snapshot.mjs",
+    "build": "tsc -b && vite build && node scripts/home-snapshot.mjs && node scripts/legacy-pages-snapshot.mjs && node scripts/verify-legacy-snapshot.mjs",
+    "build:prerender": "vite build && node scripts/home-snapshot.mjs && node scripts/legacy-pages-snapshot.mjs && node scripts/verify-legacy-snapshot.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",

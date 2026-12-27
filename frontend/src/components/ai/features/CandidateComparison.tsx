@@ -87,7 +87,7 @@ export function CandidateComparison({
 }: CandidateComparisonProps) {
   const { t } = useTranslation();
   // 维度/视图显示映射：key 为数据访问符/内部标识，仅显示 label 走 i18n
-  const radarLabel = (key: string, fallback: string) =>
+  const _radarLabel = (key: string, fallback: string) =>
     t(`ai.generate.candidateCompare.dim.${key}`, { defaultValue: fallback });
   // Pareto 数据点显示名：useMemo 内不能调 t，先存原值，渲染时经 t 解析
   const paretoName = (index: number) =>

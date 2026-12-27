@@ -38,6 +38,24 @@ function getCsrfToken(): string | null {
   const match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'))
   return match ? match[2] : null
 }
+
+// CSRF 兜底：POST/PUT 在 cookie 缺失时被中间件 403；先 GET /agent/csrf-token 播种并取回 token。
+async function ensureCsrfToken(): Promise<string | null> {
+  const existing = getCsrfToken()
+  if (existing) return existing
+  try {
+    const token = getAuthToken()
+    const res = await fetch('/api/v1/agent/csrf-token', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    return (data && typeof data.token === 'string' && data.token) || getCsrfToken()
+  } catch {
+    return null
+  }
+}
 import {
   Card,
   Button,
@@ -120,9 +138,8 @@ const OBJECTIVE_OPTIONS: Array<{
   { key: 'cost', name: '成本', description: '原料成本（元）', defaultDirection: 'minimize' },
   { key: 'synergy', name: '协同', description: '协同作用指数', defaultDirection: 'maximize' },
   { key: 'stability', name: '稳定', description: '配方稳定性', defaultDirection: 'maximize' },
-  { key: 'nutrition_balance', name: '营养偏差', description: '营养均衡度（越小越好）', defaultDirection: 'minimize' },
-  { key: 'nutrition_protein', name: '蛋白质', description: '蛋白质含量偏差', defaultDirection: 'minimize' },
-  { key: 'nutrition_sodium', name: '钠含量', description: '钠含量偏差', defaultDirection: 'minimize' },
+  // 注：营养类目标（nutrition_*）当前 NSGA-II 评估器（evaluator.py objective_map）尚未实现，
+  // 选中后得分恒 0（误导性死目标），故从自定义目标选项中移除，待后端评估器支持后再开放。
 ];
 
 const PRESET_KEYS = [
@@ -171,7 +188,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
   // （state/后端仍存原始 name，渲染处经此映射，子组件收到的 objectives_config.name 保持后端原值）
   const objectiveName = (key: string) => t(`ai.generate.mo.obj.${key}`, { defaultValue: key })
   const objectiveDesc = (key: string) => t(`ai.generate.mo.obj.${key}Desc`, { defaultValue: '' })
-  const presetLabel = (key: PresetKey) => t(`ai.generate.mo.preset.${key}`, { defaultValue: PRESET_LABELS[key] })
+  const _presetLabel = (key: PresetKey) => t(`ai.generate.mo.preset.${key}`, { defaultValue: PRESET_LABELS[key] })
   const modeLabel = (value: 'pareto' | 'weighted' | 'epsilon') => t(`ai.generate.mo.mode.${value}`, { defaultValue: MODE_OPTIONS.find((m) => m.value === value)?.label ?? value })
   // ── 模式与预设 ──
   const [selectedPreset, setSelectedPreset] = useState<PresetKey | 'custom'>('balanced');
@@ -585,6 +602,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
       }
 
       const token = getAuthToken();
+      const csrf = await ensureCsrfToken();
       const requestBody = buildRequestBody();
 
       addLog(t('ai.generate.mo.log.requestSent', { bytes: JSON.stringify(requestBody).length }), 'info');
@@ -594,7 +612,7 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(getCsrfToken() ? { 'X-CSRF-Token': getCsrfToken()! } : {}),
+          ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
         },
         body: JSON.stringify(requestBody),
         signal: controller.signal,
@@ -2114,70 +2132,70 @@ export function MultiObjectivePanel({ className }: MultiObjectivePanelProps) {
             </div>
           )}
 
-          {/* ═══ 任务3: 历史记录折叠面板 ═══ */}
-          <details className="group mt-6 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
-            <summary className="flex items-center justify-between cursor-pointer px-5 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors select-none list-none [&::-webkit-details-marker]:hidden">
-              <span className="flex items-center gap-2">
-                <History className="w-4 h-4 text-accent-500" aria-hidden="true" />
-                <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.genetic.runHistory')}</span>
-              </span>
-              <div className="flex items-center gap-2">
-                <Badge variant="neutral" size="sm">
-                  {historyRecords.length}
-                </Badge>
-                <span className="text-xs text-muted-foreground group-open:rotate-180 transition-transform duration-200">
-                  ▼
-                </span>
-              </div>
-            </summary>
-            <div className="px-5 pb-5 border-t border-neutral-100 dark:border-neutral-800 pt-3">
-              {historyLoading ? (
-                <Skeleton className="h-40 w-full mt-1" />
-              ) : historyRecords.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground text-sm">{t('ai.genetic.noRunRecords')}</div>
-              ) : (
-                <div className="space-y-2">
-                  {historyRecords.map((record) => (
-                    <Card
-                      key={record.run_id}
-                      className="p-3 cursor-pointer hover:border-primary transition-colors"
-                      onClick={() => loadRunDetail(record.run_id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          loadRunDetail(record.run_id);
-                        }
-                      }}
-                      aria-label={t('ai.generate.mo.loadHistoryRun', { preset: record.preset_name || t('ai.generate.mo.preset_custom') })}
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex items-center gap-3">
-                          <Badge variant={record.algorithm_type === 'nsga2' ? 'primary' : 'neutral'} size="sm">
-                            {record.algorithm_type === 'nsga2' ? 'NSGA-II' : 'GA'}
-                          </Badge>
-                          <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
-                            {record.preset_name || '自定义'}
-                          </span>
-                          <span className="text-xs text-muted-foreground truncate max-w-[160px]">
-                            {record.target_effects?.join(', ') || '-'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground flex-shrink-0">
-                          <span>适应度: {record.best_fitness.toFixed(4)}</span>
-                          <span>{record.execution_time_ms?.toFixed(0)}ms</span>
-                          <span>{new Date(record.created_at).toLocaleDateString('zh-CN')}</span>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
-          </details>
         </section>
       )}
+      {/* ═══ 任务3: 历史记录折叠面板 ═══ */}
+      <details className="group mt-6 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden">
+        <summary className="flex items-center justify-between cursor-pointer px-5 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors select-none list-none [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <History className="w-4 h-4 text-accent-500" aria-hidden="true" />
+            <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('ai.genetic.runHistory')}</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <Badge variant="neutral" size="sm">
+              {historyRecords.length}
+            </Badge>
+            <span className="text-xs text-muted-foreground group-open:rotate-180 transition-transform duration-200">
+              ▼
+            </span>
+          </div>
+        </summary>
+        <div className="px-5 pb-5 border-t border-neutral-100 dark:border-neutral-800 pt-3">
+          {historyLoading ? (
+            <Skeleton className="h-40 w-full mt-1" />
+          ) : historyRecords.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground text-sm">{t('ai.genetic.noRunRecords')}</div>
+          ) : (
+            <div className="space-y-2">
+              {historyRecords.map((record) => (
+                <Card
+                  key={record.run_id}
+                  className="p-3 cursor-pointer hover:border-primary transition-colors"
+                  onClick={() => loadRunDetail(record.run_id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      loadRunDetail(record.run_id);
+                    }
+                  }}
+                  aria-label={t('ai.generate.mo.loadHistoryRun', { preset: record.preset_name || record.mode || t('ai.generate.mo.preset_custom') })}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <Badge variant={record.algorithm_type === 'nsga2' ? 'primary' : 'neutral'} size="sm">
+                        {record.algorithm_type === 'nsga2' ? 'NSGA-II' : 'GA'}
+                      </Badge>
+                      <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                        {record.preset_name || record.mode || '自定义'}
+                      </span>
+                      <span className="text-xs text-muted-foreground truncate max-w-[160px]">
+                        {record.target_effects?.join(', ') || '-'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground flex-shrink-0">
+                      <span>适应度: {(Number.isFinite(record.best_fitness) ? record.best_fitness : 0).toFixed(4)}</span>
+                      <span>{(Number.isFinite(record.execution_time_ms) ? record.execution_time_ms : 0).toFixed(0)}ms</span>
+                      <span>{new Date(record.created_at).toLocaleDateString('zh-CN')}</span>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

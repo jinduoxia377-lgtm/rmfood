@@ -294,6 +294,22 @@ export default function PeptideCatalogDetailPage() {
     () => (data && item ? getCatalogCategoryOfItem(data, item.catalogItemId) : null),
     [data, item],
   );
+  /**
+   * 中文源 evidenceDesign：零试验标签的判定依据。
+   *
+   * 判定不能跟着显示语言走。画册层条目的英德译文里有
+   * "no human RCT records were found" 而中文源没有这句，
+   * 若按显示文本判，同一辞条会在 zh 不显示、在 en/de 显示
+   * （实测 16 条跨语言不一致）。标签是合规提示，三语必须一致。
+   */
+  const sourceEvidenceDesign = useMemo(() => {
+    const base = data && code ? getCatalogItem(data, code) : null;
+    return (
+      base?.catalogItemDetailFields?.find(
+        (field) => field.catalogFieldKey === 'evidenceDesign',
+      )?.catalogFieldValue ?? ''
+    );
+  }, [data, code]);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackTop, setShowBackTop] = useState(false);
   useEffect(() => {
@@ -747,7 +763,7 @@ export default function PeptideCatalogDetailPage() {
 
       <PeptideChapter id={CHAPTER_IDS.evidence} index={2} title={t(`${NS}.sectionEvidence`)}>
         <PeptideBlockActions dictionary={dictionary} code={item.catalogItemCode} />
-        <PeptideBlockEvidence dictionary={dictionary} fields={group('evidence')} tier={item.catalogItemTags[0]?.catalogTagLabel} tierTone={item.catalogItemTags[0]?.catalogTagTone} />
+        <PeptideBlockEvidence dictionary={dictionary} fields={group('evidence')} tier={item.catalogItemTags[0]?.catalogTagLabel} tierTone={item.catalogItemTags[0]?.catalogTagTone} sourceDesign={sourceEvidenceDesign} />
         <PeptideBlockSequences fields={group('evidence')} />
         <PeptideBlockBrochureClaim fields={group('evidence')} />
       </PeptideChapter>

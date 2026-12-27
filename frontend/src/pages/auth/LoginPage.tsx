@@ -36,6 +36,31 @@ import { AuthBrandPanel } from '@/components/auth/AuthBrandPanel'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import './LoginPage.css'
 
+/**
+ * 登录成功后的落点解析。
+ *
+ * 站内多处链接带 `?redirect=<站内路径>`（如 `/login?redirect=/landing`、`/pricing`、
+ * 以及 AuthGuard 从受保护页面踢回登录页时附带的原目标），但此前的 submit 硬编码
+ * `navigate('/dashboard')`，redirect 被完全忽略 → 从落地页/定价页/受保护页登录后
+ * 一律掉回仪表盘。
+ *
+ * 安全：仅接受以单个 `/` 开头的站内路径（拒绝 `//evil.com`、`http(s)://`、反斜杠），
+ * 避免开放重定向；不合法/缺失时回落 `/dashboard`。
+ */
+function loginLandingTarget(): string {
+  try {
+    const search = String(window.location.search || '');
+    const match = search.match(/[?&]redirect=([^&#]+)/);
+    const raw = match ? decodeURIComponent(match[1]) : '';
+    if (raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) {
+      return raw;
+    }
+  } catch {
+    /* 解析失败回落默认落点 */
+  }
+  return '/dashboard';
+}
+
 /* ═══════════════════════════════════════════════════════════════
    Types
    ═══════════════════════════════════════════════════════════════ */
@@ -289,6 +314,11 @@ export default function RhineLoginPage() {
     if (ue) { userRef.current?.focus(); return }
     if (pe) { passRef.current?.focus(); return }
     setError(''); setRateCountdown(0); setLoading(true)
+    // 关键：落点必须在提交时一次性解析。
+    // 登录成功后 GuestGuard 会先按 ?redirect= 跳到目标并清掉查询串；若等到 1.2s 后的
+    // 定时器里再调 loginLandingTarget()，此时 search 已为空 → 回落 /dashboard，
+    // 把刚打开的 /ai 又顶回仪表盘（实测 T3s 到 /ai、T5s 被顶到 /dashboard）。
+    const landTarget = loginLandingTarget()
     try {
       // 2FA 二次验证：要求输入 6 位动态码
       if (requiresTwoFactor && twoFactorCode.trim().length !== 6) {
@@ -302,7 +332,7 @@ export default function RhineLoginPage() {
       if (result === '2fa') return
       if (requiresTwoFactor) {
         setSuccess(msg.twoFactorSuccess)
-        setTimeout(() => navigate('/dashboard'), 1200)
+        setTimeout(() => navigate(landTarget), 1200)
         return
       }
       if (remember) {
@@ -316,7 +346,7 @@ export default function RhineLoginPage() {
         document.cookie = 'rhine_user=; path=/; max-age=0; SameSite=Lax'
       }
       setSuccess(msg.loginSuccess)
-      setTimeout(() => navigate('/dashboard'), 1200)
+      setTimeout(() => navigate(landTarget), 1200)
     } catch (err: unknown) {
       const resp = (typeof err === 'object' && err !== null && 'response' in err &&
         typeof (err as Record<string, unknown>).response === 'object' && (err as Record<string, unknown>).response !== null)

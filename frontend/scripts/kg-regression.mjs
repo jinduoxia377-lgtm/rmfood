@@ -4,6 +4,7 @@
  * 浏览器验证：若后端不可用则跳过图谱数据断言，仅验证前端 HTML 可加载。
  * 截图输出：D:\RMFOODFP\screenshots\kg-regression\
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -46,7 +47,7 @@ try {
   let loggedIn = false
   try {
     await page.fill('#rhine-username', 'admin', { timeout: 15000 })
-    await page.fill('#rhine-password', 'admin123', { timeout: 15000 })
+    await page.fill('#rhine-password', resolveGatePassword(), { timeout: 15000 })
     await page.click('button.rhine-submit-btn', { timeout: 15000 })
     await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 45000 })
     loggedIn = true

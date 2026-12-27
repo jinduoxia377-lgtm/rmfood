@@ -27,13 +27,13 @@ import ComposerStatusBar from './components/pro/ComposerStatusBar'
 import DetailsPanel from './components/pro/DetailsPanel'
 import FollowUpSuggestionsBar from './components/pro/FollowUpSuggestionsBar'
 import { RAGSourcesBanner } from '@/components/ai/rag/RAGSourcesBanner'
+import { SyncIntegrityBanner } from './components/SyncIntegrityBanner'
 import { useExpandChatA11y } from './hooks/useExpandChatA11y'
 
 // ===== 视觉设计系统 =====
 
 import { useScenarioStore } from '@/stores/scenarioStore'
 import { useModelStore } from '@/stores/modelStore'
-import { sessionCapability } from './capabilities/session/SessionCapability'
 
 // ===== UI 组件 =====
 import { Button } from '@/components/ui'
@@ -145,6 +145,7 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
     // 方法
     handleNewSession, handleSelectSession, handleDeleteSession,
     handleRenameSession, handleClearChat, handleRetry, handleSend, handleForkMessage,
+    handleForkSession,
     handleGenerateReport,
     toggleHistory,
     // 截断降级「重新生成」按钮 + 操作栏 regenerate 依赖的真实 handler（useMessageEditing）
@@ -423,18 +424,7 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
         onSelectSession={handleSelectSession}
         onDeleteSession={handleDeleteSession}
         onRenameSession={handleRenameSession}
-        onForkSession={async (sessionId, title) => {
-          try {
-            const newId = await sessionCapability.fork(sessionId, {
-              title: title || `分支-${sessionId.slice(-6)}`,
-            })
-            handleSelectSession(newId)
-            return newId
-          } catch (e) {
-            logger.warn('[ChatTab] Fork failed:', e)
-            return ''
-          }
-        }}
+        onForkSession={handleForkSession}
         isVisible={historyVisible}
         onToggle={toggleHistory}
       />
@@ -486,6 +476,9 @@ export function ChatTab({ onOpenKnowledgeTab }: ChatTabProps) {
           // 传入真实翻译函数，确保 TopBar 文案随全局语言切换
           t={t}
         />
+
+        {/* R5：云端快照完整性提示条（存在未同步会话时才渲染，避免占位） */}
+        <SyncIntegrityBanner />
 
         {/* ② 消息滚动区 */}
         <div className="flex-1 overflow-y-auto min-h-0">

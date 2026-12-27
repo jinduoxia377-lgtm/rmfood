@@ -1,0 +1,231 @@
+/**
+ * quality.css — /quality 版式
+ * 只用令牌（var(--…)），不写 hex/rgb，不用 !important。
+ */
+
+.qa-page {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.qa-shell {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+.qa-hero {
+  padding-block: calc(var(--header-height) + var(--space-12)) var(--space-12);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.qa-eyebrow {
+  display: inline-block;
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-caption, 0.14em);
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.qa-title {
+  margin-top: var(--space-4);
+  font-family: var(--font-serif, inherit);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1, 1.15);
+  color: var(--text-primary);
+}
+
+.qa-lead {
+  margin-top: var(--space-5);
+  max-width: 48em;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead, 1.7);
+  color: var(--text-secondary);
+}
+
+.qa-section {
+  padding-block: var(--space-16);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.qa-section:last-of-type {
+  border-bottom: none;
+}
+
+.qa-h2 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2, 1.2);
+  color: var(--text-primary);
+}
+
+.qa-sub {
+  margin-top: var(--space-3);
+  max-width: 52em;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body, 1.75);
+  color: var(--text-secondary);
+}
+
+/* ── 标准表 ───────────────────────────────────────────── */
+.qa-table-wrap {
+  margin-top: var(--space-8);
+  overflow-x: auto;
+}
+
+.qa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-sm, 0.875rem);
+}
+
+.qa-table th,
+.qa-table td {
+  padding: var(--space-4) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.qa-table th {
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom-color: var(--border-default);
+  white-space: nowrap;
+}
+
+.qa-table td {
+  color: var(--text-primary);
+}
+
+.qa-table code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9em;
+  color: var(--text-secondary);
+}
+
+.qa-tag {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.qa-tag[data-status='renewal'] {
+  border-color: var(--color-warning-500);
+  color: var(--color-warning-700);
+}
+
+.qa-tag[data-status='verify'] {
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+.qa-tag[data-status='not-certification'] {
+  border-color: var(--color-danger-400);
+  color: var(--color-danger-700);
+}
+
+.qa-note {
+  margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border-left: 3px solid var(--color-warning-500);
+  background: var(--bg-surface-container);
+  font-size: var(--text-body-sm, 0.875rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+/* ── 交付文件 ─────────────────────────────────────────── */
+.qa-docs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+
+.qa-doc {
+  padding: var(--space-6);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.qa-doc-title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3, 1.25);
+  color: var(--text-primary);
+}
+
+.qa-doc-desc {
+  margin-top: var(--space-3);
+  font-size: var(--text-body-sm, 0.875rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+/* ── 实景 ─────────────────────────────────────────────── */
+.qa-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+}
+
+.qa-photo {
+  margin: 0;
+}
+
+.qa-photo img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-container);
+}
+
+.qa-photo figcaption {
+  margin-top: var(--space-3);
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+}
+
+/* ── CTA ──────────────────────────────────────────────── */
+.qa-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-10);
+  padding: var(--space-6);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface-container);
+}
+
+.qa-cta-text {
+  font-size: var(--text-body-sm, 0.875rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.qa-cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--color-primary-700);
+  font-size: var(--text-body-sm, 0.875rem);
+  text-decoration: none;
+}
+
+.qa-cta-link:hover {
+  text-decoration: underline;
+}

@@ -39,6 +39,16 @@ const LOCALE_CAPABLE = new Set<string>([
   // isLocaleCapable 对白名单项做了「前缀 + '/'」放宽（见下方函数注释）。
   // 漏掉它的直接后果：/en/news 下导航与卡片链接全部退回中文路径。
   '/news',
+  // 产品矩阵（旧官网内容迁入）：列表与 /products/:slug 详情，三语齐全。
+  '/products',
+  // 工厂与质量（旧官网资质内容迁入）。
+  '/quality',
+  // 合作伙伴与科研网络（旧官网伙伴标志转录）。
+  '/partners',
+  // 联系我们（旧官网联系方式迁入）。
+  '/contact',
+  // 公司简介（2026-12 起补 en/de 镜像，文案见 content/aboutCompany）。
+  '/about',
 ]);
 
 /**

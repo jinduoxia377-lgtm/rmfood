@@ -1,0 +1,55 @@
+/**
+ * platform-hero.css — /platform 首屏
+ *
+ * 与 /about-platform 首屏（满视口签名瞬间 + 96px 宣言）刻意不同：
+ * 功能页的首屏要短，让「能力支柱」第一组内容尽早出现。
+ * 所以这里不给 min-height:100svh，标题走 --fs-display 而不是 --fs-figure。
+ *
+ * 字号只用 --fs-* 九档令牌；颜色只用 --text-*；无 !important。
+ */
+
+.hp-pf-hero {
+  /* 顶栏 64px + 一档呼吸；不做满视口 */
+  padding-block: 7rem 3.5rem;
+}
+
+.hp-pf-shell {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+.hp-pf-eyebrow {
+  display: block;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.hp-pf-title {
+  margin-block: 1rem 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display, 1.08);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.hp-pf-lead {
+  margin-block: 1.25rem 0;
+  max-width: 40rem;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead, 1.7);
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+@media (min-width: 1024px) {
+  .hp-pf-shell {
+    padding-inline: 2rem;
+  }
+}

@@ -1,5 +1,5 @@
 import { useToastStore } from '@/stores/toastStore';
-import { Toast, ToastTitle, ToastDescription, ToastClose, ToastViewport } from './Toast';
+import { Toast, ToastTitle, ToastDescription, ToastClose, ToastAction, ToastViewport } from './Toast';
 
 export function ToastContainer() {
   const { toasts, removeToast } = useToastStore();
@@ -26,6 +26,22 @@ export function ToastContainer() {
               {toast.title && <ToastTitle>{toast.title}</ToastTitle>}
               {toast.message && <ToastDescription>{toast.message}</ToastDescription>}
             </div>
+            {/* R7：可选动作按钮。ToastAction 渲染的是 Radix 的 <button>（原生可聚焦、可键盘触发），
+                样式沿用 Toast 变体（success/warning/destructive 均已有配色），不另起视觉。 */}
+            {toast.action && (
+              <ToastAction
+                altText={toast.action.altText ?? toast.action.label}
+                className="self-center"
+                onClick={() => {
+                  // 动作回调自己会移除 toast（见 useForkMessage）；这里再兜底移除一次。
+                  // removeToast 是幂等的，保证「点击后 toast 立即消失、不残留」。
+                  toast.action?.onClick();
+                  removeToast(toast.id);
+                }}
+              >
+                {toast.action.label}
+              </ToastAction>
+            )}
             <ToastClose onClick={() => removeToast(toast.id)} />
           </div>
         </Toast>

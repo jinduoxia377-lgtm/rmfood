@@ -3,6 +3,7 @@
  * 对关键页面执行：打开 → 等待加载 → 检查溢出/控制台错误 → 尝试点击主按钮或切换 Tab
  * 输出：console 报告 + scripts/mobile-smoke-report.txt
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -35,7 +36,7 @@ async function login() {
     try {
       await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.fill('#rhine-username', 'admin');
-      await page.fill('#rhine-password', 'admin123');
+      await page.fill('#rhine-password', resolveGatePassword());
       await page.click('button[type="submit"]');
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
       await page.waitForTimeout(1200);

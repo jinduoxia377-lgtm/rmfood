@@ -55,6 +55,22 @@ function computeAvgSour(names: string[]): number {
   return count > 0 ? Math.round(total / count) : 0;
 }
 
+/**
+ * 综合评分的唯一换算入口（单一真值来源）。
+ *
+ * TastePrediction.score 为 0-1（后端 overall_score 与本地 predictor 同口径），
+ * 这里统一换算成 0-100；四舍五入口径统一保留 1 位小数。结果头部、风味轮圆心、
+ * 历史分数都只引用它，避免两处各算一套导致同一页面出现两个不同分数。
+ */
+function toOverallScore(score: number): number {
+  return Math.max(0, Math.min(100, score * 100));
+}
+
+/** 综合评分展示文案（0-100，固定 1 位小数） */
+function formatOverallScore(score: number): string {
+  return toOverallScore(score).toFixed(1);
+}
+
 export function TastePredictTab() {
   const { t } = useTranslation();
   const [tasteInput, setTasteInput] = useState('');
@@ -69,9 +85,13 @@ export function TastePredictTab() {
     mutationFn: async (names: string[]) => {
       return await aiApi.tastePredict(names.map((name) => ({ name })));
     },
-    onSuccess: (data) => {
+    onSuccess: (data, names) => {
       setErrorMessage(null);
-      const names = tasteInput.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean);
+      const inputNames = names || tasteInput.split(/[,，、;；\n]/).map((s) => s.trim()).filter(Boolean);
+      const serverSour = typeof data.sourness === 'number' ? data.sourness : undefined;
+      // 用本地预测器补全 suggestions / contributions / description
+      const localInput = inputNames.map((n) => ({ name: n, processingMethod }));
+      const localResult = localTastePredictor.predict({ ingredients: localInput, algorithmMode });
       const mapped: TastePrediction = {
         score: data.overall_score,
         // 全 0（无口感数据）时主味设为"淡"(BLAND)，不误判为甜：
@@ -84,23 +104,21 @@ export function TastePredictTab() {
               : data.bitterness >= data.astringency
                 ? FiveTastes.BITTER
                 : FiveTastes.SOUR,
-        dominantIntensity: Math.max(data.sweetness, data.bitterness, data.astringency),
+        // 后端五味强度为 0-1 归一值；前端 profile / 雷达图 / 风味轮统一 0-100。
+        // 旧实现直接透传 0-1，与本地 0-100 的 sour 混用 → 雷达图几乎全 0。
+        dominantIntensity: Math.max(data.sweetness, data.bitterness, data.astringency) * 100,
         profile: {
-          sweet: data.sweetness,
-          sour: computeAvgSour(names),
-          bitter: data.bitterness,
-          pungent: data.pungency ?? 0,
-          salty: data.saltiness ?? 0,
+          sweet: data.sweetness * 100,
+          sour: serverSour !== undefined ? serverSour * 100 : computeAvgSour(inputNames),
+          bitter: data.bitterness * 100,
+          pungent: (data.pungency ?? 0) * 100,
+          salty: (data.saltiness ?? 0) * 100,
           bland: 0,
         },
-        features: data.flavor_notes,
-        description: '',
-        // 用本地预测器补全 suggestions 和 contributions
-        ...(() => {
-          const localInput = names.map((n) => ({ name: n, processingMethod }));
-          const localResult = localTastePredictor.predict({ ingredients: localInput, algorithmMode });
-          return { suggestions: localResult.suggestions, contributions: localResult.contributions };
-        })(),
+        features: data.flavor_notes ?? [],
+        description: localResult.description || '',
+        suggestions: localResult.suggestions,
+        contributions: localResult.contributions,
       };
       setTasteResult(mapped);
       if (!historyResults.find((r) => r.score === mapped.score)) {
@@ -118,10 +136,11 @@ export function TastePredictTab() {
 
   const handlePredict = useCallback(() => {
     const names = tasteInput
-      .split(/[,，\n]/)
+      .split(/[,，、;；\n]/)
       .map((s) => s.trim())
       .filter(Boolean);
 
+    setErrorMessage(null);
     if (names.length === 0) return;
 
     setIngredients(names.map((n) => ({ name: n, processingMethod })));
@@ -130,10 +149,11 @@ export function TastePredictTab() {
 
   const handleLocalPredict = useCallback(() => {
     const names = tasteInput
-      .split(/[,，\n]/)
+      .split(/[,，、;；\n]/)
       .map((s) => s.trim())
       .filter(Boolean);
 
+    setErrorMessage(null);
     if (names.length === 0) return;
 
     const inputIngredients = names.map((n) => ({
@@ -143,15 +163,21 @@ export function TastePredictTab() {
 
     setIngredients(inputIngredients);
 
-    const result = localTastePredictor.predict({
-      ingredients: inputIngredients,
-      algorithmMode,
-    });
+    try {
+      const result = localTastePredictor.predict({
+        ingredients: inputIngredients,
+        algorithmMode,
+      });
 
-    setTasteResult(result);
-    setErrorMessage(null);
-    if (!historyResults.find((r) => r.score === result.score)) {
-      setHistoryResults((prev) => [result, ...prev].slice(0, 5));
+      setTasteResult(result);
+      if (!historyResults.find((r) => r.score === result.score)) {
+        setHistoryResults((prev) => [result, ...prev].slice(0, 5));
+      }
+    } catch (error) {
+      // 本地计算异常也显式反馈，不再静默无反应
+      const msg = error instanceof Error ? error.message : String(error);
+      setErrorMessage(`本地口感预测失败：${msg}`);
+      logger.error('本地口感预测失败:', error);
     }
   }, [tasteInput, processingMethod, algorithmMode]);
 
@@ -165,7 +191,7 @@ export function TastePredictTab() {
 
   const parsedIngredients = useMemo(() => {
     return tasteInput
-      .split(/[,，\n]/)
+      .split(/[,，、;；\n]/)
       .map((s) => s.trim())
       .filter(Boolean);
   }, [tasteInput]);
@@ -177,6 +203,10 @@ export function TastePredictTab() {
       hasData: !!INGREDIENT_TASTE_DATABASE[name],
     }));
   }, [parsedIngredients]);
+
+  // 综合评分：由 tasteResult.score 唯一计算，头部与风味轮圆心共同引用。
+  const overallScore = tasteResult ? toOverallScore(tasteResult.score) : 0;
+  const overallScoreText = overallScore.toFixed(1);
 
   return (
     <div className="grid grid-cols-12 gap-6 h-full">
@@ -307,7 +337,7 @@ export function TastePredictTab() {
         </div>
 
         {/* AI 预测错误反馈（仿 SynergyTab 错误态，避免静默失败） */}
-        {mutation.isError && errorMessage && (
+        {errorMessage && (
           <Card className="p-4 rounded-xl bg-danger-50 dark:bg-danger-500/10 border border-danger-200 dark:border-danger-500/20">
             <div className="flex items-start gap-3 text-sm text-danger-600 dark:text-danger-300">
               <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5 text-danger-500" />
@@ -383,13 +413,13 @@ export function TastePredictTab() {
             <TabsContent value="wheel" className="mt-0">
               <Card className="p-6">
                 <div className="flex flex-col lg:flex-row items-center gap-8">
-                  <FlavorWheel data={tasteResult.profile} size={320} />
+                  <FlavorWheel data={tasteResult.profile} overallScore={overallScore} size={320} />
 
                   <div className="flex-1 space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">{t('ai.taste.result.overallScore')}</h3>
                       <div className="flex items-baseline gap-2 mt-1">
-                        <span className="text-4xl font-bold text-secondary-600 dark:text-secondary-400">{(tasteResult.score * 100).toFixed(0)}</span>
+                        <span className="text-4xl font-bold text-secondary-600 dark:text-secondary-400">{overallScoreText}</span>
                         <span className="text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">/ 100</span>
                       </div>
                       <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-2">{tasteResult.description}</p>
@@ -525,7 +555,7 @@ export function TastePredictTab() {
                                      hover:bg-neutral-200 dark:hover:bg-neutral-700
                                      text-xs whitespace-nowrap transition-colors flex items-center justify-center"
                         >
-                          {t('ai.taste.history.score', { index: idx + 1, score: (result.score * 100).toFixed(0) })}
+                          {t('ai.taste.history.score', { index: idx + 1, score: formatOverallScore(result.score) })}
                         </button>
                       ))}
                     </div>

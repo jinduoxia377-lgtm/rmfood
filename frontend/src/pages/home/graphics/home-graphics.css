@@ -53,6 +53,13 @@
   stroke: none;
 }
 
+/* Sprint 2: hovering/focusing engine 01-06 thickens the matching tap in the
+   scheduler plate. Stroke width only - changing the fill would break this
+   plate's own encoding (hollow = downstream engine, filled = the scheduler). */
+#hp-main.hp-home .hp-g-node--focus {
+  stroke-width: 3;
+}
+
 /* ── 能力支柱微图形（36×36，不缩放） ───────────────────────────────────────── */
 
 #hp-main.hp-home .hp-glyph {
@@ -110,35 +117,22 @@
 }
 
 /* ── 算法引擎第 7 行：从「半空的收口行」变成收口图版 ─────────────────────────
-   行的 :last-child 已由 layout-composition.css 跨满两列并加 border-bottom，
-   这里只把行内改成 3 格 [序号 | 名称 | 图版]，图版的基线由那条收口线承担。 */
-#hp-main.hp-home .hp-ae-list > .hp-ae-item--meta {
-  display: grid;
-  grid-template-columns: auto minmax(0, 18rem) minmax(0, 1fr);
-  align-items: baseline;           /* 与上面 6 行同轴（原 center 使基线错位） */
-  column-gap: var(--space-apple-lg);   /* 24：8px 网格（原 17 是脱网格值） */
-}
-
+   行的 :last-child 已由 layout-composition.css 跨满两列并加 border-bottom。
+   2026-12（Sprint 2）：行内三格 [序号 | 名称 | 图版] 现在由 .hp-ae-meta-row
+   这个 flex 行承担（前 6 行改成了整行按钮），所以这里删掉了原来的 grid 三列
+   规则 —— 留着它只会变成隐性布局：容器只剩一个子元素，列宽规则等于失效。
+   图版基线仍由那条收口线承担。 */
 #hp-main.hp-home .hp-ae-item--meta .hp-plate-fig {
-  grid-column: 3;
+  /* flex: 1 1 auto —— 名称列只占自身宽度，图版吃掉剩余空间（上限 720，见 .hp-plate-svg）。
+     没有这一条时图版按 max-content 收缩到 ~411px，比原 grid 版式窄了近一半。 */
+  flex: 1 1 auto;
   align-self: center;              /* 图版相对基线块居中，不把三格拉成整行居中 */
 }
 
-/* 768–1023：名称列收窄，把宽度让给图版（否则图版只剩 ~387px → 环半径 5.4px） */
-@media (max-width: 1023px) {
-  #hp-main.hp-home .hp-ae-list > .hp-ae-item--meta {
-    grid-template-columns: auto minmax(0, 14rem) minmax(0, 1fr);
-  }
-}
-
-/* ≤767：折两列，图版落到名称下方整行 */
+/* ≤767：图版换行到名称下方整行（flex 行此时允许换行，见 algorithm-engines.css） */
 @media (max-width: 767px) {
-  #hp-main.hp-home .hp-ae-list > .hp-ae-item--meta {
-    grid-template-columns: auto minmax(0, 1fr);
-    row-gap: var(--space-apple-sm);
-  }
   #hp-main.hp-home .hp-ae-item--meta .hp-plate-fig {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
   }
 
   /* 窄屏账本：标记跨两行，否则 57.7px 的标记会把 25.5px 的标题行撑高 */

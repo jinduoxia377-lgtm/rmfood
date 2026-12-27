@@ -208,6 +208,12 @@ export interface ChatState {
   handleRetry: () => Promise<void>
   handleSend: (content?: string) => Promise<void>
   handleForkMessage: (messageId: string) => Promise<void>
+  /**
+   * 第四轮修复：会话级「创建分支」。此前 ChatTab 内联了一份实现（只 fork + 切会话，
+   * 不刷新历史列表），导致新建的分支在侧栏看不到，必须刷新页面才出现。
+   * 这里把它提升为 context 方法，复用 useChatCallbacks 中「fork 后 listSessions 刷新」的版本。
+   */
+  handleForkSession: (sessionId: string, title: string) => Promise<string>
   toggleHistory: () => void
   syncSessionsFromServer: () => Promise<void>
   /** 生成配方报告（客户端生成，见 useReportGenerator）。formulaId 为空则汇总全部配方。 */

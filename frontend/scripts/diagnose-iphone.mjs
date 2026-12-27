@@ -2,6 +2,7 @@
  * iPhone 13 (390×844) 渲染诊断：
  * 量化字体、卡片、间距、按钮尺寸，定位“老年机页面”感的来源。
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -53,7 +54,7 @@ async function diagnose(path) {
 
 await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.fill('#rhine-username', 'admin');
-await page.fill('#rhine-password', 'admin123');
+await page.fill('#rhine-password', resolveGatePassword());
 await page.click('button[type="submit"]');
 await page.waitForURL('**/dashboard**', { timeout: 15000 });
 await page.waitForTimeout(1500);

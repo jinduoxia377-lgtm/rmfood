@@ -573,7 +573,10 @@ console.log('2. 运行 npm run dev 启动开发服务器');
 console.log('3. 运行 npm run audit:lighthouse 进行Lighthouse审计');
 console.log('4. 运行 npm run test:network 进行网络节流测试');
 console.log('5. 在代码中使用性能监控组件');
-`;
 
-fs.writeFileSync(path.join(FRONTEND_DIR, 'scripts', 'performance-optimization.ts'), performanceOptimizationCode);
-console.log('✅ 主优化脚本已创建');
+// 注（2026-12 lint 治理）：此处原有两行残骸，已删除：
+//   1) 一个孤立的收尾反引号，使整个文件变成未闭合的模板字符串；
+//   2) 一行 fs.writeFileSync 把 performanceOptimizationCode 写回本文件，
+//      而该变量从未声明。
+// 这两行是「让脚本生成自己一份副本」那段被半删后留下的，文件因此根本无法解析。
+// 自写自身没有意义，删除后脚本恢复可用（它真正的产出是 PERFORMANCE_OPTIMIZATION.md 与 package.json 脚本）。

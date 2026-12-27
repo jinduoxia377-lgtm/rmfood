@@ -269,7 +269,14 @@ export function PeptideBlockEvidence({
   fields,
   tier,
   tierTone,
-}: OverviewProps & { fields: CatalogField[]; tier?: string; tierTone?: string }) {
+  sourceDesign,
+}: OverviewProps & {
+  fields: CatalogField[];
+  tier?: string;
+  tierTone?: string;
+  /** 中文源文本的 evidenceDesign：零试验标签的判定依据（语言无关） */
+  sourceDesign?: string;
+}) {
   const tierRank = evidenceTierRank(tierTone);
   const { t } = useTranslation();
   const design = pickFields(fields, ['evidenceDesign']);
@@ -279,7 +286,22 @@ export function PeptideBlockEvidence({
     .match(/[^。]+。?/g)
     ?.map((sentence) => sentence.trim().replace(/^[；;]\s*/, ''))
     .filter(Boolean) ?? [];
-  const zeroTrials = /无人体试验|没有找到.{0,12}人体|未检索到.{0,20}人体/.test(designText);
+  // 零试验标签的判定：依据**中文源**，与显示语言无关。
+  //
+  // 为什么不能按显示文本判：画册层条目的英德译文含
+  // "no human RCT records were found"，而中文源里没有这句；若给正则
+  // 补上英德匹配，实测 16 条会出现「同一辞条在 zh 不显示、在 en/de 显示」
+  // 的跨语言不一致（zh=19 / en=34 / de=35），比原缺陷更糟。
+  //
+  // 另需排除「数据库未收录」被误读成「没有试验」：LP-07 记录
+  // 「72 人 12 周双盲」并注明数据来自日本国内期刊、未入 PubMed，
+  // 检索句「Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的
+  // 人体试验」说的是收录情况。只看零证据表述就会给「有临床试验支持」
+  // 的条目挂上「人体试验 0 项」，两句互相打脸。故须同时要求无人试验人数。
+  const judgeText = sourceDesign ?? designText;
+  const zeroTrialPhrase = /无人体试验|没有找到.{0,12}人体|未检索到.{0,20}人体/.test(judgeText);
+  const positiveTrial = /(\d+\s*人[^。；]{0,30}(双盲|单盲|开放|随机|多中心|对照|试验))|((双盲|单盲|多中心|随机对照)[^。；]{0,20}\d+\s*人)/.test(judgeText);
+  const zeroTrials = zeroTrialPhrase && !positiveTrial;
   return (
     <PeptideBlock id="block-evidence" section="evidence" title={t(`${NS}.dictEvidenceTitle`)}>
       {tier || zeroTrials ? (

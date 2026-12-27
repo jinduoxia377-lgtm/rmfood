@@ -2,6 +2,7 @@
  * verify-mobile-detail3.mjs — 仅针对 /users 与 /academic-report：
  * 25s 等待 + 捕获 console/pageerror，判断是真实空白页还是 dev 慢编译。
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -24,7 +25,7 @@ for (let i = 0; i < 6; i += 1) {
   try {
     await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.fill('#rhine-username', 'admin');
-    await page.fill('#rhine-password', 'admin123');
+    await page.fill('#rhine-password', resolveGatePassword());
     await page.click('button[type="submit"]');
     await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 });
     await page.waitForTimeout(2000);

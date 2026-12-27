@@ -13,7 +13,7 @@
  */
 import { useMemo, useEffect, useRef, useCallback, useState, Component, type ReactNode, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Canvas, useThree, useFrame, createPortal } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 // Environment：用「自建子场景」生成环境贴图（IBL）——不能用 preset，drei 的 preset 会从
 // raw.githack.com 拉 HDR（网络请求，离线/内网直接失败），children 模式纯本地 CubeCamera 渲染。
 // ContactShadows：接触阴影（分子落在地面上的柔和暗影），frames 可控以适配 demand 帧循环。
@@ -1217,7 +1217,7 @@ const AA_TEMPLATES: ResidueTemplate[] = [
 
 /** 原子兼容判定：元素必须相同；显式氢数允许 ±1 容差（质子化态/末端差异）。
  *  H 完全缺失（heavy 全 0）时由调用方整体降级，不进入此处。 */
-function isAtomCompatible(tEl: string, tH: number, el: string, h: number): boolean {
+function _isAtomCompatible(tEl: string, tH: number, el: string, h: number): boolean {
   if (tEl !== el) return false;
   return Math.abs(tH - h) <= 1;
 }
@@ -1776,7 +1776,7 @@ function labelStyleFor(tier: StructureLabel['tier']): { chip: string; dot: strin
 }
 
 function StructureLabelsOverlay({
-  labels, screenPositions, hoverAtom, onHoverAtom, tooltipBuilder,
+  labels, screenPositions, hoverAtom, onHoverAtom: _onHoverAtom, tooltipBuilder,
 }: {
   labels: StructureLabel[];
   screenPositions: MutableRefObject<Map<string, LabelScreenPos>>;
@@ -2507,7 +2507,7 @@ function bondPalette(t: number): { base: string; core: string } {
 // ─── 软件路径专业光照：屏幕空间 AO + 菲涅尔边缘光 + 偏光投影 ────
 // 主光是「固定屏幕方向」的左上前方（与下方四段体渐变 / 高光的偏移方向一致），
 // 因此所有方向性效果都能预渲染成 sprite / 用固定偏移公式，逐帧不做方向三角函数。
-const SOFT_RIM_COLOR = '#9fc0ff';          // 冷色边缘光，与冷环境色 SOFT_AMBIENT 互补
+const _SOFT_RIM_COLOR = '#9fc0ff';          // 冷色边缘光，与冷环境色 SOFT_AMBIENT 互补
 const SHADOW_DIR_X = 0.65, SHADOW_DIR_Y = 0.76; // 投影偏移方向（右下，归一化后≈此值）
 
 /**
@@ -2859,7 +2859,7 @@ function buildBackdrop(w: number, h: number, dpr: number, reuse?: HTMLCanvasElem
 
 function SoftwareMoleculeCanvas({
   atoms, bonds, renderingMode, fit, basis, autoRotate, resetSignal, onRegisterApi, quality,
-  annotationLevel, structureLabels, labelScreenRef, atomScreenRef, onHoverAtomChange, onRegisterHitTest,
+  annotationLevel, structureLabels, labelScreenRef, atomScreenRef, onHoverAtomChange: _onHoverAtomChange, onRegisterHitTest,
 }: {
   atoms: Atom[]; bonds: Bond[];
   renderingMode: RenderingMode;

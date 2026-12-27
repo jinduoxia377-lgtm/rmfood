@@ -26,12 +26,15 @@ const PILLARS = [0, 1, 2, 3] as const;
 const CAP_GLYPHS = ['fuse', 'measure', 'tradeoff', 'evidence'] as const;
 
 export function CapabilityPillarsSection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  /* en-US 下 title 本身就是英文，拉丁名行不再渲染（否则同一句念两遍）。 */
+  const showLatin = !i18n.language.startsWith('en');
 
   return (
     <SectionShell
       prefix="hp-cp"
       baseClass="hp-capability-pillars"
+      sectionId="hp-capability-pillars"
       sectionClass="hp-section-alt"
       eyebrow={t('pages.home.pillars.eyebrow')}
       title={t('pages.home.pillars.title')}
@@ -56,6 +59,18 @@ export function CapabilityPillarsSection() {
               <h3 className="hp-cp-card-title">
                 {t(`pages.home.pillars.items.${index}.title`)}
               </h3>
+              {/* 拉丁名 + 八字副标（2026-12 增补）。
+                  为什么加：这一节 677px、四列并排，每卡只有「编号 + 中文名 + 一句描述」，
+                  信息密度低于全站其它区块，读起来偏空。补一层拉丁名与一行副标，
+                  卡片形成「名 / 名(拉丁) / 断语 / 释义」四层，与「据」层账本的四层同构。
+                  英文在 en-US 下不渲染 —— 那里 title 本身就是英文，再叠一遍只是重复。
+                  lang="en"：中文页里夹的英文串，读屏要按英语念，否则会被按汉语声调读错。 */}
+              {showLatin && (
+                <p className="hp-cp-card-en" lang="en">
+                  {t(`pages.home.pillars.items.${index}.en`)}
+                </p>
+              )}
+              <p className="hp-cp-card-sub">{t(`pages.home.pillars.items.${index}.sub`)}</p>
               <p className="hp-cp-card-desc">{t(`pages.home.pillars.items.${index}.desc`)}</p>
             </article>
           ))}

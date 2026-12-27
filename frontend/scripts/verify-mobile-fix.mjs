@@ -5,6 +5,7 @@
  * 输出：D:\RMFOODFP\screenshots\mobile-fix\*.png
  * 运行：cd frontend && node scripts/verify-mobile-fix.mjs
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -36,7 +37,7 @@ async function loginOnce() {
       await page.goto(BASE + '/login', { waitUntil: 'load', timeout: 60000 });
       await page.waitForSelector('#rhine-username', { state: 'visible', timeout: 50000 });
       await page.fill('#rhine-username', 'admin');
-      await page.fill('#rhine-password', 'admin123');
+      await page.fill('#rhine-password', resolveGatePassword());
       await page.click('button.rhine-submit-btn');
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 40000 });
       await page.waitForTimeout(2000);

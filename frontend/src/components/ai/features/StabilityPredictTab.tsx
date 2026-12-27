@@ -27,12 +27,29 @@ import {
   RotateCcw,
   TrendingDown,
   Info,
+  Database,
 } from 'lucide-react';
 
 import { StabilityDegradationChart } from './components/StabilityDegradationChart';
+import {
+  buildIngredientParamsView,
+  formatConfidence,
+  hasCatalogOnly,
+  hasUnsupported,
+  paramsSourceI18nKey,
+  paramsSourceVariant,
+  summarizeCoverage,
+  type StabilityCoverageView,
+  type StabilityIngredientParamsView,
+} from './stabilityParamsSource';
 
 import { stabilityPredictor } from '@/services/stabilityPredictor';
 import type { StabilityAssessment, StorageCondition } from '@/types/stability.types';
+
+interface AiParamsSummary {
+  coverage: StabilityCoverageView;
+  items: StabilityIngredientParamsView[];
+}
 
 export function StabilityPredictTab() {
   const { t } = useTranslation();
@@ -45,6 +62,20 @@ export function StabilityPredictTab() {
   const [lightExposure, setLightExposure] = useState<'dark' | 'ambient' | 'bright'>('ambient');
   const [packaging, setPackaging] = useState<'sealed' | 'semi-permeable' | 'open'>('sealed');
 
+  /** 当前结果来源：本地计算 / AI 分析（用于同屏对照口径提示） */
+  const [resultSource, setResultSource] = useState<'local' | 'ai' | null>(null);
+  /**
+   * 本地计算是否使用了「简化参数」（后端 /stability/params 不可用时的兜底）。
+   * true 时 UI 明确标注「本地估算（简化参数，仅供参考）」，不冒充精确值。
+   */
+  const [localSimplified, setLocalSimplified] = useState(false);
+
+  /**
+   * AI 结果的参数来源 / 置信度（第六轮新增）。
+   * null 表示当前结果来自本地计算或后端未返回 coverage（旧缓存）。
+   */
+  const [aiParams, setAiParams] = useState<AiParamsSummary | null>(null);
+
   /** 后端 risk_factors.type → 可读降解机理名 */
   const DEGRADATION_TYPE_LABELS: Record<string, string> = {
     oxidation: t('ai.stability.tab.degradation.oxidation'),
@@ -53,16 +84,41 @@ export function StabilityPredictTab() {
     ph_sensitivity: t('ai.stability.tab.degradation.ph_sensitivity'),
     high_humidity: t('ai.stability.tab.degradation.high_humidity'),
     unknown_ingredient: t('ai.stability.tab.degradation.unknown_ingredient'),
+    catalog_only_input: t('ai.stability.tab.degradation.catalog_only_input', {
+      defaultValue: '目录收录但无稳定性参数',
+    }),
     thermal: t('ai.stability.tab.degradation.thermal'),
     microbial: t('ai.stability.tab.degradation.microbial'),
   };
 
   const mutation = useMutation({
     mutationFn: async (names: string[]) => {
-      return await aiApi.stabilityPredict(names.map((name) => ({ name })), temperature);
+      // 先取后端同源参数（带缓存）：既让本地补全因素贡献与 AI 同口径，
+      // 也避免本地/AI 两套 Arrhenius 参数导致同条件结果相差数倍。
+      await stabilityPredictor.loadRemoteParams();
+      // 把全部储存条件透传给 AI 稳定性引擎（原先只传 temperature，
+      // humidity/lightExposure/packaging 对 AI 路径完全无作用）。
+      return await aiApi.stabilityPredict(
+        names.map((name) => ({ name })),
+        temperature,
+        humidity,
+        lightExposure,
+        packaging,
+      );
     },
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       const risks = data.risk_factors ?? [];
+      const inputNames = variables || stabilityInput.split(/[,，、;；\n]/).map((s) => s.trim()).filter(Boolean);
+
+      // 用本地预测器补全：因素贡献 / 降解途径 / 关键因素 / 建议
+      // （与 AI 分析共用 /stability/params 同一参数源）
+      const condition: StorageCondition = { temperature, humidity, lightExposure, packaging };
+      const localResult = stabilityPredictor.predict({
+        initialPotency: 100,
+        targetPotency: 90,
+        storageCondition: condition,
+        ingredients: inputNames,
+      });
 
       // 降解途径：按机理去重（与"关键影响因素"刻意区分）
       const pathways = Array.from(new Set(risks.map((r) => DEGRADATION_TYPE_LABELS[r.type] ?? r.type)));
@@ -77,9 +133,12 @@ export function StabilityPredictTab() {
         // 后端 stability_score 为 0-1；展示层/阈值/进度条全按 0-100 刻度，需 ×100 对齐
         score: data.stability_score * 100,
         shelfLifeDays: data.estimated_shelf_life_months * 30,
-        degradationPathway: pathways,
-        criticalFactors: critical,
-        storageRecommendations: data.storage_advice ?? [],
+        // 后端不返回/为空时回退到本地机理预测，避免 AI 结果页出现空区块
+        degradationPathway: pathways.length > 0 ? pathways : localResult.degradationPathway,
+        criticalFactors: critical.length > 0 ? critical : localResult.criticalFactors,
+        storageRecommendations: (data.storage_advice && data.storage_advice.length > 0)
+          ? data.storage_advice
+          : localResult.storageRecommendations,
         timeSeriesData: (data.monthly_curve ?? []).map((c) => {
           // 后端 remaining_pct 是 0-1；图表期望 0-100 刻度
           const potency = Math.max(0, Math.min(100, (c.remaining_pct ?? 0) * 100));
@@ -91,21 +150,23 @@ export function StabilityPredictTab() {
             impurities: Math.max(0, 100 - potency),
           };
         }),
-        // 用本地预测器补全 factorContributions
-        ...(() => {
-          const condition: StorageCondition = { temperature, humidity, lightExposure, packaging };
-          const inputNames = stabilityInput.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean);
-          const localResult = stabilityPredictor.predict({
-            initialPotency: 100,
-            targetPotency: 90,
-            storageCondition: condition,
-            ingredients: inputNames,
-          });
-          return { factorContributions: localResult.factorContributions };
-        })(),
+        factorContributions: localResult.factorContributions,
       };
       setStabilityResult(mapped);
       setStabilityError(null);
+      setResultSource('ai');
+      // 参数来源 / 置信度：只增不改，旧后端（无 coverage）时降级为 null
+      const items = buildIngredientParamsView(data.ingredient_contribution);
+      setAiParams(
+        items.length > 0
+          ? {
+              coverage: summarizeCoverage(data.coverage, inputNames.length),
+              items,
+            }
+          : null,
+      );
+      // AI 路径以自身评分为准；本地补全是否走简化参数不影响 AI 结果
+      setLocalSimplified(false);
     },
     onError: (err) => {
       // 原先无 onError 分支，后端 500/404 静默吞掉，用户只看到"没有反应"
@@ -116,8 +177,9 @@ export function StabilityPredictTab() {
   });
 
   const handlePredict = useCallback(() => {
+    setStabilityError(null);
     const names = stabilityInput
-      .split(/[,，\n]/)
+      .split(/[,，、;；\n]/)
       .map((s) => s.trim())
       .filter(Boolean);
 
@@ -126,13 +188,19 @@ export function StabilityPredictTab() {
     mutation.mutate(names);
   }, [stabilityInput, temperature, humidity, lightExposure, packaging, mutation]);
 
-  const handleLocalPredict = useCallback(() => {
+  const handleLocalPredict = useCallback(async () => {
+    setStabilityError(null);
     const names = stabilityInput
-      .split(/[,，\n]/)
+      .split(/[,，、;；\n]/)
       .map((s) => s.trim())
       .filter(Boolean);
 
     if (names.length === 0) return;
+
+    // 先加载后端同源参数：本地计算与 AI 分析必须用同一参数源。
+    // 加载失败时 loadRemoteParams 静默返回 null，predict 回退简化模型，
+    // 下方 UI 会标注「本地估算（简化参数，仅供参考）」。
+    await stabilityPredictor.loadRemoteParams();
 
     const condition: StorageCondition = {
       temperature,
@@ -149,16 +217,23 @@ export function StabilityPredictTab() {
     });
 
     setStabilityResult(result);
+    setResultSource('local');
+    setAiParams(null);
+    setLocalSimplified(result.parameterSource !== 'remote');
   }, [stabilityInput, temperature, humidity, lightExposure, packaging]);
 
   const handleClear = useCallback(() => {
     setStabilityInput('');
     setStabilityResult(null);
+    setStabilityError(null);
+    setResultSource(null);
+    setAiParams(null);
+    setLocalSimplified(false);
   }, []);
 
   const parsedIngredients = useMemo(() => {
     return stabilityInput
-      .split(/[,，\n]/)
+      .split(/[,，、;；\n]/)
       .map((s) => s.trim())
       .filter(Boolean);
   }, [stabilityInput]);
@@ -400,7 +475,25 @@ export function StabilityPredictTab() {
                 <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-6">
                   {/* 稳定性评分 */}
                   <div className="space-y-3">
-                    <h3 className="font-semibold text-lg">{t('ai.stability.tab.overview.score')}</h3>
+                    <h3 className="font-semibold text-lg flex items-center gap-2 flex-wrap">
+                      {t('ai.stability.tab.overview.score')}
+                      {resultSource === 'local' && (
+                        <Badge size="sm" variant={localSimplified ? 'warning' : 'success'}>
+                          {localSimplified
+                            ? t('ai.stability.tab.localFallbackTag', {
+                                defaultValue: '简化参数 · 仅供参考',
+                              })
+                            : t('ai.stability.tab.localSharedParamsTag', {
+                                defaultValue: '同源参数',
+                              })}
+                        </Badge>
+                      )}
+                      {resultSource === 'ai' && (
+                        <Badge size="sm" variant="neutral">
+                          {t('ai.stability.tab.aiAnalyze')}
+                        </Badge>
+                      )}
+                    </h3>
                     <div className="flex items-baseline gap-2">
                       <span className="text-5xl font-bold text-secondary-600">{stabilityResult.score.toFixed(0)}</span>
                       <span className="text-xl text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">/100</span>
@@ -435,9 +528,103 @@ export function StabilityPredictTab() {
                     <div className="text-4xl font-bold text-primary-600">
                       {formatShelfLife(stabilityResult.shelfLifeDays)}
                     </div>
+                    {typeof stabilityResult.shelfLifeMonths === 'number' && (
+                      <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+                        ≈ {stabilityResult.shelfLifeMonths.toFixed(1)}{' '}
+                        {t('ai.stability.tab.overview.monthsUnit', { defaultValue: '个月' })}
+                      </p>
+                    )}
                     <p className="text-sm text-neutral-600">{t('ai.stability.tab.overview.shelfLifeHint')}</p>
                   </div>
                 </div>
+
+                {/* 口径说明：本地计算与 AI 分析共用同一参数源；回退时明确标注 */}
+                <div
+                  className={`mt-5 rounded-xl border p-3 flex items-start gap-2 text-xs ${
+                    localSimplified
+                      ? 'border-warning-300 bg-warning-50/60 dark:bg-warning-300/15 text-warning-800 dark:text-warning-200'
+                      : 'border-neutral-200 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800/50 text-neutral-600 dark:text-neutral-300'
+                  }`}
+                >
+                  <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">
+                    {localSimplified
+                      ? t('ai.stability.tab.localFallbackNotice', {
+                          defaultValue:
+                            '本地估算（简化参数，仅供参考）：后端参数端点不可用，未按成分逐味计算，请以「AI 分析」结果为准。',
+                        })
+                      : resultSource === 'local'
+                        ? t('ai.stability.tab.localSharedParamsNotice', {
+                            defaultValue:
+                              '本地计算与 AI 分析共用后端 Arrhenius 参数表（GET /stability/params），同条件下评分与保质期口径一致。',
+                          })
+                        : t('ai.stability.tab.aiSourceNotice', {
+                            defaultValue:
+                              'AI 分析结果由后端 Arrhenius 引擎计算；因素贡献与本地计算共用同一参数源。',
+                          })}
+                  </p>
+                </div>
+
+                {/* 参数来源 / 置信度（第六轮新增）：药典精选 / 属性推导 / 参数缺失 / 非药材 */}
+                {resultSource === 'ai' && aiParams && (
+                  <div className="mt-5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 p-3">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Database className="w-4 h-4 text-neutral-500" />
+                      <h4 className="font-semibold text-sm">{t('ai.stability.params.title')}</h4>
+                    </div>
+                    <p className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] mb-2">
+                      {t('ai.stability.params.coverageSummary', {
+                        requested: aiParams.coverage.requested,
+                        curated: aiParams.coverage.curated,
+                        dbDerived: aiParams.coverage.dbDerived,
+                        unknown: aiParams.coverage.unknown,
+                        unsupported: aiParams.coverage.unsupported,
+                        catalogOnly: aiParams.coverage.catalogOnly,
+                      })}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {aiParams.items.map((item) => (
+                        <span
+                          key={`${item.name}-${item.paramsSource}`}
+                          className="inline-flex items-center gap-1"
+                          title={item.derivedFrom ?? item.unsupportedReason ?? undefined}
+                        >
+                          <Badge size="sm" variant={paramsSourceVariant(item.paramsSource)}>
+                            {item.name} · {t(paramsSourceI18nKey(item.paramsSource))}
+                          </Badge>
+                          {item.confidence !== null && formatConfidence(item.confidence) && (
+                            <span className="text-[11px] text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+                              {t('ai.stability.params.confidence', {
+                                value: formatConfidence(item.confidence),
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                    {hasUnsupported(aiParams.items) && (
+                      <p className="mt-3 text-xs text-destructive">
+                        {t('ai.stability.params.unsupportedNotice', {
+                          names: aiParams.items
+                            .filter((item) => item.paramsSource === 'unsupported')
+                            .map((item) => item.name)
+                            .join('、'),
+                        })}
+                      </p>
+                    )}
+                    {hasCatalogOnly(aiParams.items) && (
+                      <p className="mt-3 text-xs text-warning-700 dark:text-warning-300">
+                        {t('ai.stability.params.catalogOnlyNotice', {
+                          count: aiParams.coverage.catalogOnly,
+                          names: aiParams.items
+                            .filter((item) => item.paramsSource === 'catalog_only')
+                            .map((item) => item.name)
+                            .join('、'),
+                        })}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* 关键影响因素 */}
                 <div className="mt-6 pt-6 border-t border-neutral-200 dark:border-neutral-700">

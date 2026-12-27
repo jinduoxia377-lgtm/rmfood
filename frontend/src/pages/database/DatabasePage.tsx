@@ -237,7 +237,7 @@ export default function DatabasePage() {
   }, [categoryQuery.data]);
 
   // 药食同源总数
-  const totalFoodHomology = categoryQuery.data?.total_food_homology ?? 0;
+  const _totalFoodHomology = categoryQuery.data?.total_food_homology ?? 0;
 
   // 活性类型数据\uff08柱状图\uff09
   const activityData = useMemo(() => {

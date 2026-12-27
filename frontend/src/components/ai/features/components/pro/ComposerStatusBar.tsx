@@ -28,6 +28,25 @@ interface ComposerStatusBarProps {
   contextLimit?: number
 }
 
+/**
+ * 对话时长格式化：秒 → 可读短文本。
+ *
+ * 旧实现只换到分钟（`${floor(s/60)}m${s%60}s`），跨天会话会输出 `5816m2s`（4 天 = 348962s）
+ * 这种不可读数字；现按 d/h/m/s 分级（天/小时级不再展开秒）。
+ */
+function formatElapsed(seconds: number): string {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return '0s'
+  const total = Math.floor(seconds)
+  if (total < 60) return `${total}s`
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const secs = total % 60
+  if (days > 0) return `${days}d ${hours}h`
+  if (hours > 0) return `${hours}h ${minutes}m`
+  return secs > 0 ? `${minutes}m${secs}s` : `${minutes}m`
+}
+
 function formatTokens(n: number): string {
   if (n < 1000) return `${n}`
   if (n < 1000000) return `${(n / 1000).toFixed(1)}K`
@@ -83,7 +102,7 @@ export default function ComposerStatusBar({
       {elapsedSeconds !== undefined && elapsedSeconds > 0 && (
         <span className="flex items-center gap-1">
           <Clock className="w-3 h-3" />
-          <span>{elapsedSeconds < 60 ? `${elapsedSeconds}s` : `${Math.floor(elapsedSeconds / 60)}m${elapsedSeconds % 60 > 0 ? `${elapsedSeconds % 60}s` : ''}`}</span>
+          <span>{formatElapsed(elapsedSeconds)}</span>
         </span>
       )}
 

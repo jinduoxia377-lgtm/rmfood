@@ -2,6 +2,7 @@
  * 全路由移动端 100% 适配审计（375×812 模拟）
  * 覆盖公开页 + 全部主要业务页 + 详情页 + 深层页面
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -30,7 +31,7 @@ async function login() {
     try {
       await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.fill('#rhine-username', 'admin');
-      await page.fill('#rhine-password', 'admin123');
+      await page.fill('#rhine-password', resolveGatePassword());
       await page.click('button[type="submit"]');
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
       await page.waitForTimeout(1200);

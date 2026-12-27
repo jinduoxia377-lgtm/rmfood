@@ -1,4 +1,5 @@
 // 复现 GATE-04/05 白字实底扫描（与 theme-gate.mjs 的 g0405 同逻辑）
+import { resolveGatePassword } from './gate-credentials.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('@playwright/test');
@@ -42,7 +43,7 @@ const RELATIVE_LUM = `(function(){
   const pw = await p.$('input[type="password"]');
   if (pw) {
     await p.fill('#rhine-username, input[type="text"]', 'admin');
-    await p.fill('#rhine-password, input[type="password"]', 'admin123');
+    await p.fill('#rhine-password, input[type="password"]', resolveGatePassword());
     await p.locator('button[type="submit"], button:has-text("登录")').first().click();
     try { await p.waitForURL(u => !u.pathname.includes('/login'), { timeout: 40000 }); } catch {}
     await p.waitForTimeout(3000);

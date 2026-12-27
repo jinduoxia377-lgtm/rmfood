@@ -178,7 +178,7 @@ function SeedInitCard({ docCount }: { docCount: number }) {
 }
 
 /* ─── 质量指标 ─── */
-function QualityMetrics({ stats, docCount }: { stats: RAGStats; docCount: number }) {
+function QualityMetrics({ stats, docCount, lastUpdated }: { stats: RAGStats; docCount: number; lastUpdated?: string | null }) {
   const { t, i18n } = useTranslation();
   // P1-3/P1-4: 知识块总数/是否就绪从共享 Context 读取（唯一 RAGContextProvider），
   // 不再各显示各的；react-query 的 stats.total_chunks 仅作兜底（Context 未同步时）。
@@ -186,8 +186,11 @@ function QualityMetrics({ stats, docCount }: { stats: RAGStats; docCount: number
   const effectiveChunks = totalChunks > 0 ? totalChunks : (stats.total_chunks ?? 0);
   const coveragePercent = Math.min((effectiveChunks / TARGET_CHUNK_COUNT) * 100, 100);
   // 日期按当前语言格式化（此前写死 'zh-CN'，en/de 界面显示中文格式）
-  const lastIndexed = stats.last_updated
-    ? new Date(stats.last_updated).toLocaleDateString(i18n.language || undefined)
+  // 后端 /rag/stats 未返回 last_updated 时回退到文档列表推导出的最近更新时间，
+  // 避免已就绪知识库仍显示「从未索引」。
+  const lastIndexedSource = stats.last_updated || lastUpdated;
+  const lastIndexed = lastIndexedSource
+    ? new Date(lastIndexedSource).toLocaleDateString(i18n.language || undefined)
     : t('ai.knowledge.neverIndexed');
   // 后端未返回维度时显示占位符 —— 不再用 768 编造一个看起来像真实值的数字
   const dimensionText = typeof stats.embedding_dim === 'number' ? String(stats.embedding_dim) : '—';
@@ -456,6 +459,14 @@ export function KnowledgeBasePanel({ isEmbedded = false }: KnowledgeBasePanelPro
 
   const docs = documentsResponse?.documents ?? [];
   const summary = documentsResponse?.summary;
+  // 最近索引时间：后端 /rag/stats 不含 last_updated，从文档元数据推导（取最大时间戳）
+  let lastUpdatedAt: string | null = null;
+  for (const doc of docs) {
+    const updated = doc.updated_at ?? doc.created_at;
+    if (updated && (!lastUpdatedAt || updated > lastUpdatedAt)) {
+      lastUpdatedAt = updated;
+    }
+  }
 
   /** 三视图切换元数据（单源驱动，避免三段重复 JSX） */
   const VIEW_OPTIONS = [
@@ -555,7 +566,7 @@ export function KnowledgeBasePanel({ isEmbedded = false }: KnowledgeBasePanelPro
           <DocumentUploader onUploadSuccess={handleUploadSuccess} />
 
           {/* Quality Metrics */}
-          {stats && <QualityMetrics stats={stats} docCount={docs.length} />}
+          {stats && <QualityMetrics stats={stats} docCount={docs.length} lastUpdated={lastUpdatedAt} />}
 
           {/* Search Tester */}
           <SearchTester />

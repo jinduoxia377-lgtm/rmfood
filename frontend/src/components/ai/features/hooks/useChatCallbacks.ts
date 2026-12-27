@@ -21,7 +21,6 @@ import { chatApi } from '@/api/chat'
 import { chatStorageService } from '../capabilities/storage/ChatStorageService'
 import { isDefaultSessionTitle, extractSessionTitleFromMessages } from '../capabilities/storage/ChatStorageService'
 import { sessionCapability } from '../capabilities/session/SessionCapability'
-import { chatService } from '../services/chatService'
 import i18n from '@/i18n'
 import { useToastStore } from '@/stores/toastStore'
 

@@ -342,10 +342,14 @@ function DocumentRow({
             {t('ai.knowledge.docVersionHistory')}
           </p>
           {!versionState || versionState.status === 'loading' ? (
-            <div className="flex items-center gap-2 py-1.5 text-xs text-[var(--text-muted)]" aria-busy="true">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>{t('ai.knowledge.docVersionHistory')}</span>
-            </div>
+            (doc.total_versions ?? 0) === 0 ? (
+              <p className="py-1 text-xs text-[var(--text-muted)]">{t('ai.knowledge.docVersions', { count: 0 })}</p>
+            ) : (
+              <div className="flex items-center gap-2 py-1.5 text-xs text-[var(--text-muted)]" aria-busy="true">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>{t('ai.knowledge.docVersionHistory')}</span>
+              </div>
+            )
           ) : versionState.status === 'error' ? (
             <p className="py-1 text-xs text-error-600 dark:text-error-400">
               {t('ai.knowledge.docLoadError')}
@@ -564,7 +568,11 @@ export function DocumentListView({
       const isSame = expandedFile === doc.filename
       setExpandedFile(isSame ? null : doc.filename)
       const cached = versionStates[doc.filename]
-      if (!isSame && (!cached || cached.status === 'error')) {
+      // 无版本记录的文档（种子/古籍 total_versions=0）不发请求：
+      // 后端 /rag/documents/versions 对无版本记录直接返回 404，
+      // 展开历史会误显「加载失败」；直接展示「0 个版本」即可。
+      const hasVersions = (doc.total_versions ?? 0) > 0
+      if (hasVersions && !isSame && (!cached || cached.status === 'error')) {
         void loadVersions(doc.filename)
       }
     },

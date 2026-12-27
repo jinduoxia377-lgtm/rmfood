@@ -70,7 +70,9 @@ export const FOOTER_NAV: Record<FooterNavColumnKey, FooterNavLink[]> = {
   company: [
     /* /about-platform ≠ /about：前者平台介绍（有三语），后者公司简介（仅中文） */
     { labelKey: 'pages.home.nav.links.about', to: '/about-platform' },
-    { labelKey: 'common.footer.nav.about', to: '/about', zhOnly: true },
+    // /about 自 2026-12 起补 en/de 镜像（文案见 content/aboutCompany），
+    // 不再是中文专属页，故去掉 zhOnly —— 否则页脚会给它声明 hreflang=zh-CN。
+    { labelKey: 'common.footer.nav.about', to: '/about' },
     { labelKey: 'common.footer.nav.careers', to: '/careers', zhOnly: true },
   ],
 };

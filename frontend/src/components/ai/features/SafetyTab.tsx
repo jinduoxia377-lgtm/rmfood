@@ -18,9 +18,18 @@ import { useTranslation } from 'react-i18next'
 import { useMutation } from '@tanstack/react-query'
 import { aiApi } from '@/api/ai'
 import type { SafetyCheckResult } from '@/types'
+import i18n from '@/i18n'
 import { exportSafetyReport } from './SafetyTab/reportExporter'
 import { RiskMatrix } from './safety/RiskMatrix'
 import { SafetyHistoryTrendChart } from './safety/SafetyHistoryTrendChart'
+import {
+  SAFETY_CHECK_CATEGORIES,
+  SAFETY_CHECK_LABEL_KEYS,
+  TOTAL_SAFETY_CHECKS,
+  getFailedSafetyChecks,
+  isSafetyPassed,
+} from './safety/safetyVerdict'
+import { summarizeSafetyDataSource } from './safety/safetyDataSource'
 import {
   Input,
   Button,
@@ -79,17 +88,8 @@ interface SafetyTabProps {
 }
 
 // ===== 常量定义 (从配置系统注? =====
-
-const SAFETY_CHECK_CATEGORIES = [
-  'food_homology',
-  'contraindications',
-  'allergens',
-  'pregnancy_safety',
-  'toxicity',
-  'peptide_safety',
-] as const
-
-const TOTAL_SAFETY_CHECKS = SAFETY_CHECK_CATEGORIES.length
+// SAFETY_CHECK_CATEGORIES / TOTAL_SAFETY_CHECKS 已抽到 ./safety/safetyVerdict，
+// 与 isSafetyPassed 共用同一份类别清单（单一真值来源）。
 
 // ===== 自定义Hooks (模块化设? =====
 
@@ -103,7 +103,7 @@ function useSafetyCheckInput() {
 
   const parseInput = useCallback((input: string): string[] => {
     return input
-      .split(/[,?；\n]/)
+      .split(/[,，、;；\n]/)
       .map(s => s.trim())
       .filter(s => s.length > 0 && s.length <= LIMITS.MAX_INPUT_LENGTH)
   }, [])
@@ -142,10 +142,10 @@ function useSafetyCheckInput() {
   )
 
   const allIngredients = useMemo(
-    () => [
+    () => Array.from(new Set([
       ...parsedIngredients,
       ...selectedItems.map(item => item.name),
-    ],
+    ])),
     [parsedIngredients, selectedItems],
   )
 
@@ -203,12 +203,22 @@ function useSafetyCheckMutation(
     onSuccess: (data) => {
       setSafetyResult(data)
 
-      feedback.showSuccess(
-        t('ai.safety.checkComplete'),
-        data.passed
-          ? (data.summary || t('ai.safety.passedMessage'))
-          : (data.summary || DEFAULTS.PLACEHOLDER_TEXTS.SAFETY_FAILED_MESSAGE || '发现安全问题'),
-      )
+      const summary = getSafetySummary(data)
+      const passed = isSafetyPassed(data)
+      // 以 isSafetyPassed 为准（顶层 passed 与逐项 checks 取与），
+      // 避免旧版后端漏算 pregnancy_safety 时 toast 仍提示"通过"；
+      // 不通过时用 warning 级 toast，与结论/标题/边框一致。
+      if (passed) {
+        feedback.showSuccess(
+          t('ai.safety.checkComplete'),
+          summary || t('ai.safety.passedMessage'),
+        )
+      } else {
+        feedback.showWarning(
+          t('ai.safety.checkCompleteFailed'),
+          summary || t('ai.safety.failedMessage'),
+        )
+      }
 
 
       onSafetyComplete?.(data)
@@ -339,6 +349,101 @@ function getRiskLevel(complianceRate: number): typeof RISK_LEVELS[keyof typeof R
   return RISK_LEVELS.CONTRAINDICATED
 }
 
+/** 风险矩阵列（与后端 checks 的类别键对齐） */
+const SAFETY_HAZARD_TYPES = [
+  { id: 'food_homology', name: 'food_homology', label: '药食同源' },
+  { id: 'contraindications', name: 'contraindications', label: '配伍禁忌' },
+  { id: 'allergens', name: 'allergens', label: '过敏原' },
+  { id: 'pregnancy_safety', name: 'pregnancy_safety', label: '孕妇安全' },
+  { id: 'toxicity', name: 'toxicity', label: '毒性' },
+]
+
+interface RiskMatrixEntry {
+  ingredientId: string
+  name: string
+  hazards: Record<string, {
+    score: number
+    level: 'low' | 'medium' | 'high' | 'unknown'
+    suggestion?: string
+  }>
+}
+
+/**
+ * 风险矩阵数据：后端 `warnings` 是 string[]，旧实现按对象读取
+ * (`w.ingredient` / `w.level`) 永远得到 undefined → 矩阵恒不渲染。
+ * 这里改从 `checks` 的结构化明细（非药食同源 / 配伍禁忌 / 过敏原 /
+ * 孕妇慎用 / 剧毒与超量）派生，保证矩阵有真实数据。
+ */
+function buildSafetyRiskData(result: SafetyCheckResult | null): RiskMatrixEntry[] {
+  if (!result?.checks) return []
+  const checks = result.checks as Record<string, any>
+  const entries: Record<string, RiskMatrixEntry> = {}
+
+  const push = (
+    name: string,
+    category: string,
+    score: number,
+    level: 'low' | 'medium' | 'high' | 'unknown',
+    suggestion: string,
+  ) => {
+    if (!name) return
+    if (!entries[name]) entries[name] = { ingredientId: name, name, hazards: {} }
+    const prev = entries[name].hazards[category]
+    if (!prev || prev.score < score) {
+      entries[name].hazards[category] = { score, level, suggestion }
+    }
+  }
+
+  checks.food_homology?.non_homology_ingredients?.forEach((name: string) =>
+    push(name, 'food_homology', 50, 'medium', '不在药食同源目录中'))
+  checks.contraindications?.forbidden_pairs?.forEach((pair: { a: string; b: string; rule?: string }) =>
+    push(`${pair.a} + ${pair.b}`, 'contraindications', 90, 'high', `配伍禁忌（${pair.rule || '十八反/十九畏'}）`))
+  checks.allergens?.detected_allergens?.forEach((name: string) =>
+    push(name, 'allergens', 50, 'medium', '常见过敏原，需在标签中标注'))
+  checks.pregnancy_safety?.caution_ingredients?.forEach((name: string) =>
+    push(name, 'pregnancy_safety', 60, 'medium', '孕妇慎用'))
+  checks.toxicity?.severely_toxic_ingredients?.forEach((name: string) =>
+    push(name, 'toxicity', 95, 'high', '剧毒成分，禁止使用（固有毒性，与剂量无关）'))
+  checks.toxicity?.overdose_ingredients?.forEach((item: { name?: string; message?: string }) =>
+    push(item.name || '未知成分', 'toxicity', 80, 'high', item.message || '用量超过安全上限'))
+
+  return Object.values(entries)
+}
+
+/**
+ * 旧后端在"药食同源未通过"（errors 为空）时会返回 "配方存在 0 项严重问题"，
+ * 与 passed=false 自相矛盾。这里做显式兜底，后端重载后返回正常文案时原样透传。
+ *
+ * 另外：旧后端 `passed` 漏算 `pregnancy_safety` / `peptide_safety`，会出现
+ * `passed=true` + `summary="配方通过安全合规检查"`，而 `checks.pregnancy_safety`
+ * 为 false。此时以逐项 checks 为准（isSafetyPassed），把"通过"文案重建为失败文案。
+ *
+ * R5：后端 summary 是中文模板（`配方存在 N 项严重问题`），在 en-US / de-DE 下会
+ * 显示中文。这里按同一计数口径（max(errors, 未通过检查项) ≥ 1）用 i18n 重建。
+ */
+const BACKEND_FAILED_SUMMARY_RE = /^配方存在\s*\d+\s*项严重问题$/
+
+function getSafetySummary(result: SafetyCheckResult): string {
+  const summary = result.summary || ''
+  if (!isSafetyPassed(result)) {
+    const isGenericSummary =
+      !summary ||
+      summary.includes('0 项') ||
+      summary.includes('通过安全合规检查') ||
+      BACKEND_FAILED_SUMMARY_RE.test(summary)
+    if (isGenericSummary) {
+      // 计数口径与后端 resolve_safety_verdict 一致：max(errors, 未通过检查项)，且至少 1
+      const count = Math.max(
+        1,
+        result.errors?.length ?? 0,
+        getFailedSafetyChecks(result).length,
+      )
+      return i18n.t('ai.safety.summary.failed', { count }) as string
+    }
+  }
+  return summary
+}
+
 // ===== 子组件 =====
 
 interface ComplianceRateDisplayProps {
@@ -399,9 +504,11 @@ interface IssueListProps {
   title: string
   items: string[]
   type: 'error' | 'warning' | 'info'
+  /** 可选说明：解释这批条目与「结论」的关系（如"以下问题已导致判定不通过"） */
+  hint?: string
 }
 
-function IssueList({ title, items, type }: IssueListProps) {
+function IssueList({ title, items, type, hint }: IssueListProps) {
   if (items.length === 0) return null
 
   const typeConfig = {
@@ -434,6 +541,10 @@ function IssueList({ title, items, type }: IssueListProps) {
         <IconComponent className="w-4 h-4" />
         {title}
       </p>
+
+      {hint && (
+        <p className={`text-xs ${config.textColor} opacity-80 -mt-1`}>{hint}</p>
+      )}
 
       <div className="space-y-2">
         {items.map((item, index) => (
@@ -521,6 +632,49 @@ export function SafetyTab({
     return calculateComplianceRate(safetyResult.checks || {})
   }, [safetyResult])
 
+  // 最终"通过"判定（唯一真值来源）：顶层 passed 与 6 项 checks 取逻辑与。
+  // 旧版后端漏算 pregnancy_safety 时，这里会正确显示"不通过"。
+  const safetyPassed = useMemo(() => isSafetyPassed(safetyResult), [safetyResult])
+
+  // 未通过检查项：用于标题下方的徽标区，以及 errors 缺失时的列表兜底。
+  // 目的：用户永远看不到"0 个错误 + 判不通过"的自相矛盾。
+  const failedChecks = useMemo(
+    () => getFailedSafetyChecks(safetyResult),
+    [safetyResult],
+  )
+
+  // 判定数据来源（R6）：区分「数据库真实档案支撑」与「仅规则兜底」。
+  // 字段缺失一律降级为「未校验」，不会把没有数据当成数据齐全。
+  const dataSourceSummary = useMemo(
+    () => summarizeSafetyDataSource(safetyResult),
+    [safetyResult],
+  )
+
+  const checkLabel = useCallback(
+    (category: string): string => {
+      const key = SAFETY_CHECK_LABEL_KEYS[category]
+      return key ? String(t(key)) : category
+    },
+    [t],
+  )
+
+  const blockingItems = useMemo(() => {
+    const errorItems = (safetyResult?.errors ?? []).filter(
+      (item) => String(item ?? '').trim().length > 0,
+    )
+    if (errorItems.length > 0) return errorItems
+    if (safetyPassed) return []
+    // 后端未返回 errors（旧进程仍在跑 / 漏写条目）时，用未通过检查项兜底展示
+    if (failedChecks.length > 0) return failedChecks.map(checkLabel)
+    return [String(t('ai.safety.blockingChecks.unknown'))]
+  }, [safetyResult, safetyPassed, failedChecks, checkLabel, t])
+
+  // 只有"列表由未通过检查项兜底而来"时才提示，避免正常 errors 列表上多一行噪音
+  const blockingHint =
+    !safetyPassed && (safetyResult?.errors?.length ?? 0) === 0
+      ? String(t('ai.safety.blockingChecks.hint'))
+      : undefined
+
   // 处理检查操?
   const handleSafetyCheck = useCallback(() => {
     const ingredientsToCheck = allIngredients.length > 0
@@ -538,17 +692,16 @@ export function SafetyTab({
       const freshRate = calculateComplianceRate(freshResult.checks || {})
       addHistoryEntry(ingredientsToCheck, freshResult, freshRate)
 
-      // 将解析的成分添加到已选列表
-      parsedIngredients.forEach(ingredient => {
-        addToSelected(ingredient)
-      })
+      // 第二轮修复（P0）：此前这里会把「本次输入解析出的成分」写进持久化的
+      // selectedItems，于是每检查一次就永久累积一批成分；下一次检查
+      // allIngredients = 当前输入 ∪ 历史累积，用户在输入框里看不到的旧成分
+      // 会被静默纳入安全检查（实测：输入 8 味正常药材仍报「存在 1 项严重问题」，
+      // 元凶是上一轮残留的「不存在的药材」）。已选列表只应由外部传入或用户显式添加。
     })
   }, [
     allIngredients,
-    parsedIngredients,
     handleCheck,
     addHistoryEntry,
-    addToSelected,
   ])
 
   // 键盘事件处理
@@ -610,26 +763,31 @@ export function SafetyTab({
           </Button>
         </div>
 
-        {/* 已选择的成分标签*/}
+        {/* 已选择的成分标签（来自外部带入或用户显式添加；会与输入框内容一起送检） */}
         {selectedItems.length > 0 && (
-          <div className="flex flex-wrap gap-2 animate-fade-in">
-            {selectedItems.map(item => (
-              <SelectedIngredientTag
-                key={item.name}
-                item={item}
-                onRemove={removeFromSelected}
-              />
-            ))}
-            {selectedItems.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearSelected}
-                className="text-xs"
-              >
-                {DEFAULTS.PLACEHOLDER_TEXTS.BUTTON_CLEAR_ALL || '清除全部'}
-              </Button>
-            )}
+          <div className="space-y-2 animate-fade-in">
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {t('ai.safety.selectedIngredientsHint')}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {selectedItems.map(item => (
+                <SelectedIngredientTag
+                  key={item.name}
+                  item={item}
+                  onRemove={removeFromSelected}
+                />
+              ))}
+              {selectedItems.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearSelected}
+                  className="text-xs"
+                >
+                  {DEFAULTS.PLACEHOLDER_TEXTS.BUTTON_CLEAR_ALL || '清除全部'}
+                </Button>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -638,26 +796,26 @@ export function SafetyTab({
       {safetyResult && (
         <div
           className={`border rounded-xl p-6 animate-slide-up ${
-            safetyResult.passed
+            safetyPassed
               ? 'border-success-300 bg-success-50 dark:bg-success-500/10'
               : 'border-danger-300 bg-danger-50 dark:bg-danger-500/10'
           }`}
         >
           {/* 结果标题 */}
           <h3 className={`font-semibold text-lg flex items-center gap-2 ${
-            safetyResult.passed
+            safetyPassed
               ? 'text-success-600 dark:text-success-600'
               : 'text-danger-600 dark:text-danger-600'
           }`}>
-            {safetyResult.passed ? (
+            {safetyPassed ? (
               <>
                 <CheckCircle className="w-5 h-5" />
-                {safetyResult.summary || t('ai.safety.passedMessage')}
+                {getSafetySummary(safetyResult) || t('ai.safety.passedMessage')}
               </>
             ) : (
               <>
                 <AlertTriangle className="w-5 h-5" />
-                {safetyResult.summary || DEFAULTS.PLACEHOLDER_TEXTS.SAFETY_FAILED_MESSAGE}
+                {getSafetySummary(safetyResult) || t('ai.safety.failedMessage')}
               </>
             )}
           </h3>
@@ -666,9 +824,53 @@ export function SafetyTab({
           <div className="mt-4">
             <ComplianceRateDisplay
               complianceRate={complianceRate}
-              passed={safetyResult.passed ?? false}
+              passed={safetyPassed}
             />
           </div>
+
+          {/* 判定数据来源（R6）：把「有据可查 / 仅规则兜底 / 未校验」讲清楚。
+              没有这块时，一个「通过」无法区分是数据库真实档案支撑，
+              还是仅仅「没命中硬编码红线」——后者不能当成可信结论展示。 */}
+          {dataSourceSummary.notes.length > 0 && (
+            <div className="mt-4 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white/70 dark:bg-neutral-900/40 p-3">
+              <p className="text-xs font-medium text-neutral-600 dark:text-neutral-300 mb-2">
+                {t('ai.safety.dataSource.title')}
+              </p>
+              <ul className="space-y-1">
+                {dataSourceSummary.notes.map((note, index) => (
+                  <li
+                    key={`${note.key}-${index}`}
+                    className={`text-xs leading-relaxed ${
+                      note.tone === 'warn'
+                        ? 'text-warning-700 dark:text-warning-500'
+                        : note.tone === 'info'
+                          ? 'text-success-700 dark:text-success-600'
+                          : 'text-neutral-500 dark:text-neutral-400'
+                    }`}
+                  >
+                    {t(note.key, note.params)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* 未通过检查项徽标区：与结论同源，逐项列出"卡在哪一项"，
+              避免只有一句"不通过"却看不出原因 */}
+          {!safetyPassed && failedChecks.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-medium text-danger-600 dark:text-danger-600">
+                {t('ai.safety.blockingChecks.title')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {failedChecks.map((category) => (
+                  <Badge key={category} variant="danger" className="text-xs">
+                    {checkLabel(category)}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* 剧毒成分红硬告警（固有毒性，与剂量无关） */}
           {(() => {
@@ -712,21 +914,8 @@ export function SafetyTab({
 
           {/* 风险矩阵 */}
           {(() => {
-            const ingredientWarnings = safetyResult?.warnings?.filter(
-              w => w.ingredient && (w.level === 'warning' || w.level === 'danger' || w.severity === 'warning' || w.severity === 'danger'),
-            ) ?? []
-            if (ingredientWarnings.length === 0) return null
-            const riskData = ingredientWarnings.map(w => ({
-              ingredientId: w.ingredient || 'unknown',
-              name: w.ingredient || '未知成分',
-              hazards: {
-                [w.category || 'other']: {
-                  score: w.level === 'danger' ? 80 : w.level === 'warning' ? 50 : 30,
-                  level: (w.level === 'danger' || w.severity === 'danger' ? 'high' : 'medium') as 'low' | 'medium' | 'high' | 'unknown',
-                  suggestion: w.message,
-                },
-              },
-            }))
+            const riskData = buildSafetyRiskData(safetyResult)
+            if (riskData.length === 0) return null
             return (
               <div className="mt-6">
                 <h4 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 mb-3 flex items-center gap-2">
@@ -734,22 +923,24 @@ export function SafetyTab({
                   风险矩阵
                 </h4>
                 <div className="rounded-xl border border-neutral-200 dark:border-neutral-700 overflow-hidden">
-                  <RiskMatrix data={riskData} maxIngredients={10} />
+                  <RiskMatrix data={riskData} hazardTypes={SAFETY_HAZARD_TYPES} maxIngredients={10} />
                 </div>
               </div>
             )
           })()}
 
-          {/* 错误列表 */}
+          {/* 错误列表：以 isSafetyPassed 为准；后端未返回 errors 时用未通过检查项兜底，
+              杜绝「0 个错误 + 判不通过」 */}
           <IssueList
-            title={DEFAULTS.PLACEHOLDER_TEXTS.TITLE_ERRORS || '错误'}
-            items={safetyResult.errors ?? []}
+            title={t('ai.safety.errors')}
+            items={blockingItems}
             type="error"
+            hint={blockingHint}
           />
 
           {/* 警告列表 */}
           <IssueList
-            title={DEFAULTS.PLACEHOLDER_TEXTS.TITLE_WARNINGS || '警告'}
+            title={t('ai.safety.warnings')}
             items={Array.isArray(safetyResult.warnings)
               ? safetyResult.warnings.map(w => typeof w === 'string' ? w : w.message)
               : []}
@@ -853,7 +1044,7 @@ export function SafetyTab({
                   </p>
                 </div>
                 <Badge
-                  variant={entry.result.passed ? 'success' : 'danger'}
+                  variant={isSafetyPassed(entry.result) ? 'success' : 'danger'}
                   className="text-xs ml-3"
                 >
                   {entry.complianceRate}%

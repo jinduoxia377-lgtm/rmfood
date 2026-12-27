@@ -2,6 +2,7 @@
  * 绉诲姩绔€岃瑙夎鑼冦€嶅叏璺敱瀹℃煡 v2锛坕Phone 13, 390脳844锛? * 瑕嗙洊 54 璺敱銆傛娴嬶細
  *  1) 鐪熷疄鍝佺墝妯箙杩囬珮锛坰urface-primary / bg-primary / gradient 鑳屾櫙瀹瑰櫒 >220px锛? *  2) 鍥哄畾澶氬垪缃戞牸锛堟棤鍝嶅簲寮忓墠缂€锛屽垪瀹?<130px锛? *  3) 鍙屽垪缃戞牸杩囩獎锛堝垪瀹?<150px锛? *  4) 闈炲叏瀹借〃鍗曟帶浠讹紙input/select/textarea < 瀹瑰櫒 65%锛? *  5) 杩囧ぇ鍐呰竟璺?闂磋窛锛坧-8+/space-y-8+锛屾棤鍝嶅簲寮忓墠缂€锛? *  6) 鍥哄畾瀹芥闈㈡畫鐣欙紙w-[400px]+ / min-w-[500px]+锛屾棤鍝嶅簲寮忓墠缂€锛? * 杈撳嚭锛歴cripts/mobile-vqa2-data.json + console 鎽樿
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -32,7 +33,7 @@ async function login() {
     try {
       await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.fill('#rhine-username', 'admin');
-      await page.fill('#rhine-password', 'admin123');
+      await page.fill('#rhine-password', resolveGatePassword());
       await page.click('button[type="submit"]');
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
       await page.waitForTimeout(1200);
@@ -68,7 +69,8 @@ async function audit(route) {
         issues.push({ type: 'tall-brand-banner', cls: (banner.className || '').toString().slice(0, 120), height: Math.round(r.height) });
       }
 
-      // 2) 鍥哄畾澶氬垪缃戞牸锛堟棤鍝嶅簲寮忓墠缂€锛屽垪瀹?<130锛?      for (const el of all) {
+      // 2) 鍥哄畾澶氬垪缃戞牸锛堟棤鍝嶅簲寮忓墠缂€锛屽垪瀹?<130锛?
+      for (const el of all) {
         const cs = getComputedStyle(el);
         if (cs.display !== 'grid') continue;
         const cls = (el.className || '').toString();
@@ -97,7 +99,8 @@ async function audit(route) {
         }
       }
 
-      // 4) 闈炲叏瀹借〃鍗曟帶浠?      for (const el of all.slice(0, 3000)) {
+      // 4) 闈炲叏瀹借〃鍗曟帶浠?
+      for (const el of all.slice(0, 3000)) {
         if (!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) continue;
         const r = el.getBoundingClientRect();
         const parent = el.parentElement;
@@ -108,7 +111,8 @@ async function audit(route) {
         }
       }
 
-      // 5) 杩囧ぇ鍐呰竟璺?闂磋窛锛堟棤鍝嶅簲寮忓墠缂€锛?      for (const el of all.slice(0, 3000)) {
+      // 5) 杩囧ぇ鍐呰竟璺?闂磋窛锛堟棤鍝嶅簲寮忓墠缂€锛?
+      for (const el of all.slice(0, 3000)) {
         const cls = (el.className || '').toString();
         if (/\b(sm|md|lg|xl):(p-8|p-10|space-y-8|space-y-10)/.test(cls)) continue;
         const r = el.getBoundingClientRect();
@@ -117,7 +121,8 @@ async function audit(route) {
         }
       }
 
-      // 6) 鍥哄畾瀹芥畫鐣欙紙鏃犲搷搴斿紡鍓嶇紑锛?      for (const el of all.slice(0, 3000)) {
+      // 6) 鍥哄畾瀹芥畫鐣欙紙鏃犲搷搴斿紡鍓嶇紑锛?
+      for (const el of all.slice(0, 3000)) {
         const cls = (el.className || '').toString();
         if (/\b(sm|md|lg|xl):(w-\[|min-w-\[)/.test(cls)) continue;
         if (/w-\[(4\d\d|5\d\d|6\d\d|7\d\d)px\]|min-w-\[(5\d\d|6\d\d|7\d\d|8\d\d|9\d\d)px\]/.test(cls)) {
@@ -159,5 +164,5 @@ for (const r of ROUTES) await audit(r);
 writeFileSync(path.join(__dirname, 'mobile-vqa2-data.json'), JSON.stringify(results, null, 2), 'utf8');
 const withIssues = results.filter((r) => (r.issueCount || 0) > 0);
 console.log(`\n===== 姹囨€?=====\n椤甸潰=${results.length} 鏈夐棶棰?${withIssues.length}`);
-for (const r of withIssues) console.log(`  ${r.route}: ${r.issueCount} 椤筦);
+for (const r of withIssues) console.log(`  ${r.route}: ${r.issueCount} 椤筦`);
 await browser.close();

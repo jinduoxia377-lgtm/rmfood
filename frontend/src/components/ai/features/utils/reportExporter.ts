@@ -219,7 +219,7 @@ function sectionBlocks(report: ProfessionalReport): { section: ReportSection; bl
 export function generateReportMarkdown(report: ProfessionalReport): string {
   const out: string[] = []
   out.push(`# ${report.title}`, '')
-  out.push(`> 生成时间：${new Date(report.generatedAt).toLocaleString('zh-CN')}　报告版本：${report.version ?? '1.0.0'}`, '')
+  out.push(`> 生成时间：${new Date(report.generatedAt).toLocaleString('zh-CN')}\u3000报告版本：${report.version ?? '1.0.0'}`, '')
   out.push('> 说明：本报告由 RMFOOD 配方平台 AI 分析引擎自动生成，仅供参考，不能替代医师诊断与治疗。', '')
 
   for (const { section, blocks } of sectionBlocks(report)) {
@@ -327,7 +327,7 @@ export function generateReportHTML(report: ProfessionalReport, opts?: { forPrint
 <body>
 ${printBtn}
 <h1>${escapeHtml(report.title)}</h1>
-<p class="meta">生成时间：${escapeHtml(new Date(report.generatedAt).toLocaleString('zh-CN'))}　|　报告版本：${escapeHtml(report.version ?? '1.0.0')}</p>
+<p class="meta">生成时间：${escapeHtml(new Date(report.generatedAt).toLocaleString('zh-CN'))}\u3000|\u3000报告版本：${escapeHtml(report.version ?? '1.0.0')}</p>
 <p class="disclaimer">说明：本报告由 RMFOOD 配方平台 AI 分析引擎自动生成，仅供参考，不能替代医师诊断与治疗；标注「待实测/待评估」的维度尚无实测数据，未予编造。</p>
 ${body}
 </body>

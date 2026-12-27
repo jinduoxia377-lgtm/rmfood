@@ -1,16 +1,20 @@
 /*
- * news-teaser.css — 首页「最新动态」节（v1.1）
+ * news-teaser.css — 首页「最新动态」节（v1.2：卡片 → 动态带）
  *
  * 选择器统一以 `#hp-main.hp-home` 打头：本页 Tailwind 工具类优先级高于组件类，
  * 历史上靠 `!important` 打补丁（守卫③锁死了计数）。提高特异性才是正解。
  *
  * 字号只用 --fs-* 九档令牌（守卫①②：字面值要在白名单、--text-* 计数只能降）。
- * 骨架卡与真实卡同高：数据到达时布局不跳动。
+ *
+ * v1.2 版式：账本式文字带 —— 日期左列 / 标题中列 / 阅读时长右列，1px 横线分隔。
+ * 与「数据底座」一节同一套语言，不再新造卡片版式；封面图回 /news 列表页。
+ * 行高由 min-block-size 固定，骨架行与真实行同高（CLS ≈ 0）。
  */
 
 #hp-main.hp-home .hp-nw-head {
   max-width: 44rem;
-  margin-bottom: var(--space-apple-xl);
+  /* 带式区块不需要卡片区那么大的头距：40 → 24 */
+  margin-bottom: var(--space-apple-md);
 }
 
 #hp-main.hp-home .hp-nw-title {
@@ -20,119 +24,96 @@
   color: var(--text-primary);
 }
 
-#hp-main.hp-home .hp-nw-lead {
-  margin: var(--space-apple-sm) 0 0;
-  font-size: var(--fs-lead);
-  line-height: var(--lh-lead, 1.7);
-  color: var(--text-secondary);
-}
-
-#hp-main.hp-home .hp-news-grid {
-  display: grid;
-  /* auto-fit：真实条数可能只有 2 条（置顶 + 1 篇），固定 3 列会留下一个空洞 */
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--space-apple-lg);
+/* ── 动态带 ───────────────────────────────────────────────────────── */
+#hp-main.hp-home .hp-news-band {
   margin: 0;
   padding: 0;
   list-style: none;
-  /* 骨架与真实卡片同高，避免数据到达时整段上移 */
-  min-height: 340px;
 }
 
-#hp-main.hp-home .hp-news-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-Apple-lg);
-  background: var(--bg-surface);
+#hp-main.hp-home .hp-news-band-row {
+  display: grid;
+  /* 日期列定宽（tabular 下各语种日期宽度接近），标题吃剩余，时长靠右 */
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-apple-lg);
+  min-block-size: 52px;
+  padding-block: var(--space-apple-sm);
+  border-top: 1px solid var(--border-default);
   text-decoration: none;
-  transition: border-color 160ms ease, transform 160ms ease;
 }
 
-#hp-main.hp-home .hp-news-card:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-2px);
-}
-
-#hp-main.hp-home .hp-news-cover {
-  display: block;
-  width: 100%;
-  height: 190px;
-  object-fit: cover;
-}
-
-/* 无封面的卡用同高色带占位，保证网格对齐（不编造任何图片/文案） */
-#hp-main.hp-home .hp-news-cover--empty {
-  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-canvas) 100%);
+#hp-main.hp-home .hp-news-band > li:last-child .hp-news-band-row {
   border-bottom: 1px solid var(--border-default);
 }
 
-#hp-main.hp-home .hp-news-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-apple-sm);
-  padding: var(--space-apple-lg);
-}
-
-#hp-main.hp-home .hp-news-cat {
+#hp-main.hp-home .hp-news-band-date {
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+#hp-main.hp-home .hp-news-band-title {
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body, 1.6);
+  color: var(--text-primary);
+  /* 单行截断：带式区块必须等高，两行会把整带撑到 4 行高 */
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+#hp-main.hp-home .hp-news-band-cat {
+  margin-inline-end: var(--space-apple-sm);
+  font-size: var(--fs-caption);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--color-primary-text);
 }
 
-#hp-main.hp-home .hp-news-title {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
-  color: var(--text-primary);
-  /* 三卡并排时标题最长两行，超出截断，保证卡片等高 */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-#hp-main.hp-home .hp-news-summary {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.65;
-  color: var(--text-secondary);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
-
-#hp-main.hp-home .hp-news-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: auto 0 0;
-  padding-top: var(--space-apple-sm);
+#hp-main.hp-home .hp-news-band-meta {
   font-size: var(--fs-caption);
   line-height: var(--lh-caption, 1.4);
   color: var(--text-tertiary);
+  white-space: nowrap;
 }
 
-#hp-main.hp-home .hp-news-skeleton {
-  min-height: 340px;
-  border-style: dashed;
-  background: var(--bg-surface);
+#hp-main.hp-home .hp-news-band-row:hover .hp-news-band-title {
+  color: var(--color-primary);
+}
+
+#hp-main.hp-home .hp-news-band-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 骨架行：与真实行同高、同分隔线，只是内容为虚线块（不编造任何文案） */
+#hp-main.hp-home .hp-news-band-row--skeleton {
+  position: relative;
   opacity: 0.55;
 }
 
+#hp-main.hp-home .hp-news-band-row--skeleton::after {
+  content: '';
+  position: absolute;
+  inset-block: 18px;
+  inset-inline: 0 30%;
+  border-radius: var(--radius-Apple-sm);
+  background: linear-gradient(90deg, var(--bg-surface) 0%, var(--bg-canvas) 100%);
+}
+
+/* ── 空态 / 故障态 ───────────────────────────────────────────────── */
 #hp-main.hp-home .hp-news-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-apple-sm);
-  min-height: 180px;
+  min-height: 140px;
   border: 1px dashed var(--hairline);
   border-radius: var(--radius-Apple-lg);
   color: var(--text-tertiary);
@@ -145,10 +126,29 @@
   line-height: 1.6;
 }
 
+/* 故障态的重试按钮：触控高度 ≥44px（WCAG 2.5.8），
+   与「查看全部新闻」同一主色文字，但带描边以示可点。 */
+#hp-main.hp-home .hp-news-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-apple-md);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-Apple-sm);
+  background: var(--bg-surface);
+  color: var(--color-primary-text);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+#hp-main.hp-home .hp-news-retry:hover {
+  background: var(--color-primary-50, #ecfdf5);
+}
+
 #hp-main.hp-home .hp-news-more {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-apple-lg);
+  margin-top: var(--space-apple-md);
 }
 
 #hp-main.hp-home .hp-news-more-link {
@@ -164,14 +164,20 @@
   text-decoration: underline;
 }
 
+/* 窄屏：日期与时长会挤掉标题，折成「标题 / 日期 · 时长」两行。 */
 @media (max-width: 767px) {
-  #hp-main.hp-home .hp-news-grid {
+  #hp-main.hp-home .hp-news-band-row {
     grid-template-columns: minmax(0, 1fr);
-    /* 单列时三张卡纵向堆叠，骨架高度按一张卡预留即可（后续卡片是「新增内容」） */
-    min-height: 0;
+    row-gap: 2px;
+    min-block-size: 0;
+    padding-block: var(--space-apple-md);
   }
 
-  #hp-main.hp-home .hp-news-skeleton {
-    min-height: 220px;
+  #hp-main.hp-home .hp-news-band-date {
+    order: 2;
+  }
+
+  #hp-main.hp-home .hp-news-band-meta {
+    display: none;
   }
 }

@@ -97,7 +97,7 @@ export default function NewsMarkdownEditor({
   const stats = useMemo(() => getMarkdownStats(value), [value]);
   const outline = useMemo(() => extractOutline(value), [value]);
 
-  const focusTextarea = useCallback(() => {
+  const _focusTextarea = useCallback(() => {
     const node = textareaRef.current;
     if (!node) return;
     node.focus();

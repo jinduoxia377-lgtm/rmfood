@@ -1,0 +1,56 @@
+/**
+ * pages/products — 产品矩阵（/products 与 /products/:slug）
+ *
+ * 三语键集必须完全一致（由 src/i18n/__tests__/productsI18nParity.test.ts 断言）。
+ * 文案纪律：只描述原料与工艺，不写功效承诺、剂量建议与绝对化用语。
+ */
+export default {
+  products: {
+    title: '活性肽产品矩阵',
+    eyebrow: 'PRODUCTS',
+    lead: '覆盖胶原、海洋、植物与动物四类原料的活性肽方向，每个方向标注原料来源与工艺，规格书与检测报告按项目索取。',
+    statTotal: '产品方向',
+    statDetail: '已标注原料来源或工艺',
+    statCategories: '原料族',
+    statNote: '数据说明',
+    searchPlaceholder: '搜索产品名称',
+    filterAll: '全部',
+    filterCollagen: '胶原类',
+    filterMarine: '海洋类',
+    filterPlant: '植物类',
+    filterAnimal: '动物类',
+    countLabel: '共 {{count}} 项',
+    empty: '没有匹配的产品',
+    emptyHint: '换个关键词，或回到全部产品。',
+    clearFilters: '清除筛选',
+    cardPending: '资料待补',
+    cardReady: '有工艺说明',
+    cardView: '查看详情',
+    seoDescription:
+      '莱茵分子活性肽产品矩阵：胶原类、海洋类、植物类与动物类四大原料族共 24 个产品方向，标注原料来源与工艺，规格书按项目索取。',
+    detailBack: '返回产品矩阵',
+    detailOverview: '概览',
+    detailSource: '原料来源',
+    detailProcess: '工艺',
+    detailComponents: '关键成分',
+    detailApplications: '应用方向',
+    detailDosage: '建议用量',
+    detailMoq: '最小起订量',
+    detailSpecs: '规格',
+    detailClaims: '旧站宣称',
+    detailClaimsNote: '以下为旧官网原文，未经合规复核，不作为对外宣称依据。',
+    detailGaps: '资料待补',
+    detailGapsNote: '以下项目旧官网未发布，需由业务方补充后上线。',
+    detailLegacyName: '旧站名称',
+    detailNotPublished: '旧站未公开',
+    detailCategory: '原料族',
+    detailType: '产品',
+    ctaTitle: '索取样品与规格书',
+    ctaDesc: '写明产品方向、目标应用与需求量，我们会回复可提供的规格书、检测报告与样品安排。',
+    ctaEmail: '来信索取',
+    ctaNote: '本页仅描述原料与工艺，不构成保健功能或医疗功效承诺。',
+    catCollagen: '胶原类',    catMarine: '海洋类',
+    catPlant: '植物类',
+    catAnimal: '动物类',
+  },
+};

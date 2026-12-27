@@ -8,6 +8,7 @@
  *       （容器级横向滚动 vs 真实叶子截断）、页面左右边距。
  * 输出：scripts/mobile-detail-verified.json + console 摘要
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -37,7 +38,7 @@ for (let i = 0; i < 5; i += 1) {
   try {
     await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.fill('#rhine-username', 'admin');
-    await page.fill('#rhine-password', 'admin123');
+    await page.fill('#rhine-password', resolveGatePassword());
     await page.click('button[type="submit"]');
     await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 25000 });
     await page.waitForTimeout(1500);

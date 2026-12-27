@@ -11,6 +11,7 @@
  *  6) 每页截图 → D:\RMFOODFP\screenshots\mobile-audit\
  * 输出：scripts/mobile-audit-data.json（候选问题，供二次验证脚本确认）
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -60,7 +61,7 @@ async function loginOnce() {
       await page.goto(BASE + '/login', { waitUntil: 'load', timeout: 60000 });
       await page.waitForSelector('#rhine-username', { state: 'visible', timeout: 50000 });
       await page.fill('#rhine-username', 'admin');
-      await page.fill('#rhine-password', 'admin123');
+      await page.fill('#rhine-password', resolveGatePassword());
       await page.click('button.rhine-submit-btn');
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 40000 });
       await page.waitForTimeout(2000);

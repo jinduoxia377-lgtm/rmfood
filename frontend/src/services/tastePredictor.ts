@@ -228,7 +228,7 @@ export class LocalTastePredictor {
   }
 
   private findDominantTaste(profile: TasteProfile): FiveTastes {
-    let maxTaste: FiveTastes = FiveTastes.SWEET
+    let maxTaste: FiveTastes = FiveTastes.BLAND
     let maxValue = 0
 
     Object.entries(profile).forEach(([taste, value]) => {
@@ -310,6 +310,11 @@ export class LocalTastePredictor {
     profile: TasteProfile,
     dominant: FiveTastes,
   ): string {
+    // 全部为 0 表示配方成分均未收录口感数据，不能误报"以甘味为主"。
+    if (Math.max(...Object.values(profile)) === 0) {
+      return '未收录该配方成分的口感数据，无法判断主导口味'
+    }
+
     const dominantLabel = FIVE_TASTES_LABELS[dominant]
     const intensity = profile[dominant]
     const balanceScore = this.calculateBalanceScore(profile)

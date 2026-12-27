@@ -10,6 +10,7 @@
  *  6) 固定宽残留（w-[400px]+ / min-w-[500px]+，无响应式前缀）
  * 输出：scripts/mobile-vqa3-data.json + console 摘要
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -40,7 +41,7 @@ async function login(page) {
     try {
       await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.fill('#rhine-username', 'admin');
-      await page.fill('#rhine-password', 'admin123');
+      await page.fill('#rhine-password', resolveGatePassword());
       await page.click('button[type="submit"]');
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
       await page.waitForTimeout(1000);

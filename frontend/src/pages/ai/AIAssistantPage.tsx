@@ -450,13 +450,19 @@ export default function AIAssistantPage() {
   ], [t, chatCount, generateCount, safetyChecks, synergyCount, tasteCount, peptideAnalyzeCount, peptideDesignCount]);
 
   // Tab 激活后自动滚动到可见区域（桌面端）
+  // 注意：`isMobile` 来自 useResponsive()，首次渲染恒为 false，等 useEffect 才置 true；
+  // 若只依赖 isMobile，移动端首帧就会执行 scrollIntoView，把 `main#main-content`
+  // 滚到「配方生成」按钮（实测 390px 下滚离顶部 1169px，落地直接错过页头/统计卡）。
+  // 因此同时以 window.innerWidth 同步兜底：<768px（xs/sm，即移动端）一律不自动滚动。
   const tabGroupRefs = useRef<Map<string, HTMLDivElement | null>>(new Map());
   useEffect(() => {
-    if (isMobile) return;
+    const isNarrowViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (isMobile || isNarrowViewport) return;
     for (const group of tabGroups) {
       if (group.tabs.some(t => t.value === tab)) {
         const ref = tabGroupRefs.current.get(group.key);
         const activeTrigger = ref?.querySelector('[role="tab"][aria-selected="true"]') as HTMLElement;
+        // 桌面端也只在按钮不可见时才滚动（nearest 本身不会滚动到已经可见的元素）
         activeTrigger?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
         break;
       }

@@ -18,7 +18,6 @@ import { errorHandler, ErrorCategory } from './errorHandler';
 import { feedbackService } from './feedbackService';
 import {
   TCM_DATABASE,
-  PHARMACOLOGY_DATABASE,
   getComplianceInfo,
 } from './academicReportService';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell, WidthType } from 'docx';
@@ -1148,7 +1147,7 @@ ${appendixRows.map(row => `| ${row.join(' | ')} |`).join('\n')}
         try {
           printWindow.focus();
           printWindow.print();
-        } catch (printError: any) {
+        } catch (_printError: any) {
           feedbackService.showError('导出失败', '调用系统打印失败，请手动使用浏览器打印功能');
         }
       }, 300);

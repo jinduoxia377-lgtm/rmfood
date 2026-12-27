@@ -1,4 +1,5 @@
 /** 关键页面运行时控制台错误审计 */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -24,7 +25,7 @@ page.on('pageerror', (err) => {
 
 await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.fill('#rhine-username', 'admin');
-await page.fill('#rhine-password', 'admin123');
+await page.fill('#rhine-password', resolveGatePassword());
 await page.click('button[type="submit"]');
 try {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });

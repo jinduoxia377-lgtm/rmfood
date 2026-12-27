@@ -40,7 +40,10 @@ export const STORAGE_KEYS = {
   GENERATE_CONSTRAINTS: 'rmfood_generate_constraints',
 
   // 安全检查模块
-  SAFETY_SELECTED_INGREDIENTS: 'rmfood_safety_selected_ingredients',
+  // 第二轮修复：旧键会把「每次检查过的成分」永久累加进已选列表，
+  // 导致后续每次安全检查都偷偷带上历史成分（结果被污染、列表无限增长）。
+  // 提升到 v2 一次性丢弃被污染的旧数据，新键只保存「外部/显式添加」的成分。
+  SAFETY_SELECTED_INGREDIENTS: 'rmfood_safety_selected_ingredients_v2',
   SAFETY_CHECK_HISTORY: 'rmfood_safety_check_history',
 
   // 协同分析模块

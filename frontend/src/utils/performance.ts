@@ -79,9 +79,23 @@ function getOrCreateSessionId(): string {
 }
 
 /**
+ * 数值归一化：指标值可能来自字符串/undefined/NaN（例如 LazyLoad 预加载曾传入
+ * 'preloaded'），统一收敛为有限数字，避免下游 `metric.value.toFixed` 抛 TypeError。
+ */
+export function toPerfNumber(value: unknown, fallback = 0): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : fallback
+  if (typeof value === 'string') {
+    const num = Number(value)
+    return Number.isFinite(num) ? num : fallback
+  }
+  return fallback
+}
+
+/**
  * 🔒 P3-4: 根据阈值进行评级
  */
 function rateMetric(name: string, value: number): VitalMetric['rating'] {
+  const numericValue = toPerfNumber(value)
   const thresholds: Record<string, [number, number]> = {
     // [good_max, needs-improvement_max]
     LCP: [2500, 4000],
@@ -95,8 +109,8 @@ function rateMetric(name: string, value: number): VitalMetric['rating'] {
   };
 
   const [good, need] = thresholds[name] || [1000, 2000];
-  if (value <= good) return 'good';
-  if (value <= need) return 'needs-improvement';
+  if (numericValue <= good) return 'good';
+  if (numericValue <= need) return 'needs-improvement';
   return 'poor';
 }
 
@@ -380,7 +394,7 @@ function collectPageLoad(callback: (metric: VitalMetric) => void) {
 export function startPerfTimer(name: string): () => number {
   const start = performance.now();
   return () => {
-    const elapsed = performance.now() - start;
+    const elapsed = toPerfNumber(performance.now() - start);
     customMetrics[name] = elapsed;
 
     if (config.debug) {
@@ -436,20 +450,30 @@ function isSampled(): boolean {
 function handleMetric(metric: VitalMetric) {
   if (!config.enabled) return;
 
+  // 数值归一化（根因修复）：调用方可能传入字符串/undefined/NaN（旧 LazyLoad 传 'preloaded'），
+  // 统一收敛为有限数字并重算评级，杜绝 `metric.value.toFixed is not a function` 崩溃。
+  const safeValue = toPerfNumber(metric.value);
+  const normalizedMetric: VitalMetric = {
+    ...metric,
+    value: safeValue,
+    delta: toPerfNumber(metric.delta, safeValue),
+    rating: rateMetric(metric.name, safeValue),
+  };
+
   // 采样率检查：按页面一次性决定（首次求值后固定），不再逐条 random
   if (!isSampled()) return;
 
-  metrics.push(metric);
+  metrics.push(normalizedMetric);
 
   if (config.debug) {
-    logger.info(`[Perf] ${metric.name}: ${metric.value.toFixed(2)}ms (${metric.rating})`);
+    logger.info(`[Perf] ${normalizedMetric.name}: ${normalizedMetric.value.toFixed(2)}ms (${normalizedMetric.rating})`);
   }
 
   // 关键指标达到阈值时立即上报
   if (
-    (metric.name === 'LCP' && metric.rating === 'poor') ||
-    (metric.name === 'CLS' && metric.rating === 'poor') ||
-    (metric.name === 'INP' && metric.rating === 'poor')
+    (normalizedMetric.name === 'LCP' && normalizedMetric.rating === 'poor') ||
+    (normalizedMetric.name === 'CLS' && normalizedMetric.rating === 'poor') ||
+    (normalizedMetric.name === 'INP' && normalizedMetric.rating === 'poor')
   ) {
     scheduleReport(true);
   } else {
@@ -502,8 +526,18 @@ function buildReportPayload(batch: VitalMetric[] = [...pendingReports, ...metric
     pageUrl: window.location.href,
     pagePath: window.location.pathname,
     pageLoadTime: Date.now() - pageLoadStart,
-    metrics: batch,
-    customMetrics: customMetrics,
+    metrics: (Array.isArray(batch) ? batch : []).map((m) => ({
+      ...m,
+      value: toPerfNumber(m?.value),
+      delta: toPerfNumber(m?.delta, toPerfNumber(m?.value)),
+    })),
+    customMetrics: (() => {
+      const safeCustom: Record<string, number> = {};
+      Object.entries(customMetrics).forEach(([key, value]) => {
+        safeCustom[key] = toPerfNumber(value);
+      });
+      return safeCustom;
+    })(),
     device: deviceInfo,
     performance: {
       navigationTiming: getNavigationTimingSummary(),
@@ -570,6 +604,11 @@ function sendReport(payload: any) {
     if (config.debug) logger.info('[Perf] Report (no endpoint):', payload);
     return;
   }
+
+  // 空批次不上报：避免卸载/定时器产生只有设备信息的空 POST（指标风暴）
+  const metricCount = Array.isArray(payload?.metrics) ? payload.metrics.length : 0;
+  const customCount = payload?.customMetrics ? Object.keys(payload.customMetrics).length : 0;
+  if (metricCount === 0 && customCount === 0) return;
 
   try {
     const body = JSON.stringify(payload);
@@ -747,15 +786,19 @@ if (typeof window !== 'undefined') {
     getSummary: getPerformanceSummary,
     startTimer: startPerfTimer,
     mark: markPerfTiming,
-    record: (name: string, value: number) => {
-      customMetrics[name] = value;
+    record: (name: string, value: number | string) => {
+      // 数值归一化：上游（如 LazyLoad）可能传入事件名/字符串或 undefined；
+      // 先收敛为有限数字再进 customMetrics/handleMetric，杜绝 .toFixed TypeError。
+      const safeName = typeof name === 'string' && name ? name : 'unknown';
+      const numericValue = toPerfNumber(value);
+      customMetrics[safeName] = numericValue;
       // 手工指标也走统一入口，避免绕过采样、debug 日志与批量调度
       handleMetric({
-        name: name.toUpperCase(),
-        value: value,
-        id: 'manual-' + name + '-' + Date.now(),
-        delta: value,
-        rating: rateMetric(name, value),
+        name: safeName.toUpperCase(),
+        value: numericValue,
+        id: 'manual-' + safeName + '-' + Date.now(),
+        delta: numericValue,
+        rating: rateMetric(safeName, numericValue),
       });
     },
   };

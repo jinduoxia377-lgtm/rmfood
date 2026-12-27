@@ -1,5 +1,5 @@
 /**
- * NewsTeaserSection — 首页「最新动态」（v1.1）
+ * NewsTeaserSection — 首页「最新动态」（v1.2：卡片 → 动态带）
  *
  * 背景：02-frontend.md §4.5 原判「首页露出不做」，理由是首页是构建期静态快照
  * （scripts/home-snapshot.mjs），塞异步区块会造成「预渲染空态」。v1.1 的解法是
@@ -9,16 +9,22 @@
  *   2. 卡片在运行时由 useLatestNews 拉取真实数据后填入，并用固定高度的骨架卡
  *      占位，数据到达时布局不跳动（CLS ≈ 0）。
  *
+ * v1.2 为什么从卡片改成「动态带」（2026-12）：
+ *   「合」层原本是 CTA(861px) + 新闻卡片区(839px) —— 读者刚决定行动，
+ *   紧接着又被一整片图文卡片打断一次，合层实测 1700px。
+ *   动态带把 839 → 约 340px，只留「三条标题 + 日期 + 查看全部」，
+ *   封面图与摘要回 /news 列表页看。同页的账本语言（1px 横线 + 日期左列）
+ *   直接复用到这条带上，不新造一套版式。
+ *
  * 纪律：
  *   - 拿不到数据 → 渲染中性空状态，不渲染任何编造卡片；
- *   - 图片走 NewsCover（加载失败静默降级，换图自动重试），与公开列表页同一套行为；
+ *   - 骨架与真实行同高（CLS ≈ 0），不再用封面图占位；
  *   - 所有可见文案走 i18n，日期用 Intl 按语言格式化。
  */
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Newspaper } from 'lucide-react';
 import { localePrefix } from '@/i18n/localePrefixes';
-import { NewsCover } from '@/pages/news/components/NewsCover';
 import { formatNewsDate, newsDateAttribute } from '@/pages/news/newsI18n';
 import { SectionShell } from './SectionShell';
 import { HOME_NEWS_LIMIT, useLatestNews } from '../useLatestNews';
@@ -26,7 +32,7 @@ import './news-teaser.css';
 
 export function NewsTeaserSection() {
   const { t, i18n } = useTranslation();
-  const { items, status } = useLatestNews(i18n.language);
+  const { items, status, reload } = useLatestNews(i18n.language);
   const prefix = localePrefix(i18n.language);
   const listHref = `${prefix}/news`;
   const hasRows = status === 'live' && items.length > 0;
@@ -38,51 +44,52 @@ export function NewsTeaserSection() {
       sectionId="hp-news"
       eyebrow={t('pages.home.news.eyebrow')}
       title={t('pages.home.news.title')}
-      lead={t('pages.home.news.lead')}
     >
-      {/* 骨架 / 真实卡片 / 空状态三选一，三者高度接近，避免数据到达时整页跳动 */}
+      {/* 骨架 / 真实行 / 空状态三选一，三者高度接近，避免数据到达时整页跳动。
+          行高由 .hp-news-band-row 的 min-block-size 固定，不靠封面图撑高。 */}
       {hasRows ? (
-        <ul className="hp-news-grid">
+        <ol className="hp-news-band">
           {items.map((item) => (
             <li key={item.id}>
-              <Link to={`${prefix}/news/${item.slug}`} className="hp-news-card hp-card">
-                {item.coverImage ? (
-                  <NewsCover
-                    src={item.coverImage}
-                    alt={item.coverImageAlt ?? ''}
-                    className="hp-news-cover"
-                  />
-                ) : (
-                  /* 无封面时留同高色带：否则两张卡一张有图一张没图，网格看着是歪的 */
-                  <div className="hp-news-cover hp-news-cover--empty" aria-hidden="true" />
-                )}
-                <div className="hp-news-body">
+              <Link to={`${prefix}/news/${item.slug}`} className="hp-news-band-row">
+                <time
+                  className="hp-news-band-date"
+                  dateTime={newsDateAttribute(item.publishedAt)}
+                >
+                  {formatNewsDate(item.publishedAt, i18n.language)}
+                </time>
+                <span className="hp-news-band-title">
                   {item.category ? (
-                    <span className="hp-news-cat">{item.category.name}</span>
+                    <span className="hp-news-band-cat">{item.category.name}</span>
                   ) : null}
-                  <h3 className="hp-news-title">{item.title}</h3>
-                  {item.summary ? <p className="hp-news-summary">{item.summary}</p> : null}
-                  <p className="hp-news-meta">
-                    <time dateTime={newsDateAttribute(item.publishedAt)}>
-                      {formatNewsDate(item.publishedAt, i18n.language)}
-                    </time>
-                    <span aria-hidden="true">·</span>
-                    <span>{t('pages.home.news.readingMinutes', { count: item.readingMinutes })}</span>
-                  </p>
-                </div>
+                  {item.title}
+                </span>
+                <span className="hp-news-band-meta">
+                  {t('pages.home.news.readingMinutes', { count: item.readingMinutes })}
+                </span>
               </Link>
             </li>
           ))}
-        </ul>
+        </ol>
       ) : status === 'loading' ? (
-        <ul className="hp-news-grid" aria-hidden="true">
+        <ol className="hp-news-band" aria-hidden="true">
           {Array.from({ length: HOME_NEWS_LIMIT }, (_, index) => (
-            <li key={index} className="hp-news-card hp-news-skeleton" />
+            <li key={index} className="hp-news-band-row hp-news-band-row--skeleton" />
           ))}
-        </ul>
+        </ol>
+      ) : status === 'error' ? (
+        /* 故障态与空态分开：接口没通 ≠ 编辑部没内容。
+           给一个可重试按钮，而不是让用户以为「就是没有新闻」。 */
+        <div className="hp-news-empty" role="alert">
+          <Newspaper size={22} aria-hidden="true" />
+          <p>{t('pages.home.news.loadError')}</p>
+          <button type="button" className="hp-news-retry" onClick={reload}>
+            {t('pages.home.news.retry')}
+          </button>
+        </div>
       ) : (
         <div className="hp-news-empty" role="status">
-          <Newspaper size={26} aria-hidden="true" />
+          <Newspaper size={22} aria-hidden="true" />
           <p>{t('pages.home.news.empty')}</p>
         </div>
       )}

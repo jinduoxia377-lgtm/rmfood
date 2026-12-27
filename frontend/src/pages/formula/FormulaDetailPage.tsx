@@ -135,7 +135,7 @@ interface EditableProcessStep {
 }
 
 /** composition.peptides 单项结构（GenerateTab 保存路径：{name, sequence}[]） */
-interface CompositionPeptide {
+interface _CompositionPeptide {
   name: string;
   sequence: string;
 }

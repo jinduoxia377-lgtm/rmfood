@@ -16,10 +16,47 @@ import { useTranslation } from 'react-i18next';
 
 /** 会话级缓存：同一页面会话内 AI 头像保持不变 */
 let cachedAIAvatarUrl: string | null = null;
+/** 会话级失败标记：后端不可用时不重复请求（否则每条消息各挂载一次 × 多轮重试） */
+let cachedAIAvatarFailed = false;
+/** 进行中的生成请求：多个 RealAIAvatar 实例并发挂载时共享同一次 POST */
+let cachedAIAvatarPromise: Promise<string | null> | null = null;
 
 function getCsrfToken(): string {
   const match = document.cookie.match(/(?:^| )csrf_token=([^;]+)/);
   return match ? match[1] : '';
+}
+
+/**
+ * 生成真实头像（单例去重）。
+ * 7 个实例并发挂载时只发 1 次 POST；成功/失败均写入模块级缓存。
+ */
+function loadRealAIAvatar(): Promise<string | null> {
+  if (cachedAIAvatarUrl) return Promise.resolve(cachedAIAvatarUrl);
+  if (cachedAIAvatarFailed) return Promise.resolve(null);
+  if (cachedAIAvatarPromise) return cachedAIAvatarPromise;
+
+  cachedAIAvatarPromise = (async (): Promise<string | null> => {
+    try {
+      const csrf = getCsrfToken();
+      const res = await fetch(`${envConfig.api.baseUrl}/auth/me/avatar/generate-real`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: csrf ? { 'X-CSRF-Token': csrf } : undefined,
+      });
+      if (!res.ok) throw new Error('avatar generate failed');
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      cachedAIAvatarUrl = objectUrl;
+      return objectUrl;
+    } catch {
+      cachedAIAvatarFailed = true;
+      return null;
+    } finally {
+      cachedAIAvatarPromise = null;
+    }
+  })();
+
+  return cachedAIAvatarPromise;
 }
 
 export interface RealAIAvatarProps {
@@ -31,27 +68,20 @@ export function RealAIAvatar({ size = 'sm', className = '' }: RealAIAvatarProps)
   const { t } = useTranslation();
   // 直接用模块级缓存初始化（缓存稳定，无需 effect 同步，避免 effect 内 setState 级联渲染）
   const [url, setUrl] = useState<string | null>(() => cachedAIAvatarUrl);
-  const [backendFailed, setBackendFailed] = useState(false);
+  const [backendFailed, setBackendFailed] = useState(() => cachedAIAvatarFailed);
 
   useEffect(() => {
     if (cachedAIAvatarUrl) return;
+    if (cachedAIAvatarFailed) {
+      setBackendFailed(true);
+      return;
+    }
     let cancelled = false;
     (async () => {
-      try {
-        const csrf = getCsrfToken();
-        const res = await fetch(`${envConfig.api.baseUrl}/auth/me/avatar/generate-real`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: csrf ? { 'X-CSRF-Token': csrf } : undefined,
-        });
-        if (!res.ok) throw new Error(t('ai.avatar.generateFailed'));
-        const blob = await res.blob();
-        const objectUrl = URL.createObjectURL(blob);
-        cachedAIAvatarUrl = objectUrl;
-        if (!cancelled) setUrl(objectUrl);
-      } catch {
-        if (!cancelled) setBackendFailed(true);
-      }
+      const objectUrl = await loadRealAIAvatar();
+      if (cancelled) return;
+      if (objectUrl) setUrl(objectUrl);
+      else setBackendFailed(true);
     })();
     return () => {
       cancelled = true;

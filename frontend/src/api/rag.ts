@@ -280,9 +280,21 @@ export async function seedKnowledgeBase(): Promise<{ seeded: boolean; documents:
 
 /** 查询种子注入状态 */
 export async function getSeedStatus(): Promise<{ is_seeded: boolean; total_chunks: number; documents: string[] }> {
-  const response = await api.get('/rag/seed/status');
-  return response.data;
+  // 并发去重：页面挂载与 StricMode 重复 effect 会同时触发多次 /rag/seed/status。
+  // 共享进行中的请求；完成后清空，保证 seed/upload/delete 后的刷新能拿到最新状态。
+  if (seedStatusInFlight) return seedStatusInFlight;
+  seedStatusInFlight = (async () => {
+    try {
+      const response = await api.get<{ is_seeded: boolean; total_chunks: number; documents: string[] }>('/rag/seed/status');
+      return response.data;
+    } finally {
+      seedStatusInFlight = null;
+    }
+  })();
+  return seedStatusInFlight;
 }
+
+let seedStatusInFlight: Promise<{ is_seeded: boolean; total_chunks: number; documents: string[] }> | null = null;
 
 /* ═══════════════════════════════════════════════════════════════════════
  * 本草古籍书目（PostgreSQL 表 rag_knowledge_sources，只读接口）

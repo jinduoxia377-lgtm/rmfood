@@ -82,3 +82,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── 拉丁名 + 八字副标（2026-12 增补）───────────────────────────────
+   行列由 layout-composition.css 指定（那里才是这套版式的组成层）。
+   本文件只管字：字号走 caption 档、颜色分层 —— 副标比正文弱一档，
+   拉丁名用主色，读者先看到「名 / 拉丁名 / 断语」三层，再进说明。
+   行距由账本版式的 row-gap: 0 控制，这里不加负 margin（会压到标题）。 */
+#hp-main.hp-home .hp-cp-card-en {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0.04em;
+  color: var(--color-primary);
+  text-wrap: pretty;
+}
+
+#hp-main.hp-home .hp-cp-card-sub {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary, var(--text-secondary));
+  text-wrap: pretty;
+}

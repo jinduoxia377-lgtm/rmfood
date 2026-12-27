@@ -9,6 +9,11 @@ import i18n from '@/i18n';
 import { exportHtmlAsPdf, wrapPrintHtml } from '@/utils/pdfPrintExporter';
 import { feedbackService } from '@/services/feedbackService';
 import type { SafetyCheckResult } from '@/types';
+import {
+  SAFETY_CHECK_LABEL_KEYS,
+  getFailedSafetyChecks,
+  isSafetyPassed,
+} from '../safety/safetyVerdict';
 
 interface ExportOptions {
   ingredients: string[];
@@ -18,7 +23,18 @@ interface ExportOptions {
 
 /** 品牌色（Forest Green），替代原先的非品牌蓝色带 */
 const BRAND_GREEN = '#10B981';
-const SUCCESS = '#22c55e';
+/**
+ * 「通过 / 不通过」徽标的底色（徽标内是白字，见下方 badge 的 color:#fff）。
+ *
+ * 原值 #22c55e 是 Tailwind green-500，两个问题：
+ *   1. 它在 scripts/theme-validate.ts 的 FORBIDDEN_COLORS 里（非品牌绿），
+ *      会让 `npm run theme:validate` 直接报 error；
+ *   2. 白字压在 #22c55e 上对比度只有约 2.2:1，连 WCAG AA(4.5:1) 都不过。
+ * 改用 #047857（= --color-success-700）：base.css 的 D-58 正是把该档定为
+ * 「白字压在 success 上」的取值（4.83:1 ✅）。
+ * 报告是内联 style 的独立 HTML（不走页面样式表），故这里保留字面量而非 var()。
+ */
+const SUCCESS = '#047857';
 const DANGER = '#dc2626';
 const DARK = '#0f172a';
 const GRAY = '#64748b';
@@ -40,12 +56,31 @@ function escapeHtml(value: string): string {
 export function exportSafetyReport(options: ExportOptions): void {
   const { ingredients, result, complianceRate } = options;
 
-  const passed = (result as Partial<SafetyCheckResult>).passed ?? true;
+  // 与界面同源判定：顶层 passed + 6 项 checks 取逻辑与（旧版后端漏算
+  // pregnancy_safety 时不会把"不通过"报告误标成"通过"）。
+  const passed = isSafetyPassed(result);
   const badgeColor = passed ? SUCCESS : DANGER;
   const badgeText = passed ? t('pass') : t('fail');
 
   const warnings = (result as Partial<SafetyCheckResult>).warnings || [];
   const errors = result.errors || [];
+  // R5：errors 为空但判定不通过（旧后端漏写条目 / 尚未重载）时，用「未通过检查项」
+  // 补位，否则报告里会出现「问题 0 条 + 不通过」的自相矛盾。
+  const failedChecks = getFailedSafetyChecks(result);
+  const errorEntries: { type: string; ingredient: string; message: string }[] =
+    errors.length > 0
+      ? errors.map((e) => ({
+          type: 'ERROR',
+          ingredient: '-',
+          message: (typeof e === 'string' ? e : (e as { message?: string }).message || String(e)).slice(0, 80),
+        }))
+      : failedChecks.map((category) => ({
+          type: 'ERROR',
+          ingredient: '-',
+          message: (
+            i18n.t(SAFETY_CHECK_LABEL_KEYS[category] ?? category) as string
+          ).slice(0, 80),
+        }));
   const details: Record<string, unknown> =
     (result as unknown as { details?: Record<string, unknown> }).details || {};
 
@@ -89,11 +124,7 @@ export function exportSafetyReport(options: ExportOptions): void {
       ingredient: w.ingredient || (w as { name?: string }).name || '-',
       message: (w.message || (w as { reason?: string }).reason || String(w)).slice(0, 80),
     })),
-    ...errors.map((e) => ({
-      type: 'ERROR',
-      ingredient: '-',
-      message: (typeof e === 'string' ? e : (e as { message?: string }).message || String(e)).slice(0, 80),
-    })),
+    ...errorEntries,
   ];
 
   const issuesSection =

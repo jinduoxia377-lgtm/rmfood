@@ -8,7 +8,7 @@
  * @created 2026-09-21
  */
 
-import React, { useState, useEffect, useRef, useCallback, useMemo, ReactNode } from 'react'
+import React, { useState, useEffect, useRef, useMemo, ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ModelClient } from '@/api/modelClient'
 import { logger } from '@/utils/safeLogger'
@@ -27,13 +27,17 @@ import { useChatMessages } from './hooks/useChatMessages'
 import { useFormulaManager } from './hooks/useFormulaManager'
 import { useReportGenerator } from './hooks/useReportGenerator'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { useForkMessage } from './hooks/useForkMessage'
 
 // ===== Services =====
 import { sessionCapability } from './capabilities/session/SessionCapability'
 import { chatStorageService } from './capabilities/storage/ChatStorageService'
+import type { SyncNotice } from './capabilities/storage/ChatStorageService'
 import type { HistorySession } from './components/pro'
 import type { BackendThinkingStep } from './hooks/useThinkingProcessV3'
 import type { ThinkingStepExport } from './ChatStateContext'
+import { useToastStore } from '@/stores/toastStore'
+import i18n from '@/i18n'
 
 // ===== Context =====
 import { ChatStateContext } from './ChatStateContext'
@@ -89,33 +93,28 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
   }, [messages, orchestrator.thinkingProcessV3])
 
   // ===== 4. 模型状态 =====
+  // 与 AIAssistantPage 的 ['ai-model-status'] 查询共享缓存：不再 refetchOnMount /
+  // staleTime: 0 强制重发，避免同页出现 3~4 个并发 /ai/models/status。
   const { data: modelStatus } = useQuery({
     queryKey: ['ai-model-status'],
     queryFn: ModelClient.getModelStatus,
-    refetchOnMount: true, gcTime: 0, staleTime: 0, retry: 1,
+    staleTime: 60_000, retry: 1,
   })
   const llmAvailable = modelStatus?.llm?.status === 'active'
   // 模型选择：优先使用 store 中用户选择的模型，回退到后端默认模型
   const { selectedModel, fetchModels } = useModelStore()
   const llmModel = selectedModel || (modelStatus?.llm?.model ?? '')
 
-  // 首次加载时拉取可用模型列表
+  // 首次加载时拉取可用模型列表（带上已查到的模型状态，避免 store 再打一次 status）
   useEffect(() => {
-    fetchModels()
-  }, [fetchModels])
+    // 等待 ai-model-status 到达后再拉取：否则 fromStatus 为空时 store 会自己再打一次
+    // /ai/models/status，与页面查询重复。status 失败时模型选择器仍有本地降级清单。
+    if (!modelStatus) return
+    void fetchModels({ provider: modelStatus?.llm?.provider, model: modelStatus?.llm?.model })
+  }, [fetchModels, modelStatus])
 
   // ===== 5. 会话统计 =====
   const assistantCount = messages.filter(m => m.role === 'assistant').length
-  const firstMsgTime = messages.length > 0 ? messages[0].timestamp : 0
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  useEffect(() => {
-    if (messages.length === 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setElapsedSeconds(0); return
-    }
-    const timer = setInterval(() => setElapsedSeconds(Math.floor((Date.now() - firstMsgTime) / 1000)), 1000)
-    return () => clearInterval(timer)
-  }, [firstMsgTime, messages.length])
 
   // ===== 6. RAG 上下文 =====
   const rag = useRAGContext()
@@ -174,6 +173,28 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
   const [historyVisible, setHistoryVisible] = useState(false)
   const initializedRef = useRef(false)
 
+  // ── 对话时长（状态条 Clock）──
+  // 根因（2026-12-25）：旧实现用 messages[0].timestamp 为基准，持久化会话首条消息可能来自数天前
+  // （实测活动会话首条为 4 天前），于是 elapsed 恒等于「会话年龄」（348,962s → 显示 5816m2s），
+  // 且空置也持续增长。改为以「当前会话被激活的时刻」为基准：切换/新建会话即重置，
+  // 仅在有消息时计时；配合 ComposerStatusBar 的 d/h/m/s 格式化显示「本次对话时长」。
+  const [sessionActivatedAt, setSessionActivatedAt] = useState(() => Date.now())
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  useEffect(() => {
+    setSessionActivatedAt(Date.now())
+    setElapsedSeconds(0)
+  }, [activeSessionId])
+  useEffect(() => {
+    if (messages.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setElapsedSeconds(0); return
+    }
+    const tick = () => setElapsedSeconds(Math.floor((Date.now() - sessionActivatedAt) / 1000))
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [sessionActivatedAt, messages.length])
+
   useEffect(() => {
     if (initializedRef.current) return
     initializedRef.current = true
@@ -186,6 +207,21 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
         setHistorySessions(mapped)
         if (mapped.length > 0) {
           setActiveSessionIdState(mapped[0].id)
+          // R5：本地已有会话时后台分批备份到云端（增量水位，失败静默；不阻塞首屏）。
+          // 旧实现只在产生新消息/改名时逐条 sync，存量会话换设备后永远上不了云。
+          // 用 typeof 守卫兼容测试里只 mock 部分方法的 chatStorageService。
+          try {
+            const syncAll = (chatStorageService as {
+              syncAllToServer?: (options?: { force?: boolean }) => Promise<unknown>
+            }).syncAllToServer
+            if (typeof syncAll === 'function') {
+              void syncAll.call(chatStorageService).catch((syncErr: unknown) => {
+                logger.warn('[ChatStateProvider] 后台批量同步失败（不影响本地会话）:', syncErr)
+              })
+            }
+          } catch (syncErr) {
+            logger.warn('[ChatStateProvider] 后台批量同步不可用:', syncErr)
+          }
           return
         }
         // 无历史会话：先尝试从服务器云端恢复（治本：即使本地 IndexedDB 被清/缓存失效，登录后仍可恢复）
@@ -223,6 +259,41 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
       .catch(err => logger.warn('[ChatStateProvider] 加载会话列表失败:', err))
   }, [])
 
+  // ===== R5：同步完整性事件 → toast =====
+  // 服务层不直接 import UI/toast（保持分层），这里订阅 chatStorageService 的轻量事件，
+  // 用仓库现有 useToastStore 告知「云端有 N 个会话未能恢复」，不再只写 logger.warn。
+  useEffect(() => {
+    const subscribe = (chatStorageService as {
+      onSyncNotice?: (listener: (notice: SyncNotice) => void) => () => void
+    }).onSyncNotice
+    if (typeof subscribe !== 'function') return () => {}
+    const unsubscribe = subscribe.call(chatStorageService, (notice: SyncNotice) => {
+      if (notice.type !== 'restore_incomplete') return
+      if (notice.dropped > 0) {
+        useToastStore.getState().addToast({
+          type: 'warning',
+          title: i18n.t('ai.chat.sync.restoreIncompleteTitle'),
+          message: i18n.t('ai.chat.sync.restoreIncompleteMessage', {
+            count: notice.dropped,
+            restored: notice.restored,
+          }),
+          duration: 8000,
+        })
+      }
+      if (notice.truncated > 0) {
+        useToastStore.getState().addToast({
+          type: 'warning',
+          title: i18n.t('ai.chat.sync.restoreTruncatedTitle'),
+          message: i18n.t('ai.chat.sync.restoreTruncatedMessage', { count: notice.truncated }),
+          duration: 8000,
+        })
+      }
+    })
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe()
+    }
+  }, [])
+
   // 同步会话 ID 到持久化层
   useEffect(() => {
     setActiveSessionId(activeSessionId)
@@ -244,24 +315,14 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
     return () => { cancelled = true }
   }, [activeSessionId, messages.length, chatMessages])
 
-  const handleForkMessage = useCallback(async (messageId: string) => {
-    if (!activeSessionId) return
-    try {
-      const childId = await sessionCapability.fork(activeSessionId, {
-        boundaryMessageId: messageId,
-        title: `分支 @${messageId.slice(-6)}`,
-      })
-      setActiveSessionIdState(childId)
-      const refreshed = await sessionCapability.listSessions()
-      setHistorySessions(refreshed.map(s => ({
-        id: s.id, title: s.title, messageCount: s.messageCount, lastMessage: '', timestamp: s.updatedAt,
-        tags: [], pinned: false,
-      })))
-      logger.info(`[ChatStateProvider] 已分支至新会话: ${childId}`)
-    } catch (e) {
-      logger.error('[ChatStateProvider] 分支失败:', e)
-    }
-  }, [activeSessionId])
+  // ===== R6：消息级「从此处分支」反馈 =====
+  // 旧实现 fork 成功后静默切换会话、失败只写 logger.error、activeSessionId 为空直接 return，
+  // 用户看到的是「点了没反应」。现由 useForkMessage 统一给出成功/失败/未保存三种 toast 反馈。
+  const handleForkMessage = useForkMessage({
+    activeSessionId,
+    setActiveSessionId: setActiveSessionIdState,
+    setHistorySessions,
+  })
 
   // ===== 16. Details 面板 =====
   const [detailsCall, setDetailsCall] = useState<{ id: string; name: string; args: Record<string, unknown>; result?: string; status: string; durationMs?: number } | null>(null)
@@ -286,10 +347,14 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
     messages, editMessage: chatMessages.editMessage,
     removeMessage: chatMessages.removeMessage,
     retractMessage: chatMessages.retractMessage,
+    // 流式并发守卫：旧实现未传 isStreaming → useMessageEditing 永远认为未在流式，
+    // 编辑/删除/重新生成在 SSE 期间可并发触发第二路流（双回复/抢占位）。
+    isStreaming,
     sendMessage: async (content: string) => {
       await chatHook.handleSendMessage(content)
       if (activeSessionId) {
-        callbacks.updateSessionMetadata(activeSessionId, messages)
+        // 读取最新消息（闭包里的 messages 是发起前的旧快照，会把新回复覆盖掉）
+        callbacks.updateSessionMetadata(activeSessionId, chatMessages.getMessages())
       }
     },
   })
@@ -412,6 +477,9 @@ export function ChatStateProvider({ children }: ChatStateProviderProps) {
     handleRetry: chatHandlers.handleRetry,
     handleSend: chatHandlers.handleSend,
     handleForkMessage,
+    // 第四轮修复：会话级分支复用 useChatCallbacks 里「fork 后 listSessions 刷新侧栏」的实现，
+    // 取代 ChatTab 内联的那份（内联版不刷新列表 → 新分支在侧栏看不到）。
+    handleForkSession: callbacks.handleForkSession,
     toggleHistory: callbacks.toggleHistory,
     syncSessionsFromServer: callbacks.syncSessionsFromServer,
     handleGenerateReport,

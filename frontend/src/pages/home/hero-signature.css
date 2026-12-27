@@ -26,7 +26,9 @@ section#about { --sig-nav-h: calc(72px + var(--safe-area-inset-top, 0px)); }
 /* 覆盖 .hp-about-section--roomy(160px) 与 .hp-section(80px) 的垂直 padding：
    满视口内大量负空间由 flex 居中 + min-height 承担，不再靠 padding 撑。 */
 section.hp-section.hp-about-section--roomy#about {
-  padding: var(--sig-nav-h, 88px) 0 !important;
+  /* 底部 88 → 48：宣言归 figure 档后内容本就撑满 100svh，底部再留 88px 会让首屏多出 40px 纯空白，
+     把证据条推到折叠线外。顶部仍留 88px（让宣言从固定顶栏下方起笔）。 */
+  padding: var(--sig-nav-h, 88px) 0 3rem !important;
   min-height: 100vh;
   min-height: 100svh; /* svh：移动端地址栏收缩时仍满屏，不出现「第二模块探进首屏」 */
   display: flex;
@@ -75,7 +77,7 @@ html[lang^="zh"] .hp-sig-eyebrow {
    ═══════════════════════════════════════════════════════════════ */
 /* 覆盖 about.css 的 .hp-about-hero-title(56px)：宣言归 figure 档（48→96），与 CTA 96 首尾对称。 */
 .hp-about-hero-title {
-  margin: 1.1rem 0 0;
+  margin: 0.75rem 0 0;
   font-family: var(--font-serif, 'Noto Serif SC', Georgia, 'Times New Roman', serif);
   font-size: var(--fs-figure, 6rem); /* 原 clamp(3.1rem,6.5vw,5.75rem)=50→92；统一归 figure 档 48→96 */
   /* 原用 --lh-figure(0.96)：那是**数字/图表档**的行高（拉丁数字紧行高），
@@ -101,7 +103,9 @@ html[lang^="zh"] .hp-sig-eyebrow {
 .hp-sig-visual {
   position: relative;
   width: 100%;
-  margin: var(--space-apple-xl, 3rem) 0 var(--space-apple-lg, 1.5rem);
+  /* 3rem/1.5rem → 1.5rem/1rem：签名图与上下两段之间的负空间由 flex 居中承担，
+     48px 的间隙在满视口里读作「断开了」，收一半反而更连贯，也把证据条收进首屏。 */
+  margin: 1rem 0 0.75rem;
   /* 光斑 ::before 宽 150% 会左右外扩，768 断点撑破文档（实测溢出 56px）。
      clip 而非 hidden：只裁横向溢出，不建 BFC、不裁签名 SVG 纵向发光。 */
   overflow-x: clip;

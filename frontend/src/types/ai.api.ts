@@ -406,6 +406,137 @@ export interface SafetyCheckResult {
   summary?: string;
   errors?: string[];
   checks?: Record<string, { passed?: boolean }>;
+  /**
+   * R6 新增（只增不改）：安全判定的数据来源。
+   * 用于区分「数据库真实档案支撑的结论」与「仅硬编码红线兜底」，
+   * 以及列出数据库里查不到、未能判定的成分。
+   */
+  data_sources?: {
+    db_safety_profiles_loaded?: boolean;
+    db_profile_names?: string[];
+    not_evaluated?: string[];
+    /** R7：药食同源目录来自哪张表 / 哪份内置清单 */
+    food_homology_catalog_source?: string | null;
+    /** R7：反畏是否取到了数据库结构化证据 */
+    antagonism_from_db?: boolean;
+    /** R7：缺剂量上限、剂量维度未校验的药材 */
+    dosage_unavailable?: string[];
+    /** R7：每味药材的剂量取自哪个源 */
+    dosage_sources?: Record<string, string>;
+    /**
+     * R8 新增：配伍禁忌证据覆盖的完整口径。
+     * 用来区分「查过且没有禁忌」与「证据面本来只有 8 对」。
+     */
+    antagonism_counts?: {
+      structured_pairs?: number;
+      structured_herbs?: number;
+      text_pairs?: number;
+      text_pairing?: number;
+      text_dietary?: number;
+      text_new_pairs?: number;
+      text_new_pairing?: number;
+      text_new_dietary?: number;
+      merged_pairs?: number;
+      merged_pairing?: number;
+      merged_dietary?: number;
+      duplicates_structured_and_text?: number;
+      excluded_category_objects?: number;
+      hardcoded_red_line_pairs?: number;
+      /** R9：药典 28 对红线里数据能佐证多少对 / 只剩硬编码兜底多少对 */
+      hardcoded_red_line_corroborated?: number;
+      hardcoded_red_line_only?: number;
+      /** R9：非药对型提示条数（类别型对象 / 古语 / 服药期间忌食） */
+      advisories?: number;
+      advisories_total?: number;
+      rows_scanned?: number | null;
+    };
+    /**
+     * R9 新增：非药对型提示（**不阻断**，但必须展示）。
+     * 类别型对象（橘皮忌与耗气药同用）、古语（榧子皮反绿豆）、
+     * 服药期间忌食（服地黄、首乌者不可食）。
+     */
+    antagonism_advisories?: Array<{
+      herb?: string;
+      kind?: string;
+      partner?: string;
+      subject_surface?: string | null;
+      related_objects?: string[];
+      evidence?: string | null;
+      blocking?: boolean;
+      note?: string | null;
+      source?: string | null;
+    }>;
+    /** R9 新增：药典 28 对红线里数据无法佐证的对（只能靠硬编码兜底） */
+    antagonism_redline_only_pairs?: string[];
+    /** R9 新增：第八轮 §9 五条「待确认」的最终定性（处置 + 依据） */
+    antagonism_review_decisions?: Array<{
+      item?: string;
+      surface?: string;
+      decision?: string;
+      rationale?: string;
+      blocking?: boolean;
+    }>;
+    /** R9 新增：TPSA / alogP / 剂量 / severe 四项「确实缺失」的显式披露 */
+    data_completeness?: {
+      items?: {
+        tpsa?: { total_rows?: number; available_count?: number; missing?: number; reason?: string };
+        alogp?: {
+          total_rows?: number;
+          available_count?: number;
+          missing?: number;
+          missing_breakdown?: { in_rmchm_herbs?: number; not_in_rmchm_herbs?: number };
+          reason?: string;
+        };
+        dosage?: {
+          total_rows?: number;
+          available_count?: number;
+          missing?: number;
+          filler_default_rows?: number;
+          real_dosage_rows?: number;
+          filler_caveat?: string;
+        };
+        severe?: { available?: boolean; level_available?: boolean; curated_severe_total?: number };
+      };
+      note?: string;
+    };
+    /** R9 新增：哪些药材的 extra_knowledge 含填充默认值字段（不可用于判定） */
+    filler_fields_by_herb?: Record<string, string[]>;
+    filler_field_summary?: {
+      rows?: number;
+      annotated_rows?: number;
+      unusable_fields?: Record<string, string>;
+    };
+    antagonism_structured_pairs?: number;
+    antagonism_text_new_pairs?: number;
+    antagonism_merged_pairs?: number;
+    antagonism_merged_pairing?: number;
+    antagonism_merged_dietary?: number;
+    antagonism_excluded_category_objects?: number;
+    antagonism_hardcoded_red_line_pairs?: number;
+    /** R8：食物相忌（非阻断提示） */
+    dietary_antagonism?: Array<{
+      herb?: string;
+      partner?: string;
+      evidence_text?: string;
+      source_table?: string;
+    }>;
+    /**
+     * R8 新增：数据库毒性标注质量（``safety_data_quality.db_label_error_stats()``）。
+     * 数据库把 8 味剧毒药材标成「无毒」，纠正依赖 JSON 毒性文件 —— 这条依赖必须可见。
+     */
+    toxicity_label_errors?: {
+      curated_severe_total?: number;
+      curated_severe_in_catalog?: number;
+      db_label_errors?: number;
+      db_label_errors_by_kind?: Record<string, number>;
+      json_toxicity_entries?: number;
+      severe_corrected_by_json?: number;
+      severe_corrected_herbs?: string[];
+      severe_unresolved?: number;
+      severe_unresolved_herbs?: string[];
+      policy?: string;
+    };
+  };
   warnings: Array<{
     ingredient?: string;
     level?: 'info' | 'warning' | 'danger';
@@ -425,6 +556,8 @@ export interface TastePredictionResponse {
   astringency: number;
   pungency?: number;
   saltiness?: number;
+  /** 后端 5 味均返回 0-1 归一强度（含 sourness）；旧类型漏录 sourness。 */
+  sourness?: number;
   overall_score: number;
   flavor_notes: string[];
 }
@@ -454,6 +587,51 @@ export interface StabilityShelfLifeDetails {
   confidence: number;
 }
 
+/**
+ * 参数来源（第六轮新增）：
+ * - curated      药典精选 INGREDIENT_STABILITY 命中
+ * - db-derived   stability_data 真实回填参数（alogP 推导 / 类目先验）
+ * - unknown      未收录，使用保守兜底参数
+ * - unsupported  确认非中药材（tcm_herbs 未收录），不静默当 unknown
+ * - catalog_only RMCHM 药材目录（765 味）收录但本系统无 Arrhenius 参数，
+ *                仍用保守默认参数计算，不是「非药材」
+ */
+export type StabilityParamsSource =
+  | 'curated'
+  | 'db-derived'
+  | 'unknown'
+  | 'unsupported'
+  | 'catalog_only';
+
+export interface StabilityIngredientContribution {
+  name: string;
+  resolved_name?: string;
+  k_25_per_month?: number;
+  effective_k_per_month?: number;
+  weight?: number;
+  contribution_pct?: number;
+  known?: boolean;
+  risk_type?: string;
+  params_source?: StabilityParamsSource;
+  /** 参数置信度 0-1（curated 0.75；alogP 推导 0.35-0.70；类目先验 0.20-0.30） */
+  confidence?: number;
+  derived_from?: string;
+  unsupported_reason?: string | null;
+  light_sensitivity?: 'low' | 'medium' | 'high' | null;
+  oxidation_sensitivity?: 'low' | 'medium' | 'high' | null;
+  sensitivity_derived_from?: string;
+}
+
+export interface StabilityCoverage {
+  requested: number;
+  curated: number;
+  db_derived: number;
+  unknown: number;
+  unsupported?: number;
+  /** RMCHM 药材目录收录但本系统无 Arrhenius 参数的成分数（第九轮 WP5） */
+  catalog_only?: number;
+}
+
 export interface StabilityPredictionResponse {
   /** 综合稳定性评分 [0, 1] */
   stability_score: number;
@@ -463,6 +641,161 @@ export interface StabilityPredictionResponse {
   /** 后端返回 string[]，不是单个 string */
   storage_advice: string[];
   shelf_life_details?: StabilityShelfLifeDetails | null;
+  /** 每成分参数来源 / 置信度 / 推导依据（第六轮新增，只增不改） */
+  ingredient_contribution?: StabilityIngredientContribution[];
+  /** 参数覆盖统计（第六轮新增） */
+  coverage?: StabilityCoverage;
+}
+
+/**
+ * 稳定性引擎参数快照 —— 对齐后端 `GET /api/v1/stability/params`
+ * （backend/app/api/v1/stability_router.py → stability_model.get_parameter_snapshot）。
+ *
+ * 单一参数源：前端本地计算（services/stabilityPredictor.ts）直接使用本结构，
+ * 不再维护第二套 Arrhenius 参数，从而与 AI 分析（POST /stability/predict）
+ * 在相同储存条件下给出一致评分。
+ */
+export interface StabilityIngredientParams {
+  /** 25°C 下月度降解速率（%/月） */
+  k_25: number;
+  /** 活化能 J/mol */
+  Ea: number;
+  /** 光照降解加速系数（1.0 = 无影响） */
+  light_factor: number;
+  /** 参考货架期（月） */
+  base_shelf_life: number;
+  /** 最佳 pH 窗口 [min, max] */
+  ph_window: [number, number];
+}
+
+/**
+ * 数据库真实药材参数（第七轮新增，来自 `stability_data` 表，612 味）。
+ *
+ * 与 `StabilityIngredientParams` 的区别只有两点，都是**诚实性**要求：
+ * 1. `ea_source` 标明 `Ea` 的来源。`stability_data` 没有逐味 Ea，
+ *    下发的是「精选表 Ea 的中位数」这一模型常数，必须如实标注，
+ *    不能让它看起来像实测值。
+ * 2. `source` / `confidence` / `derived_from` 让界面能显示这味药材的参数
+ *    到底是人工精选、数据库推导还是同类药材中位数推断。
+ */
+export interface StabilityDbIngredientParams extends StabilityIngredientParams {
+  /** `Ea` 的来源标注。目前只有模型常数一种取值。 */
+  ea_source?: string;
+  /** 参数来源：`curated` | `rmchm_merged_herbs_v324` | `class-prior` 等 */
+  source?: string;
+  /** 置信度 0~1（`class-prior` 最低，约 0.2~0.3） */
+  confidence?: number;
+  /** 推导依据原文，可审计 */
+  derived_from?: string;
+}
+
+export interface StabilityInteractionPair {
+  names: string[];
+  accel: number;
+}
+
+/**
+ * 名称归一化规则（后端 `name_normalization`，第五轮新增）。
+ *
+ * 前端本地计算器必须按同一套规则解析成分名，否则「枸杞 子」「龍眼肉」
+ * 「三七粉」这类写法会在本地命中失败、在 AI 侧命中成功，两边结果再次分叉
+ * （第三轮刚统一过参数源，第四轮后端新增归一化后又产生了新的分叉风险）。
+ *
+ * 规则自描述：后端改字符集/后缀表时前端自动跟随，无需发版。
+ */
+export interface StabilityNameNormalization {
+  /** 规则版本（1 = 仅后缀+繁体；2 = 增加 separators 与 max_suffix_strips；
+   *  3 = 增加 strip_prefixes 与 canonical_herb_names） */
+  version: number;
+  /** 可剥离的形态/炮制后缀（长后缀优先） */
+  strip_suffixes: string[];
+  /** 可剥离的炮制/加工前缀（version >= 3，长前缀优先） */
+  strip_prefixes?: string[];
+  /** 繁体 → 简体 逐字映射 */
+  traditional_to_simplified: Record<string, string>;
+  /**
+   * 权威药材正名（version >= 3，`tcm_herbs.name`，612 条）。
+   * ★核心不变量★：命中该集合的名称一律终止解析，不被别名/剥离改写。
+   */
+  canonical_herb_names?: string[];
+  /** 归一化时剔除的字符集（version >= 2） */
+  separators?: {
+    chars: string[];
+    /** true = 额外剔除所有空白（含 \u3000 之外的 \t\n 等） */
+    collapse_whitespace: boolean;
+  };
+  /** 最多剥离几层后缀/前缀（version >= 2） */
+  max_suffix_strips?: number;
+}
+
+export interface StabilityParamsSnapshot {
+  /** 成分名 → Arrhenius 参数（与后端 INGREDIENT_STABILITY 同一张表） */
+  params: Record<string, StabilityIngredientParams>;
+  /**
+   * 数据库真实药材参数层（第七轮新增，612 味，来自 `stability_data` 表）。
+   *
+   * ★为什么单独一层而不是并进 `params`★
+   * `params` 里每一条的 `Ea` 都是**人工精选的逐味真实值**；而 `stability_data`
+   * 只有 `degradation_rate` / `shelf_life_months` 是真实的，**没有逐味 Ea**。
+   * 若把两者并进同一张表，前端就无法区分「这个 Ea 是真的」还是「这个 Ea 是模型常数」，
+   * 等于把模型常数伪装成实测数据。分成两层后，`ea_source` 字段可以如实标注。
+   *
+   * 查找顺序：`params`（精选，含真实 Ea）→ `db_params`（数据库，Ea 为标注常数）
+   * → `unknown_default`（保守兜底）。
+   */
+  db_params?: Record<string, StabilityDbIngredientParams>;
+  /**
+   * `stability_data.tpsa_avg` 为何全为空（快照级说明，不在每条里重复）。
+   * 界面据此显示「TPSA 无数据」，而不是显示成 `TPSA = 0` 这种假数据。
+   */
+  tpsa_unavailable_reason?: string;
+  /** 成分别名表（前端必须用与后端相同的解析规则） */
+  aliases: Record<string, string>;
+  /** 名称归一化规则（快照缺失时前端回退到内置同值兜底） */
+  name_normalization?: StabilityNameNormalization;
+  /** 覆盖度计数（已收录成分数 / 别名数 / 权威正名数等） */
+  counts?: {
+    ingredients: number;
+    aliases: number;
+    canonical_herbs?: number;
+    /** 数据库参数层条数（第七轮新增，正常为 612） */
+    db_params?: number;
+    /** 数据库参数层是否成功构造（false 时 `db_params_error` 有原因） */
+    db_params_available?: boolean;
+    /** 构造失败原因（仅在失败时出现） */
+    db_params_error?: string;
+    strip_suffixes?: number;
+    strip_prefixes?: number;
+    traditional_to_simplified?: number;
+  };
+  /** 参考温度 °C（25） */
+  ref_temp_c: number;
+  /** 评分分母（score = 预测月数 / 该值，封顶 1.0） */
+  score_denominator_months: number;
+  /** 货架期上限系数（参考货架期 × 该值） */
+  shelf_life_base_ratio: number;
+  threshold_90: number;
+  threshold_80: number;
+  /** 后端货架期积分窗口默认值（月）——本地计算必须同窗口 */
+  months_to_predict_default: number;
+  /** 后端货架期积分窗口上限（月） */
+  months_to_predict_max: number;
+  /** 未知成分兜底参数（无 light_factor，未知成分不乘光照/包装因子） */
+  unknown_default: {
+    k_25: number;
+    Ea: number;
+    base_shelf_life: number;
+  };
+  /** 光照档位因子：dark/normal/ambient/bright */
+  light_factors: Record<string, number>;
+  /** 包装档位因子：standard/amber_bottle/vacuum/nitrogen_flushed/sealed/semi-permeable/open */
+  packaging_factors: Record<string, number>;
+  /** 湿度 > 该阈值时开始加速 */
+  humidity_accel_threshold: number;
+  /** 湿度每超出 1 个百分点的加速比例 */
+  humidity_accel_per_pct: number;
+  /** 成分相互作用表 */
+  interaction_pairs: StabilityInteractionPair[];
 }
 
 // ===== 肽序列分析 =====

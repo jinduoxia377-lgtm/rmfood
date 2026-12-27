@@ -412,7 +412,10 @@ function normalizeList(block: { type: string; data: unknown }): { type: string; 
  */
 export function detectStructuredContent(content: string): StructuredContent | null {
   if (!content) {
-    logger.warn('[detectStructured] empty content')
+    // 空内容属预期输入（流式占位/尚未产出内容的消息气泡会在每帧渲染中调用本函数）。
+    // 此前用 warn 级，导致 /ai 切 Tab、流式期间控制台被 `[detectStructured] empty content` 刷屏；
+    // 降为 debug，保留可诊断性同时不污染控制台告警。
+    logger.debug('[detectStructured] empty content')
     return null
   }
   const trimmed = content.trim()

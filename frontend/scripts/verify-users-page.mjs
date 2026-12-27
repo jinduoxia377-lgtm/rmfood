@@ -1,5 +1,6 @@
 // 用户管理页越界核查（一次性验证脚本，可复跑）
 // 检查：桌面/移动端主内容区越界 + 固定抽屉位置 + 表格横向滚动兜底 + 截图
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -11,7 +12,7 @@ async function login(page) {
   await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
   await page.waitForSelector('input#rhine-username', { timeout: 20000 });
   await page.fill('input#rhine-username', 'admin');
-  await page.fill('input#rhine-password', 'admin123');
+  await page.fill('input#rhine-password', resolveGatePassword());
   const [resp] = await Promise.all([
     page.waitForResponse((r) => /\/api\/.*auth\/login/.test(r.url()), { timeout: 20000 }),
     page.click('button[type="submit"]'),

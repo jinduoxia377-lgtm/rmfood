@@ -16,6 +16,13 @@ export default {
     // Akteneinleitungen der Fünf-Akt-Erzählung (II–V; Akt I = das Hero selbst, ohne separate Einleitung).
     // Spiegelt die Act-Gruppierung in AboutPlatformPage.tsx; Texte in i18n, alle drei Sprachen.
     acts: {
+      // Akt I = das Hero selbst; die Akteneinleitung rendert nur II–V.
+      // Die Kapitelspur braucht ihn dennoch: 5 statt 4 Punkte zeigen „Akt 1 von 5".
+      origin: {
+        marker: 'I',
+        label: 'Woher wir kommen',
+      },
+      railLabel: 'Kapitelnavigation',
       trust: {
         marker: 'II',
         label: 'Warum es vertrauenswürdig ist',
@@ -41,6 +48,15 @@ export default {
     // + Sekundärlink (springt zum Methoden-Akt) + Scrollhinweis + Bildunterschrift, die die Metapher der
     // „Übersetzungslinie" explizit macht. Evidenzorientiert, zurückhaltend; keine Heilversprechen an Verbraucher.
     hero: {
+      // Hero-Evidenzleiste (AboutEvidenceStrip): jede Position entspricht einer Stelle in Akt II.
+      // Zahlen kommen aus der API; hier stehen nur Beschriftungen und Einheiten.
+      evidence: {
+        litLabel: 'Literaturbestätigt',
+        tcmspLabel: 'Heilpflanzen',
+        dfbpLabel: 'Peptid-Einträge',
+        unitEntries: 'Einträge',
+        unitHerbs: 'Heilpflanzen',
+      },
       valueSubtitle: 'Eine Arznei-Lebensmittel-Homologie-Zutat eingeben und deren Wirkstoffe, verwandte Peptide und Evidenzstufen in Echtzeit abrufen',
       ctaPrimary: 'Zutaten suchen',
       ctaSecondary: 'Methode verstehen',

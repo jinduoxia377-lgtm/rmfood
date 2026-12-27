@@ -4,6 +4,7 @@
  * 对每个路由检测 documentElement.scrollWidth 是否超过视口宽度，
  * 并列出右边界超出视口的元素（排除位于 overflow-x-auto 容器内的元素）。
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -22,11 +23,11 @@ const AUTH_ROUTES = [
   '/notifications', '/settings', '/users', '/audit-logs', '/billing', '/batches',
 ];
 
+// 登录凭据来自 gate-credentials.mjs（backend/.env 的 DEV_TEST_PASSWORD 为权威来源）。
+// 原先这里还列了 Admin@123456 / rmfood2024!@# / Test@123456 三个猜测密码，
+// 既是从未生效的死候选，又是源码里的明文口令，已删除。
 const CREDENTIALS = [
-  ['admin', 'admin123'],
-  ['admin', 'Admin@123456'],
-  ['admin', 'rmfood2024!@#'],
-  ['admin', 'Test@123456'],
+  ['admin', resolveGatePassword()],
 ];
 
 const browser = await chromium.launch({ headless: true });
@@ -107,7 +108,8 @@ for (const [u, p] of CREDENTIALS) {
     await page.fill('#rhine-password', p);
     await page.click('button[type="submit"]');
     await page.waitForURL('**/dashboard**', { timeout: 15000 });
-    console.log(`LOGIN OK: ${u} / ${p}`);
+    // 不要打印密码：日志会被贴进 issue / 聊天记录
+    console.log(`LOGIN OK: ${u}`);
     loggedIn = true;
     break;
   } catch {

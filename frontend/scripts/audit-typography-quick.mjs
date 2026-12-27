@@ -3,6 +3,7 @@
  * 读取 body 字号、页面边距、最小文本字号、按钮高度、横向溢出。
  * 用法: node scripts/audit-typography-quick.mjs
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -19,7 +20,7 @@ for (let i = 0; i < 3 && !loggedIn; i += 1) {
     await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForTimeout(800);
     await page.fill('#rhine-username', 'admin');
-    await page.fill('#rhine-password', 'admin123');
+    await page.fill('#rhine-password', resolveGatePassword());
     await page.click('button[type="submit"]');
     await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
     await page.waitForTimeout(1500);

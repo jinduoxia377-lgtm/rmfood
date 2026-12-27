@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
-  Loader2, Dna, ChevronRight, ExternalLink, LogIn,
+  Loader2, ChevronRight, ExternalLink, LogIn,
   FlaskConical, Database, CircleDashed, Filter, ArrowUpDown, BookOpen, ListTree,
 } from 'lucide-react';
 import {
@@ -561,7 +561,7 @@ function PeptideRow(props: {
   t: (k: string, opts?: Record<string, unknown>) => string;
   detail: DetailState;
 }) {
-  const { item: p, open, isZh, onToggle, t, detail } = props;
+  const { item: p, open, isZh: _isZh, onToggle, t, detail } = props;
   const mw = formatDecimal1(p.molecular_weight);
   return (
     <>

@@ -17,7 +17,7 @@ import {
   Edit3, Check, Loader2, AlertCircle, ChevronRight,
   BookOpen, BarChart3, FlaskConical, Network, Lightbulb,
   Archive, Target, Star, Users, ClipboardList, Sparkles,
-  FileCode, Globe, Copy, History,
+  FileCode, Globe,
 } from 'lucide-react'
 import type { ReportSection, ReportSectionType } from '@/types/ai.types'
 // 导入枚举值和接口（不仅是类型）

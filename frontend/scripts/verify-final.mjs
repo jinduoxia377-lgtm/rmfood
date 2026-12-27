@@ -1,4 +1,5 @@
 /** 最终验证：/analytics 横幅高度 + /landing 移动端观感 */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium, devices } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -12,7 +13,7 @@ async function login() {
   for (let attempt = 0; attempt < 3; attempt++) {
     await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.fill('#rhine-username', 'admin');
-    await page.fill('#rhine-password', 'admin123');
+    await page.fill('#rhine-password', resolveGatePassword());
     await page.click('button[type="submit"]');
     try {
       await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 });

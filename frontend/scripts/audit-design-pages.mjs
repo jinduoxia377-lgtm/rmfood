@@ -1,4 +1,5 @@
 /** 设计相关页面移动端溢出审计（/tokens、/radix-demo 等） */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -11,7 +12,7 @@ const page = await context.newPage();
 
 await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.fill('#rhine-username', 'admin');
-await page.fill('#rhine-password', 'admin123');
+await page.fill('#rhine-password', resolveGatePassword());
 await page.click('button[type="submit"]');
 await page.waitForURL('**/dashboard**', { timeout: 15000 });
 await page.waitForTimeout(1500);

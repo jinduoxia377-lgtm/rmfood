@@ -22,6 +22,15 @@ import type {
 interface FlavorWheelProps {
   /** 口感数据 */
   data: TasteProfile
+  /**
+   * 综合评分（0-100），由调用方统一计算后传入。
+   *
+   * 历史缺陷：圆心此前用 `calculateBalanceScore(data)` 自行算一套 0-1 平衡度，
+   * 而结果头部用的是 `overall_score * 100`，两处口径不同 → 同一页面出现
+   * "综合评分 0.8" 与 "综合评分 80" 两个数。现改为引用调用方传入的同一真值；
+   * 未传时回退为基于五味的平衡度 ×100，保持 0-100 量纲一致。
+   */
+  overallScore?: number
   /** 尺寸大小 (px) */
   size?: number
   /** 是否显示动画 */
@@ -47,6 +56,7 @@ const OUTER_RADIUS = 140
 
 export function FlavorWheel({
   data,
+  overallScore,
   size = WHEEL_SIZE,
   animated = true,
   className = '',
@@ -58,6 +68,13 @@ export function FlavorWheel({
   const center = size / 2
   const radius = (size / 2) - 20
   const innerRadius = (radius * INNER_RADIUS) / OUTER_RADIUS
+
+  // 圆心「综合评分」与结果头部共用同一数值：优先用调用方传入的 overallScore，
+  // 未传时才回退为五味的平衡度（0-1 → 0-100）。渲染口径统一 toFixed(1)。
+  const displayScore = useMemo(
+    () => (overallScore !== undefined ? overallScore : calculateBalanceScore(data) * 100),
+    [overallScore, data],
+  )
 
   const sectors = useMemo<SectorConfig[]>(() => {
     const tasteKeys = Object.values(FiveTastes)
@@ -244,7 +261,7 @@ export function FlavorWheel({
           dominantBaseline="middle"
           className="text-2xl font-bold fill-secondary-600 dark:fill-secondary-400"
         >
-          {calculateBalanceScore(data).toFixed(1)}
+          {displayScore.toFixed(1)}
         </text>
 
         {/* 外围标签 */}

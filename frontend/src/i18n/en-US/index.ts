@@ -47,6 +47,11 @@ import collaborationInquiries from './pages/collaborationInquiries'
 import news from './pages/news'
 import newsAdmin from './pages/newsAdmin'
 import notFound from './pages/notFound'
+import platform from './pages/platform'
+import products from './pages/products'
+import quality from './pages/quality'
+import partners from './pages/partners'
+import contact from './pages/contact'
 // Page titles (document.title) — sibling namespace of pages.*, not nested.
 import titles from './titles'
 
@@ -56,6 +61,6 @@ export default {
     common,
     nav,
     titles,
-    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, internationalRegulation, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, auth, peptideCatalog, herbCatalog, collaborationInquiries, news, newsAdmin, notFound) },
+    { pages: deepMerge({}, dashboard, formula, batch, experiment, stability, document, doe, compliance, labelCheck, ingredient, label, agent, peptide, academic, workflow, regulations, internationalRegulation, terminology, database, analytics, integrations, notification, auditLog, organizations, userManagement, settings, whitelist, experimentForm, experimentCalendar, experimentShare, experimentDetail, landing, home, about, auth, peptideCatalog, herbCatalog, collaborationInquiries, news, newsAdmin, notFound, platform, products, quality, partners, contact) },
   ),
 }

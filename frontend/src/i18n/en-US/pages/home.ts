@@ -11,12 +11,19 @@ export default {
       ariaBrand: 'RMFOOD — back to homepage',
       links: {
         about: 'About',
-        platform: 'Capabilities',
-        innovation: 'R&D Innovation',
+        /* 2026-12 nav revision: the two product links were replaced by two data-asset
+           entries. /platform and /innovation still exist and remain in the footer column. */
+        peptides: 'Active Peptides',
+        herbs: 'Medicinal & Edible',
         data: 'Data Resources',
         stories: 'Highlights',
         /* Newsroom: top-nav 6th item + footer reuse the same key (02-frontend §2.2) */
         news: 'News',
+        /* Kept for constants/footerNav.ts (footer "Products" column still links
+           /platform and /innovation) and for the i18n key-registration tests.
+           The top nav no longer uses them after the 2026-12 revision. */
+        platform: 'Capabilities',
+        innovation: 'R&D Innovation',
       },
       promotion: 'Landing Page',
       enterPlatform: 'Enter Platform',
@@ -36,9 +43,16 @@ export default {
        "chapter head" into a word and destroy its watermark quality. Mirroring
        /about-platform, Latin locales use Roman numerals (hero = I, unmarked). */
     acts: {
-      evidence: { mark: 'II' },
-      craft: { mark: 'III' },
-      together: { mark: 'IV' },
+      evidence: { mark: 'II', label: 'Evidence' },
+      craft: { mark: 'III', label: 'Method' },
+      together: { mark: 'IV', label: 'Peers' },
+      railLabel: 'Chapter navigation',
+      subs: {
+        pillars: 'Capabilities',
+        pipeline: 'Pipeline',
+        engines: 'Engines',
+        workbench: 'Workbench',
+      },
     },
     hero: {
       eyebrow: 'RMFOOD · Formula Design Platform',
@@ -90,6 +104,18 @@ export default {
       legendSynergy: 'Combinational synergy (literature research)',
       synergyTag: 'Combinational synergy · literature',
       evidanceLabel: 'Literature: ',
+      evidenceToggleOpen: 'View evidence',
+      evidenceToggleClose: 'Hide evidence',
+      evidenceTitle: 'What backs this relation',
+      evidenceRelationLabel: 'Relation type',
+      evidenceRelationValue: 'Combinational synergy (combination_synergy)',
+      evidenceLevelLabel: 'Evidence level',
+      evidenceLevelValue: 'Peer-reviewed research article · abstract-level',
+      evidenceSourceLabel: 'Source',
+      evidenceCompoundsLabel: 'Case compounds (TCMSP cross-search · OB / DL)',
+      evidenceNote:
+        'The relation is a literature-reported combinational synergy. It does not imply direct binding, ' +
+        'efficacy or therapeutic conclusions; this is the only verified relation shown on the home page.',
     },
     },
     about: {
@@ -116,18 +142,26 @@ export default {
       items: [
         {
           title: 'Multi-Source Knowledge Fusion',
+          en: 'Multi-source Knowledge Fusion',
+          sub: 'Multi-source, unified governance',
           desc: 'Integrates medicinal herbs, bioactive peptides, knowledge graphs and regulatory standards to establish a solid research foundation.',
         },
         {
           title: 'Precise Component Calculation',
+          en: 'Precise Composition Accounting',
+          sub: 'Nitrogen factors, exact ratios',
           desc: 'Theoretical calculation of nutritional and active components, with precise nitrogen-conversion factors, producing quantifiable ratios.',
         },
         {
           title: 'Multi-Objective Optimization',
+          en: 'Multi-objective Optimization',
+          sub: 'Trade-offs, explainable',
           desc: 'Searches a multi-objective solution set across formulation targets, safety, cost and palatability, yielding interpretable, iterable plans.',
         },
         {
           title: 'Evidence-Based R&D Reports',
+          en: 'Evidence-based Reports',
+          sub: 'Rationale, mechanisms, contraindications',
           desc: 'Jun-Chen-Zuo-Shi formula rationale + modern mechanism explanation + suitability and contraindications, yielding interpretable reports.',
         },
       ],
@@ -166,17 +200,17 @@ export default {
         { input: 'Test data and batch records', output: 'Quantified indicators required for a Certificate of Analysis (COA)', form: 'COA indicator sheet' },
         { input: 'Full-chain data, evidence chain and citations', output: 'A structured report suitable for scientific review and patent drafting', form: 'Structured R&D report' },
       ],
-      enginesTitle: 'Seven Optimization Engines, Matched Automatically by a Unified Scheduler',
+      enginesTitle: 'Six Optimization Engines, Matched Automatically by a Unified Scheduler',
       enginesLead:
-        'Engines compete on the objective function; every result ships with its mechanistic rationale ' +
-        'and a re-runnable call record.',
+        'Six engines compete on the objective function; item 07 is the scheduling layer, not a seventh engine. ' +
+        'Every result ships with its mechanistic rationale and cited sources.',
       enginesEyebrow: 'Optimization engine',
       /* Dispatch topology caption. Same pattern as hero.motifCaption:
          what it is → what the marks encode → "(illustrative, not measured data)".
          1→6, not 1→7: item 07 IS the scheduling layer. */
       enginesFigcaption:
         'Dispatch schematic · filled = scheduling layer, hollow = downstream engines (illustrative, not measured data)',
-      algorithmsHeading: '7 Optimization Algorithm Engines',
+      algorithmsHeading: '6 Optimization Engines + Unified Scheduler',
       algorithms: [
         'Genetic Algorithm (GA)',
         'NSGA-III High-Dimensional',
@@ -185,6 +219,15 @@ export default {
         'Neural Architecture Search',
         'Hybrid MILP',
         'Unified Scheduler + Bandit',
+      ],
+      tradeoffLabel: 'Trade-off: ',
+      tradeoffs: [
+        'Strong global exploration when the space is discontinuous with many local optima; the cost is slow convergence and sensitivity to parameters.',
+        'With three or more objectives it returns a front of solutions rather than one optimum; the cost is that a human has to choose within that front.',
+        'Highest sample efficiency when each evaluation is expensive (one model run); the cost is marked degradation as dimensionality grows.',
+        'Steady convergence and an even spread on continuous variables; the cost is that discrete decisions must first be encoded as continuous ones.',
+        'A surrogate model replaces many trial runs and screens the architecture space quickly; the cost is dependence on training budget and data volume.',
+        'Hard constraints such as ratio bounds and integer portions go straight into the model with a provably optimal result; the cost is slower solves on large instances.',
       ],
       /* Product plate caption. Same honesty rule as hero.motifCaption. */
       plateCaption:
@@ -196,6 +239,10 @@ export default {
       eyebrow: 'Data Assets',
       title: 'A Quantifiable, Authoritative Data Foundation',
       lead: 'Unified governance of multi-source, heterogeneous data provides traceable support for formula design, mechanism explanation and compliance review.',
+      groupLabel: 'Filter by source type',
+      groupAll: 'All',
+      groupStatutory: 'Statutory catalogues & standards',
+      groupOwn: 'Platform-owned data',
       gradingNote:
         'Every record is graded by level of confirmation: literature-verified / PubMed-audited / synthetic, unverified (synthetic records are excluded from training).',
       gradingLink: 'See evidence grading and scope',
@@ -206,6 +253,12 @@ export default {
       limitLabel: 'Boundary',
       staticRowSnap: 'Static snapshot: no live feed for this row',
       officialPlatformCount: '{{count}} marked on the platform',
+      tableToggleOn: 'Table view',
+      tableToggleOff: 'Card view',
+      tableCaption: 'Data foundation ledger (table)',
+      tableColItem: 'Item',
+      tableColValue: 'Value',
+      tableColScope: 'Definition',
       scopes: [
         'TCMSP medicinal-herb record count (tcm_herbs), measured at the database-record level.',
         'Total DFBP peptide records (bioactive_peptides); includes literature-confirmed, PubMed-audited and synthetic, unverified records.',
@@ -285,21 +338,29 @@ export default {
       eyebrow: 'System interface',
       title: 'One interface, where data and judgement are both checkable',
       lead: 'Screenshots of the system interface. Each image only shows the shape and composition of the screen; figures shown are illustrative, not actual business data.',
+      zoom: 'Enlarge',
+      dialogClose: 'Close',
+      notesLabel: 'Screen anatomy',
+      notesNav: 'Left navigation: the same functional sections in all three screens (overview / formulas / case library / developer tools).',
+      notesBar: 'Top bar: global search, notifications, theme and language switch, account menu.',
       items: [
         {
           name: 'AI Assistant · formulation dialogue',
           alt: 'AI Assistant screen: system navigation on the left; a formulation dialogue and input field on the right; figures are sample data.',
           desc: 'Ask follow-ups on ingredients, ratios and process; replies stay in one thread.',
+          body: 'Main area: the formulation dialogue thread and input field; formula-generation counters and activity on the right.',
         },
         {
           name: 'Formulas · composition & versions',
           alt: 'Formulas screen: system navigation on the left; a formula list with composition counts, version and status on the right; figures are sample data.',
           desc: 'Search formulas by name and status, then read composition, version and approval progress.',
+          body: 'Main area: the formula list with filters; each row carries composition count, version and approval status.',
         },
         {
           name: 'Case Library · reference formulas',
           alt: 'Case Library screen: system navigation on the left; category filters, statistic cards and a grid of case cards on the right; figures are sample data.',
           desc: 'Browse past formula cases, filter by category and open one to read.',
+          body: 'Main area: category filters, statistic cards and a grid of case cards.',
         },
       ],
     },
@@ -309,6 +370,8 @@ export default {
       lead: 'Company milestones, product releases, regulation notes and research collaborations — every item is an article published by our newsroom.',
       viewAll: 'All news',
       empty: 'Our editors are preparing the first stories — please check back soon.',
+      loadError: 'News could not be loaded (the API did not respond). This does not mean there are no stories.',
+      retry: 'Retry',
       readingMinutes: '{{count}} min read',
     },
     stories: {
@@ -318,7 +381,7 @@ export default {
         {
           tag: 'Ingredient Research',
           title: 'Food-Derived Bioactive Peptide Catalogue',
-          desc: 'Based on 11,660 DFBP records, systematically organizing peptide sequences and bioactivity to support functional-ingredient screening.',
+          desc: 'Based on 11,730 DFBP records, systematically organizing peptide sequences and bioactivity to support functional-ingredient screening.',
         },
         {
           tag: 'Compliance Screening',
@@ -342,6 +405,7 @@ export default {
         'scientific collaboration on the basis of the RMFOOD platform’s data assets and algorithmic capabilities, ' +
         'advancing the scientific rigor and standardization of functional foods.',
       enterPlatform: 'Enter Platform',
+      enterPlatformHint: 'Already have access? Enter the platform',
       form: {
         note:
           'This platform is an auxiliary formula-R&D tool. This form is for research and industry collaboration ' +
@@ -442,7 +506,7 @@ export default {
       websiteDescription: 'AI formula R&D platform for food-medicine homology',
       appName: 'RMFOOD AI Formula R&D Platform',
       appDescription:
-        'An AI formula R&D platform for food-medicine homology, integrating authoritative data sources such as TCMSP, DFBP and knowledge graphs, with 7 optimization algorithms and 5 synergy mechanisms under a unified scheduler.',
+        'An AI formula R&D platform for food-medicine homology, integrating authoritative data sources such as TCMSP, DFBP and knowledge graphs, with 6 optimization engines plus a unified scheduler and 5 synergy mechanisms.',
       featureList: [
         'Multi-source knowledge fusion',
         'AI-assisted formula design',

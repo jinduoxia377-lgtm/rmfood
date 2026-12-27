@@ -282,14 +282,41 @@ export function AdvancedPeptideAnalyzer({ initialSequence = '', onAnalysisComple
     )
   }
 
+  /**
+   * 渲染理化性质网格。
+   *
+   * 第二轮修复：后端 basic_properties 里 composition（氨基酸组成）是对象，
+   * 旧实现直接 String(value) → 页面出现 `Composition [object Object]`；
+   * 数组同样会被拼成 "a,b,c" 且布尔值显示 true/false。这里按类型分派：
+   * 对象渲染成「A2 · V1 · L1」紧凑列表，数组用顿号连接，布尔用是/否。
+   */
+  const formatPropertyValue = (value: unknown): string => {
+    if (value === null || value === undefined || value === '') return '—'
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value)) return '—'
+      return Number.isInteger(value) ? String(value) : value.toFixed(2)
+    }
+    if (typeof value === 'boolean') return value ? '是' : '否'
+    if (Array.isArray(value)) {
+      return value.map(v => formatPropertyValue(v)).join('、')
+    }
+    if (typeof value === 'object') {
+      const entries = Object.entries(value as Record<string, unknown>)
+        .filter(([, v]) => v !== null && v !== undefined)
+      if (entries.length === 0) return '—'
+      return entries
+        .map(([k, v]) => `${k}${typeof v === 'number' ? ' ' + formatPropertyValue(v) : ':' + formatPropertyValue(v)}`)
+        .join(' · ')
+    }
+    return String(value)
+  }
+
   const renderPropertyGrid = (props: Record<string, any>) => (
     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-3">
       {Object.entries(props).map(([key, value]) => (
         <div key={key} className="p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
           <div className="text-xs text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)] capitalize">{key.replace(/_/g, ' ')}</div>
-          <div className="text-lg font-semibold mt-1">
-            {typeof value === 'number' ? value.toFixed(2) : String(value)}
-          </div>
+          <div className="text-lg font-semibold mt-1 break-words">{formatPropertyValue(value)}</div>
         </div>
       ))}
     </div>

@@ -37,11 +37,12 @@ import { logger } from '@/utils/safeLogger';
 import type { ModelStatus } from '@/api/modelClient';
 import { ConfigManager, dispatchConfigSync, validateConfigSync } from '@/utils/configManager';
 import type { ModelConfig } from '@/utils/configManager';
-import { useModelHealthPolling } from './features/hooks/useModelHealthSSE';
+import { useModelHealth } from './features/hooks/useModelHealthSSE';
 import { compactionMonitor, getDashboardData } from './features/utils/compactionMonitor';
 import { chatEventLog } from './features/capabilities/storage/ChatEventLog';
 import { ErrorBoundary } from './features/components/ErrorBoundary';
 import { fetchWithCsrf } from '@/utils/csrf';
+import { loadRemoteDefaultModel } from './features/hooks/useDefaultBusinessModel';
 
 // ════════════════════════════════════════════════════════════
 // 类型定义
@@ -191,7 +192,18 @@ function SectionHeader({
 // ════════════════════════════════════════════════════════════
 function HealthDashboard() {
   const { t } = useTranslation();
-  const { healthData, isConnected, lastUpdated } = useModelHealthPolling(15_000);
+  // 健康数据：优先 SSE，/ai/models/health/stream 不存在时自动降级为 15s 轮询。
+  // isEmpty 用于强制空态 —— 空数组绝不能渲染成"轮询正常/延迟 —"。
+  const {
+    healthData,
+    isConnected,
+    lastUpdated,
+    isEmpty,
+    statusKey,
+    transport,
+    sseProbed,
+    sseAvailable,
+  } = useModelHealth(15_000);
   const queryClient = useQueryClient();
   const { data: statusesRaw } = useQuery<Record<string, ModelStatus | undefined>>({
     queryKey: ['ai-model-status'],
@@ -295,17 +307,16 @@ function HealthDashboard() {
     } catch { /* 初始化失败时静默 */ }
   }, []);
 
-  // 面板打开时：初始化 baseUrl / apiKey / 模型列表
+  // 面板打开时：初始化 baseUrl / apiKey；模型列表由下方唯一 effect 拉取
+  // （此前这里与下方 effect 同时调用 fetchLlmModelsViaProxy，打开面板即并发两次请求）
   useEffect(() => {
     if (showLlmQuick) {
       try {
         const cfg = ConfigManager.getModelConfig('llm');
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLlmKey(cfg.apiKey || '');
         const preset = LLM_PRESETS[llmProvider];
         setLlmBaseUrl(preset?.baseUrl || '');
       } catch { /* 初始化失败时静默 */ }
-      fetchLlmModelsViaProxy(llmProvider, llmKey, llmBaseUrl);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLlmQuick]);
@@ -396,7 +407,11 @@ function HealthDashboard() {
         iconBg="bg-success-100 dark:bg-success-300/25"
         iconColor="text-success-700 dark:text-success-600"
         title={t('ai.config.modelHealth')}
-        subtitle={`${t('ai.config.realtimeStatus')} · ${isConnected ? t('ai.config.pollingNormal') : t('ai.config.pollingFailed')}`}
+        subtitle={`${t('ai.config.realtimeStatus')} · ${
+          transport === 'sse'
+            ? t(statusKey)
+            : `${t('ai.config.refreshEvery15s')} · ${t(statusKey)}`
+        }`}
         action={
           <>
             {lastUpdated && (
@@ -604,8 +619,15 @@ function HealthDashboard() {
               {[
                 { icon: <Server className="w-3.5 h-3.5" />, label: 'Provider', value: llmStatus?.provider || '—' },
                 { icon: <Cpu className="w-3.5 h-3.5" />, label: 'Model', value: llmStatus?.model || '—' },
-                { icon: <Clock className="w-3.5 h-3.5" />, label: t('ai.config.mgmt.latency'), value: (() => { const h = healthData?.[0]; return h ? `${h.latency_ms}ms` : '—'; })() },
-                { icon: <TrendingUp className="w-3.5 h-3.5" />, label: t('ai.config.mgmt.successRate'), value: (() => { const h = healthData?.[0]; return h ? `${h.success_rate}%` : '—'; })() },
+                { icon: <Clock className="w-3.5 h-3.5" />, label: t('ai.config.mgmt.latency'), value: (() => { const h = healthData?.[0]; return h ? `${h.latency_ms}ms` : t('ai.config.healthNotCollected'); })() },
+                { icon: <TrendingUp className="w-3.5 h-3.5" />, label: t('ai.config.mgmt.successRate'), value: (() => {
+                  const h = healthData?.[0];
+                  if (!h) return t('ai.config.healthNotCollected');
+                  // 第三轮修复：后端 success_rate 为 null 表示「没有可验证的失败采样」，
+                  // 直接模板拼接会渲染成 "null%"，必须显式回落为"未采集"。
+                  const sr = (h as unknown as { success_rate?: number | null }).success_rate;
+                  return typeof sr === 'number' && Number.isFinite(sr) ? `${sr}%` : t('ai.config.healthNotCollected');
+                })() },
               ].map(({ icon, label, value }) => (
                 <div key={label} className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-[var(--border-color)]">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] mb-1.5">
@@ -655,47 +677,80 @@ function HealthDashboard() {
         </div>
       </div>
 
-      {/* 健康进度条 */}
-      {healthData?.length > 0 && (
+      {/* 健康进度条 / 诚实空态 */}
+      {isEmpty ? (
+        <div className="p-5 rounded-xl border border-[var(--border-color)] bg-card shadow-sm">
+          <div className="flex items-start gap-3">
+            <Activity className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }} />
+            <div className="min-w-0">
+              <div className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                {isConnected ? t('ai.config.healthEmptyTitle') : t('ai.config.connectionFailed')}
+              </div>
+              <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {isConnected ? t('ai.config.healthEmptyDesc') : t('ai.config.healthEmptyDisconnected')}
+              </p>
+              {sseProbed && !sseAvailable && (
+                <p className="text-xs mt-2 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  {t('ai.config.healthSseFallback')}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
         <div className="p-5 rounded-xl border border-[var(--border-color)] bg-card shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <span className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>{t('ai.config.modelQuality')}</span>
             <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>
               {isConnected
-                ? <><Wifi className="w-3.5 h-3.5 text-success-500" /><span>{t('ai.config.polling')}</span></>
+                ? <><Wifi className="w-3.5 h-3.5 text-success-500" /><span>{transport === 'sse' ? t('ai.config.sseLive') : t('ai.config.polling')}</span></>
                 : <><WifiOff className="w-3.5 h-3.5" /><span>{t('ai.config.connectionFailed')}</span></>
               }
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {healthData.map((m) => (
-              <div key={m.model}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{m.model}</span>
-                  <span className={`text-sm font-semibold tabular-nums ${
-                    m.success_rate >= 98 ? 'text-success-700 dark:text-success-600'
-                    : m.success_rate >= 95 ? 'text-warning-600 dark:text-warning-700'
-                    : 'text-error-600 dark:text-error-700'
-                  }`}>{m.success_rate}%</span>
+            {healthData.map((m) => {
+              const sampleCount = Number((m as unknown as { requests?: number }).requests ?? 0);
+              // success_rate 为 null 表示后端没有可验证的失败采样，
+              // 不能把 100% 当成健康度。
+              const successRate = (m as unknown as { success_rate?: number | null }).success_rate;
+              const hasSuccessRate = typeof successRate === 'number' && Number.isFinite(successRate);
+              return (
+                <div key={m.model}>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{m.model}</span>
+                    <span className={`text-sm font-semibold tabular-nums ${
+                      hasSuccessRate && successRate >= 98 ? 'text-success-700 dark:text-success-600'
+                      : hasSuccessRate && successRate >= 95 ? 'text-warning-600 dark:text-warning-700'
+                      : hasSuccessRate ? 'text-error-600 dark:text-error-700' : ''
+                    }`}>{hasSuccessRate ? `${successRate}%` : t('ai.config.healthNotCollected')}</span>
+                  </div>
+                  {hasSuccessRate ? (
+                    <div className="h-1.5 rounded-full overflow-hidden bg-[var(--border-color)]">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ${
+                          successRate >= 98 ? 'bg-success-500'
+                          : successRate >= 95 ? 'bg-warning-500'
+                          : 'bg-error-500'
+                        }`}
+                        style={{ width: `${successRate}%` }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-1.5 rounded-full bg-[var(--border-color)]" />
+                  )}
+                  <div className="flex items-center justify-between text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                    <span>{m.latency_ms}ms</span>
+                    <span>{t('ai.config.errors', { count: m.error_count })}</span>
+                    <span>{sampleCount > 0 ? t('ai.config.healthSampleCount', { count: sampleCount }) : t('ai.config.healthNotCollected')}</span>
+                  </div>
                 </div>
-                <div className="h-1.5 rounded-full overflow-hidden bg-[var(--border-color)]">
-                  <div
-                    className={`h-full rounded-full transition-all duration-700 ${
-                      m.success_rate >= 98 ? 'bg-success-500'
-                      : m.success_rate >= 95 ? 'bg-warning-500'
-                      : 'bg-error-500'
-                    }`}
-                    style={{ width: `${m.success_rate}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  <span>{m.latency_ms}ms</span>
-                  <span>{t('ai.config.errors', { count: m.error_count })}</span>
-                  <span>{m.uptime_percentage}% {t('ai.config.online')}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
+          <p className="text-xs mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            {t('ai.config.healthSourceNote')}
+          </p>
         </div>
       )}
     </section>
@@ -720,13 +775,12 @@ function DefaultModelSection() {
     let cancelled = false;
     void (async () => {
       try {
-        const data = await fetchWithCsrf<{ model_type?: string | null; configured?: boolean }>(
-          '/api/v1/ai/models/default',
-          { method: 'GET' },
-        );
-        const remote = data.model_type;
+        // 复用 useDefaultBusinessModel 的共享加载器（并发去重 + 2s 缓存），
+        // 避免与页面入口 hook 各发一次 GET /ai/models/default。
+        const data = await loadRemoteDefaultModel();
+        const remote = data?.model_type;
         const valid = BUSINESS_MODELS.some((option) => option.value === remote);
-        if (!cancelled && data.configured && valid) {
+        if (!cancelled && data?.configured && valid) {
           setSelectedModel(remote as ModelType);
           localStorage.setItem('rmfood_default_model', remote as string);
         }
@@ -835,7 +889,7 @@ function ModelConfigRow({ modelKey, status }: { modelKey: ModelType; status?: Ba
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [llmModels, setLlmModels] = useState<string[]>([]);
   const [llmFetching, setLlmFetching] = useState(false);
-  const [llmModelError, setLlmModelError] = useState<string | null>(null);
+  const [_llmModelError, setLlmModelError] = useState<string | null>(null);
 
   /**
    * 获取 Provider 可用模型列表。
@@ -1197,7 +1251,7 @@ function AdvancedConfigSection() {
   const { data: statusesRaw } = useQuery<Record<string, ModelStatus | undefined>>({
     queryKey: ['ai-model-status'],
     queryFn: () => ModelClient.getModelStatus(),
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
     retry: 1,
   });
   const statuses: Record<string, BackendModelStatus | undefined> = statusesRaw as Record<string, BackendModelStatus | undefined>;

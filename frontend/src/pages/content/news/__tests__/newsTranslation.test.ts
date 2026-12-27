@@ -5,7 +5,6 @@ import {
   copySourceIntoDraft,
   emptyTranslationForm,
   formatMtTime,
-  EMPTY_MT_INFO,
   isMtInfoEqual,
   defaultTranslationSlug,
   isMtUnavailableCode,

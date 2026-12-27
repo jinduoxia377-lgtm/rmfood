@@ -88,7 +88,6 @@ export const ROUTE_TITLE_RULES: RouteTitleRule[] = [
   page('/docs', 'titles.routes.docs', { seo: true, lng: 'zh-CN' }),
   page('/api-docs', 'titles.routes.apiDocs', { seo: true, lng: 'zh-CN' }),
   page('/faqs', 'titles.routes.faqs', { seo: true, lng: 'zh-CN' }),
-  page('/about', 'titles.routes.about', { seo: true, lng: 'zh-CN' }),
   page('/careers', 'titles.routes.careers', { seo: true, lng: 'zh-CN' }),
   page('/privacy', 'titles.routes.privacy', { seo: true, lng: 'zh-CN' }),
   page('/terms', 'titles.routes.terms', { seo: true, lng: 'zh-CN' }),
@@ -118,6 +117,27 @@ export const ROUTE_TITLE_RULES: RouteTitleRule[] = [
     detail: true,
     seo: true,
   }),
+
+  // ── 产品矩阵（旧官网内容迁入）：列表 + 商品口径详情 ────────────────────
+  // 静态段 /products 必须排在 /products/:slug 之前，否则详情页会抢走列表页。
+  ...localized('/products', { key: 'pages.products.title', seo: true }),
+  ...localized('/products/:slug', {
+    key: 'pages.products.detailType',
+    detail: true,
+    seo: true,
+  }),
+
+  // ── 工厂与质量（旧官网资质内容迁入）────────────────────────────────────
+  ...localized('/quality', { key: 'pages.quality.title', seo: true }),
+
+  // ── 合作伙伴与科研网络（旧官网伙伴标志转录）──────────────────────────
+  ...localized('/partners', { key: 'pages.partners.title', seo: true }),
+
+  // ── 联系我们（旧官网联系方式迁入）──────────────────────────────────
+  ...localized('/contact', { key: 'pages.contact.title', seo: true }),
+
+  // ── 公司简介（旧官网 about 页扩写；2026-12 起补 en/de 镜像）──────────
+  ...localized('/about', { key: 'titles.routes.about', seo: true }),
 
   // ── 新闻：列表标题由 NewsSEO 负责（raw），分类/标签/文章由 NewsSEO 细化 ─
   ...localized('/news', { key: 'pages.news.list.title', raw: true, seo: true }),

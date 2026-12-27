@@ -1,4 +1,5 @@
 // 精确定位仪表盘欢迎横幅（hero）并实测其对比度
+import { resolveGatePassword } from './gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -19,7 +20,7 @@ await page.addInitScript(HELPERS);
 await page.goto(BASE + '/login', { waitUntil:'domcontentloaded', timeout:90000 });
 await page.waitForTimeout(3500);
 await page.fill('#rhine-username, input[type="text"]', 'admin');
-await page.fill('#rhine-password, input[type="password"]', 'admin123');
+await page.fill('#rhine-password, input[type="password"]', resolveGatePassword());
 await page.locator('button[type="submit"], button:has-text("登录")').first().click();
 try { await page.waitForURL(x => !x.pathname.includes('/login'), { timeout:45000 }); } catch {}
 await page.waitForTimeout(4500);

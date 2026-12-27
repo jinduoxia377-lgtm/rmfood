@@ -107,6 +107,34 @@
   }
 }
 
+/* Sprint 1: zoom-to-dialog trigger under each plate.
+   Secondary text button: 44px hit area, underline on hover, no fill -
+   it is an aid ("see it larger"), not this section's CTA. */
+#hp-main.hp-home .hp-if-zoom {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  cursor: pointer;
+  border-bottom: 1px solid currentColor;
+}
+
+#hp-main.hp-home .hp-if-zoom:hover {
+  border-bottom-width: 2px;
+}
+
+#hp-main.hp-home .hp-if-zoom:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 @media (max-width: 767px) {
   #hp-main.hp-home .hp-if-grid {
     grid-template-columns: minmax(0, 1fr);

@@ -205,36 +205,8 @@ export function MoleculeVisual() {
   );
 }
 
-/* ── 移动端 Hero 视觉锚点 ────────────────────────────────────────
-   桌面端 Hero 右列已有 MoleculeVisual；移动端该列 hidden，首屏纯文字。
-   此带复用同一分子图元语言（节点/边/配色令牌），改为扁宽、低对比、边缘羽化，
-   作为 CTA 下方的视觉锚点填补空白，低调不抢标题焦点。仅 <lg 显示。 */
-export function HeroMotifBand() {
-  const nodes = [
-    { x: 40, y: 34, r: 7, c: 'var(--color-primary)' },
-    { x: 110, y: 20, r: 5, c: 'var(--color-secondary-500)' },
-    { x: 96, y: 52, r: 6, c: 'var(--color-accent-500)' },
-    { x: 178, y: 38, r: 8, c: 'var(--color-primary)' },
-    { x: 250, y: 22, r: 5, c: 'var(--color-primary-400)' },
-    { x: 236, y: 56, r: 6, c: 'var(--color-secondary-500)' },
-    { x: 318, y: 40, r: 7, c: 'var(--color-accent-400)' },
-  ];
-  const edges: Array<[number, number]> = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]];
-  return (
-    <div className="hp-hero-motif-band lg:hidden" aria-hidden="true">
-      <svg viewBox="0 0 360 72" className="hp-hero-motif-svg" role="presentation">
-        <g stroke="var(--color-primary-300)" strokeWidth="1.2" opacity="0.5">
-          {edges.map(([a, b], i) => (
-            <line key={i} x1={nodes[a].x} y1={nodes[a].y} x2={nodes[b].x} y2={nodes[b].y} />
-          ))}
-        </g>
-        {nodes.map((n, i) => (
-          <g key={i}>
-            <circle cx={n.x} cy={n.y} r={n.r + 4} fill={n.c} opacity="0.12" />
-            <circle cx={n.x} cy={n.y} r={n.r} fill={n.c} opacity="0.75" />
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
+/* 已删除 HeroMotifBand（移动端 64px 分子装饰带）：
+   它的唯一显示区间是 <lg，而 layout-composition.css 的 P1-4 早已在
+   ≤1023px 把它 display:none（移动端图版复活后与它重复）——
+   于是它在任何视口都不可见，等于一段死代码 + 死样式。 */
+

@@ -12,7 +12,10 @@
      8px鈫?20 路 16px鈫?60 路 20px鈫?00 路 24px鈫?60
    鏇茬嚎鏀圭敤 --ease-rise锛堣捣鍔匡細x=0.6 鏃?y鈮?.93锛?0% 鏃堕棿璧板畬 93% 浣嶇Щ锛夛紝
      鏇夸唬鍘?--ease-out 鈥斺€?鍚庤€呭湪闀夸綅绉讳笂鏀跺熬杩囦簬绾挎€с€?*/
-.hp-reveal {
+/* JS 兜底：:where(.hp-reveal-ready) 特异性为 0，只在 useReveal 给 <main>
+   打上 .hp-reveal-ready 之后才隐藏内容。脚本失败时整页仍可见；
+   reduced-motion 块（本文件末尾）与它同档且在后，仍能稳压。 */
+:where(.hp-reveal-ready) .hp-reveal {
   opacity: 0;
   transform: translateY(16px);
   transition: opacity 600ms var(--ease-rise, cubic-bezier(0.16, 1, 0.30, 1)),
@@ -20,7 +23,7 @@
   /* will-change 鍙寕鏈彮绀烘€侊紱.hp-visible 鍚庣珛鍗抽噴鏀撅紝閬垮厤 12 鍖哄潡鍚屾椂甯搁┗鍚堟垚灞?*/
   will-change: opacity, transform;
 }
-.hp-reveal.hp-visible {
+:where(.hp-reveal-ready) .hp-reveal.hp-visible {
   opacity: 1;
   transform: translateY(0);
   will-change: auto;
@@ -601,27 +604,9 @@ button.hp-card:active {
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
-/* 鈹€鈹€ 绉诲姩绔?Hero 鍒嗗瓙甯︼紙瑙嗚閿氱偣锛屼粎 <lg 鏄剧ず锛?鈹€鈹€ */
-.hp-hero-motif-band {
-  position: relative;
-  width: 100%;
-  max-width: 26rem;
-  height: 64px;
-  margin: 2.5rem auto 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.hp-hero-motif-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  /* 宸﹀彸杈圭紭缇藉寲锛岃鍒嗗瓙甯﹁嚜鐒惰瀺鍏ヨ儗鏅紝涓嶆樉鐢熺‖杈圭晫 */
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .hp-hero-motif-band { margin-top: 2.5rem; }
-}
+/* 已删除 .hp-hero-motif-band / .hp-hero-motif-svg 两条样式：
+   组件（HeroMotifBand）只在 <lg 渲染，而 layout-composition.css 的 P1-4
+   已在 ≤1023px 把它 display:none —— 实测任何视口都不可见，属死样式。 */
 
 /* 鈹€鈹€ ScrollSpy 褰撳墠鍖哄潡楂樹寒 鈹€鈹€ */
 .hp-nav-link-active {
@@ -762,7 +747,7 @@ html[lang^="zh"] .hp-brand-name {
      而同级 h3 按 --fs-h3 是 19.2px，所以「h3 > H2」的倒挂其实一直存在于
      每一个内容区块，只是当时只量了 Hero/CTA 就收工了。这里一次补齐。 */
   #hp-main.hp-home
-    :is(.hp-df-title, .hp-cp-title, .hp-rp-title, .hp-ae-title) {
+    :is(.hp-df-title, .hp-cp-title, .hp-rp-title, .hp-ae-title, .hp-if-title, .hp-nw-title) {
     font-size: var(--fs-h2) !important;       /* 390 / 320：24 */
   }
 }
@@ -793,4 +778,46 @@ html[lang^="de"] #hp-main.hp-home :is(#hp-cta-title, .hp-card p, .text-body-sm, 
   .hp-ae-title, .hp-ae-lead, .hp-ae-name) {
   overflow-wrap: break-word;
   hyphens: auto;
+}
+
+/* ── 10. 顶部阅读进度条 ──
+   原先 DOM 里只有 id、全仓没有显示样式（实测高度 0）＝死元素。
+   现由 ScrollProgress.tsx 写 transform: scaleX()，只动合成层不触发布局；
+   纯装饰，aria-hidden；reduced-motion 下由
+   styles/accessibility/environment.css 的 #hp-scroll-progress 整条隐藏。 */
+#hp-scroll-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  block-size: 2px;
+  inline-size: 100%;
+  background: var(--color-primary-surface);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  z-index: 60; /* 顶栏 50，跳过链接 100 */
+  pointer-events: none;
+}
+
+/* ── 11. 合作 CTA 的次级文字链 ──
+   面板底色上原先三个按钮同权竞争。主行动收为「申请准入」，
+   「进入平台」降为文字链（给已获准入的人），触控高度仍 ≥44px。
+   颜色取 --color-on-primary-surface 的 84%，与原来的 text-white/80 同观感。 */
+#hp-main.hp-home .hp-cta-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: color-mix(in srgb, var(--color-on-primary-surface) 92%, transparent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+#hp-main.hp-home .hp-cta-secondary-link:hover {
+  color: var(--color-on-primary-surface);
+}
+
+/* ── 12. 锚点让开固定顶栏 ──
+   首屏证据条「查看数据底座」跳到 #hp-data-foundation，
+   原实现会让目标标题被 76px 固定顶栏盖住。 */
+#hp-main.hp-home .hp-section {
+  scroll-margin-block-start: 88px;
 }

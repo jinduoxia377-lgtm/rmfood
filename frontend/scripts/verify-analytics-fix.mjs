@@ -1,4 +1,5 @@
 /** 验证 /analytics 页面 WebSocket 连接修复 */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -13,7 +14,7 @@ page.on('console', (m) => {
 
 await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.fill('#rhine-username', 'admin');
-await page.fill('#rhine-password', 'admin123');
+await page.fill('#rhine-password', resolveGatePassword());
 await page.click('button[type="submit"]');
 try { await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 }); } catch {}
 await page.waitForTimeout(1500);

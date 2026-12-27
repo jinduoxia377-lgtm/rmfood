@@ -23,7 +23,14 @@
  */
 
 #hp-main.hp-home .hp-hero-evidence {
-  margin-top: 64px;
+  /* 2026-12：64 → 32。
+     实测 @1440×900 下证据条落在 825–903，被视口下沿切掉 3px ——
+     读者第一眼看到的是「被切了一半的数字」，比看不到更糟。
+     收紧 32px 后整条落在 793–871，三个可核数字完整进入首屏，
+     且与上方 CTA 形成同一块「承诺 → 证据」，不再读作页脚。
+     注：没有改 --hp-portico（天头）也没有改 min-height:100svh ——
+     那两条是「折叠线 = 章节线」的既定约定，动它们会破坏首屏构图。 */
+  margin-top: 32px;
   padding-top: 20px;
   border-top: 1px solid var(--border-default);
   display: grid;
@@ -62,6 +69,31 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   letter-spacing: 0;
+}
+
+/* 直达行：整组「数字 + 单位」是一个链接，落到账本对应行并展开其口径。
+   默认不画下划线（数字是内容，不是装饰链接）；hover 才给，键盘靠 focus 描边。
+   上下 12px 内边距把热区撑到约 48px，再用等量负外边距抵掉，版式高度不变。 */
+#hp-main.hp-home .hp-hero-evidence__jump {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-block: 12px;
+  margin-block: -12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+#hp-main.hp-home .hp-hero-evidence__jump:hover .hp-hero-evidence__num {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+#hp-main.hp-home .hp-hero-evidence__jump:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 #hp-main.hp-home .hp-hero-evidence__unit {

@@ -2,6 +2,21 @@ import { create } from 'zustand'
 
 export type ToastType = 'success' | 'warning' | 'error' | 'info'
 
+/**
+ * 可选的动作按钮（R7：让 toast 里的「查看」真正可点）。
+ *
+ * 只存「渲染所需的最小数据 + 回调」，不存 JSX：store 是纯数据层，
+ * 渲染交给 components/ui/ToastContainer（Radix ToastAction，本身是 <button>）。
+ * - label：按钮可见文本（无障碍可读名）
+ * - altText：给读屏用户的动作说明（Radix ToastAction 要求，可选）
+ * - onClick：动作本体；回调内部负责移除自身 toast，保证「点了立即消失」
+ */
+export interface ToastActionConfig {
+  label: string
+  altText?: string
+  onClick: () => void
+}
+
 export interface Toast {
   id: string
   type: ToastType
@@ -9,6 +24,8 @@ export interface Toast {
   message?: string
   duration?: number
   createdAt: number
+  /** 可选动作按钮；只有需要用户真正「点一下」的 toast 才带（如分支成功的「查看」） */
+  action?: ToastActionConfig
 }
 
 interface ToastStore {

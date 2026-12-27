@@ -47,7 +47,7 @@ import { logger } from '@/utils/safeLogger';
 import RetailProductDetailDrawer from './RetailProductDetailDrawer';
 import RetailProductCompareModal from './RetailProductCompareModal';
 import { ProductCard } from './retail/ProductCard';
-import { getOriginBadge, getEcoscoreColor, type OriginBadgeVariant } from './retail/cardHelpers';
+import { getOriginBadge, getEcoscoreColor } from './retail/cardHelpers';
 import { StarRating } from './retail/StarRating';
 import RetailProductSyncPanel from './RetailProductSyncPanel';
 
@@ -245,7 +245,7 @@ const ENRICHMENT_CACHE_LIMIT = 50;
  * 参考：backend/app/services/{data_sources/,}openfoodfacts/mapper.py 的同名常量。
  */
 const OFF_SOURCE_CACHE = 'openfoodfacts';
-const OFF_SOURCE_REALTIME = 'openfoodfacts_api';
+const _OFF_SOURCE_REALTIME = 'openfoodfacts_api';
 /** 条码长度契约：与后端路由一致，覆盖 EAN-8(8)/UPC-A(12)/EAN-13(13)/ITF-14(14) */
 const OFF_BARCODE_PATTERN = /^\d{8,14}$/;
 

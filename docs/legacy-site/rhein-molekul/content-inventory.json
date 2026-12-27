@@ -1,0 +1,1433 @@
+{
+  "meta": {
+    "site": "Rhein Molekül (莱茵分子) legacy Google Sites",
+    "rootUrl": "https://sites.google.com/view/rhein-molekul",
+    "capturedAt": "2026-12-25",
+    "captureMethod": "pwsh Invoke-WebRequest (raw HTML) + tag stripping, DOM-order visible text, <img src> and <a href> extraction; Google Slides of the material preview exported via export?format=html",
+    "noiseExcluded": [
+      "Google Sites chrome: Search this site / Embedded Files / Skip to main content / Skip to navigation / Google Sites / Report abuse / Page details / Page updated",
+      "triple-rendered navigation (top nav, side nav, mobile nav)",
+      "Google Fonts and GTM (UA-141285866-1) and atari.vw asset links",
+      "Google Calendar embed on /service (German public-holiday calendar, judged template noise)",
+      "repeated footer boilerplate on every page (captured once in siteWide)"
+    ],
+    "counts": {
+      "pagesCaptured": 8,
+      "productEntries": 24,
+      "slidesSkuCount": 21,
+      "certifications": 8,
+      "certificationBadgeImages": 6,
+      "partnerLogos": 10,
+      "contacts": 8,
+      "openQuestions": 15,
+      "originalTextErrors": 25
+    }
+  },
+
+  "pages": [
+    {
+      "id": "home",
+      "url": "https://sites.google.com/view/rhein-molekul",
+      "title": "Home",
+      "httpStatus": 200,
+      "notes": "Root page. Contains 7 peptide blocks + top CTA banner. COLLAGEN PEPTIDE block has a heading but no body copy.",
+      "sections": [
+        {
+          "id": "H-01",
+          "heading": "Top announcement banner",
+          "bodyOriginal": "BOOK A DISCOVERY CALL WITH OUR SENIOR SUPPLEMENT EXPERT / BOOK A CALL",
+          "zhSummary": "预约资深补充剂专家咨询；CTA 按钮。仅首页出现。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-02",
+          "heading": "Hero",
+          "bodyOriginal": "RHEIN MOLEKÜL / DIETARY SUPPLEMENT RAW MATERIAL SUPPLY | RHEIN MOLEKÜL – PREMIUM NATURAL BIOACTIVE PEPTIDES",
+          "zhSummary": "定位：膳食补充剂原料供应 / 高端天然生物活性肽。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-03",
+          "heading": "WHY RHEIN MOLEKÜL? (1)",
+          "bodyOriginal": "In today's dynamic health and wellness landscape, Rhein Molekül stands at the forefront of natural innovation. As a premier developer of raw materials for natural bioactive peptides, we combine cutting-edge research with sustainable practices to harness the power of nature. Our premium, naturally-derived peptides are designed to elevate nutraceuticals, functional foods, and pharmaceutical formulations, ensuring both quality and efficacy.",
+          "zhSummary": "天然生物活性肽原料开发商；科研+可持续；服务保健品/功能食品/制药。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-04",
+          "heading": "WHY RHEIN MOLEKÜL? (2)",
+          "bodyOriginal": "Whether you're a researcher, product developer, or business visionary, Rhein Molekül empowers you with the advanced ingredients needed to drive innovation and promote a healthier future. Choose Rhein Molekül—where nature and science converge to redefine wellness.",
+          "zhSummary": "面向研究者/产品开发者/商业决策者；口号「自然与科学交汇」。原文中 visionary 被断成 visionar y。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-05",
+          "heading": "COLLAGEN PEPTIDE",
+          "bodyOriginal": "COLLAGEN PEPTIDE",
+          "zhSummary": "仅标题，无正文段落（见 openQuestions）。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQee96vLr1_-81swpJz5Fxslpl6z3c0luPELDL0pkRWP6LbXlWNuvUdwWWeOgFTfP0JjoGQ9VnMWL5W_XQA04A3jVfRP9HxJXgbvt0nvDamFdwxbajGcSSUDIzAY8WI7PUqfXAX5lThOyEhNHeUhJfs-9vZZZfgMMDHWUwSd1PGUALgzZdGUM8FZReSz42UljfoUjlg3OoaJ2mrRZOg1o76l9nULiwzldcebtuYIZGA=w1280"],
+          "links": []
+        },
+        {
+          "id": "H-06",
+          "heading": "Contact block",
+          "bodyOriginal": "RHEIN (XIAMEN) MOLEKÜL BIOTECH INC / TELEPHONE: +86 0592-556-5505 / WHATSAPP: +86 150-6066-6902 / E-MAIL: Info@amogr.com / ADDRESS: Zone Huli District, Xiamen CN",
+          "zhSummary": "公司名 + 电话 + WhatsApp + 邮箱 + 地址（缩写版）。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQdwJWCPJ26miDUvo-VNngbvSQYJyNxXepBWwDdQNwX2RXbu7mEQ-ZySdF7hSpFXsO0p9mq9QxhM0a2M8w1OSqnlxqqSMUY6OtMTM4Onp-UP3MdcZEYHU1LNVGZcVr4NU6EgnNt0LjGmbrN9ZbrMzbGuipjnt4r1rpjST92WSPnmCPMsWDQbNT4u8V4rhiX1F0gVoReRNZPKhT9X6PcY2t-ZuRJKCe_KkksOKv5d=w1280"],
+          "links": ["mailto:INFO@AMOGR.COM", "https://wa.me/c/8615060666902"]
+        },
+        {
+          "id": "H-07",
+          "heading": "Company capability",
+          "bodyOriginal": "At Rhein Molekül, we specialize in delivering superior natural ingredients through advanced biotechnology. Our streamlined operations and optimized supply chain enable us to offer high-quality products at competitive prices, ensuring maximum cost efficiency for dietary supplement and health product manufacturers.",
+          "zhSummary": "生物技术交付优质天然原料；精简运营+优化供应链→性价比。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-08",
+          "heading": "Best Price Strategy",
+          "bodyOriginal": "Our \"Best Price\" strategy is rooted in rigorous cost analysis and process optimization, ensuring that raw material sourcing remains economical without compromising on quality.",
+          "zhSummary": "「最优价格」策略：成本分析 + 工艺优化，不牺牲品质。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-09",
+          "heading": "Collagen Portfolio Excellence",
+          "bodyOriginal": "Our collagen portfolio stands as a testament to our scientific rigor. Backed by extensive research, our collagen not only enhances skin elasticity but also supports bone health—demonstrating our commitment to high-performance, effective ingredients.",
+          "zhSummary": "胶原产品线：皮肤弹性 + 骨骼健康。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-10",
+          "heading": "Trust statement",
+          "bodyOriginal": "We pride ourselves on transparency, continuous innovation, and a deep understanding of market needs. Rhein Molekül is your trusted partner for advanced, natural biotechnology solutions that drive sustainable growth and success.",
+          "zhSummary": "透明、持续创新、理解市场需求。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-11",
+          "heading": "Vision",
+          "bodyOriginal": "Our vision is to build a world-class biotech enterprise driven by innovation and excellence. By investing in cutting-edge research and development, we aim to deliver advanced solutions that enhance human health and improve quality of life.",
+          "zhSummary": "愿景：世界级生物技术企业。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "H-12",
+          "heading": "BOVINE COLLAGEN PEPTIDE",
+          "bodyOriginal": "Bovine collagen peptide is extracted via enzymatic hydrolysis from naturally raised bovine bones. This process breaks down large collagen molecules into small peptides, improving protein absorption. It is rich in 18 essential amino acids, collagen, chondroitin, B vitamins, as well as key minerals like calcium, phosphorus, and iron.",
+          "zhSummary": "牛骨酶解→小肽；18 种氨基酸、胶原、软骨素、B 族维生素、钙磷铁。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQdqYUP63UmkM8M4w1XViXiQwNU-r8I98zYZTcxrtgUAsruVwTUhGI-ss70p_zTwdCnqOB0IHW1L-LW-1aVR6rU0kc4M8fKUl4kdrPrNmAnpAl8jzh5dlInxwIP6p_M8S5Orx0m_w-Uuy7gfUoZYEfCgrtPZc_pVI_F8ingmRqn52EH5v7HL-l3Lp45kN-GJLodoe0guQVuEJozUrEo6slUmir5PE-ks4PCWJuOn800=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfTDuibwkZpZguzZ07YPUGainfLvXg6RfNJiIwHrnFqxg4AYdWznrMZvdb3w6fUuxJOLx4lRijbWss2hJx2pJ94r_ji9RT9pvecGGKAg1J4KRzo-Vu87UTPA0zaP-w3wrCBpM93Xaon0pCcb_hh90bFbU2MwDkn6FP_nLoiFa15s3FDPzB7UkqWX21omn59nk0iqtRIPFVXPRH1jyNbbb1AlCenLuR4BkAx-As2VJM=w1280"],
+          "links": []
+        },
+        {
+          "id": "H-13",
+          "heading": "COLLAGEN TRIPEPTIDE",
+          "bodyOriginal": "Collagen Tripeptides, derived from natural sources such as fish scales, fish skin, and fish bones, is a type of low. molecular-weight peptide. They constitute a vital component of the skin, containing essential amino acids like proline and hydroxyproline --crucial building blocks of collagen protein. Collagen Tripeptides hold the potential to enhance skin health and elasticity",
+          "zhSummary": "鱼鳞/鱼皮/鱼骨来源低分子量肽；脯氨酸+羟脯氨酸；皮肤健康与弹性。原文有 low. 多句点、句末缺句号。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfOPQBPUmjNedmljNNxWowuBnWEblOtMxtEVtT70neZ1HpIW5_kT17CrfOwp4nuCke5n4u7_rDheOQ_j9jszYq-b5klJLoi2UP4WKtCe1z2Gg9b4A-QYa2ncMjmXBDtse4gfMlTVJuZcApqikq82l84wSCuvA68JGieagC5LX1rGhS9Zj42ZrCqJQHEaoQJcEj16j_6nm7yYyuKaV420fzRZxZjBkI5oF-4kVtK=w1280"],
+          "links": []
+        },
+        {
+          "id": "H-14",
+          "heading": "SEA CUCUMBER PEPTIDE",
+          "bodyOriginal": "Oyster, commonly known as \"oyster\" or \"sea oyster,\" belongs to the mollusk category and is the largest cultivated bivalve mollusk worldwide. Oysters contain abundant proteins (40% ~ 60%), glycogen (10% ~ 40%), vitamins, taurine, and trace elements. lt has earned the moniker of\"Sea Milk\" due to its rich nutritional content",
+          "zhSummary": "标题写海参肽，正文却是牡蛎描述（内容错位）；牡蛎蛋白 40–60%、糖原 10–40%、牛磺酸；俗称「海之乳」。原文 lt 应为 It，句末无标点。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQcvtNP4sHAToiTuz74W7Bgwmm8NiOaz5eADfEjNBGbe6g5zDhDyO2-HhV5KVZDX5GbgL6tnmun9xoE-KvlumPsEOOSzRz4Hf6zYfYTT_Lq71EyRnLzEGzQIiZNhqF143NSOyYWxDs7Vf9yL4xOVGjtuTc8ipCK3qcStyLJgNxQ4SJjlm4bWmeXJ3YDeD4RtNIjLwHECYmpuGDcbbctd2njyzHjwdmrlHXO4Mqolk7U=w1280"],
+          "links": []
+        },
+        {
+          "id": "H-15",
+          "heading": "SOY PEPTIDE",
+          "bodyOriginal": "Non-genetically modified soybeans are chosen as the raw material; it presents as a light yellow, uniformly fine powder. It possesses excellent water solubility, water-holding capacity, and foaming ability. t can completely dissolve under acidic or alkaline conditions within the pH range of 2 to 10 while retaining its inherent physicochemical and nutritional characteristics.",
+          "zhSummary": "非转基因大豆；淡黄细粉；水溶性/持水/起泡性佳；pH 2–10 全溶。原文 t can 应为 It can。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfCBfSCgDj03p-MuYiOjlBcm7NvU3_dzcKfctJfj7-olmZLxuBgxFp84olG-ytsvkf6NodwKrnJ4PafzQirOhFZBe9ScHQyWGbNsz1jvJGgPPFsj6-M1kw8qEpPiQ7m3PrPEKdJg6z9bvhcIxe1hG6xoFpk5fDncyeJOyvojwN1JIo-btcsmAGYj13ZULJRw9u9a64tFVD9dkQl0YGfIhnQorBl9xksT6We4F5V2ww=w1280"],
+          "links": []
+        },
+        {
+          "id": "H-16",
+          "heading": "WHEAT OLIGOPEPTIDE",
+          "bodyOriginal": "Wheat, a collective term for plants of the genus Triticum, yields wheat oligopeptide, a protein extracted from wheat protein powder. These are small-molecule peptides obtained through enzymatic hydrolysis technology.",
+          "zhSummary": "小麦（Triticum 属）蛋白粉→酶解小分子肽。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQdYKT6WOikUOkk66qxqxZJ9rEsQTmzSSzGmq62tZJA2L88tKwRl8u0rBmOU6eeQEHBwUfqyheslYgJQYZn_iotq1JezVGq31N8Svbyb7qyyGvO7ehn6XmHEkrdQBGAhjlBX4kvVWZETPIrV4IsgSda71l80-_dpR4nxe7AAM-v_-qN6AXdVGzgyGrIIqScuFKGSwRX_JeHzvDiZMEm9zFf9RHqsq44qXuQmKwyiQxI=w1280"],
+          "links": []
+        },
+        {
+          "id": "H-17",
+          "heading": "PEA PEPTIDE",
+          "bodyOriginal": "Peas offer a well-rounded and balanced nutritional profile, with carbohydrates accounting for approximately 60% of their content, serving as the primary energy source. Pea protein content follows next. containing all eight essential amino acids for human health. Pea peptide is derived from peas and contains bioactive peptides",
+          "zhSummary": "豌豆碳水约 60%、蛋白次之；含 8 种必需氨基酸；豌豆来源生物活性肽。原文 follows next. containing 句法断裂、句末缺标点。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfpI86I3AuOPL-KJW3sqNps-cw9kCr2q87WwZ-E08vpSf3-vgbWbacQWwH_hW6DwrDNXMt2AfrwIXeZH6Z8wm0AZ9S7Uk2e4SnTgCJYoJEx2RlCgPrNkPjWF_6ba4vtfxc2XZn_OC2GMp6BTn3l8RgacDKw85pbBYDtXLZpGsUxyC0qeiYTQ9jBRYJFu-9vAPqRQwbxt2SbR2lzT_XunjFxyba03Zi-tC3EMzEbZy0=w1280"],
+          "links": []
+        },
+        {
+          "id": "H-18",
+          "heading": "Closing slogan",
+          "bodyOriginal": "TO THE MARKET / HIGHEST QUALITY - FAIR PRICES - TOP SERVICE",
+          "zhSummary": "三个卖点：最高品质 / 公道价格 / 顶级服务。",
+          "images": [],
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "url": "https://sites.google.com/view/rhein-molekul/about",
+      "title": "About",
+      "httpStatus": 200,
+      "notes": "Contact info, two embedded Google Maps (Xiamen, Frankfurt), LABORATORY / SAMPLE DEBUGGING ROOM / DETECTION CHAMBER blocks (titles only, content in photos), 6 certification badges (no text), 10 partner logos (no text).",
+      "sections": [
+        {
+          "id": "A-01",
+          "heading": "CONTACT US / HEAD OFFICE INFORMATION",
+          "bodyOriginal": "RHEIN (XIAMEN) MOLEKÜL BIOTECH INC / TELEPHONE: +86 0592-556-5505 / WHATSAPP: +86 150-6066-6902 / E-MAIL: Info@amogr.com / ADDRESS: Zone Huli District, Xiamen CN",
+          "zhSummary": "总部信息，与首页一致（地址缩写版）。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfKI0Tq2wFr0yVozfEiaVON9-3obmHiwDS8egNxpyc2Q7jxXTPQ6MtCUMHvdW01AT0msk5MIWcLJICuJEodBSG66d0uZ6QiPBqbDKJzA0F4TJhTbxJkE1h9x1REIa9-vWO4fQPjNvFFUOp552RLtCeKLtK4mmH3juzYw-z5eteH_Th79AXp8tAR5uDb-MVRGWgSWgKhpRn-KpZLkHcyr_8IgdoyOEzbuApjmOlC6hc=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQepOnCBQM97L9FNebZ9QeOiuXluVF8pq7CBcwpzBgadKXsjKhei9UJ3iUxV3kZeAC7qEltOu5SFRYk-MiB_TiY-4xkDXkuvhFN-h0ktCdIoCRilwLSYGM7eZw64bwKMaKJ_Kq19wYc2MBjJaNkNglAzOb-9ejy8LeK7LaDK-Jtu4PcQxOD6ZNs2GRHN81CzfAJ5OpQHjyA7PbLIbf74VpeVRYeylg32kXwqsbVOg2o=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfF-17xK-XFdZfHdJdyt08GOr8wu2Muhslt_T0eL6bG3kvNo0hB1O9sLBn_hHvKIc4UNM7N4eqedrLp5YcAQ32uYbzFBDFTXfCiAuEZC0jJLaWh0O1sN39zAYKKrx5BaW7c4x5ETnb9dWSlqZKqWp8B8t-wzQqsIRXraXX0-WeHInAljgWsgBkYzZG4Qa2Xh3sZSGVnWaWdZoccE3gDaolmNoErpV-kJLlt3kIw_eQ=w1280"],
+          "links": ["mailto:INFO@AMOGR.COM", "https://wa.me/c/8615060666902"]
+        },
+        {
+          "id": "A-02",
+          "heading": "Map labels",
+          "bodyOriginal": "XIAMEN CHINA / FRANKFURT AM MAIN",
+          "zhSummary": "两张地图（厦门、法兰克福）的标题。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfwLTbxp8eGy6KMt6huz-4GNs68dYzfhmOeZSpglDSqHvED5I2JXUKjxGNbuCc_ym8Z1nhm2_52DVrV75VbTTgCySvVfL4vMQqUJkD8_wMmed7HP4MfjMptzigWQYEYEVJyKaunz2rr3XpDgj2GDnS_8uKv6gWBVAB2trQ8nPY7Q1N9PfTiuZavfkxRxlBTZoecVYhRweEykaQqjU9hUS5qFI86nV0pWkxLMlLsEX8=w1280"],
+          "links": []
+        },
+        {
+          "id": "A-03",
+          "heading": "Brand signature + CTA",
+          "bodyOriginal": "Rhein (Xiamen) Molekül Biotech Inc / CONTACT US",
+          "zhSummary": "联系区块署名 + CTA。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQc354lYXLzSlrrW2uDYpppfp9ZmWZAp_mBRuAciuiEw0PtQyPBRe6TtwH0pTzelHPRho816BQwuSG_JVLo5kr9Ot-fGKaQX0YTMFjZUF-j_uMixO9n0dAqMqiZD8EpfIdzfJSmM4agRKTkNwwqIWXygPTHiGUhb9q1bZEeTRE66Kmz3FUB07CYRB6yUsq6oa3qfyP8UkEn4Z7ToRedQRCsDlf-OjtA6zguirx_b=w1280"],
+          "links": []
+        },
+        {
+          "id": "A-04",
+          "heading": "Company intro headline",
+          "bodyOriginal": "RHEIN MOLEKÜL 丨YOUR TRUSTED NATURAL SUPPLIER FOR INNOVATIVE BIOTECHNOLOGY",
+          "zhSummary": "主标题；分隔符用了汉字「丨」。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "A-05",
+          "heading": "Company intro (1)",
+          "bodyOriginal": "Based in Germany, Rhein Molekül is a leading molecular biotechnology company specializing in the research and production of premium natural ingredients. We serve a wide range of industries—including dietary supplements, food and beverages, cosmetics, pharmaceuticals, pet food, and animal feed—by providing high-quality, sustainably sourced ingredients.",
+          "zhSummary": "总部在德国；服务膳食补充剂/食品饮料/化妆品/制药/宠物食品/动物饲料。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "A-06",
+          "heading": "Company intro (2)",
+          "bodyOriginal": "Our product portfolio focuses on global herbs and natural extracts derived from both plant and animal sources. The name Rhein Molekül reflects our commitment to harnessing nature's abundant, nourishing resources, ensuring every product is a testament to quality and efficacy.",
+          "zhSummary": "产品线：全球草本与动植物来源天然提取物；品牌名释义。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "A-07",
+          "heading": "Company intro (3)",
+          "bodyOriginal": "At Rhein Molekül, our professional and efficient team leverages extensive product expertise and up-to-date market insights to drive innovation. We continuously refine our processes and remain agile in response to evolving industry trends, ensuring that our solutions set the benchmark for excellence.",
+          "zhSummary": "团队专业高效；持续优化流程、紧跟行业趋势。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "A-08",
+          "heading": "Company intro (4)",
+          "bodyOriginal": "Choose Rhein Molekül—where advanced molecular biotechnology meets natural excellence. We are your perfect partner for high-quality, innovative natural ingredients.",
+          "zhSummary": "收尾 CTA。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "A-09",
+          "heading": "WHY CHOOSE RHEIN MOLEKÜL",
+          "bodyOriginal": "LABORATORY / SAMPLE DEBUGGING ROOM / DETECTION CHAMBER",
+          "zhSummary": "三大能力展示标题：实验室 / 样品调试间 / 检测室（正文靠配图）。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQe1cPknT_1o_4mzYHUElxdDty-YkxiOJGdGjlnwuyMfmj9Y2zuTE-DkGkJXG59Am6hbusJc76e3A6B5GXfIYECnLiyB1DzSDb-BVlbDuFNxsS8bHQ4Lyp74mbIOJvQaiLgdoX4YRD1-M8VaQSY6ISZ5IOO1VBt7G6DtwQTJCJZ29GVymT8O6VAJrUWXHhToklP_XENaWCv_gnbPojdsBh3MgqFlGS6Ty_I4x7Dtc8Y=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQf1AplRoDnLg1hp3k9GiBP-1RHV2Ykymjy7vKjSKjyd7y21xNb-tYGkxIczrhUZ8HfTJ__iTMav0_kKlWDvSLvMtlC1NcIFGMkmcX3_Jsp2MrHwKCAYpxNyB_mddWssg1zDHaih_dPrxsx4OTe9nHopI3cZZb9RQiuJLq0nAKIAkzt1t-CW1sVGHgDAVCMOIYxkwqnn9dgJYQOgBlvrUxlnrBYnpyLdv0tnbctMBkU=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQdBlHV3PJKPuwwEY7ArwLFa7KcBNketJJWPal0CiqEpP62afRDKEhCt-e7DfgYW0wSjkQPVu1uiF937kBRXv1pcMVU-IZ8jYWo1fQeIlSoAJTsWa2P1tS115QpPcVTa5cWaY55vHAJzUCH5qEy53QDiopepUniEH3NRI7JDPnZxz8YPIpxkbNNp1Z8iw1_I3SWVUpK4eSFVYI8ZlE1pwr11yR5Gh_R5C1T-EOw5TP0=w1280"],
+          "links": []
+        },
+        {
+          "id": "A-10",
+          "heading": "OUR CERTIFICATIONS",
+          "bodyOriginal": "More than just promises, you can trust us by certifications. Our prestigious certifications have gradually evolved into an unwavering commitment.",
+          "zhSummary": "认证背书文案；认证名仅在徽标图上，文字清单在 /marketplace。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQeINqnmuLWWLRngnMuKJsgvLiTD7QQvksT3B31E8678Bq5bxTlBzPzXVQ0WorN8uhwetEvbjDo0CnDQvUeg1e-6noCkzDwCfDUKL0D9sb04DDlTzRYb3HsYR9khkydZVubQd5g_xid5r0GkyxGuDcGURNo2mbqNbwdNCBRu91XkzJSlt5noI6gX-O6R4CWD4NBOVTPFm9Ag6-GoIa1O9Khn0yILO7RL0Rqz48gDtc0=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQcgILNS8Pkkg_NXvuP8Opo1XpB0V3am5A94BHTDK4Q8F242jRIwKn9Fm6pntQ2NI6MtWrWdCJqi8oDZczsp-tWtWDKmU20uGYJ-PWEguiHDIjWEt9tARa-lXH_QDbdsh-C3h5skvfqQlYxGX-JMYA4qjpKammhltFWYIJywzLrvOT6ec5rg3BOPNg06lEI76znu_aoFxj6dizY2tHwOXnDpWRZZcoesjn5cSux4=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfR1EPx8u-6LpdA9G6cdeKAozp5BeenCRDNhad-AI1qKo1AWVvpldHq1BE4uJlki_s4tkwUR64D40m6fdBp16iJJNqKUzVJlzoEqIskiXIAsHUylR6tt3kS5TkDUVDE0mAh4pF6Tlblzb5_MA-Gm6AsuVfBSGDb-WF6hoOovYu5g_yvLaY6JDR2Wm47h80h1dZfFzPjtRSoJqy3pjG0Op03Z3235YUJW441J-TwZok=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfJwKBOkv6mlawj-Sya2Ml9ypyV1sONWcx-WKZC6a-pQIOVF3W0YjSZeKcp_IhQIctGyEn8CEi1X16uGr7wwEP-Ul_e50gTMJdbChng_gN87sJFsFO6dZO9zMwEO4cVvkp0AAcFPUPd20g7Yyc4lTiZ4pEXKSM23RJCVHUZ9JqLrc--kJ2vomgP25ISu9aVh1vOW14TbhUzpP_Ey-8Efb6KbCuWOzeS_VolmawK=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQda5Qyq2AWUZo7b_SgRG1idLimWhykVPcpJ9uInNq1oDvEthtpTdkAA9Aqv92fmFJDsYRM1lsVah65nyradVPk7Y3TCqrFHpqxBOl-D8DNTfwbQKHZzyytKRzbnWGfNY84Xz3bMifVTXumKsETbI50rgs8yPq-HgXlkZmbipuYPY2vbaC5FC4-jhHWqP6SFssDF0pgFquJxelR4S9U9nb-4jjvuHJHRvUVzQb0J=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQe_As01La9eK7E-PRSr0APoDU1IjOMMHszgifRWJo4imEL4SV7GsDRCSHinUrpWRjneWKJj0Pl63Le2JMfUZzeMVJvw6m5kD5C0pjuEZtqPH0LfxWQY4rs4tlJMa31899xzlk032GH7KySWADM5NzwYjPhNACQ0AUbP-er1Jd6BraoFU7ehk2bpxf4RKITxc8E7TYE2sLoxIoyxerpKdWt1IhMZgX5rcITVXiv69WY=w1280"],
+          "links": []
+        },
+        {
+          "id": "A-11",
+          "heading": "OUR PARTNER",
+          "bodyOriginal": "OUR PARTNER",
+          "zhSummary": "合作伙伴区块，无文字名单，仅 10 个 logo。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQdq4OPwDVsUwecLN1PrWSFPKXio1SRsXr9crkWCJo5e-Vt9hJcwyWM9ivfl1GJ-dLcAQNq90G3qBRRC9592swvYveqpUH00LKErDHJC42XZEDvs7O2LRAbL2ISiwOUNiQ1213QXx4vQzJRgr_3BUYA2yMRAlaEbFnGfHenWZbjVxRSKk1EUNMAh3v95ggKHzt7M4aNQeC3WhCFq3zwUBm7PCa0i_mg9MnsS74nx=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQdgNls35tGGt2wmVV9OgJH5z4ZGjUC8S6BGmDD-2N0ixfgBtAzA2yo1crFeozsPli5S6nvGmSYmVW0Zq2oHnXJqb7Zh1qknH_Lumb1gKdrxC7haFRsAWVaSr1rsNZtVfdX5lrXV9pTgmBnlO0I_OiblkqCkMMLFJaHbZu26rI6snE7Z-I6Ey_AkHo39cY1dkBt-33z_dgAF4oCx-sU3BhOSXyAQznaQyh_ziXjwWik=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQecXrhGsIQmTktw8eYYCK1jILYlp6U1WIRaSt8oLdFTYFW6jlwDWfSOKRBBvU5A5uP3IlS5Pkr4nKIJXZeDnpOayky-AxjEswgJr-V1VF4DYXNdnCyogP0j87tZ1YnfSues1S7ZP9EMXE7ARiC0GH_GhKb5y7yHJpUI1Rf-BAxdXYKMut84CJaBkU03qv1D3GFBzFhMjiTMP-9sG5ZTTYp7nOweCNf6fldP0cy_=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQeV-3jzAaJHSlTVc7Hpe5iPIxRoAGfHVnws2vwjIUZj3gipnNurNenVu29PEN2Uh2NoaB9svg1Nlc8hZ3jioAqso2GHWI6whckj_sfMdx-mQzBh2FrF4aIbNgK74D_s31tdZjt0NdHO1aabb9_N7laMWeN643TyKJ3_pBFzWWk76jmE0JVq8smnOncvfUcXtUBqpGyCdZncph0dyG7RZuyoarARGjRi5KzYDDSjaBk=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfrMKbfy2y_pmu0YgV6_KFR4siPozvZ9Z3uqNu7pytWIOBlA7EpiIeA_I6zL_7CMP3gX39Ynlc88n0SwlkR937WHgb8gEwG8ivghiTVltDIjbKU9KLv8EmSof_JbGTL_JBapzUCBKgs67toz779aD2txcSlaL9aFZ2oIPkHKpzOLfwT3-EdOhRoGGfknSDm56TrvkGNTigsl2hlgwE8t2py2iXBdCkQf2AmUaQ4=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQdZYjkrKe5NLL8lRkJDD-gTd9sV-NEOeakZam95yIR5N6ttVRETh5fLEQ_socD6-z413eTy3DqKgYkJMZ6G8dzdUNQp3qjvlhR0B7rgTR4wiAjinXErzMeGIUSRuw4GNZOVeUHtXo6eCMO4MA_oFMpJVu5f6-onsy0IRMPbtffb0wa8Md8ZjVwxgrXcYG9RAgKc7_S8v6dJb5hU2F_Un49Wwr4fsA6HMKu576gv9Ak=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQexF1WNjjwSfin1CrTZ-6v-AxEBSSqskH2HZr36UMjmYv-AtETkzP1Xned9RykyyWXEVtMX6W1CGiNMnLfuvfNw0vdcq4nqSue1XHnmSI7D-GAU9Ck0rE1il3l3l87h7YqMons0822LQ2fMecomFbYAgb4A3JUU5TG8GqhZ3Lny2xrONNgYoepMub-NJohhWw3hXb_qLZ_zz0I7-81xs1KzitVKY574h23jlU3I=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQdMFztWgzSeSxlcbnaER1jo_qnYGBe_Cv8F-4KVAm2RLFtaQGmnyxaQ50voKgZrYP0ugJ5A_Avq3VbE8kvOVv1S2ImbRsr8QlrhOwwYWGwNdiy88fCOLIu2yzy9d03sIxgxHWmO8KAgV3wTNdhq7TMSt3XWdy7gYcf8EaeTDiEf9gIeUrd9yL5eOqdRrc0JVStofPO1PFEJh_fjsykF2q8j3klNKpxCoIn_PX4uh8o=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQeJqJMDOLbMJ7HiAVjrLKs8nQiHKtIxzsn01jRuJ6qMZAYxzH5bL1Sp9UPCSuEcVSOr7SaIeFhvWBkkqlns-NiqjaHzXpVOOJsHZ-jo3qyES5sZ-ecHOQtyW2WfQ1UHp1O6SwKALiAXlhTvIwKt5HdGqnat89itOTYMc51Wi6JhPdfGWHoPHykEbTkJeT9gnXHaSgACKiebiamqjXMHcta8jk6eki30526x7Ob2yrI=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQeBjuxPpWwjTjFLqzwhRX1jYOaYAz5HIVH23E1MSxlH9pm04xzJncffsa3cHJbFHMNt6vwf8YNlL9vjrSAiilXwJEeZB6Z3S7g3WBOcJ_iYshiH5awmp5b7OcEr9F8_-cAK5pLbEBrGKx1MLTMns1B4HCjl8yd6N7DpA7fxApvRWDvd67YPn6GzfVRURJiPS4b6bkLTM4_7sKodjIlBuEwslbvc5TLk_-BAxuzdAQY=w1280"],
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "url": "https://sites.google.com/view/rhein-molekul/service",
+      "title": "Service",
+      "httpStatus": 200,
+      "notes": "Real body copy is only 4 blocks; the rest is a Google Calendar embed (German public holidays, discarded as template noise), a Google Slides embed (material preview with pricing, parsed separately) and a Google Form embed.",
+      "sections": [
+        {
+          "id": "S-01",
+          "heading": "Page title",
+          "bodyOriginal": "SERVICE / RHEIN MOLEKÜL SERVICE",
+          "zhSummary": "服务页主标题。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "S-02",
+          "heading": "CUSTOMER SERVICE",
+          "bodyOriginal": "We are fast - in processing, consulting, and of course, when it comes to your delivery. Our service team works with enthusiasm and is more than willing to take the time you need. Choose us for planning security.",
+          "zhSummary": "客服承诺：处理/咨询/交付都够快；团队热情；「规划安全感」。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "S-03",
+          "heading": "CONSULTATION",
+          "bodyOriginal": "Are you looking for specific raw materials? / No more guessing, give us a call.",
+          "zhSummary": "咨询：找特定原料请直接电话联系。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "S-04",
+          "heading": "IDEAS",
+          "bodyOriginal": "Are you striving for innovation and growth? We provide you with our knowledge pool, share market information, showcase alternative qualities and products, and confidently contribute to helping you achieve your goals. / No more guessing, give us a call.",
+          "zhSummary": "创新与增长支持：知识库、市场信息、替代品质与产品方案。CTA 与 S-03 完全重复。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "S-05",
+          "heading": "DIRECTORY LISTING",
+          "bodyOriginal": "Rhein Raw Material Preview - Official Version with Pricing - English",
+          "zhSummary": "目录清单标题 → Google Slides 嵌入（21 条 SKU，见 products）。",
+          "images": [],
+          "links": ["https://docs.google.com/presentation/d/1-_IgAdkU3E48dTG5kbeWuNr8Ie3uYWA5AJhUrjXMZuo/present"]
+        }
+      ],
+      "embeds": [
+        {
+          "type": "google-slides",
+          "purpose": "material preview with pricing (21 SKUs)",
+          "url": "https://docs.google.com/presentation/d/1-_IgAdkU3E48dTG5kbeWuNr8Ie3uYWA5AJhUrjXMZuo/present",
+          "embedUrl": "https://docs.google.com/presentation/d/1-_IgAdkU3E48dTG5kbeWuNr8Ie3uYWA5AJhUrjXMZuo/embed?loop=true&start=true",
+          "keep": true
+        },
+        {
+          "type": "google-calendar",
+          "purpose": "German public holiday calendar (zh-cn.german#holiday@group.v.calendar.google.com), mode=agenda",
+          "url": "https://www.google.com/calendar/embed?color=%2316a765&embed_style=WyJhdDplbWI6c3QiLCIjZTBlMGUwIiwiI2VkZWRlZCIsIiM0MTg0ZjMiLCJyb2JvdG8iLCIjNjM2MzYzIiw1MDAsIiNmZmYiXQo&eopt=0&mode=agenda&showCalendars=1&showPrint=0&showTz=0&src=zh-cn.german%23holiday@group.v.calendar.google.com",
+          "keep": false,
+          "reason": "template noise: holiday calendar unrelated to business; no event titles present in the HTML body"
+        },
+        {
+          "type": "google-form",
+          "purpose": "inquiry form (fields not capturable server-side)",
+          "url": "https://docs.google.com/forms/d/e/1FAIpQLSd_he0Voqe57Z_D8hD524Oys2PsZDTrMNh17aCN76ek4uLN9w/viewform",
+          "embedUrl": "https://docs.google.com/forms/d/e/1FAIpQLSd_he0Voqe57Z_D8hD524Oys2PsZDTrMNh17aCN76ek4uLN9w/viewform?embedded=true",
+          "keep": true
+        }
+      ]
+    },
+    {
+      "id": "pricing-strategy",
+      "url": "https://sites.google.com/view/rhein-molekul/pricing-strategy",
+      "title": "Pricing Strategy",
+      "httpStatus": 200,
+      "notes": "Six strategy blocks; no concrete price figures anywhere on the page.",
+      "sections": [
+        {
+          "id": "P-01",
+          "heading": "Title",
+          "bodyOriginal": "PRICING STRATEGY",
+          "zhSummary": "定价策略。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "P-02",
+          "heading": "Intro (1)",
+          "bodyOriginal": "At Rhein Molekül, we are committed to delivering premium products at highly competitive prices. Our streamlined organizational structure enables us to offer raw materials at exceptionally fair rates, enhancing your market presence and competitiveness.",
+          "zhSummary": "高端产品+极具竞争力价格；精简组织→极优价格。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "P-03",
+          "heading": "Intro (2)",
+          "bodyOriginal": "Recognizing that raw materials often represent a substantial portion of production costs in dietary supplements and health-related products, we invite you to take advantage of our Rhein Molekül Best Price concept. This strategic approach is designed to bolster your competitiveness and contribute to your success in the marketplace.",
+          "zhSummary": "原料占生产成本大头 →「Best Price」概念。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "P-04",
+          "heading": "DIRECT FACTORY SOURCING",
+          "bodyOriginal": "We source directly from the best producers worldwide, who offer the best price-performance ratio by far. This is one of the important foundations of our Rhein Molekül Best Price concept.",
+          "zhSummary": "全球直采最优性价比生产商。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfY1Pwztp6rRJ_oQ5qjVfDpnahtV-1xXFQnjnAdwBMVw2q0OS2FA11JzyvG3V51HE81zhXlFqtCIwcrE-WqxOM8H10wkRoIOTLYm7IGC8jYHofesbgYxjtWPCBEza9J6l9RL5euBpeu1ofXH_9vECsW9-Z0O8ZvdtudT3WHbJY6jFXhX2dRPy-Ii8csdxJXUhp28tDexE9sb9eixagJT31pGDWwze4VvmmLcgmWdAw=w1280"],
+          "links": []
+        },
+        {
+          "id": "P-05",
+          "heading": "IN-HOUSE WAREHOUSE",
+          "bodyOriginal": "We have control over our costs and have optimized all supply chain-related expenses, allowing us to pass on the cost savings to you.",
+          "zhSummary": "自有仓储；供应链费用优化并让利。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQckekWD6OM13PtY7xpiFgf9bGlOVhXhqYR3xXv9z4eTgR_fLnhi3REPIKFEKSV5K5XZqoEKAsAgVbZiZueWrTM6GvaLe5rMoRpMNN2u798VNYoFNc_O5w4aosqanlUbm5E_1jPRF_bAY5LCF5OK_-Hd0Tg4G5gdkK1tPM1UiUVonB0qT3AqVgvFs50UvIsoGRXwIVn_aJPoI37GljxTmcdsvN-S7aaGAPLthFHU=w1280"],
+          "links": []
+        },
+        {
+          "id": "P-06",
+          "heading": "FULLY AUTOMATED PROCESSES",
+          "bodyOriginal": "Our fully automated ERP system guarantees us streamlined structures, and we pass this advantage on to you.",
+          "zhSummary": "全自动 ERP → 精简结构让利。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQdFMMSQ_inmtPZBeWoPl_fBY0mSjw9cuO_LJ6sahxBQKbAtnex71dL3IDSXlGOT08cz_j30P70zprPAz6TPRlFavoNtZ_yFZVwz_iHF5pDyLIvCrkFpYkovh2UuCrWG5WDVEJCxSPabvWisRFkCYWUuLNHCoYjZhwvG-N1oHZzK64loKvy1qy2A3ybLLkjRqOTiQVPgCb_OpLADcvPVgeGV9kIX7jh5ghgH1J1o=w1280"],
+          "links": []
+        },
+        {
+          "id": "P-07",
+          "heading": "CONSIGNMENT STOCK",
+          "bodyOriginal": "Inform us of your annual requirements, and we will strive to obtain the best possible conditions for your raw materials and store the goods for you in our warehouse. You only pay for the quantity you retrieve. Save on better purchase prices and relieve your inventory costs.",
+          "zhSummary": "寄售库存：报年度需求→备货入库→按提取量付款。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfzdCyklO67NI2xiYyJBkh_UUZQ7KUCCCnw8jaqvOv_5xNoOVohkqk9K9oXtMR5MhCL1cFbyIWICBrHhRumzgHRB2i7XxCoF-b3oOukZbCWHd09E1HUnaUgRjf9Lvvy62ORSKGlJz_lQYe1yKcPn6i7if2VKuQfc8LeXg1Owd0ldQ-HwtgAb04Sdk78MaLkE8Zj4pweY_7X7WjhueNDvl06P44qji0Z_Bd3CpSwJNA=w1280"],
+          "links": []
+        },
+        {
+          "id": "P-08",
+          "heading": "TARGET PRICE CONCEPT",
+          "bodyOriginal": "Share with us your target price for desired raw materials. We will promptly search for and negotiate the best possible conditions with our producers to achieve your target price.",
+          "zhSummary": "目标价概念：客户给目标价→反向寻源议价。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfSF1o2r2yfs6Qbrut3GIWk4ZtjA5Lky4gxGlVbQ5l7p8yDWtOUq9HsF84SWK4FYqC8Go1zdfo1h-8Nzh9m_WloqgWZzHMtzXeU2D14meyOog_RyWpKN6J4Z1mzI1lY19J1QsL4Ci69r8t-PNfaTSbTGMA970o5RJJojPSfxG04Wf_IeBu7PqGFc3N_U6nLeChOjUn0EaVPHn3W0H8uVMDkl825v3FUKgrrmvY=w1280"],
+          "links": []
+        },
+        {
+          "id": "P-09",
+          "heading": "PHILOSOPHY (1)",
+          "bodyOriginal": "Our goal is to be the provider in the raw material market that offers high-quality, controlled goods, with fair and accurate pricing, and works with all our innovative power for our customers.",
+          "zhSummary": "目标：高品质可控货+公平准确价格。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQeWlixzGAThMB4eT_StdhpbTSm4J4zicbQZaCrnAlvio3Osc3cUN_ot_QwMrTpbwyo2yKE4x-QhWbH4vz9NUs7AJMTziXDzBYP0wdHnAJ9bCq2CtSzd7ao4yVqY_urix2xpjmItmLsRSnslvcvDnhilHSKZvgUHbc7W2f5c0KSpNq4Tu8tR5NzenspiVWifqes7BEswh6zDl0nExw8ZDGR1BTk5Kb7hMF9AWob0ic8=w1280"],
+          "links": []
+        },
+        {
+          "id": "P-10",
+          "heading": "PHILOSOPHY (2)",
+          "bodyOriginal": "In doing so, we ensure the Rhein Molekül quality that is so important to us. Because we want to promote fair and healthy end products and guarantee their safety.",
+          "zhSummary": "保证品质，推动公平健康的终端产品。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "P-11",
+          "heading": "PHILOSOPHY (3)",
+          "bodyOriginal": "Our price-performance ratio is right. Because we are streamlined and can adapt dynamically.",
+          "zhSummary": "性价比正确，因精简且可动态调整。",
+          "images": [],
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "marketplace",
+      "url": "https://sites.google.com/view/rhein-molekul/marketplace",
+      "title": "Marketplace",
+      "httpStatus": 200,
+      "notes": "Marketplace functions, the only textual certification list on the site, 4 collagen product blocks (titles only), private-label section with 5 benefits, and collagen dosage formats.",
+      "sections": [
+        {
+          "id": "M-01",
+          "heading": "Title",
+          "bodyOriginal": "MARKETPLACE / MARKETPLACE FUNCTIONS",
+          "zhSummary": "市场页。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-02",
+          "heading": "Marketplace intro",
+          "bodyOriginal": "DISCOVER HIGH-QUALITY RAW MATERIALS IN THE B2B AMOGR MARKETPLACE / In our Rhein Molekül Marketplace you will find a wide range of high quality raw materials. If you are looking for special raw materials or new qualities, you can also request these conveniently. We will search for the desired raw material for you and contact you immediately.",
+          "zhSummary": "B2B AMOGR 市场；可代客户寻源并即时联系。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQd8Gto33OJun6zjlqhCNF0lmVUIZ9keRVD6RdqS4iQ7c-VyZZFLdohI4dbtMAWAbEUey0Xs21Kk8oxZRmkXETXF6MLi9VBRP4S44dnuLJKCqnmNlgT2QRFRjd4IeItZQ7Br8fQZg8apZCIj5HDRzc5S7N2_0Ye-EvoFelT5yq3nIKt7g1pYlzVV-YLeTMEVZpM2CbrAjmSdnO6DKsn-6twkC6Cc8REQQKA7r4Ts=w1280"],
+          "links": []
+        },
+        {
+          "id": "M-03",
+          "heading": "SEARCH AND EXPLORE RAW MATERIALS",
+          "bodyOriginal": "You are looking for a specific raw material or want to browse product groups",
+          "zhSummary": "功能一：检索/浏览原料与产品组。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQeNAmFRW85RbOmgsuWybsp0_JaAtQqEtmxUBIDSn0GBueo-xs6gk0jAfDqmcfDWcUs5EsyuanHa3AqPZUS6yFi3G0YFxZxRQJ53504SbLAytJxW-J5Ezhl7Kaiuo81p_2M2daPB9oTwlDhK2gG7sqnWYw4z_cs8rhSYZhY7qZeETk-jbPXOJKdNTFTZlRrRv0UDrFbquF2i2KbPugaXYji_VJkX_4wV0G0VPG4bOGs=w1280"],
+          "links": []
+        },
+        {
+          "id": "M-04",
+          "heading": "REQUEST NEW RAW MATERIALS",
+          "bodyOriginal": "You are looking for special raw materials or new qualities, you can also request them conveniently, we will look for the desired raw material for you and contact you immediately",
+          "zhSummary": "功能二：提交新原料需求。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-05",
+          "heading": "RAW MATERIAL PREVIEW",
+          "bodyOriginal": "Rhein Raw Material Preview - Official Version with Pricing - English",
+          "zhSummary": "目录 Slides（同 /service，21 条 SKU）。",
+          "images": [],
+          "links": ["https://docs.google.com/presentation/d/1-_IgAdkU3E48dTG5kbeWuNr8Ie3uYWA5AJhUrjXMZuo/present"]
+        },
+        {
+          "id": "M-06",
+          "heading": "Certifications (text list)",
+          "bodyOriginal": "Our certifications encompass the following globally recognized standards and approvals: - U.S. Food and Drug Administration (FDA) - Halal Certification - ISO 22000:2005 – Food Safety Management System - ISO 9001:2008 – Quality Management System - ISO 14001 – Environmental Management System - OHSAS 18001 – Occupational Health and Safety Management System - HACCP – Hazard Analysis and Critical Control Points - SGS (Swiss General Society of Surveillance) – Product and System Certification. These accreditations underscore our unwavering commitment to safety, quality, and environmental stewardship across every stage of our operations.",
+          "zhSummary": "8 项认证（本站唯一文字版清单）；其中 3 项为过期版本、SGS 全称误译。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-07",
+          "heading": "Collagen product blocks",
+          "bodyOriginal": "MARINE COLLAGEN PEPTIDE / FISH COLLAGEN PEPTIDE / BOVINE COLLAGEN PEPTIDE / COLLAGEN TRIPEPTIDE",
+          "zhSummary": "4 个胶原产品（仅标题+图，无正文）。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQer9ARip78Fn5Rbq70XDk_VN51KgFx8OBWajBhukZEjCO_4WtHHiB92kSy1nWnUGgQsmq13HsllfUhhhu1zNMOf5j5HP9SCaqm7PoJhpagW1pwT-j1jHczspXDWVr5fBh4GBfCjF4pLvFXQg57BdOofmOPuXBMoAic2WFb-Ju73GgOmU83doUxGMSqHFY6RviK6F93w0p0o0Ybg4dJ1-k_wjD4l26CoL-SeEqRXgoI=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQexhkwahH0xsOOa-iyHRfLMFq1g_QtgQce8fxsfMJRoos8aQ19qMxaucv54ufN0sgEp27DmBMf3QuCQKiwfTSPWwBWd7mMt05bE6_vh8iKgo6dycIR4aBCZ4ZCrTTY7juzemih4f4P83zO-dT_Zvujs27wUfdT4QKbSxpJdgYgMBdwrS41IRYvjGe78msmplmv5yGB7s9G8QE-kZSudSfSbjEK4SXsVwvTI09Bmjnk=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfZAAYzsspLjDv4EMG-r4_VxPlFQQ5DTpweLnE8JSbb3qV2YgbNSL_vTCCEED7X9UsER7WBYABjyzxkVpVKrin1SdrEym3SnrpzEZZmKQ1NRlPtQwUXC0oz5CEjYcNv7Ntckiq9R7hW3lvwUadJHwN34bfvFDZKEnzLhe8GrRDdOn2ForZD0x8mhR3c-hQ1MfYNbm8WhT-z4ncHEUO8K_gHQ8oXFofFzSmoKeMEEl0=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQcHZeVeLS9vdZV7Fc14Zseqnp7A6zVNJewDS4r8C2WeAqdipm4UvFKBtHwvgq4UK6-Uts8V8gA7kJYSzwR5-WqpPIQ6M2LvZo34wli3mR0G9m6SM5C_bqp0n6-Ij8qG34AFhiB0Yt9r8Q2lXldwXi8No2SrpGN2WKFxCHzKuZZzOH0UmuP8bj7EldlpgvvA09U93T5n291IrBLzSk49Y7SL9lmHxGLcEO3jeAX8roc=w1280"],
+          "links": []
+        },
+        {
+          "id": "M-08",
+          "heading": "PRIVATE LABEL",
+          "bodyOriginal": "OPTIMIZE YOUR COSTS AND INNOVATE SWIFTLY WITH DIETARY SUPPLEMENTS UNDER YOUR OWN BRAND / Private labeling involves selecting existing product formulations developed by manufacturers and branding them with your own label. While the product itself isn't unique to your brand—since the same formulation may be offered to multiple companies, each marketing it under their own label—this model offers numerous advantages. Notably, startups, small businesses, retailers, and online sellers can benefit significantly from this approach.",
+          "zhSummary": "白标贴牌：选现成配方+自有品牌；适合初创/小企业/零售商/网店。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQdTcFuIvNexBFxzmInlLNq89vfa4I9vWOWlqlczz9iu0JMV7csKJmeQnGm7SqWN6egZ08qbh5wThr1FQIz-SbhBOjCCT4I45PAdT1ACA79AGU6ycvwxulHkF88mbdoGMGd1n_-NFprrbJ_pdtT2ml5WAnSE1za_Z3lIJ-e5QwkwduARwryGE6gFWX69IEhca38svsTy45RgYHySOMXCA666SW-ASAo_vnUbRe1N=w1280"],
+          "links": []
+        },
+        {
+          "id": "M-09",
+          "heading": "KEY BENEFITS · ADAPTED TO MARKET TRENDS",
+          "bodyOriginal": "Private labeling allows businesses to stay current with market trends by quickly adapting to changing consumer preferences. This flexibility enables companies to introduce new products or variations that align with the latest demands, giving them a competitive edge.",
+          "zhSummary": "优势：紧跟市场趋势、快速上新品。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-10",
+          "heading": "KEY BENEFITS · IDEAL FOR STARTUP COMPANIES",
+          "bodyOriginal": "Start-up companies can benefit from private labeling as it provides a cost-effective way to enter the market. By leveraging existing products and branding, start-ups can focus on building their brand presence and customer base without the complexities and high costs of product development.",
+          "zhSummary": "优势：低成本入市，聚焦品牌建设。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfKjpu0hLrOw3WvGuyv1TGI21ujWLdR4uQRRO0Yk5ZNMyK87tM_u90yEyJtQHon2_DZypsemQNekAFEHgvWYk7lCdpny8QyHq_up0YBUUJJwwi3y8Y6FlEmjBARofbJE63prsiuTd0rHDYeYz2H2lfUFCcFYrnDfJT9a1-Jkzc3eMrOEXDSWfDWKiURTIfq6S9Ne5AVi6Vpc6eBDD5cvmgrzVE9AwfsF63xG2Vq-60=w1280"],
+          "links": []
+        },
+        {
+          "id": "M-11",
+          "heading": "KEY BENEFITS · READY TO ORDER",
+          "bodyOriginal": "Private label products are pre-manufactured and ready for sale, eliminating the need for businesses to invest time and resources in product development. This allows companies to streamline their operations, reduce time-to-market, and concentrate on marketing and sales efforts.",
+          "zhSummary": "优势：现货可售，缩短上市时间。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-12",
+          "heading": "KEY BENEFITS · LOWER ORDER QUANTITY",
+          "bodyOriginal": "Private label products often come with lower minimum order quantities (MOQs) compared to creating custom products from scratch. This is particularly advantageous for smaller businesses or startups with limited budgets, as it reduces the financial risk associated with holding large inventories.",
+          "zhSummary": "优势：MOQ 更低，降低库存资金风险。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-13",
+          "heading": "KEY BENEFITS · FAST DELIVERY",
+          "bodyOriginal": "Private label products are usually readily available, leading to faster turnaround times. This is especially beneficial when responding to sudden increases in demand or when trying to quickly establish a product line. Fast delivery can contribute to improved customer satisfaction and loyalty.",
+          "zhSummary": "优势：交付快，应对需求突增。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-14",
+          "heading": "Collagen Peptides Meet Versatile Formats (intro)",
+          "bodyOriginal": "Collagen Peptides Meet Versatile Formats / In powder form, collagen peptides enable a wide range of gut-health solutions, seamlessly applied across functional beverages and dietary supplement formulations.",
+          "zhSummary": "标题：胶原肽的多元剂型；粉末形态→肠道健康方案。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfJ-_11nkE4GeLyyr5N29yG5YwVEnDzuz-bbVoGToRsi68t31kt_TjLgwsA6-jYIDxVIg9ZWdQnQRs5l5cnGCjOvHLNXD8hPheUk_LKvbLDxoWu22LWzurgn-Bi5djVOFmDwfcP57v-qAqVG6wqNwG979kVhlFCwFrI0VYTMh1IA40IfKUzcxIAdCZ1Mo_PLwvg9wdd8Ve9CclnSI9aFXyUjl6wQw6B0hDpw7tQ=w1280"],
+          "links": []
+        },
+        {
+          "id": "M-15",
+          "heading": "Format · effervescent tablets",
+          "bodyOriginal": "Formulate it into effervescent tablets: rapid reaction with pleasant tasting.",
+          "zhSummary": "起泡片：速溶、口感好。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-16",
+          "heading": "Format · sachets / stick packs",
+          "bodyOriginal": "Pack it into sachets or stick packs: easy to carry & store.",
+          "zhSummary": "条袋/小袋：便携易存。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-17",
+          "heading": "Format · ampules",
+          "bodyOriginal": "Bottle it up in ampules: like an espresso, your instant energy injection.",
+          "zhSummary": "安瓶：如浓缩咖啡般的即时能量。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-18",
+          "heading": "Format · soft gels",
+          "bodyOriginal": "Encapsulate it in soft gels: easily digested & fast acting.",
+          "zhSummary": "软胶囊：易消化、起效快。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "M-19",
+          "heading": "Format · capsules",
+          "bodyOriginal": "Fill it in capsules: so convenient to take in the old-fashioned way.",
+          "zhSummary": "硬胶囊：传统便捷。",
+          "images": [],
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "bolg",
+      "url": "https://sites.google.com/view/rhein-molekul/bolg",
+      "title": "Bolg",
+      "httpStatus": 200,
+      "notes": "Path is literally 'bolg'. Single long-form article: 30-Day Vegan Challenge. Markdown table source and TOC anchor text leak into the rendered copy.",
+      "sections": [
+        {
+          "id": "B-01",
+          "heading": "Article header",
+          "bodyOriginal": "BOLG / 30-Day Vegan Challenge: Scientific Review & Enterprise Case Study",
+          "zhSummary": "博客页（原文拼写 bolg）；文章：30 天纯素挑战科学综述+企业案例。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQdbF7CodzdLlVq2ojhFuGtADw7v-BT_VeaFTuLBjWPz0AROaOkHVWu5w5sKp3eCIN638isOKFbcnx8hSPcvbnpPBvE5ATbbCJaf7PS0JZtNQfaTkZcYIPiojXN6Gu9pjMFGGhI2UTsjti_IaoCoi7oJXhdH8u93sX9Y8qasv91btyo-LzvDiv26ZNOrpPzpZelqr07dF_pNGqGx1F-HXFYxAuxslU3ZSpFwjKichCU=w1280"],
+          "links": []
+        },
+        {
+          "id": "B-02",
+          "heading": "Lead",
+          "bodyOriginal": "To evaluate the comprehensive effects of a plant-based diet, a 30-day vegan challenge was conducted leading up to Thanksgiving. This article analyzes the experiment across five dimensions—DIGESTIVE ADAPTATION, NUTRITIONAL BALANCE, EXECUTION STRATEGY, CULINARY INNOVATION, and CONVENIENCE MANAGEMENT—and offers enterprise-level recommendations for healthy food, nutraceuticals, and dining service providers.",
+          "zhSummary": "感恩节前 30 天纯素挑战；五维度分析 + 企业级建议。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-03",
+          "heading": "Table of Contents",
+          "bodyOriginal": "1. Background & Objectives #background--objectives / 2. Five Key Findings #five-key-findings / 2.1 Digestive Adaptation Requires ≥ 3 Weeks / 2.2 \"Vegan\" ≠ \"Healthy\": Prioritize Whole Foods / 2.3 Systematic Workflow Drives Compliance / 2.4 Expanded Culinary Skills & Ingredient Variety / 2.5 Convenience Remains the Greatest Barrier / 3. Enterprise Applications & Marketing Recommendations / 4. Conclusion",
+          "zhSummary": "目录；锚点文本被直接印出。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-04",
+          "heading": "Background & Objectives",
+          "bodyOriginal": "This \"30-Day Vegan Challenge\" was launched by a wellness community to assess how a fully plant-based diet affects digestion, energy levels, skin condition, and overall well-being. The goal: provide real-world data for companies developing health foods, supplements, and foodservice offerings.",
+          "zhSummary": "健康社群发起；为健康食品/补充剂/餐饮企业提供实证数据。",
+          "images": ["https://sites.google.com/sitesv-images-rt/APXyLQfGBhNe50MfAVzchSRGHFlz5uOqdGZLs2uwsf-uHtNMppAxpeMcsD_zWJWdyB5CHoRK0YgziWmmOmYUwaKNjbiS59H2BNfGBNB0gLz3u46B-b27u-sTQFLFWh4YzuWHIre66AXFfqe-B5zJAW1mUenes3D-4LE_iQ4FYFHnCtZLSytJF9YhQqDKgzJD5SloyXwZkwkzcYCBCtP6yJrQhSNpGq0dym4VNac4TO_g=w1280"],
+          "links": []
+        },
+        {
+          "id": "B-05",
+          "heading": "2.1 Digestive Adaptation Requires ≥ 3 Weeks",
+          "bodyOriginal": "Observation: Initial two weeks often included mild bloating and changes in bowel habits; from week three onward, participants reported higher energy and less gastrointestinal discomfort. / Recommendation: Businesses promoting plant-based meal plans should encourage customers to commit to at least 21–28 days to allow the body to adjust.",
+          "zhSummary": "前两周轻度腹胀/排便变化；第三周起精力提升、肠胃不适减少；建议承诺 21–28 天。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-06",
+          "heading": "2.2 Vegan ≠ Healthy: Prioritize Whole Foods",
+          "bodyOriginal": "Misconception: A \"Vegan\" label alone doesn't guarantee balanced nutrition; many highly processed substitutes are high in salt or sugar. / Strategy: Highlight whole-food ingredients such as whole grains, legumes, nuts, and colorful produce. Display clear nutrition labels to show ample protein, vitamins, and minerals.",
+          "zhSummary": "纯素标签≠健康；强调全食物与清晰营养标签。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-07",
+          "heading": "2.3 Systematic Workflow Drives Compliance",
+          "bodyOriginal": "Challenge: Early stages often bring decision fatigue and cooking uncertainty. / Solution: Offer a \"Shopping → Simple Recipes → Prep Kits\" workflow. Online tutorials or community support (e.g., a vegan mentor) significantly increase adherence.",
+          "zhSummary": "决策疲劳→提供购物/简餐/备餐包流程 + 社群支持。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-08",
+          "heading": "2.4 Expanded Culinary Skills & Ingredient Variety",
+          "bodyOriginal": "Innovation: Participants explored tofu, tempeh, sprouted grains, and other new ingredients. / Nutritional Benefit: A more diverse ingredient palette led to improved antioxidant intake and balanced macronutrients.",
+          "zhSummary": "探索豆腐/天贝/发芽谷物；抗氧化摄入与宏量营养更均衡。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-09",
+          "heading": "2.5 Convenience Remains the Greatest Barrier",
+          "bodyOriginal": "Reality: Ready-to-eat vegan options are limited, and quality varies. Travel exacerbates difficulty. / Opportunity: Develop portable, high-protein vegan snack lines and frozen or freeze-dried meal entrees for on-the-go consumers.",
+          "zhSummary": "即食纯素选择少且质量不稳；机会：便携高蛋白零食、冷冻/冻干主餐。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-10",
+          "heading": "3. Enterprise Applications & Marketing Recommendations",
+          "bodyOriginal": "| Dimension | Recommendation | | Digestive Adaptation | Introduce \"21–28-Day Vegan Starter Kits\" with tailored meal plans and FAQs. | | Whole-Food Emphasis | Label products \"Whole-Food Certified\" and highlight unprocessed ingredients. | | Meal-Prep Solutions | Launch plant-based prep kits bundled with quick-cook recipes and video guides. | | Product Innovation | Formulate diverse textures and flavors using legumes, grains, and seeds. | | Convenience Products | Offer frozen or shelf-stable vegan meals and snacks optimized for busy lifestyles. | These strategies can help health-food brands, supplement manufacturers, and foodservice operators differentiate themselves and meet consumer demands for nutrition, convenience, and taste.",
+          "zhSummary": "5 条企业应用建议（起步套装/全食物认证/备餐包/产品创新/便利品）。markdown 表格源码被直接渲染。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "B-11",
+          "heading": "4. Conclusion",
+          "bodyOriginal": "The 30-day vegan challenge demonstrates that a structured plan, nutrient-dense whole foods, and community support can transform a restrictive perception of veganism into a manageable, creative diet. Brands leveraging these insights can develop premium plant-based products and services, driving growth in the sustainable health market. This case study is published on a Google Sites–powered corporate website, designed to provide actionable insights and inspiration for decision-makers in the health food and nutraceutical industries.",
+          "zhSummary": "结论：结构化计划+全食物+社群支持可转化纯素的「限制感」；品牌可据此开发高端植物基产品。",
+          "images": [],
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "home-duplicate",
+      "url": "https://sites.google.com/view/rhein-molekul/home",
+      "title": "Home",
+      "httpStatus": 200,
+      "notes": "Byte-for-byte same visible copy as the root page (only HTML bytes differ). Merge / 301 to / during migration.",
+      "sections": [],
+      "duplicateOf": "home"
+    },
+    {
+      "id": "privacy-policy",
+      "url": "https://sites.google.com/view/rhein-molekul/privacy-policy",
+      "title": "Privacy Policy",
+      "httpStatus": 200,
+      "notes": "Linked from every page footer but not in the requested page list. Captured for legal reference: GDPR + PIPL, B2B-only stance, DPO contact info@amogr.com, Google Analytics 26-month retention.",
+      "sections": [
+        {
+          "id": "PP-01",
+          "heading": "Header",
+          "bodyOriginal": "Privacy Policy / Effective Date: August 1, 2025 / Published by: Rhein (Xiamen) Molekül Biotech Inc.",
+          "zhSummary": "生效日 2025-08-01；发布主体 Rhein (Xiamen) Molekül Biotech Inc.",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "PP-02",
+          "heading": "B2B-only scope",
+          "bodyOriginal": "At Rhein Molekül, we only accept inquiries and communication from individuals representing legal entities such as registered companies, universities, institutes, or organizations in the fields of science, healthcare, and technology. We do not accept inquiries or orders from private individuals.",
+          "zhSummary": "只接受法人/机构询盘，不接受个人下单（重要合规口径）。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "PP-03",
+          "heading": "Data controller",
+          "bodyOriginal": "Rhein (Xiamen) Molekül Biotech Inc. Xiamen Torch Hi-tech Industrial Development Zone Huli District, Xiamen, China / Tel: +86 0592-556 5505 / Email: info@amogr.com",
+          "zhSummary": "数据控制者地址与联系方式（地址带空格，与页脚不同）。",
+          "images": [],
+          "links": []
+        },
+        {
+          "id": "PP-04",
+          "heading": "Legal basis",
+          "bodyOriginal": "We process your data in accordance with the EU General Data Protection Regulation (GDPR) and, where applicable, China's Personal Information Protection Law (PIPL) and other relevant national data privacy legislation.",
+          "zhSummary": "适用 GDPR + 中国 PIPL。",
+          "images": [],
+          "links": []
+        }
+      ]
+    }
+  ],
+
+  "siteWide": {
+    "navItems": ["Home", "About", "Pricing Strategy", "Marketplace", "Bolg", "Service"],
+    "footerCompanyBlurb": "Rhein Molekül is a leading molecular biotechnology company dedicated to the research and production of high-quality natural ingredients. We serve a wide range of industries, including dietary supplements, food and beverages, cosmetics, pharmaceuticals, pet food, and animal feed, by providing premium, sustainably sourced raw materials.",
+    "footerLegalName": "RHEIN (XIAMEN) MOLEKÜL BIOTECH INC",
+    "footerPhone": "+86 0592-556-5505",
+    "footerWhatsapp": "+86 150-6066-6902",
+    "footerEmails": ["INFO@AMOGR.COM", "LAMBERT@AMOGR.COM"],
+    "footerAddress": "Xiamen Torch Hi-tech Industrial Development ZoneHuli District, Xiamen",
+    "copyright": "©2023-2026 Rhein (Xiamen) Molekül Biotech Inc, All Rights Reserved",
+    "headerLogoImage": "https://sites.google.com/sitesv-images-rt/APXyLQeOMZU0rzE89I14e4t0nJwcJsBYwZkz_EPODscO7CxbyITyCYUvW1voKQcXIsrYYO3pPTPSUTY6DN0zdxFyUzhe2A8cX8r07oO-c37YixPnN85S1qvJBfpwIoa-eqo3vCVokutb8c8QBVFyEz9rYh6u8crgkcgK7757aWZEXacxqUSGdtpoHJvTVHQJ=w16383",
+    "footerSocialImages": ["https://sites.google.com/sitesv-images-rt/APXyLQedZXvIqKX1X97g7npYWNjEIQDXq_RAZslVcmtxC8HsDsuin6C-C91T79X447tA2xYi0COwc1vSDKob5mBFJAMgxio7zIm2FExYPrEDeswmhKObrdqm8mVzyltWnd3dQvdsFAn8IrRmWulnSgxhfEY7xU7VnzXTYtVKeFG2YUwrtJahzvQ1FgNmF9zLN788CAiMIWW05tWl6QtYrgTG", "https://sites.google.com/sitesv-images-rt/APXyLQcNATdTdwkWn6bJnP-QIPVVB6hmx8yflOEzl9C0rtGxRT02rE9fu-x7vwU5-w--UrrnH2tCPumb2v6x27nUZqPtj3rEfIMMBlUE8yELHgtaurjsF-o-rPJsnCxFCxd0VWkz32k-LFZT-lXNR7fQuiX_950YjHOAv8A1LgKE7hJ577qf8RccRnlR9Y_X5fmsgn-uJbwDI2QbYMjy_4ON", "https://sites.google.com/sitesv-images-rt/APXyLQdVsmLIio-SbIlQkdQNh3_UJaX6xpHGIEbtBY0EYZSsf8J32dRt8KeZR5LONiRYBB4gn6r2nfrcPOp_y6Jy8ZlaREiqJpUwWZddronSsridgXC6zhOrYhTRK4AFTAUTBwVNQjIHtoJDFX6DEYXhHalMvvgu6KYy6OwBlLuhMwx-kNQ579cu2gdkkC3ckYcYvPqmDLGQALvww3noRZuq", "https://sites.google.com/sitesv-images-rt/APXyLQfilTRFxAm5YpANTTqVlkPefH3bEH6nyWDyEBnKw1ezuMwAFP4ysWW4l6J0582NkESiNAFiOIcHWTy_W6EKs5py1Bbomr9t_6FEJWb8wfF18yyE42zsFPVoedcAtdgbDgVaVfGNvUWEiQKAvriLK5x1k39i1zzL3H2VqvHA4MRM0vROn46M2irXLIOq9kqQDjoRvIWWdWJNSq98WA"],
+    "googleSitesChromeToDrop": ["Search this site", "Embedded Files", "Skip to main content", "Skip to navigation", "Google Sites", "Report abuse", "Page details", "Page updated"]
+  },
+
+  "company": {
+    "legalName": "RHEIN (XIAMEN) MOLEKÜL BIOTECH INC",
+    "legalNameVariants": [
+      "RHEIN (XIAMEN) MOLEKÜL BIOTECH INC",
+      "Rhein (Xiamen) Molekül Biotech Inc",
+      "Rhein (Xiamen) Molekül Biotech Inc.",
+      "RHEIN MOLEKÜL BIOTECH INC",
+      "莱茵（厦门）分子生物科技有限公司"
+    ],
+    "brandName": "Rhein Molekül",
+    "brandNameZh": "莱茵分子",
+    "taglineEn": "Biologically Active Peptides and Polysaccharides Solution Smart Manufacturer",
+    "taglineZh": "生物活性多肽和多糖解决方案智造商",
+    "positioning": "DIETARY SUPPLEMENT RAW MATERIAL SUPPLY | PREMIUM NATURAL BIOACTIVE PEPTIDES",
+    "phone": "+86 0592-556-5505",
+    "phoneSlides": "0592-556-5505",
+    "whatsapp": "+86 150-6066-6902",
+    "whatsappLink": "https://wa.me/c/8615060666902",
+    "email": "info@amogr.com",
+    "emails": ["INFO@AMOGR.COM", "LAMBERT@AMOGR.COM", "Info@amogr.com", "info@amogr.com"],
+    "linkedin": "https://www.linkedin.com/company/rheinmolekul/",
+    "linkedinPersonal": "https://www.linkedin.com/in/stillschweigen/",
+    "pinterest": "https://de.pinterest.com/RheinMolekul/",
+    "supplierProfile": "https://leroma.de/en/supplier-profile/sellerId/seller1699.html",
+    "websites": ["www.aomgr.com", "store.amoge.com", "www.amogr.com (email domain)"],
+    "address": {
+      "short": "Zone Huli District, Xiamen CN",
+      "footer": "Xiamen Torch Hi-tech Industrial Development ZoneHuli District, Xiamen",
+      "privacyPolicy": "Xiamen Torch Hi-tech Industrial Development Zone Huli District, Xiamen, China",
+      "fullFromSlides": "No. 11-1, East Torch Road, Torch Hi-tech Zone Entrepreneurship Park, Huli District, Xiamen CN",
+      "germany": "Alte Falterstraße 24, 65933 Frankfurt am Main, Germany"
+    },
+    "industriesServed": ["dietary supplements", "food and beverages", "cosmetics", "pharmaceuticals", "pet food", "animal feed"],
+    "marketplace": "B2B AMOGR MARKETPLACE",
+    "mapInfo": {
+      "xiamen": {
+        "label": "XIAMEN CHINA",
+        "coordinates": { "lat": 24.516987, "lng": 118.130992 },
+        "embedQuery": "24.516987,118.130992+(无标题的位置)",
+        "embedLl": "24.51712,118.130885",
+        "zoom": 17,
+        "note": "map pin is labelled 无标题的位置 (untitled location) — no readable street address"
+      },
+      "frankfurt": {
+        "label": "FRANKFURT AM MAIN",
+        "coordinates": { "lat": 50.093676, "lng": 8.607032 },
+        "embedQuery": "Alte Falterstraße 24, 65933 Frankfurt am Main",
+        "embedLl": "50.093676,8.607032",
+        "zoom": 16
+      }
+    },
+    "certificationStatement": "More than just promises, you can trust us by certifications. Our prestigious certifications have gradually evolved into an unwavering commitment."
+  },
+
+  "certifications": [
+    { "name": "U.S. Food and Drug Administration (FDA)", "rawName": "U.S. Food and Drug Administration (FDA)", "type": "regulator", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null, "note": "listed in text; FDA is a regulator, not a certification body — wording needs review" },
+    { "name": "Halal Certification", "rawName": "Halal Certification", "type": "certification", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null },
+    { "name": "ISO 22000:2005 – Food Safety Management System", "rawName": "ISO 22000:2005 – Food Safety Management System", "type": "certification", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null, "note": "superseded revision (current: ISO 22000:2018)" },
+    { "name": "ISO 9001:2008 – Quality Management System", "rawName": "ISO 9001:2008 – Quality Management System", "type": "certification", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null, "note": "superseded revision (current: ISO 9001:2015)" },
+    { "name": "ISO 14001 – Environmental Management System", "rawName": "ISO 14001 – Environmental Management System", "type": "certification", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null },
+    { "name": "OHSAS 18001 – Occupational Health and Safety Management System", "rawName": "OHSAS 18001 – Occupational Health and Safety Management System", "type": "certification", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null, "note": "withdrawn standard (replaced by ISO 45001)" },
+    { "name": "HACCP – Hazard Analysis and Critical Control Points", "rawName": "HACCP – Hazard Analysis and Critical Control Points", "type": "certification", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null },
+    { "name": "SGS – Product and System Certification", "rawName": "SGS (Swiss General Society of Surveillance) – Product and System Certification", "type": "certification", "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace", "badgeImageUrl": null, "note": "company name mistranslated; correct is Société Générale de Surveillance" }
+  ],
+
+  "certificationBadgeImages": [
+    { "id": "about#70", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeINqnmuLWWLRngnMuKJsgvLiTD7QQvksT3B31E8678Bq5bxTlBzPzXVQ0WorN8uhwetEvbjDo0CnDQvUeg1e-6noCkzDwCfDUKL0D9sb04DDlTzRYb3HsYR9khkydZVubQd5g_xid5r0GkyxGuDcGURNo2mbqNbwdNCBRu91XkzJSlt5noI6gX-O6R4CWD4NBOVTPFm9Ag6-GoIa1O9Khn0yILO7RL0Rqz48gDtc0=w1280" },
+    { "id": "about#71", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQcgILNS8Pkkg_NXvuP8Opo1XpB0V3am5A94BHTDK4Q8F242jRIwKn9Fm6pntQ2NI6MtWrWdCJqi8oDZczsp-tWtWDKmU20uGYJ-PWEguiHDIjWEt9tARa-lXH_QDbdsh-C3h5skvfqQlYxGX-JMYA4qjpKammhltFWYIJywzLrvOT6ec5rg3BOPNg06lEI76znu_aoFxj6dizY2tHwOXnDpWRZZcoesjn5cSux4=w1280" },
+    { "id": "about#72", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfR1EPx8u-6LpdA9G6cdeKAozp5BeenCRDNhad-AI1qKo1AWVvpldHq1BE4uJlki_s4tkwUR64D40m6fdBp16iJJNqKUzVJlzoEqIskiXIAsHUylR6tt3kS5TkDUVDE0mAh4pF6Tlblzb5_MA-Gm6AsuVfBSGDb-WF6hoOovYu5g_yvLaY6JDR2Wm47h80h1dZfFzPjtRSoJqy3pjG0Op03Z3235YUJW441J-TwZok=w1280" },
+    { "id": "about#73", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfJwKBOkv6mlawj-Sya2Ml9ypyV1sONWcx-WKZC6a-pQIOVF3W0YjSZeKcp_IhQIctGyEn8CEi1X16uGr7wwEP-Ul_e50gTMJdbChng_gN87sJFsFO6dZO9zMwEO4cVvkp0AAcFPUPd20g7Yyc4lTiZ4pEXKSM23RJCVHUZ9JqLrc--kJ2vomgP25ISu9aVh1vOW14TbhUzpP_Ey-8Efb6KbCuWOzeS_VolmawK=w1280" },
+    { "id": "about#74", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQda5Qyq2AWUZo7b_SgRG1idLimWhykVPcpJ9uInNq1oDvEthtpTdkAA9Aqv92fmFJDsYRM1lsVah65nyradVPk7Y3TCqrFHpqxBOl-D8DNTfwbQKHZzyytKRzbnWGfNY84Xz3bMifVTXumKsETbI50rgs8yPq-HgXlkZmbipuYPY2vbaC5FC4-jhHWqP6SFssDF0pgFquJxelR4S9U9nb-4jjvuHJHRvUVzQb0J=w1280" },
+    { "id": "about#75", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQe_As01La9eK7E-PRSr0APoDU1IjOMMHszgifRWJo4imEL4SV7GsDRCSHinUrpWRjneWKJj0Pl63Le2JMfUZzeMVJvw6m5kD5C0pjuEZtqPH0LfxWQY4rs4tlJMa31899xzlk032GH7KySWADM5NzwYjPhNACQ0AUbP-er1Jd6BraoFU7ehk2bpxf4RKITxc8E7TYE2sLoxIoyxerpKdWt1IhMZgX5rcITVXiv69WY=w1280" }
+  ],
+
+  "partners": [
+    { "index": 1, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQdq4OPwDVsUwecLN1PrWSFPKXio1SRsXr9crkWCJo5e-Vt9hJcwyWM9ivfl1GJ-dLcAQNq90G3qBRRC9592swvYveqpUH00LKErDHJC42XZEDvs7O2LRAbL2ISiwOUNiQ1213QXx4vQzJRgr_3BUYA2yMRAlaEbFnGfHenWZbjVxRSKk1EUNMAh3v95ggKHzt7M4aNQeC3WhCFq3zwUBm7PCa0i_mg9MnsS74nx=w1280", "note": "no alt text, no link — needs manual identification" },
+    { "index": 2, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQdgNls35tGGt2wmVV9OgJH5z4ZGjUC8S6BGmDD-2N0ixfgBtAzA2yo1crFeozsPli5S6nvGmSYmVW0Zq2oHnXJqb7Zh1qknH_Lumb1gKdrxC7haFRsAWVaSr1rsNZtVfdX5lrXV9pTgmBnlO0I_OiblkqCkMMLFJaHbZu26rI6snE7Z-I6Ey_AkHo39cY1dkBt-33z_dgAF4oCx-sU3BhOSXyAQznaQyh_ziXjwWik=w1280", "note": "no alt text, no link" },
+    { "index": 3, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQecXrhGsIQmTktw8eYYCK1jILYlp6U1WIRaSt8oLdFTYFW6jlwDWfSOKRBBvU5A5uP3IlS5Pkr4nKIJXZeDnpOayky-AxjEswgJr-V1VF4DYXNdnCyogP0j87tZ1YnfSues1S7ZP9EMXE7ARiC0GH_GhKb5y7yHJpUI1Rf-BAxdXYKMut84CJaBkU03qv1D3GFBzFhMjiTMP-9sG5ZTTYp7nOweCNf6fldP0cy_=w1280", "note": "no alt text, no link" },
+    { "index": 4, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQeV-3jzAaJHSlTVc7Hpe5iPIxRoAGfHVnws2vwjIUZj3gipnNurNenVu29PEN2Uh2NoaB9svg1Nlc8hZ3jioAqso2GHWI6whckj_sfMdx-mQzBh2FrF4aIbNgK74D_s31tdZjt0NdHO1aabb9_N7laMWeN643TyKJ3_pBFzWWk76jmE0JVq8smnOncvfUcXtUBqpGyCdZncph0dyG7RZuyoarARGjRi5KzYDDSjaBk=w1280", "note": "no alt text, no link" },
+    { "index": 5, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQfrMKbfy2y_pmu0YgV6_KFR4siPozvZ9Z3uqNu7pytWIOBlA7EpiIeA_I6zL_7CMP3gX39Ynlc88n0SwlkR937WHgb8gEwG8ivghiTVltDIjbKU9KLv8EmSof_JbGTL_JBapzUCBKgs67toz779aD2txcSlaL9aFZ2oIPkHKpzOLfwT3-EdOhRoGGfknSDm56TrvkGNTigsl2hlgwE8t2py2iXBdCkQf2AmUaQ4=w1280", "note": "no alt text, no link" },
+    { "index": 6, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQdZYjkrKe5NLL8lRkJDD-gTd9sV-NEOeakZam95yIR5N6ttVRETh5fLEQ_socD6-z413eTy3DqKgYkJMZ6G8dzdUNQp3qjvlhR0B7rgTR4wiAjinXErzMeGIUSRuw4GNZOVeUHtXo6eCMO4MA_oFMpJVu5f6-onsy0IRMPbtffb0wa8Md8ZjVwxgrXcYG9RAgKc7_S8v6dJb5hU2F_Un49Wwr4fsA6HMKu576gv9Ak=w1280", "note": "no alt text, no link" },
+    { "index": 7, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQexF1WNjjwSfin1CrTZ-6v-AxEBSSqskH2HZr36UMjmYv-AtETkzP1Xned9RykyyWXEVtMX6W1CGiNMnLfuvfNw0vdcq4nqSue1XHnmSI7D-GAU9Ck0rE1il3l3l87h7YqMons0822LQ2fMecomFbYAgb4A3JUU5TG8GqhZ3Lny2xrONNgYoepMub-NJohhWw3hXb_qLZ_zz0I7-81xs1KzitVKY574h23jlU3I=w1280", "note": "no alt text, no link" },
+    { "index": 8, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQdMFztWgzSeSxlcbnaER1jo_qnYGBe_Cv8F-4KVAm2RLFtaQGmnyxaQ50voKgZrYP0ugJ5A_Avq3VbE8kvOVv1S2ImbRsr8QlrhOwwYWGwNdiy88fCOLIu2yzy9d03sIxgxHWmO8KAgV3wTNdhq7TMSt3XWdy7gYcf8EaeTDiEf9gIeUrd9yL5eOqdRrc0JVStofPO1PFEJh_fjsykF2q8j3klNKpxCoIn_PX4uh8o=w1280", "note": "no alt text, no link" },
+    { "index": 9, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQeJqJMDOLbMJ7HiAVjrLKs8nQiHKtIxzsn01jRuJ6qMZAYxzH5bL1Sp9UPCSuEcVSOr7SaIeFhvWBkkqlns-NiqjaHzXpVOOJsHZ-jo3qyES5sZ-ecHOQtyW2WfQ1UHp1O6SwKALiAXlhTvIwKt5HdGqnat89itOTYMc51Wi6JhPdfGWHoPHykEbTkJeT9gnXHaSgACKiebiamqjXMHcta8jk6eki30526x7Ob2yrI=w1280", "note": "no alt text, no link" },
+    { "index": 10, "name": null, "rawName": null, "page": "about", "section": "OUR PARTNER", "logoUrl": "https://sites.google.com/sitesv-images-rt/APXyLQeBjuxPpWwjTjFLqzwhRX1jYOaYAz5HIVH23E1MSxlH9pm04xzJncffsa3cHJbFHMNt6vwf8YNlL9vjrSAiilXwJEeZB6Z3S7g3WBOcJ_iYshiH5awmp5b7OcEr9F8_-cAK5pLbEBrGKx1MLTMns1B4HCjl8yd6N7DpA7fxApvRWDvd67YPn6GzfVRURJiPS4b6bkLTM4_7sKodjIlBuEwslbvc5TLk_-BAxuzdAQY=w1280", "note": "no alt text, no link" }
+  ],
+
+  "contacts": [
+    { "type": "phone", "label": "TELEPHONE", "value": "+86 0592-556-5505", "raw": "+86 0592-556-5505", "page": "home/about/footer" },
+    { "type": "whatsapp", "label": "WHATSAPP", "value": "+86 150-6066-6902", "raw": "+86 150-6066-6902", "url": "https://wa.me/c/8615060666902" },
+    { "type": "email", "label": "E-MAIL", "value": "info@amogr.com", "raw": "Info@amogr.com / INFO@AMOGR.COM" },
+    { "type": "email", "label": "E-MAIL", "value": "lambert@amogr.com", "raw": "LAMBERT@AMOGR.COM" },
+    { "type": "address", "label": "ADDRESS", "value": "Xiamen Torch Hi-tech Industrial Development Zone, Huli District, Xiamen, China", "raw": "Xiamen Torch Hi-tech Industrial Development ZoneHuli District, Xiamen" },
+    { "type": "linkedin", "label": "LinkedIn", "value": "rheinmolekul", "url": "https://www.linkedin.com/company/rheinmolekul/" },
+    { "type": "linkedin-personal", "label": "LinkedIn (person)", "value": "stillschweigen", "url": "https://www.linkedin.com/in/stillschweigen/" },
+    { "type": "pinterest", "label": "Pinterest", "value": "RheinMolekul", "url": "https://de.pinterest.com/RheinMolekul/" }
+  ],
+
+  "products": [
+    {
+      "id": "collagen-peptide",
+      "name": "Collagen Peptide",
+      "slug": "collagen-peptide",
+      "rawName": "COLLAGEN PEPTIDE",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul",
+      "rawText": "COLLAGEN PEPTIDE",
+      "rawMaterial": null,
+      "process": null,
+      "keyComponents": null,
+      "keyClaims": [],
+      "recommendedDosage": null,
+      "moq": null,
+      "price": null,
+      "research": null,
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQee96vLr1_-81swpJz5Fxslpl6z3c0luPELDL0pkRWP6LbXlWNuvUdwWWeOgFTfP0JjoGQ9VnMWL5W_XQA04A3jVfRP9HxJXgbvt0nvDamFdwxbajGcSSUDIzAY8WI7PUqfXAX5lThOyEhNHeUhJfs-9vZZZfgMMDHWUwSd1PGUALgzZdGUM8FZReSz42UljfoUjlg3OoaJ2mrRZOg1o76l9nULiwzldcebtuYIZGA=w1280"],
+      "sources": ["home"],
+      "note": "Heading only, no body copy on the legacy site."
+    },
+    {
+      "id": "bovine-collagen-peptide",
+      "name": "Bovine Collagen Peptide",
+      "slug": "bovine-collagen-peptide",
+      "rawName": "BOVINE COLLAGEN PEPTIDE / Bovine Collagen Peptides",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul",
+      "rawText": "Bovine collagen peptide is extracted via enzymatic hydrolysis from naturally raised bovine bones. This process breaks down large collagen molecules into small peptides, improving protein absorption. It is rich in 18 essential amino acids, collagen, chondroitin, B vitamins, as well as key minerals like calcium, phosphorus, and iron.",
+      "rawMaterial": "naturally raised bovine bones",
+      "process": "enzymatic hydrolysis",
+      "keyComponents": "18 essential amino acids, collagen, chondroitin, B vitamins, calcium, phosphorus, iron",
+      "keyClaims": ["Improve skin", "Increase bone density", "Enhance immune function", "Increase muscle strength"],
+      "characteristics": "Low molecular weight, easy absorption, high solubility, good stability",
+      "recommendedDosage": "3-15g/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Joint animal experiments with the Faculty of Medicine at the University of Tokyo confirm the promotion of wound healing and improvement in osteoporosis.",
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQdqYUP63UmkM8M4w1XViXiQwNU-r8I98zYZTcxrtgUAsruVwTUhGI-ss70p_zTwdCnqOB0IHW1L-LW-1aVR6rU0kc4M8fKUl4kdrPrNmAnpAl8jzh5dlInxwIP6p_M8S5Orx0m_w-Uuy7gfUoZYEfCgrtPZc_pVI_F8ingmRqn52EH5v7HL-l3Lp45kN-GJLodoe0guQVuEJozUrEo6slUmir5PE-ks4PCWJuOn800=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfTDuibwkZpZguzZ07YPUGainfLvXg6RfNJiIwHrnFqxg4AYdWznrMZvdb3w6fUuxJOLx4lRijbWss2hJx2pJ94r_ji9RT9pvecGGKAg1J4KRzo-Vu87UTPA0zaP-w3wrCBpM93Xaon0pCcb_hh90bFbU2MwDkn6FP_nLoiFa15s3FDPzB7UkqWX21omn59nk0iqtRIPFVXPRH1jyNbbb1AlCenLuR4BkAx-As2VJM=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfZAAYzsspLjDv4EMG-r4_VxPlFQQ5DTpweLnE8JSbb3qV2YgbNSL_vTCCEED7X9UsER7WBYABjyzxkVpVKrin1SdrEym3SnrpzEZZmKQ1NRlPtQwUXC0oz5CEjYcNv7Ntckiq9R7hW3lvwUadJHwN34bfvFDZKEnzLhe8GrRDdOn2ForZD0x8mhR3c-hQ1MfYNbm8WhT-z4ncHEUO8K_gHQ8oXFofFzSmoKeMEEl0=w1280"],
+      "sources": ["home", "marketplace", "slides#6"]
+    },
+    {
+      "id": "collagen-tripeptide",
+      "name": "Collagen Tripeptide",
+      "slug": "collagen-tripeptide",
+      "rawName": "COLLAGEN TRIPEPTIDE / Collagen Tripeptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul",
+      "rawText": "Collagen Tripeptides, derived from natural sources such as fish scales, fish skin, and fish bones, is a type of low. molecular-weight peptide. They constitute a vital component of the skin, containing essential amino acids like proline and hydroxyproline --crucial building blocks of collagen protein. Collagen Tripeptides hold the potential to enhance skin health and elasticity",
+      "rawMaterial": "fish scales, fish skin, fish bones",
+      "process": null,
+      "keyComponents": "proline, hydroxyproline; molecular weight <500 Dal; high hydroxyproline content",
+      "keyClaims": ["Whitening", "moisturizing", "anti-aging", "anti-wrinkle", "Promote hair growth", "Healthy nail gloss", "Breast enhancement / firmness"],
+      "characteristics": "High stability; molecular weight <500 Dal, rapid absorption",
+      "recommendedDosage": "3-10g/天",
+      "moq": "<50kg",
+      "price": null,
+      "research": "The Effect of Collagen Tripeptide on Melanin Synthesis in B16 Melanoma Cells - \"Chinese Journal of Aesthetic Medicine\"",
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQfOPQBPUmjNedmljNNxWowuBnWEblOtMxtEVtT70neZ1HpIW5_kT17CrfOwp4nuCke5n4u7_rDheOQ_j9jszYq-b5klJLoi2UP4WKtCe1z2Gg9b4A-QYa2ncMjmXBDtse4gfMlTVJuZcApqikq82l84wSCuvA68JGieagC5LX1rGhS9Zj42ZrCqJQHEaoQJcEj16j_6nm7yYyuKaV420fzRZxZjBkI5oF-4kVtK=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQcHZeVeLS9vdZV7Fc14Zseqnp7A6zVNJewDS4r8C2WeAqdipm4UvFKBtHwvgq4UK6-Uts8V8gA7kJYSzwR5-WqpPIQ6M2LvZo34wli3mR0G9m6SM5C_bqp0n6-Ij8qG34AFhiB0Yt9r8Q2lXldwXi8No2SrpGN2WKFxCHzKuZZzOH0UmuP8bj7EldlpgvvA09U93T5n291IrBLzSk49Y7SL9lmHxGLcEO3jeAX8roc=w1280"],
+      "sources": ["home", "marketplace", "slides#12"]
+    },
+    {
+      "id": "sea-cucumber-peptide",
+      "name": "Sea Cucumber Peptide",
+      "slug": "sea-cucumber-peptide",
+      "rawName": "SEA CUCUMBER PEPTIDE / Sea Cucumber Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul",
+      "rawText": "Oyster, commonly known as \"oyster\" or \"sea oyster,\" belongs to the mollusk category and is the largest cultivated bivalve mollusk worldwide. Oysters contain abundant proteins (40% ~ 60%), glycogen (10% ~ 40%), vitamins, taurine, and trace elements. lt has earned the moniker of\"Sea Milk\" due to its rich nutritional content",
+      "rawMaterial": "sea cucumber (heading) but body copy describes oyster — content mismatch flagged",
+      "process": null,
+      "keyComponents": "low molecular weight; good solubility; stability and flowability",
+      "keyClaims": ["Anti-fatigue", "Enhance immune function"],
+      "characteristics": "Low molecular weight, easy absorption, good solubility, stability and flowability",
+      "recommendedDosage": "0.5-6g/天",
+      "moq": "<100kg",
+      "price": null,
+      "research": "Stability and Mobility of Li Yong, Faculty of Medicine, Peking University",
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQcvtNP4sHAToiTuz74W7Bgwmm8NiOaz5eADfEjNBGbe6g5zDhDyO2-HhV5KVZDX5GbgL6tnmun9xoE-KvlumPsEOOSzRz4Hf6zYfYTT_Lq71EyRnLzEGzQIiZNhqF143NSOyYWxDs7Vf9yL4xOVGjtuTc8ipCK3qcStyLJgNxQ4SJjlm4bWmeXJ3YDeD4RtNIjLwHECYmpuGDcbbctd2njyzHjwdmrlHXO4Mqolk7U=w1280"],
+      "sources": ["home", "slides#11"],
+      "originalTextError": "H-14: heading says Sea Cucumber, paragraph is about Oyster; 'lt' should be 'It'; paragraph ends without punctuation"
+    },
+    {
+      "id": "soy-peptide",
+      "name": "Soy Peptide",
+      "slug": "soy-peptide",
+      "rawName": "SOY PEPTIDE / Soy Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul",
+      "rawText": "Non-genetically modified soybeans are chosen as the raw material; it presents as a light yellow, uniformly fine powder. It possesses excellent water solubility, water-holding capacity, and foaming ability. t can completely dissolve under acidic or alkaline conditions within the pH range of 2 to 10 while retaining its inherent physicochemical and nutritional characteristics.",
+      "rawMaterial": "non-GMO soybeans",
+      "process": null,
+      "keyComponents": "light yellow uniformly fine powder; excellent water solubility, water-holding capacity, foaming ability",
+      "keyClaims": ["Anti-fatigue muscle gain", "Lower blood pressure", "Reduce blood lipids", "Lower blood sugar"],
+      "characteristics": "No beany flavor, low molecular weight, easy absorption, good solubility and stability",
+      "recommendedDosage": "0.5-10g/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Soy peptide improves oxidative stress and anti-apoptotic mechanisms in learning and memory behavior of Alzheimer's disease mice. (Journal: \"Chinese Journal of Gerontology\")",
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQfCBfSCgDj03p-MuYiOjlBcm7NvU3_dzcKfctJfj7-olmZLxuBgxFp84olG-ytsvkf6NodwKrnJ4PafzQirOhFZBe9ScHQyWGbNsz1jvJGgPPFsj6-M1kw8qEpPiQ7m3PrPEKdJg6z9bvhcIxe1hG6xoFpk5fDncyeJOyvojwN1JIo-btcsmAGYj13ZULJRw9u9a64tFVD9dkQl0YGfIhnQorBl9xksT6We4F5V2ww=w1280"],
+      "sources": ["home", "slides#8"]
+    },
+    {
+      "id": "wheat-oligopeptide",
+      "name": "Wheat Oligopeptide",
+      "slug": "wheat-oligopeptide",
+      "rawName": "WHEAT OLIGOPEPTIDE",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul",
+      "rawText": "Wheat, a collective term for plants of the genus Triticum, yields wheat oligopeptide, a protein extracted from wheat protein powder. These are small-molecule peptides obtained through enzymatic hydrolysis technology.",
+      "rawMaterial": "wheat protein powder (Triticum genus)",
+      "process": "enzymatic hydrolysis technology",
+      "keyComponents": "small-molecule peptides",
+      "keyClaims": [],
+      "recommendedDosage": null,
+      "moq": null,
+      "price": null,
+      "research": null,
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQdYKT6WOikUOkk66qxqxZJ9rEsQTmzSSzGmq62tZJA2L88tKwRl8u0rBmOU6eeQEHBwUfqyheslYgJQYZn_iotq1JezVGq31N8Svbyb7qyyGvO7ehn6XmHEkrdQBGAhjlBX4kvVWZETPIrV4IsgSda71l80-_dpR4nxe7AAM-v_-qN6AXdVGzgyGrIIqScuFKGSwRX_JeHzvDiZMEm9zFf9RHqsq44qXuQmKwyiQxI=w1280"],
+      "sources": ["home"],
+      "note": "No efficacy claim on the legacy site; not present in the pricing slides."
+    },
+    {
+      "id": "pea-peptide",
+      "name": "Pea Peptide",
+      "slug": "pea-peptide",
+      "rawName": "PEA PEPTIDE / Pea Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul",
+      "rawText": "Peas offer a well-rounded and balanced nutritional profile, with carbohydrates accounting for approximately 60% of their content, serving as the primary energy source. Pea protein content follows next. containing all eight essential amino acids for human health. Pea peptide is derived from peas and contains bioactive peptides",
+      "rawMaterial": "peas (carbohydrates ~60%, protein next)",
+      "process": null,
+      "keyComponents": "all eight essential amino acids; fine powder, nano-level particle size",
+      "keyClaims": ["Reduce blood pressure, lipid, and glucose levels", "Elderly nutrition", "Infant and toddler dietary nutrition (intestinal health)"],
+      "characteristics": "Rapid dissolution like an avalanche, no agglomeration, no residue; good flavor, delicate texture, no bitter or fishy taste",
+      "recommendedDosage": "0.5-10g/天",
+      "moq": "<100kg",
+      "price": null,
+      "research": "Research on Pea Protein Enzymatic Hydrolysate Promoting the Growth Activity of Probiotics - \"Chinese Journal of Food Science\"",
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQfpI86I3AuOPL-KJW3sqNps-cw9kCr2q87WwZ-E08vpSf3-vgbWbacQWwH_hW6DwrDNXMt2AfrwIXeZH6Z8wm0AZ9S7Uk2e4SnTgCJYoJEx2RlCgPrNkPjWF_6ba4vtfxc2XZn_OC2GMp6BTn3l8RgacDKw85pbBYDtXLZpGsUxyC0qeiYTQ9jBRYJFu-9vAPqRQwbxt2SbR2lzT_XunjFxyba03Zi-tC3EMzEbZy0=w1280"],
+      "sources": ["home", "slides#14"]
+    },
+    {
+      "id": "marine-collagen-peptide",
+      "name": "Marine Collagen Peptide",
+      "slug": "marine-collagen-peptide",
+      "rawName": "MARINE COLLAGEN PEPTIDE",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace",
+      "rawText": "MARINE COLLAGEN PEPTIDE",
+      "rawMaterial": null,
+      "process": null,
+      "keyComponents": null,
+      "keyClaims": [],
+      "recommendedDosage": null,
+      "moq": null,
+      "price": null,
+      "research": null,
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQer9ARip78Fn5Rbq70XDk_VN51KgFx8OBWajBhukZEjCO_4WtHHiB92kSy1nWnUGgQsmq13HsllfUhhhu1zNMOf5j5HP9SCaqm7PoJhpagW1pwT-j1jHczspXDWVr5fBh4GBfCjF4pLvFXQg57BdOofmOPuXBMoAic2WFb-Ju73GgOmU83doUxGMSqHFY6RviK6F93w0p0o0Ybg4dJ1-k_wjD4l26CoL-SeEqRXgoI=w1280"],
+      "sources": ["marketplace"],
+      "note": "Title + image only; possibly the same SKU as Fish Collagen Peptide (open question)."
+    },
+    {
+      "id": "fish-collagen-peptide",
+      "name": "Fish Collagen Peptide",
+      "slug": "fish-collagen-peptide",
+      "rawName": "FISH COLLAGEN PEPTIDE / 鱼胶原蛋白肽 / Fish Collagen Peptides",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/marketplace",
+      "rawText": "FISH COLLAGEN PEPTIDE",
+      "rawMaterial": "fish",
+      "process": null,
+      "keyComponents": "pleasant taste, fresh aroma, pure color, good stability",
+      "keyClaims": ["Skin enhancement", "Improve joint and bone health", "Antioxidant", "Anti-inflammatory"],
+      "recommendedDosage": "3-10g/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Randomized double-blind, experimental group received 1000mg collagen peptide, control group ingested a placebo. Significant reduction in crow's feet observed after 12 weeks.",
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQexhkwahH0xsOOa-iyHRfLMFq1g_QtgQce8fxsfMJRoos8aQ19qMxaucv54ufN0sgEp27DmBMf3QuCQKiwfTSPWwBWd7mMt05bE6_vh8iKgo6dycIR4aBCZ4ZCrTTY7juzemih4f4P83zO-dT_Zvujs27wUfdT4QKbSxpJdgYgMBdwrS41IRYvjGe78msmplmv5yGB7s9G8QE-kZSudSfSbjEK4SXsVwvTI09Bmjnk=w1280"],
+      "sources": ["marketplace", "slides#1"]
+    },
+    {
+      "id": "elastin-peptide",
+      "name": "Elastin Peptide",
+      "slug": "elastin-peptide",
+      "rawName": "弹性蛋白肽 / Elastin Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "弹性蛋白肽 / Elastin Peptide",
+      "rawMaterial": null,
+      "process": null,
+      "keyComponents": "acid-heat stability, good solubility, low molecular weight, easy absorption",
+      "keyClaims": ["Improve skin elasticity", "Anti-wrinkle, wrinkle reduction", "Enhance skin moisture"],
+      "recommendedDosage": "75-500mg/day",
+      "moq": "<50kg",
+      "price": null,
+      "research": "In vitro transdermal absorption, nude mouse animal experiments.",
+      "imageUrls": [],
+      "sources": ["slides#2"]
+    },
+    {
+      "id": "uc2-uc-ii",
+      "name": "UC2 / UC-II (undernatured type II collagen)",
+      "slug": "uc2-uc-ii",
+      "rawName": "非变性Ⅱ型胶原蛋白 / UC2/UC-II",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "非变性Ⅱ型胶原蛋白 / UC2/UC-II",
+      "rawMaterial": null,
+      "process": "low-temperature extraction",
+      "keyComponents": "preserves the intact triple helical structure of collagen",
+      "keyClaims": ["Improve bone structure", "Improve osteoarthritis"],
+      "recommendedDosage": "40mg/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Human biomechanics research at Hangzhou Normal University, canine experiments on osteoarthritis, mechanistic analysis of osteoarthritis in rats.",
+      "imageUrls": [],
+      "sources": ["slides#3"]
+    },
+    {
+      "id": "oyster-peptide",
+      "name": "Oyster Peptide",
+      "slug": "oyster-peptide",
+      "rawName": "牡蛎肽 / Oyster Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "牡蛎肽 / Oyster Peptide",
+      "rawMaterial": "oyster",
+      "process": null,
+      "keyComponents": "low molecular weight, easily absorbed",
+      "keyClaims": ["Anti-fatigue", "Enhance immunity", "Improve male sexual function"],
+      "recommendedDosage": "500-3000g/day",
+      "moq": "<100kg",
+      "price": null,
+      "research": "Mouse anti-fatigue experiments at Shandong University of Traditional Chinese Medicine, castrated rat potency experiments at Jilin Institute of Traditional Chinese Medicine Research.",
+      "imageUrls": [],
+      "sources": ["slides#4"],
+      "originalTextError": "dosage 500-3000g/day is implausible (probably 0.5-3 g/day)"
+    },
+    {
+      "id": "chicken-sternal-cartilage-hydrolysate",
+      "name": "Chicken Sternal Cartilage Hydrolysate",
+      "slug": "chicken-sternal-cartilage-hydrolysate",
+      "rawName": "鸡胸软骨肽 / Chicken Sternal Cartilage Hydrolysate",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "鸡胸软骨肽 / Chicken Sternal Cartilage Hydrolysate",
+      "rawMaterial": "chicken sternal cartilage",
+      "process": "hydrolysate",
+      "keyComponents": "rich in chondroitin sulfate",
+      "keyClaims": ["Bone and joint protection", "Improve bone and joint health"],
+      "recommendedDosage": "0.5-3g/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Structural characterization of chicken breast cartilage glycosaminoglycan/peptide hydrolysate and its anti-inflammatory activity in \"Modern Food Science and Technology\"",
+      "imageUrls": [],
+      "sources": ["slides#5"]
+    },
+    {
+      "id": "birds-nest-peptide",
+      "name": "Bird's Nest Peptide",
+      "slug": "birds-nest-peptide",
+      "rawName": "燕窝肽 / Bird's Nest Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "燕窝肽 / Bird's Nest Peptide",
+      "rawMaterial": "bird's nest",
+      "process": null,
+      "keyComponents": "rich in hyaluronic acid, low molecular weight, easy absorption",
+      "keyClaims": ["Improve skin", "Enhance immune function", "Promote brain development"],
+      "recommendedDosage": "0.5-3g/day",
+      "moq": "<50kg",
+      "price": null,
+      "research": "oint research with the Institute of Process Engineering, Chinese Academy of Sciences, confirms anti-fatigue effects.",
+      "imageUrls": [],
+      "sources": ["slides#7"],
+      "originalTextError": "'oint' should be 'Joint'"
+    },
+    {
+      "id": "walnut-peptide",
+      "name": "Walnut Peptide",
+      "slug": "walnut-peptide",
+      "rawName": "核桃肽 / Walnut Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "核桃肽 / Walnut Peptide",
+      "rawMaterial": "walnut",
+      "process": null,
+      "keyComponents": "low molecular weight, easy absorption, good solubility",
+      "keyClaims": ["Improve sleep quality", "Enhance learning and memory", "Anti-fatigue"],
+      "recommendedDosage": "0.5-10g/day",
+      "moq": "<100kg",
+      "price": null,
+      "research": "Joint animal experiments with Professor Li Yong from the Faculty of Medicine, Peking University, confirm enhanced memory, improved sleep, and anti-fatigue effects.",
+      "imageUrls": [],
+      "sources": ["slides#9"]
+    },
+    {
+      "id": "jackfruit-peptide",
+      "name": "Jackfruit Peptide",
+      "slug": "jackfruit-peptide",
+      "rawName": "菠萝蜜肽 / Jackfruit peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "菠萝蜜肽 / Jackfruit peptide",
+      "rawMaterial": "jackfruit",
+      "process": null,
+      "keyComponents": "small molecular weight, good taste",
+      "keyClaims": ["Assists in protection against radiation hazards"],
+      "recommendedDosage": "0.5-6g/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Research with the Faculty of Medicine, Peking University, and Beijing Union University confirms its role in anti-radiation effects.",
+      "imageUrls": [],
+      "sources": ["slides#10"]
+    },
+    {
+      "id": "red-jujube-peptide",
+      "name": "Red Jujube Peptide",
+      "slug": "red-jujube-peptide",
+      "rawName": "红枣肽 / Red Jujube Peptie",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "红枣肽 / Red Jujube Peptie",
+      "rawMaterial": "Xinjiang red dates",
+      "process": null,
+      "keyComponents": "easily soluble in water, good stability, faint aroma, sweet taste, uniform powder, good flowability",
+      "keyClaims": ["Enhance metabolism and repair liver damage", "Jujube polysaccharides have a blood-enriching effect", "Elderly nutrition and female regulation"],
+      "recommendedDosage": "0.5-6g/天",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Study on the Chemical Composition and Antioxidant Activity of Xinjiang Red Dates - \"Xinjiang Medical University\"",
+      "imageUrls": [],
+      "sources": ["slides#13"],
+      "originalTextError": "'Peptie' should be 'Peptide'"
+    },
+    {
+      "id": "albumin-peptide",
+      "name": "Albumin Peptide",
+      "slug": "albumin-peptide",
+      "rawName": "白蛋白肽 / Albumin Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "白蛋白肽 / Albumin Peptide",
+      "rawMaterial": "egg white",
+      "process": null,
+      "keyComponents": "good flavor, no astringency, no fishy taste, no bitterness, rapid dissolution",
+      "keyClaims": ["Immunomodulatory", "lipid-lowering", "anti-fatigue", "Improve malnutrition"],
+      "recommendedDosage": "0.5-6g/天",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Immunostimulatory Effect of Egg White Peptides on the Body of Mice - \"Food Science and Technology\"",
+      "imageUrls": [],
+      "sources": ["slides#15"]
+    },
+    {
+      "id": "flower-gum-protein-peptide",
+      "name": "Flower Gum Protein Peptide",
+      "slug": "flower-gum-protein-peptide",
+      "rawName": "花胶肽 / Flower gum protein peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "花胶肽 / Flower gum protein peptide",
+      "rawMaterial": "flower gum (fish maw gelatin)",
+      "process": null,
+      "keyComponents": "light yellow powder, uniform and fine texture, stability and flowability, rapid dissolution, excellent solubility",
+      "keyClaims": ["Beautifying", "Nourishing Qi and Blood", "onifying Kidney, Nourishing Essence, Nourishing the Tendons and Vessels, Hemostasis, Dispersing Stasis and Reducing Swelling", "Boosting Immunity, Enhancing Immune Function"],
+      "recommendedDosage": "3-10g/day",
+      "moq": "<100kg",
+      "price": null,
+      "research": "Gelatin Nutrient Analysis and Quality Evaluation in the Food Industry",
+      "imageUrls": [],
+      "sources": ["slides#16"],
+      "originalTextError": "'onifying Kidney' should be 'Tonifying Kidney'"
+    },
+    {
+      "id": "ginseng-peptide",
+      "name": "Ginseng Peptide",
+      "slug": "ginseng-peptide",
+      "rawName": "人参肽 / Ginseng peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "人参肽 / Ginseng peptide",
+      "rawMaterial": "ginseng",
+      "process": null,
+      "keyComponents": "self-dissolving, no impurity residue, acid and alkali resistant, heat resistant, smooth mouthfeel, molecular weight <500 Dal",
+      "keyClaims": ["Anti-Fatigue", "Tonifying Yang, Nourishing and Strengthening", "Detoxifying, Liver Protection"],
+      "recommendedDosage": "<1.0g/day",
+      "moq": "<50kg",
+      "price": null,
+      "research": "Neuroprotective Effects and Anti-Alzheimer's Disease Research of Ginseng Peptides - Jilin University",
+      "imageUrls": [],
+      "sources": ["slides#17"]
+    },
+    {
+      "id": "donkey-hide-gelatin-peptide",
+      "name": "Donkey Hide Gelatin Peptide",
+      "slug": "donkey-hide-gelatin-peptide",
+      "rawName": "阿胶肽 / Donkey hide gelatin peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "阿胶肽 / Donkey hide gelatin peptide",
+      "rawMaterial": "donkey-hide gelatin",
+      "process": null,
+      "keyComponents": "small molecular weight for easy absorption, good solubility, good solution stability",
+      "keyClaims": ["Beauty and skincare", "Enhancing Immunity", "Improving Anemia"],
+      "recommendedDosage": "3-10g/day",
+      "moq": "<100kg",
+      "price": null,
+      "research": "Immunomodulatory Effects of Low-Molecular-Weight Donkey-Hide Gelatin - Food Industry Technology for Improving Iron-Deficiency Anemia",
+      "imageUrls": [],
+      "sources": ["slides#18"]
+    },
+    {
+      "id": "antarctic-krill-peptide",
+      "name": "Antarctic Krill Peptide",
+      "slug": "antarctic-krill-peptide",
+      "rawName": "南极磷虾肽 / Antarctic Krill Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "南极磷虾肽 / Antarctic Krill Peptide",
+      "rawMaterial": "Antarctic krill",
+      "process": null,
+      "keyComponents": "good water solubility, uniform and stable dissolution, no impurity residue, high stability (protein non-denaturation, acid non-precipitation, no solidification upon heating)",
+      "keyClaims": ["Anti-Skin Photoaging Effect", "Improve osteoporosis, promote bone healing"],
+      "recommendedDosage": "0.5-6g/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Improvement and Mechanism of Antarctic Krill Peptides on Lipid Metabolism in Hyperuricemic Mice - Journal of Ocean University of China (Natural Science Edition)",
+      "imageUrls": [],
+      "sources": ["slides#19"]
+    },
+    {
+      "id": "peanut-peptide",
+      "name": "Peanut Peptide",
+      "slug": "peanut-peptide",
+      "rawName": "花生肽 / Peanut Peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "花生肽 / Peanut Peptide",
+      "rawMaterial": "peanut",
+      "process": null,
+      "keyComponents": "good water solubility, uniform stable dissolution, no impurity residue, protein non-denaturation",
+      "keyClaims": ["Lowering Blood Lactic Acid Levels", "Improving Energy Metabolism"],
+      "recommendedDosage": "3-10g/day",
+      "moq": "<1000kg",
+      "price": null,
+      "research": "Peanut Peptide Study on Mouse Hypoxia Tolerance in \"Chinese Journal of Food and Nutrition\"",
+      "imageUrls": [],
+      "sources": ["slides#20"]
+    },
+    {
+      "id": "blood-protein-peptide",
+      "name": "Blood Protein Peptide",
+      "slug": "blood-protein-peptide",
+      "rawName": "血蛋白肽 / Blood protein peptide",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/service",
+      "rawText": "血蛋白肽 / Blood protein peptide",
+      "rawMaterial": "hemoglobin",
+      "process": null,
+      "keyComponents": "small molecular weight, average ~500 Daltons, fully water-soluble, solubility not affected by pH",
+      "keyClaims": ["Antioxidant effect", "Improve iron-deficiency anemia", "Enhance immunity"],
+      "recommendedDosage": "0.5-6g/day",
+      "moq": "<100kg",
+      "price": null,
+      "research": "Hemoglobin Peptide: Antioxidant, Blood Pressure Lowering, and Immune-Boosting Effects in \"Food Industry Technology\"",
+      "imageUrls": [],
+      "sources": ["slides#21"]
+    }
+  ],
+
+  "imageRegistry": [
+    { "id": "home#10", "page": "home", "section": "全站页头", "suggestedUse": "品牌 Logo / 页头", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeOMZU0rzE89I14e4t0nJwcJsBYwZkz_EPODscO7CxbyITyCYUvW1voKQcXIsrYYO3pPTPSUTY6DN0zdxFyUzhe2A8cX8r07oO-c37YixPnN85S1qvJBfpwIoa-eqo3vCVokutb8c8QBVFyEz9rYh6u8crgkcgK7757aWZEXacxqUSGdtpoHJvTVHQJ=w16383" },
+    { "id": "home#45", "page": "home", "section": "COLLAGEN PEPTIDE 标题前", "suggestedUse": "产品图（胶原蛋白肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQee96vLr1_-81swpJz5Fxslpl6z3c0luPELDL0pkRWP6LbXlWNuvUdwWWeOgFTfP0JjoGQ9VnMWL5W_XQA04A3jVfRP9HxJXgbvt0nvDamFdwxbajGcSSUDIzAY8WI7PUqfXAX5lThOyEhNHeUhJfs-9vZZZfgMMDHWUwSd1PGUALgzZdGUM8FZReSz42UljfoUjlg3OoaJ2mrRZOg1o76l9nULiwzldcebtuYIZGA=w1280" },
+    { "id": "home#47", "page": "home", "section": "联系信息块", "suggestedUse": "联系方式区块配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdwJWCPJ26miDUvo-VNngbvSQYJyNxXepBWwDdQNwX2RXbu7mEQ-ZySdF7hSpFXsO0p9mq9QxhM0a2M8w1OSqnlxqqSMUY6OtMTM4Onp-UP3MdcZEYHU1LNVGZcVr4NU6EgnNt0LjGmbrN9ZbrMzbGuipjnt4r1rpjST92WSPnmCPMsWDQbNT4u8V4rhiX1F0gVoReRNZPKhT9X6PcY2t-ZuRJKCe_KkksOKv5d=w1280" },
+    { "id": "home#67", "page": "home", "section": "BOVINE COLLAGEN PEPTIDE 标题前", "suggestedUse": "产品图（牛胶原蛋白肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdqYUP63UmkM8M4w1XViXiQwNU-r8I98zYZTcxrtgUAsruVwTUhGI-ss70p_zTwdCnqOB0IHW1L-LW-1aVR6rU0kc4M8fKUl4kdrPrNmAnpAl8jzh5dlInxwIP6p_M8S5Orx0m_w-Uuy7gfUoZYEfCgrtPZc_pVI_F8ingmRqn52EH5v7HL-l3Lp45kN-GJLodoe0guQVuEJozUrEo6slUmir5PE-ks4PCWJuOn800=w1280" },
+    { "id": "home#68", "page": "home", "section": "BOVINE COLLAGEN PEPTIDE 标题前（第二张）", "suggestedUse": "产品图备选", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfTDuibwkZpZguzZ07YPUGainfLvXg6RfNJiIwHrnFqxg4AYdWznrMZvdb3w6fUuxJOLx4lRijbWss2hJx2pJ94r_ji9RT9pvecGGKAg1J4KRzo-Vu87UTPA0zaP-w3wrCBpM93Xaon0pCcb_hh90bFbU2MwDkn6FP_nLoiFa15s3FDPzB7UkqWX21omn59nk0iqtRIPFVXPRH1jyNbbb1AlCenLuR4BkAx-As2VJM=w1280" },
+    { "id": "home#71", "page": "home", "section": "COLLAGEN TRIPEPTIDE 标题前", "suggestedUse": "产品图（胶原三肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfOPQBPUmjNedmljNNxWowuBnWEblOtMxtEVtT70neZ1HpIW5_kT17CrfOwp4nuCke5n4u7_rDheOQ_j9jszYq-b5klJLoi2UP4WKtCe1z2Gg9b4A-QYa2ncMjmXBDtse4gfMlTVJuZcApqikq82l84wSCuvA68JGieagC5LX1rGhS9Zj42ZrCqJQHEaoQJcEj16j_6nm7yYyuKaV420fzRZxZjBkI5oF-4kVtK=w1280" },
+    { "id": "home#74", "page": "home", "section": "SEA CUCUMBER PEPTIDE 标题前", "suggestedUse": "产品图（海参肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQcvtNP4sHAToiTuz74W7Bgwmm8NiOaz5eADfEjNBGbe6g5zDhDyO2-HhV5KVZDX5GbgL6tnmun9xoE-KvlumPsEOOSzRz4Hf6zYfYTT_Lq71EyRnLzEGzQIiZNhqF143NSOyYWxDs7Vf9yL4xOVGjtuTc8ipCK3qcStyLJgNxQ4SJjlm4bWmeXJ3YDeD4RtNIjLwHECYmpuGDcbbctd2njyzHjwdmrlHXO4Mqolk7U=w1280" },
+    { "id": "home#76", "page": "home", "section": "SOY PEPTIDE 标题前", "suggestedUse": "产品图（大豆肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfCBfSCgDj03p-MuYiOjlBcm7NvU3_dzcKfctJfj7-olmZLxuBgxFp84olG-ytsvkf6NodwKrnJ4PafzQirOhFZBe9ScHQyWGbNsz1jvJGgPPFsj6-M1kw8qEpPiQ7m3PrPEKdJg6z9bvhcIxe1hG6xoFpk5fDncyeJOyvojwN1JIo-btcsmAGYj13ZULJRw9u9a64tFVD9dkQl0YGfIhnQorBl9xksT6We4F5V2ww=w1280" },
+    { "id": "home#78", "page": "home", "section": "WHEAT OLIGOPEPTIDE 标题前", "suggestedUse": "产品图（小麦低聚肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdYKT6WOikUOkk66qxqxZJ9rEsQTmzSSzGmq62tZJA2L88tKwRl8u0rBmOU6eeQEHBwUfqyheslYgJQYZn_iotq1JezVGq31N8Svbyb7qyyGvO7ehn6XmHEkrdQBGAhjlBX4kvVWZETPIrV4IsgSda71l80-_dpR4nxe7AAM-v_-qN6AXdVGzgyGrIIqScuFKGSwRX_JeHzvDiZMEm9zFf9RHqsq44qXuQmKwyiQxI=w1280" },
+    { "id": "home#80", "page": "home", "section": "PEA PEPTIDE 标题前", "suggestedUse": "产品图（豌豆肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfpI86I3AuOPL-KJW3sqNps-cw9kCr2q87WwZ-E08vpSf3-vgbWbacQWwH_hW6DwrDNXMt2AfrwIXeZH6Z8wm0AZ9S7Uk2e4SnTgCJYoJEx2RlCgPrNkPjWF_6ba4vtfxc2XZn_OC2GMp6BTn3l8RgacDKw85pbBYDtXLZpGsUxyC0qeiYTQ9jBRYJFu-9vAPqRQwbxt2SbR2lzT_XunjFxyba03Zi-tC3EMzEbZy0=w1280" },
+    { "id": "home#98", "page": "home", "section": "页脚社交图标 1", "suggestedUse": "社交图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQedZXvIqKX1X97g7npYWNjEIQDXq_RAZslVcmtxC8HsDsuin6C-C91T79X447tA2xYi0COwc1vSDKob5mBFJAMgxio7zIm2FExYPrEDeswmhKObrdqm8mVzyltWnd3dQvdsFAn8IrRmWulnSgxhfEY7xU7VnzXTYtVKeFG2YUwrtJahzvQ1FgNmF9zLN788CAiMIWW05tWl6QtYrgTG" },
+    { "id": "home#99", "page": "home", "section": "页脚社交图标 2", "suggestedUse": "社交图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQcNATdTdwkWn6bJnP-QIPVVB6hmx8yflOEzl9C0rtGxRT02rE9fu-x7vwU5-w--UrrnH2tCPumb2v6x27nUZqPtj3rEfIMMBlUE8yELHgtaurjsF-o-rPJsnCxFCxd0VWkz32k-LFZT-lXNR7fQuiX_950YjHOAv8A1LgKE7hJ577qf8RccRnlR9Y_X5fmsgn-uJbwDI2QbYMjy_4ON" },
+    { "id": "home#100", "page": "home", "section": "页脚社交图标 3", "suggestedUse": "社交图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdVsmLIio-SbIlQkdQNh3_UJaX6xpHGIEbtBY0EYZSsf8J32dRt8KeZR5LONiRYBB4gn6r2nfrcPOp_y6Jy8ZlaREiqJpUwWZddronSsridgXC6zhOrYhTRK4AFTAUTBwVNQjIHtoJDFX6DEYXhHalMvvgu6KYy6OwBlLuhMwx-kNQ579cu2gdkkC3ckYcYvPqmDLGQALvww3noRZuq" },
+    { "id": "home#101", "page": "home", "section": "页脚社交图标 4", "suggestedUse": "社交图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfilTRFxAm5YpANTTqVlkPefH3bEH6nyWDyEBnKw1ezuMwAFP4ysWW4l6J0582NkESiNAFiOIcHWTy_W6EKs5py1Bbomr9t_6FEJWb8wfF18yyE42zsFPVoedcAtdgbDgVaVfGNvUWEiQKAvriLK5x1k39i1zzL3H2VqvHA4MRM0vROn46M2irXLIOq9kqQDjoRvIWWdWJNSq98WA" },
+    { "id": "about#31", "page": "about", "section": "CONTACT US 联系信息", "suggestedUse": "联系图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfKI0Tq2wFr0yVozfEiaVON9-3obmHiwDS8egNxpyc2Q7jxXTPQ6MtCUMHvdW01AT0msk5MIWcLJICuJEodBSG66d0uZ6QiPBqbDKJzA0F4TJhTbxJkE1h9x1REIa9-vWO4fQPjNvFFUOp552RLtCeKLtK4mmH3juzYw-z5eteH_Th79AXp8tAR5uDb-MVRGWgSWgKhpRn-KpZLkHcyr_8IgdoyOEzbuApjmOlC6hc=w1280" },
+    { "id": "about#32", "page": "about", "section": "CONTACT US 联系信息", "suggestedUse": "联系图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQepOnCBQM97L9FNebZ9QeOiuXluVF8pq7CBcwpzBgadKXsjKhei9UJ3iUxV3kZeAC7qEltOu5SFRYk-MiB_TiY-4xkDXkuvhFN-h0ktCdIoCRilwLSYGM7eZw64bwKMaKJ_Kq19wYc2MBjJaNkNglAzOb-9ejy8LeK7LaDK-Jtu4PcQxOD6ZNs2GRHN81CzfAJ5OpQHjyA7PbLIbf74VpeVRYeylg32kXwqsbVOg2o=w1280" },
+    { "id": "about#33", "page": "about", "section": "CONTACT US 联系信息", "suggestedUse": "联系图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfF-17xK-XFdZfHdJdyt08GOr8wu2Muhslt_T0eL6bG3kvNo0hB1O9sLBn_hHvKIc4UNM7N4eqedrLp5YcAQ32uYbzFBDFTXfCiAuEZC0jJLaWh0O1sN39zAYKKrx5BaW7c4x5ETnb9dWSlqZKqWp8B8t-wzQqsIRXraXX0-WeHInAljgWsgBkYzZG4Qa2Xh3sZSGVnWaWdZoccE3gDaolmNoErpV-kJLlt3kIw_eQ=w1280" },
+    { "id": "about#43", "page": "about", "section": "地图标签前", "suggestedUse": "地图/联系区块配图（内容待确认）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfwLTbxp8eGy6KMt6huz-4GNs68dYzfhmOeZSpglDSqHvED5I2JXUKjxGNbuCc_ym8Z1nhm2_52DVrV75VbTTgCySvVfL4vMQqUJkD8_wMmed7HP4MfjMptzigWQYEYEVJyKaunz2rr3XpDgj2GDnS_8uKv6gWBVAB2trQ8nPY7Q1N9PfTiuZavfkxRxlBTZoecVYhRweEykaQqjU9hUS5qFI86nV0pWkxLMlLsEX8=w1280" },
+    { "id": "about#46", "page": "about", "section": "品牌署名旁", "suggestedUse": "公司名/Logo 配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQc354lYXLzSlrrW2uDYpppfp9ZmWZAp_mBRuAciuiEw0PtQyPBRe6TtwH0pTzelHPRho816BQwuSG_JVLo5kr9Ot-fGKaQX0YTMFjZUF-j_uMixO9n0dAqMqiZD8EpfIdzfJSmM4agRKTkNwwqIWXygPTHiGUhb9q1bZEeTRE66Kmz3FUB07CYRB6yUsq6oa3qfyP8UkEn4Z7ToRedQRCsDlf-OjtA6zguirx_b=w1280" },
+    { "id": "about#63", "page": "about", "section": "LABORATORY", "suggestedUse": "工厂实拍（实验室）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQe1cPknT_1o_4mzYHUElxdDty-YkxiOJGdGjlnwuyMfmj9Y2zuTE-DkGkJXG59Am6hbusJc76e3A6B5GXfIYECnLiyB1DzSDb-BVlbDuFNxsS8bHQ4Lyp74mbIOJvQaiLgdoX4YRD1-M8VaQSY6ISZ5IOO1VBt7G6DtwQTJCJZ29GVymT8O6VAJrUWXHhToklP_XENaWCv_gnbPojdsBh3MgqFlGS6Ty_I4x7Dtc8Y=w1280" },
+    { "id": "about#65", "page": "about", "section": "SAMPLE DEBUGGING ROOM", "suggestedUse": "工厂实拍（样品调试间）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQf1AplRoDnLg1hp3k9GiBP-1RHV2Ykymjy7vKjSKjyd7y21xNb-tYGkxIczrhUZ8HfTJ__iTMav0_kKlWDvSLvMtlC1NcIFGMkmcX3_Jsp2MrHwKCAYpxNyB_mddWssg1zDHaih_dPrxsx4OTe9nHopI3cZZb9RQiuJLq0nAKIAkzt1t-CW1sVGHgDAVCMOIYxkwqnn9dgJYQOgBlvrUxlnrBYnpyLdv0tnbctMBkU=w1280" },
+    { "id": "about#67", "page": "about", "section": "DETECTION CHAMBER", "suggestedUse": "工厂实拍（检测室）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdBlHV3PJKPuwwEY7ArwLFa7KcBNketJJWPal0CiqEpP62afRDKEhCt-e7DfgYW0wSjkQPVu1uiF937kBRXv1pcMVU-IZ8jYWo1fQeIlSoAJTsWa2P1tS115QpPcVTa5cWaY55vHAJzUCH5qEy53QDiopepUniEH3NRI7JDPnZxz8YPIpxkbNNp1Z8iw1_I3SWVUpK4eSFVYI8ZlE1pwr11yR5Gh_R5C1T-EOw5TP0=w1280" },
+    { "id": "about#70", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeINqnmuLWWLRngnMuKJsgvLiTD7QQvksT3B31E8678Bq5bxTlBzPzXVQ0WorN8uhwetEvbjDo0CnDQvUeg1e-6noCkzDwCfDUKL0D9sb04DDlTzRYb3HsYR9khkydZVubQd5g_xid5r0GkyxGuDcGURNo2mbqNbwdNCBRu91XkzJSlt5noI6gX-O6R4CWD4NBOVTPFm9Ag6-GoIa1O9Khn0yILO7RL0Rqz48gDtc0=w1280" },
+    { "id": "about#71", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQcgILNS8Pkkg_NXvuP8Opo1XpB0V3am5A94BHTDK4Q8F242jRIwKn9Fm6pntQ2NI6MtWrWdCJqi8oDZczsp-tWtWDKmU20uGYJ-PWEguiHDIjWEt9tARa-lXH_QDbdsh-C3h5skvfqQlYxGX-JMYA4qjpKammhltFWYIJywzLrvOT6ec5rg3BOPNg06lEI76znu_aoFxj6dizY2tHwOXnDpWRZZcoesjn5cSux4=w1280" },
+    { "id": "about#72", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfR1EPx8u-6LpdA9G6cdeKAozp5BeenCRDNhad-AI1qKo1AWVvpldHq1BE4uJlki_s4tkwUR64D40m6fdBp16iJJNqKUzVJlzoEqIskiXIAsHUylR6tt3kS5TkDUVDE0mAh4pF6Tlblzb5_MA-Gm6AsuVfBSGDb-WF6hoOovYu5g_yvLaY6JDR2Wm47h80h1dZfFzPjtRSoJqy3pjG0Op03Z3235YUJW441J-TwZok=w1280" },
+    { "id": "about#73", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfJwKBOkv6mlawj-Sya2Ml9ypyV1sONWcx-WKZC6a-pQIOVF3W0YjSZeKcp_IhQIctGyEn8CEi1X16uGr7wwEP-Ul_e50gTMJdbChng_gN87sJFsFO6dZO9zMwEO4cVvkp0AAcFPUPd20g7Yyc4lTiZ4pEXKSM23RJCVHUZ9JqLrc--kJ2vomgP25ISu9aVh1vOW14TbhUzpP_Ey-8Efb6KbCuWOzeS_VolmawK=w1280" },
+    { "id": "about#74", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQda5Qyq2AWUZo7b_SgRG1idLimWhykVPcpJ9uInNq1oDvEthtpTdkAA9Aqv92fmFJDsYRM1lsVah65nyradVPk7Y3TCqrFHpqxBOl-D8DNTfwbQKHZzyytKRzbnWGfNY84Xz3bMifVTXumKsETbI50rgs8yPq-HgXlkZmbipuYPY2vbaC5FC4-jhHWqP6SFssDF0pgFquJxelR4S9U9nb-4jjvuHJHRvUVzQb0J=w1280" },
+    { "id": "about#75", "page": "about", "section": "OUR CERTIFICATIONS", "suggestedUse": "认证徽标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQe_As01La9eK7E-PRSr0APoDU1IjOMMHszgifRWJo4imEL4SV7GsDRCSHinUrpWRjneWKJj0Pl63Le2JMfUZzeMVJvw6m5kD5C0pjuEZtqPH0LfxWQY4rs4tlJMa31899xzlk032GH7KySWADM5NzwYjPhNACQ0AUbP-er1Jd6BraoFU7ehk2bpxf4RKITxc8E7TYE2sLoxIoyxerpKdWt1IhMZgX5rcITVXiv69WY=w1280" },
+    { "id": "about#78", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdq4OPwDVsUwecLN1PrWSFPKXio1SRsXr9crkWCJo5e-Vt9hJcwyWM9ivfl1GJ-dLcAQNq90G3qBRRC9592swvYveqpUH00LKErDHJC42XZEDvs7O2LRAbL2ISiwOUNiQ1213QXx4vQzJRgr_3BUYA2yMRAlaEbFnGfHenWZbjVxRSKk1EUNMAh3v95ggKHzt7M4aNQeC3WhCFq3zwUBm7PCa0i_mg9MnsS74nx=w1280" },
+    { "id": "about#79", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdgNls35tGGt2wmVV9OgJH5z4ZGjUC8S6BGmDD-2N0ixfgBtAzA2yo1crFeozsPli5S6nvGmSYmVW0Zq2oHnXJqb7Zh1qknH_Lumb1gKdrxC7haFRsAWVaSr1rsNZtVfdX5lrXV9pTgmBnlO0I_OiblkqCkMMLFJaHbZu26rI6snE7Z-I6Ey_AkHo39cY1dkBt-33z_dgAF4oCx-sU3BhOSXyAQznaQyh_ziXjwWik=w1280" },
+    { "id": "about#80", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQecXrhGsIQmTktw8eYYCK1jILYlp6U1WIRaSt8oLdFTYFW6jlwDWfSOKRBBvU5A5uP3IlS5Pkr4nKIJXZeDnpOayky-AxjEswgJr-V1VF4DYXNdnCyogP0j87tZ1YnfSues1S7ZP9EMXE7ARiC0GH_GhKb5y7yHJpUI1Rf-BAxdXYKMut84CJaBkU03qv1D3GFBzFhMjiTMP-9sG5ZTTYp7nOweCNf6fldP0cy_=w1280" },
+    { "id": "about#81", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeV-3jzAaJHSlTVc7Hpe5iPIxRoAGfHVnws2vwjIUZj3gipnNurNenVu29PEN2Uh2NoaB9svg1Nlc8hZ3jioAqso2GHWI6whckj_sfMdx-mQzBh2FrF4aIbNgK74D_s31tdZjt0NdHO1aabb9_N7laMWeN643TyKJ3_pBFzWWk76jmE0JVq8smnOncvfUcXtUBqpGyCdZncph0dyG7RZuyoarARGjRi5KzYDDSjaBk=w1280" },
+    { "id": "about#82", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfrMKbfy2y_pmu0YgV6_KFR4siPozvZ9Z3uqNu7pytWIOBlA7EpiIeA_I6zL_7CMP3gX39Ynlc88n0SwlkR937WHgb8gEwG8ivghiTVltDIjbKU9KLv8EmSof_JbGTL_JBapzUCBKgs67toz779aD2txcSlaL9aFZ2oIPkHKpzOLfwT3-EdOhRoGGfknSDm56TrvkGNTigsl2hlgwE8t2py2iXBdCkQf2AmUaQ4=w1280" },
+    { "id": "about#83", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdZYjkrKe5NLL8lRkJDD-gTd9sV-NEOeakZam95yIR5N6ttVRETh5fLEQ_socD6-z413eTy3DqKgYkJMZ6G8dzdUNQp3qjvlhR0B7rgTR4wiAjinXErzMeGIUSRuw4GNZOVeUHtXo6eCMO4MA_oFMpJVu5f6-onsy0IRMPbtffb0wa8Md8ZjVwxgrXcYG9RAgKc7_S8v6dJb5hU2F_Un49Wwr4fsA6HMKu576gv9Ak=w1280" },
+    { "id": "about#84", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQexF1WNjjwSfin1CrTZ-6v-AxEBSSqskH2HZr36UMjmYv-AtETkzP1Xned9RykyyWXEVtMX6W1CGiNMnLfuvfNw0vdcq4nqSue1XHnmSI7D-GAU9Ck0rE1il3l3l87h7YqMons0822LQ2fMecomFbYAgb4A3JUU5TG8GqhZ3Lny2xrONNgYoepMub-NJohhWw3hXb_qLZ_zz0I7-81xs1KzitVKY574h23jlU3I=w1280" },
+    { "id": "about#85", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdMFztWgzSeSxlcbnaER1jo_qnYGBe_Cv8F-4KVAm2RLFtaQGmnyxaQ50voKgZrYP0ugJ5A_Avq3VbE8kvOVv1S2ImbRsr8QlrhOwwYWGwNdiy88fCOLIu2yzy9d03sIxgxHWmO8KAgV3wTNdhq7TMSt3XWdy7gYcf8EaeTDiEf9gIeUrd9yL5eOqdRrc0JVStofPO1PFEJh_fjsykF2q8j3klNKpxCoIn_PX4uh8o=w1280" },
+    { "id": "about#86", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeJqJMDOLbMJ7HiAVjrLKs8nQiHKtIxzsn01jRuJ6qMZAYxzH5bL1Sp9UPCSuEcVSOr7SaIeFhvWBkkqlns-NiqjaHzXpVOOJsHZ-jo3qyES5sZ-ecHOQtyW2WfQ1UHp1O6SwKALiAXlhTvIwKt5HdGqnat89itOTYMc51Wi6JhPdfGWHoPHykEbTkJeT9gnXHaSgACKiebiamqjXMHcta8jk6eki30526x7Ob2yrI=w1280" },
+    { "id": "about#87", "page": "about", "section": "OUR PARTNER", "suggestedUse": "伙伴 logo", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeBjuxPpWwjTjFLqzwhRX1jYOaYAz5HIVH23E1MSxlH9pm04xzJncffsa3cHJbFHMNt6vwf8YNlL9vjrSAiilXwJEeZB6Z3S7g3WBOcJ_iYshiH5awmp5b7OcEr9F8_-cAK5pLbEBrGKx1MLTMns1B4HCjl8yd6N7DpA7fxApvRWDvd67YPn6GzfVRURJiPS4b6bkLTM4_7sKodjIlBuEwslbvc5TLk_-BAxuzdAQY=w1280" },
+    { "id": "pricing#36", "page": "pricing", "section": "DIRECT FACTORY SOURCING 标题前", "suggestedUse": "工厂直采配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfY1Pwztp6rRJ_oQ5qjVfDpnahtV-1xXFQnjnAdwBMVw2q0OS2FA11JzyvG3V51HE81zhXlFqtCIwcrE-WqxOM8H10wkRoIOTLYm7IGC8jYHofesbgYxjtWPCBEza9J6l9RL5euBpeu1ofXH_9vECsW9-Z0O8ZvdtudT3WHbJY6jFXhX2dRPy-Ii8csdxJXUhp28tDexE9sb9eixagJT31pGDWwze4VvmmLcgmWdAw=w1280" },
+    { "id": "pricing#41", "page": "pricing", "section": "IN-HOUSE WAREHOUSE 标题前", "suggestedUse": "仓储实拍", "url": "https://sites.google.com/sitesv-images-rt/APXyLQckekWD6OM13PtY7xpiFgf9bGlOVhXhqYR3xXv9z4eTgR_fLnhi3REPIKFEKSV5K5XZqoEKAsAgVbZiZueWrTM6GvaLe5rMoRpMNN2u798VNYoFNc_O5w4aosqanlUbm5E_1jPRF_bAY5LCF5OK_-Hd0Tg4G5gdkK1tPM1UiUVonB0qT3AqVgvFs50UvIsoGRXwIVn_aJPoI37GljxTmcdsvN-S7aaGAPLthFHU=w1280" },
+    { "id": "pricing#44", "page": "pricing", "section": "FULLY AUTOMATED PROCESSES 标题前", "suggestedUse": "自动化/ERP 配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdFMMSQ_inmtPZBeWoPl_fBY0mSjw9cuO_LJ6sahxBQKbAtnex71dL3IDSXlGOT08cz_j30P70zprPAz6TPRlFavoNtZ_yFZVwz_iHF5pDyLIvCrkFpYkovh2UuCrWG5WDVEJCxSPabvWisRFkCYWUuLNHCoYjZhwvG-N1oHZzK64loKvy1qy2A3ybLLkjRqOTiQVPgCb_OpLADcvPVgeGV9kIX7jh5ghgH1J1o=w1280" },
+    { "id": "pricing#47", "page": "pricing", "section": "CONSIGNMENT STOCK 标题前", "suggestedUse": "寄售库存配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfzdCyklO67NI2xiYyJBkh_UUZQ7KUCCCnw8jaqvOv_5xNoOVohkqk9K9oXtMR5MhCL1cFbyIWICBrHhRumzgHRB2i7XxCoF-b3oOukZbCWHd09E1HUnaUgRjf9Lvvy62ORSKGlJz_lQYe1yKcPn6i7if2VKuQfc8LeXg1Owd0ldQ-HwtgAb04Sdk78MaLkE8Zj4pweY_7X7WjhueNDvl06P44qji0Z_Bd3CpSwJNA=w1280" },
+    { "id": "pricing#49", "page": "pricing", "section": "TARGET PRICE CONCEPT 标题前", "suggestedUse": "目标价/议价配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfSF1o2r2yfs6Qbrut3GIWk4ZtjA5Lky4gxGlVbQ5l7p8yDWtOUq9HsF84SWK4FYqC8Go1zdfo1h-8Nzh9m_WloqgWZzHMtzXeU2D14meyOog_RyWpKN6J4Z1mzI1lY19J1QsL4Ci69r8t-PNfaTSbTGMA970o5RJJojPSfxG04Wf_IeBu7PqGFc3N_U6nLeChOjUn0EaVPHn3W0H8uVMDkl825v3FUKgrrmvY=w1280" },
+    { "id": "pricing#52", "page": "pricing", "section": "PHILOSOPHY 标题前", "suggestedUse": "理念区块配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeWlixzGAThMB4eT_StdhpbTSm4J4zicbQZaCrnAlvio3Osc3cUN_ot_QwMrTpbwyo2yKE4x-QhWbH4vz9NUs7AJMTziXDzBYP0wdHnAJ9bCq2CtSzd7ao4yVqY_urix2xpjmItmLsRSnslvcvDnhilHSKZvgUHbc7W2f5c0KSpNq4Tu8tR5NzenspiVWifqes7BEswh6zDl0nExw8ZDGR1BTk5Kb7hMF9AWob0ic8=w1280" },
+    { "id": "marketplace#35", "page": "marketplace", "section": "MARKETPLACE FUNCTIONS 介绍段后", "suggestedUse": "市场区块配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQd8Gto33OJun6zjlqhCNF0lmVUIZ9keRVD6RdqS4iQ7c-VyZZFLdohI4dbtMAWAbEUey0Xs21Kk8oxZRmkXETXF6MLi9VBRP4S44dnuLJKCqnmNlgT2QRFRjd4IeItZQ7Br8fQZg8apZCIj5HDRzc5S7N2_0Ye-EvoFelT5yq3nIKt7g1pYlzVV-YLeTMEVZpM2CbrAjmSdnO6DKsn-6twkC6Cc8REQQKA7r4Ts=w1280" },
+    { "id": "marketplace#38", "page": "marketplace", "section": "功能一/功能二之间", "suggestedUse": "功能配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQeNAmFRW85RbOmgsuWybsp0_JaAtQqEtmxUBIDSn0GBueo-xs6gk0jAfDqmcfDWcUs5EsyuanHa3AqPZUS6yFi3G0YFxZxRQJ53504SbLAytJxW-J5Ezhl7Kaiuo81p_2M2daPB9oTwlDhK2gG7sqnWYw4z_cs8rhSYZhY7qZeETk-jbPXOJKdNTFTZlRrRv0UDrFbquF2i2KbPugaXYji_VJkX_4wV0G0VPG4bOGs=w1280" },
+    { "id": "marketplace#53", "page": "marketplace", "section": "MARINE COLLAGEN PEPTIDE 标题前", "suggestedUse": "产品图（海洋胶原蛋白肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQer9ARip78Fn5Rbq70XDk_VN51KgFx8OBWajBhukZEjCO_4WtHHiB92kSy1nWnUGgQsmq13HsllfUhhhu1zNMOf5j5HP9SCaqm7PoJhpagW1pwT-j1jHczspXDWVr5fBh4GBfCjF4pLvFXQg57BdOofmOPuXBMoAic2WFb-Ju73GgOmU83doUxGMSqHFY6RviK6F93w0p0o0Ybg4dJ1-k_wjD4l26CoL-SeEqRXgoI=w1280" },
+    { "id": "marketplace#55", "page": "marketplace", "section": "FISH COLLAGEN PEPTIDE 标题前", "suggestedUse": "产品图（鱼胶原蛋白肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQexhkwahH0xsOOa-iyHRfLMFq1g_QtgQce8fxsfMJRoos8aQ19qMxaucv54ufN0sgEp27DmBMf3QuCQKiwfTSPWwBWd7mMt05bE6_vh8iKgo6dycIR4aBCZ4ZCrTTY7juzemih4f4P83zO-dT_Zvujs27wUfdT4QKbSxpJdgYgMBdwrS41IRYvjGe78msmplmv5yGB7s9G8QE-kZSudSfSbjEK4SXsVwvTI09Bmjnk=w1280" },
+    { "id": "marketplace#57", "page": "marketplace", "section": "BOVINE COLLAGEN PEPTIDE 标题前", "suggestedUse": "产品图（牛胶原蛋白肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfZAAYzsspLjDv4EMG-r4_VxPlFQQ5DTpweLnE8JSbb3qV2YgbNSL_vTCCEED7X9UsER7WBYABjyzxkVpVKrin1SdrEym3SnrpzEZZmKQ1NRlPtQwUXC0oz5CEjYcNv7Ntckiq9R7hW3lvwUadJHwN34bfvFDZKEnzLhe8GrRDdOn2ForZD0x8mhR3c-hQ1MfYNbm8WhT-z4ncHEUO8K_gHQ8oXFofFzSmoKeMEEl0=w1280" },
+    { "id": "marketplace#59", "page": "marketplace", "section": "COLLAGEN TRIPEPTIDE 标题前", "suggestedUse": "产品图（胶原三肽）", "url": "https://sites.google.com/sitesv-images-rt/APXyLQcHZeVeLS9vdZV7Fc14Zseqnp7A6zVNJewDS4r8C2WeAqdipm4UvFKBtHwvgq4UK6-Uts8V8gA7kJYSzwR5-WqpPIQ6M2LvZo34wli3mR0G9m6SM5C_bqp0n6-Ij8qG34AFhiB0Yt9r8Q2lXldwXi8No2SrpGN2WKFxCHzKuZZzOH0UmuP8bj7EldlpgvvA09U93T5n291IrBLzSk49Y7SL9lmHxGLcEO3jeAX8roc=w1280" },
+    { "id": "marketplace#62", "page": "marketplace", "section": "PRIVATE LABEL 标题前", "suggestedUse": "白标业务配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdTcFuIvNexBFxzmInlLNq89vfa4I9vWOWlqlczz9iu0JMV7csKJmeQnGm7SqWN6egZ08qbh5wThr1FQIz-SbhBOjCCT4I45PAdT1ACA79AGU6ycvwxulHkF88mbdoGMGd1n_-NFprrbJ_pdtT2ml5WAnSE1za_Z3lIJ-e5QwkwduARwryGE6gFWX69IEhca38svsTy45RgYHySOMXCA666SW-ASAo_vnUbRe1N=w1280" },
+    { "id": "marketplace#67", "page": "marketplace", "section": "READY TO ORDER / LOWER ORDER QUANTITY 之间", "suggestedUse": "优势图标", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfKjpu0hLrOw3WvGuyv1TGI21ujWLdR4uQRRO0Yk5ZNMyK87tM_u90yEyJtQHon2_DZypsemQNekAFEHgvWYk7lCdpny8QyHq_up0YBUUJJwwi3y8Y6FlEmjBARofbJE63prsiuTd0rHDYeYz2H2lfUFCcFYrnDfJT9a1-Jkzc3eMrOEXDSWfDWKiURTIfq6S9Ne5AVi6Vpc6eBDD5cvmgrzVE9AwfsF63xG2Vq-60=w1280" },
+    { "id": "marketplace#70", "page": "marketplace", "section": "FAST DELIVERY 后 / 剂型区块前", "suggestedUse": "剂型配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfJ-_11nkE4GeLyyr5N29yG5YwVEnDzuz-bbVoGToRsi68t31kt_TjLgwsA6-jYIDxVIg9ZWdQnQRs5l5cnGCjOvHLNXD8hPheUk_LKvbLDxoWu22LWzurgn-Bi5djVOFmDwfcP57v-qAqVG6wqNwG979kVhlFCwFrI0VYTMh1IA40IfKUzcxIAdCZ1Mo_PLwvg9wdd8Ve9CclnSI9aFXyUjl6wQw6B0hDpw7tQ=w1280" },
+    { "id": "bolg#31", "page": "bolg", "section": "文章标题上方", "suggestedUse": "博客封面图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQdbF7CodzdLlVq2ojhFuGtADw7v-BT_VeaFTuLBjWPz0AROaOkHVWu5w5sKp3eCIN638isOKFbcnx8hSPcvbnpPBvE5ATbbCJaf7PS0JZtNQfaTkZcYIPiojXN6Gu9pjMFGGhI2UTsjti_IaoCoi7oJXhdH8u93sX9Y8qasv91btyo-LzvDiv26ZNOrpPzpZelqr07dF_pNGqGx1F-HXFYxAuxslU3ZSpFwjKichCU=w1280" },
+    { "id": "bolg#61", "page": "bolg", "section": "Background & Objectives 标题上方", "suggestedUse": "内文配图", "url": "https://sites.google.com/sitesv-images-rt/APXyLQfGBhNe50MfAVzchSRGHFlz5uOqdGZLs2uwsf-uHtNMppAxpeMcsD_zWJWdyB5CHoRK0YgziWmmOmYUwaKNjbiS59H2BNfGBNB0gLz3u46B-b27u-sTQFLFWh4YzuWHIre66AXFfqe-B5zJAW1mUenes3D-4LE_iQ4FYFHnCtZLSytJF9YhQqDKgzJD5SloyXwZkwkzcYCBCtP6yJrQhSNpGq0dym4VNac4TO_g=w1280" }
+  ],
+
+  "blogPosts": [
+    {
+      "id": "30-day-vegan-challenge",
+      "title": "30-Day Vegan Challenge: Scientific Review & Enterprise Case Study",
+      "sourceUrl": "https://sites.google.com/view/rhein-molekul/bolg",
+      "publishedAt": null,
+      "tags": ["vegan", "plant-based", "case-study", "enterprise-application"],
+      "summary": "30 天纯素挑战：消化适应（≥3 周）、全食物优先、流程化执行、烹饪技能拓展、便利性是最大障碍；附 5 条企业级建议。",
+      "imageUrls": ["https://sites.google.com/sitesv-images-rt/APXyLQdbF7CodzdLlVq2ojhFuGtADw7v-BT_VeaFTuLBjWPz0AROaOkHVWu5w5sKp3eCIN638isOKFbcnx8hSPcvbnpPBvE5ATbbCJaf7PS0JZtNQfaTkZcYIPiojXN6Gu9pjMFGGhI2UTsjti_IaoCoi7oJXhdH8u93sX9Y8qasv91btyo-LzvDiv26ZNOrpPzpZelqr07dF_pNGqGx1F-HXFYxAuxslU3ZSpFwjKichCU=w1280", "https://sites.google.com/sitesv-images-rt/APXyLQfGBhNe50MfAVzchSRGHFlz5uOqdGZLs2uwsf-uHtNMppAxpeMcsD_zWJWdyB5CHoRK0YgziWmmOmYUwaKNjbiS59H2BNfGBNB0gLz3u46B-b27u-sTQFLFWh4YzuWHIre66AXFfqe-B5zJAW1mUenes3D-4LE_iQ4FYFHnCtZLSytJF9YhQqDKgzJD5SloyXwZkwkzcYCBCtP6yJrQhSNpGq0dym4VNac4TO_g=w1280"],
+      "sections": 11
+    }
+  ],
+
+  "openQuestions": [
+    { "id": "Q-01", "topic": "legal-entity", "question": "法定主体名在站内(3 种)、Slides(2 种)不一致：RHEIN (XIAMEN) MOLEKÜL BIOTECH INC / Rhein (Xiamen) Molekül Biotech Inc / 莱茵（厦门）分子生物科技有限公司 —— 以哪个为准？", "severity": "high" },
+    { "id": "Q-02", "topic": "address", "question": "注册地址三套写法（缩写/页脚/Slides 完整版），是否统一为 Slides 的 No. 11-1, East Torch Road, Torch Hi-tech Zone Entrepreneurship Park, Huli District, Xiamen CN？", "severity": "high" },
+    { "id": "Q-03", "topic": "germany-presence", "question": "About 写 Based in Germany 且地图有 Alte Falterstraße 24, 65933 Frankfurt am Main —— 德国是分公司还是主站？两地角色需说明。", "severity": "high" },
+    { "id": "Q-04", "topic": "domain", "question": "Slides 写 www.aomgr.com / store.amoge.com，邮箱域名 amogr.com —— aomgr/amoge 是否为 amogr 笔误？", "severity": "medium" },
+    { "id": "Q-05", "topic": "certifications", "question": "认证文字 8 项 vs 徽标图 6 个；且 ISO 22000:2005 / ISO 9001:2008 / OHSAS 18001 已废止，能否更新为现行版本或删除？", "severity": "high" },
+    { "id": "Q-06", "topic": "partners", "question": "OUR PARTNER 10 个 logo 无名称/链接/alt，需业务方提供名单或资产组识别。", "severity": "medium" },
+    { "id": "Q-07", "topic": "pricing", "question": "Slides 中 Price (Unit: $/kg) 列全空 —— 新站是否公开价格？不公开则 /pricing-strategy 只剩政策文案。", "severity": "high" },
+    { "id": "Q-08", "topic": "calendar", "question": "/service 内嵌德国公共假日日历是模板噪声还是有意功能？迁移是否保留？", "severity": "low" },
+    { "id": "Q-09", "topic": "form", "question": "/service 的 Google Form 询盘表单字段结构未知（服务端不可见），需业务方导出。", "severity": "medium" },
+    { "id": "Q-10", "topic": "duplicate-page", "question": "/home 与根路径正文逐字相同，是否 301 到 /？", "severity": "low" },
+    { "id": "Q-11", "topic": "url-typo", "question": "路径 /bolg 拼写错误但已线上，是否 301 到 /blog 并保留 /bolg？", "severity": "low" },
+    { "id": "Q-12", "topic": "orphan-heading", "question": "首页 COLLAGEN PEPTIDE 只有标题无正文，是补文案还是删区块？", "severity": "medium" },
+    { "id": "Q-13", "topic": "sku-dedup", "question": "Marine Collagen Peptide 与 Fish Collagen Peptide 是否同一 SKU（Slides 只有 Fish）？", "severity": "medium" },
+    { "id": "Q-14", "topic": "slides-encoding", "question": "Slides 中 3 处出现替换字符 �（如 鱼胶原蛋白肽�Fish Collagen Peptides），需从原始 PPT 重新导出。", "severity": "low" },
+    { "id": "Q-15", "topic": "content-mismatch", "question": "Sea Cucumber 区块正文写的是牡蛎 —— 判定为文案错位（Slides 中 Sea Cucumber 与 Oyster 是两个独立 SKU），需业务方确认。", "severity": "high" }
+  ],
+
+  "originalTextErrors": [
+    { "id": "E-01", "location": "home H-14 SEA CUCUMBER PEPTIDE", "original": "Oyster, commonly known as \"oyster\" or \"sea oyster,\" belongs to the mollusk category...", "issue": "标题是海参肽，正文整段讲牡蛎，且 oyster 与 sea oyster 重复同义；疑为 Oyster Peptide 文案错贴", "action": "flag-only" },
+    { "id": "E-02", "location": "home H-14", "original": "lt has earned the moniker of\"Sea Milk\"", "issue": "lt 应为 It（I→l 误识别）", "action": "flag-only" },
+    { "id": "E-03", "location": "home H-15 SOY PEPTIDE", "original": "t can completely dissolve under acidic or alkaline conditions", "issue": "t 应为 It（丢首字母）", "action": "flag-only" },
+    { "id": "E-04", "location": "home H-13 COLLAGEN TRIPEPTIDE", "original": "is a type of low. molecular-weight peptide", "issue": "low. 多了一个句点，应为 low-molecular-weight", "action": "flag-only" },
+    { "id": "E-05", "location": "home H-13", "original": "...enhance skin health and elasticity", "issue": "段落结尾缺句号", "action": "flag-only" },
+    { "id": "E-06", "location": "home H-17 PEA PEPTIDE", "original": "Pea protein content follows next. containing all eight essential amino acids", "issue": "句号后接 containing 导致句法断裂；另 eight essential amino acids 与营养学常识（9 种）不一致", "action": "flag-only" },
+    { "id": "E-07", "location": "home H-04", "original": "or business visionar y", "issue": "visionary 被空格/断行拆开", "action": "flag-only" },
+    { "id": "E-08", "location": "home H-12 BOVINE", "original": "It is rich in 18 essential amino acids", "issue": "胶原以非必需氨基酸为主，18 种必需氨基酸表述不严谨", "action": "flag-only" },
+    { "id": "E-09", "location": "slides #4 Oyster Peptide", "original": "500-3000g/day", "issue": "建议用量数量级异常（同类为 0.5–6 g/day），疑漏小数点", "action": "flag-only" },
+    { "id": "E-10", "location": "slides #11/#12/#13/#14/#15", "original": "0.5-6g/天、3-10g/天", "issue": "单位用中文「天」，与同表其他行 g/day 混用", "action": "flag-only" },
+    { "id": "E-11", "location": "slides #13", "original": "Red Jujube Peptie", "issue": "Peptie 应为 Peptide", "action": "flag-only" },
+    { "id": "E-12", "location": "slides #7", "original": "oint research with the Institute of Process Engineering", "issue": "句首 oint 应为 Joint", "action": "flag-only" },
+    { "id": "E-13", "location": "slides #11", "original": "Stability and Mobility of Li Yong, Faculty of Medicine, Peking University", "issue": "语义不成立（疑似作者/机构串行），不能作为研究引用", "action": "flag-only" },
+    { "id": "E-14", "location": "slides #16", "original": "onifying Kidney, Nourishing Essence...", "issue": "句首 onifying 应为 Tonifying", "action": "flag-only" },
+    { "id": "E-15", "location": "slides 多行", "original": "鱼胶原蛋白肽�Fish Collagen Peptides", "issue": "中英文之间出现替换字符 U+FFFD，PPT 导出编码损坏", "action": "flag-only" },
+    { "id": "E-16", "location": "slides 页脚", "original": "Web：www.aomgr.com / store.amoge.com", "issue": "与邮箱域名 amogr.com 不一致，疑为 amogr.com / store.amogr.com", "action": "flag-only" },
+    { "id": "E-17", "location": "marketplace M-02", "original": "B2B AMOGR MARKETPLACE", "issue": "AMOGR 品牌名需确认（母品牌还是笔误）", "action": "flag-only" },
+    { "id": "E-18", "location": "marketplace 认证", "original": "SGS (Swiss General Society of Surveillance)", "issue": "SGS 全称应为 Société Générale de Surveillance，Swiss General Society 属意译错译", "action": "flag-only" },
+    { "id": "E-19", "location": "marketplace 认证", "original": "ISO 22000:2005 / ISO 9001:2008 / OHSAS 18001", "issue": "均为已废止版本（现行 ISO 22000:2018 / ISO 9001:2015 / ISO 45001）", "action": "flag-only" },
+    { "id": "E-20", "location": "全站页脚", "original": "Xiamen Torch Hi-tech Industrial Development ZoneHuli District", "issue": "Zone 与 Huli 之间缺空格", "action": "flag-only" },
+    { "id": "E-21", "location": "全站页脚", "original": "INFO@AMOGR.COM，LAMBERT@AMOGR.COM", "issue": "两个邮箱之间用中文全角逗号", "action": "flag-only" },
+    { "id": "E-22", "location": "/bolg", "original": "BOLG", "issue": "应为 BLOG（线上 URL 已固化）", "action": "flag-only" },
+    { "id": "E-23", "location": "service S-03/S-04", "original": "No more guessing, give us a call.", "issue": "同一句 CTA 在 CONSULTATION 与 IDEAS 下完全重复", "action": "flag-only" },
+    { "id": "E-24", "location": "about A-04", "original": "RHEIN MOLEKÜL 丨YOUR TRUSTED...", "issue": "分隔符用了汉字「丨」而非竖线", "action": "flag-only" },
+    { "id": "E-25", "location": "pricing P-02 vs home H-07", "original": "streamlined organizational structure / streamlined operations", "issue": "同一卖点两套措辞，迁移需统一", "action": "flag-only" }
+  ]
+}

@@ -26,6 +26,9 @@ import { envConfig } from '@/config/env'
 
 
 import { logger } from '@/utils/safeLogger';
+// 配额 403 统一走 AI 模块的 friendlyError helper：避免这里与组件层各写一套
+// 判定正则，导致「后端文案变了、全局提示没变」。
+import { isAiQuotaError, quotaErrorMessage } from '@/components/ai/features/utils/friendlyError';
 const API_BASE = envConfig.api.baseUrl
 
 const api = axios.create({
@@ -180,7 +183,7 @@ const refreshToken = async (): Promise<string> => {
     // 🔒 刷新失败时，Cookie 会被后端清除或过期
     // P2-4：重定向到登录页（避免推入新历史记录，防止回退按钮死循环）
     if (typeof window !== 'undefined') {
-      window.location.replace('/login')
+      window.location.replace(loginPathWithRedirect())
     }
     throw error
   } finally {
@@ -205,6 +208,24 @@ const clearAuthState = () => {
     }).catch(() => { /* 静默失败，不影响用户体验 */ })
     localStorage.removeItem('remember_me')
     localStorage.removeItem('username')
+  }
+}
+
+/**
+ * 401/刷新失败时踢回登录页，并保留当前站内路径为 `?redirect=`，
+ * 登录成功后可回到原页面（如 /ai），而不是一律掉回 /dashboard。
+ * 安全：只带站内 pathname（不含协议/主机），读取方还会再做一次站内校验。
+ */
+function loginPathWithRedirect(): string {
+  try {
+    if (typeof window === 'undefined') return '/login';
+    const path = String(window.location.pathname || '');
+    if (!path || path.startsWith('/login')) return '/login';
+    const search = String(window.location.search || '');
+    const target = path + (/^[?]/.test(search) && !search.includes('redirect=') ? search : '');
+    return '/login?redirect=' + encodeURIComponent(target);
+  } catch {
+    return '/login';
   }
 }
 
@@ -253,7 +274,7 @@ api.interceptors.response.use(
         clearAuthState()
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
           // P2-4：location.replace 避免推入历史记录，防止回退按钮回到失效页
-          window.location.replace('/login')
+          window.location.replace(loginPathWithRedirect())
         }
         return Promise.reject(error)
       }
@@ -302,7 +323,7 @@ api.interceptors.response.use(
           clearAuthState()
           // P2-4：重定向到登录页（location.replace，避免历史记录污染）
           if (typeof window !== 'undefined') {
-            window.location.replace('/login')
+            window.location.replace(loginPathWithRedirect())
           }
           return Promise.reject(error)
         }
@@ -315,18 +336,30 @@ api.interceptors.response.use(
     if (status === 403) {
       const errorDetail = String(error.response?.data?.detail || error.response?.data?.message || '')
       if (import.meta.env.DEV && !silent) logger.warn(`[API] 权限不足 (403): ${original?.url} - ${errorDetail}`)
-      // AI/组织配额超限提示：dispatch 全局事件供前端升级引导
-      if (errorDetail.includes('升级计划') || errorDetail.includes('上限')) {
+      // AI 配额超限提示：dispatch 全局事件供前端升级引导。
+      // 只对 AI 资源/路径生效，避免把成员/存储上限也误报成"AI 次数用完"。
+      const requestUrl = String(original?.url || '')
+      const isAiQuota403 = isAiQuotaError(errorDetail) &&
+        (errorDetail.includes('ai_generations') || /\/ai(\/|$)/.test(requestUrl))
+      if (isAiQuota403) {
         try {
           if (typeof window !== 'undefined') {
             const orgMatch = errorDetail.match(/\[org_id=(\d+)\]/)
             window.dispatchEvent(new CustomEvent('ai-quota-exceeded', {
               detail: {
-                message: errorDetail,
+                message: quotaErrorMessage(errorDetail),
+                raw_message: errorDetail,
                 url: original?.url,
                 org_id: orgMatch ? Number(orgMatch[1]) : undefined,
               },
             }))
+          }
+        } catch { /* ignore */ }
+        // 让直接展示 error.message 的调用方（如遗传优化面板）也能看到真实原因，
+        // 而不是 "Request failed with status code 403"；保留 403 便于旧逻辑识别。
+        try {
+          if (error instanceof Error) {
+            error.message = `${quotaErrorMessage(errorDetail)}（HTTP 403）`
           }
         } catch { /* ignore */ }
       }

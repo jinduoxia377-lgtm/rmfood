@@ -39,7 +39,6 @@ import { parseDosageToGramsOrZero } from '../utils/dosage'
 import {
   exportReportClient,
   printReportViaHtml,
-  buildExportBasename,
 } from '../utils/reportExporter'
 import type { ClientExportFormat } from '../utils/reportExporter'
 import {

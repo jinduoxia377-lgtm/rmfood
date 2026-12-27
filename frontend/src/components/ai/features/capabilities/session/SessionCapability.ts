@@ -49,7 +49,21 @@ export class SessionCapability {
    * 参照 DSH: session.fork(source, boundary)
    */
   async fork(parentSessionId: string, options: SessionForkOptions = {}): Promise<string> {
-    const messages = (await chatStorageService.loadMessages(parentSessionId)) as ChatMessage[]
+    let messages = (await chatStorageService.loadMessages(parentSessionId)) as ChatMessage[]
+
+    // 第四轮修复（真实缺陷）：loadMessages 只查 缓存/IndexedDB/localStorage，**不查后端**。
+    // 而服务端会话的消息只存在后端（会话由 GET /chat/sessions/{id} 拉取），本地从未落盘，
+    // 于是「创建分支」会得到一个 0 条消息的空会话 —— 与对话框承诺的
+    // 「从最新消息处截断，创建一个包含历史的分支」完全相反，等于把上下文全丢了。
+    // 这里在本地为空时回退到后端拉取一次。
+    if (messages.length === 0) {
+      try {
+        const remote = await chatStorageService.fetchFromServer(parentSessionId)
+        if (remote.length > 0) messages = remote as ChatMessage[]
+      } catch (e) {
+        logger.warn('[SessionCapability] 分支时从后端拉取父会话消息失败:', e)
+      }
+    }
 
     // 确定分叉边界
     let boundaryIndex = messages.length

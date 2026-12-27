@@ -133,6 +133,50 @@
   max-width: var(--measure-body);
 }
 
+/* ── 卡片五层显式定位（2026-12 增补）─────────────────────────────
+   卡片在这一层已改成「图号 | 名称 | 说明」三列**显式**网格（44px / 4fr / 7fr）。
+   加了两行新内容（拉丁名、八字副标）之后，原来的「靠自动放置落位」不再成立：
+   实测 mark 被挤到 4fr 列、title 到 7fr 列、desc 落到 44px 列，
+   卡片高度从 677px 涨到 2335px。
+   所以五层全部显式指定行列，不留任何 auto —— 顺序与几何都不再依赖
+   grid-auto-flow（本网格上游可能带 dense，自动放置的填充顺序不可预期）。 */
+#hp-main.hp-home .hp-cp-mark {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+}
+
+#hp-main.hp-home .hp-cp-card-title {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+#hp-main.hp-home .hp-cp-card-en {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+}
+
+#hp-main.hp-home .hp-cp-card-sub {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+}
+
+#hp-main.hp-home .hp-cp-card-desc {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+}
+
+/* 窄屏折成「图号 | 内容」两列后，四层沿同一列纵向排：
+   标题 → 拉丁名 → 副标 → 说明；图号跨满四行，留在左上。 */
+@media (max-width: 767px) {
+  #hp-main.hp-home .hp-cp-mark { grid-column: 1; grid-row: 1 / span 4; }
+  #hp-main.hp-home .hp-cp-card-title { grid-column: 2; grid-row: 1; }
+  #hp-main.hp-home .hp-cp-card-en { grid-column: 2; grid-row: 2; }
+  #hp-main.hp-home .hp-cp-card-sub { grid-column: 2; grid-row: 3; }
+  #hp-main.hp-home .hp-cp-card-desc { grid-column: 2; grid-row: 4; }
+}
+
 /* 璐︽湰寮忓湪绐勫睆瑕佹姌鎴愩€屽浘鏍?+ 鍐呭銆嶄袱鍒楋細4fr:7fr 鍦?320px 浼氭妸鏂囧瓧鍒楀帇鍒?   160px 浠ヤ笅锛岃嫳鏂囨爣棰樹笌鎻忚堪鍦ㄩ偅閲屽繀鐒舵孩鍑猴紙瀹炴祴 /en @390銆丂320锛夈€?*/
 @media (max-width: 767px) {
   #hp-main.hp-home .hp-cp-card {
@@ -537,10 +581,8 @@
     margin-top: 32px;
   }
 
-  /* 装饰带与图版重复：图版回来了，带就该退场（它本就只在 <lg 出现）。 */
-  #hp-main.hp-home .hp-hero-motif-band {
-    display: none;
-  }
+  /* 装饰带（.hp-hero-motif-band）已随组件一起删除：它只在 <lg 显示，
+     而下面这条规则正是把 <lg 关掉 —— 等于任何视口都不可见。 */
 
   /* 右缘羽化：让图版读作「被版面裁切」，而不是「一张缩小的插图」。
      mask 用 #000→transparent，浏览器按 alpha 通道处理，深浅主题都成立。

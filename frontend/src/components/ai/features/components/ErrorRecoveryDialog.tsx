@@ -35,6 +35,7 @@ import {
   Lightbulb,
 } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { isAiQuotaError, quotaErrorMessage } from '../utils/friendlyError'
 import { logger } from '@/utils/safeLogger'
 
 export enum ErrorType {
@@ -210,6 +211,17 @@ function classifyError(error: Error): ClassifiedError {
       suggestion: SUGGESTIONS[ErrorType.ServerError],
       canAutoRecover: true,
       retryAfter: 2000,
+    }
+  }
+
+  // 组织 AI 配额用尽（403，但不是登录失效）——先于通用 403 判断
+  if (isAiQuotaError(errorMessage)) {
+    return {
+      type: ErrorType.Forbidden,
+      originalError: error,
+      userMessage: quotaErrorMessage(errorMessage),
+      suggestion: '今日配额已用完：次日 00:00 自动重置，或升级计划 / 由管理员提高组织配额',
+      canAutoRecover: false,
     }
   }
 

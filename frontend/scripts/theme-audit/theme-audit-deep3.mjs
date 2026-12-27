@@ -1,6 +1,7 @@
 // ============================================================================
 // 第 3 轮：真实应用多路由「裸调色板惰性」扫描 + 亮暗截图 + 无障碍复核
 // ============================================================================
+import { resolveGatePassword } from './gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -46,7 +47,7 @@ async function boot() {
   const u = page.locator('#rhine-username, input[type="text"]').first();
   const p = page.locator('#rhine-password, input[type="password"]').first();
   await u.waitFor({ state:'visible', timeout:25000 });
-  await u.fill('admin'); await p.fill('admin123');
+  await u.fill('admin'); await p.fill(resolveGatePassword());
   await page.locator('button[type="submit"], button:has-text("登录")').first().click({ timeout:15000 });
   try { await page.waitForURL(x => !x.pathname.includes('/login'), { timeout:45000 }); } catch {}
   await page.waitForTimeout(4000);

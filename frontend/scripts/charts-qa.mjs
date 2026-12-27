@@ -11,6 +11,7 @@
  *  - 图上数值必须与 /analyze 返回一致（四舍五入到整数百分比）。
  *  - 进度条/柱/热力图配色必须来自后端 level，不允许自造阈值。
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +33,7 @@ page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 200))
 await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('#rhine-username', { timeout: 30000 });
 await page.fill('#rhine-username', 'admin');
-await page.fill('#rhine-password', 'admin123');
+await page.fill('#rhine-password', resolveGatePassword());
 await page.click('button:has-text("进入平台")');
 await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 40000 });
 await page.goto(`${BASE}/peptide-structure?tab=analyze`, { waitUntil: 'domcontentloaded' });

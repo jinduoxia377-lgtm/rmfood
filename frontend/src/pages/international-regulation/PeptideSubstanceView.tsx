@@ -345,7 +345,7 @@ export function PeptideSubstanceView() {
       </div>
 
       {syncMutation.isError && (
-        <p className="text-sm text-[var(--color-danger-text)]">
+        <p className="text-sm text-[var(--color-error-text)]">
           {t('pages.internationalRegulation.substances.syncError')}
         </p>
       )}
@@ -368,7 +368,7 @@ export function PeptideSubstanceView() {
             </div>
           ) : listQuery.isError ? (
             <div className="flex flex-col items-center gap-2 p-[var(--space-apple-lg)] text-center">
-              <p className="text-sm text-[var(--color-danger-text)]">
+              <p className="text-sm text-[var(--color-error-text)]">
                 {t('pages.internationalRegulation.substances.loadError')}
               </p>
               <Button variant="outline" size="sm" onClick={() => void listQuery.refetch()}>

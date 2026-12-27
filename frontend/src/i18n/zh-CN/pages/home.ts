@@ -12,12 +12,20 @@ export default {
       ariaBrand: '莱茵分子 — 返回首页',
       links: {
         about: '关于平台',
-        platform: '平台能力',
-        innovation: '研发创新',
+        /* 2026-12 导航改版：原「平台能力」「研发创新」两项被两个数据资产入口替代。
+           /platform 与 /innovation 两页仍在（页脚「平台」列照旧指向它们）。 */
+        peptides: '活性多肽',
+        herbs: '药食同源',
         data: '数据资源',
         stories: '精选',
         /* 莱茵新闻：顶栏第 6 项 + 页脚复用同一 key（02-frontend §2.2） */
         news: '莱茵新闻',
+        /* 2026-12 顶栏改版把「平台能力」「研发创新」换成了两个数据资产入口，
+           这两个 key 顶栏已不用，但 constants/footerNav.ts 的页脚「产品」列
+           仍指向 /platform 与 /innovation —— 删掉会让页脚渲染出原始 key。
+           它们还被 src/i18n/__tests__/{home,footer}KeyRegistration 断言存在。 */
+        platform: '平台能力',
+        innovation: '研发创新',
       },
       promotion: '宣传页',
       enterPlatform: '进入平台',
@@ -38,9 +46,20 @@ export default {
        合=同行（刻意与 /about-platform 的收束字同字，同站互文）。
        Hero 与「平台入口」不设幕标：前者之上没有章可开，后者是索引不是章节。 */
     acts: {
-      evidence: { mark: '据' },
-      craft: { mark: '术' },
-      together: { mark: '合' },
+      evidence: { mark: '据', label: '凭据' },
+      craft: { mark: '术', label: '方法' },
+      together: { mark: '合', label: '同行' },
+      /* 章节轨的无障碍名。轨是固定侧栏，读屏需要知道「这一串链接是什么」。 */
+      railLabel: '章回导航',
+      /* 「术」层子锚（章回轨内展开）。轨只有 3 项，而「术」跨 4 节 3019px，
+         读者进去后没有任何细分信号 —— 这 4 条补上这一层。
+         标签与各节正文标题同源，不另造叫法。 */
+      subs: {
+        pillars: '四大能力',
+        pipeline: '研发链路',
+        engines: '算法引擎',
+        workbench: '工作台',
+      },
     },
     hero: {
       eyebrow: '莱茵分子 · RMFOOD 配方设计平台',
@@ -101,6 +120,20 @@ export default {
       legendSynergy: '联用协同（文献研究）',
       synergyTag: '联用协同 · 文献',
       evidanceLabel: '文献：',
+      /* 首屏案例的证据抽屉（Sprint 0）：原来 4 个证据字段只写在 title 属性里，
+         只有鼠标悬停能看到，键盘与读屏都拿不到。这里给出可聚焦、可展开的最小版本。 */
+      evidenceToggleOpen: '查看证据',
+      evidenceToggleClose: '收起证据',
+      evidenceTitle: '这条关系凭什么',
+      evidenceRelationLabel: '关系类型',
+      evidenceRelationValue: '联用协同（combination_synergy）',
+      evidenceLevelLabel: '证据等级',
+      evidenceLevelValue: '同行评审研究论文 · 摘要级',
+      evidenceSourceLabel: '来源',
+      evidenceCompoundsLabel: '案例化合物（TCMSP 交叉检索 · OB / DL）',
+      evidenceNote:
+        '该关系来自文献报道的联用协同，不代表直接结合、功效或治疗结论；' +
+        '首页当前仅展示这 1 条已核验关系。',
     },
     },
     about: {
@@ -126,18 +159,26 @@ export default {
       items: [
         {
           title: '多源知识融合',
+          en: 'Multi-source Knowledge Fusion',
+          sub: '多源异构，统一治理',
           desc: '整合中药材、活性肽、知识图谱与国标法规等多源数据资产，夯实研发基础。',
         },
         {
           title: '精准成分核算',
+          en: 'Precise Composition Accounting',
+          sub: '氮折算，精确计量',
           desc: '营养成分与活性成分理论计算，氮折算系数精确计量，输出可量化配比。',
         },
         {
           title: '多目标优化算法',
+          en: 'Multi-objective Optimization',
+          sub: '解集取舍，可解释',
           desc: '在配方指标、安全、成本与适口性之间求多目标解集，输出可解释、可迭代的方案。',
         },
         {
           title: '循证研发报告',
+          en: 'Evidence-based Reports',
+          sub: '方解机理，适配禁忌',
           desc: '君臣佐使方解 + 现代机理阐释 + 适配禁忌，产出可解释的研发报告。',
         },
       ],
@@ -181,15 +222,18 @@ export default {
         { input: '检测数据与批次记录', output: '成分分析证书（COA）所需的量化指标', form: 'COA 指标表' },
         { input: '全链路数据、证据链与引用来源', output: '可供科研评审与专利撰写的结构化报告', form: '结构化研发报告' },
       ],
-      enginesTitle: '七种优化引擎，由统一调度器自动匹配',
+      /* 口径统一（Sprint 0）：第 07 项是调度层，不是第七个引擎。
+         原文案「七种优化引擎」与列表末项「统一调度器」自相矛盾；
+         导语里的「可复算的调用记录」也没有任何可兑现的公开入口，一并删除。 */
+      enginesTitle: '六种优化引擎，由统一调度器自动匹配',
       enginesLead:
-        '按目标函数自动择优，每个结果都附机理阐释与可复算的调用记录。',
+        '六种引擎按目标函数竞争择优；第七项是统一调度层，不参与竞争。结果附机理阐释与引用来源。',
       /* 算法引擎节眉标：不与「研发创新」（rp 用）重名，否则两节同名。 */
       enginesEyebrow: '优化引擎',
       /* 调度拓扑图注：与 hero.motifCaption 同一句式 —— 先写「是什么示意」、再写编码、
          最后括号里写明「示意，非实际调用数据」。1→6 而非 1→7：第 07 项就是调度层本身。 */
       enginesFigcaption: '分发结构示意 · 实心=调度层，空心=下游引擎（示意，非实际调用数据）',
-      algorithmsHeading: '7 种优化算法引擎',
+      algorithmsHeading: '6 种优化引擎 + 统一调度器',
       algorithms: [
         '遗传算法 GA',
         'NSGA-III 高维多目标',
@@ -198,6 +242,17 @@ export default {
         '神经网络架构搜索',
         '混合 MILP',
         '统一调度器 + Bandit',
+      ],
+      /* Sprint 2：6+1 解释器。展开后只说「这个方法在什么取舍上占优、代价是什么」，
+         不写本平台命中率/耗时等无法公开核验的数字，也不暗示哪一个是「默认引擎」。 */
+      tradeoffLabel: '取舍：',
+      tradeoffs: [
+        '解空间不连续、局部最优很多时，全局探索能力强；代价是收敛慢、对参数敏感。',
+        '目标有 3 个及以上时给的是前沿解集而不是单一最优解；代价是要人工在解集里取舍。',
+        '单次评估很贵（要跑一次模型）时样本效率最高；代价是维度升高后明显退化。',
+        '连续变量上收敛稳、解分布均匀；代价是离散决策要先编码成连续量。',
+        '用代理模型替代大量试算，能在架构空间里快速筛选；代价是依赖训练预算与数据量。',
+        '配比上下限、整数份数这类硬约束能直接写进模型并给出可证最优；代价是规模变大时变慢。',
       ],
       /* 产品图版题注：与 hero.motifCaption 同一套「诚实标注」口径。
          截图里的数值是拍摄时的示例，不是业务指标，必须写明；
@@ -210,6 +265,13 @@ export default {
       eyebrow: '数据资产',
       title: '可量化的权威数据底座',
       lead: '多源异构数据统一治理，为配方设计、机理阐释与合规审查提供可追溯的数据支撑。',
+      /* 口径分组的三个筛选项（2026-12 增补）。
+         条目数不写进文案，由 countOf() 按 STATUTORY_ROWS 现算 ——
+         改分组只改那一处，文案不会和实际行数对不上。 */
+      groupLabel: '按口径筛选',
+      groupAll: '全部',
+      groupStatutory: '法定目录与标准',
+      groupOwn: '平台自有数据',
       /* 阶段 2-5 / 2-6：可验证性 + 证据分级。
          不在这里硬编码 3,595 / 505 / 7,560 —— 那三个数是 /about-platform 从接口
          实时取的，抄到首页会立刻变成会过期的手抄件。这里只讲**分级原则**
@@ -225,6 +287,14 @@ export default {
       limitLabel: '边界',
       staticRowSnap: '静态快照：该项未接实时接口',
       officialPlatformCount: '平台已标记 {{count}} 种',
+      /* Sprint 1：账本「表格查看」。与卡片视图是同一份数据、同一套口径，
+         只是排版不同 —— 表格用于逐行比对，不新增任何数字。 */
+      tableToggleOn: '表格查看',
+      tableToggleOff: '卡片查看',
+      tableCaption: '数据底座账本（表格）',
+      tableColItem: '数据项',
+      tableColValue: '数值',
+      tableColScope: '口径',
       scopes: [
         'TCMSP 中药材记录数（tcm_herbs），按数据库条目口径统计。',
         'DFBP 肽记录总量（bioactive_peptides）；含文献确证、PubMed 审计与合成未验证三类。',
@@ -306,21 +376,31 @@ export default {
       eyebrow: '系统界面',
       title: '同一套界面，数据与判断都在同一处可查',
       lead: '以下为系统界面实拍。每张图只说明界面的形态与构成，图中数值为示例，非实际业务指标。',
+      /* 放大查看（Sprint 1 lightbox）：抽屉里用 HTML 列表讲「这块区域是什么」，
+         不做图像热点、不把截图里的示例数字读成业务指标。 */
+      zoom: '放大查看',
+      dialogClose: '关闭',
+      notesLabel: '界面构成',
+      notesNav: '左侧导航：同一套功能分区（系统概况 / 配方管理 / 案例库 / 开发工具等），三张图一致。',
+      notesBar: '顶部工具条：全局搜索、通知、主题与语言切换、账号菜单。',
       items: [
         {
           name: '智能助手 · 配方对话',
           alt: '智能助手界面截图：左侧系统导航，右侧配方研发对话与输入框；图中数值为示例。',
           desc: '在对话里追问原料、配比与工艺，答复留在同一会话里。',
+          body: '主体区：配方研发对话流与输入框；右侧是配方生成计数与开发动态。',
         },
         {
           name: '配方管理 · 成分与版本',
           alt: '配方管理界面截图：左侧系统导航，右侧配方列表与成分数量、版本、状态；图中数值为示例。',
           desc: '按名称与状态检索配方，逐条查看成分、版本与审批进度。',
+          body: '主体区：配方列表与筛选条件；每条含成分数量、版本与审批状态。',
         },
         {
           name: '案例库 · 配方参照',
           alt: '案例库界面截图：左侧系统导航，右侧分类筛选、统计卡片与案例卡片网格；图中数值为示例。',
           desc: '浏览既往配方案例，按分类筛选并打开阅读。',
+          body: '主体区：分类筛选、统计卡片与案例卡片网格。',
         },
       ],
     },
@@ -330,6 +410,10 @@ export default {
       lead: '公司进展、产品发布、法规解读与科研合作，每一条都来自编辑部已发布的稿件。',
       viewAll: '查看全部新闻',
       empty: '编辑部正在准备内容，稍后回来看。',
+      /* 与 empty 区分：empty = 接口通了但没有稿件；loadError = 接口没通。
+         此前两者共用一句「稍后回来看」，把故障说成了「没内容」。 */
+      loadError: '动态暂时加载不出来（接口未响应），这不代表没有稿件。',
+      retry: '重试',
       readingMinutes: '{{count}} 分钟阅读',
     },
     stories: {
@@ -339,7 +423,7 @@ export default {
         {
           tag: '原料研究',
           title: '食源性活性肽原料目录',
-          desc: '基于 11,660 条 DFBP 记录，系统梳理活性肽序列与生物活性，为功能原料筛选提供数据支撑。',
+          desc: '基于 11,730 条 DFBP 记录，系统梳理活性肽序列与生物活性，为功能原料筛选提供数据支撑。',
         },
         {
           tag: '合规检测',
@@ -362,6 +446,7 @@ export default {
         '我们诚邀配方研发机构、功能性食品企业与科研团队，基于 RMFOOD 平台的数据资产与算法能力' +
         '开展联合研发与科研合作，共同推动功能性食品的科学化与标准化。',
       enterPlatform: '进入平台',
+      enterPlatformHint: '已有平台准入？直接进入平台',
       form: {
         note:
           '本平台为配方辅助研发工具。此表单用于科研与产业合作对接，不构成医疗建议渠道，' +
@@ -465,7 +550,7 @@ export default {
       websiteDescription: '药食同源 AI 配方研发平台',
       appName: '莱茵分子 AI 配方研发平台',
       appDescription:
-        '药食同源AI配方研发平台，整合TCMSP、DFBP、知识图谱等权威数据源，内置7种优化算法和5种协同机制，统一调度器。',
+        '药食同源AI配方研发平台，整合TCMSP、DFBP、知识图谱等权威数据源，内置6种优化引擎与1个统一调度器、5种协同机制。',
       featureList: ['多源知识融合', 'AI智能配方设计', '安全合规检测', '全链路研发支撑', '权威数据资产'],
     },
   },

@@ -1,5 +1,6 @@
 // 截图基线 / 复核：为 T-A1（@custom-variant dark）的前后对比采集证据
 // 用法: node capture-baseline.mjs <subdir>
+import { resolveGatePassword } from './gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -27,7 +28,7 @@ await page.waitForTimeout(3200);
 const pw = await page.$('input[type="password"]');
 if (pw) {
   await page.fill('#rhine-username, input[type="text"]', 'admin');
-  await page.fill('#rhine-password, input[type="password"]', 'admin123');
+  await page.fill('#rhine-password, input[type="password"]', resolveGatePassword());
   await page.locator('button[type="submit"], button:has-text("登录")').first().click();
   try { await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 45000 }); } catch {}
   await page.waitForTimeout(4000);

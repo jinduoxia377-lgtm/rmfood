@@ -45,10 +45,14 @@ export function lazyWithPreload<P = object>(
       return preloadPromise || Promise.resolve();
     }
     preloadStarted = true;
+    const preloadStart = Date.now();
     preloadPromise = factory()
       .then(() => {
         if (typeof window !== 'undefined' && window.__RMFOOD_PERF__) {
-          (window.__RMFOOD_PERF__ as { record: (name: string, type: string) => void }).record(componentName, 'preloaded');
+          // P0 契约修复：record 的第二个参数是毫秒数值指标；此前误传事件名 'preloaded'，
+          // 导致性能监控 handleMetric 对其调用 .toFixed 抛 TypeError（预加载失败）。
+          const elapsed = Math.max(0, Date.now() - preloadStart);
+          (window.__RMFOOD_PERF__ as { record: (name: string, value: number) => void }).record(componentName, elapsed);
         }
       })
       .catch((error) => {

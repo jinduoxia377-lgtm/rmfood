@@ -265,7 +265,7 @@
               "catalogFieldLabel": "目标标准",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "compliance",
-              "catalogFieldValue": "GB 7718/GB 28050；GB 31645 不适用"
+              "catalogFieldValue": "GB 7718；GB 28050（GB 31645 不适用）"
             },
             {
               "catalogFieldKey": "importExportGate",
@@ -722,7 +722,7 @@
               "catalogFieldLabel": "目标标准",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "compliance",
-              "catalogFieldValue": "GB 7718/GB 28050"
+              "catalogFieldValue": "GB 7718；GB 28050"
             },
             {
               "catalogFieldKey": "importExportGate",
@@ -1112,7 +1112,7 @@
               "catalogFieldLabel": "中国类别",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "fact",
-              "catalogFieldValue": "乳铁蛋白（食品营养强化剂，GB 1903.17-2016）；普通食品原料依据【待核】"
+              "catalogFieldValue": "乳铁蛋白（食品营养强化剂，GB 1903.17-2016；使用范围按 GB 14880）；普通食品原料依据【待核】"
             },
             {
               "catalogFieldKey": "processConstraintNote",
@@ -1253,7 +1253,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "有条件。乳铁蛋白（牛乳来源）在中国有作为食品原料/营养强化剂使用的依据，通常以\"乳铁蛋白\"名义列入允许使用的物质与用量范围（具体公告号、使用范围与每日限量【待核】，本资料未取得可核验原文，不得引用条款号）。其衍生肽\"乳铁蛋白肽B\"（25 残基）无普通食品原料依据，须按新食品原料申报或仅作研究用。【待核】乳铁蛋白现行允许使用的食品类别与限量——须由法规代理机构调取原文确认。 另：乳铁蛋白作为食品营养强化剂有 GB 1903.17-2016《食品安全国家标准 食品营养强化剂 乳铁蛋白》；使用范围按 GB 14880 执行（具体食品类别与限量以现行 GB 14880 为准）。"
+                "value": "乳铁蛋白为食品营养强化剂（GB 1903.17-2016），使用范围按 GB 14880；其作为普通食品原料的依据【待核】，不得以「乳铁蛋白肽」作普通食品原料。依据与本条既有判定一致。"
               },
               {
                 "key": "naming",
@@ -1329,7 +1329,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "乳蛋白肽（酪蛋白水解物），普通食品原料",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -1378,7 +1378,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "是（酪蛋白为普通食品原料，酶解物按乳蛋白肽归入）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -1390,7 +1390,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -1414,7 +1414,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 28050",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -1437,7 +1437,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "酪蛋白为普通食品原料，其酶解物按乳蛋白肽归入普通食品原料，无需新食品原料审批；本目录无酪蛋白磷酸肽的专用公告或国标。肽形态随基础原料取得资格。依据与本目录 LP-04 一致。"
               },
               {
                 "key": "naming",
@@ -1501,7 +1501,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "乳清蛋白肽（酶解），普通食品原料",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -1550,7 +1550,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "是（乳清蛋白酶解物按乳清蛋白水解物归入普通食品原料）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -1562,7 +1562,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -1586,7 +1586,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 28050",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -1609,7 +1609,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "乳清蛋白是国际与中国均认可的食品原料，其酶解物按「乳清蛋白水解物」归入普通食品原料，无专用标准。肽形态随基础原料取得资格。依据与本目录 LP-03 一致。"
               },
               {
                 "key": "naming",
@@ -1730,7 +1730,7 @@
               "catalogFieldLabel": "人体证据与效应量",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "evidence",
-              "catalogFieldValue": "人体证据：12 项 RCT／761 人（无一使用大豆肽）；31 人 8 周三盲交叉（lunasin，阴性）；效应量：收缩压 −3.28 mmHg（非大豆肽数据，不可套用）；总胆固醇 −0.1 mmol/L（无显著）；资助/利益冲突：辞条未载【待核】；人体研究溯源（2026-12-19 核验）：DOI 10.3390/foods10102316、n=761；DOI 10.3390/foods10102316、n=761；DOI 10.1080/19390211.2019.1577937、NCT02490683、n=31；肽链补入（2026-12-21）：soystatin VAWWMY（10.1271/bbb.100338，原文写明「soystatin derived from soybean glycinin」）、lunasin 43 残基（同 LP-10）"
+              "catalogFieldValue": "人体证据：12 项 RCT／761 人（无一使用大豆肽）；31 人 8 周三盲交叉（lunasin，阴性）；效应量：收缩压 −3.28 mmHg（非大豆肽数据，不可套用）；总胆固醇 −0.1 mmol/L（无显著）；资助/利益冲突：辞条未载【待核】；人体研究溯源（2026-12-19 核验）：DOI 10.3390/foods10102316、n=761；DOI 10.1080/19390211.2019.1577937、NCT02490683、n=31；肽链补入（2026-12-21）：soystatin VAWWMY（10.1271/bbb.100338，原文写明「soystatin derived from soybean glycinin」）、lunasin 43 残基（同 LP-10）"
             },
             {
               "catalogFieldKey": "chinaFoodUse",
@@ -1965,7 +1965,7 @@
               "catalogFieldLabel": "人体证据与效应量",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "evidence",
-              "catalogFieldValue": "人体证据：72 人 12 周双盲；89 人 4 周单盲剂量比较（125/250/500 mg）；效应量：12 周收缩压与舒张压下降（辞条未给完整数值）；仅 500 mg 组有效；资助/利益冲突：日本国内期刊、未入 PubMed；企业资助【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】"
+              "catalogFieldValue": "人体证据：72 人 12 周双盲；89 人 4 周单盲剂量比较（125/250/500 mg）；效应量：12 周收缩压与舒张压下降（辞条未给完整数值）；仅 500 mg 组有效；资助/利益冲突：日本国内期刊、未入 PubMed；企业资助【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】"
             },
             {
               "catalogFieldKey": "chinaFoodUse",
@@ -3077,7 +3077,7 @@
               "catalogFieldLabel": "人体证据与效应量",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "evidence",
-              "catalogFieldValue": "人体证据：93 人 35 天（64 高血压＋29 正常，开放）；38 人 8 周双盲（厂商资料，无同行评议论文）；效应量：157.9±14.4/95.1±11.1 → 142.3±16.0/86.8±10.2 mmHg（p<0.001）；资助/利益冲突：制造商（白子株式会社）研究，辞条明确提示利益相关；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】"
+              "catalogFieldValue": "人体证据：93 人 35 天（64 高血压＋29 正常，开放）；38 人 8 周双盲（厂商资料，无同行评议论文）；效应量：157.9±14.4/95.1±11.1 → 142.3±16.0/86.8±10.2 mmHg（p<0.001）；资助/利益冲突：制造商（白子株式会社）研究，辞条明确提示利益相关；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】"
             },
             {
               "catalogFieldKey": "chinaFoodUse",
@@ -3488,7 +3488,7 @@
                 "stage": "临床证据有限"
               }
             ],
-            "evidenceQuality": "数据库结构：PEA 家族 21 条记录去重后 18 条唯一序列（家族共 21 条文献确证记录）；覆盖 DOI 4 个；measure 非空 2 条、为空 16 条；活性方向按记录数排序为 ACE 抑制 8、抗氧化 7、其他/泛化生物活性 2、抗糖尿病 1。未见人体 RCT 记录，最高证据档位为仅临床前研究；本条未经莱茵复核或实测。",
+            "evidenceQuality": "数据库结构：PEA 家族 21 条记录去重后 18 条唯一序列（家族共 21 条文献确证记录）；覆盖 DOI 4 个；measure 非空 2 条、为空 16 条；活性方向按记录数排序为 ACE 抑制 8、抗氧化 7、其他/泛化生物活性 2、抗糖尿病 1。人体研究已核验 1 项（见证据评述）；最高证据档位按 2026-12-21 核定为「临床证据有限」；本条未经莱茵复核或实测。",
             "claimWritable": [
               "①原料名称与来源：豌豆肽（豌豆蛋白（Pea protein；Pisum sativum））——仅作文献资料引用；②文献确证序列与 DOI（18 条唯一序列、4 个 DOI）；③证据档位：临床证据有限。以上不构成食品原料或功效的法规结论。"
             ],
@@ -4079,7 +4079,7 @@
                 "stage": "临床证据有限"
               }
             ],
-            "evidenceQuality": "数据库结构：CORN 家族 20 条记录去重后 20 条唯一序列（家族共 20 条文献确证记录）；覆盖 DOI 2 个；measure 非空 0 条、为空 20 条；活性方向按记录数排序为 其他/泛化生物活性 8、ACE 抑制 4、DPP-IV 抑制 4、抗菌 3、抗肿瘤 1。未见人体 RCT 记录，最高证据档位为仅临床前研究；本条未经莱茵复核或实测。",
+            "evidenceQuality": "数据库结构：CORN 家族 20 条记录去重后 20 条唯一序列（家族共 20 条文献确证记录）；覆盖 DOI 2 个；measure 非空 0 条、为空 20 条；活性方向按记录数排序为 其他/泛化生物活性 8、ACE 抑制 4、DPP-IV 抑制 4、抗菌 3、抗肿瘤 1。人体研究已核验 1 项（见证据评述）；最高证据档位按 2026-12-21 核定为「临床证据有限」；本条未经莱茵复核或实测。",
             "claimWritable": [
               "①原料名称与来源：玉米蛋白肽（非醇溶）（玉米蛋白（Corn protein；Zea mays），非醇溶）——仅作文献资料引用；②文献确证序列与 DOI（20 条唯一序列、2 个 DOI）；③证据档位：临床证据有限。以上不构成食品原料或功效的法规结论。"
             ],
@@ -4402,7 +4402,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】（藻类）",
+              "catalogFieldValue": "保健食品原料（螺旋藻，GB/T 48275-2026）；普通食品原料依据【待核】",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -4487,7 +4487,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】",
+              "catalogFieldValue": "【待核】（普通食品资格未确立）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -4529,7 +4529,7 @@
               "catalogFieldLabel": "目标标准",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "compliance",
-              "catalogFieldValue": "GB 7718；GB 2762；GB 29921"
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）"
             }
           ],
           "catalogItemDictionary": {
@@ -4550,7 +4550,7 @@
                 "stage": "临床证据有限"
               }
             ],
-            "evidenceQuality": "数据库结构：ALG 家族 7 条记录去重后 7 条唯一序列（家族共 7 条文献确证记录）；覆盖 DOI 3 个；measure 非空 6 条、为空 1 条；活性方向按记录数排序为 ACE 抑制 4、DPP-IV 抑制 3。未见人体 RCT 记录，最高证据档位为仅临床前研究；本条未经莱茵复核或实测。",
+            "evidenceQuality": "数据库结构：ALG 家族 7 条记录去重后 7 条唯一序列（家族共 7 条文献确证记录）；覆盖 DOI 3 个；measure 非空 6 条、为空 1 条；活性方向按记录数排序为 ACE 抑制 4、DPP-IV 抑制 3。人体研究已核验 1 项（见证据评述）；最高证据档位按 2026-12-21 核定为「临床证据有限」；本条未经莱茵复核或实测。",
             "claimWritable": [
               "①原料名称与来源：螺旋藻肽（螺旋藻蛋白（Spirulina protein / Arthrospira platensis protein））——仅作文献资料引用；②文献确证序列与 DOI（7 条唯一序列、3 个 DOI）；③证据档位：临床证据有限。以上不构成食品原料或功效的法规结论。"
             ],
@@ -4560,7 +4560,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "螺旋藻（钝顶螺旋藻、极大螺旋藻）为保健食品原料，有推荐性国家标准 GB/T 48275-2026《保健食品原料 螺旋藻》（2027-04-01 实施）；其作为普通食品原料的依据【待核】，「螺旋藻肽」作为独立原料名称的依据【待核】。"
+                "value": "螺旋藻为保健食品原料（GB/T 48275-2026，2027-04-01 实施）；其作为普通食品原料的依据【待核】，「螺旋藻肽」作为独立原料名称的依据另【待核】。依据与本条既有判定一致。"
               },
               {
                 "key": "naming",
@@ -5031,7 +5031,7 @@
             },
             {
               "catalogFieldKey": "evidenceDesign",
-              "catalogFieldValue": "人体证据：已核验人体研究 2 项（见文末溯源）；序列证据：9 条唯一序列（均为实验测定）、5 个 DOI（均经原文逐字核验）；定量值：7 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究溯源（2026-12-19 核验）：DOI 10.1016/j.appet.2011.07.014；DOI 10.1016/j.appet.2011.07.014；档位核定（2026-12-21）：临床证据有限——口径为「有临床试验支持＝多项人体 RCT 且方向一致；临床证据有限＝人体报告少或结果不一致」。",
+              "catalogFieldValue": "人体证据：已核验人体研究 2 项（见文末溯源）；序列证据：9 条唯一序列（均为实验测定）、5 个 DOI（均经原文逐字核验）；定量值：7 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究溯源（2026-12-19 核验）：DOI 10.1016/j.appet.2011.07.014；档位核定（2026-12-21）：临床证据有限——口径为「有临床试验支持＝多项人体 RCT 且方向一致；临床证据有限＝人体报告少或结果不一致」。",
               "catalogFieldGroup": "evidence"
             },
             {
@@ -6182,7 +6182,7 @@
               },
               {
                 "action": "文献活性方向：antiproliferative against colon cancer CT-26 cells (ginseng leaf peptide GP-1)（文献原文）",
-                "detail": "FKEHGY（6 肽，779.36 Da，IC50 () 86.4 μM，DOI 10.1002/psc.3297）",
+                "detail": "FKEHGY（6 肽，779.36 Da，IC50 86.4 μM，DOI 10.1002/psc.3297）",
                 "stage": "仅临床前研究"
               },
               {
@@ -7212,7 +7212,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "新食品原料（人参，人工种植；卫生部 2012 年第 17 号公告）",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -7261,7 +7261,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "有条件（限人参（人工种植），受部位与用量限制）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -7273,7 +7273,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -7297,7 +7297,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -7320,7 +7320,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "人参（人工种植）为新食品原料（卫生部 2012 年第 17 号公告），有食用部位与用量限制；「人参肽」作为独立原料名称的依据【待核】。依据与本目录 LP-51 一致。"
               },
               {
                 "key": "naming",
@@ -7384,7 +7384,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "食药物质（枣 Ziziphus jujuba Mill.，卫法监发〔2002〕第51号），按传统方式适量食用；名单登记名为「枣」，非「红枣」",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -7433,7 +7433,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（枣为食药物质，原料可用；肽形态依据未取得）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -7445,7 +7445,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -7469,7 +7469,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -7492,7 +7492,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "枣（Ziziphus jujuba Mill.）列入卫法监发〔2002〕第51号「既是食品又是药品的物品名单」，允许用于普通食品，按传统方式适量食用；名单登记名为「枣」，非「红枣」。原料资格为是，但「红枣肽（酶解物）」作为独立原料名称的依据【待核】——名单许可的是原料，不自动延伸至酶解物。"
               },
               {
                 "key": "naming",
@@ -7556,7 +7556,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "【待核】画册未载中国类别归属；青稞未列入本地名单，无普通食品原料依据",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -7605,7 +7605,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（无本地依据）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -7617,7 +7617,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -7641,7 +7641,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -7664,7 +7664,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "青稞（裸大麦）未列入本地既有名单，本地无其作为普通食品原料的依据。中国类别归属与原料资格均【待核】。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",
@@ -7728,7 +7728,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "食药物质（枸杞子 Lycium barbarum L.，卫法监发〔2002〕第51号），按传统方式适量食用",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -7777,7 +7777,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（枸杞子为食药物质，原料可用；肽形态依据未取得）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -7789,7 +7789,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -7813,7 +7813,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -7836,7 +7836,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "枸杞子（Lycium barbarum L.）列入卫法监发〔2002〕第51号「既是食品又是药品的物品名单」，允许用于普通食品，按传统方式适量食用。原料资格为是，但「枸杞肽（酶解物）」作为独立原料名称的依据【待核】——名单许可的是原料，不自动延伸至酶解物。"
               },
               {
                 "key": "naming",
@@ -7900,7 +7900,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "【待核】画册未载中国类别归属；茶类不在本地名单，水仙茶亦无专门依据",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -7949,7 +7949,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（无本地依据）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -7961,7 +7961,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -7985,7 +7985,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -8008,7 +8008,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "茶类不在卫法监发〔2002〕第51号名单内，水仙茶亦无专门食品原料依据。中国类别归属与原料资格均【待核】。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",
@@ -8227,11 +8227,11 @@
               },
               {
                 "key": "allergen",
-                "value": "牛骨来源在 GB 7718 附录 C 推荐标示的致敏物质清单中不属强制项（《攻关方案》F3 已确认\"牛肉不在 GB 7718 附录 C 推荐标示的致敏物质清单内\"）；但动物源真实性才是本条的真正风险：须标示来源物种（牛）、不得混入猪/羊源而不标、不得以\"胶原蛋白肽\"掩盖物种。建议主动标\"本品来源于牛骨\"。清真/素食宣称须有认证，否则不得使用。"
+                "value": "牛骨来源是否属 GB 7718 附录 C 推荐标示的致敏物质清单内的强制项【待核】（本目录未取得该附录正文，不作肯定结论）；但动物源真实性才是本条的真正风险：须标示来源物种（牛）、不得混入猪/羊源而不标、不得以\"胶原蛋白肽\"掩盖物种。建议主动标\"本品来源于牛骨\"。清真/素食宣称须有认证，否则不得使用。"
               },
               {
                 "key": "additives",
-                "value": "树脂脱臭须食品级树脂证明；活性炭 须为 GB 29215 食品添加剂级（版本【待核】）；二氧化硅抗结剂若使用须核 GB 2760 适用性（《攻关方案》已标\"适用性待确认\"）；不得使用制革废骨、不得使用非食品级酶。"
+                "value": "树脂脱臭须食品级树脂证明；活性炭 须为 GB 29215 食品添加剂级（版本【待核】）；二氧化硅抗结剂若使用须核 GB 2760 适用性【待核】；不得使用制革废骨、不得使用非食品级酶。"
               },
               {
                 "key": "claimRedline",
@@ -8731,7 +8731,7 @@
               "catalogFieldLabel": "中国类别",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "fact",
-              "catalogFieldValue": "化妆品原料为主；食品用途【待核】"
+              "catalogFieldValue": "化妆品原料为主；不属食品原料（蚕丝蛋白无普通食品依据、无新食品原料公告）"
             },
             {
               "catalogFieldKey": "processConstraintNote",
@@ -8870,7 +8870,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "不可作普通食品原料（本资料判定）。蚕丝（丝素/丝胶）蛋白不在中国普通食品原料名单内，亦无新食品原料公告（【待核】是否有相关公告，本资料未取得，按\"无\"处理）。蚕蛹在部分地域有食用习惯，但蚕丝蛋白与蚕蛹是不同物质，不能互相援引。丝肽在日本、美国主要作为化妆品原料，中国亦以化妆品原料管理为主。本资料判定：丝肽不得以食品原料名义生产、销售、进口。"
+                "value": "蚕丝（丝素/丝胶）蛋白不在中国普通食品原料名单内，亦无新食品原料公告，不得以食品原料名义生产、销售或进口。本资料判定为否。依据与本条 compliance 一致。"
               },
               {
                 "key": "naming",
@@ -8994,7 +8994,7 @@
               "catalogFieldLabel": "人体证据与效应量",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "evidence",
-              "catalogFieldValue": "人体证据：无口服人体试验（辞条明确）；效应量：无人体效应量；VGVAPG 趋化 Kd 2.7×10⁻⁹ M；资助/利益冲突：无；人体研究溯源（2026-12-19 核验）：DOI 10.1111/srt.13634、n=100；档位核定（2026-12-21）：临床证据有限——口径为「有临床试验支持＝多项人体 RCT 且方向一致；临床证据有限＝人体报告少或结果不一致」。"
+              "catalogFieldValue": "人体证据：已核验人体研究 1 项（见文末溯源）；效应量：Average skin roughness, maximum peak-to-valley values, maximum peak height of the wrinkle, maximum valley depth of the wrinkle, average maximum height of the wrinkle, and eye wrinkle volume improved considerably vs placebo after 12 weeks; skin hydration enhanced; melanin index significantly lower than placebo; no adverse events related to test product；VGVAPG 趋化 Kd 2.7×10⁻⁹ M；资助/利益冲突：无；人体研究溯源（2026-12-19 核验）：DOI 10.1111/srt.13634、n=100；档位核定（2026-12-21）：临床证据有限——口径为「有临床试验支持＝多项人体 RCT 且方向一致；临床证据有限＝人体报告少或结果不一致」。"
             },
             {
               "catalogFieldKey": "chinaFoodUse",
@@ -9082,16 +9082,16 @@
               },
               {
                 "action": "Oral consumption of Bonito fish-derived elastin peptide (VGPG Elastin) improves ",
-                "detail": "设计：Randomized, double-blinded, placebo-controlled study; healthy adult participants (Asian, Korea), N = 100 randomly assigned (elastin peptide vs placebo)；样本量：100；剂量：100 mg Bonito elastin peptide (VGPG Elastin) per test product；疗程：12 weeks (measured at baseline and 4, 8, 12 weeks)；效应量：Average skin roughness, maximum peak-to-valley values, maximum peak height of the wrinkle, maximum valley depth of the wrinkle, average maximum height of the wrinkle, and eye wrinkle volume improved considerably vs placebo after 12 weeks; skin hydration enhanced; melanin index significantly lower than placebo; no adverse events related to test product.；DOI：10.1111/srt.13634",
+                "detail": "设计：Randomized, double-blinded, placebo-controlled study; healthy adult participants (Asian, Korea), N = 100 randomly assigned (elastin peptide vs placebo)；样本量：100；剂量：100 mg Bonito elastin peptide (VGPG Elastin) per test product；疗程：12 weeks (measured at baseline and 4, 8, 12 weeks)；效应量：Average skin roughness, maximum peak-to-valley values, maximum peak height of the wrinkle, maximum valley depth of the wrinkle, average maximum height of the wrinkle, and eye wrinkle volume improved considerably vs placebo after 12 weeks; skin hydration enhanced; melanin index significantly lower than placebo; no adverse events related to test product；DOI：10.1111/srt.13634",
                 "stage": "临床证据有限"
               }
             ],
-            "evidenceQuality": "本品类的人体证据为零，且是辞条明确写出的\"没能确认有关于口服效果的高质量人体试验，作为食品原料的功效宣称应视为没有人体验证支撑\"。全部证据停在细胞与动物，且方向值得警惕：VGVAPG 最初是作为肿瘤细胞趋化肽被鉴定出来的，并诱导基质食品级蛋白酶——这与\"补充弹性、紧致皮肤\"的商业诉求方向相反；另有静脉注射 EDP 致小鼠胰岛素抵抗的报告，虽为静脉给药、条件与口服不同，但也不支持\"弹性蛋白碎片对身体好\"的朴素推论。无资助信息。",
+            "evidenceQuality": "本品类有 1 项经核验的人体研究（随机双盲、安慰剂对照，N=100，12 周，100 mg/d，韩国健康成人；见文末溯源）；仅此一项且无独立重复，档位按 2026-12-21 核定为「临床证据有限」。方向仍值得警惕：VGVAPG 最初是作为肿瘤细胞趋化肽被鉴定出来的，并诱导基质食品级蛋白酶——这与\"补充弹性、紧致皮肤\"的商业诉求方向相反；另有静脉注射 EDP 致小鼠胰岛素抵抗的报告，虽为静脉给药、条件与口服不同，但也不支持\"弹性蛋白碎片对身体好\"的朴素推论。无资助信息。",
             "claimWritable": [
               "①\"弹性蛋白肽（水解弹性蛋白）\"——食品原料地位【待核】；②\"来源于鱼动脉球／猪主动脉\"；③\"蛋白质 X g/100 g\"。"
             ],
             "claimForbidden": [
-              "①\"补充弹性蛋白\"\"紧致\"\"抗松弛\"——人体零证据；②\"改善皮肤弹性\"\"抗衰老\"；③\"关节弹性\"\"血管弹性\"；④任何\"以形补形\"式表述。"
+              "①\"补充弹性蛋白\"\"紧致\"\"抗松弛\"——普通食品不得作功效宣称，且人体证据仅 1 项、无独立重复；②\"改善皮肤弹性\"\"抗衰老\"；③\"关节弹性\"\"血管弹性\"；④任何\"以形补形\"式表述。"
             ],
             "compliance": [
               {
@@ -9843,7 +9843,7 @@
               "catalogFieldLabel": "关键质量属性",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "quality",
-              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。莱茵文件：GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
+              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。【莱茵文件】GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
             },
             {
               "catalogFieldKey": "releaseSpec",
@@ -9885,7 +9885,7 @@
                 "stage": "临床证据有限"
               }
             ],
-            "evidenceQuality": "数据库结构：Bos taurus 子集 24 条唯一序列（家族共 63 条文献确证记录）；覆盖 DOI 1 个；measure 非空 0 条、为空 24 条；活性方向按记录数排序为 皮肤/美容 23、ACE 抑制 1。未见人体 RCT 记录，最高证据档位为仅临床前研究；本条未经莱茵复核或实测。",
+            "evidenceQuality": "数据库结构：Bos taurus 子集 24 条唯一序列（家族共 63 条文献确证记录）；覆盖 DOI 1 个；measure 非空 0 条、为空 24 条；活性方向按记录数排序为 皮肤/美容 23、ACE 抑制 1。人体研究已核验 1 项（见证据评述）；最高证据档位按 2026-12-21 核定为「临床证据有限」；本条未经莱茵复核或实测。",
             "claimWritable": [
               "①原料名称与来源：牛骨胶原蛋白肽（牛骨胶原（Bovine bone collagen；Bos taurus））——仅作文献资料引用；②文献确证序列与 DOI（24 条唯一序列、1 个 DOI）；③证据档位：临床证据有限。以上不构成食品原料或功效的法规结论。"
             ],
@@ -9895,7 +9895,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "可作普通食品原料，且有专属食品安全国家标准 GB 31645-2018《食品安全国家标准 胶原蛋白肽》；牛骨原料须来自检疫合格牛、非制革废骨，并满足牛源特定风险物质相关要求。 另：酶解骨粉（以牛骨为原料，经蒸煮、粉碎、蛋白酶酶解、干燥制成）已列入新食品原料终止审查目录，可作为普通食品生产经营。"
+                "value": "可作普通食品原料，且有专属食品安全国家标准 GB 31645（现行版本号【待核】）《食品安全国家标准 胶原蛋白肽》；牛骨原料须来自检疫合格牛、非制革废骨，并满足牛源特定风险物质相关要求。 另：酶解骨粉（以牛骨为原料，经蒸煮、粉碎、蛋白酶酶解、干燥制成）已列入新食品原料终止审查目录，可作为普通食品生产经营。"
               },
               {
                 "key": "naming",
@@ -10080,7 +10080,7 @@
               "catalogFieldLabel": "关键质量属性",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "quality",
-              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。莱茵文件：GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
+              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。【莱茵文件】GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
             },
             {
               "catalogFieldKey": "releaseSpec",
@@ -10127,7 +10127,7 @@
                 "stage": "有临床试验支持"
               }
             ],
-            "evidenceQuality": "数据库结构：链长≤3 且带 DOI 子集 8 条唯一序列（家族共 63 条文献确证记录）；覆盖 DOI 3 个；measure 非空 0 条、为空 8 条；活性方向按记录数排序为 抗氧化 6、ACE 抑制 2。未见人体 RCT 记录，最高证据档位为仅临床前研究；本条未经莱茵复核或实测。",
+            "evidenceQuality": "数据库结构：链长≤3 且带 DOI 子集 8 条唯一序列（家族共 63 条文献确证记录）；覆盖 DOI 3 个；measure 非空 0 条、为空 8 条；活性方向按记录数排序为 抗氧化 6、ACE 抑制 2。人体研究已核验 2 项（见证据评述）；最高证据档位按 2026-12-21 核定为「有临床试验支持」；本条未经莱茵复核或实测。",
             "claimWritable": [
               "①原料名称与来源：胶原三肽（胶原二/三肽（Collagen；多物种））——仅作文献资料引用；②文献确证序列与 DOI（8 条唯一序列、3 个 DOI）；③证据档位：有临床试验支持。以上不构成食品原料或功效的法规结论。"
             ],
@@ -10137,7 +10137,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "可作普通食品原料。胶原蛋白肽有 GB 31645-2018《食品安全国家标准 胶原蛋白肽》；「胶原三肽」属该类产品的子类，宜按该标准标示与检验。"
+                "value": "可作普通食品原料。胶原蛋白肽有 GB 31645（现行版本号【待核】）《食品安全国家标准 胶原蛋白肽》；「胶原三肽」属该类产品的子类，宜按该标准标示与检验。"
               },
               {
                 "key": "naming",
@@ -10306,7 +10306,7 @@
               "catalogFieldLabel": "目标标准",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "compliance",
-              "catalogFieldValue": "GB 7718；GB 2762；GB 29921"
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）"
             }
           ],
           "catalogItemDictionary": {
@@ -10506,7 +10506,7 @@
               "catalogFieldLabel": "关键质量属性",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "quality",
-              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。莱茵文件：GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
+              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。【莱茵文件】GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
             },
             {
               "catalogFieldKey": "releaseSpec",
@@ -10563,7 +10563,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "可作普通食品原料。适用 GB 31645-2018《食品安全国家标准 胶原蛋白肽》；牛源原料须检疫合格。"
+                "value": "可作普通食品原料。适用 GB 31645（现行版本号【待核】）《食品安全国家标准 胶原蛋白肽》；牛源原料须检疫合格。"
               },
               {
                 "key": "naming",
@@ -11131,7 +11131,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】",
+              "catalogFieldValue": "不属普通食品原料（血液制品/生物制品来源）",
               "catalogFieldGroup": "fact"
             },
             {
@@ -11192,7 +11192,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】",
+              "catalogFieldValue": "否（血液制品来源，不建议按普通食品申报）",
               "catalogFieldGroup": "compliance"
             },
             {
@@ -11252,7 +11252,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "血清白蛋白是血液制品（药品/生物制品）来源，不属普通食品原料；以「血清白蛋白肽」作为食品原料的依据【待核】，不建议按普通食品申报。"
+                "value": "血清白蛋白是血液制品（药品/生物制品）来源，不属普通食品原料；「血清白蛋白肽」不建议按普通食品申报。依据与本条 compliance 一致。"
               },
               {
                 "key": "naming",
@@ -11306,7 +11306,7 @@
           "catalogItemDetailFields": [
             {
               "catalogFieldKey": "source",
-              "catalogFieldValue": "燕窝（Aerodramus fuciphagus【待核】）",
+              "catalogFieldValue": "燕窝（Aerodramus fuciphagus【待核】，文献常用名；商品原料物种待企业确认）",
               "catalogFieldGroup": "fact"
             },
             {
@@ -11331,7 +11331,7 @@
             },
             {
               "catalogFieldKey": "evidenceDesign",
-              "catalogFieldValue": "人体证据：未见人体 RCT；序列证据：4 条唯一序列（均为实验测定）、1 个 DOI（均经原文逐字核验）；定量值：0 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；临床前证据细分（2026-12-21 归类）：未注明方法 1 项。缺：细胞与动物数据。",
+              "catalogFieldValue": "人体证据：未见人体 RCT；序列证据：4 条唯一序列（均为实验测定）、1 个 DOI（均经原文逐字核验）；定量值：0 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；临床前证据细分（2026-12-21 归类）：未注明方法 1 项。缺：细胞与动物数据。",
               "catalogFieldGroup": "evidence"
             },
             {
@@ -11611,7 +11611,7 @@
               "catalogFieldLabel": "关键质量属性",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "quality",
-              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。莱茵文件：GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
+              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。【莱茵文件】GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
             },
             {
               "catalogFieldKey": "releaseSpec",
@@ -11722,7 +11722,7 @@
           "catalogItemDetailFields": [
             {
               "catalogFieldKey": "source",
-              "catalogFieldValue": "牛脾（Bos taurus【待核】）",
+              "catalogFieldValue": "牛脾（Bos taurus【待核】，仅为文献常见物种；商品原料物种待企业确认）",
               "catalogFieldGroup": "fact"
             },
             {
@@ -11812,7 +11812,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】",
+              "catalogFieldValue": "【待核】（畜禽副产品，须个案判定）",
               "catalogFieldGroup": "compliance"
             },
             {
@@ -11851,7 +11851,7 @@
               "catalogFieldLabel": "目标标准",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "compliance",
-              "catalogFieldValue": "GB 7718；GB 2762；GB 29921"
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）"
             }
           ],
           "catalogItemDictionary": {
@@ -11936,7 +11936,7 @@
           "catalogItemDetailFields": [
             {
               "catalogFieldKey": "source",
-              "catalogFieldValue": "蛋壳膜（Gallus gallus【待核】）",
+              "catalogFieldValue": "蛋壳膜（Gallus gallus【待核】，文献常用名；待企业确认）",
               "catalogFieldGroup": "fact"
             },
             {
@@ -12135,7 +12135,7 @@
               "catalogFieldLabel": "工艺概览",
               "catalogFieldKind": "text",
               "catalogFieldGroup": "process",
-              "catalogFieldValue": "【参照莱茵同类产品口径】参照莱茵同类产品 LP-15（蛋清肽）：工艺类型：酶解；段数：两段；DH：未公开；单元操作：酶解→膜分级→树脂脱臭→喷雾干燥；其余工艺参数属企业机密。；另据新食品原料终止审查意见，蛋壳膜原料经壳膜分离（弃壳取膜）、灭菌、水解、混合、干燥、研磨制得。"
+              "catalogFieldValue": "【参照莱茵同类产品口径】参照莱茵同类产品 LP-15（蛋清肽）：工艺类型：酶解；段数：两段；DH：未公开；单元操作：酶解→膜分级→树脂脱臭→喷雾干燥；其余工艺参数属企业机密；另据新食品原料终止审查意见，蛋壳膜原料经壳膜分离（弃壳取膜）、灭菌、水解、混合、干燥、研磨制得。"
             },
             {
               "catalogFieldKey": "targetStandard",
@@ -12242,7 +12242,7 @@
           "catalogItemDetailFields": [
             {
               "catalogFieldKey": "source",
-              "catalogFieldValue": "软骨（Acipenser baerii、Sus scrofa 等【待核】）",
+              "catalogFieldValue": "软骨（Acipenser baerii、Sus scrofa 等【待核】，文献涉及物种；商品原料物种待确认）",
               "catalogFieldGroup": "fact"
             },
             {
@@ -12455,7 +12455,7 @@
               "catalogFieldLabel": "关键质量属性",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "quality",
-              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。莱茵文件：GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
+              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。【莱茵文件】GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
             },
             {
               "catalogFieldKey": "releaseSpec",
@@ -12517,7 +12517,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "可作普通食品原料。软骨水解物以胶原蛋白肽为主，可参照 GB 31645-2018；「软骨肽」作为独立原料名称的依据【待核】。 另：非变性Ⅱ型胶原蛋白（含Ⅱ型胶原蛋白软骨粉）已列入新食品原料终止审查目录，可作为普通食品生产经营（鸡胸软骨来源）。"
+                "value": "可作普通食品原料。软骨水解物以胶原蛋白肽为主，可参照 GB 31645（现行版本号【待核】）；「软骨肽」作为独立原料名称的依据【待核】。 另：非变性Ⅱ型胶原蛋白（含Ⅱ型胶原蛋白软骨粉）已列入新食品原料终止审查目录，可作为普通食品生产经营（鸡胸软骨来源）。"
               },
               {
                 "key": "naming",
@@ -12589,7 +12589,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "畜禽血蛋白肽（酶解）；原料动物血为传统食品原料",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -12638,7 +12638,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（肽形态依据未确立）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -12650,7 +12650,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -12674,7 +12674,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -12697,7 +12697,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "原料动物血（猪血、牛血）为中国传统食品原料；但「血蛋白肽（酶解物）」作为普通食品原料的独立依据【待核】，须个案判定。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",
@@ -12761,7 +12761,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "【待核】画册未载中国类别归属；脑组织来源未作中国法规判定",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -12810,7 +12810,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（脑组织来源，不建议按普通食品申报）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -12822,7 +12822,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -12846,7 +12846,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "【待核】脑组织属高敏感组织，本地无对应食品原料条目，亦无同类先例可援引——本目录 LP-18 胎盘肽、LP-45 血清白蛋白肽均判「不适用」（—），但脑组织与二者不同，不能据此类推；不代作否定判定。",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -12869,7 +12869,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "脑组织来源未作中国法规判定；且脑组织属牛海绵状脑病（BSE）特定风险物质相关高敏感项，不建议按普通食品原料申报。中国类别归属【待核】。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",
@@ -12933,7 +12933,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "食药物质（鸡内金 Gallus gallus domesticus Brisson，卫法监发〔2002〕第51号），按传统方式适量食用",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -12982,7 +12982,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（鸡内金为食药物质，原料可用；肽形态依据未取得）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -12994,7 +12994,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -13018,7 +13018,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -13041,7 +13041,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "鸡内金（Gallus gallus domesticus Brisson）列入卫法监发〔2002〕第51号「既是食品又是药品的物品名单」，允许用于普通食品，按传统方式适量食用。原料资格为是，但「鸡内金肽（酶解物）」作为独立原料名称的依据【待核】——名单许可的是原料，不自动延伸至酶解物。"
               },
               {
                 "key": "naming",
@@ -13105,7 +13105,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "【待核】画册未载中国类别归属；骨髓未列入本地名单，不能由「牛骨胶原蛋白肽」类推",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -13154,7 +13154,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（无本地依据）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -13166,7 +13166,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -13190,7 +13190,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -13213,7 +13213,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "骨髓未列入卫法监发〔2002〕第51号名单；「牛骨胶原蛋白肽」（本目录 LP-30）的判定不能类推至羊骨髓。中国类别归属与原料资格均【待核】。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",
@@ -13876,7 +13876,7 @@
                 "stage": "仅临床前研究"
               }
             ],
-            "evidenceQuality": "人体证据为零，辞条明确写\"没有找到给人服用后观察效果的试验\"，仅有一项 ICR 小鼠口服 4 周的动物试验（剂量辞条未给数值）。所有抗氧化数据均为体外化学法或细胞法，IC50 属微摩尔级，与人体摄入量之间没有桥接。唯一的\"人体相关\"信息是锌：OPH-Zn 提高锌溶解性，但辞条明确\"找不到在人体测定锌吸收本身的报告，只能说到'在消化液中更容易保持溶解状态'这一步\"。另一项动物实验的终点是药物性睾丸损伤，属疾病模型，不可外推。本品类的功能暗示多经由\"锌\"实现，而非肽本身。；2026-12-21 补入两条文献实测序列（AEYLCEAC、LRGFGNPPT），均只到体外或细胞层面，未改变「仅临床前研究」档位。",
+            "evidenceQuality": "人体证据为零，辞条明确写\"没有找到给人服用后观察效果的试验\"，仅有一项 ICR 小鼠口服 4 周的动物试验（剂量辞条未给数值）。所有抗氧化数据均为体外化学法或细胞法，IC50 属微摩尔级，与人体摄入量之间没有桥接。唯一的\"人体相关\"信息是锌：OPH-Zn 提高锌溶解性，但辞条明确\"找不到在人体测定锌吸收本身的报告，只能说到'在消化液中更容易保持溶解状态'这一步\"。另一项动物实验的终点是药物性睾丸损伤，属疾病模型，不可外推。本品类的功能暗示多经由\"锌\"实现，而非肽本身；2026-12-21 补入两条文献实测序列（AEYLCEAC、LRGFGNPPT），均只到体外或细胞层面，未改变「仅临床前研究」档位。",
             "claimWritable": [
               "①\"牡蛎肽（牡蛎蛋白水解物）\"，作为配料名称；②\"锌 X mg/100 g\"——若强化锌，可按营养强化剂与 GB 28050 口径标示，并可使用锌相关营养成分功能声称标准用语【待核】；③强制过敏原\"含贝类\"；④\"来源于太平洋牡蛎\"。"
             ],
@@ -14045,7 +14045,7 @@
               "catalogFieldLabel": "关键质量属性",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "quality",
-              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。莱茵文件：GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
+              "catalogFieldValue": "已有（Q/GZT0004S-2025）：感官、水分 ≤6.0 g/100g、灰分 ≤6.0 g/100g、总氮 ≥15 g/100g（干基）、肽含量 ≥75%（干基）、相对分子质量 <10000 占比 ≥90%、羟脯氨酸、净含量。【莱茵文件】GK-22 目标片段 1–3 mg/g（食品级酶解上限，4 mg/g 属研究目标）、GK-21 脱 Gly 副产物 ≤20%。【待实测】：<500 Da 与 500–1000 Da 两条线各自占比、双规格物料分配比、树脂脱臭肽损失率。"
             },
             {
               "catalogFieldKey": "releaseSpec",
@@ -14117,7 +14117,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "可作普通食品原料。鱼胶原蛋白肽适用 GB 31645-2018《食品安全国家标准 胶原蛋白肽》；鱼源原料须符合水产准入与检疫要求。"
+                "value": "可作普通食品原料。鱼胶原蛋白肽适用 GB 31645（现行版本号【待核】）《食品安全国家标准 胶原蛋白肽》；鱼源原料须符合水产准入与检疫要求。"
               },
               {
                 "key": "naming",
@@ -14196,7 +14196,7 @@
             },
             {
               "catalogFieldKey": "evidenceDesign",
-              "catalogFieldValue": "人体证据：未见人体 RCT；序列证据：15 条唯一序列（均为实验测定）、6 个 DOI（均经原文逐字核验）；定量值：13 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；临床前证据细分（2026-12-21 归类）：体外 3 项、未注明方法 1 项。缺：细胞与动物数据。",
+              "catalogFieldValue": "人体证据：未见人体 RCT；序列证据：15 条唯一序列（均为实验测定）、6 个 DOI（均经原文逐字核验）；定量值：13 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；临床前证据细分（2026-12-21 归类）：体外 3 项、未注明方法 1 项。缺：细胞与动物数据。",
               "catalogFieldGroup": "evidence"
             },
             {
@@ -14933,7 +14933,7 @@
             },
             {
               "catalogFieldKey": "evidenceDesign",
-              "catalogFieldValue": "人体证据：未见人体 RCT；序列证据：8 条唯一序列（均为实验测定）、3 个 DOI（均经原文逐字核验）；定量值：4 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；临床前证据细分（2026-12-21 归类）：体外 2 项、未注明方法 2 项。缺：细胞与动物数据。",
+              "catalogFieldValue": "人体证据：未见人体 RCT；序列证据：8 条唯一序列（均为实验测定）、3 个 DOI（均经原文逐字核验）；定量值：4 条有数值；分子量为按序列计算值；未经莱茵复核或实测；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；临床前证据细分（2026-12-21 归类）：体外 2 项、未注明方法 2 项。缺：细胞与动物数据。",
               "catalogFieldGroup": "evidence"
             },
             {
@@ -15159,7 +15159,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "【待核】画册未载中国类别归属；磷虾未列入卫法监发〔2002〕第51号名单，本地无磷虾类依据",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -15208,7 +15208,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（无本地依据）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -15220,7 +15220,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -15244,7 +15244,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -15267,7 +15267,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "磷虾未列入卫法监发〔2002〕第51号「既是食品又是药品的物品名单」，本地亦无磷虾类食品原料依据。中国类别归属与原料资格均【待核】。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",
@@ -15331,7 +15331,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "【待核】画册未载中国类别归属；鱼鳔（花胶）未列入卫法监发〔2002〕第51号名单",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -15380,7 +15380,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（无本地依据）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -15392,7 +15392,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -15416,7 +15416,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "GB 7718；GB 2762；GB 29921（原料资格确立后适用）",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -15439,7 +15439,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "鱼鳔（花胶）未列入卫法监发〔2002〕第51号「既是食品又是药品的物品名单」，本地无鱼鳔类食品原料依据。中国类别归属与原料资格均【待核】。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",
@@ -15546,7 +15546,7 @@
               "catalogFieldLabel": "人体证据与效应量",
               "catalogFieldKind": "list",
               "catalogFieldGroup": "evidence",
-              "catalogFieldValue": "人体证据：1223 人多中心（2×2 要因）；150 人外科 ICU 双盲；效应量：28 天死亡率 32.4% 对 27.2%（校正 OR 1.28，95%CI 1.00–1.64）；死亡率上升；资助/利益冲突：药企与学会资助【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】"
+              "catalogFieldValue": "人体证据：1223 人多中心（2×2 要因）；150 人外科 ICU 双盲；效应量：28 天死亡率 32.4% 对 27.2%（校正 OR 1.28，95%CI 1.00–1.64）；死亡率上升；资助/利益冲突：药企与学会资助【待核】；人体研究检索（2026-12-19）：Europe PMC / PubMed / ClinicalTrials.gov 未检索到该品类肽的人体试验【待核】"
             },
             {
               "catalogFieldKey": "chinaFoodUse",
@@ -15911,7 +15911,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】（功能命名）",
+              "catalogFieldValue": "非原料名称（功能命名），不可作产品名或配料名",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -16479,7 +16479,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】",
+              "catalogFieldValue": "【待核】（功能命名，须先按实际来源改写）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -16542,7 +16542,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "「抗氧化肽」是功能命名，不是原料名称；中国普通食品不得以功能命名产品，该名称不能作为产品名或配料名。"
+                "value": "「抗氧化肽」是功能命名，不是原料名称；中国普通食品不得以功能命名产品，该名称不能作为产品名或配料名。须按实际来源改写为「××蛋白肽（酶解）」后再作法规判定。"
               },
               {
                 "key": "naming",
@@ -16614,7 +16614,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】（功能命名）",
+              "catalogFieldValue": "非原料名称（功能命名），不可作产品名或配料名",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -16748,7 +16748,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】",
+              "catalogFieldValue": "【待核】（功能命名，须先按实际来源改写）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -16811,7 +16811,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "「DPP-IV 抑制肽」是功能命名，不是原料名称；中国普通食品不得以功能命名产品。"
+                "value": "「DPP-IV 抑制肽」是功能命名，不是原料名称；中国普通食品不得以功能命名产品。须按实际来源改写为「××蛋白肽（酶解）」后再作法规判定。"
               },
               {
                 "key": "naming",
@@ -16883,7 +16883,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】（功能命名）",
+              "catalogFieldValue": "非原料名称（功能命名），不可作产品名或配料名",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -16989,7 +16989,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】",
+              "catalogFieldValue": "【待核】（功能命名，须先按实际来源改写）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -17052,7 +17052,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "「抗微生物肽」是功能命名，不是原料名称；中国普通食品不得以功能命名产品。"
+                "value": "「抗微生物肽」是功能命名，不是原料名称；中国普通食品不得以功能命名产品。须按实际来源改写为「××蛋白肽（酶解）」后再作法规判定。"
               },
               {
                 "key": "naming",
@@ -17124,7 +17124,7 @@
             },
             {
               "catalogFieldKey": "categoryCn",
-              "catalogFieldValue": "【待核】画册未载中国类别归属",
+              "catalogFieldValue": "【待核】画册未载中国类别归属；白蛋白物种来源不明（卵白蛋白与血清白蛋白是不同物质），不得笼统归入",
               "catalogFieldLabel": "中国类别",
               "catalogFieldGroup": "fact"
             },
@@ -17173,7 +17173,7 @@
             },
             {
               "catalogFieldKey": "chinaFoodUse",
-              "catalogFieldValue": "【待核】画册未载；未作中国法规判定",
+              "catalogFieldValue": "【待核】（须先确认白蛋白物种来源）",
               "catalogFieldLabel": "中国可作食品原料",
               "catalogFieldGroup": "compliance"
             },
@@ -17185,7 +17185,7 @@
             },
             {
               "catalogFieldKey": "chinaClaimable",
-              "catalogFieldValue": "不可说（画册级；未作中国法规判定）",
+              "catalogFieldValue": "不可说（画册宣称未经验证；功效表述未作中国法规判定）",
               "catalogFieldLabel": "中国可标档位",
               "catalogFieldGroup": "compliance"
             },
@@ -17209,7 +17209,7 @@
             },
             {
               "catalogFieldKey": "targetStandard",
-              "catalogFieldValue": "【待核】画册未载目标标准",
+              "catalogFieldValue": "【待核】物种来源未确认，适用标准随分支而异且互斥：若为卵白蛋白，按蛋类食品原料适用 GB 7718；若为血清白蛋白，属血液制品来源（本目录 LP-45 判定不属普通食品原料），无适用食品标准。两条分支不能同时成立，故未确认前不填标准号。",
               "catalogFieldLabel": "目标标准",
               "catalogFieldGroup": "compliance"
             }
@@ -17232,7 +17232,7 @@
             "compliance": [
               {
                 "key": "legality",
-                "value": "【待核】画册未载原料法规属性；未作中国法规判定。"
+                "value": "白蛋白物种来源未确认：卵白蛋白与血清白蛋白是不同物质，前者属蛋类食品原料，后者属血液制品来源。故「白蛋白肽」不得笼统归入普通食品原料，中国类别归属与原料资格均【待核】。本资料未取得可核验原文，不作肯定判定。"
               },
               {
                 "key": "naming",

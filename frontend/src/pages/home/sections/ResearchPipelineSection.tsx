@@ -60,6 +60,7 @@ export function ResearchPipelineSection() {
     <SectionShell
       prefix="hp-rp"
       baseClass="hp-research-pipeline"
+      sectionId="hp-research-pipeline"
       eyebrow={t('pages.home.innovation.eyebrow')}
       title={t('pages.home.innovation.title')}
       lead={t('pages.home.innovation.lead')}

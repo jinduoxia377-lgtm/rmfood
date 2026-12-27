@@ -2,6 +2,7 @@
  * 轻量探针：仅测量知识图谱 SVG 画布背景色（亮/暗），
  * 使用 g.graph-container 的 ownerSVGElement 精确定位图谱 SVG。
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test'
 
 const BASE_URL = 'http://localhost:3000'
@@ -13,7 +14,7 @@ try {
   await page.goto(`${BASE_URL}/login`, { waitUntil: 'domcontentloaded', timeout: 90000 })
   await page.locator('#rhine-username').waitFor({ timeout: 30000 })
   await page.fill('#rhine-username', 'admin')
-  await page.fill('#rhine-password', 'admin123')
+  await page.fill('#rhine-password', resolveGatePassword())
   await page.click('button.rhine-submit-btn', { timeout: 20000 })
   await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 60000 })
 

@@ -66,7 +66,7 @@ export default function ComplianceCheckPage() {
   const [dbItems, setDbItems] = useState<any[]>([])
   const [dbTotal, setDbTotal] = useState(0)
   const [dbError, setDbError] = useState(false)
-  const [homologyList, setHomologyList] = useState<any[]>([])
+  const [_homologyList, setHomologyList] = useState<any[]>([])
   const [formulaName, setFormulaName] = useState('')
   const [formulas, setFormulas] = useState<any[]>(loadFormulas)
   const [showFormulas, setShowFormulas] = useState(false)

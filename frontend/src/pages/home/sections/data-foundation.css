@@ -68,6 +68,8 @@
   border-radius: 0;
   background: transparent;
   counter-increment: hp-df-row;
+  /* 首屏证据条直达某一行时，让该行停在固定顶栏之下，而不是被顶栏盖住 */
+  scroll-margin-block-start: 96px;
 }
 #hp-main.hp-home .hp-df-card:first-child {
   border-top: 0;
@@ -295,4 +297,142 @@
 #hp-main.hp-home .hp-df-grading__link:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Sprint 1: table view.
+   Same six rows, same figures, same scopes - only the layout changes, so a
+   reader can compare definitions line by line. Text button on the right:
+   it is a view switch, not the section's action. */
+#hp-main.hp-home .hp-df-toolbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 12px;
+}
+
+/* ── 口径分组（2026-12 增补）─────────────────────────────────────────
+   骨架借泓九「分类 Tab」，交互不借 —— 这里是纯按钮 + aria-pressed，
+   没有滑动手势、没有动画容器、没有 Swiper。
+   底线恒为 2px（未选中时 transparent）：选中态只换颜色不换宽度，
+   否则整组会随选中项横跳 1px。 */
+#hp-main.hp-home .hp-df-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+
+#hp-main.hp-home .hp-df-group {
+  min-block-size: 44px;
+  padding-inline: 14px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--text-tertiary, var(--text-secondary));
+  font: inherit;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  cursor: pointer;
+  transition:
+    color var(--duration-quick, 200ms) var(--ease-settle, cubic-bezier(0.3, 0, 0.12, 1)),
+    border-block-end-color var(--duration-quick, 200ms) var(--ease-settle, cubic-bezier(0.3, 0, 0.12, 1));
+}
+
+/* 首项贴左：分组与节标题同一条左线，不做缩进。 */
+#hp-main.hp-home .hp-df-group:first-child {
+  padding-inline-start: 0;
+}
+
+#hp-main.hp-home .hp-df-group:hover {
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-df-group:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+#hp-main.hp-home .hp-df-group[aria-pressed='true'] {
+  color: var(--color-primary);
+  border-block-end-color: var(--color-primary);
+}
+
+#hp-main.hp-home .hp-df-group-count {
+  margin-inline-start: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary, var(--text-secondary));
+  opacity: 0.8;
+}
+
+#hp-main.hp-home .hp-df-view-toggle {
+  min-block-size: 44px;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  cursor: pointer;
+  border-bottom: 1px solid currentColor;
+}
+
+#hp-main.hp-home .hp-df-view-toggle:hover {
+  border-bottom-width: 2px;
+}
+
+#hp-main.hp-home .hp-df-view-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+#hp-main.hp-home .hp-df-table-wrap {
+  overflow-x: auto;
+}
+
+#hp-main.hp-home .hp-df-table-wrap:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+
+#hp-main.hp-home .hp-df-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body, 1.7);
+  color: var(--text-secondary);
+}
+
+#hp-main.hp-home .hp-df-table caption {
+  padding-bottom: 8px;
+  text-align: start;
+  font-size: var(--fs-caption);
+  color: var(--text-tertiary);
+}
+
+#hp-main.hp-home .hp-df-table th,
+#hp-main.hp-home .hp-df-table td {
+  padding: 10px 12px 10px 0;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-default);
+}
+
+#hp-main.hp-home .hp-df-table thead th {
+  font-weight: 500;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border-strong, var(--border-default));
+}
+
+#hp-main.hp-home .hp-df-table tbody th {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+#hp-main.hp-home .hp-df-table-unit {
+  margin-left: 4px;
+  color: var(--text-tertiary);
 }

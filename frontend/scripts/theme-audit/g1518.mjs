@@ -36,10 +36,15 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveGatePassword } from './gate-credentials.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');   // frontend/
 const SRC = join(ROOT, 'src');
+
+// 登录凭据：与 theme-gate.mjs 共用 ./gate-credentials.mjs 的同一份解析，
+// 权威来源是 backend/.env 的 DEV_TEST_PASSWORD，环境变量可覆盖；缺失即抛错，不硬编码。
+const GATE_PASS = resolveGatePassword();
 
 const results = [];
 const log = (...a) => { if (process.argv.includes('--quiet')) return; console.log(...a); };
@@ -243,10 +248,11 @@ async function startEnv(base) {
     await page.goto(base + '/login', { waitUntil: 'domcontentloaded', timeout: 90000 });
     // 开发环境首屏可能慢（Vite 按需编译），固定 waitForTimeout 会拿不到表单
     await page.waitForSelector('input[type="password"]', { state: 'visible', timeout: 60000 });
-    // 开发库管理员密码来自 backend/.env 的 DEV_TEST_PASSWORD（init_db 启动时同步）；
-    // 旧默认 'admin123' 与后端实际密码不一致 → 登录失败后所有渲染门禁连锁超时。
+    // 登录凭据来自 gate-credentials.mjs：THEME_GATE_PASS → DEV_TEST_PASSWORD →
+    // backend/.env 的 DEV_TEST_PASSWORD（后端 init_db 会把 admin 密码 upsert 成它）。
+    // 没有硬编码兜底；取不到时模块加载阶段就抛错，避免密码与开发库再次漂移。
     const gateUser = process.env.THEME_GATE_USER || 'admin';
-    const gatePass = process.env.THEME_GATE_PASS || process.env.DEV_TEST_PASSWORD || 'smoke_test_2026';
+    const gatePass = GATE_PASS;
 
     let loggedIn = false;
     for (let attempt = 0; attempt < 2 && !loggedIn; attempt += 1) {

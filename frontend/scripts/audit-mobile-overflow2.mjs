@@ -4,12 +4,13 @@
  * - 检测到被重定向到 /login 时自动重新登录
  * - 覆盖上一轮因会话过期漏测的路由 + 详情页
  */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
 const VIEWPORT = { width: 375, height: 812 };
 const USER = 'admin';
-const PASS = 'admin123';
+const PASS = resolveGatePassword();
 
 const ROUTES = [
   '/dashboard',

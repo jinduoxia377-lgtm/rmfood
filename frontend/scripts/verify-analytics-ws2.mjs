@@ -1,4 +1,5 @@
 /** 在已登录浏览器上下文内验证 Analytics WebSocket（自动携带 Cookie） */
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
@@ -8,7 +9,7 @@ const page = await context.newPage();
 
 await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.fill('#rhine-username', 'admin');
-await page.fill('#rhine-password', 'admin123');
+await page.fill('#rhine-password', resolveGatePassword());
 await page.click('button[type="submit"]');
 try { await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 }); } catch {}
 await page.waitForTimeout(2000);

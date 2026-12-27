@@ -113,7 +113,7 @@ export async function exportToPDF(
       ${config.watermark ? `<div class="print-watermark">${escapeHtml(config.watermarkText)}</div>` : ''}
       <h1 class="report-title">${escapeHtml(config.title)}</h1>
       <p class="report-subtitle">${escapeHtml(config.subtitle)}</p>
-      <p class="report-meta">作者: ${escapeHtml(config.author)}　日期: ${escapeHtml(config.date)}</p>
+      <p class="report-meta">作者: ${escapeHtml(config.author)}\u3000日期: ${escapeHtml(config.date)}</p>
       <hr class="report-divider" />
       <table class="report-table">
         <thead><tr>${headCells}</tr></thead>
@@ -163,7 +163,7 @@ export async function exportReportToPDF(
       ${buildPrintCss(config.watermark)}
       ${config.watermark ? `<div class="print-watermark">${escapeHtml(config.watermarkText)}</div>` : ''}
       <h1 class="report-title">${escapeHtml(reportData.title || '专业分析报告')}</h1>
-      <p class="report-meta">版本: ${escapeHtml(reportData.version)}　生成时间: ${escapeHtml(
+      <p class="report-meta">版本: ${escapeHtml(reportData.version)}\u3000生成时间: ${escapeHtml(
         reportData.generatedAt.toLocaleDateString('zh-CN'),
       )}</p>
       <hr class="report-divider" />

@@ -4,6 +4,7 @@
 //       运行时"暗色盲区"自动探测 / 亮暗对比截图
 // 只读：不改动仓库文件
 // ============================================================================
+import { resolveGatePassword } from './gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -58,7 +59,7 @@ async function login(page) {
   const p = page.locator('input[type="password"]').first();
   await u.waitFor({ state:'visible', timeout:20000 });
   await u.fill('admin');
-  await p.fill('admin123');
+  await p.fill(resolveGatePassword());
   const btn = page.locator('button[type="submit"], button:has-text("登录"), button:has-text("登 录")').first();
   await btn.click({ timeout:15000 });
   try { await page.waitForURL(u2 => !u2.pathname.includes('/login'), { timeout: 45000 }); }

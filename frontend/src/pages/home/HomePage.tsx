@@ -20,6 +20,7 @@
  * 也渲染本页（此前被 App.tsx 重定向到 /dashboard，导致登录后看不到官网首页）；
  * 进入工作台由首页导航 CTA、应用壳侧边栏「官网首页」与登录动作承担。
  */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 /* 阶段 3-6：表单拆出后，useRef/useState/FormEvent 与 4 个表单图标
@@ -30,6 +31,10 @@ import HomeSEO from './HomeSEO';
 import { useReveal } from './useReveal';
 import { useHomeKpis, formatKpiValue, type HomeKpisState } from './useHomeKpis';
 import { KpiSnapshotNote } from './KpiSnapshotNote';
+import { ScrollProgress } from './ScrollProgress';
+/* Sprint 2：章回轨（据/术/合）。与 ScrollProgress 分工：
+   前者是总进度（视觉、aria-hidden），后者是「现在在哪一章」且可跳转（真 <nav>）。 */
+import { ChapterRail } from './ChapterRail';
 import { HomeNav } from './HomeChrome';
 import SiteFooter from '@/components/layout/SiteFooter';
 import './HomePage.css';
@@ -46,7 +51,7 @@ import '@/styles/tokens/type-scale.css';
    真实内容资产（6 类数据源、4 大能力、5 环节链路、7 种算法）全被抽到子页，
    首页什么都不留。以下四个区块把可验证的内容拉回首页，子页仍保留细节与深链。
    数据口径：全部复用已有三语文案与后端实测值，不新增任何编造数字。 */
-import { DataFoundationSection } from './sections/DataFoundationSection';
+import { DataFoundationSection, type LedgerFocusRequest } from './sections/DataFoundationSection';
 import { CapabilityPillarsSection } from './sections/CapabilityPillarsSection';
 import { ResearchPipelineSection } from './sections/ResearchPipelineSection';
 import { AlgorithmEnginesSection } from './sections/AlgorithmEnginesSection';
@@ -70,7 +75,6 @@ import './hero/hero-orbit.css';
 // ── Hero ───────────────────────────────────────────────────────
 /* 阶段 3-6：旗舰图形（节点/边数据 + SVG 结构 + 移动端替代带）拆到 hero/HeroIllustration.tsx。
    这里只留编排 —— 改一句首屏文案不该滚过 200 行 SVG。 */
-import { HeroMotifBand } from './hero/HeroIllustration';
 import { OrvitVisual } from './hero/OrvitVisual';
 /* ── Hero 旗舰图形：实体—关联结构图 ──────────────────────────────
    三条编码互不重叠，且都不依赖文字（页面是三语的，SVG 里不能写死中文；
@@ -88,7 +92,13 @@ import { OrvitVisual } from './hero/OrvitVisual';
    完整六项仍在 #hp-data-foundation。 */
 const EVIDENCE_INDEXES = [0, 1, 2] as const;
 
-function Hero({ kpiState }: { kpiState: HomeKpisState }) {
+function Hero({
+  kpiState,
+  onJumpToLedgerRow,
+}: {
+  kpiState: HomeKpisState;
+  onJumpToLedgerRow: (row: number) => void;
+}) {
   const { t } = useTranslation();
   /* 2026-12：登录用户也能看到首页后，首屏主 CTA 不能再喊「申请准入」——
      他早已通过准入，点下去会被 GuestGuard 直接弹回 /dashboard（多一次跳转闪屏），
@@ -128,7 +138,6 @@ function Hero({ kpiState }: { kpiState: HomeKpisState }) {
           {/* 预期管理：白名单不是走过场，先把「要审核」讲在前面，
               比点进去再被拦下更尊重读者。已登录用户无需此说明（他已在平台内）。 */}
           {!isAuthenticated && <p className="hp-hero-cta-note">{t('pages.home.hero.ctaNote')}</p>}
-          <HeroMotifBand />
         </div>
         {/* 图版化：原先是一张没有 caption 的裸 SVG——在编辑设计里，无 caption
             的图就是装饰。包成 <figure> + <figcaption> 后它才成为「图版」。
@@ -173,12 +182,21 @@ function Hero({ kpiState }: { kpiState: HomeKpisState }) {
                   {t(`pages.home.hero.evidence.items.${i}.name`)}
                 </dt>
                 <dd className="hp-hero-evidence__value">
-                  <span className="hp-hero-evidence__num">
-                    {valueText}
-                  </span>
-                  <span className="hp-hero-evidence__unit">
-                    {t(`pages.home.hero.evidence.items.${i}.unit`)}
-                  </span>
+                  {/* 直达行：点数字落到账本对应行并自动展开口径。
+                      原实现只有一个「查看数据底座」文字链，落到节首后读者还要
+                      自己找是哪一行、再点一次展开。锚点 href 让键盘/无 JS 也成立。 */}
+                  <a
+                    href="#hp-data-foundation"
+                    className="hp-hero-evidence__jump"
+                    onClick={() => onJumpToLedgerRow(i)}
+                  >
+                    <span className="hp-hero-evidence__num">
+                      {valueText}
+                    </span>
+                    <span className="hp-hero-evidence__unit">
+                      {t(`pages.home.hero.evidence.items.${i}.unit`)}
+                    </span>
+                  </a>
                 </dd>
               </div>
             );
@@ -249,7 +267,7 @@ function Collaborate() {
                     首屏已在 2-2 改过，底部这一处漏改，于是同一页两处 CTA 意图相反：
                     上面说「平台需白名单准入」，下面却直接把人送进登录页。
                     进入平台降为次级（给已获准入的人），邮件联系降为文字链。 */}
-                {!isAuthenticated && (
+                {!isAuthenticated ? (
                   <Link
                     to="/whitelist-apply"
                     className="inline-flex items-center gap-2 bg-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body"
@@ -257,16 +275,23 @@ function Collaborate() {
                   >
                     {t('pages.home.hero.ctaPrimary')} <ArrowRight size={16} />
                   </Link>
+                ) : (
+                  <Link
+                    to={enterPlatformTo}
+                    className="inline-flex items-center gap-2 bg-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body"
+                    style={{ color: 'var(--color-primary-surface)' }}
+                  >
+                    {t('pages.home.collaborate.enterPlatform')} <ArrowRight size={16} />
+                  </Link>
                 )}
-                <Link
-                  to={enterPlatformTo}
-                  className="inline-flex items-center gap-2 border border-white/60 text-white min-h-[44px] px-6 rounded-[var(--radius-Apple-sm)] font-semibold text-body hover:bg-white/10 transition-colors"
-                >
-                  {t('pages.home.collaborate.enterPlatform')}
-                </Link>
+                {!isAuthenticated && (
+                  <Link to={enterPlatformTo} className="hp-cta-secondary-link">
+                    {t('pages.home.collaborate.enterPlatformHint')}
+                  </Link>
+                )}
                 <a
                   href="mailto:contact@rmfood.cn"
-                  className="inline-flex items-center gap-2 text-white/80 min-h-[44px] font-normal text-body underline underline-offset-4 hover:text-white transition-colors"
+                  className="inline-flex items-center gap-2 text-white/90 min-h-[44px] font-normal text-body underline underline-offset-4 hover:text-white transition-colors"
                 >
                   <Mail size={16} /> {t('pages.home.collaborate.form.secondaryEmail')} contact@rmfood.cn
                 </a>
@@ -307,6 +332,9 @@ export default function HomePage() {
   const { t } = useTranslation();
   const mainRef = useReveal<HTMLElement>();
   const kpiState = useHomeKpis();
+  /* 首屏证据条 → 账本对应行：请求对象每次点击都是新引用（含自增 nonce），
+     账本消费后回调清空，连点同一项也能重新展开。 */
+  const [ledgerFocus, setLedgerFocus] = useState<LedgerFocusRequest | null>(null);
   /* 底色仍由内联样式承载（--bg-canvas）。P2-1 曾改为样式表驱动以铺纸纹，
      用户反馈观感不佳后已撤回，内联写法原样恢复。 */
   return (
@@ -317,7 +345,7 @@ export default function HomePage() {
           纯 CSS 驱动（animation-timeline: scroll()），**零 JS、零滚动监听**；
           不支持的浏览器整条 display:none（@supports not），不是退化成静止线。
           线性：进度必须线性，任何缓动都是在撒谎。 */}
-      <div id="hp-scroll-progress" aria-hidden="true" />
+      <ScrollProgress />
       {/* 跳过链接的位置必须由样式表控制，不能用 inline style。
           此前这里写死 style={{ left: '-9999px' }}，inline 优先级高于
           `.hp-skip-link:focus { left: 16px }`，于是键盘用户 Tab 首击时
@@ -328,7 +356,16 @@ export default function HomePage() {
       </a>
       <HomeNav />
       <main id="hp-main" className="hp-home" ref={mainRef} tabIndex={-1}>
-        <Hero kpiState={kpiState} />
+        {/* 章回轨放在 <main> **内部**：字号/颜色令牌的作用域是
+            :is(#hp-main, .lp-root, .sf-root)，挂到 main 外面时 --fs-caption 未定义，
+            标签会退回根字号 16px（实测）。它仍是页面级导航，只是渲染位置在 main 里。 */}
+        <ChapterRail />
+        <Hero
+          kpiState={kpiState}
+          onJumpToLedgerRow={(row) =>
+            setLedgerFocus((prev) => ({ row, nonce: (prev?.nonce ?? 0) + 1 }))
+          }
+        />
         {/* 三层章回：据（凭据）→ 术（方法）→ 合（同行）。
             幕标必须是 section 的**同级前驱**，才能坐在「上一节 padB」之后的缝里、
             且只用自己的底距；若塞进 section 内部，会被该节 padT 推下去变成偏挂。
@@ -337,18 +374,22 @@ export default function HomePage() {
             它 202px / 5 链接，夹在「术」的末节与「合」之间——读者刚读完方法、
             正要决定行动，却被塞回一份索引；且与顶栏、页脚三重重复。
             5 个入口由页脚吸收（constants/footerNav.ts），故此处不再需要出口。 */}
-        <div className="hp-act">
+        <div className="hp-act" id="hp-act-evidence" data-act="evidence">
           <ActMark act="evidence" />
-          <DataFoundationSection kpiState={kpiState} />
+          <DataFoundationSection
+            kpiState={kpiState}
+            focusRequest={ledgerFocus}
+            onFocusHandled={() => setLedgerFocus(null)}
+          />
         </div>
-        <div className="hp-act">
+        <div className="hp-act" id="hp-act-craft" data-act="craft">
           <ActMark act="craft" />
           <CapabilityPillarsSection />
           <ResearchPipelineSection />
           <AlgorithmEnginesSection />
           <InterfaceSection />
         </div>
-        <div className="hp-act">
+        <div className="hp-act" id="hp-act-together" data-act="together">
           <ActMark act="together" />
           <Collaborate />
           <NewsTeaserSection />

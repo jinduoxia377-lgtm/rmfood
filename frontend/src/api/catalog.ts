@@ -237,7 +237,19 @@ export async function fetchHerbCatalogItems(params: {
   const raw = await databaseApi.searchRmchmHerbs({
     keyword: keyword?.trim() || undefined,
     category: category || undefined,
-    food_homology: foodHomology,
+    /*
+     * 只在「确实要只看药食同源」时才发这个参数。
+     *
+     * 实测（/rmchm/herbs，category=补虚药）：
+     *   不传 food_homology   → 22 条（全部）
+     *   food_homology=false  → 19 条  ← 后端理解为「只要**非**药食同源」
+     *   food_homology=true   →  3 条
+     * 也就是 false 是一个**反向筛选**，不是「不过滤」。axios 只省略 undefined，
+     * 传 false 会被真的发出去，于是默认分类视图把 3 味药食同源药材静默隐藏，
+     * 同时让分类轨的 chip 计数（stats 口径，22）和结果条数（19）对不上。
+     * 关闭开关时本意是不过滤，因此必须省略该参数。
+     */
+    food_homology: foodHomology ? true : undefined,
     page,
     page_size: pageSize,
   });

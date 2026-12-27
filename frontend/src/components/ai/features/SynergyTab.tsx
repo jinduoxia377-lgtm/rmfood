@@ -158,17 +158,23 @@ export function SynergyTab() {
     onSuccess: (data) => {
       setErrorMessage(null);
       setSynergyResult(data);
-      // 保存历史记录
+      // 历史记录药材：旧实现只取 synergy_pairs 的 a 端（无配对时为空 → 历史残缺、
+      // 重新载入只剩单味无法再分析）。改从 heat_map 的完整药材键派生，并回退到配对/禁忌两端。
+      const herbSet = new Set<string>();
+      if (data.heat_map) Object.keys(data.heat_map).forEach((name) => herbSet.add(name));
+      data.synergy_pairs?.forEach((p) => { herbSet.add(p.a); herbSet.add(p.b); });
+      data.antagonism_warnings?.forEach((w) => { herbSet.add(w.a); herbSet.add(w.b); });
+      const herbs = Array.from(herbSet);
       const entry: SynergyHistoryEntry = {
         id: Date.now().toString(),
         timestamp: Date.now(),
-        herbs: data.synergy_pairs?.map((p) => p.a).filter(Boolean) || [],
+        herbs,
         score: data.score ?? 0,
         synergyCount: data.synergy_pairs?.length ?? 0,
         antagonismCount: data.antagonism_warnings?.length ?? 0,
       };
       // 去重：相同药材组合不重复记录
-      const key = [...entry.herbs].sort().join(',');
+      const key = [...herbs].sort().join(',');
       setHistory((prev) => {
         const filtered = prev.filter((h) => [...h.herbs].sort().join(',') !== key);
         const next = [entry, ...filtered].slice(0, MAX_HISTORY_ITEMS);
@@ -187,17 +193,25 @@ export function SynergyTab() {
 
   const handleAnalysis = useCallback(() => {
     const names = synergyInput
-      .split(/[,，\n]/)
+      .split(/[,，、;；\n]/)
       .map((s) => s.trim())
       .filter(Boolean);
-    if (names.length < 2) return;
+    setErrorMessage(null);
+    if (names.length < 2) {
+      // 旧实现静默 return：用户输入单味药材点"分析"毫无反馈。
+      setErrorMessage(`${t('ai.synergy.synergyTab.analyzeFailed')}请至少输入两味药材`);
+      return;
+    }
     mutation.mutate(names);
-  }, [synergyInput, mutation]);
+  }, [synergyInput, mutation, t]);
 
   // ── 矩阵数据计算 ────────────────────────────────────────────────────────────
   const matrixData = useMemo(() => {
     if (!synergyResult) return null;
     const herbSet = new Set<string>();
+    if (synergyResult.heat_map) {
+      Object.keys(synergyResult.heat_map).forEach((name) => herbSet.add(name));
+    }
     synergyResult.synergy_pairs?.forEach((p) => { herbSet.add(p.a); herbSet.add(p.b); });
     synergyResult.antagonism_warnings?.forEach((w) => { herbSet.add(w.a); herbSet.add(w.b); });
     const herbs = Array.from(herbSet);
@@ -225,7 +239,7 @@ export function SynergyTab() {
   // ── 禁忌高亮：检查输入药材是否在十八反十九畏中 ─────────────────────────────
   const contraindicationWarnings = useMemo(() => {
     if (!synergyInput.trim()) return [];
-    const inputHerbs = synergyInput.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean);
+    const inputHerbs = synergyInput.split(/[,，、;；\n]/).map((s) => s.trim()).filter(Boolean);
     const warnings: { a: string; b: string; type: string; severity: string }[] = [];
     inputHerbs.forEach((h1) => {
       CONTRAINDICATED_PAIRS.forEach(({ herbA, herbB, type, severity }) => {
@@ -249,7 +263,7 @@ export function SynergyTab() {
   // ── 推荐添加药材（点击添加到输入框）─────────────────────────────────────────
   const handleAddHerb = useCallback((herb: string) => {
     const current = synergyInput.trim();
-    const herbs = current ? current.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean) : [];
+    const herbs = current ? current.split(/[,，、;；\n]/).map((s) => s.trim()).filter(Boolean) : [];
     if (!herbs.includes(herb)) {
       setSynergyInput(current ? `${current}, ${herb}` : herb);
     }
@@ -329,7 +343,7 @@ export function SynergyTab() {
           </div>
         )}
 
-        {mutation.isError && errorMessage && (
+        {errorMessage && (
           <div className="bg-danger-50 dark:bg-danger-500/10 border border-danger-200 dark:border-danger-500/20 rounded-xl p-5 text-sm text-danger-600 dark:text-danger-300">
             {errorMessage}
           </div>
@@ -337,7 +351,7 @@ export function SynergyTab() {
       </Card>
 
       {/* ── 结果区域 ── */}
-      {synergyResult && matrixData && (
+      {synergyResult && (
         <div className="space-y-5 animate-fade-in">
           {/* 摘要卡片 */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -359,7 +373,19 @@ export function SynergyTab() {
             </div>
           </div>
 
+          {synergyResult.summary && (
+            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+              {synergyResult.summary}
+            </p>
+          )}
+          {synergyResult.shared_pathways && synergyResult.shared_pathways.length > 0 && (
+            <p className="text-sm text-[color:var(--text-muted)] dark:text-[color:var(--text-secondary)]">
+              {t('ai.synergy.synergyTab.sharedPathways')}{synergyResult.shared_pathways.join('、')}
+            </p>
+          )}
+
           {/* 交互热力图 */}
+          {matrixData && (
           <div>
             <h4 className="font-semibold text-neutral-900 dark:text-white mb-4">
               {t('ai.synergy.synergyTab.matrixTitle')}
@@ -448,6 +474,7 @@ export function SynergyTab() {
               </span>
             </div>
           </div>
+          )}
 
           {/* 协同配对详情 */}
           {synergyResult.synergy_pairs && synergyResult.synergy_pairs.length > 0 && (

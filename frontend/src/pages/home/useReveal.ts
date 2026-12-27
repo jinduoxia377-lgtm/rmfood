@@ -12,6 +12,11 @@ export function useReveal<T extends HTMLElement>() {
     const el = ref.current;
     if (!el) return;
 
+    /* 兜底：先给根节点打上 .hp-reveal-ready，CSS 只在该类存在时才把 .hp-reveal
+       压成 opacity:0。若脚本被拦截 / 组件未挂载 / IO 抛错，页面内容仍完整可见，
+       而不是整页停在不可见状态（原写法把「隐藏」写死在 CSS 里，JS 一失败就没有出口）。 */
+    el.classList.add('hp-reveal-ready');
+
     // 显现引擎：把元素加入 IntersectionObserver，进入视口即加 hp-visible（只触发一次）。
     const reveal = (node: Element, io: IntersectionObserver) => {
       if (!node.classList.contains('hp-visible')) io.observe(node);

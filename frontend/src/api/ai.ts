@@ -36,6 +36,7 @@ import type {
   ComparisonResult,
   TastePredictionResponse,
   StabilityPredictionResponse,
+  StabilityParamsSnapshot,
   SafetyVerdict,
 } from '@/types/ai.api';
 
@@ -69,6 +70,7 @@ export type {
   ComparisonResult,
   TastePredictionResponse,
   StabilityPredictionResponse,
+  StabilityParamsSnapshot,
   ModelHealth,
   RateLimitInfo,
   AISummaryStats,
@@ -519,12 +521,16 @@ export function normalizeGeneticResponse(rawData: unknown): GeneticGenerateRespo
   const candidates = rawCandidates.map((c) => normalizeGeneticCandidate(c))
   const history = Array.isArray(data.history) ? (data.history as GenerationRecord[]) : []
   const maxCandidateScore = candidates.reduce((max, c) => Math.max(max, c.overall_score), 0)
+  // hybrid stream 的 complete 事件用 ga_generations/nsga2_generations 而非 total_generations；
+  // 缺失时回退两者之和（再回退 history.length），避免 UI 显示「共 0 代」。
+  const gaGens = toFiniteNumber(data.ga_generations, 0)
+  const moGens = toFiniteNumber(data.nsga2_generations, 0)
 
   return {
     candidates,
     history,
     algorithm: typeof data.algorithm === 'string' ? data.algorithm : 'genetic_algorithm',
-    total_generations: toFiniteNumber(data.total_generations, history.length),
+    total_generations: toFiniteNumber(data.total_generations, Math.max(history.length, gaGens + moGens)),
     total_evaluations: toFiniteNumber(data.total_evaluations, 0),
     best_score: toFiniteNumber(data.best_score, maxCandidateScore),
     execution_time_ms: typeof data.execution_time_ms === 'number' ? data.execution_time_ms : undefined,
@@ -793,6 +799,143 @@ export function normalizeUnifiedOptimizeResponse(rawData: unknown): GeneticGener
     }
   }
   return normalizeGeneticResponse(rawData)
+}
+
+// ═══════════════════════════════════════════════
+// GA 历史 / 详情归一化（P0 契约修复）
+//
+// 后端实际返回：
+//   GET /ai/generate/history → { records:[{ algorithm, mode, params, ... }] }（无 algorithm_type / preset_name）
+//   GET /ai/generate/history/{run_id} → 扁平对象（无 run 包装；history 字段缺失；candidates 可能为空，
+//     候选字段为 scores 而非 objective_scores）
+// 而前端类型 GADetailResponse 期望嵌套 { run: {...}, candidates:[{objective_scores,...}] }。
+// 这里做双向兼容归一化（已嵌套结构直接透传），保证历史面板点击不再抛错。
+// ═══════════════════════════════════════════════
+
+/** 归一化单条 GA 历史记录（兼容后端 `algorithm` 与旧 `algorithm_type`）。 */
+export function normalizeGAHistoryRecord(raw: unknown): GAHistoryRecord {
+  const r = asRecord(raw)
+  const algorithmType =
+    toStringOrNull(r.algorithm_type) ?? toStringOrNull(r.algorithm) ?? 'genetic'
+  return {
+    run_id: toStringOrNull(r.run_id) ?? '',
+    algorithm_type: algorithmType,
+    mode: toStringOrNull(r.mode) ?? 'single',
+    preset_name: toStringOrNull(r.preset_name),
+    target_effects: Array.isArray(r.target_effects)
+      ? (r.target_effects as unknown[]).filter((x): x is string => typeof x === 'string')
+      : [],
+    best_fitness: toFiniteNumber(r.best_fitness, 0),
+    candidate_count: toFiniteNumber(r.candidate_count, 0),
+    total_generations: toFiniteNumber(r.total_generations, 0),
+    execution_time_ms: toFiniteNumber(r.execution_time_ms, 0),
+    stop_reason: toStringOrNull(r.stop_reason) ?? 'completed',
+    final_diversity: toFiniteNumber(r.final_diversity, 0),
+    created_at: toStringOrNull(r.created_at) ?? '',
+  }
+}
+
+/** 归一化 GA 运行详情（兼容后端扁平响应与旧嵌套 `{ run, candidates }` 响应）。 */
+export function normalizeGADetailResponse(rawData: unknown): GADetailResponse {
+  const data = asRecord(rawData)
+  const runRaw = asRecord(data.run)
+  const source: UnknownRecord = Object.keys(runRaw).length > 0 ? { ...data, ...runRaw } : data
+  const base = normalizeGAHistoryRecord(source)
+
+  const rawHistory = source.history
+  const history = Array.isArray(rawHistory) ? (rawHistory as GenerationRecord[]) : []
+
+  const objectivesConfig = Array.isArray(source.objectives_config)
+    ? (source.objectives_config as unknown[]).map((raw) => {
+        const o = asRecord(raw)
+        return {
+          name: toStringOrNull(o.name) ?? toStringOrNull(o.key) ?? '',
+          key: toStringOrNull(o.key) ?? '',
+          direction: toStringOrNull(o.direction) ?? 'maximize',
+          weight: toFiniteNumber(o.weight, 1),
+        }
+      })
+    : []
+
+  // 目标键可能有历史别名（成本/稳定性）；用包含匹配避免拼写差异导致回退恒 0。
+  const scoreMatching = (scores: Record<string, number>, part: string, fallback = 0): number => {
+    for (const key of Object.keys(scores)) {
+      if (key.includes(part)) return toFiniteNumber(scores[key], fallback)
+    }
+    return fallback
+  }
+
+  const rawCandidates = Array.isArray(data.candidates) ? (data.candidates as unknown[]) : []
+  const candidates = rawCandidates.map((raw, index) => {
+    const c = asRecord(raw)
+    const rawScores = asRecord(c.objective_scores ?? c.scores)
+    const objectiveScores: Record<string, number> = {}
+    Object.entries(rawScores).forEach(([key, value]) => {
+      objectiveScores[key] = toFiniteNumber(value, 0)
+    })
+
+    const normalizedIngredients = Array.isArray(c.ingredients)
+      ? (c.ingredients as unknown[]).map((rawIng, i) => {
+          const ing = asRecord(rawIng)
+          return {
+            id: toStringOrNull(ing.id) ?? `herb_${i}`,
+            name_cn:
+              toStringOrNull(ing.name_cn) ?? toStringOrNull(ing.name) ?? '未知药材',
+            dosage: toFiniteNumber(ing.dosage_g ?? ing.dosage, 0),
+          }
+        })
+      : normalizeIngredients(c.herb_combination)
+
+    return {
+      rank: toFiniteNumber(c.rank, index + 1),
+      pareto_rank: toFiniteNumber(c.pareto_rank, 0),
+      crowding_distance: toFiniteNumber(c.crowding_distance, 0),
+      ingredients: normalizedIngredients,
+      ingredient_count: toFiniteNumber(c.ingredient_count, normalizedIngredients.length),
+      total_dosage: toFiniteNumber(
+        c.total_dosage,
+        normalizedIngredients.reduce((sum, ing) => sum + ing.dosage, 0),
+      ),
+      efficacy_score: toFiniteNumber(c.efficacy_score, objectiveScores.efficacy ?? 0),
+      safety_score: toFiniteNumber(c.safety_score, objectiveScores.safety ?? 0),
+      taste_score: toFiniteNumber(c.taste_score, objectiveScores.taste ?? 0),
+      cost_score: toFiniteNumber(
+        c.cost_score,
+        scoreMatching(objectiveScores, 'cost', 0),
+      ),
+      synergy_score: toFiniteNumber(c.synergy_score, objectiveScores.synergy ?? 0),
+      stability_score: toFiniteNumber(
+        c.stability_score,
+        scoreMatching(objectiveScores, 'stabil', 0),
+      ),
+      admet_score: toFiniteNumber(c.admet_score, objectiveScores.admet ?? 0),
+      overall_fitness: toFiniteNumber(c.overall_fitness, toFiniteNumber(c.fitness, 0)),
+      objective_scores: objectiveScores,
+      explanation: toStringOrNull(c.explanation) ?? null,
+    }
+  })
+
+  return {
+    run: {
+      ...base,
+      algorithm_params: asRecord(source.algorithm_params ?? source.params),
+      objectives_config: objectivesConfig,
+      constraints:
+        source.constraints !== null &&
+        source.constraints !== undefined &&
+        typeof source.constraints === 'object'
+          ? (source.constraints as Record<string, unknown>)
+          : null,
+      history,
+      pareto_front: Array.isArray(source.pareto_front)
+        ? (source.pareto_front as MOParetoPoint[])
+        : [],
+      best_by_objective: Array.isArray(source.best_by_objective)
+        ? (source.best_by_objective as MOBestByObjective[])
+        : [],
+    },
+    candidates,
+  }
 }
 
 // ═══════════════════════════════════════════════
@@ -1128,7 +1271,7 @@ export const aiApi = {
       description: targetEffects.length > 0
         ? `基于${targetEffects.join('、')}功效需求，生成中药配方方案`
         : undefined,
-    }, { timeout: 120000, signal });
+    }, { timeout: 180000, signal });
     // P1 契约适配：后端主端点返回 herb_combination + overall_score（无 score/
     // safety_passed/ingredients），归一化补齐这三个字段（参考 normalizeGeneticCandidate），
     // 使排序/安全统计/学术报告等组件不再拿到 undefined。
@@ -1357,13 +1500,25 @@ export const aiApi = {
     if (params?.limit) q.set('limit', String(params.limit));
     if (params?.offset) q.set('offset', String(params.offset));
     const res = await api.get(`/ai/generate/history?${q.toString()}`);
-    return res.data as { records: GAHistoryRecord[]; total: number; limit: number; offset: number };
+    // P0 契约修复：后端记录用 `algorithm`（非 algorithm_type）、无 preset_name；统一归一化。
+    const raw = asRecord(res.data)
+    const records = Array.isArray(raw.records)
+      ? (raw.records as unknown[]).map((record) => normalizeGAHistoryRecord(record))
+      : []
+    return {
+      records,
+      total: toFiniteNumber(raw.total, records.length),
+      limit: toFiniteNumber(raw.limit, params?.limit ?? 20),
+      offset: toFiniteNumber(raw.offset, params?.offset ?? 0),
+    } as { records: GAHistoryRecord[]; total: number; limit: number; offset: number };
   },
 
   // GA 运行详情
   getGADetail: async (runId: string) => {
     const res = await api.get(`/ai/generate/history/${runId}`);
-    return res.data as GADetailResponse;
+    // P0 契约修复：后端详情为扁平对象（无 run 包装、无 history、candidates 字段为 scores），
+    // 归一化为 GADetailResponse 契约，保证历史面板「点击加载详情」可用。
+    return normalizeGADetailResponse(res.data);
   },
 
   /** 安全合规检查 */
@@ -1386,17 +1541,66 @@ export const aiApi = {
     api.post<TastePredictionResponse>('/ai/taste-predict', { ingredients }).then((r) => r.data),
 
   /**
-   * 稳定性预测
+   * 稳定性预测（Arrhenius 引擎）
    *
-   * 注意：后端路由是 `/ai/stability`（models_and_tools.py:145），历史上写成
-   * `/ai/stability-predict` 会稳定 404。这里保留第二个参数透传储存条件，
-   * 与后端 `StabilityPredictRequest(storage_temp)` 对齐。
+   * 历史：曾指向 `/ai/stability`（models_and_tools.py 的薄封装，只接收
+   * storage_temp，湿度/光照/包装完全被丢弃）。现改走 stability_router.py 的
+   * `/stability/predict`，透传全部储存条件；该端点响应为 `{ status, data }`
+   * 包装，这里解包后返回扁平预测对象（StabilityPredictTab 契约不变）。
+   *
+   * 枚举口径（与后端 stability_router.py 的 pydantic pattern 一致）：
+   * - light_exposure: `dark | normal | ambient | bright`
+   * - packaging: `standard | amber_bottle | vacuum | nitrogen_flushed |
+   *               sealed | semi-permeable | open`
+   * 后端引擎已直接接受前端的 `dark/ambient/bright` 与
+   * `sealed/semi-permeable/open`，因此**直传**，不再做 `sealed → vacuum`
+   * 之类的改写（那会让「密封」落到更差的档位，且使本地/AI 口径分叉）。
+   * 仅保留对历史值（normal / standard / amber_bottle / vacuum /
+   * nitrogen_flushed）的透传容错。
    */
-  stabilityPredict: (ingredients: { name: string }[], storageTemp = 25) =>
-    api
-      .post<StabilityPredictionResponse>('/ai/stability', { ingredients, storage_temp: storageTemp })
-      .then((r) => r.data),
+  stabilityPredict: (
+    ingredients: { name: string }[],
+    storageTemp = 25,
+    storageHumidity = 60,
+    lightExposure = 'ambient',
+    packaging = 'sealed',
+  ) => {
+    const LIGHT_VALUES = ['dark', 'normal', 'ambient', 'bright'] as const
+    const PACKAGING_VALUES = [
+      'standard', 'amber_bottle', 'vacuum', 'nitrogen_flushed',
+      'sealed', 'semi-permeable', 'open',
+    ] as const
 
+    // 直传合法枚举；非法/空值回落到后端默认（normal / standard）
+    const light = (LIGHT_VALUES as readonly string[]).includes(lightExposure)
+      ? lightExposure
+      : 'normal'
+    const pack = (PACKAGING_VALUES as readonly string[]).includes(packaging)
+      ? packaging
+      : 'standard'
+
+    return api
+      .post<{ status: string; data: StabilityPredictionResponse }>('/stability/predict', {
+        ingredients,
+        storage_temp: storageTemp,
+        storage_humidity: storageHumidity,
+        light_exposure: light,
+        packaging: pack,
+      })
+      .then((r) => r.data.data)
+  },
+
+  /**
+   * 稳定性引擎参数快照（单一参数源）
+   *
+   * `GET /api/v1/stability/params` 直接引用后端 `INGREDIENT_STABILITY` 表与
+   * 光照/包装/湿度/相互作用因子，供前端「本地计算」使用，避免两套参数。
+   * 响应为 `{ status, data }` 包装，这里解包返回扁平快照。
+   */
+  stabilityParams: () =>
+    api
+      .get<{ status: string; data: StabilityParamsSnapshot }>('/stability/params')
+      .then((r) => r.data.data),
   /** 模型状态 */
   modelStatus: () => api.get<Record<string, Record<string, string>>>('/ai/models/status').then((r) => r.data),
 

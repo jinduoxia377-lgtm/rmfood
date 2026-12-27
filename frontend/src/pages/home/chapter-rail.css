@@ -1,0 +1,204 @@
+/**
+ * chapter-rail.css — 章回轨（据 / 术 / 合）
+ *
+ * 作用域：只用 .hp-rail* 前缀（轨是 fixed 元素，挂在 <main> 外由 HomePage 渲染，
+ * 不加 #hp-main 前缀 —— 它本来就不在 main 里面）。
+ *
+ * 为什么 ≥1360px 才出现：正文最大宽度 72rem = 1152px 居中。
+ *   1440 → 左右各 144px 留白；1360 → 各 104px。轨宽约 80px + 左偏移 16px = 96px，
+ *   落在留白内不压正文。1280 → 各 64px，塞进去会盖住内容，那一档交给顶部进度条。
+ *
+ * 颜色/字号全部走令牌；无裸 font-size（首页 CSS 守卫会拦）；
+ * 不用 !important；reduced-motion 下取消过渡。
+ */
+
+.hp-rail {
+  position: fixed;
+  inset-inline-start: 16px;
+  inset-block-start: 50%;
+  z-index: 40; /* 顶栏 50 / 进度条 60 / 抽屉 90 / 跳过链接 100 */
+  display: none;
+  transform: translateY(-50%);
+}
+
+@media (min-width: 1360px) {
+  .hp-rail {
+    display: block;
+  }
+}
+
+.hp-rail__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hp-rail__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 88px;
+  min-block-size: 44px;
+  padding-inline: 8px 4px;
+  border-inline-start: 1px solid var(--border-default);
+  /* 幕是轨的主体，用 secondary；子锚降一档到 tertiary（见 .hp-rail__sub）。
+     两者同色时，4 条子锚会和 3 个幕读成同一层级。 */
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  text-decoration: none;
+  transition:
+    color var(--duration-quick, 200ms) var(--ease-settle, cubic-bezier(0.3, 0, 0.12, 1)),
+    border-inline-start-color var(--duration-quick, 200ms) var(--ease-settle, cubic-bezier(0.3, 0, 0.12, 1)),
+    background-color var(--duration-quick, 200ms) var(--ease-settle, cubic-bezier(0.3, 0, 0.12, 1));
+}
+
+.hp-rail__glyph {
+  flex: none;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: var(--fs-body);
+  line-height: 1;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  opacity: 0.55;
+}
+
+.hp-rail__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hp-rail__link:hover {
+  color: var(--text-primary);
+  border-inline-start-color: var(--border-strong, var(--border-default));
+}
+
+.hp-rail__link:hover .hp-rail__glyph {
+  opacity: 0.85;
+}
+
+.hp-rail__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-Apple-sm);
+}
+
+/* 当前幕：竖线变主色 + 淡底 + 文字转主色。
+   只改颜色不改字重 —— 字重变化会让轨道宽度跳一下（三语标签长短不一）。 */
+.hp-rail__link--current {
+  border-inline-start-color: var(--color-primary);
+  background: var(--color-primary-50, #ecfdf5);
+  color: var(--color-primary);
+}
+
+.hp-rail__link--current .hp-rail__glyph {
+  opacity: 1;
+}
+
+/* ── 「术」层子锚 ─────────────────────────────────────────────────────
+   常显，不随滚动展开/收起：轨是 fixed 元素，高度一变，下方的「合」就会跳。
+   缩进 20px + 更弱颜色 + caption 档，读起来是「方法」的从属项，
+   而不是第四个幕（否则轨从「3 幕」变成「7 幕」，反而更难读）。
+   左线沿用父项的 1px 界格，缩进后仍落在同一条竖线上。 */
+.hp-rail__subs {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hp-rail__sub {
+  display: block;
+  min-block-size: 24px; /* WCAG 2.5.8 目标尺寸下限；轨本身只在 ≥1360px 出现 */
+  padding-block: 5px;
+  padding-inline: 20px 4px;
+  border-inline-start: 1px solid var(--border-default);
+  color: var(--text-tertiary);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption, 1.4);
+  letter-spacing: 0;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    color var(--duration-quick, 200ms) var(--ease-settle, cubic-bezier(0.3, 0, 0.12, 1)),
+    border-inline-start-color var(--duration-quick, 200ms) var(--ease-settle, cubic-bezier(0.3, 0, 0.12, 1));
+}
+
+.hp-rail__sub:hover {
+  color: var(--text-primary);
+  border-inline-start-color: var(--border-strong, var(--border-default));
+}
+
+.hp-rail__sub:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-Apple-sm);
+}
+
+/* 当前子节：与父项的激活样式同色，但**不加底色** ——
+   否则父项有淡底、子项也有淡底，会读成两个并列的激活块。 */
+.hp-rail__sub--current {
+  color: var(--color-primary);
+  border-inline-start-color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-rail__link,
+  .hp-rail__sub {
+    transition: none;
+  }
+}
+
+/* 幕（.hp-act）是可跳转的锚点：让跳转后停在固定顶栏之下，而不是被顶栏盖住。
+   与 #hp-main .hp-section 的 88px 同一取值。 */
+/* ── 关于页的轨：只出幕标字形（.hp-rail--glyph）─────────────────────
+   首页幕标签是 2 字（凭据 / 方法 / 同行），88px 放得下。
+   关于页的幕名是 4–6 字（凭什么可信 / 看得见的能力），实测 88px 只能显示
+   「凭什么…」+ 省略号 —— 半截标签比不给标签更糟，而且三语长度各异，
+   放宽轨道宽度会在 1360px 档压到正文（留白只剩 104px）。
+   所以这一页只出幕标字形：起 / 承 / 转 / 展 / 合 在本页幕引里已经建立，
+   轨沿用同一套字形，语义由 aria-label 补全（见 AboutRail.tsx）。
+   视觉上也更像「章回刻度」，与 64px 的幕引水印同源。 */
+.hp-rail--glyph .hp-rail__link {
+  justify-content: center;
+  max-inline-size: none;
+  min-inline-size: 44px; /* WCAG 2.5.8 目标尺寸 */
+  padding-inline: 8px;
+}
+
+.hp-rail--glyph .hp-rail__glyph {
+  font-size: var(--fs-lead);
+  opacity: 0.6;
+}
+
+.hp-rail--glyph .hp-rail__link:hover .hp-rail__glyph {
+  opacity: 0.9;
+}
+
+.hp-rail--glyph .hp-rail__link--current .hp-rail__glyph {
+  opacity: 1;
+}
+
+#hp-main.hp-home > .hp-act {
+  scroll-margin-block-start: 88px;
+}
+
+/* /about-platform 的五幕容器同样可跳转，需要同一份 scroll-margin：
+   否则从轨跳过去，幕引会被固定顶栏盖住。 */
+#hp-main.hp-about > .hp-about-act {
+  scroll-margin-block-start: 88px;
+}
+
+/* /platform 的四幕容器同上。 */
+#hp-main > .hp-platform-act {
+  scroll-margin-block-start: 88px;
+}

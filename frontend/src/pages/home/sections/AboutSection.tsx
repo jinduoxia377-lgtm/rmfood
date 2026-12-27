@@ -22,6 +22,7 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
+import { AboutEvidenceStrip } from './AboutEvidenceStrip';
 import '../about.css';
 import '../hero-graphics.css';
 import '../hero-signature.css';
@@ -151,18 +152,18 @@ export function AboutSection() {
 
           {/* 价值副标 + 单一主 CTA。原次链接/滚动提示/图注为冗余已删（与主 CTA 同锚点或语义重复）。 */}
           <p
-            className="text-body mt-6 max-w-2xl mx-auto"
+            className="text-body mt-4 max-w-2xl mx-auto"
             style={{ color: 'var(--text-secondary)' }}
           >
             {t('pages.about.hero.valueSubtitle')}
           </p>
 
           {/* 三枚形容词徽章降权：合并为一行弱灰 caption 级字，去"自夸清单"感（不改字号/颜色令牌） */}
-          <p className="text-caption mt-3" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="text-caption mt-2" style={{ color: 'var(--text-tertiary)' }}>
             {t('pages.home.about.badges.evidence')} · {t('pages.home.about.badges.quantified')} · {t('pages.home.about.badges.compliant')}
           </p>
 
-          <div className="mt-6 flex items-center justify-center">
+          <div className="mt-4 flex items-center justify-center">
             <a
               href="#about-platform-explore"
               onClick={(e) => scrollToAnchor(e, 'about-platform-explore')}
@@ -172,6 +173,11 @@ export function AboutSection() {
               <ArrowDown size={16} aria-hidden="true" />
             </a>
           </div>
+
+          {/* 首屏证据条（2026-12 增补）：大标之下立刻给三个可核数字，
+              不必滚两屏到「承」幕才第一次看到 3,595 / 612 / 11,730。
+              版式与纪律抄首页 .hp-hero-evidence：无圆角、无投影、无数值装饰。 */}
+          <AboutEvidenceStrip />
         </div>
       </div>
     </section>

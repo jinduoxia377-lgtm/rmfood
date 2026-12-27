@@ -635,7 +635,7 @@ function sectionSeo(home, section, aboutTree, titleTree) {
  * 生产流程「vite build → 单次 snapshot」不受影响（vite emptyOutDir 给出干净模板），但要让
  * 脚本满足 f(f(x)) == f(x) 的幂等定义、可安全重复执行，必须先把任意残留注入块全部剥除。
  */
-function stripAllPrerender(html, keepSiteJsonLd = false) {
+export function stripAllPrerender(html, keepSiteJsonLd = false) {
   let next = html;
   // 站点级 Schema.org 底座（index.html 内 data-site-jsonld）：预渲染页会用本脚本生成的
   // 完整 @graph（含 Organization / WebSite / SoftwareApplication / AboutPage）替换它，
@@ -808,7 +808,10 @@ export async function main() {
     }
   }
 
-  console.log(`[home-snapshot] 🎉 完成：3 首页 + ${SECTIONS.length}×${LANGS.length}=15 子页 = ${3 + SECTIONS.length * LANGS.length} 静态页`);
+  // 注：这里的「15」原为写死常量，与 SECTIONS.length×LANGS.length 重复且会漂移，改为现算。
+  const sectionCount = SECTIONS.length * LANGS.length;
+  console.log(`[home-snapshot] 🎉 完成：3 首页 + ${SECTIONS.length}×${LANGS.length}=${sectionCount} 子页 = ${3 + sectionCount} 静态页`);
+  console.log('[home-snapshot] 旧站迁入页（/products /quality /partners /contact /about × 3 语言）由 legacy-pages-snapshot.mjs 另行产出 15 个');
 }
 
 // 直接执行本文件时运行（ESM：比较 argv[1] 与本文件路径）

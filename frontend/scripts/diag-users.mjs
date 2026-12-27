@@ -1,3 +1,4 @@
+import { resolveGatePassword } from './theme-audit/gate-credentials.mjs';
 import { chromium } from '@playwright/test';
 
 (async () => {
@@ -21,7 +22,7 @@ import { chromium } from '@playwright/test';
   await page.waitForSelector('input#rhine-username', { timeout: 20000 }).catch(()=>{});
   if (await page.$('input#rhine-username')) {
     await page.fill('input#rhine-username', 'admin');
-    await page.fill('input#rhine-password', 'admin123');
+    await page.fill('input#rhine-password', resolveGatePassword());
     await Promise.all([
       page.waitForResponse(r => /auth\/login/.test(r.url()), { timeout: 20000 }).catch(()=>{}),
       page.click('button[type=submit]').catch(()=>{}),

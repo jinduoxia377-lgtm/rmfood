@@ -64,7 +64,7 @@ export function useChatSendMessage(
   options: UseChatSendMessageOptions,
 ): UseChatSendMessageReturn {
   const { orchestrator, ragAugment, llmAvailable = true, scenarioMode } = options;
-  const { messages, sendMessage: chatServiceSendMessage, setInput, updateMessage, setStreamProgress } = chatMessages;
+  const { messages, sendMessage: chatServiceSendMessage, setInput, updateMessage, setStreamProgress, resetStreamProgress } = chatMessages;
   // 从 model store 获取当前选中的模型（非响应式，发送时读取最新值）
   const selectedModel = useModelStore.getState().selectedModel;
   const {
@@ -108,9 +108,9 @@ export function useChatSendMessage(
       try {
         // ── P0 修复：乐观清空 — 在任何预处理之前立即清空，防止预处理挂起导致输入框保留 ──
         setInput('');
-        // ── 实时进度：请求准备开始（前端本地驱动 0→5）──
-        setStreamProgress(0, 'preparing');
-        setStreamProgress(5, 'preparing');
+        // ── 实时进度：请求准备开始（点击发送立即可见进度条；本地阶段 0→5→10→20）──
+        resetStreamProgress()
+        setStreamProgress(5, 'preparing')
 
         // ── 降级路径优化：LLM 不可用时跳过所有无效预处理──
         // 原因：thinking_engine 是规则匹配，NLP/RAG/配方意图检测的输出对它无用，
@@ -198,7 +198,7 @@ export function useChatSendMessage(
               if (ragAbortRef.current === ragController) ragAbortRef.current = null;
             }
             // 实时进度：检索阶段结束（无论成败），进入辨证/生成阶段（后端事件会锚定更高值）
-            setStreamProgress(15, 'dialectics');
+            setStreamProgress(20, 'dialectics');
           }
 
           // Step 4: 配方意图检测 → 注入结构化输出指令
@@ -223,8 +223,9 @@ export function useChatSendMessage(
         }
         // llmAvailable=false: finalContent = trimmed（原始输入，不做任何污染）
 
-        // Step 5: 发送消息
-        await chatServiceSendMessage(finalContent, trimmed, scenarioMode, ragContext, selectedModel || undefined);
+        // Step 5: 发送消息（skipProgressReset=true：保留上方预处理阶段已推进的进度，
+        // 避免流式开始瞬间把进度条打回 0%）
+        await chatServiceSendMessage(finalContent, trimmed, scenarioMode, ragContext, selectedModel || undefined, true);
 
         // Step 5.5: RAG 降级用户反馈 —— 在助手回复上标记 metadata.ragDegraded，
         // MessageBubble 据此显示微妙的「RAG 增强不可用」提示（不阻断对话流程）。
